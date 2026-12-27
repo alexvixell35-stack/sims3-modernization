@@ -330111,6 +330111,410 @@
     ]
   },
   {
+    "id": "knowntravel-trip",
+    "bug": "After a trip a Sim has forgotten the school and the degrees he knew of a Sim who stayed at home (docs/12543)",
+    "fix": "ts3fixes KnownDegree.cs: knowntravel (default on, EA bug fix), docs/12543",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs University Life and World Adventures. Two real trips to France and back, switch off and on: run it alone. The degree given to the other Sim stays, so the save is thrown away. Built 2026-12-27 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (school and degree forgotten). on: 'verdict: FIXED' (both known).",
+    "switches": [
+      "knowntravel"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "knowntravel": false
+        },
+        "mustMatch": "\"knowntravel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "knowntravel_trip",
+        "args": {
+          "op": "start"
+        },
+        "waitS": 3,
+        "max": 400,
+        "mustMatch": "before: school known, degree known .*has it 1x",
+        "note": "the Sim knows the school and a finished degree of somebody who stays"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household"
+        },
+        "waitS": 1,
+        "note": "needs at max (a tired Sim drops the queued trip)"
+      },
+      {
+        "cmd": "travel_vacation",
+        "args": {
+          "world": "france",
+          "days": 2,
+          "clear_recovery": true
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": true
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900,
+          "sameMaxS": 750
+        },
+        "note": "out to France"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "sameMaxS": 250
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15,
+        "note": "the game stands still after an arrival; growing older needs time"
+      },
+      {
+        "cmd": "tick_status",
+        "until": {
+          "cmd": "tick_status",
+          "all": [
+            {
+              "path": "minutes_total",
+              "atLeast": 485
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "sameMaxS": 200
+        },
+        "note": "a first visit starts at minute 480; the clock stands still until the game's camera flight has ended"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600,
+          "sameMaxS": 500
+        },
+        "note": "no world switch is running"
+      },
+      {
+        "cmd": "travel_home",
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": false
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900,
+          "sameMaxS": 750
+        },
+        "note": "back home"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "sameMaxS": 250
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "a moment at home"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "knowntravel": false
+        },
+        "mustMatch": "\"knowntravel\":false",
+        "waitS": 1,
+        "note": "still the same arm"
+      },
+      {
+        "cmd": "knowntravel_trip",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 3,
+        "max": 400,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "at home again"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "knowntravel": true
+        },
+        "mustMatch": "\"knowntravel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "knowntravel_trip",
+        "args": {
+          "op": "start"
+        },
+        "waitS": 3,
+        "max": 400,
+        "mustMatch": "before: school known, degree known .*has it 1x",
+        "note": "the Sim knows the school and a finished degree of somebody who stays"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household"
+        },
+        "waitS": 1,
+        "note": "needs at max (a tired Sim drops the queued trip)"
+      },
+      {
+        "cmd": "travel_vacation",
+        "args": {
+          "world": "france",
+          "days": 2,
+          "clear_recovery": true
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": true
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900,
+          "sameMaxS": 750
+        },
+        "note": "out to France"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "sameMaxS": 250
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15,
+        "note": "the game stands still after an arrival; growing older needs time"
+      },
+      {
+        "cmd": "tick_status",
+        "until": {
+          "cmd": "tick_status",
+          "all": [
+            {
+              "path": "minutes_total",
+              "atLeast": 485
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "sameMaxS": 200
+        },
+        "note": "a first visit starts at minute 480; the clock stands still until the game's camera flight has ended"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600,
+          "sameMaxS": 500
+        },
+        "note": "no world switch is running"
+      },
+      {
+        "cmd": "travel_home",
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": false
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900,
+          "sameMaxS": 750
+        },
+        "note": "back home"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "sameMaxS": 250
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "a moment at home"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "knowntravel": true
+        },
+        "mustMatch": "\"knowntravel\":true",
+        "waitS": 1,
+        "note": "still the same arm"
+      },
+      {
+        "cmd": "knowntravel_trip",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 3,
+        "max": 400,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "at home again"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "knowntravel": true
+        }
+      }
+    ]
+  },
+  {
     "id": "knowntravel-force",
     "bug": "After a trip a Sim has forgotten the school and the degrees he knew of another Sim: EA never writes the school flag and never reads the degrees back (docs/12543)",
     "fix": "ts3fixes KnownDegree.cs: knowntravel (default on, EA bug fix), docs/12543",

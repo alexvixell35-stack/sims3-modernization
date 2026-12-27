@@ -30,6 +30,7 @@ namespace Ts3Agent
         {
             Dispatcher.Register("degreeonce_force", DegreeOnceForce);
             Dispatcher.Register("knowntravel_force", KnownTravelForce);
+            Dispatcher.Register("knowntravel_trip", KnownTravelTrip);
         }
 
         static object DegreeOnceForce(Args a)
@@ -177,6 +178,57 @@ namespace Ts3Agent
             bug = setUp && !school && n == 0;
             right = setUp && school && n == 1 && fresh.KnowsDegree(p.A);
             return "after the trip: school " + (school ? "known" : "forgotten") + ", degrees " + n + " of 1";
+        }
+
+        // The pair of the real trip: found again by id, every world load makes new objects.
+        static ulong sKdtMe, sKdtOther, sKdtDegree;
+
+        // Real trip (repro knowntravel-trip). start: the selected Sim gets to know the school and one finished degree of somebody in town who
+        // is not of the household; read: what the Sim still knows of it at home. The degree is a real one and stays: scratch save only.
+        static object KnownTravelTrip(Args a)
+        {
+            RequireLive();
+            string op = a.Str("op");
+            if (op == "start")
+            {
+                Sim s = PlumbBob.SelectedActor;
+                if (s == null || !s.SimDescription.IsHuman) throw new McpException("knowntravel_trip: no selected human Sim");
+                SimDescription who = null;
+                foreach (Household h in Household.sHouseholdList)
+                {
+                    if (h == null || h == s.Household || h.IsSpecialHousehold || h.LotHome == null) continue;
+                    foreach (SimDescription d in h.SimDescriptions) if (who == null && KdfFits(d, s.SimDescription) && d.YoungAdultOrAbove) who = d;
+                }
+                if (who == null) throw new McpException("knowntravel_trip: nobody in town fits");
+                AcademicDegreeStaticData data = null;
+                foreach (DictionaryEntry kv in (IDictionary)sKdfGm.GetField("sDictionary", kKdfAll).GetValue(null))
+                    if (data == null && ((AcademicDegreeStaticData)kv.Value).RequiredNumberOfCredit > 0) data = (AcademicDegreeStaticData)kv.Value;
+                if (data == null) throw new McpException("knowntravel_trip: no degrees (needs University Life)");
+                IDictionary<ulong, AcademicDegree> has = (IDictionary<ulong, AcademicDegree>)sKdfValues.GetValue(who.CareerManager.DegreeManager);
+                has[(ulong)data.AcademicDegreeName] = new AcademicDegree(data.AcademicDegreeName, data, data.RequiredNumberOfCredit);
+                sKdtMe = s.SimDescription.SimDescriptionId; sKdtOther = who.SimDescriptionId; sKdtDegree = (ulong)data.AcademicDegreeName;
+                Relationship made = Relationship.Get(s.SimDescription, who, true);
+                made.LTR.UpdateLiking(40f);
+                InformationLearnedAboutSim learned = made.InformationAbout(who);
+                sKdfSchool.SetValue(learned, true);
+                sKdfKnown.SetValue(learned, new List<AcademicDegreeNames>(new AcademicDegreeNames[] { data.AcademicDegreeName }));
+            }
+            else if (op != "read") throw new McpException("knowntravel_trip: op start|read");
+            SimDescription me = SimDescription.Find(sKdtMe), other = SimDescription.Find(sKdtOther);
+            Relationship r = me != null && other != null ? Relationship.Get(me, other, false) : null;
+            if (r == null) throw new McpException("knowntravel_trip: the pair is not here (me " + (me != null) + ", other " + (other != null) + ")");
+            InformationLearnedAboutSim info = r.InformationAbout(other);
+            bool school = (bool)sKdfSchool.GetValue(info), degree = info.KnowsDegree((AcademicDegreeNames)sKdtDegree);
+            int finished = 0;
+            foreach (IDegreeEntry e in other.CareerManager.DegreeManager.GetCompletedDegreeEntries()) if (e.DegreeGuid == sKdtDegree) finished++;
+            bool? on = ModOn("knowntravel");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            Dictionary<string, object> o = Util.Obj();
+            string text = "school " + (school ? "known" : "forgotten") + ", degree " + (degree ? "known" : "forgotten") + " (" + info.NumDegreesKnown() + " known, the other one has it " + finished + "x), liking " + (int)r.LTR.Liking
+                + "; counters " + c[kKdfTravel] + "/" + c[kKdfTravel + 1] + "/" + c[kKdfTravel + 2];
+            string verdict = op == "start" || finished == 0 ? "" : "; verdict: " + (on == true ? school && degree ? "FIXED" : "BROKEN" : !school && !degree ? "BROKEN" : "NOBUG");
+            o["line"] = op == "start" ? "knowntravel trip, before: " + text : "knowntravel trip (switch " + (on == true ? "on" : "off") + "): at home again: " + text + verdict;
+            return o;
         }
     }
 }
