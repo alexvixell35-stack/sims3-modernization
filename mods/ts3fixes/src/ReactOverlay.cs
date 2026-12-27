@@ -134,9 +134,7 @@ namespace Ts3Fixes
             if (oc == null || sRovPartsIa == null || sRovPartsAw == null) return ReactOverlayCore.kWhyBusyParts;
             int used = Convert.ToInt32(sRovPartsIa.GetValue(oc)) | Convert.ToInt32(sRovPartsAw.GetValue(oc));
             if (!ReactOverlayCore.PartsFree(used)) return ReactOverlayCore.kWhyBusyParts;
-            bool ownChild = false;
-            Sim child = target as Sim;
-            if (child != null && child.SimDescription != null && child.SimDescription.ToddlerOrBelow && s.Genealogy != null && s.Genealogy.IsParentOrStepParent(child.Genealogy)) ownChild = true;
+            bool ownChild = ShortcutOn("ownchildreact") && OcrOwnToddler(s, target);  // SmallFinds.cs; EA asks the wrong way round (docs/12560)
             if (OverlayComponent.sReactionEnumToStringCache == null || !OverlayComponent.sReactionEnumToStringCache.ContainsKey(type)
                 || !IdleManager.sReactionAnimations.ContainsKey(type) || s.IdleManager == null || !s.IdleManager.TestReactionAnimation(type, ownChild, true))
                 return ReactOverlayCore.kWhyNoClip;
