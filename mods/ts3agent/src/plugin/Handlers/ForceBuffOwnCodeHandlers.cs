@@ -130,9 +130,9 @@ namespace Ts3Agent
             if (one == null) throw new McpException("setup: no married couple in the world whose liking is above 0");
             Relationship r = Relationship.Get(one, two, false);
             object married = FdtGet(r, typeof(Relationship), "mMarriedInGame"), since = FdtGet(r.LTR, typeof(LongTermRelationship), "mWhenStateStarted");
-            SimUpdate update = ((ObjectGuid)FdtGet(one, typeof(Sim), "mSimUpdateId")).ObjectFromId<SimUpdate>();
+            SimUpdate update = new SimUpdate(one);  // as Sim does it; this one is never given to the simulator
             MethodInfo look = typeof(SimUpdate).GetMethod("CheckForLover", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-            if (update == null || look == null) throw new McpException("setup: SimUpdate or its CheckForLover not found");
+            if (look == null) throw new McpException("setup: SimUpdate.CheckForLover not found");
             bool there, found, played;
             try
             {
