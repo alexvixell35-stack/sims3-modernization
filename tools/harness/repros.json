@@ -330011,6 +330011,111 @@
     "cleanup": []
   },
   {
+    "id": "routefailblocker-force",
+    "bug": "A Sim who cannot get onto a platform walks to the lot's entry before the route failure shows, or shows none (docs/2096)",
+    "fix": "ts3fixes RouteFailBlocker.cs: routefailblocker (default on), docs/2096",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "routefailblocker"
+    ],
+    "note": "EA's own DoRoute and DoRouteFailureBehavior run on a route whose failed plan names a bed as the native side names the edge of a platform.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "routefailblocker": false
+        },
+        "note": "the switch off",
+        "waitS": 1
+      },
+      {
+        "cmd": "routefailblocker_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4
+      },
+      {
+        "cmd": "routefailblocker_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60
+      },
+      {
+        "cmd": "routefailblocker_force",
+        "args": {
+          "op": "plain"
+        },
+        "timeoutS": 60,
+        "waitS": 4
+      },
+      {
+        "cmd": "routefailblocker_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "mustMatch": "near True"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "routefailblocker": true
+        },
+        "note": "the switch on",
+        "waitS": 1
+      },
+      {
+        "cmd": "routefailblocker_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4
+      },
+      {
+        "cmd": "routefailblocker_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60
+      },
+      {
+        "cmd": "routefailblocker_force",
+        "args": {
+          "op": "plain"
+        },
+        "timeoutS": 60,
+        "waitS": 4
+      },
+      {
+        "cmd": "routefailblocker_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "mustMatch": "near True"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

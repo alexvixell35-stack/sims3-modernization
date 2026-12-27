@@ -700,6 +700,7 @@ namespace Ts3Fixes
             ApplyPetIdleTrace();       // docs/891 §7 (PetIdleTrace.cs): petidletrace, off; swaps Sim.ChooseStandingIdle only when kPetIdleTrace is True at load
             ApplyShareLanes();         // docs/686 §8 (ShareLanes.cs): sharelanes / laddershare / spiralshare ON, simpass / angleentry and the household switches off by default (counts either way)
             ApplyBlockedUse();         // docs/686 §10 (BlockedUse.cs): blockeduse ON, blockedusehh off by default (counts either way)
+            ApplyRouteFailBlocker();   // RouteFailBlocker.cs (docs/2096): SimRoutingComponent.DoRouteFailureBehavior(Route)
             ApplyLifeguardRelist();    // LifeguardRelist.cs (docs/2257): lifeguardrelist ON; swaps Lifeguard.PanicAttack.Cleanup, FakeInjury.Cleanup and BeachSurvey.GetLifeguardEventCandidates only when on at load
             ApplyHiddenRoomAmbience();  // HiddenRoomAmbience.cs (docs/4603): hiddenroomambience, ON (EA intent); hooks go in only when on at load
             ApplyMakeBedBoth();        // docs/686 §13 (MakeBedBoth.cs): makebedboth ON, makebedbothhh off by default (counts either way)
@@ -1089,6 +1090,7 @@ namespace Ts3Fixes
         // [933] outfitwaitpoll (OutfitWait.cs, issue #40): stale waits ended because the helper's Sim is destroyed.
         // [2006-2007] ageupswap (AgeUpSwap.cs, docs/503): age-up swaps EA refused and moved to Everyday, age-up tasks released with no swap.
         // [2003-2005] outfitwaitpoll stale-wait causes (OutfitWait.cs, issue #115, docs/224 §5): own swap pending, replaced, nothing pending.
+        // [63012] routefailblocker (RouteFailBlocker.cs, docs/2096): blocker ids turned back.
         // [2008-2009] outfitwaitpoll (OutfitWait.cs, docs/224 §5): pending-outfit resets while a helper waits: instant switches, delayed swaps by another path.
         // [2124-2127] outfitwaitend (OutfitWait.cs, docs/583 §1): off-screen NPC outfit waits ended with EA's instant switch / would end (switch off) / kept past the mark / errors.
         // [3544] outfitwaitpoll household rule (OutfitWait.cs, docs/580 §15): stale waits of a live player Sim kept on EA's per-tick loop.
@@ -2885,6 +2887,7 @@ namespace Ts3Fixes
                 case "disposebase2": return Instantiator.kDisposeBase2;  // OldSib1205.cs (docs/986): base Dispose after MosquitoRepellent / FVShoppingRegister / ClothingPedestal / PetBowlBottomless.Dispose
                 case "emptypick2": return Instantiator.kEmptyPick2;  // EmptyPick2.cs (docs/957): an empty pick EA null-checks right after ends on EA's null path instead of resetting the Sim, NPCs
                 case "emptypick2hh": return Instantiator.kEmptyPick2Hh;  // household gate of emptypick2
+                case "routefailblocker": return Instantiator.kRouteFailBlocker;  // RouteFailBlocker.cs (docs/2096): a Sim stopped by the edge of a platform or a boat shows the route failure at once
                 case "gypsyfishpick": return Instantiator.kGypsyFishPick;  // Sib3Fix1205.cs (docs/926): the fortune teller's fish pick stays in range (EA: GetInt inclusive, 1 fish pick in 21 throws and ends the visit's items)
                 case "relicregalarm": return Instantiator.kRelicRegAlarm;  // Sib3Fix1205.cs (docs/926): a deleted relic register's daily alarm is removed from the Global manager (EA removes it from the lot's: it runs on the disposed register every day)
                 case "crowdendalarm": return Instantiator.kCrowdEndAlarm;  // Sib3Fix1205.cs (docs/926): a show end removes the previous crowd clean-up alarm from the Global manager (EA: lot manager, no-op; crowd vanishes mid-show / NRE)
