@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro steadygignull-force (2026-12-22): steadygignull off then on (runtime switch, default on): a steady gig with no proprietor Sim, description or MiniSim; off = EA's lookup throws NullReferenceException (would 28872), on = the gig is skipped and an empty list comes back (fixed 28873). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-steadygignull",
+      "note": "[est 8 min] a steady gig with no proprietor Sim, description or MiniSim; off = EA's lookup throws NullReferenceException (would 28872), on = the gig is skipped and an empty list comes back (fixed 28873).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "steadygignull-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSteadyGigNull(, |$)": 1,
+        "^ts3fixes: steadygignull result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: steadygignull result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: steadygignull result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSteadyGigNull(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSteadyGigNull, kZzz",
+            "ts3fixes: settings on: kSteadyGigNull"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSteadyGigNullX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: steadygignull result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: steadygignull result (switch off): would 28872=1, fixed 28873=0, errors 28874=0"
+          ],
+          "noMatch": [
+            "ts3fixes: steadygignull result (switch off): would 28872=0, fixed 28873=0, errors 28874=0",
+            "ts3fixes: steadygignull result (switch on): would 28872=1, fixed 28873=1, errors 28874=0",
+            "steadygignull result (switch off): would 28872=1, fixed 28873=0, errors 28874=0"
+          ]
+        },
+        "^ts3fixes: steadygignull result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: steadygignull result (switch on): would 28872=1, fixed 28873=1, errors 28874=0"
+          ],
+          "noMatch": [
+            "ts3fixes: steadygignull result (switch on): would 28872=1, fixed 28873=0, errors 28874=0",
+            "ts3fixes: steadygignull result (switch off): would 28872=1, fixed 28873=0, errors 28874=0",
+            "steadygignull result (switch on): would 28872=1, fixed 28873=1, errors 28874=0"
+          ]
+        },
+        "^ts3fixes: steadygignull result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: steadygignull result (switch on): would 28872=1, fixed 28873=1, errors 28874=2"
+          ],
+          "noMatch": [
+            "ts3fixes: steadygignull result (switch on): would 28872=1, fixed 28873=1, errors 28874=0",
+            "ts3fixes: steadygignull result (switch off): would 28872=1, fixed 28873=0, errors 28874=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
