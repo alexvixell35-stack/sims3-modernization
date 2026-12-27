@@ -2153,3 +2153,19 @@ TwmHook.KnownHook,StoryAction,SelectRandomSimDescriptionWithRelationship,TownMat
 TjbHook.ChooseHook,sTjbType,ChooseRandomCareer,TownMatch.cs,ChooseOrig,no,"hand: one EA draw, no call that yields",townjobs (docs/12385): marks the Sim while the job is drawn,keep
 TjbWeightHook.WeightHook,sTjbCand,get_Weight,TownMatch.cs,WeightOrig,no,"hand: skill, degree and trait lookups",townjobs (docs/12385): EA's weight times the fit of the career,keep
 CgbHook.DisposeHook,InventoryComponent,Dispose,ContainerGiveBack.cs,DisposeOrig,no,"hand: InventoryComponent.Dispose > Inventory.Dispose > DestroyItems, no yield; the hook adds Inventory.MoveObjectsTo (TryToAdd / Destroy), no yield","containergiveback (docs/2185): buy-mode sell of a treasure chest, nectar rack, insect cabinet or toy box gives the stored items back to the family inventory; swapped only when on at load",keep
+PkaCreateHook.CreateHook,InteractionCandidate,CreateInstance,PickAlone.cs,CreateOrig,no,"hand: makes one order object, no yield; the hook reads EA's list for one of ten definitions",pickalone (docs/12549): fills the choice of an order a Sim thought of himself; swapped only when on at load,keep
+PkaTestHook.Hook1,def,Test,PickAlone.cs,Orig1,?,"hand: EA's own test, then a read of EA's list",pickaloneno (docs/12549): PlayGameWith; swapped only when on at load,keep
+PkaTestHook.Hook2,def,Test,PickAlone.cs,Orig2,?,"hand: EA's own test, then a read of EA's list",pickaloneno (docs/12549): PlayWith; swapped only when on at load,keep
+PkaTestHook.Hook3,def,Test,PickAlone.cs,Orig3,?,"hand: EA's own test, then a read of EA's list",pickaloneno (docs/12549): PlayWithGroup; swapped only when on at load,keep
+PkaTestHook.Hook4,def,Test,PickAlone.cs,Orig4,?,"hand: EA's own test, then a read of EA's list",pickaloneno (docs/12549): OrderJuiceForSim; swapped only when on at load,keep
+PkaTestHook.Hook5,def,Test,PickAlone.cs,Orig5,?,"hand: EA's own test, then a read of EA's list",pickaloneno (docs/12549): SculptSim; swapped only when on at load,keep
+PkaTestHook.Hook6,def,Test,PickAlone.cs,Orig6,?,"hand: EA's own test, then a read of EA's list",pickaloneno (docs/12549): FeedHarvestable; swapped only when on at load,keep
+PkaTestHook.Hook7,def,Test,PickAlone.cs,Orig7,?,"hand: EA's own test, then a read of EA's list",pickaloneno (docs/12549): FeedHarvestableAtGateSocial; swapped only when on at load,keep
+PkaTestHook.Hook8,def,Test,PickAlone.cs,Orig8,?,"hand: EA's own test, then a read of EA's list",pickaloneno (docs/12549): AddAnHerb; swapped only when on at load,keep
+PkaTestHook.Hook9,def,Test,PickAlone.cs,Orig9,?,"hand: EA's own test, then a read of EA's list",pickaloneno (docs/12549): BurnHerbInteraction; swapped only when on at load,keep
+PkaTestHook.Hook10,def,Test,PickAlone.cs,Orig10,?,"hand: EA's own test, then a read of EA's list",pickaloneno (docs/12549): Feed; swapped only when on at load,keep
+PkaTestHook.Hook11,def,Test,PickAlone.cs,Orig11,?,"hand: EA's own test, then a read of EA's list",pickaloneno (docs/12549): OfferBug; swapped only when on at load,keep
+PkaTestHook.Hook12,def,Test,PickAlone.cs,Orig12,?,"hand: EA's own test, then a read of EA's list",pickaloneno (docs/12549): ObservePersonalityProgramming; swapped only when on at load,keep
+PkaTestHook.Hook13,def,Test,PickAlone.cs,Orig13,?,"hand: EA's own test, then a read of EA's list",pickaloneno (docs/12549): WooHooInitiator; swapped only when on at load,keep
+PkaTestHook.Hook14,def,Test,PickAlone.cs,Orig14,?,"hand: EA's own test, then a read of EA's list",pickaloneno (docs/12549): PushWoohooOnTrain; swapped only when on at load,keep
+PkaTestHook.Hook15,def,Test,PickAlone.cs,Orig15,?,"hand: EA's own test, then a read of EA's list",pickaloneno (docs/12549): PushWoohooInWardrobe; swapped only when on at load,keep

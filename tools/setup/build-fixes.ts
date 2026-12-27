@@ -134,6 +134,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kInstantiator value="True" />
     <kAutoSkillDesire value="True" />
     <kGoHomeShortcut value="True" />
+    <kPickalone value="True" />
+    <kPickaloneno value="True" />
     <kRaidback value="True" />
     <kNewsstoryagent value="True" />
     <kNewsstorykeep value="True" />
