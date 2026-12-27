@@ -164,8 +164,28 @@ namespace Ts3Agent
                     }
                     catch (Exception e) { why += e.GetType().Name + "/" + Simulator.sCreateObjectError + "; "; }
             }
-            try { new StrollerCheap(); why += "constructor fine"; }
-            catch (Exception e) { why += "constructor: " + e; }
+            // Which other Generations objects does the engine refuse here? In the log only.
+            int fine = 0, refused = 0;
+            string names = "";
+            foreach (Sims3.SimIFace.BuildBuy.BuildBuyProduct p in Catalog())
+            {
+                if (p.ProductResourceKey.GroupId != 0x38000000u || fine + refused >= 60) continue;
+                GameObject g = null;
+                try { g = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; }
+                catch (Exception) { }
+                if (g != null) { fine++; g.Destroy(); continue; }
+                refused++;
+                if (names.Length < 300) names += " " + p.ObjectInstanceName;
+            }
+            DiagLine("strollalone: stroller refused (" + why + "); other Generations objects made " + fine + ", refused " + refused + ":" + names);
+            // The engine refuses the stroller's own object in the test game (also in October, docs/117), so EA's stroller class on the taxi bicycle's object: the order needs no more.
+            try
+            {
+                Stroller made = GlobalFunctions.CreateObjectOutOfWorld("BicycleAdultStreet", "Sims3.Gameplay.Objects.Vehicles.StrollerCheap", null) as Stroller;
+                if (made != null) return made;
+                why += "stand-in: null/" + Simulator.sCreateObjectError;
+            }
+            catch (Exception e) { why += "stand-in: " + e.GetType().Name + "/" + Simulator.sCreateObjectError; }
             throw new McpException("setup: no stroller: " + why);
         }
 
