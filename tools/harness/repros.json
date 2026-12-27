@@ -330109,6 +330109,14 @@
     ],
     "fixesRequire": "invitemeetall_would>=1,invitemeetall_fixed>=1,invitemeetall_errors<1",
     "regexCases": {
+      "placed 2": {
+        "match": [
+          "invitemeetall: placed 2"
+        ],
+        "noMatch": [
+          "invitemeetall: cleanup exited 2"
+        ]
+      },
       "\"invitemeetall\":false": {
         "match": [
           "{\"applied\":\"ok\",\"invitemeetall\":false,\"invitemeetallhh\":false,\"invitemeetall_fixed\":0,\"invitemeetall_would\":0,\"invitemeetall_errors\":0}"
@@ -330153,18 +330161,18 @@
       },
       "s1=MeetUp s2=BothGoToLot": {
         "match": [
-          "invitemeetall: caller=Bella Goth lot=Goth Manor s1=MeetUp s2=BothGoToLot"
+          "invitemeetall: lot=Goth Manor s1=MeetUp s2=BothGoToLot"
         ],
         "noMatch": [
-          "invitemeetall: caller=Bella Goth lot=Goth Manor s1=MeetUp s2=MeetUp"
+          "invitemeetall: lot=Goth Manor s1=MeetUp s2=MeetUp"
         ]
       },
       "s1=MeetUp s2=MeetUp": {
         "match": [
-          "invitemeetall: caller=Bella Goth lot=Goth Manor s1=MeetUp s2=MeetUp"
+          "invitemeetall: lot=Goth Manor s1=MeetUp s2=MeetUp"
         ],
         "noMatch": [
-          "invitemeetall: caller=Bella Goth lot=Goth Manor s1=MeetUp s2=BothGoToLot"
+          "invitemeetall: lot=Goth Manor s1=MeetUp s2=BothGoToLot"
         ]
       }
     },
@@ -330188,34 +330196,19 @@
         "mustMatch": "\"invitemeetall\":false"
       },
       {
-        "cmd": "pick_sims",
+        "cmd": "repro_invitemeetall",
         "args": {
-          "count": 4,
-          "age": "youngadult,adult,elder",
-          "townies": true
+          "op": "place"
         },
-        "note": "four instantiated townies (YA/adult/elder), named picked:1..4",
-        "waitS": 1
-      },
-      {
-        "cmd": "setup_sims",
-        "args": {
-          "sims": [
-            "picked:1",
-            "picked:2"
-          ],
-          "near": "@sim"
-        },
-        "note": "OFF: two picked townies next to the selected Sim on its lot (Teleport Me Here; the selected Sim stays)",
-        "waitS": 20
+        "note": "OFF: two new NPC adults made on the caller's lot",
+        "mustMatch": "placed 2",
+        "waitS": 3
       },
       {
         "cmd": "repro_invitemeetall",
         "args": {
           "op": "run",
-          "caller": "active",
-          "b1": "picked:1",
-          "b2": "picked:2"
+          "caller": "active"
         },
         "note": "OFF: two Meet-at situations (EA's constructor), then EA's BothGoToLot.OnRouteToLotSucceeded of the first for the caller",
         "mustMatch": "s1=MeetUp s2=BothGoToLot"
@@ -330245,24 +330238,19 @@
         "note": "OFF situations exited before the ON arm"
       },
       {
-        "cmd": "setup_sims",
+        "cmd": "repro_invitemeetall",
         "args": {
-          "sims": [
-            "picked:3",
-            "picked:4"
-          ],
-          "near": "@sim"
+          "op": "place"
         },
-        "note": "ON: two picked townies next to the selected Sim on its lot (Teleport Me Here; the selected Sim stays)",
-        "waitS": 20
+        "note": "ON: two new NPC adults made on the caller's lot",
+        "mustMatch": "placed 2",
+        "waitS": 3
       },
       {
         "cmd": "repro_invitemeetall",
         "args": {
           "op": "run",
-          "caller": "active",
-          "b1": "picked:3",
-          "b2": "picked:4"
+          "caller": "active"
         },
         "note": "ON: two Meet-at situations (EA's constructor), then EA's BothGoToLot.OnRouteToLotSucceeded of the first for the caller",
         "mustMatch": "s1=MeetUp s2=MeetUp"
