@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Miscellaneous;
+using Sims3.SimIFace;
 
 namespace Ts3Agent
 {
@@ -27,6 +29,17 @@ namespace Ts3Agent
             r["sim"] = me.FullName;
             r["female"] = booth.IsFemaleVersion;
             r["match"] = booth.IsFemaleVersion == me.IsFemale;
+            if (a.Bool("attend", false))
+            {
+                // EA's own order, straight into the queue: a boxed-in Sim gets no pie menu entry for it
+                InteractionDefinition def = (InteractionDefinition)typeof(KissingBooth).GetNestedType("AttendToKissingBooth", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)
+                    .GetField("Singleton", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public).GetValue(null);
+                InteractionInstance ii = def.CreateInstance(booth, me, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                InteractionInstanceParameters prm = ii.GetInteractionParameters();
+                GreyedOutTooltipCallback gt = null;
+                r["test"] = ii.InteractionDefinition.Test(ref prm, ref gt).ToString();
+                r["queued"] = me.InteractionQueue.Add(ii);
+            }
             return r;
         }
     }

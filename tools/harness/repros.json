@@ -270800,11 +270800,12 @@
         "max": 300
       },
       {
-        "cmd": "do_interaction",
+        "cmd": "repro_kissbooth",
         "args": {
           "target": "@label:kbooth",
-          "interaction": "def:attendtokissingbooth"
+          "attend": true
         },
+        "mustMatch": "\"queued\":true",
         "waitS": 3,
         "until": {
           "cmd": "reflect_get",
@@ -270867,11 +270868,12 @@
         "max": 300
       },
       {
-        "cmd": "do_interaction",
+        "cmd": "repro_kissbooth",
         "args": {
           "target": "@label:kbooth",
-          "interaction": "def:attendtokissingbooth"
+          "attend": true
         },
+        "mustMatch": "\"queued\":true",
         "waitS": 3,
         "until": {
           "cmd": "reflect_get",
