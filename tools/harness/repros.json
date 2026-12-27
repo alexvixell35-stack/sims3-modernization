@@ -330131,7 +330131,6 @@
         "cmd": "make_household",
         "args": {
           "name": "Doorstop",
-          "empty_lot": true,
           "sims": [
             {
               "key": "a",
@@ -330153,7 +330152,8 @@
                 "Loner"
               ]
             }
-          ]
+          ],
+          "funds": 300000
         },
         "waitS": 5,
         "timeoutS": 120,
@@ -330193,60 +330193,6 @@
           "speed": "normal"
         },
         "waitS": 2
-      },
-      {
-        "cmd": "household_funds",
-        "args": {
-          "household": "Doorstop",
-          "set": 20000
-        },
-        "waitS": 1,
-        "note": "funds for the walls and two doors"
-      },
-      {
-        "cmd": "build_layout",
-        "args": {
-          "map": [
-            "E E E E E",
-            "E E E E E",
-            "w w D w w",
-            "E E E E E",
-            "E E E E E",
-            "E E X E E"
-          ],
-          "house": true,
-          "margin": 0,
-          "margin_top": 0,
-          "roof": false,
-          "lights": 0,
-          "sim_timeout_s": 120
-        },
-        "waitS": 3,
-        "timeoutS": 600,
-        "until": {
-          "cmd": "build_layout",
-          "args": {
-            "result": true
-          },
-          "all": [
-            {
-              "path": "passed",
-              "equals": true
-            }
-          ],
-          "failOn": "error",
-          "everyS": 3,
-          "maxS": 400
-        },
-        "note": "back room (tiles z0-z1) | one real door (map D) between tiles 1,1 and 1,2 | hall z3-z5, house door on the +z wall. The waiter stands on tile 1,4: the map door is the nearest door"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "note": "Build and Buy paused the clock"
       },
       {
         "cmd": "lot_layout",
