@@ -28,8 +28,20 @@ namespace Ts3Agent
 
         static void RegisterForceKnownDegree()
         {
-            Dispatcher.Register("degreeonce_force", delegate(Args a) { return KdfRun("degreeonce", kKdfOnce); });
-            Dispatcher.Register("knowntravel_force", delegate(Args a) { return KdfRun("knowntravel", kKdfTravel); });
+            Dispatcher.Register("degreeonce_force", DegreeOnceForce);
+            Dispatcher.Register("knowntravel_force", KnownTravelForce);
+        }
+
+        static object DegreeOnceForce(Args a)
+        {
+            RequireLive();
+            return KdfRun("degreeonce", kKdfOnce);
+        }
+
+        static object KnownTravelForce(Args a)
+        {
+            RequireLive();
+            return KdfRun("knowntravel", kKdfTravel);
         }
 
         class KdfPair
@@ -84,7 +96,6 @@ namespace Ts3Agent
 
         static object KdfRun(string name, int slot)
         {
-            RequireLive();
             Sim s = PlumbBob.SelectedActor;
             SimDescription me = s != null ? s.SimDescription : null;
             if (me == null || !me.IsHuman) throw new McpException(name + "_force: no selected human Sim");
