@@ -80,6 +80,7 @@ namespace Ts3Agent
         delegate float WutSpreadFn(bool obj, Lot lot);
         static Sim sWutSim, sWutB;
         static bool sWutBug, sWutChildish;
+        static readonly List<TraitNames> sWutTaken = new List<TraitNames>();
         static string sWutWhat;
 
         static void WutSkill(Sim s, int level)
@@ -180,6 +181,14 @@ namespace Ts3Agent
                 ToyBox t = WutObj<ToyBox>("toyboxGen", "ToyboxChest", "ToyboxContemporary");
                 float adult = t.GetEnvironmentScore(s);
                 sWutChildish = s.TraitManager.AddElement(TraitNames.Childish);
+                foreach (Trait x in new List<Trait>(s.TraitManager.List))  // full, or a trait that excludes it: visible ones leave until it fits
+                {
+                    if (sWutChildish) break;
+                    if (!x.IsVisible || x.IsReward) continue;
+                    s.TraitManager.RemoveElement(x.Guid);
+                    sWutTaken.Add(x.Guid);
+                    sWutChildish = s.TraitManager.AddElement(TraitNames.Childish);
+                }
                 if (!s.TraitManager.HasElement(TraitNames.Childish)) throw new McpException("childtoyscore_force: the NPC did not get the Childish trait");
                 float childish = t.GetEnvironmentScore(s);
                 sWutBug = adult == childish;
@@ -196,6 +205,8 @@ namespace Ts3Agent
         static void WutUndo()
         {
             if (sWutChildish && sWutSim != null && !sWutSim.HasBeenDestroyed) sWutSim.TraitManager.RemoveElement(TraitNames.Childish);
+            if (sWutSim != null && !sWutSim.HasBeenDestroyed) foreach (TraitNames t in sWutTaken) sWutSim.TraitManager.AddElement(t);
+            sWutTaken.Clear();
             foreach (GameObject g in sWutMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sWutMade.Clear();
             sWutSim = null; sWutB = null; sWutBug = false; sWutChildish = false; sWutWhat = null;
