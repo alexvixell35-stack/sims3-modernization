@@ -1986,6 +1986,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
         [Tunable] public static bool kSeashellFade = true;   // ON (EA intent, water rule 2026-12-22): seashellfade (docs/2154): a sea shell whose pick-up the inventory refuses is made visible again instead of staying at opacity 0
         [Tunable] public static bool kSnorkelShellCount = true;   // ON (EA intent, water rule 2026-12-22): snorkelshellcount (docs/2151): a snorkel find that is not a shell (rock, gem, toy, gnome) no longer raises ScubaDivingSkill.ShellsCollected
+        [Tunable] public static bool kStrollalone = true;  // ON by default (EA bug fix); strollalone (docs/12548): a Sim who decides on his own to go for a stroll takes a child along
         [Tunable] public static bool kRaidback = true;  // ON by default (EA bug fix); raidback (docs/12330): an International Super Spy who is promoted to level 10 again may raid the hideout again
         [Tunable] public static bool kNewsstoryagent = true;  // ON by default (EA bug fix); newsstoryagent (docs/12330): the Special Agent (levels 8 to 10) gets "Tell Intriguing News Story"; the range is our choice
         [Tunable] public static bool kNewsstorykeep = true;  // ON by default (EA bug fix); newsstorykeep (docs/12330): that social comes back when newer topics pushed it out, and after a new promotion
