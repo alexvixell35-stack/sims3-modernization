@@ -330070,7 +330070,8 @@
           "cakeageup": true
         },
         "mustMatch": "\"cakeageup\":true",
-        "note": "on arm"
+        "waitS": 25,
+        "note": "on arm; the Sim must have changed back first"
       },
       {
         "cmd": "cakeageup_force",
