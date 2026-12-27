@@ -27,7 +27,8 @@ namespace Ts3Fixes
     // docs/197 §7 (player report 2026-11-07, Go Here fails on the home lot): routefail lines of the active household are never
     // dropped and carry ", route X" (ts3native appends that job's fields, "routefail job:"). A user-directed interaction of an
     // active-household Sim is a "cmd": gohere start / goal / plan / near / end lines (near: only after a failed plan, 3 times a
-    // cmd at most, 8 objects within 2 m; end: EA's route-end event). routefail lines of a cmd say "cmd N". Failed plans of every Sim are counted per Sim and
+    // cmd at most, 8 objects within 2 m; end: EA's route-end event, once per cmd, only while the cmd's interaction runs: a
+    // later plan of the same cmd gets plan lines and no second end). routefail lines of a cmd say "cmd N". Failed plans of every Sim are counted per Sim and
     // per lot, objects added / removed per lot; "routefail summary" lines at world quit and every 15 min with new failures.
     // Off path (autonomous plan, no failure): one flag read.
     // docs/226 Logging (docs/546 §10 audit: NPC "routefail job:" lines did not name the interaction): every plan's scope op
@@ -42,7 +43,8 @@ namespace Ts3Fixes
         static readonly Dictionary<ulong, bool> sRflAsync = new Dictionary<ulong, bool>();
         static int sRflMinute = -1, sRflInMinute, sRflTotal;
         class RflCmd { public WeakReference Ia;  // weak (issue #40): an ended command kept its interaction and Sim reachable
-            public int Id, Attempts, Fails, Near, Lines; public uint Route, T0; public Vector3 Goal; public string Last; }
+            public int Id, Attempts, Fails, Near, Lines; public uint Route, T0; public Vector3 Goal; public string Last;
+            public bool Ended; }  // "gohere end" written: the Sim's later routes (other interactions) are not this command's
         class RflRow { public string Name; public int Seen, Unseen, Locked; public bool Household; }  // Locked: FailedBecauseDestinationPortalLocked (the agent's sim_health reads the rows)
         static readonly Dictionary<ulong, RflCmd> sRflCmds = new Dictionary<ulong, RflCmd>();  // by Sim object id
         static readonly Dictionary<ulong, RflRow> sRflSims = new Dictionary<ulong, RflRow>();
@@ -285,7 +287,12 @@ namespace Ts3Fixes
             {
                 Sim sim = o as Sim;
                 RflCmd c;
-                if (sim == null || !sRflCmds.TryGetValue(sim.ObjectId.Value, out c) || c.Attempts == 0) return;
+                if (sim == null || !sRflCmds.TryGetValue(sim.ObjectId.Value, out c) || c.Attempts == 0 || c.Ended) return;
+                // once per command: the route-end event fires for every route of the Sim, and the command stays in
+                // sRflCmds until its next user-directed one, so later routes of other interactions were each logged as this
+                // command's end (one command 27 times, with its goal and growing times; player log 2026-12-12)
+                c.Ended = true;
+                if (!ReferenceEquals(c.Ia.Target, sim.CurrentInteraction)) return;  // not the command's own route: no end line
                 DiagLine("gohere end: cmd " + c.Id + " route " + (ok ? "ok" : "false") + ", last plan " + c.Last + (sim.HasExitReason() ? " exit " + sim.ExitReason : "")
                     + ", " + (sim.Position - c.Goal).Length().ToString("0.0", CultureInfo.InvariantCulture) + " m from goal " + V(c.Goal) + ", at " + V(sim.Position) + ", plans " + c.Attempts
                     + " failed " + c.Fails + ", routefail lines " + c.Lines + ", " + (unchecked(SrcNowUs() - c.T0) / 1000) + " ms, route " + c.Route.ToString("X8"));
@@ -353,18 +360,20 @@ namespace Ts3Fixes
                 Sim sim = f != null ? f.Target as Sim : null;
                 if (sNePending.Count > 0) NeLearn(r, f, res);  // npccarexit (UnseenTraffic.cs)
                 if (!ok) VfwNoDest(f, res);  // vhomenodest lines (VhomeFadeWalk.cs, docs/783), logging only; boats' drivers too
+                HbndPlan(r, sim, res);  // houseboatnodest lines (HouseboatNoDest.cs, docs/2006), logging only; a success or other failure clears the Sim's count
                 if (sim == null) return;
                 if (!ok) BtPlanFailed(r, sim, res);  // burnttilefloor: learn MopBurnt tiles EA's planner finds no destination for (BurntTileFloor.cs)
                 if (!ok) SrlReplan(r, sim, kind, res);  // socialreplanlog (SocialReplanLog.cs, docs/577 §2), logging only
                 if (!ok) RclPlan(r, sim, kind, res);  // routecauselog (RouteCauseLog.cs, docs/580), logging only
                 if (!ok) PfmPlan(sim, res);  // poolfailmemo (PoolFailMemo.cs, docs/645 §2)
                 if (!ok) TofPlan(sim, res);  // trashoutsidefallback (TrashOutsideFallback.cs, docs/646 §2): note no-path plans
-                if (!ok) OfmPlan(sim, res);  // objfailmemo (ObjFailMemo.cs, docs/650): (NPC, object) no-path memo
                 if (!ok) SlvPlan(sim, res);  // stalelevellog (StaleLevel.cs), logging only: cached level / room against the live lot location
                 if (!ok) StrandPlan(r, sim, kind, res);  // strand lines (StrandLog.cs, docs/183 §8), logging only: the household's cross-level no-path plans
                 if (!ok) PssPlan(sim, res);  // petstartleskip (PetStartleSkip.cs, docs/656 §8.1)
                 if (!ok) WlsPlan(sim, res);  // wildlotskip (WildLotSkip.cs, docs/656 §8.3): note no-path plans
                 if (!ok && RfpPlan(sim, kind, res, r, t0)) return;  // routefailprobe (RhEntry627.cs, docs/627 §2): an NPC spot probe, not this Sim's route
+                if (!ok) OfmPlan(sim, res);  // objfailmemo (ObjFailMemo.cs, docs/650): (NPC, object) no-path memo
+                if (ok) OfmSuccess(r, sim, kind);  // objfailmemo: a later route that works withdraws the failure
                 if (!ok && sCtAny && res.mType == RoutePlanResultType.FailedBecauseDestinationPortalLocked) CtPlanLocked(sim);  // cartrip lockguard lines (CarTrip.cs, docs/693 §5.3), logging only
                 AfcPlan(sim, ok, res.mType);  // autonomyfailcooldown (AutonomyFailCooldown.cs): did the head's last plan fail
                 if (sim.IsInActiveHousehold) PatchCounters()[866]++;  // fails per plan: same four hooks as the routefail lines (issue #304, kd-household-ab.ts)
