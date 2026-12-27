@@ -330353,7 +330353,7 @@
           "op": "cross"
         },
         "timeoutS": 60,
-        "mustMatch": "shotmove cross \\(switch on\\): .*verdict: LOADS",
+        "mustMatch": "shotmove cross, read with it on: .*verdict: LOADS",
         "max": 700,
         "note": "control: an export made with the switch off loads as in EA's game"
       },
@@ -330381,7 +330381,7 @@
           "op": "cross"
         },
         "timeoutS": 60,
-        "mustMatch": "shotmove cross \\(switch off\\): .*verdict: LOADS",
+        "mustMatch": "shotmove cross, read with it off: .*verdict: LOADS",
         "max": 700,
         "note": "control: an export made with the switch on loads as in EA's game"
       },

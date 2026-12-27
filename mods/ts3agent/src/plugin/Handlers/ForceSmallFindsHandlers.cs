@@ -303,7 +303,7 @@ namespace Ts3Agent
                 before = SffRead(c, 120547);
                 got = SmhRead(SmhPlace(other), other, out right, out lost, out others);
                 int f = c[120548] - before[1], e = c[120549] - before[2];
-                r["line"] = "shotmove cross (switch " + (on == 1 ? "on" : "off") + "): a household written with the switch " + (on == 1 ? "off" : "on") + " is read without an exception: " + got + "; fixed " + f
+                r["line"] = "shotmove cross, read with it " + (on == 1 ? "on" : "off") + ": a household written with the switch " + (on == 1 ? "off" : "on") + " is read without an exception: " + got + "; fixed " + f
                     + ", errors " + e + "; verdict: " + (lost && others && f == 0 && e == 0 ? "LOADS" : "BAD");
                 return r;
             }
