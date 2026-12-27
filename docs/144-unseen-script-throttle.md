@@ -252,7 +252,7 @@ Data: `docs/data/results/2026-11-01-queue-unseen-script-throttle-ab.md` (10 rows
 **Household and selected Sims [verified, code].** `UnseenThrottle.cs` l.74 (`SimUnseen`): `IsSelectable` or active-household Sims are never unseen, so all three switches leave controlled Sims at vanilla; this readout found no correctness problem.
 
 **Recommendation (Rodney decides; no default changed).** Shipping rule: default ON needs a consistent 3-5 ms/s gain plus correctness. None of the three meets it:
-- `unseenbroadcast`: **OFF** (keep opt-in). Correct and active, but no ms/s gain in either order; per the one-round park rule, park it.
+- `unseenbroadcast`: **OFF** (keep opt-in). Correct and active, but no ms/s gain in either order; per the one-round park rule, park it. Since docs/2089 it is on with N = 4: the rate of the shared counter, without its fault.
 - `unseenenv`: **OFF**, park: 0.18% unseen share on BP leaves nothing to save (a looser classifier, §7, would be a new design with visible-area risk).
 - `unseenmotives`: **OFF**, park: 2.9% share, script saving <= 0.8 ms/s.
 - No rerun of these pairs: even a clean night cannot turn a <= 1 ms/s script-column change into the 3-5 ms/s bar. The crowd pair's -3.7 ms/s is not a reason to rerun the bundle, since it sits in a stage the switches do not reach. Later data with these switches in bundles is in `docs/data/results/2026-11-02-queue-throttle-ms.md`; this section covers only the 2026-11-01 queue.

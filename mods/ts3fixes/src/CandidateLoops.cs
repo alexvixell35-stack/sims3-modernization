@@ -12,7 +12,7 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // Route plans the game runs in candidate loops, where one call can plan many times on the sim thread (docs/141 §7,
-    // risks #1, #3 and #5 of §4). Three switches, all default off until the candidate-loop A/B
+    // risks #1, #3 and #5 of §4). Three switches; safespotcap is on (docs/2089), the others off until the candidate-loop A/B
     // (tools/harness/queues/candidate-loop-ab.json). Counters [137-145].
     public static partial class Fixes
     {
@@ -30,7 +30,7 @@ namespace Ts3Fixes
         // at the first cell whose check passes (docs/110 §3.3), so the game already takes the first safe spot; the cost is the
         // failed cells before it, up to four searches per call (door, door unconstrained, mailbox, mailbox unconstrained).
         // EA caps that check itself in one place: the vacation start sets a shared checker with SetLimit(5) (GameStates).
-        // Switch "safespotcap" (default off) gives every call its own checker with the same limit 5: at most 6 plans per call,
+        // Switch "safespotcap" (default on) gives every call its own checker with the same limit 5: at most 6 plans per call,
         // the same cells in the same order, so the answer is the game's whenever the first safe cell is among the first 6
         // checked; past that the call falls through to the game's own last resorts (tile at the mailbox, else no spot: the
         // caller puts the Sim at the lot centre). The game's code reads the shared field once at the start of the call, so
@@ -41,8 +41,45 @@ namespace Ts3Fixes
             const int kLimit = 5; // EA's own vacation-start limit; IsPointSafelyRoutable.Test plans while count <= limit
             static readonly List<Sim.IsPointSafelyRoutable> sLive = new List<Sim.IsPointSafelyRoutable>();
             static FieldInfo sCount;
+            // Lots where the limit was reached within the last Sim hour: one plan there, not six (docs/2089: a school whose corners no
+            // route reaches; twelve reset pupils cost 215 s without a limit, about 0.3 s a plan).
+            static readonly Dictionary<ulong, long> sNoSpot = new Dictionary<ulong, long>();
+            const long kNoSpotTicks = 2250;
 
             public bool FrontDoorHook(Lot lot, out IGameObject reservedTile)
+            {
+                Sim sim = (Sim)(object)this;
+                FrontDoorTrace(sim);  // docs/546 §10.1: which game code searches the front door for this Sim (routefaillog)
+                Sim.IsPointSafelyRoutable cur = Sim.sIsPointSafelyRoutable;
+                // shortcut: a call that starts while one of ours is in flight is capped even with the switch just turned
+                // off, since the game would otherwise read our checker (bound to another lot); runtime toggles only
+                bool ours = cur != null && sLive.Contains(cur);
+                if (lot == null || (cur != null && !ours) || (!ours && !ShortcutOn("safespotcap"))) return FrontDoorOrig(lot, out reservedTile);
+                Sim.IsPointSafelyRoutable t = new Sim.IsPointSafelyRoutable(lot, sim);
+                long now = Sims3.Gameplay.Utilities.SimClock.CurrentTicks, failed;
+                bool again = sNoSpot.TryGetValue(lot.LotId, out failed) && now >= failed && now - failed < kNoSpotTicks;
+                int limit = again ? 0 : kLimit;
+                t.SetLimit(limit);
+                sLive.Add(t);
+                Sim.sIsPointSafelyRoutable = t;
+                int[] c = PatchCounters();
+                c[137]++;
+                try { return FrontDoorOrig(lot, out reservedTile); }
+                finally
+                {
+                    sLive.Remove(t);
+                    if (Sim.sIsPointSafelyRoutable == t) Sim.sIsPointSafelyRoutable = null;
+                    if (sCount == null) sCount = typeof(Sim.IsPointSafelyRoutable).GetField("mCount", BindingFlags.Instance | BindingFlags.NonPublic);
+                    if (sCount != null && (int)sCount.GetValue(t) > limit)
+                    {
+                        c[138]++;
+                        if (sNoSpot.Count >= 256) sNoSpot.Clear();
+                        if (!again) sNoSpot[lot.LotId] = now;
+                    }
+                }
+            }
+            // The body of v0.3.6, for a Sim asleep in it on a saved game (docs/1021).
+            public bool FrontDoorHook_v036(Lot lot, out IGameObject reservedTile)
             {
                 Sim sim = (Sim)(object)this;
                 FrontDoorTrace(sim);  // docs/546 §10.1: which game code searches the front door for this Sim (routefaillog)

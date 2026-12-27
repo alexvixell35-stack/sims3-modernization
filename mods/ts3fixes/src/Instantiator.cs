@@ -139,7 +139,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kStuckCheckBusy = false;      // opt-in until measured: the 3 AM stuck check skips Sims held by a bed, chair or other object
         [Tunable] public static bool kStuckCheckAsync = true;      // on, same as the shipped tuning (2026-11-14); was: opt-in until measured: the 3 AM stuck check runs in our own task, one Sim per tick, so [RouteAsync] FallbackAsync plans it on the worker without the world lot task sleeping in the alarm (docs/134 §8)
         [Tunable] public static bool kTagUnseen = true;           // opt-in: all-unseen-townie Tag games skip the run routes (TagUnseen.cs, docs/60 §3)
-        [Tunable] public static bool kSafeSpotCap = false;         // opt-in until measured: a reset's safe-spot search near the front door checks at most 6 cells (EA's own vacation-start limit), docs/141 §7.1
+        [Tunable] public static bool kSafeSpotCap = true;          // a reset's safe-spot search near the front door checks at most 6 cells (EA's own vacation-start limit), one on a lot where that just failed; docs/141 §7.1, 2089
         [Tunable] public static bool kFarthestLotSorted = false;   // opt-in until measured: GetFarthestLot with routing plans the farthest lot first (same answer), at most 3 plans, sim-day cache, docs/141 §7.2
         [Tunable] public static bool kIndoorPositionCap = false;   // opt-in until measured: Lot.GetRoutableIndoorPositions gives a room up after 4 failed plans, docs/141 §7.3
         [Tunable] public static bool kFastRefTable = true;         // on since v0.1.2 (save matrix 27/28 PASS, saves -14..-24%): the save serializer's object identity table no longer degrades past 16k objects (RefTable.cs)
@@ -192,12 +192,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kHoursMemo = false;           // opt-in until measured: a lot's opening hours are worked out once per sim tick (ScriptHotSpots.cs, docs/74)
         [Tunable] public static bool kUnseenEnvThrottle = false;   // opt-in until measured: unseen high-LOD Sims score their surroundings one time in kUnseenThrottleEvery (UnseenThrottle.cs, docs/144)
         [Tunable] public static bool kUnseenMotiveThrottle = false; // opt-in until measured: unseen high-LOD Sims update needs, moodlets and mood every kUnseenThrottleEvery sim-minutes, same totals (docs/144)
-        [Tunable] public static bool kUnseenBroadcastThrottle = false; // opt-in until measured: unseen reaction broadcasters pulse one time in kUnseenBroadcastEvery each, instead of the shared 1 in 4 (docs/144)
+        [Tunable] public static bool kUnseenBroadcastThrottle = true;  // unseen reaction broadcasters pulse one time in kUnseenBroadcastEvery each, instead of the shared 1 in 4 that can skip the same ones for ever (docs/144, docs/2089)
         [Tunable] public static bool kUnseenPark = false;          // opt-in until measured: an idle unseen low-LOD Sim waits kUnseenParkMinutes after its last autonomy search before the next (docs/243 D1)
         [Tunable] public static int kUnseenParkStaggerTicks = 16;  // kUnseenPark: a held Sim that became seen passes in its own slot of this many ticks (slots of 4); 1 = no stagger (docs/243 §9)
         [Tunable] public static int kUnseenParkMinutes = 30;      // wait for kUnseenPark in sim-minutes; 0 = off, capped at 240
         [Tunable] public static int kUnseenThrottleEvery = 4;      // N for the two Sim throttles above
-        [Tunable] public static int kUnseenBroadcastEvery = 16;    // N for the broadcaster throttle (kBroadcasterThrottle is already 1 in 4)
+        [Tunable] public static int kUnseenBroadcastEvery = 4;     // N for the broadcaster throttle (kBroadcasterThrottle is 1 in 4 too, shared); 16 is not measured
         [Tunable] public static bool kEaSpreadLots = true;        // on since v0.2.0 (repro-verified, docs/RELEASE.md): EA's 3 AM venue cleanup does a few lots per sim tick in its own task, same steps (EaSpread.cs, docs/147)
         [Tunable] public static bool kEaSpreadPets = true;        // on since v0.2.0 (repro-verified, docs/RELEASE.md): the pet pool alarm builds its pet in a task, so EA's own sleeps between CAS steps take effect (docs/147)
         [Tunable] public static bool kEaSpreadDecay = true;       // on since v0.2.0 (repro-verified, docs/RELEASE.md): midnight relationship decay, a slice of Sims per sim tick, one step per pair per day (docs/147)
@@ -1882,6 +1882,9 @@ namespace Ts3Fixes
         [Tunable] public static float kHorseshoeSoloHours = 2f;    // horseshoesolo: sim-hours of solo play before the turn ends (0 = only when a non-autonomous interaction waits behind it)
         [Tunable] public static bool kInUseSweep = true;     // ON in the v0.3.4 RC (fixed-by-us contributor fix, Rodney 2026-12-10); inusesweep (docs/961): objects / seats stay "in use" by a live Sim that stopped using them (cancel, exception, reset); released after two passes, Sims the player does not control
         [Tunable] public static bool kInUseSweepHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); inusesweephh (docs/961): inusesweep for household and selected Sims too
+        [Tunable] public static bool kHoleResetOne = true;  // holeresetone (docs/2089): one reset Sim in a building no longer resets everybody inside
+        [Tunable] public static bool kWorkAfterReset = true;  // workafterreset (docs/2089): a Sim reset at school or work goes back for the rest of the day
+        [Tunable] public static bool kLadderToddler = true;  // laddertoddler (docs/2089): a place that only a ladder leads away from is not safe for babies and toddlers
         [Tunable] public static bool kBeeAttackStale = true;    // ON (EA intent, 2026-12-21): beeattackstale (docs/2345): a beekeeping box whose bee-attack target left the world (disposed Sim, EA's release alarm gone) is released before Feed / Clean / Harvest / Smoke Out test and before its reset
         [Tunable] public static bool kBeeAttackStaleHousehold = true;    // ON (EA intent, 2026-12-21): beeattackstalehh: beeattackstale for boxes on the active household's lot and household / unknown-scope Sims (the target is saved with the box)
         [Tunable] public static bool kInUseSweepLog = false;  // inusesweeplog (docs/961): one line per orphaned hold released / would be; with the fix off a count-only census pass

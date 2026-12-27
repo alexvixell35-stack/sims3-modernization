@@ -159,7 +159,7 @@ Not built: vehicles/boats/strollers (left sync, rare or no Sim route loop); spre
 
 ## 7. Candidate-loop fixes for #1, #3 and #5 (built 2026-10-21, offline, not run)
 
-Read from the decompiled Steam scripts (`game-copy/decompiled`, not in git) [verified, code unless marked]. ts3fixes `CandidateLoops.cs`, three switches, all default off (`kSafeSpotCap`, `kFarthestLotSorted`, `kIndoorPositionCap`), counters 132-140, agent `patches` names them. A/B queue `tools/harness/queues/candidate-loop-ab.json` (not run), repro `candidate-loops` (probe `Ts3Fixes.Fixes.CandidateLoopProbe`). Ledger docs/51 §205.
+Read from the decompiled Steam scripts (`game-copy/decompiled`, not in git) [verified, code unless marked]. ts3fixes `CandidateLoops.cs`, three switches (`kSafeSpotCap` on since docs/2089, `kFarthestLotSorted` and `kIndoorPositionCap` off), counters 132-140, agent `patches` names them. A/B queue `tools/harness/queues/candidate-loop-ab.json` (not run), repro `candidate-loops` (probe `Ts3Fixes.Fixes.CandidateLoopProbe`). Ledger docs/51 §205.
 
 | # | switch | the game | ours | same answer as the game? | where it differs |
 |---|---|---|---|---|---|

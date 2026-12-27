@@ -167,7 +167,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kRoutableCache value="False" />
     <kStuckCheckBusy value="False" />
     <kStuckCheckAsync value="True" />
-    <kSafeSpotCap value="False" />
+    <kSafeSpotCap value="True" />
     <kFarthestLotSorted value="False" />
     <kIndoorPositionCap value="False" />
     <kFastRefTable value="True" />
@@ -217,12 +217,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kReplanSpread value="False" />
     <kUnseenEnvThrottle value="False" />
     <kUnseenMotiveThrottle value="False" />
-    <kUnseenBroadcastThrottle value="False" />
+    <kUnseenBroadcastThrottle value="True" />
     <kUnseenPark value="False" />
     <kUnseenParkMinutes value="30" />
     <kUnseenParkStaggerTicks value="16" />
     <kUnseenThrottleEvery value="4" />
-    <kUnseenBroadcastEvery value="16" />
+    <kUnseenBroadcastEvery value="4" />
     <kUnseenCarThrottle value="False" />
     <kHitchCauseHooks value="False" />
     <kDetailPriorityExact value="True" />
@@ -1675,6 +1675,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kShoreMemo value="True" />
     <kInUseSweep value="True" />
     <kSitEatChair value="True" />
+    <kHoleResetOne value="True" />
+    <kWorkAfterReset value="True" />
+    <kLadderToddler value="True" />
     <kBeeAttackStale value="True" />
     <kBeeAttackStaleHousehold value="True" />
     <kNapSeat value="True" />

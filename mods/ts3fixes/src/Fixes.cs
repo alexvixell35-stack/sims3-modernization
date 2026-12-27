@@ -689,6 +689,7 @@ namespace Ts3Fixes
             ApplyNullSimGuard();       // docs/2235 (NullSimGuard.cs): boatsamenull / daycaresitnull, ON (EA intent); swaps Boat.AreSimsUsingTheSameBoat / DaycareSituation.GetDaycareSituationForSim only when on at load
             ApplyDishBcastEnd();       // DishBcastEnd.cs (docs/2450): dishbcastend, ON (EA intent); swaps ServingContainer.Dispose
             ApplyContemplateRoom();     // ContemplateRoom.cs (docs/2430): contemplateroom / contemplateroomhh, on; swaps ContemplateSomethingAutonomous+Definition.Test
+            ApplyResetSpread();        // ResetSpread.cs (docs/2089): RabbitHole.DoReset, Ladder.LadderPortalComponent.AddPortals
             ApplyBeeAttackStale();     // docs/2345 (BeeAttackStale.cs): beeattackstale (+hh), ON (EA intent); swaps BeekeepingBox Feed / Clean / Harvest / SmokeOut Definition.Test and DoReset
             ApplyHotCallCensus();      // HotCallCensus.cs (docs/960): FindGoodLocation / Queries.GetObjects caller census, swaps only with tuning kHotCallCensus (off)
             ApplyMusicBoxReset();      // docs/2411 (MusicBoxReset.cs): musicboxreset, ON (EA intent); swaps MusicBox.DoReset
@@ -4053,6 +4054,9 @@ namespace Ts3Fixes
                 case "designercookmetric": return Instantiator.kDesignerCookMetric;  // docs/2226 (DesignerCookMetric.cs), EA bug fix, ON (EA intent, 2026-12-21)
                 case "paparazziradius": return Instantiator.kPaparazziRadius;  // PaparazziRadius.cs (docs/960 �4.6): a paparazzo's spot search stops at the refollow range (10 m), NPC actors only, off
                 case "musicboxreset": return Instantiator.kMusicBoxReset;  // MusicBoxReset.cs, ON (EA intent, 2026-12-21)
+                case "holeresetone": return Instantiator.kHoleResetOne;  // ResetSpread.cs (docs/2089): one reset Sim in a building no longer resets everybody inside
+                case "workafterreset": return Instantiator.kWorkAfterReset;  // ResetSpread.cs (docs/2089): a Sim reset at school or work is sent back for the rest of the day
+                case "laddertoddler": return Instantiator.kLadderToddler;  // ResetSpread.cs (docs/2089): a place that only a ladder leads away from is not safe for babies and toddlers
                 case "beeattackstale": return Instantiator.kBeeAttackStale;  // BeeAttackStale.cs, ON (EA intent, 2026-12-21)
                 case "beeattackstalehh": return Instantiator.kBeeAttackStaleHousehold;  // BeeAttackStale.cs, ON (EA intent, 2026-12-21)
                 case "carpetfailmemo": return Instantiator.kCarpetFailMemo;  // CarpetFailMemo.cs (docs/960 �4.4): a pet's failed carpet search in a rugless room is not repeated for 10 sim-minutes, off
@@ -5248,6 +5252,7 @@ namespace Ts3Fixes
             foreach (Route.RouteOption o in sRouteOpts) if (o != Route.RouteOption.None && r.GetOption(o)) p.Opts |= (long)o;
             foreach (Route.RouteOption2 o in sRouteOpts2) if (o != Route.RouteOption2.None && r.GetOption2(o)) p.Opts2 |= (long)o;
             p.Flags = (sim.SimDescription.SimFlags & 0xFFFFFF80u) | 0x20u; // CreateRouteAsAdult's flags
+            if (RspSmall(sim)) p.Flags |= 2u;  // laddertoddler (docs/2089)
             p.Ok = true;
             return p;
         }

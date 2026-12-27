@@ -199,8 +199,13 @@ namespace Ts3Fixes
             return (sSpotCut.Count > 0 && sSpotCut.ContainsKey(task)) || (sSpotDeferred.Count > 0 && sSpotDeferred.ContainsKey(task));
         }
 
-        // RoutableCacheHook's EA call: the memo route first when on
         static bool SemRoutable(RoutableCacheHook h, Lot lot, Vector3 pos)
+        {
+            return SemVerdict(h, lot, pos) && RspOffLadder((Sim)(object)h, lot, pos);  // laddertoddler (docs/2089)
+        }
+
+        // RoutableCacheHook's EA call: the memo route first when on
+        static bool SemVerdict(RoutableCacheHook h, Lot lot, Vector3 pos)
         {
             Sim sim = (Sim)(object)h;
             Vector3[] centers;
