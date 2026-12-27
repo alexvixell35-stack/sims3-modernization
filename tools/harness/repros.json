@@ -330011,6 +330011,84 @@
     "cleanup": []
   },
   {
+    "id": "towngossipkeep-force",
+    "bug": "A new family in town and nine kinds of human death never become gossip: EA's handlers look for bodies that do not exist yet, or leave early (docs/12544)",
+    "fix": "ts3fixes TownGossipKeep.cs: towngossipkeep (default on, EA bug fix), docs/12544",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: AddGossip is called for MovedIn and Death in these two handlers only, and the list is empty before each call, so no other path of EA can put the gossip there. OldAge is the control: EA's own gossip, exactly one in both arms. Built 2026-12-27 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120512 and 120514 up). on: 'verdict: FIXED' (fixed 120513 and 120515 up). errors 120516 = 0.",
+    "switches": [
+      "towngossipkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "towngossipkeep": false
+        },
+        "mustMatch": "\"towngossipkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "towngossipkeep_force",
+        "args": {},
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 600,
+        "note": "off arm: EA's two news handlers with a scratch household without bodies and its adult's description; set-up, call, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TowngossipkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would family \\d+=[1-9]\\d*, death \\d+=[1-9]",
+        "max": 400,
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "towngossipkeep": true
+        },
+        "mustMatch": "\"towngossipkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "towngossipkeep_force",
+        "args": {},
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 600,
+        "note": "on arm: EA's two news handlers with a scratch household without bodies and its adult's description; set-up, call, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TowngossipkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed family \\d+=[1-9]\\d*, death \\d+=[1-9]",
+        "max": 400,
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
