@@ -1,0 +1,85 @@
+{
+  "note": "Forced repro ridehomeveh-force (2026-12-22): ridehomeveh off then on (runtime switch, default on): asks who takes the ride home; off = BROKEN (would 80030), on = FIXED (fixed 80031). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "gateBranch": "merge/v037-final-1224",
+  "jobs": [
+    {
+      "id": "force-ridehomeveh",
+      "note": "[est 8 min] ridehomeveh off then on (runtime switch, default on): asks who takes the ride home; off = BROKEN (would 80030), on = FIXED (fixed 80031).",
+      "asi": "game-copy/ts3native.asi.v037rc3-1226-steam167",
+      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.v037rc3-1226-steam167",
+      "agentPackage": "game-copy/ts3agent.package.v037rc3-1226-steam167",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ridehomeveh-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRidehomeveh(, |$)": 1,
+        "^ts3fixes: ridehomeveh result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: ridehomeveh result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ridehomeveh result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRidehomeveh(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRidehomeveh, kZzz",
+            "ts3fixes: settings on: kRidehomeveh"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRidehomevehX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ridehomeveh result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ridehomeveh result (switch off): would 80030=1, fixed 80031=0, errors 80032=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ridehomeveh result (switch off): would 80030=0, fixed 80031=0, errors 80032=0",
+            "ts3fixes: ridehomeveh result (switch on): would 80030=1, fixed 80031=1, errors 80032=0",
+            "ridehomeveh result (switch off): would 80030=1, fixed 80031=0, errors 80032=0"
+          ]
+        },
+        "^ts3fixes: ridehomeveh result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ridehomeveh result (switch on): would 80030=1, fixed 80031=1, errors 80032=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ridehomeveh result (switch on): would 80030=1, fixed 80031=0, errors 80032=0",
+            "ts3fixes: ridehomeveh result (switch off): would 80030=1, fixed 80031=0, errors 80032=0",
+            "ridehomeveh result (switch on): would 80030=1, fixed 80031=1, errors 80032=0"
+          ]
+        },
+        "^ts3fixes: ridehomeveh result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ridehomeveh result (switch on): would 80030=1, fixed 80031=1, errors 80032=2"
+          ],
+          "noMatch": [
+            "ts3fixes: ridehomeveh result (switch on): would 80030=1, fixed 80031=1, errors 80032=0",
+            "ts3fixes: ridehomeveh result (switch off): would 80030=1, fixed 80031=0, errors 80032=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
