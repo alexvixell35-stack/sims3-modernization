@@ -1,0 +1,153 @@
+{
+  "note": "Forced repros woohoopartnernext (docs/12306, 2026-12-23): woohoopartnernext-force, woohoopartnernext-force-wait. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-woohoopartnernext",
+      "note": "[est 20 min] woohoopartnernext off then on (runtime switch, default on): the selected Sim asks an NPC on a trip with two more trips waiting. off = BROKEN, on = FIXED. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "woohoopartnernext-force"
+      },
+      "timeoutMin": 60,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWoohooPartnerNext(, |$)": 1,
+        "^ts3fixes: woohoopartnernext result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: woohoopartnernext result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: woohoopartnernext result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWoohooPartnerNext(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWoohooPartnerNext, kZzz",
+            "ts3fixes: settings on: kWoohooPartnerNext"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWoohooPartnerNextX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: woohoopartnernext result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: woohoopartnernext result (switch off): would 1=1, fixed 2=0, errors 3=0"
+          ],
+          "noMatch": [
+            "ts3fixes: woohoopartnernext result (switch off): would 1=0, fixed 2=0, errors 3=0",
+            "ts3fixes: woohoopartnernext result (switch on): would 1=1, fixed 2=1, errors 3=0",
+            "woohoopartnernext result (switch off): would 1=1, fixed 2=0, errors 3=0"
+          ]
+        },
+        "^ts3fixes: woohoopartnernext result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: woohoopartnernext result (switch on): would 1=0, fixed 2=1, errors 3=0"
+          ],
+          "noMatch": [
+            "ts3fixes: woohoopartnernext result (switch on): would 1=1, fixed 2=0, errors 3=0",
+            "ts3fixes: woohoopartnernext result (switch off): would 1=1, fixed 2=0, errors 3=0",
+            "woohoopartnernext result (switch on): would 1=0, fixed 2=1, errors 3=0"
+          ]
+        },
+        "^ts3fixes: woohoopartnernext result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: woohoopartnernext result (switch on): would 1=0, fixed 2=1, errors 3=2"
+          ],
+          "noMatch": [
+            "ts3fixes: woohoopartnernext result (switch on): would 1=0, fixed 2=1, errors 3=0",
+            "ts3fixes: woohoopartnernext result (switch off): would 1=1, fixed 2=0, errors 3=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-woohoopartnernext-wait",
+      "note": "[est 20 min] woohoopartnernext off then on (runtime switch, default on): an NPC asks the selected Sim, two trips of the player wait. off = KEPT, on = KEPT. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "woohoopartnernext-force-wait"
+      },
+      "timeoutMin": 60,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWoohooPartnerNext(, |$)": 1,
+        "^ts3fixes: woohoopartnernext result \\(switch off\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b": 1,
+        "^ts3fixes: woohoopartnernext result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: woohoopartnernext result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWoohooPartnerNext(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWoohooPartnerNext, kZzz",
+            "ts3fixes: settings on: kWoohooPartnerNext"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWoohooPartnerNextX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: woohoopartnernext result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: woohoopartnernext result (switch on): would 1=0, fixed 2=1, errors 3=2"
+          ],
+          "noMatch": [
+            "ts3fixes: woohoopartnernext result (switch on): would 1=0, fixed 2=1, errors 3=0",
+            "ts3fixes: woohoopartnernext result (switch off): would 1=1, fixed 2=0, errors 3=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: woohoopartnernext result \\(switch off\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: woohoopartnernext result (switch off): would 1=0, fixed 2=0, errors 3=0"
+          ],
+          "noMatch": [
+            "ts3fixes: woohoopartnernext result (switch off): would 1=0, fixed 2=0, errors 3=2",
+            "woohoopartnernext result (switch off): would 1=0, fixed 2=0, errors 3=0"
+          ]
+        },
+        "^ts3fixes: woohoopartnernext result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: woohoopartnernext result (switch on): would 1=0, fixed 2=0, errors 3=0"
+          ],
+          "noMatch": [
+            "ts3fixes: woohoopartnernext result (switch on): would 1=0, fixed 2=0, errors 3=2",
+            "woohoopartnernext result (switch on): would 1=0, fixed 2=0, errors 3=0"
+          ]
+        }
+      }
+    }
+  ]
+}
