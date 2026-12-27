@@ -25,6 +25,7 @@ namespace Ts3Agent
         const BindingFlags kFlvAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFlvBase;
         static List<Sim> sFlvCast = new List<Sim>();
+        static List<Vector3> sFlvHome = new List<Vector3>();  // where the performers stood indoors
         static Sim sFlvSim;
         static Lot sFlvLot;
         static Vector3 sFlvPos;  // where the child stood before setup
@@ -115,7 +116,10 @@ namespace Ts3Agent
                 if (s.Occupation != null) s.Occupation.LeaveJob(false, Career.LeaveJobReason.kQuit);
                 if (!s.AcquireOccupation(new AcquireOccupationParameters(jobs[sFlvCast.Count], false, false)) || s.OccupationAsPerformanceCareer == null) continue;
                 for (int i = 1; i < s.OccupationAsPerformanceCareer.Tuning.PerformForTipsMinCareerLevel; i++) s.Occupation.PromoteSim();
-                if (s.OccupationAsPerformanceCareer.CanPerformTips()) sFlvCast.Add(s);
+                if (!s.OccupationAsPerformanceCareer.CanPerformTips()) continue;
+                s.InteractionQueue.CancelAllInteractions();
+                s.Autonomy.IncrementAutonomyDisabled();  // else they can be out of the house a second later
+                sFlvCast.Add(s); sFlvHome.Add(s.Position);
             }
             if (sFlvCast.Count < jobs.Length) throw new McpException("setup: fewer than three residents indoors at home (Showtime needed)");
         }
@@ -123,30 +127,55 @@ namespace Ts3Agent
         // EA's daily start; the Sim it chose (null: none), other Sims' orders of an earlier call are gone.
         static Sim FlvStart()
         {
+            // an order that runs already is not gone at once after a cancel: only a new one tells whom EA chose now
+            List<InteractionInstance> old = new List<InteractionInstance>();
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (s != null && s.InteractionQueue != null) old.AddRange(s.InteractionQueue.InteractionList);
             FlvCall(typeof(NPCShowManager), null, "CreateNPCTipsPerformer")();
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (s != null && !s.IsSelectable && s.InteractionQueue != null && s.OccupationAsPerformanceCareer != null && (FlvOrder<PerformanceCareer.PerformerPerformForTips>(s) != null || FlvOrder<GoToLot>(s) != null)) return s;
+                if (s != null && !s.IsSelectable && s.InteractionQueue != null && s.OccupationAsPerformanceCareer != null && FlvNew(s, old)) return s;
             return null;
+        }
+        static bool FlvNew(Sim s, List<InteractionInstance> old)
+        {
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if ((i is PerformanceCareer.PerformerPerformForTips || i is GoToLot) && !old.Contains(i)) return true;
+            return false;
         }
         static void FlvClear(Sim s) { FlvDrop<PerformanceCareer.PerformerPerformForTips>(s); FlvDrop<GoToLot>(s); }
 
         static void FlvTipsTrigger()
         {
-            foreach (Sim s in sFlvCast) FlvClear(s);
-            // Control, same in both arms: outside EA's daily start the order is still refused indoors at home.
-            Sim one = sFlvCast[0];
-            sFlvCtl = !one.IsOutside && !PerformanceCareer.PerformerPerformForTips.Singleton.CreateInstance(one, one, new InteractionPriority(InteractionPriorityLevel.CriticalNPCBehavior), false, false).Test();
+            string away = "";
+            for (int i = 0; i < sFlvCast.Count; i++)
+            {
+                Sim s = sFlvCast[i];
+                FlvClear(s);
+                if (!s.IsOutside && s.LotCurrent == s.LotHome) continue;
+                away += " " + s.FullName + " (" + (s.CurrentInteraction == null ? "idle" : s.CurrentInteraction.GetType().Name) + ")";
+                s.InteractionQueue.CancelAllInteractions();
+                s.SetPosition(sFlvHome[i]);  // the room of a Sim changes with the next tick, so ask again
+                Vector3 other = s.LotHome.GetRandomPosition(true, false);  // the next try from elsewhere: a spot in a doorway can count as outside
+                if (other != Vector3.OutOfWorld) sFlvHome[i] = other;
+            }
+            if (away.Length > 0) throw new McpException("setup: still not indoors at home:" + away);
+            string why = "";
             for (int i = 0; i < 20; i++)
             {
                 Sim s = FlvStart();
-                if (s == null) continue;
-                if (!sFlvCast.Contains(s) || s.IsOutside || s.LotCurrent.IsCommunityLot || FlvOrder<GoToLot>(s) == null) { FlvClear(s); continue; }
+                if (s == null) { why += "; nobody"; continue; }
+                if (!sFlvCast.Contains(s) || s.IsOutside || s.LotCurrent.IsCommunityLot || FlvOrder<GoToLot>(s) == null)
+                {
+                    why += "; " + s.FullName + " " + (sFlvCast.Contains(s) ? "" : "not ours, ") + (s.IsOutside ? "outside, " : "") + (FlvOrder<GoToLot>(s) == null ? "no trip" : "trip");
+                    FlvClear(s); continue;
+                }
                 sFlvSim = s;
+                // Control, same in both arms: outside EA's daily start the order is still refused indoors at home.
+                sFlvCtl = !PerformanceCareer.PerformerPerformForTips.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.CriticalNPCBehavior), false, false).Test();
                 sFlvBug = FlvOrder<PerformanceCareer.PerformerPerformForTips>(s) == null;
                 sFlvWhat = "start " + (i + 1) + ", indoors at home, trip ordered, performance " + (sFlvBug ? "lost" : "ordered");
                 return;
             }
-            throw new McpException("setup: EA's start never chose an indoor performer in 20 tries");
+            foreach (Sim s in sFlvCast) why += "; ours: " + s.FullName + " " + s.Occupation.Guid + " can " + s.OccupationAsPerformanceCareer.CanPerformTips() + ", listed " + Sims3.Gameplay.CAS.Household.AllSimsLivingInWorld().Contains(s.SimDescription);
+            throw new McpException("setup: EA's start never chose an indoor performer in 20 tries" + why);
         }
 
         static bool FlvVisited(Lot l, Sim not)
@@ -323,6 +352,8 @@ namespace Ts3Agent
         {
             TstgBack();
             if (sFlvLot != null) foreach (Sim s in sFlvCast) if (s != null && !s.HasBeenDestroyed && s.InWorld) { s.InteractionQueue.CancelAllInteractions(); s.SetPosition(sFlvPos); }
+            if (sFlvHome.Count > 0) foreach (Sim s in sFlvCast) if (s != null && !s.HasBeenDestroyed && s.Autonomy != null) s.Autonomy.DecrementAutonomyDisabled();
+            sFlvHome.Clear();
             foreach (Sim s in sFlvCast) if (s != null && !s.HasBeenDestroyed && s.InteractionQueue != null && s.OccupationAsPerformanceCareer != null) { FlvClear(s); s.Occupation.LeaveJob(false, Career.LeaveJobReason.kQuit); }
             sFlvCast.Clear(); sFlvSim = null; sFlvLot = null; sFlvBase = null; sFlvWhat = null; sFlvBug = sFlvGood = sFlvCtl = false;
         }

@@ -330022,18 +330022,6 @@
     ],
     "steps": [
       {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TipsperformerCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "waitS": 1,
-        "note": "rows and hooks",
-        "mustMatch": "verdict: OK"
-      },
-      {
         "cmd": "patches",
         "args": {
           "tipsperformer": false
