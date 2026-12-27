@@ -49,15 +49,26 @@ namespace Ts3Agent
                 FieldInfo f = typeof(GenericManager<OpportunityNames, Opportunity, Opportunity>).GetField("sDictionary", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
                 Dictionary<ulong, Opportunity> all = f == null ? null : f.GetValue(null) as Dictionary<ulong, Opportunity>;
                 if (all == null) throw new McpException("oppworldavail_force: opportunity table not found");
+                int skipped = 0;
                 foreach (Opportunity o in all.Values)
                 {
                     if (o == null || o.TargetWorldRequired != WorldName.Undefined || sim.OpportunityManager.HasOpportunity(o.OpportunityCategory)) continue;
+                    if (o.GetType() != typeof(Opportunity) || o.SharedData.mRequirementDelegate != null || o.IsChainedOpportunity) continue;  // those ask more than the world
                     if (!o.IsAvailable(sim)) continue;
+                    // available also once it belongs to another world, by EA's rules (the switch off)
+                    WorldName old = o.SharedData.mTargetWorldRequired;
+                    Dictionary<string, bool> sw = AppDomain.CurrentDomain.GetData("ts3fixes.switches") as Dictionary<string, bool>;
+                    if (sw == null) throw new McpException("run patches first");
+                    bool had = sw.ContainsKey("oppworldavail"), was = had && sw["oppworldavail"], still;
+                    sw["oppworldavail"] = false; Util.SwitchesChanged();
+                    try { o.SharedData.mTargetWorldRequired = OwaOther(); still = o.IsAvailable(sim); }
+                    finally { o.SharedData.mTargetWorldRequired = old; if (had) sw["oppworldavail"] = was; else sw.Remove("oppworldavail"); Util.SwitchesChanged(); }
+                    if (!still) { skipped++; continue; }
                     sOwaOpp = o; break;
                 }
-                if (sOwaOpp == null) throw new McpException("oppworldavail_force: no opportunity is available to the active Sim");
+                if (sOwaOpp == null) throw new McpException("oppworldavail_force: no opportunity is available to the active Sim (refused for another world: " + skipped + ")");
                 sOwaOld = sOwaOpp.SharedData.mTargetWorldRequired;
-                sOwaOpp.SharedData.mTargetWorldRequired = GameUtils.GetCurrentWorld() == WorldName.FutureWorld ? WorldName.RiverView : WorldName.FutureWorld;
+                sOwaOpp.SharedData.mTargetWorldRequired = OwaOther();
                 sOwaSim = sim; sOwaTrig = false; sOwaBase = (int[])OwaCounters().Clone();
                 Dictionary<string, object> r = Util.Obj();
                 r["sim"] = sim.FullName; r["opportunity"] = sOwaOpp.Guid.ToString();
@@ -86,6 +97,8 @@ namespace Ts3Agent
             res["would_34632"] = w; res["refused_34633"] = rf; res["errors_34634"] = e2;
             return res;
         }
+
+        static WorldName OwaOther() { return GameUtils.GetCurrentWorld() == WorldName.FutureWorld ? WorldName.RiverView : WorldName.FutureWorld; }
 
         static void OwaUndo()
         {
