@@ -330011,6 +330011,170 @@
     "cleanup": []
   },
   {
+    "id": "tspawninvdup-force",
+    "bug": "TreasureSpawnPoint.SetupEventListening adds the treasure's OnAddToInventoryEvent handler without removing it first; OnStartup plus the OnTravelComplete pass leave two copies on every vacation arrival, so picking the treasure up fires the tomb RemovedItem trigger twice and later inventory moves fire it again (docs/607 §2)",
+    "fix": "ts3fixes TreasureSpawn74.cs: tspawninvdup, docs/607 §2",
+    "save": "Baseline-BP (the test takes the family to Al Simhara: tombs with treasures)",
+    "note": "In Al Simhara, EA's SetupEventListening once more on every spawn point that holds a treasure (what OnTravelComplete does after OnStartup), then the handler copies on the treasures are counted.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "switches": [
+      "tspawninvdup"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household"
+        },
+        "waitS": 1,
+        "note": "needs at max (a tired Sim drops the queued trip)",
+        "setup": true
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 15,
+        "setup": true,
+        "note": "a Sim who is eating loses the queued trip to an EA script error"
+      },
+      {
+        "cmd": "travel_vacation",
+        "args": {
+          "world": "egypt",
+          "days": 2,
+          "clear_recovery": true
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": true
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "a trip to Al Simhara, where the tombs hold treasures",
+        "setup": true
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "wait until the family is in Al Simhara",
+        "setup": true
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 5,
+        "note": "unpaused in Al Simhara"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tspawninvdup": false
+        },
+        "mustMatch": "\"tspawninvdup\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TreasureSpawnInvDupCheck",
+          "args": [
+            "live"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm",
+        "max": 1500,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tspawninvdup": true
+        },
+        "mustMatch": "\"tspawninvdup\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TreasureSpawnInvDupCheck",
+          "args": [
+            "live"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm",
+        "max": 1500,
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tspawninvdup": true
+        },
+        "note": "switch back to the default"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

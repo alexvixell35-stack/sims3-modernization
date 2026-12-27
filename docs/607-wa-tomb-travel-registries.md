@@ -25,7 +25,7 @@ relics, ancient coins), WA opportunities and Nectar / Martial Arts / Photography
   swap-stack-audit, proven-fixes and the selftest (the remaining failures are the Windows-only csc runners and
   `machine-load` / `night-run`, unchanged).
 
-## 2. tspawninvdup: treasure pickup fires the tomb trigger twice (built, default off)
+## 2. tspawninvdup: treasure pickup fires the tomb trigger twice (default on, proven in game 2026-12-27)
 
 `[verified, decompiled]` `TreasureSpawnPoint.SetupEventListening` subscribes the spawner to the treasure on it:
 `ObjectDisposed` gets `-=` then `+=`, but `ItemComp.OnAddToInventoryEvent` only `+=`. EA calls it from `OnStartup` (also
@@ -42,6 +42,11 @@ the spawner's own handler are removed so one stays. Household-visible (tomb trig
 Check `TreasureSpawnInvDupCheck` (pure: EA's count after a load plus travel passes vs ours; controls: one setup gives one
 copy both ways; EpLive of the swap and the three reflected members). Repro `tspawninvdup-check` (any world; counter 3388
 grows on arrival in Egypt/China/France with spawners).
+
+2026-12-27: up to v0.3.7 the fix never acted. It looked for EA's handler by `x.Method == kept MethodInfo`; in the game's Mono a kept `MethodInfo`
+and `Delegate.Method` are two objects for the same method, so no copy was ever found. It compares name and class now. Repro `tspawninvdup-force`
+(Al Simhara, EA's set-up once more on every spawn point that holds a treasure): off = 156 of 156 treasures with 2 handlers, on = 1 on each, the
+copies of the off arm removed too.
 
 ## 3. sarcmummynpc: reset sarcophagus leaves its mummy in NpcHousehold (built, default off)
 
