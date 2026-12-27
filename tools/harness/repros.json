@@ -330011,6 +330011,219 @@
     "cleanup": []
   },
   {
+    "id": "gardenpraise-force",
+    "bug": "A guest who arrives outdoors gets the topic to compliment the garden, but EA compares the host's home with the guest's own, so no host can ever be praised (docs/12564)",
+    "fix": "ts3fixes VisitMourn.cs: gardenpraise (default on, EA bug fix), docs/12564",
+    "save": "Baseline-BP-Spring",
+    "note": "Given by the test: the guest's place, the topic (EA's own line for a guest who arrives outdoors) and, if the played home has none, a plant. The social itself and its menu entry are not played. Built 2026-12-27 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120553 up). on: 'verdict: FIXED' (fixed 120554 up). Control on a home without a plant: 'verdict: OK' in both arms. errors 120555 = 0.",
+    "switches": [
+      "gardenpraise"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 5,
+        "note": "daytime, townspeople about"
+      },
+      {
+        "cmd": "gardenpraise_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "gardenpraise setup: ",
+        "setup": true,
+        "waitS": 3,
+        "timeoutS": 60,
+        "note": "plant and guest on the played home; the plant is found by EA's searches a moment later"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gardenpraise": false
+        },
+        "mustMatch": "\"gardenpraise\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gardenpraise_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 600,
+        "note": "off arm: EA's test of the social, guest to host"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GardenpraiseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gardenpraise_force",
+        "args": {
+          "op": "bare"
+        },
+        "mustMatch": "gardenpraise bare: ",
+        "setup": true,
+        "waitS": 3,
+        "timeoutS": 60,
+        "note": "guest to a home without a plant, for the control"
+      },
+      {
+        "cmd": "gardenpraise_force",
+        "args": {
+          "op": "control"
+        },
+        "mustMatch": "control, switch off: .*verdict: OK",
+        "max": 600,
+        "note": "off arm control: no plant, no praise"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gardenpraise": true
+        },
+        "mustMatch": "\"gardenpraise\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gardenpraise_force",
+        "args": {
+          "op": "control"
+        },
+        "mustMatch": "control, switch on: .*verdict: OK",
+        "max": 600,
+        "note": "on arm control: no plant, no praise"
+      },
+      {
+        "cmd": "gardenpraise_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "gardenpraise setup: ",
+        "setup": true,
+        "waitS": 3,
+        "timeoutS": 60,
+        "note": "guest back to the played home"
+      },
+      {
+        "cmd": "gardenpraise_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 600,
+        "note": "on arm: EA's test of the social, guest to host"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GardenpraiseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gardenpraise_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "townsperson back, planted plant gone"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gardenpraise": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gardenpraise_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "townsperson back, planted plant gone"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gardenpraise force (switch off): guest outdoors, living plants 1, topic names the guest True, can praise False; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gardenpraise force (switch on): guest outdoors, living plants 1, topic names the guest True, can praise True; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"gardenpraise force (switch off): guest outdoors, living plants 1, topic names the guest True, can praise False; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"gardenpraise control, switch off: guest outdoors, living plants 0, topic names the guest True, can praise False; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gardenpraise force (switch on): guest outdoors, living plants 1, topic names the guest True, can praise True; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gardenpraise force (switch off): guest outdoors, living plants 1, topic names the guest True, can praise False; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"gardenpraise force (switch on): guest outdoors, living plants 1, topic names the guest True, can praise False; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"gardenpraise control, switch on: guest outdoors, living plants 0, topic names the guest True, can praise False; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ]
+      },
+      "control, switch off: .*verdict: OK": {
+        "match": [
+          "{\"line\": \"gardenpraise control, switch off: guest outdoors, living plants 0, topic names the guest True, can praise False; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gardenpraise control, switch on: guest outdoors, living plants 0, topic names the guest True, can praise False; would 0, fixed 0, errors 0; verdict: OK\"}",
+          "{\"line\": \"gardenpraise control, switch off: guest outdoors, living plants 0, topic names the guest True, can praise True; would 0, fixed 0, errors 0; verdict: WRONG\"}"
+        ]
+      },
+      "control, switch on: .*verdict: OK": {
+        "match": [
+          "{\"line\": \"gardenpraise control, switch on: guest outdoors, living plants 0, topic names the guest True, can praise False; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gardenpraise control, switch off: guest outdoors, living plants 0, topic names the guest True, can praise False; would 0, fixed 0, errors 0; verdict: OK\"}",
+          "{\"line\": \"gardenpraise control, switch on: guest outdoors, living plants 0, topic names the guest True, can praise True; would 0, fixed 1, errors 0; verdict: WRONG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gardenpraise result (switch off): would 120553=1, fixed 120554=0, errors 120555=0"
+        ],
+        "noMatch": [
+          "gardenpraise result (switch off): would 120553=0, fixed 120554=0, errors 120555=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gardenpraise result (switch on): would 120553=1, fixed 120554=1, errors 120555=0"
+        ],
+        "noMatch": [
+          "gardenpraise result (switch on): would 120553=1, fixed 120554=1, errors 120555=1"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

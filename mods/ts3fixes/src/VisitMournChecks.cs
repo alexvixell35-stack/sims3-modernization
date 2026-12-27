@@ -15,16 +15,5 @@ namespace Ts3Fixes
         {
             return what == "result" ? VmLine("gardenpraise", kVmGarden) : "gardenpraise <result>";
         }
-
-        // run: the pure rows; result: the counters (also to ts3native.log)
-        public static object HousematemournCheck(string what)
-        {
-            if (what == "result") return VmLine("housematemourn", kVmMourn);
-            if (what != "run") return "housematemourn <run|result>";
-            bool rows = VmMourns(false, true, true, true, false, false) && !VmMourns(true, true, true, true, false, false) && !VmMourns(false, false, true, true, false, false)
-                && !VmMourns(false, true, false, true, false, false) && !VmMourns(false, true, true, false, false, false)
-                && !VmMourns(false, true, true, true, true, false) && !VmMourns(false, true, true, true, false, true);
-            return "housematemourn check (switch " + (ShortcutOn("housematemourn") ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : ShortcutOn("housematemourn") ? "FIXED" : "BROKEN");
-        }
     }
 }
