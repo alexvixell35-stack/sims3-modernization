@@ -330495,7 +330495,9 @@
         "args": {
           "type": "BotChargingStation",
           "free": true,
-          "on_lot": true
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
         },
         "setup": true,
         "waitS": 2,
