@@ -150,7 +150,9 @@ namespace Ts3Agent
             s.Order = StafField(order, "Singleton").GetValue(null) as InteractionDefinition;
             s.Run = order.GetMethod("RunFromInventory", kStafAll);
             if (s.Order == null || s.Run == null) throw new McpException("setup: an EA member was not found");
-            s.Stroller = (Stroller)CgfwMake<Stroller>("stroller");
+            List<string> log = new List<string>();
+            s.Stroller = CreateVehicle("stroller", null, log) as Stroller;  // Generations keys: the name search in the catalogue finds none
+            if (s.Stroller == null) throw new McpException("setup: no stroller: " + string.Join("; ", log.ToArray()));
             StafMild(s);
             StafPick(s);
             return s;
