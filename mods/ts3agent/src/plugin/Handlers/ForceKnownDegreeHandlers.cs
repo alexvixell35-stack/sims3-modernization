@@ -158,7 +158,7 @@ namespace Ts3Agent
             p.Write();
             int kept = p.Write().DegreesKnown.Count;
             bool setUp = rows == 1 && none == 0;
-            bug = setUp && learned == 2 && icons == 2 && empty == 1 && kept == 2;
+            bug = setUp && learned == 2 && icons == 2 && empty == 1;  // kept: 2 in EA's code, 1 with simler90's core (DegreeAddMiniRelFix)
             right = setUp && learned == 1 && icons == 1 && empty == 0 && kept == 1;
             return "learned " + learned + ", icons " + icons + ", empty rows " + empty + ", kept " + kept;
         }

@@ -23,7 +23,7 @@ A normal trip uses these entries: they are written for all Sims of the world bef
 
 - `LearnAboutDegree`: a known degree is not added again.
 - `GetKnownInfoList` and `MiniRelationship.GetKnownInfo` (Sims of another world): doubles go before EA builds the rows, a degree row without icons is taken out. The unfinished degree stays known and shows once it is finished.
-- `AddMiniRelationship` (both switches): after EA's method doubles are taken out and the school flag is written.
+- `AddMiniRelationship` (both switches): after EA's method doubles are taken out and the school flag is written. simler90's core already stores each degree once in this entry; the doubles there are seen only without it.
 - `UpdateFromMiniRelationship`: the degrees of the entry are added. What was known before the read stays known, because an entry can be older than the relationship. The school is set in the field, not through the property, so no notices come.
 
 ## Not covered
