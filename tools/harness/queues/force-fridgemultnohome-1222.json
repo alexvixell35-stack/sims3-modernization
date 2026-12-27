@@ -1,0 +1,71 @@
+{
+  "note": "Forced repro of fridgemultnohome (2026-12-22, docs/5101): spoil callback and multiplier update of a household fridge inventory with no home lot; EA throws and keeps 0, the fix guards and derives the multiplier. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "gateBranch": "merge/v037-final-1224",
+  "jobs": [
+    {
+      "id": "force-fridgemultnohome",
+      "note": "[est 14 min] fridgemultnohome off then on: no-home fridge inventory",
+      "asi": "game-copy/ts3native.asi.v037rc3-1226-steam167",
+      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.v037rc3-1226-steam167",
+      "agentPackage": "game-copy/ts3agent.package.v037rc3-1226-steam167",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP",
+      "run": {
+        "repro": "fridgemultnohome-force"
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3fixes: fridgemultnohome result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: fridgemultnohome result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: fridgemultnohome result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: fridgemultnohome result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fridgemultnohome result (switch off): would 44211=2, fixed 44210=0, derived 44213=0, errors 44212=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fridgemultnohome result (switch on): would 44211=2, fixed 44210=0, derived 44213=0, errors 44212=0",
+            "ts3fixes: fridgemultnohome result (switch off): would 44211=0, fixed 44210=0, derived 44213=0, errors 44212=0"
+          ]
+        },
+        "^ts3fixes: fridgemultnohome result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fridgemultnohome result (switch on): would 44211=2, fixed 44210=2, derived 44213=1, errors 44212=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fridgemultnohome result (switch off): would 44211=2, fixed 44210=2, derived 44213=1, errors 44212=0",
+            "ts3fixes: fridgemultnohome result (switch on): would 44211=0, fixed 44210=0, derived 44213=1, errors 44212=0"
+          ]
+        },
+        "^ts3fixes: fridgemultnohome result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fridgemultnohome result (switch on): would 44211=2, fixed 44210=2, derived 44213=1, errors 44212=2"
+          ],
+          "noMatch": [
+            "ts3fixes: fridgemultnohome result (switch on): would 44211=2, fixed 44210=2, derived 44213=1, errors 44212=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
