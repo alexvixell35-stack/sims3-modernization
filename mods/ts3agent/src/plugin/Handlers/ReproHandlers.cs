@@ -547,6 +547,7 @@ namespace Ts3Agent
                 s.SetPosition(at);
                 Dictionary<string, object> r = Util.Obj();
                 r["inner_door"] = true;
+                if (s.Posture != s.Standing) { r["posture_was"] = s.Posture == null ? "none" : s.Posture.GetType().Name; s.Posture = s.Standing; }  // SetPosition keeps the old posture
                 r["at"] = Pos(at);
                 return r;
             }
