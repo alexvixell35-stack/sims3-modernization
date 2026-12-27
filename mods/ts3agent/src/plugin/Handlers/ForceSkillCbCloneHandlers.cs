@@ -57,8 +57,10 @@ namespace Ts3Agent
 
         static bool ScfwBaseOnly(Type t)
         {
-            MethodInfo c = t.GetMethod("Clone", new Type[] { typeof(SimDescription) }), f = t.GetMethod("OnLoadFixup", Type.EmptyTypes);
-            return c != null && f != null && c.DeclaringType == typeof(Skill) && f.DeclaringType == typeof(Skill);
+            const BindingFlags own = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+            for (; t != null && t != typeof(Skill); t = t.BaseType)
+                foreach (MethodInfo m in t.GetMethods(own)) if (m.Name == "Clone" || m.Name == "OnLoadFixup") return false;
+            return t != null;
         }
 
         static object ForceSkillCbClone(Args a)
@@ -73,13 +75,16 @@ namespace Ts3Agent
                     if (s != null && !s.HasBeenDestroyed && s.SimDescription != null && s.SimDescription.IsHuman) { sScfwOwnerDesc = s.SimDescription; break; }
                 if (sScfwOwnerDesc == null) throw new McpException("skillcbclone_force: no instantiated human Sim");
                 bool found = false;
-                foreach (SkillNames g in Enum.GetValues(typeof(SkillNames)))
+                FieldInfo table = typeof(SkillManager).BaseType.GetField("sDictionary", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+                System.Collections.IDictionary skills = table == null ? null : table.GetValue(null) as System.Collections.IDictionary;
+                if (skills == null) throw new McpException("skillcbclone_force: EA's skill table not found");
+                foreach (object v in skills.Values)
                 {
-                    Skill p = SkillManager.GetStaticSkill(g);
+                    Skill p = v as Skill;
                     if (p == null || !ScfwBaseOnly(p.GetType())) continue;
-                    sScfwGuid = g; found = true; break;
+                    sScfwGuid = p.Guid; found = true; break;
                 }
-                if (!found) throw new McpException("skillcbclone_force: no skill keeps EA's base Clone and OnLoadFixup");
+                if (!found) throw new McpException("skillcbclone_force: no skill of " + skills.Count + " keeps EA's base Clone and OnLoadFixup");
                 sScfwBase = null; sScfwAfter = null;
                 Dictionary<string, object> r = Util.Obj();
                 r["skill"] = sScfwGuid.ToString(); r["owner"] = sScfwOwnerDesc.FullName;
