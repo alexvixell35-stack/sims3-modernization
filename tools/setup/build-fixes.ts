@@ -117,6 +117,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFleawash value="True" />
     <kSingedtwin value="True" />
     <kMagnetroof value="True" />
+    <kGardenpraise value="True" />
+    <kHousematemourn value="True" />
     <kBabymachineleft value="True" />
     <kMealguestleft value="True" />
     <kBonfireCold value="True" />
