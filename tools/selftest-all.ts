@@ -193,6 +193,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/blanktns/run.ts': CSC,
   'tools/selftest/easpread/run.ts': CSC,
   'tools/selftest/errortrapspread/run.ts': CSC,
+  'tools/selftest/giftletter/run.ts': CSC,
   'tools/selftest/switchcache/run.ts': CSC,
   'tools/selftest/eventcost/run.ts': CSC,
   'tools/selftest/routerelax/run.ts': CSC,
