@@ -63,6 +63,17 @@ static class ObjFailMemoTest
         // a block that ended is restarted by new fails, not refused
         Check(Rec(m, 4, 9, false, NoPath, 31, 110 + Block) == ObjFailMemoCore.kCounted && m.Test(4, 9, true, false, 110 + Block) == ObjFailMemoCore.kPass, "ended block: counts again from zero");
 
+        // a successful route withdraws the count and the block
+        m.Clear();
+        Rec(m, 1, 9, false, NoPath, 1, 100);
+        m.Forget(1, 9);
+        Check(m.Count == 0 && Rec(m, 1, 9, false, NoPath, 2, 110) == ObjFailMemoCore.kCounted, "success before the block: counts from zero");
+        Rec(m, 1, 9, false, NoPath, 3, 120);
+        m.Forget(1, 8); m.Forget(2, 9);
+        Check(m.BlockedCount == 1, "another pair's success keeps the block");
+        m.Forget(1, 9);
+        Check(m.Count == 0 && m.BlockedCount == 0 && m.Test(1, 9, true, false, 130) == ObjFailMemoCore.kPass, "success lifts the block");
+
         // bounded table: stale windows pruned; a table of live blocks is wiped, never grows
         m.Clear();
         for (ulong s = 1; s <= ObjFailMemoCore.kMax; s++) Rec(m, s, 7, false, NoPath, 1, 100);
