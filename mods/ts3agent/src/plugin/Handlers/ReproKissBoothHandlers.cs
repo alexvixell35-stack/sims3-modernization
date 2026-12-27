@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Miscellaneous;
 using Sims3.SimIFace;
@@ -21,6 +22,14 @@ namespace Ts3Agent
             RequireLive();
             Sim me = Util.ActiveSim();
             if (me == null) throw new McpException("repro_kissbooth: no active Sim");
+            if (a.Bool("pick", false))
+            {
+                foreach (Sim h in me.Household.Sims)
+                    if (h.SimDescription.YoungAdultOrAbove && h.LotCurrent == h.LotHome) { Util.SelectGuard(h, a); PlumbBob.SelectActor(h); break; }
+                Dictionary<string, object> p = Util.Obj();
+                p["adult"] = Util.ActiveSim() != null && Util.ActiveSim().SimDescription.YoungAdultOrAbove;
+                return p;
+            }
             KissingBooth booth = FindTarget(a, "target") as KissingBooth;
             if (booth == null) throw new McpException("repro_kissbooth: target is not a KissingBooth (Seasons)");
             booth.SetBoothGender(me.IsFemale);

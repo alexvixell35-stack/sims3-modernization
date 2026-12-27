@@ -330102,6 +330102,16 @@
         "note": "midday: a selectable Sim may attend the booth 10:00-18:00"
       },
       {
+        "cmd": "repro_kissbooth",
+        "args": {
+          "pick": true
+        },
+        "mustMatch": "\"adult\":true",
+        "waitS": 1,
+        "max": 300,
+        "note": "EA lets only young adults and older run the booth"
+      },
+      {
         "cmd": "box_in",
         "args": {},
         "waitS": 2,
