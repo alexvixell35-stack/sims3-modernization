@@ -330041,6 +330041,19 @@
         "waitS": 2
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeasonKickOnceCheck",
+          "args": [
+            "place"
+          ]
+        },
+        "mustMatch": "a marker stands on",
+        "setup": true,
+        "waitS": 8,
+        "note": "Bridgeport has no lot with a season marker"
+      },
+      {
         "cmd": "patches",
         "args": {
           "seasonkickonce": false
@@ -330166,6 +330179,14 @@
           "seasonkickonce result (switch off): would 41831=1, fixed 41830=1, errors 41832=0",
           "seasonkickonce result (switch on): would 41831=0, fixed 41830=0, errors 41832=0",
           "seasonkickonce result (switch on): would 41831=1, fixed 41830=1, errors 41832=3"
+        ]
+      },
+      "a marker stands on": {
+        "match": [
+          "seasonkickonce place: a marker stands on Central Park"
+        ],
+        "noMatch": [
+          "seasonkickonce place: no empty community lot"
         ]
       }
     }
