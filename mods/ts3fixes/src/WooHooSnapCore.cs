@@ -18,7 +18,8 @@ namespace Ts3Fixes
         public static bool WooHooName(string fullTypeName)
         {
             if (fullTypeName == null) return false;
-            return fullTypeName.IndexOf("WooHoo", StringComparison.OrdinalIgnoreCase) >= 0 || fullTypeName.IndexOf("TryForBaby", StringComparison.OrdinalIgnoreCase) >= 0;
+            string name = fullTypeName.ToLowerInvariant();  // not OrdinalIgnoreCase: the game's Mono minds the case there (docs/686 §20)
+            return name.IndexOf("woohoo", StringComparison.Ordinal) >= 0 || name.IndexOf("tryforbaby", StringComparison.Ordinal) >= 0;
         }
 
         // A failed plan of this kind is a route failure: no destination, no free slot, the places all obstructed, no

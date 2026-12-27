@@ -1834,6 +1834,13 @@ objects | kept, <why>`, `...: snap out from ... to ...`; errors always: `woohoos
 - `RouteBlocked` gained one step: Sims saved while they walk a "near" or clip route of the hook are reset once at
   the first load with this build (docs/242 §2). Two new swaps (plans only, with stubs).
 
+### 20.4b Class names written "Woohoo" (2026-12-27)
+
+EA writes most WooHoo classes "WooHoo", but `WoohooInAllInOneBathroom(B)`, `WoohooInPileOrStack(B)` (leaf pile, hay
+stack) and `WoohooInCave` with a small h. `WooHooName` looked for "WooHoo" with `StringComparison.OrdinalIgnoreCase`.
+The game's Mono answers that in native code and minds the case (seen in game with `string.Equals`, #1777), so partners at
+these objects were not placed. Now the name is made lower case first. `WooHooSnapCheck run` prints the game's own answer.
+
 ### 20.5 Checks (2026-11-22, no game) and run plan
 
 - `node tools/selftest/woohoosnap/run.ts`: 56 checks. `WooHooSnapCheck run | result | lot`, `PairSnapCheck run |

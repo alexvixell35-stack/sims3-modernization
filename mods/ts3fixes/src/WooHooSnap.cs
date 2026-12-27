@@ -658,6 +658,7 @@ namespace Ts3Fixes
             return "woohoosnap check (switch " + (on ? "on" : "off") + ", household " + (hh ? "on" : "off") + "): a WooHoo partner whose route to its spot fails is put on the slot or place (any level of the lot)=" + fixedNow
                 + "; control: other interactions kept=" + ctlName + ", locked door, aborted plan, missing object kept=" + ctlPlan + ", other lot, pets and riders, a social's own route, no spot kept=" + ctlStep
                 + ", scope per switch=" + ctlScope + ", object groups=" + ctlGroup + "; controls ok=" + controls
+                + "; the game's own OrdinalIgnoreCase finds WooHoo in WoohooInCave=" + ("WoohooInCave".IndexOf("WooHoo", StringComparison.OrdinalIgnoreCase) >= 0) + ", equal=" + string.Equals("Woohoo", "WooHoo", StringComparison.OrdinalIgnoreCase)
                 + "; verdict: " + GlVerdict(on, fixedNow, controls, sBuMissing.Length == 0 && sShsMissing.Length == 0) + "; " + WhsCounters();
         }
 
