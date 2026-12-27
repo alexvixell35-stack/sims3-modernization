@@ -156,11 +156,13 @@ namespace Ts3Agent
                 case "vegputdown":
                 {
                     sFevSim = FevPick();
-                    GameObject food = Sims3.Gameplay.Objects.FoodObjects.Recipe.CreateRandomSnackAndPutInInventory(sFevSim) as GameObject;
-                    if (food == null) throw new McpException("vegputdown_force: EA made no snack");
-                    sFevSim.Inventory.TryToRemove(food);
+                    GameObject food = null;  // not by way of his pocket: EA deletes food there for an NPC
+                    foreach (Sims3.Gameplay.Objects.FoodObjects.Recipe d in Sims3.Gameplay.Objects.FoodObjects.Recipe.Recipes)
+                        if (d.CanMakeSingleServing && !d.IsSnack && !d.IsPetFood) { food = d.CreateFinishedFood(Sims3.Gameplay.Objects.FoodObjects.Recipe.MealQuantity.Single, Sims3.Gameplay.Objects.Quality.Neutral) as GameObject; if (food != null) break; }
+                    if (food == null) throw new McpException("vegputdown_force: EA made no meal");
                     sFevMade.Add(food);
                     food.ParentToSlot(sFevSim, Sim.ContainmentSlots.RightHand);
+                    CarrySystem.EnterWhileHolding(sFevSim, (ICarryable)food);  // EA's put-down asks for the carry state
                     sFevThing = food;
                     break;
                 }
@@ -202,6 +204,7 @@ namespace Ts3Agent
                 {
                     Stack<InteractionInstance> run = (Stack<InteractionInstance>)FevGet(sFevSim.InteractionQueue, typeof(InteractionQueue), "mRunningInteractions");
                     sFevSim.InteractionQueue.CancelAllInteractions();
+                    if (sFevThing.HasBeenDestroyed || sFevThing.Parent != sFevSim) throw new McpException("vegputdown_force: the plate is not in his hand");
                     run.Push(EatHeldFood.Singleton.CreateInstance(sFevThing, sFevSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
                     try
                     {
