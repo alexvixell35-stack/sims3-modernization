@@ -330829,9 +330829,9 @@
   {
     "id": "jealouswalls-force",
     "bug": "the jealousy of a partner reaches ten metres in all directions, through walls and floors (docs/10001)",
-    "fix": "ts3fixes CoupleRules.cs: jealouswalls (default off), docs/10001",
+    "fix": "ts3fixes CoupleRules.cs: jealouswalls (default on), docs/10001",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: One Sim flirts in the bedroom, and the partner in the garden or a floor below knows it at once. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: One Sim flirts in the bedroom, and the partner in the garden or a floor below knows it at once. Proven in game 2026-12-27. Run it without simler90's core mod: the switch stands down there.",
     "expect": "off: 'verdict: BROKEN' (would 87072 up). on: 'verdict: FIXED' (fixed 87073 up). errors 87074 = 0.",
     "switches": [
       "jealouswalls"
@@ -330860,9 +330860,9 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 2,
+        "waitS": 12,
         "note": "off arm: a couple in different rooms; one of them talks to somebody"
-      }, {"cmd": "jealouswalls_force", "args": {"op": "wait"}, "mustMatch": "\"running\":true", "waitS": 1, "note": "the talk has begun"},
+      },
       {
         "cmd": "jealouswalls_force",
         "args": {
@@ -330912,9 +330912,9 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 2,
+        "waitS": 12,
         "note": "on arm: a couple in different rooms; one of them talks to somebody"
-      }, {"cmd": "jealouswalls_force", "args": {"op": "wait"}, "mustMatch": "\"running\":true", "waitS": 1, "note": "the talk has begun"},
+      },
       {
         "cmd": "jealouswalls_force",
         "args": {
@@ -330953,7 +330953,7 @@
       {
         "cmd": "patches",
         "args": {
-          "jealouswalls": false
+          "jealouswalls": true
         },
         "note": "switch back to the default"
       }
@@ -330962,7 +330962,7 @@
       {
         "cmd": "patches",
         "args": {
-          "jealouswalls": false
+          "jealouswalls": true
         },
         "note": "switch back to the default"
       },

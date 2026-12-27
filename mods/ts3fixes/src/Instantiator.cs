@@ -111,7 +111,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpousetopic = true;  // ON by default (EA bug fix); spousetopic (docs/10001): praise of the own spouse is nice to hear, and bad words about the spouse are not
         [Tunable] public static bool kCouplesarefriends = true;  // ON by default (EA bug fix); couplesarefriends (docs/10001): where EA asks for friends and means people who are close, couples count too
         [Tunable] public static bool kBetrayedchase = true;  // ON by default (EA bug fix); betrayedchase (docs/10001): a betrayed Sim stops following the ex once the couple is over
-        [Tunable] public static bool kJealouswalls = false;  // off by default; jealouswalls (docs/10001): nobody is jealous of a kiss behind a wall or on another floor
+        [Tunable] public static bool kJealouswalls = true;  // ON by default (proven in game 2026-12-27); jealouswalls (docs/10001): nobody is jealous of a kiss behind a wall or on another floor
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kTraitWeights = true;  // ON (EA intent, 2026-12-21); traitweights (docs/2092): a baby's inherited parent and grandparent traits are drawn with their own RandomWeight (EA builds the weight list positive-first and reads the drawn index negative-first)

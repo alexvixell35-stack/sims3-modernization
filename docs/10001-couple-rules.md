@@ -12,7 +12,7 @@ How it works: `Relationship.AreFriends` is asked in about 60 places, and in many
 | `spousetopic` | on | 87063 / 87064 / 87065 | praise of the own spouse is nice to hear, and bad words about the spouse are not |
 | `couplesarefriends` | on | 87066 / 87067 / 87068 | where EA asks for friends and means people who are close, couples count too |
 | `betrayedchase` | on | 87069 / 87070 / 87071 | a betrayed Sim stops following the ex once the couple is over |
-| `jealouswalls` | off | 87072 / 87073 / 87074 | nobody is jealous of a kiss behind a wall or on another floor |
+| `jealouswalls` | on | 87072 / 87073 / 87074 | nobody is jealous of a kiss behind a wall or on another floor |
 
 87075-87119 are spare.
 
@@ -45,6 +45,10 @@ How it works: `Relationship.AreFriends` is asked in about 60 places, and in many
 - Cause: the jealousy of a partner reaches ten metres in all directions, through walls and floors.
 - When: One Sim flirts in the bedroom, and the partner in the garden or a floor below knows it at once.
 - Fix: the partner reacts only when he is in the same room or can see it. EA asks the same question before it makes a lost best friend jealous. Covers talks, kisses, cuddling, showers, hot tubs, elevators and WooHoo, because all of them end in the same two methods.
+- Default: on since 2026-12-27. EA's broadcaster names no room and no line of sight, so the reach through walls may be meant; but the partner reacts to something
+  nobody can see or hear there, and simler90's core mod has a rule against it as well. The hooks are in also while the switch is off, so it can be turned on in a running game.
+- In game (2026-12-27, without simler90's core mod): with the switch off the partner goes to accuse the other through the wall, and also in the same room. With it on he does
+  nothing through the wall and still accuses the other in the same room. The same-room half is the control of both arms: without it the test gives no verdict.
 
 ## Overlap
 
@@ -54,7 +58,7 @@ How it works: `Relationship.AreFriends` is asked in about 60 places, and in many
 
 ## More to measure
 
-`jealouswalls-force` needs the package built with `build-fixes.ts --on kJealouswalls` (the job names it), and it must run without simler90's core mod.
+`jealouswalls-force` must run without simler90's core mod.
 
 ## Looked at and left alone
 

@@ -81,17 +81,29 @@ namespace Ts3Agent
         static readonly List<KeyValuePair<Sim, TraitNames>> sFcrqGone = new List<KeyValuePair<Sim, TraitNames>>();
         static bool sFcrqBug;
         static string sFcrqWhat;
+        static Vector3 sFcrqRoomAt; static int sFcrqRoom;  // jealouswalls: a room to stand in
 
         // Two or three NPCs from different families who are not related, without traits that change the test.
         static void FcrqPeople(int n)
         {
             List<Sim> no = new List<Sim>();
+            bool free = true;  // first only Sims without work or school; when too few are about, the others too
             for (int i = 0; i < n; )
             {
-                Sim s = FcrqPick(no.ToArray());
+                Sim s;
+                try { s = FcrqPick(no.ToArray()); }
+                catch (McpException)
+                {
+                    if (!free) throw;
+                    free = false;
+                    no.Clear();
+                    for (int j = 0; j < i; j++) no.Add(sFcrqSims[j]);
+                    continue;
+                }
                 no.Add(s);
                 bool bad = s.TraitManager.HasAnyElement(TraitNames.Insane, TraitNames.NeverDull, TraitNames.Charismatic, TraitNames.GoodSenseOfHumor, TraitNames.StoneHearted, TraitNames.NoJealousy, TraitNames.SocialButterfly);
                 bad |= s.TraitManager.HasAnyElement(TraitNames.Loner, TraitNames.Shy, TraitNames.MeanSpirited, TraitNames.Loser, TraitNames.HotHeaded, TraitNames.Neurotic);
+                bad |= free && (s.Occupation != null || s.SimDescription.CareerManager.School != null);  // work and school call him away in the middle of a test
                 bad |= s.Conversation != null || s.BuffManager.HasAnyElement(BuffNames.Betrayed, BuffNames.CheeryCherry);
                 for (int j = 0; j < i; j++) bad |= sFcrqSims[j].Household == s.Household || sFcrqSims[j].Genealogy.IsBloodRelated(s.Genealogy);
                 if (!bad) sFcrqSims[i++] = s;
@@ -169,7 +181,6 @@ namespace Ts3Agent
             if (!sFcrqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 87074) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "wait") { r["running"] = sFcrqSims[1] != null && sFcrqSims[1].CurrentInteraction is SocialInteractionA; return r; }
             if (op == "trigger") { sFcrqBase = (int[])c.Clone(); FcrqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFcrqBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -228,11 +239,20 @@ namespace Ts3Agent
                     foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                         if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && !s.IsOutside && s.RabbitHoleCurrent == null) { inside = s; break; }
                     if (inside == null) throw new McpException("jealouswalls_force: nobody is indoors");
-                    FcrqBeside(sFcrqSims[1], inside); FcrqBeside(sFcrqSims[2], inside);
+                    sFcrqRoomAt = inside.PositionOnFloor; sFcrqRoom = inside.RoomId;
+                    for (int i = 1; i < 3; i++)
+                    {
+                        Vector3 at, to;
+                        World.FindGoodLocationParams p = new World.FindGoodLocationParams(inside.PositionOnFloor);
+                        p.RequiredRoomID = inside.RoomId;
+                        if (!GlobalFunctions.FindGoodLocation(sFcrqSims[i], p, out at, out to)) throw new McpException("jealouswalls_force: no room for two next to " + inside.FullName);
+                        sFcrqSims[i].SetPosition(at); sFcrqSims[i].SetForward(to);
+                    }
+                    foreach (Sim s in sFcrqSims) if (s != null) s.GreetSimOnLot(inside.LotCurrent);  // a guest who is not asked in goes out again
                     sFcrqSims[0].SetPosition(inside.LotCurrent.EntryPoint());
                     FcrqState(sFcrqSims[0], sFcrqSims[1], LongTermRelationshipTypes.Partner);
                     FcrqState(sFcrqSims[1], sFcrqSims[2], LongTermRelationshipTypes.Friend);
-                    if (!sFcrqSims[1].InteractionQueue.Add(FcrqSocial("Chat", sFcrqSims[1], sFcrqSims[2]))) throw new McpException("jealouswalls_force: the social was refused");
+                    if (!sFcrqSims[1].InteractionQueue.Add(FcrqSocial("Chat", sFcrqSims[1], sFcrqSims[2]))) throw new McpException("jealouswalls_force: the social was refused, no couple is ready yet");  // asked again: other Sims are chosen
                     break;
                 }
             }
@@ -241,6 +261,12 @@ namespace Ts3Agent
         static void FcrqTrigger(int part, Dictionary<string, object> r)
         {
             string sw = kFcrqSwitch[part];
+            foreach (Sim s in sFcrqSims)
+                if (s != null && (s.HasBeenDestroyed || s.BuffManager == null || s.InteractionQueue == null))
+                {
+                    FcrqUndo(); sFcrqSet = true; FcrqSetup(part, r);
+                    throw new McpException(sw + "_force: a Sim was taken out of the world; others are chosen, not ready yet");
+                }
             foreach (Sim s in sFcrqSims) if (s != null && s.BuffManager.HasElement(BuffNames.Betrayed)) s.BuffManager.RemoveElement(BuffNames.Betrayed);
             switch (sw)
             {
@@ -292,23 +318,65 @@ namespace Ts3Agent
                 case "jealouswalls":
                 {
                     Sim o = sFcrqSims[0], who = sFcrqSims[1];
-                    if (who.CurrentInteraction == null) throw new McpException("jealouswalls_force: the social is not running yet");
-                    if (o.RoomId == who.RoomId || o.CanSeeObject(who)) throw new McpException("jealouswalls_force: the partner can see it from there");
-                    ReactionBroadcaster rb = new ReactionBroadcaster(who, Conversation.ReactToSocialParams, SocialComponent.ReactToJealousEventHigh);
+                    if (who.CurrentInteraction == null || !(who.CurrentInteraction.Target is Sim))
+                    {
+                        string now = who.CurrentInteraction == null ? "nothing" : who.CurrentInteraction.GetType().Name;
+                        if (who.InteractionQueue.Count == 0)  // the last one is over or was dropped: once more
+                        {
+                            sFcrqSims[2].InteractionQueue.CancelAllInteractions();
+                            FcrqBeside(sFcrqSims[2], who);
+                            now += ", asked again " + who.InteractionQueue.Add(FcrqSocial("Chat", who, sFcrqSims[2]));
+                        }
+                        throw new McpException("jealouswalls_force: the social is not running yet: " + now + ", the other does " + (sFcrqSims[2].CurrentInteraction == null ? "nothing" : sFcrqSims[2].CurrentInteraction.GetType().Name));
+                    }
+                    if (who.IsOutside && o.IsOutside)  // they walked out to talk: he goes in, a wall is between them all the same
+                    {
+                        Vector3 at, to;
+                        World.FindGoodLocationParams p = new World.FindGoodLocationParams(sFcrqRoomAt);
+                        p.RequiredRoomID = sFcrqRoom;
+                        if (!GlobalFunctions.FindGoodLocation(o, p, out at, out to)) throw new McpException("jealouswalls_force: no room for the partner indoors");
+                        o.InteractionQueue.CancelAllInteractions();
+                        o.SetPosition(at);
+                        throw new McpException("jealouswalls_force: the couple went outside, the partner is not in the room yet");
+                    }
+                    string step = "turn";
+                    ReactionBroadcaster rb = null;
                     try
                     {
+                    Vector3 away = o.Position - who.Position;
+                    away.y = 0f;
+                    o.SetForward(away.Normalize());  // he looks the other way
+                    step = "sight";
+                    if (o.RoomId == who.RoomId || o.CanSeeObject(who)) throw new McpException("jealouswalls_force: the partner can see it from there: rooms " + o.RoomId + " and " + who.RoomId + ", outside " + who.IsOutside);
+                    step = "broadcaster";
+                    rb = new ReactionBroadcaster(who, Conversation.ReactToSocialParams, SocialComponent.ReactToJealousEventHigh);
                         InteractionInstance a = null;
+                        step = "through the wall";
                         SocialComponent.ReactToJealousEventHigh(o, rb);
                         bool wall = o.InteractionQueue.HasInteractionOfSocialActionKey("Accuse of Cheating", ref a);
                         o.InteractionQueue.CancelAllInteractions();
+                        step = "in the same room";
+                        Vector3 was = o.Position;
                         FcrqBeside(o, who);
+                        Vector3 toward = who.Position - o.Position;
+                        toward.y = 0f;
+                        o.SetForward(toward.Normalize());
                         SocialComponent.ReactToJealousEventHigh(o, rb);
                         bool room = o.InteractionQueue.HasInteractionOfSocialActionKey("Accuse of Cheating", ref a);
                         sFcrqBug = wall;
-                        sFcrqWhat = "the partner is jealous through a wall " + wall + ", in the same room " + room;
-                        if (!room) sFcrqBug = true;
+                        if (!room)  // EA refused the accusation for another reason, so the answer through the wall says nothing
+                        {
+                            InteractionInstance t = new SocialInteractionA.Definition("Accuse of Cheating", new string[0], null, false).CreateInstance(who, o, new InteractionPriority(InteractionPriorityLevel.CriticalNPCBehavior), false, false);
+                            string why = "test " + t.Test() + ", rooms " + o.RoomId + " and " + who.RoomId + ", queue " + o.InteractionQueue.Count + ", betrayed " + o.BuffManager.HasElement(BuffNames.Betrayed) + ", he does " + (who.CurrentInteraction == null ? "nothing" : who.CurrentInteraction.GetType().Name) + ", talks " + (who.Conversation != null);
+                            o.SetPosition(was);
+                            try { rb.Dispose(); } catch (NullReferenceException) { }
+                            throw new McpException("jealouswalls_force: he does not accuse them in the same room yet (" + why + ")");
+                        }
+                        step = "text";
+                        sFcrqWhat = "the partner is jealous through a wall " + wall + ", in the same room " + room + " (they are " + Relationship.Get(o, who, true).LTR.CurrentLTR + ", he " + (who.CurrentInteraction == null ? "does nothing" : "does " + who.CurrentInteraction.GetType().Name) + ")";
                     }
-                    finally { rb.Dispose(); }
+                    catch (NullReferenceException e) { throw new McpException("jealouswalls_force: null " + step + ": " + e.StackTrace); }
+                    if (rb != null) { try { rb.Dispose(); } catch (NullReferenceException e) { sFcrqWhat += "; the broadcaster's end threw " + e.StackTrace; } }
                     break;
                 }
             }

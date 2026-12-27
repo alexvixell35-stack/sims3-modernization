@@ -135,7 +135,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSpousetopic value="True" />
     <kCouplesarefriends value="True" />
     <kBetrayedchase value="True" />
-    <kJealouswalls value="False" />
+    <kJealouswalls value="True" />
     <kInstantiator value="True" />
     <kAutoSkillDesire value="True" />
     <kGoHomeShortcut value="True" />

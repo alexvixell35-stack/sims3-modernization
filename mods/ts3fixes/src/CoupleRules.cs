@@ -70,14 +70,12 @@ namespace Ts3Fixes
                 Patch(typeof(BuffBetrayed.BuffInstanceBetrayed), "BreakUpWithBetrayer", new Type[] { typeof(IMiniSimDescription), typeof(bool) }, typeof(CprqBreakHook), "BreakHook", "BreakOrig");
                 Patch(typeof(BuffImminentRomance.BuffInstanceImminentRomance), "CreateInstantRomance", new Type[] { typeof(Sim), typeof(Sim) }, typeof(CprqInstantHook), "RomanceHook", "RomanceOrig");
             }
-            if (ShortcutOn("jealouswalls"))
+            // Installed also while the switch is off: a switch turned on later in the game must work.
+            if (CprqOtherMod()) AppliedLog().Add("jealouswalls: off, simler90's core mod has its own jealousy rules");
+            else
             {
-                if (CprqOtherMod()) AppliedLog().Add("jealouswalls: off, simler90's core mod has its own jealousy rules");
-                else
-                {
-                    Patch(typeof(SocialInteractionA), "ReactToSocialCallback", new Type[] { typeof(Sim), typeof(ReactionBroadcaster) }, typeof(CprqTalkWallHook), "SeeHook", "SeeOrig");
-                    Patch(typeof(SocialComponent), "ReactToJealousEvent", new Type[] { typeof(Sim), typeof(ReactionBroadcaster), typeof(JealousyLevel) }, typeof(CprqActWallHook), "SeeHook", "SeeOrig");
-                }
+                Patch(typeof(SocialInteractionA), "ReactToSocialCallback", new Type[] { typeof(Sim), typeof(ReactionBroadcaster) }, typeof(CprqTalkWallHook), "SeeHook", "SeeOrig");
+                Patch(typeof(SocialComponent), "ReactToJealousEvent", new Type[] { typeof(Sim), typeof(ReactionBroadcaster), typeof(JealousyLevel) }, typeof(CprqActWallHook), "SeeHook", "SeeOrig");
             }
         }
 
@@ -314,7 +312,7 @@ namespace Ts3Fixes
             public void RomanceOrig(Sim actor, Sim target) { }
         }
 
-        // ---- jealouswalls (off by default) ----------------------------------------------------------------------------------
+        // ---- jealouswalls ---------------------------------------------------------------------------------------------------
 
         // Can he notice it? The same question EA asks for best friends (LongTermRelationship.FindAndRemoveBFF).
         internal static bool CprqNotice(bool sameRoom, bool sees) { return sameRoom || sees; }

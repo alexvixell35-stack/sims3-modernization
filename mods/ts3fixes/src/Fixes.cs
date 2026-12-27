@@ -3301,7 +3301,7 @@ namespace Ts3Fixes
                 case "spousetopic": return Instantiator.kSpousetopic;  // CoupleRules.cs (docs/10001): praise of the own spouse is nice to hear, and bad words about the spouse are not, ON (EA bug fix)
                 case "couplesarefriends": return Instantiator.kCouplesarefriends;  // CoupleRules.cs (docs/10001): where EA asks for friends and means people who are close, couples count too, ON (EA bug fix)
                 case "betrayedchase": return Instantiator.kBetrayedchase;  // CoupleRules.cs (docs/10001): a betrayed Sim stops following the ex once the couple is over, ON (EA bug fix)
-                case "jealouswalls": return Instantiator.kJealouswalls;  // CoupleRules.cs (docs/10001): nobody is jealous of a kiss behind a wall or on another floor, off
+                case "jealouswalls": return Instantiator.kJealouswalls;  // CoupleRules.cs (docs/10001): nobody is jealous of a kiss behind a wall or on another floor
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)
