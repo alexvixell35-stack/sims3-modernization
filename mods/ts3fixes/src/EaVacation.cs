@@ -109,7 +109,7 @@ namespace Ts3Fixes
         static void VacLater(Lot owner, float minutes, string name, AlarmTimerCallback f)
         {
             AlarmManager am = AlarmManager.Global;
-            AlarmHandle h = am.AddAlarm(minutes, TimeUnit.Minutes, f, name, AlarmType.DeleteOnReset, owner);
+            AlarmHandle h = am.AddAlarm(minutes, TimeUnit.Minutes, f, name, AlarmType.NeverPersisted, owner); // our code: never in a save, VacationWorldLoad checks again
             am.AlarmWillYield(h); // the return instantiates Sims, like EA's own bring-back alarm
         }
 
@@ -186,15 +186,37 @@ namespace Ts3Fixes
         }
 
         // World load: trips already stuck in a save (or by our not-persisted teen check) get going again.
+        // mutant: ["load: teen check only with the repair on","if (!guard && !ShortcutOn(\"vacteendelete\")) return;","if (!guard) return;"]
+        // mutant: ["load: switches ignored","if (!guard && !ShortcutOn(\"vacteendelete\")) return;",""]
+        // mutant: ["load: finished trip","s == null || s.SituationExited || ","s == null || "]
+        // mutant: ["load: parents not away"," || !s.AreParentsOutOfTown()) continue;",") continue;"]
+        // mutant: ["load: repair and check both","VacRepair(s, \"load\"); continue;","VacRepair(s, \"load\");"]
+        // mutant: ["load: no list of teens","if (s.Teens != null && s.Teens.Count == 0 &&","if (s.Teens.Count == 0 &&"]
+        // mutant: ["load: teen still there","if (s.Teens != null && s.Teens.Count == 0 &&","if (s.Teens != null &&"]
+        // mutant: ["load: EA's own return running"," && !VacReturning(s)",""]
+        // mutant: ["load: cannot tell","return f == null || ","return f != null && "]
+        // mutant: ["load: check at once","VacLater(s.Lot, 10f, \"Ts3Fixes vacteendelete\", delegate { VacTeenCheck(trip); });","VacTeenCheck(trip);"]
+        // mutant: ["load: quitting flag kept","sVacQuitting = false;",""]
         public static void VacationWorldLoad()
         {
             sVacQuitting = false;
-            if (!ShortcutOn("vacstoreguard")) return;
+            bool guard = ShortcutOn("vacstoreguard");
+            if (!guard && !ShortcutOn("vacteendelete")) return;
             foreach (ParentsLeavingTownSituation s in Situation.GetSituations<ParentsLeavingTownSituation>())
             {
                 if (s == null || s.SituationExited || !s.AreParentsOutOfTown()) continue;
-                VacRepair(s, "load");
+                if (guard) { VacRepair(s, "load"); continue; }
+                ParentsLeavingTownSituation trip = s;  // without the repair: only the teen check, if its 10 minutes were not over at the save
+                if (s.Teens != null && s.Teens.Count == 0 && !VacReturning(s)) VacLater(s.Lot, 10f, "Ts3Fixes vacteendelete", delegate { VacTeenCheck(trip); });
             }
+        }
+
+        // EA never starts a trip without a teen, and after the last one is deleted it sets its return alarm. So an empty list
+        // without that alarm is only left by our own hook; with the alarm, or when we cannot tell, the parents are EA's.
+        static bool VacReturning(ParentsLeavingTownSituation s)
+        {
+            FieldInfo f = s.Child == null ? null : s.Child.GetType().GetField("mBringParentsBackAlarm", kVacAll);
+            return f == null || (AlarmHandle)f.GetValue(s.Child) != AlarmHandle.kInvalidHandle;
         }
 
         static void VacRepair(ParentsLeavingTownSituation s, string why)

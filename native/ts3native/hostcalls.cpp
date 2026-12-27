@@ -346,12 +346,9 @@ static int __cdecl HcDoorEnter(DWORD* slot) {
         if (stale) InterlockedIncrement(&k.dmxInval);
         // mode 1 self-check (0.36.63, integration review): every 8th valid row is asked anyway and compared like mode 2; a
         // mismatch turns the memo off for the session (DmxShadow), so an acting session can still see a wrong answer
-        // household rule (CLAUDE.md): only a job known unseen (2, or uf) or a seen NPC's (3) takes a memo answer; household, selected
-        // and unknown scope (0, 1) always get the live host call, exactly as vanilla (its answer is still compared and kept);
-        // docs/271 [Experimental] HouseholdToo=1 lets them take the memo too (same answer, cached; the 1-in-8 re-ask stays)
-        const bool npc = t_hcScope == 2 || t_hcScope == 3 || ((xm == 1 || xm == 3) && !HhExempt(true));
-        if ((xm == 1 || xm == 3) && !npc) InterlockedIncrement(&ts3native_doorgen.exempt);
-        if (xRow && (xm == 1 || xm == 3) && npc && ((DWORD)InterlockedIncrement(&g_dmxSelf) % (DWORD)g_dmxEvery)) {
+        // docs/1024 (2026-12-17): every scope takes a memo answer, household, selected and unknown included (a cached answer is no
+        // teleport, fake or save change); doorgen.exempt stays 0 since then
+        if (xRow && (xm == 1 || xm == 3) && ((DWORD)InterlockedIncrement(&g_dmxSelf) % (DWORD)g_dmxEvery)) {
             InterlockedIncrement(&k.dmxHit);
             HcJobDoorNote(key, xRow->ans, false);
             g_hcDoorAns = xRow->ans;

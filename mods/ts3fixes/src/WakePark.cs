@@ -111,10 +111,10 @@ namespace Ts3Fixes
             if ((++c[kWpClassify] & 15) == 0 && sWpWatch != null)
             {
                 uint t0 = sWpWatch.GetElapsedTime();
-                v = UfWhy(s);
+                v = UfWhyCut(s);  // docs/1024 §1: household Sims parked too
                 c[kWpClassifyUs] += (int)unchecked(sWpWatch.GetElapsedTime() - t0);
             }
-            else v = UfWhy(s);
+            else v = UfWhyCut(s);
             sWpSims.Put(id, v, now);
             return v;
         }

@@ -21,9 +21,9 @@ namespace Ts3Fixes
     // Fix: EA's own hourly StrayPets.StrayPetHelper alarm first looks at each instantiated stray: a non-exempt stray without
     // the StrayPet buff, not leaving or on a trip (GoHome, GoToVirtualHome, GoToLot, StrayGoToLot, ReactToStrayGnome in its
     // queue), not in a social and not held, for kStrayLeaveHours sim-hours gets EA's Sim.MakeSimGoHome(sim, false), exactly
-    // what the buff's timeout does. A walk, no teleport. Household, selected and unknown-scope strays (HouseholdExempt or
-    // IsPlayerSim) are never touched. Rule: StrayLeaveCore. Counters [4174] strays sent home, [4175] strays seen without the
-    // buff (clock started), [4176] exempt, [4177] errors. Log "strayleave: ..." capped at 10 a minute.
+    // what the buff's timeout does. A walk, no teleport, so household, selected and unknown-scope strays get it too (docs/1024
+    // household rule: an EA bug fix, not a teleport, fake or save change). Rule: StrayLeaveCore. Counters [4174] strays sent home, [4175] strays seen without the
+    // buff (clock started), [4176] unused (was exempt), [4177] errors. Log "strayleave: ..." capped at 10 a minute.
     public static partial class Fixes
     {
         static readonly StrayLeaveCore sSl = new StrayLeaveCore();
@@ -45,8 +45,8 @@ namespace Ts3Fixes
         {
             if (ia == null) return false;
             if (ia is GoHome || ia is Sim.GoToVirtualHome || ia is Sim.GoToVirtualHome.GoToVirtualHomeInternal || ia is GoToLot) return true;
-            string n = ia.GetType().Name;
-            return n == "StrayGoToLot" || n == "ReactToStrayGnome";
+            // by name (internal EA classes); a mod's subclass counts too (NRaas GoHere StrayGoToLotEx, docs/948 §2)
+            return IaNamedOrSub(ia, "StrayGoToLot", 5820) || IaNamedOrSub(ia, "ReactToStrayGnome", 5820);
         }
 
         static bool SlBusy(Sim s)
@@ -75,8 +75,7 @@ namespace Ts3Fixes
                     if (s == null) continue;
                     if (s.HasBeenDestroyed || !s.InWorld) { sSl.Forget(s.ObjectId.Value); continue; }
                     bool buff = s.BuffManager != null && s.BuffManager.HasElement(BuffNames.StrayPet);
-                    int v = sSl.Step(s.ObjectId.Value, HouseholdExempt(s) || IsPlayerSim(s), buff, !buff && SlBusy(s), now, limit);
-                    if (v == StrayLeaveCore.kExempt) { if (!buff) c[4176]++; continue; }
+                    int v = sSl.Step(s.ObjectId.Value, false, buff, !buff && SlBusy(s), now, limit);
                     if (v == StrayLeaveCore.kNew) { c[4175]++; continue; }
                     if (v != StrayLeaveCore.kSend) continue;
                     string where = s.LotCurrent != null ? s.LotCurrent.Name : "street";
@@ -92,6 +91,14 @@ namespace Ts3Fixes
         public class StrayLeaveHook
         {
             public static void HelperHook()
+            {
+                if (ShortcutOn("strayleave")) SlScan();
+                ScStrayTick();  // straycap (StrayCap.cs, docs/2051): strays over the cap go home first
+                HelperOrig();
+            }
+
+            // HelperHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md, docs/1032). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public static void HelperHook_v035()
             {
                 if (ShortcutOn("strayleave")) SlScan();
                 HelperOrig();

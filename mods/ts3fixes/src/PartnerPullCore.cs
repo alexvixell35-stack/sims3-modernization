@@ -32,5 +32,12 @@ namespace Ts3Fixes
 
         // Off = compare mode: the case is counted, nothing is done.
         public static bool Act(bool on) { return on; }
+
+        // partnerpullidle (default off): a pass finds its waits by looking at every Sim's current interaction, so there is
+        // no cheaper sign that nothing waits. With no wait open, a pass only looks for new ones: with the switch on, only
+        // every kIdleEvery-th fire does (1 sim-minute instead of 0.5). A wait is then first seen, and so pulled, at most
+        // one skipped fire (0.5 sim-minute) later. With a wait open every fire runs, so the grace is timed as before.
+        public const int kIdleEvery = 2;
+        public static bool Scan(bool idleOn, int openWaits, int fire) { return !idleOn || openWaits > 0 || fire % kIdleEvery == 0; }
     }
 }

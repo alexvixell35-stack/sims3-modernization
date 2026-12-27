@@ -131,7 +131,7 @@ namespace Ts3Fixes
                 if (o != null && UcOnScreen(o)) return false;
                 return at == Vector3.Invalid || FarFromViewers(at);
             }
-            if (s == PlumbBob.SelectedActor || !UnsUnseenRaw(s, o)) return false;
+            if (!UnsUnseenRaw(s, o)) return false;  // docs/1024 §4: the selected Sim too
             return at == Vector3.Invalid || UnsFar(at, s);
         }
 
@@ -164,11 +164,11 @@ namespace Ts3Fixes
             try
             {
                 if (ojsDecision == ObjShareCore.kGo || ojsDecision == ObjShareCore.kStale || !UnsPlain(s)) return false;
-                bool npcOn = ShortcutOn("rhskipunseen"), hhOn = ShortcutOn("rhskiphhunseen");
-                bool npc = !IsPlayerSim(s), selected = s == PlumbBob.SelectedActor;
+                bool npcOn = ShortcutOn("rhskipunseen");  // docs/1024 §4: household Sims on the same switch (rhskiphhunseen retired)
+                bool npc = !IsPlayerSim(s);
                 Vector3 at = rh.GetPositionOfSlot(slot);
-                bool unseen = (npc || hhOn || !selected) && UnsScopeUnseen(s, rh, at, npc);
-                int d = UnseenSkipCore.Skip(npcOn, hhOn, true, npc, selected, unseen);
+                bool unseen = UnsScopeUnseen(s, rh, at, npc);
+                int d = UnseenSkipCore.Skip(npcOn, npcOn, true, npc, false, unseen);
                 int[] c = PatchCounters();
                 if (d == UnseenSkipCore.kWould) { c[kUnsRhWould]++; return false; }
                 if (d == UnseenSkipCore.kSeen) { c[kUnsRhSeen]++; return false; }
@@ -204,10 +204,10 @@ namespace Ts3Fixes
             List<Sim> users = t.ActorsUsingMe;
             bool busy = t.Line.MemberCount() > 0 || (users != null && users.Count > 0 && !(users.Count == 1 && users[0] == a));
             if (!busy || t.Line.FirstSim == a) return false;  // nobody ahead: EA's run has no wait
-            bool npcOn = ShortcutOn("bookskipunseen"), hhOn = ShortcutOn("bookskiphhunseen");
-            bool npc = !IsPlayerSim(a), selected = a == PlumbBob.SelectedActor;
-            bool unseen = (npc || hhOn || !selected) && UnsScopeUnseen(a, t, Vector3.Invalid, npc);
-            int d = UnseenSkipCore.Skip(npcOn, hhOn, true, npc, selected, unseen);
+            bool npcOn = ShortcutOn("bookskipunseen");  // docs/1024 §4: household Sims on the same switch (bookskiphhunseen retired)
+            bool npc = !IsPlayerSim(a);
+            bool unseen = UnsScopeUnseen(a, t, Vector3.Invalid, npc);
+            int d = UnseenSkipCore.Skip(npcOn, npcOn, true, npc, false, unseen);
             int[] c = PatchCounters();
             if (d == UnseenSkipCore.kWould) c[kUnsBookWould]++;
             else if (d == UnseenSkipCore.kSeen) c[kUnsBookSeen]++;
@@ -294,8 +294,9 @@ namespace Ts3Fixes
             if (gym == null || !object.ReferenceEquals(cur, h.Ia) || cur.GetType().Name != "HangOutOn") return;
             float held = OjsMinutes(h.Granted);
             float cap = gym.JungleGymTuning == null ? 20f : gym.JungleGymTuning.HangOutTimeMax;
-            bool npc = !IsPlayerSim(head);
-            int d = UnseenSkipCore.Slide(ShortcutOn("slidehang"), ShortcutOn("slidehanghh"), true, npc, cur.Autonomous, head == PlumbBob.SelectedActor, held, cap);
+            // docs/1024 §4: EA bug fix through EA's own exit, every head (slidehanghh retired)
+            bool npc = !IsPlayerSim(head);  // counters only
+            int d = UnseenSkipCore.Slide(ShortcutOn("slidehang"), false, true, true, cur.Autonomous, false, held, cap);
             if (d == UnseenSkipCore.kWait || d == UnseenSkipCore.kNone) return;
             h.Told = true;
             int[] c = PatchCounters();
@@ -305,7 +306,7 @@ namespace Ts3Fixes
             {
                 head.AddExitReason(ExitReason.Finished);  // PlayOn's own end of the hang-around loop; EA's slide down and exit follow
                 c[npc ? kUnsSlideNpc : kUnsSlideHh]++;
-                UnsLine(npc ? "slidehang" : "slidehanghh", "ends the hang-out: " + what);
+                UnsLine("slidehang", "ends the hang-out: " + what);
             }
             else if (d == UnseenSkipCore.kWould) { c[kUnsSlideWould]++; UnsLine("slidehang", "would end the hang-out (off): " + what); }
             else { c[kUnsSlideKept]++; UnsLine("slidehang", "kept (household without slidehanghh, selected, or a player's order): " + what); }

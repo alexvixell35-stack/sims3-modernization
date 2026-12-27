@@ -14,6 +14,8 @@ A GitHub **pre-release** (never `latest`) built from master once a day, tag `v<n
 - `blocked`: household mismatch, crash or open FAIL; its `off` values are forced, even when master has it on (DoorMemoX on 2026-11-17).
 - `unverified`: built only, NOT RUN, timing only or parked; master's default stays.
 
+Contributor-reported runs (2026-12-16, Rodney: "We just mark them with counters ourselves from pr comments we found so we don't turn it off again"): the `dalexlol-<pr>-*` entries carry Dalexlol's own in-game results, transcribed from his PR comments and not re-run by us, with each switch's run, numbers, status counter and source comment in `docs/data/results/2026-12-16-dalexlol-contributor-evidence.md` (not a queue result file). `-offon` = his off/on outcome check (or repro) PASSED, status `verified`; `-on` = ON with an arm check, soak counter or N/A only, status `unverified`, so the experimental build keeps master's ON; `-off` = off as before. None of them changes a default; standing rule (Rodney): "Do not turn off features when they are already on."
+
 Agents update an entry in the same commit as the result page when a correctness job passes or fails. `[Experimental] HouseholdToo` can never be set by the list (the script refuses anything but 0). Every ini key and tunable must already exist (a typo fails the build). `knownIssues` goes into the release notes.
 
 ## Where and when it runs

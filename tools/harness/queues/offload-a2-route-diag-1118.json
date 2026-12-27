@@ -11,9 +11,9 @@
     "ts3native 0.36.280-g5p2 2026-11-18 18:40:00"
    ]
   },
-  "^route async A10: Kinds=7 KindsMode=0 ForeignKinds=4 ForeignKindsMode=1, hooked mask 7, WatchdogKind2=\\d, own gate unseen routes only": {
+  "^route async A10: Kinds=7 KindsMode=0 ForeignKinds=4 ForeignKindsMode=1, hooked mask 7, WatchdogKind2=\\d, own gate": {
    "match": [
-    "route async A10: Kinds=7 KindsMode=0 ForeignKinds=4 ForeignKindsMode=1, hooked mask 7, WatchdogKind2=0, own gate unseen routes only, Mode 1 needs H2Ic + RefcountGuard"
+    "route async A10: Kinds=7 KindsMode=0 ForeignKinds=4 ForeignKindsMode=1, hooked mask 7, WatchdogKind2=0, own gate Mode 1 needs H2Ic + RefcountGuard"
    ],
    "noMatch": [
     "route async A10: Kinds=0 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 4, WatchdogKind2=0, own gate none (Kinds=0)",
@@ -73,7 +73,7 @@
    "nativeRequire": "@arReady>=7,@sypMode>=1,@haReady>=1",
    "logRequire": {
     "^ts3native 0.36.281-offloada2 ": 1,
-    "^route async A10: Kinds=7 KindsMode=0 ForeignKinds=4 ForeignKindsMode=1, hooked mask 7, WatchdogKind2=\\d, own gate unseen routes only": 1,
+    "^route async A10: Kinds=7 KindsMode=0 ForeignKinds=4 ForeignKindsMode=1, hooked mask 7, WatchdogKind2=\\d, own gate": 1,
     "^OK   route phases SyncPlans: sim-thread sync plans timed": 1
    },
    "logForbid": {
@@ -113,7 +113,7 @@
    "nativeRequire": "@arReady>=7,@sypMode>=1,@haReady>=1",
    "logRequire": {
     "^ts3native 0.36.281-offloada2 ": 1,
-    "^route async A10: Kinds=7 KindsMode=0 ForeignKinds=4 ForeignKindsMode=1, hooked mask 7, WatchdogKind2=\\d, own gate unseen routes only": 1,
+    "^route async A10: Kinds=7 KindsMode=0 ForeignKinds=4 ForeignKindsMode=1, hooked mask 7, WatchdogKind2=\\d, own gate": 1,
     "^OK   route phases SyncPlans: sim-thread sync plans timed": 1
    },
    "logForbid": {
@@ -153,7 +153,7 @@
    "nativeRequire": "@arReady>=7,@sypMode>=1,@haReady>=1",
    "logRequire": {
     "^ts3native 0.36.281-offloada2 ": 1,
-    "^route async A10: Kinds=7 KindsMode=0 ForeignKinds=4 ForeignKindsMode=1, hooked mask 7, WatchdogKind2=\\d, own gate unseen routes only": 1,
+    "^route async A10: Kinds=7 KindsMode=0 ForeignKinds=4 ForeignKindsMode=1, hooked mask 7, WatchdogKind2=\\d, own gate": 1,
     "^OK   route phases SyncPlans: sim-thread sync plans timed": 1
    },
    "logForbid": {

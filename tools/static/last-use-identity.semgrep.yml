@@ -1,0 +1,20 @@
+rules:
+  - id: last-use-record-identity-read
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      A per-key "last use" record (dictionary value) is matched against `this` (docs/877). If another hook can replace
+      the record for the same key before this read (stairflow: the next portal's DoPortal hook replaced the record
+      before the game read the previous action's exit flag), the decision is silently lost. Keep a deferred decision
+      in its own record.
+    patterns:
+      - pattern-either:
+          - pattern: $U.$F == (object)this
+          - pattern: $U.$F == this
+      - pattern-either:
+          - pattern-inside: |
+              $D.TryGetValue($K, out $U);
+              ...
+          - pattern-inside: |
+              if ($C) $D.TryGetValue($K, out $U);
+              ...

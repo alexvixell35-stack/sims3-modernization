@@ -60,7 +60,7 @@ namespace Ts3Fixes
         static readonly Type sPsType = typeof(GreetingCardTakePhotoHelper);
         static readonly FieldInfo sPsState = sPsType.GetField("mCurrentState", kInstAll), sPsExpected = sPsType.GetField("mSimsExpected", kInstAll),
             sPsOwner = sPsType.GetField("mOwner", kInstAll);
-        static readonly MethodInfo sPsReset = sPsType.GetMethod("Reset", kInstAll, null, Type.EmptyTypes, null);
+        static readonly MethodInfo sPsReset = sPsType.GetMethod("Reset", kInstAll, null, Type.EmptyTypes, null);   // swapinvoke-ok: the swapped Reset is MapTagManager.Reset (docs/370 sec. 62), not this helper
         static readonly FieldInfo sPsBoothHelper = typeof(GreetingCardPhotoBooth).GetField("mPhotoHelper", kInstAll),
             sPsRabbitHoleHelper = typeof(GreetingCardRabbitHole).GetField("mPhotoHelper", kInstAll);
         static int sPsLines;

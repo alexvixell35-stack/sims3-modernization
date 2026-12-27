@@ -1,0 +1,137 @@
+file:line	class	mechanism	switch	reason	edit
+mods/ts3fixes/src/DetailPrio603.cs:14	NA	EA detail priority replica	detailprioexact=true	EA-semantic: active household is part of EA's own CalculateDetailPriority (+33,61,65,86,158 same)	
+mods/ts3fixes/src/DetailPrio603.cs:33	NA	EA detail priority replica	detailprioexact=true	EA-semantic exact replica	
+mods/ts3fixes/src/DetailPrio603.cs:61	NA	EA body reference	detailprioexact=true	EA-semantic reference copy	
+mods/ts3fixes/src/DetailPrio603.cs:65	NA	EA body reference	detailprioexact=true	EA-semantic reference copy	
+mods/ts3fixes/src/DetailPrio603.cs:86	NA	self-check controls	detailprioexact=true	check command	
+mods/ts3fixes/src/DetailPrio603.cs:158	NA	timing report	detailprioexact=true	diagnostic text	
+mods/ts3fixes/src/DishPileCap.cs:123	KEEP-save	dirty dish destroy cap	dishpilecap=true	ask: destroys dishes on the household's home/owned venue/lot with player Sim; saved world objects (+131,134 same gate)	
+mods/ts3fixes/src/DishPileCap.cs:131	KEEP-save	dirty dish destroy cap	dishpilecap=true	ask: same gate as :123	
+mods/ts3fixes/src/DishPileCap.cs:134	KEEP-save	dirty dish destroy cap	dishpilecap=true	ask: same gate as :123 (player Sim on lot)	
+mods/ts3fixes/src/DishPileCap.cs:162	NA	log label	dishpilecap=true	diagnostic	
+mods/ts3fixes/src/DishPileCapCore.cs:14	NA	LotOk gate comment	dishpilecap=true	comment for :123 gate	
+mods/ts3fixes/src/DisposeSpread.cs:64	REMOVE	deferred Destroy throttle	disposespread=false	timing-only spread of Destroy; queue flushed at save, so no save change [verified header :24-26]	drop line :64 `if (s != null && IsPlayerSim(s)) return false;` (unseen tests at :65-67 still apply)
+mods/ts3fixes/src/DnpRemovalKeys.cs:55	KEEP-save	drop dream-node removal keys	dnppetkeys/dnpobjkeys	docs/289: drop is not exact and is saved	
+mods/ts3fixes/src/DoorMirror.cs:140	KEEP-fake	door channel household bit to native	(DoorMirror)	ask: kActHousehold bit sent to native door mirror; not read what native does with it	
+mods/ts3fixes/src/DoorMirror.cs:152	KEEP-fake	door channel household bit to native	(DoorMirror)	ask: same as :140 (unknown Sim -> household)	
+mods/ts3fixes/src/DoorMirrorCore.cs:15	NA	EA lock enum comment		EA-semantic (CommonDoor.tLock SelectedHousehold)	
+mods/ts3fixes/src/DoorSeat.cs:110	REMOVE	doorseat refused-seat test	doorseat=true doorseathh=true	not teleport/fake/save; household already on by default	none needed (doorseathh default true); optional: pass false for IsPlayerSim(s) and drop doorseathh
+mods/ts3fixes/src/DoorSeat.cs:236	REMOVE	seatreach reach assist	seatreach=true seatreachhh=true	relaxed reach; household already on by default	none needed (seatreachhh default true); optional: drop the hh split
+mods/ts3fixes/src/DoorSeat.cs:284	KEEP-teleport	seat snap household unseen	seatsnaphh	snap = position jump; selected/seen refused	
+mods/ts3fixes/src/DoorSeat.cs:380	NA	test command (furnish)		test/probe	
+mods/ts3fixes/src/DoorSeat.cs:451	NA	test command		test/probe	
+mods/ts3fixes/src/DoorSeat.cs:462	NA	test command		test/probe	
+mods/ts3fixes/src/DoorSeat.cs:516	NA	test command		test/probe	
+mods/ts3fixes/src/DoorSeat.cs:563	NA	test command		test/probe	
+mods/ts3fixes/src/DoorSeat.cs:631	NA	test command		test/probe	
+mods/ts3fixes/src/DoorSeat.cs:659	NA	test command		test/probe	
+mods/ts3fixes/src/DoorShare.cs:108	REMOVE	shared door answer memo	doorshare=false	selected/selectable command never answered from a shared row = cached answer [verified header :28]	pass false instead of `cmdSim == PlumbBob.SelectedActor || cmdSim.IsSelectable` to DshIsPlayerCommand at :108 (check DoorShareCore selftest)
+mods/ts3fixes/src/DormantProbe.cs:20	NA	probe comment	dormantprobe=false	log/counters only	
+mods/ts3fixes/src/DormantProbe.cs:69	NA	probe	dormantprobe=false	log/counters only	
+mods/ts3fixes/src/DormantProbe.cs:77	NA	probe	dormantprobe=false	log/counters only	
+mods/ts3fixes/src/DormantProbe.cs:86	NA	probe	dormantprobe=false	log/counters only	
+mods/ts3fixes/src/DormantProbe.cs:185	NA	probe	dormantprobe=false	log/counters only	
+mods/ts3fixes/src/EaBugs500b.cs:26	NA	comment		comment for :41	
+mods/ts3fixes/src/EaBugs500b.cs:41	REMOVE	horse lot-spot prediction skip	(EaBugs500b lotentrypet)	predicted/cached answer, not teleport/fake/save	drop `player ||` from the bail at :43 (and :41 local)
+mods/ts3fixes/src/EaFixes.cs:207	NA	age-up repro target pick		check/probe picks a townie	
+mods/ts3fixes/src/EaNullGuards.cs:26	NA	comment		comment for :53	
+mods/ts3fixes/src/EaNullGuards.cs:53	REMOVE	career skill null guard	careerskillnull	EA bug fix (skill EA cannot add skipped instead of throwing)	drop line :53 `if (IsPlayerDesc(d)) {...}`; counter 4054 unused
+mods/ts3fixes/src/EaSpread.cs:323	NA	EA IsSelectable rule copy	easpreadlots=true	EA-semantic (SeedNpcInventory for NPCs)	
+mods/ts3fixes/src/EaVacation.cs:500	NA	test command		test	
+mods/ts3fixes/src/EaVacation.cs:511	NA	test command		test	
+mods/ts3fixes/src/EaVacation.cs:521	NA	test command		test	
+mods/ts3fixes/src/EaVacation.cs:550	NA	test command		test	
+mods/ts3fixes/src/ElevHold.cs:162	REMOVE	elevator car hold	elevhold=true elevholdhh=true	wait/throttle; household already on by default	none needed (elevholdhh default true); optional drop hh split
+mods/ts3fixes/src/ElevParked.cs:73	REMOVE	parked elevator decision	elevparked=true elevparkedhh=true	household already on by default	none needed; optional drop `|| !IsPlayerSim(sim)`/hh switch
+mods/ts3fixes/src/ElevSkip.cs:167	KEEP-teleport	elevator skip	elevskip=true elevskiphh=false	goes through elevator at once = position jump	
+mods/ts3fixes/src/ElevSkip.cs:186	KEEP-teleport	elevator skip selected	elevskiphh=false	same as :167	
+mods/ts3fixes/src/ElevSkip.cs:256	NA	counter/log label		diagnostic	
+mods/ts3fixes/src/EmptyPick2.cs:78	REMOVE	empty-pick EA bug fix	emptypick2=false emptypick2hh=false	EA bug fix (ArgumentException on empty list) [verified header :19-23]	pass false for player to EmptyPick2Core.Acts at :78 (or default emptypick2hh true); check emptypick2 selftest
+mods/ts3fixes/src/EnvBcProbes.cs:100	NA	comment		comment for :131	
+mods/ts3fixes/src/EnvBcProbes.cs:131	REMOVE	env list memo apply	envlistmemoapply	memo/cached answer	ask: drop `!IsPlayerSim(o) &&` and also accept Scope kScopeHousehold/kScopeUnknown at :131 (scope test also needs unseen)
+mods/ts3fixes/src/EnvListExact.cs:236	REMOVE	memo off after verify diff	envlistmemoexact	memo answer; docs/289 kept it under old rule	drop the household block :234-238 (+237)
+mods/ts3fixes/src/EnvListExact.cs:313	NA	counter bucket		counters only (+314)	
+mods/ts3fixes/src/EpBatch1aLogic.cs:80	NA	EA build-mode branch copy		EA-semantic	
+mods/ts3fixes/src/EpBatch1bLogic.cs:131	NA	comment		comment	
+mods/ts3fixes/src/EventChecks.cs:128	NA	check repro pick		Checks file	
+mods/ts3fixes/src/EventChecks.cs:255	NA	check		Checks file	
+mods/ts3fixes/src/EventRouteRetry.cs:44	NA	comment		comment	
+mods/ts3fixes/src/EventRouteRetry.cs:195	KEEP-teleport	crowd ring placement	eventcrowdring	ask: docs/289 placements, pushes, step-aside; not read whether crowd is placed or routed	
+mods/ts3fixes/src/EventRouteRetry.cs:285	KEEP-teleport	mayor PlaceSim	eventrouteretry	PlaceSim = teleport [verified :286]	
+mods/ts3fixes/src/EventRouteRetry.cs:290	KEEP-teleport	jig re-place around mayor	eventrouteretry	re-placement for NPC mayor	
+mods/ts3fixes/src/EventRouteRetry.cs:318	KEEP-teleport	mayor PlaceSim	eventrouteretry	PlaceSim [verified :321]	
+mods/ts3fixes/src/EventRouteRetry.cs:355	KEEP-teleport	clear Sims at spot	eventrouteretry	ask: push/move of Sims around spot	
+mods/ts3fixes/src/ExitCbSweep.cs:50	REMOVE	exit callback sweep	exitcbsweep=on	cleanup bug fix; replaced-adaptor case only townie under old rule	pass false instead of IsPlayerSim(s) at :50; update tools/selftest/hhaudit (HhAuditCore) replaced-adaptor assertion
+mods/ts3fixes/src/FacilityPlan.cs:623	NA	report command		diagnostic	
+mods/ts3fixes/src/FacilitySlot.cs:129	NA	test loop		test	
+mods/ts3fixes/src/FailReplanBoat.cs:18	NA	comment		comment	
+mods/ts3fixes/src/FailReplanBoat.cs:58	REMOVE	skip route-fail show	failreplanboat=false	skip of EA show; plan result unchanged	ask: treat UfWhy kHousehold like kHeld at :58 and drop the household test in UfVehicleNpcOnly
+mods/ts3fixes/src/FailReplanBoatCore.cs:16	NA	comment		comment	
+mods/ts3fixes/src/FakeMetaSeen.cs:196	NA	seen-lot spawn rule	fakemetaseen=true	no household Sim touched; lot viewer rule (+198)	
+mods/ts3fixes/src/FakeMetaSeen.cs:198	NA	seen-lot spawn rule	fakemetaseen=true	same as :196	
+mods/ts3fixes/src/FamilyBath.cs:135	REMOVE	family bath share	familybath=true familybathhh=true	household already on by default	none needed; optional drop hh split
+mods/ts3fixes/src/FarHold.cs:22	NA	comment		comment	
+mods/ts3fixes/src/FarHold.cs:90	KEEP-fake	far lot hold (park)	farhold=false	ask: held Sims get no EA sim time (frozen state); +91-95 same FarLotExempt	
+mods/ts3fixes/src/FarHold.cs:183	NA	test command parkhome		test	
+mods/ts3fixes/src/FarObj.cs:30	NA	comment		comment	
+mods/ts3fixes/src/FarObj.cs:141	NA	comment		comment	
+mods/ts3fixes/src/FarObj.cs:155	KEEP-fake	far object park exclusion	farobj=false	ask: objects parked/light on lots of household Sims = stale object state; +156-159	
+mods/ts3fixes/src/FarObj.cs:363	KEEP-fake	far object exclusion pass	farobj=false	ask: same as :155 (+364)	
+mods/ts3fixes/src/FarObj.cs:378	KEEP-fake	far object exclusion pass	farobj=false	ask: same as :155	
+mods/ts3fixes/src/FarObjModel.cs:18	NA	row bit constant		definition	
+mods/ts3fixes/src/FarObjModel.cs:88	NA	counter		counter	
+mods/ts3fixes/src/FarSimShadow.cs:30	NA	comment		comment	
+mods/ts3fixes/src/FarSimShadow.cs:255	KEEP-fake	far-sim scope poll	farsim=false farsimshadow=false	far model computes plausible state = faked results	
+mods/ts3fixes/src/FarSimShadow.cs:290	NA	viewer points		protects NPCs near household (viewer)	
+mods/ts3fixes/src/FarSimShadow.cs:365	KEEP-fake	far-sim exclusion	farsim=false	faked state (+368,369)	
+mods/ts3fixes/src/FarSimShadow.cs:368	KEEP-fake	far-sim exclusion selected	farsim=false	same as :365	
+mods/ts3fixes/src/FarSimShadow.cs:369	KEEP-fake	far-sim exclusion unknown	farsim=false	same as :365	
+mods/ts3fixes/src/FarSimShadow.cs:419	NA	trigger near household		viewer-style trigger	
+mods/ts3fixes/src/FarSimShadow.cs:447	NA	EA visit calibration counter		counter	
+mods/ts3fixes/src/FarSimShadow.cs:518	NA	snapshot read		data read	
+mods/ts3fixes/src/FarSimShadow.cs:530	KEEP-fake	LTR drift pair exclusion	farsimdrift=false	faked relationship	
+mods/ts3fixes/src/FarSimShadow.cs:614	KEEP-fake	drift apply exclusion	farsimdrift=false	faked relationship	
+mods/ts3fixes/src/FewerPlans.cs:97	NA	active-lot guard for townies	stuckhbskip	lot guard protecting NPCs on household lot, not a household-Sim exemption	
+mods/ts3fixes/src/FewerPlans.cs:197	NA	EA early return copy		EA-semantic	
+mods/ts3fixes/src/FglFamily.cs:115	REMOVE	FGL memo	fglnmemo fglnmemohh=false	memo	set fglnmemohh default true, or drop the HouseholdExempt test at :115
+mods/ts3fixes/src/FglFamily.cs:219	REMOVE	FGL sane anywhere	fglnsaneanyhh=true	already on by default	none needed; optional drop
+mods/ts3fixes/src/FglFamily.cs:274	REMOVE	FGL adjoining room fix	fglnadjroomhh=true	already on by default	none needed
+mods/ts3fixes/src/FglFamily.cs:373	REMOVE	FGL social midpoint	fglsocialmidhh=true	already on by default	none needed
+mods/ts3fixes/src/FglFamily.cs:445	NA	household lot helper		helper for :458	
+mods/ts3fixes/src/FglFamily.cs:458	REMOVE	FGL ROP floor fix	fglropfloorhh=true	already on by default	none needed
+mods/ts3fixes/src/FglInBound.cs:213	REMOVE	FGL indoor bound	fglinboundhh=false	search shortcut, not teleport	set fglinboundhh default true or drop line :213
+mods/ts3fixes/src/FieldTripAdult.cs:29	NA	comment		comment	
+mods/ts3fixes/src/FieldTripAdult.cs:170	NA	EA carpool selected Sim	(FieldTripAdult)	EA-semantic bug fix (+171,173)	
+mods/ts3fixes/src/FightOrphan.cs:29	NA	comment		comment	
+mods/ts3fixes/src/FightOrphan.cs:49	REMOVE	orphaned fight wait cancel	(fightorphan)	EA bug fix/guard: takes EA's leave path	drop `IsPlayerSim(s) ||` at :49
+mods/ts3fixes/src/FightStayCap.cs:24	NA	comment		comment	
+mods/ts3fixes/src/FightStayCap.cs:63	REMOVE	fight stay cap	fightstaycap	cap; EA leave path, no fake	drop `|| IsPlayerSim(s)` at :63
+mods/ts3fixes/src/FireClip.cs:204	REMOVE	fire reach clip	fireclip=true firecliphh=false	relaxed reach; snap stays unseen-only via :225	set firecliphh default true (or pass false at :204/:318)
+mods/ts3fixes/src/FireClip.cs:225	KEEP-teleport	fire reach snap	fireclip	snap = position jump	
+mods/ts3fixes/src/FireClip.cs:318	REMOVE	fire room reach	firecliphh=false	same as :204	same as :204
+mods/ts3fixes/src/FireGreet.cs:17	NA	comment		comment	
+mods/ts3fixes/src/Fixes.cs:714	NA	comment		comment	
+mods/ts3fixes/src/Fixes.cs:804	NA	comment		comment	
+mods/ts3fixes/src/Fixes.cs:1794	NA	comment		comment	
+mods/ts3fixes/src/Fixes.cs:2356	NA	switch def comment	autt2local=false	HouseholdToo plumbing	
+mods/ts3fixes/src/Fixes.cs:2533	KEEP-teleport	goal household exempt	goalhhexempt=true	ask: unseen-fallback goal switch, not read	
+mods/ts3fixes/src/Fixes.cs:2761	REMOVE	portalask household switch	portalaskhh=true	already on (Instantiator default true; comment says off)	none needed; fix comment
+mods/ts3fixes/src/Fixes.cs:2862	REMOVE	unstuck household switch	unstuckhh=true	relaxed path; already on	none needed
+mods/ts3fixes/src/Fixes.cs:3854	KEEP-teleport	gohome shortcut	gohome	teleport home	
+mods/ts3fixes/src/Fixes.cs:3933	NA	viewer list		viewers	
+mods/ts3fixes/src/Fixes.cs:4018	REMOVE	safespot no-spot memo	safespotnospot=false	memo/skip	drop `&& !HouseholdExempt(sim)` at :4018
+mods/ts3fixes/src/Fixes.cs:4110	REMOVE	safespot radius cap	safespotradius=true	cap	pass false for exempt at :4110
+mods/ts3fixes/src/Fixes.cs:4280	REMOVE	async safe spot	spotasync	answer a tick later (async)	drop `IsPlayerSim(sim) ||` and treat UfWhy kHousehold as 0 at :4280
+mods/ts3fixes/src/Fixes.cs:4429	NA	probe command		test	
+mods/ts3fixes/src/Fixes.cs:4509	KEEP-teleport	TownieUnseen central	all unseen*	ask: central predicate feeds teleports and non-teleport sites; split per caller	
+mods/ts3fixes/src/Fixes.cs:4601	KEEP-teleport	unseen trip shortcut	unseenfbtrip	teleport	
+mods/ts3fixes/src/Fixes.cs:4764	KEEP-teleport	visit shortcut	(visit trip)	ask: likely teleport, not read	
+mods/ts3fixes/src/FixGateCore.cs:7	NA	predicate def		definition	
+mods/ts3fixes/src/FlagWait.cs:84	REMOVE	flag wait	flagwait=true flagwaithh=true	already on	none needed
+mods/ts3fixes/src/FollowVeh.cs:80	REMOVE	dead follower filter	followveh=true followvehhh=true	EA bug fix; already on (+82)	none needed
+mods/ts3fixes/src/FollowVeh.cs:151	KEEP-save	vehicle destroy	followveh	ask: destroys DestroyOnRelease vehicle	
+mods/ts3fixes/src/FridgeBusy.cs:142	REMOVE	fridge line wait	fridgeline=true fridgelinehh=true	already on	none needed
+mods/ts3fixes/src/FridgeFf.cs:67	KEEP-fake	fridge fast-forward	fridgeff=true fridgeffunseen=false	takes food at once without walk/animation [verified :21-30] (+68)	
+mods/ts3fixes/src/FridgeFf.cs:82	KEEP-fake	fridge fast-forward	fridgeffunseen=false	same (+86)	
+mods/ts3fixes/src/FridgeShare.cs:332	KEEP-fake	fridge share at once	fridgeshare=true	ask: unseen at-once path	
+mods/ts3fixes/src/FridgeShare.cs:364	REMOVE	fridge share head yield	fridgesharehh=true	already on	none needed

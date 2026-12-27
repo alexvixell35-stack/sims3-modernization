@@ -1,0 +1,89 @@
+# Basement-blind shapes (docs/728): code that assumes floor levels are 0 and up. A basement level is < 0.
+#   ast-grep scan --no-ignore vcs --no-ignore parent -r tools/static/basement-blind.astgrep.yml game-copy/decompiled mods/
+id: level-eq-zero
+language: csharp
+severity: info
+message: Floor level compared with 0 (== / !=). If it means "ground" or "outdoors", a basement (level < 0) falls on the upstairs side.
+rule:
+  kind: binary_expression
+  regex: '^\(?\w*(\.|\b)(m?Level|mLevel|level|Floor|floor|LevelIndex)\)? (==|!=) 0$|^0 (==|!=) \w*\.?m?Level$'
+---
+id: level-gt-zero
+language: csharp
+severity: info
+message: Floor level > 0 / >= 1 / <= 0 / < 1 used as "upstairs" / "not upstairs"; a basement counts as ground.
+rule:
+  kind: binary_expression
+  regex: '^\(?\w*(\.|\b)(m?Level|level|Floor|floor)\)? (> 0|>= 1|<= 0|< 1)$'
+---
+id: level-ge-zero
+language: csharp
+severity: info
+message: Floor level >= 0 / < 0 tests (valid-level or basement guards); check basement is handled on purpose.
+rule:
+  kind: binary_expression
+  regex: '^\(?\w*(\.|\b)(m?Level|level|Floor|floor)\)? (>= 0|< 0)$'
+---
+id: level-loop-from-zero
+language: csharp
+severity: warning
+message: Loop over floor levels starting at 0 (a level-named or sbyte counter, or a level-named bound); basement levels (< 0) are skipped. EA's Lot.GetRandomPosition `for (sbyte b = 0; b < 5; b++)` is the known case (randposbasement).
+rule:
+  kind: for_statement
+  any:
+    - has: {field: initializer, regex: '(?i)(level|floor)\w* = 0$|^sbyte \w+ = 0$|\(sbyte\)0$'}
+    - all:
+        - has: {field: initializer, regex: '= 0$'}
+        - has: {field: condition, regex: '(?i)level|floor'}
+  not:
+    any:
+      - has: {field: initializer, regex: '(?i)career|skill|celebr|job|reward|xp|fame'}
+      - has: {field: condition, regex: '(?i)career|skill|celebr|xp|reward|tier|fame|visa|mood|power|Price|Honey|Recipe|Reputation|LevelData|levelStatic|\.Length|\.Count|b\.levels|nFloor|mNumLevels|highestLevel|Levels\b'}
+---
+id: level-clamp-zero
+language: csharp
+severity: warning
+message: Floor level clamped at 0; a basement level becomes ground.
+rule:
+  any:
+    - pattern: Math.Max(0, $L)
+    - pattern: Math.Max($L, 0)
+    - pattern: MathUtils.Clamp($L, 0, $H)
+  all:
+    - has: {stopBy: end, kind: identifier, regex: '(?i)level|floor'}
+    - not: {regex: '(?i)skill|career|occupation|celebr|visa|age|power|charge|social|xp'}
+    - not: {inside: {stopBy: end, kind: method_declaration, regex: '(?i)skill|Violin|Rs\w*LevelUps'}}
+---
+id: lotlocation-level-zero
+language: csharp
+severity: info
+message: A LotLocation built at level 0; basement levels are never visited.
+rule:
+  pattern: new LotLocation($X, $Z, 0, $R)
+  not: {inside: {stopBy: end, kind: class_declaration, regex: '(?i)class \w*Handlers\b|struct LotLocation'}}
+---
+id: random-pos-default-floors
+language: csharp
+severity: info
+message: Lot.GetRandomPosition with inside spots allowed and no floor list picks floors 0-4 only (randposbasement, docs/728).
+rule:
+  any:
+    - pattern: '$A.GetRandomPosition(true, $O)'
+    - pattern: '$A.GetRandomPosition(insideValid: true, $O)'
+    - pattern: '$A.GetRandomPosition(true, $O, $T)'
+    - pattern: '$A.GetRandomPosition(insideValid: true, $O, $T)'
+    - pattern: 'GetRandomPosition(insideValid: true, $O)'
+---
+id: level-loop-down-to-zero
+language: csharp
+severity: warning
+message: Loop counting floor levels down to 0 (`>= 0`); basement levels (< 0) are never visited. EA's Sprinkler.PlacePuddleIfSprayable `for (sbyte b = loc.mLevel; b >= 0; b--)` is the known case (sprinklerbasement, docs/745).
+rule:
+  kind: for_statement
+  all:
+    - has: {field: condition, regex: '>= 0$|> -1$'}
+    - any:
+        - has: {field: initializer, regex: '(?i)m?level\b|floor'}
+        - has: {field: initializer, regex: '^sbyte '}
+  not:
+    has: {field: initializer, regex: '(?i)career|skill|occupation|job|celebr'}

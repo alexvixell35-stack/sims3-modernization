@@ -11,10 +11,10 @@ static DWORD __fastcall WgcFakeNext(void*, void*, DWORD, DWORD, DWORD, DWORD, DW
 }
 
 static void TestPlanCandRules() {
-    // scope: only unseen (2) and seen NPC (3); unknown (0) and household-or-seen (1) never
-    assert(!PccScopeCuttable(0) && !PccScopeCuttable(1) && PccScopeCuttable(2) && PccScopeCuttable(3) && !PccScopeCuttable(4));
+    // scope (docs/1024, 2026-12-17): every scope ts3fixes sends is cut, unknown (0) and household-or-seen (1) included
+    assert(PccScopeCuttable(0) && PccScopeCuttable(1) && PccScopeCuttable(2) && PccScopeCuttable(3) && !PccScopeCuttable(4) && !PccScopeCuttable(-1));
     assert(PccRule(1, true, true, 2) == PCC_CUT && PccRule(1, true, true, 3) == PCC_CUT);
-    assert(PccRule(1, true, true, 0) == PCC_EXEMPT && PccRule(1, true, true, 1) == PCC_EXEMPT);
+    assert(PccRule(1, true, true, 0) == PCC_CUT && PccRule(1, true, true, 1) == PCC_CUT && PccRule(1, true, true, 4) == PCC_EXEMPT);
     assert(PccRule(0, true, true, 2) == PCC_PASS && PccRule(1, false, true, 2) == PCC_PASS && PccRule(1, true, false, 2) == PCC_PASS);
     const uint32_t rets[4] = {0x65F736, 0x65FA13, 0, 0};
     assert(PccRetIn(0x65F736, rets, 4) && PccRetIn(0x65FA13, rets, 4) && !PccRetIn(0x65FB5A, rets, 4) && !PccRetIn(0, rets, 4));

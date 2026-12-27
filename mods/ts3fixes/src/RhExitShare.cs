@@ -13,7 +13,7 @@ namespace Ts3Fixes
     // Sims leave a rabbit hole together through one door (docs/686 §50). A player's wish: several Sims go in and come
     // out of one rabbit hole at once through the same entrance, clipping at the door is fine.
     //
-    // [verified, decompiled RabbitHole.AnimateExitRabbitHole / GetExitSlot] every Sim that leaves asks GetExitSlot for
+    // [disassembly-verified, RabbitHole.AnimateExitRabbitHole / GetExitSlot] every Sim that leaves asks GetExitSlot for
     // an exit slot. A slot is reserved (ReservedExitSlots) from that moment until the Sim has faded in on it, the door
     // has opened, the walk-out animation has played and the door has closed (AnimateExitRabbitHole's finally). With
     // every exit slot reserved, the next Sim sleeps 30 ticks a round until one is free (one Sim per slot and walk-out,
@@ -153,6 +153,49 @@ namespace Ts3Fixes
         public abstract class RxsSlotHook : RabbitHole
         {
             public Slot SlotHook(bool isMounted)
+            {
+                RabbitHole rh = null;
+                List<Slot> list = null;
+                Sim s = null;
+                int d = RhExitShareCore.kNone;
+                bool allHeld = false;
+                try
+                {
+                    rh = RabbitHoleProxy;
+                    list = rh == null ? null : isMounted ? rh.MountedExitSlots : rh.ExitSlots;
+                    if (list != null && list.Count > 0)
+                    {
+                        int[] c = PatchCounters();
+                        c[kRxsAsked]++;
+                        allHeld = RxsAllHeld(rh, list);
+                        if (allHeld)
+                        {
+                            c[kRxsAllHeld]++;
+                            s = RxsTaskSim();
+                            bool known = s != null && !s.HasBeenDestroyed;
+                            d = RhExitShareCore.Exit(ShortcutOn("rhexitshare"), true, isMounted, known,
+                                known && RhExitShareCore.Scope(ShortcutOn("rhexitsharehh"), IsPlayerSim(s)), known && OjsRhPlain(s));
+                            if (d == RhExitShareCore.kWould) c[kRxsWould]++;
+                            else if (d == RhExitShareCore.kExempt) c[kRxsExempt]++;
+                            else if (d == RhExitShareCore.kKeep) c[kRxsKept]++;
+                        }
+                    }
+                    else rh = null;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { RxsError(0, e); d = RhExitShareCore.kNone; rh = null; }
+                if (d == RhExitShareCore.kGo)
+                {
+                    Slot got = RxsShare(rh, list, s);
+                    if (got != Slot.None) return got;
+                }
+                long start = SimClock.CurrentTicks;
+                Slot r = SlotOrig(isMounted);
+                RxsGameDone(rh, r, start, allHeld);
+                return r;
+            }
+            // SlotHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md, docs/1032). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public Slot SlotHook_v035(bool isMounted)
             {
                 RabbitHole rh = null;
                 List<Slot> list = null;

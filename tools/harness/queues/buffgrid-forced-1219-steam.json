@@ -1,0 +1,55 @@
+{
+ "note": "buffgrid-forced-1219: bp-bgt-other only (does the old v0.3.5 mood panel rule lose A's rebuild when B's event comes in the same frame, and does rule 0 fix it). Steam 1.67, Apex + bridge state via chain. Test only the package built from bugfix/buffgrid-forced-1219.",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/ts3agent.package.v036rc3-steam167",
+ "jobs": [
+  {
+   "asi": "game-copy/ts3native.asi.v036rc3-steam167",
+   "iniBase": "game-copy/ts3native.ini.v036rc3-steam167",
+   "fixesPackage": "game-copy/buffgrid-forced-1219-on/ts3fixes.package",
+   "pinReason": "ts3fixes bugfix/buffgrid-forced-1219 (test-only: both Sims toggled, event log, panel vs BuffManager), ON build ts3fixes.package.buffgridon-1219e-steam167 (default ON); the repros read the default back first, arms set rule0/1/2 themselves",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-bgt-other",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 12 min] fresh load, 4 repro windows in one load: rule 0 arms (A then B, B then A, lost rebuild) first, then v0.3.5, PR 1178, lost v0.3.5; each old arm is HOLLOW when the other Sim event never arrives, and no arm hides another",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 60,
+   "reuseSession": {"onFail": "restart"},
+   "run": {
+    "profile": {
+     "minutes": 1,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "ui-buffgridtick-othersim",
+       "minutes": 3
+      },
+      {
+       "id": "ui-buffgridtick-othersim-v035",
+       "minutes": 2
+      },
+      {
+       "id": "ui-buffgridtick-othersim-pr1178",
+       "minutes": 2
+      },
+      {
+       "id": "ui-buffgridtick-othersim-lost-v035",
+       "minutes": 2
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "rewind": "auto",
+ "gateBranch": "bugfix/buffgrid-forced-1219"
+}

@@ -1,0 +1,1089 @@
+{
+ "scans": [
+  "docs/data/clouded-world-scan-1205.csv",
+  "docs/data/clouded-holders-store-1205.csv"
+ ],
+ "queues": [
+  "clouded-sweep-1205"
+ ],
+ "worlds": [
+  "appaloosaplains",
+  "aurora skies",
+  "barnacle bay",
+  "bridgeport",
+  "china",
+  "dragon valley",
+  "egypt",
+  "france",
+  "gpe8_future",
+  "hidden springs",
+  "islaparadiso",
+  "lucky palms",
+  "lunar lakes",
+  "midnight hollow",
+  "monte vista",
+  "moonlight falls",
+  "oasis landing",
+  "riverview",
+  "roaring heights",
+  "sims university",
+  "starlight shores",
+  "sunlit tides",
+  "sunset valley",
+  "swe7universitytest",
+  "twinbrook"
+ ],
+ "swept": {
+  "bridgeport": [
+   "clouded-sweep-1205"
+  ],
+  "sunset valley": [
+   "clouded-sweep-1205"
+  ]
+ },
+ "features": {
+  "class:DragonValleyEgg": [],
+  "class:MovieSetPiece": [],
+  "class:TipJar": [],
+  "class:WeatherStone": [],
+  "kind:apartment": [
+   "bridgeport",
+   "oasis landing",
+   "sims university",
+   "starlight shores"
+  ],
+  "kind:community": [
+   "appaloosaplains",
+   "aurora skies",
+   "barnacle bay",
+   "bridgeport",
+   "china",
+   "dragon valley",
+   "egypt",
+   "france",
+   "hidden springs",
+   "islaparadiso",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "moonlight falls",
+   "oasis landing",
+   "riverview",
+   "roaring heights",
+   "sims university",
+   "starlight shores",
+   "sunlit tides",
+   "sunset valley",
+   "swe7universitytest",
+   "twinbrook"
+  ],
+  "kind:dock": [
+   "islaparadiso"
+  ],
+  "kind:empty": [
+   "appaloosaplains",
+   "aurora skies",
+   "barnacle bay",
+   "bridgeport",
+   "dragon valley",
+   "egypt",
+   "gpe8_future",
+   "islaparadiso",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "moonlight falls",
+   "roaring heights",
+   "starlight shores",
+   "sunlit tides",
+   "sunset valley",
+   "swe7universitytest"
+  ],
+  "kind:houseboat": [
+   "islaparadiso"
+  ],
+  "kind:rabbit hole": [
+   "appaloosaplains",
+   "aurora skies",
+   "barnacle bay",
+   "bridgeport",
+   "china",
+   "dragon valley",
+   "egypt",
+   "france",
+   "gpe8_future",
+   "hidden springs",
+   "islaparadiso",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "moonlight falls",
+   "oasis landing",
+   "riverview",
+   "roaring heights",
+   "sims university",
+   "starlight shores",
+   "sunlit tides",
+   "sunset valley",
+   "swe7universitytest",
+   "twinbrook"
+  ],
+  "kind:residential": [
+   "appaloosaplains",
+   "aurora skies",
+   "barnacle bay",
+   "bridgeport",
+   "china",
+   "dragon valley",
+   "egypt",
+   "france",
+   "gpe8_future",
+   "hidden springs",
+   "islaparadiso",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "moonlight falls",
+   "oasis landing",
+   "riverview",
+   "roaring heights",
+   "sims university",
+   "starlight shores",
+   "sunlit tides",
+   "sunset valley",
+   "swe7universitytest",
+   "twinbrook"
+  ],
+  "pin:BikeRack": [
+   "appaloosaplains",
+   "aurora skies",
+   "barnacle bay",
+   "bridgeport",
+   "egypt",
+   "islaparadiso",
+   "lucky palms",
+   "midnight hollow",
+   "moonlight falls",
+   "oasis landing",
+   "riverview",
+   "roaring heights",
+   "sims university",
+   "starlight shores",
+   "sunlit tides",
+   "sunset valley",
+   "swe7universitytest",
+   "twinbrook"
+  ],
+  "pin:BuffetTable": [
+   "appaloosaplains",
+   "france",
+   "sims university",
+   "starlight shores",
+   "sunset valley"
+  ],
+  "pin:BuildableShell": [
+   "bridgeport",
+   "oasis landing",
+   "sims university",
+   "starlight shores"
+  ],
+  "pin:ClothingPedestal": [
+   "oasis landing"
+  ],
+  "pin:Crib": [
+   "appaloosaplains",
+   "bridgeport",
+   "china",
+   "dragon valley",
+   "egypt",
+   "france",
+   "gpe8_future",
+   "hidden springs",
+   "islaparadiso",
+   "lunar lakes",
+   "monte vista",
+   "moonlight falls",
+   "oasis landing",
+   "riverview",
+   "roaring heights",
+   "starlight shores",
+   "sunset valley",
+   "twinbrook"
+  ],
+  "pin:DigitalFishTank": [
+   "bridgeport"
+  ],
+  "pin:ElevatorInterior": [
+   "bridgeport"
+  ],
+  "pin:Gangway": [
+   "islaparadiso"
+  ],
+  "pin:HoloGraphicPlantObject": [
+   "oasis landing"
+  ],
+  "pin:HorseJump": [
+   "appaloosaplains"
+  ],
+  "pin:Houseboat": [
+   "islaparadiso"
+  ],
+  "pin:KeystonePanel": [
+   "china",
+   "egypt",
+   "france"
+  ],
+  "pin:MinorPetBirdLarge": [
+   "appaloosaplains"
+  ],
+  "pin:ObjectSpawner": [
+   "china",
+   "egypt",
+   "france",
+   "oasis landing"
+  ],
+  "pin:Piano": [
+   "bridgeport"
+  ],
+  "pin:PublicRoomMarker": [
+   "bridgeport",
+   "sims university"
+  ],
+  "pin:SculptingStation": [
+   "twinbrook"
+  ],
+  "pin:SlidingBookcase": [
+   "moonlight falls"
+  ],
+  "pin:StereoCommunity": [
+   "bridgeport",
+   "islaparadiso",
+   "oasis landing",
+   "sims university"
+  ],
+  "pin:TimePortal": [
+   "gpe8_future",
+   "oasis landing"
+  ],
+  "pin:TombRoomMarker": [
+   "bridgeport",
+   "china",
+   "egypt",
+   "france",
+   "starlight shores"
+  ],
+  "pin:TreasureChestEP10": [
+   "islaparadiso"
+  ],
+  "pin:TreasureSpawnPoint": [
+   "china",
+   "egypt",
+   "france"
+  ],
+  "pin:TubeElevator": [
+   "oasis landing"
+  ],
+  "pin:Vehicle": [
+   "appaloosaplains",
+   "barnacle bay",
+   "bridgeport",
+   "egypt",
+   "hidden springs",
+   "islaparadiso",
+   "lucky palms",
+   "moonlight falls",
+   "oasis landing",
+   "roaring heights",
+   "sims university",
+   "starlight shores",
+   "sunlit tides",
+   "sunset valley",
+   "twinbrook"
+  ],
+  "pin:rabbit hole": [
+   "appaloosaplains",
+   "aurora skies",
+   "barnacle bay",
+   "bridgeport",
+   "china",
+   "dragon valley",
+   "egypt",
+   "france",
+   "gpe8_future",
+   "hidden springs",
+   "islaparadiso",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "moonlight falls",
+   "oasis landing",
+   "riverview",
+   "roaring heights",
+   "sims university",
+   "starlight shores",
+   "sunlit tides",
+   "sunset valley",
+   "swe7universitytest",
+   "twinbrook"
+  ],
+  "pin:role giver": [
+   "bridgeport",
+   "china",
+   "egypt",
+   "france",
+   "islaparadiso",
+   "moonlight falls",
+   "oasis landing",
+   "sims university",
+   "starlight shores",
+   "twinbrook"
+  ],
+  "pin:urnstone": [
+   "appaloosaplains",
+   "barnacle bay",
+   "bridgeport",
+   "china",
+   "egypt",
+   "france",
+   "gpe8_future",
+   "islaparadiso",
+   "moonlight falls",
+   "oasis landing",
+   "riverview",
+   "starlight shores",
+   "sunset valley",
+   "twinbrook"
+  ],
+  "reason:BikeRack": [
+   "appaloosaplains",
+   "bridgeport",
+   "moonlight falls",
+   "sims university",
+   "starlight shores",
+   "sunset valley"
+  ],
+  "reason:BuffetTable": [
+   "appaloosaplains",
+   "sims university"
+  ],
+  "reason:BuildableShell": [
+   "sims university",
+   "starlight shores"
+  ],
+  "reason:Gangway": [
+   "islaparadiso"
+  ],
+  "reason:Houseboat": [
+   "islaparadiso"
+  ],
+  "reason:StereoCommunity": [
+   "sims university"
+  ],
+  "reason:Vehicle": [
+   "appaloosaplains"
+  ],
+  "reason:future world": [
+   "gpe8_future",
+   "oasis landing"
+  ],
+  "reason:houseboat lot": [
+   "islaparadiso"
+  ],
+  "reason:household lives here": [
+   "appaloosaplains",
+   "aurora skies",
+   "barnacle bay",
+   "bridgeport",
+   "china",
+   "dragon valley",
+   "egypt",
+   "france",
+   "gpe8_future",
+   "hidden springs",
+   "islaparadiso",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "moonlight falls",
+   "oasis landing",
+   "riverview",
+   "roaring heights",
+   "sims university",
+   "starlight shores",
+   "sunlit tides",
+   "sunset valley",
+   "swe7universitytest",
+   "twinbrook"
+  ],
+  "reason:no objects": [
+   "appaloosaplains",
+   "aurora skies",
+   "barnacle bay",
+   "bridgeport",
+   "dragon valley",
+   "egypt",
+   "islaparadiso",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "moonlight falls",
+   "starlight shores",
+   "sunlit tides",
+   "sunset valley",
+   "swe7universitytest"
+  ],
+  "reason:purchasable not known": [
+   "appaloosaplains",
+   "china",
+   "france",
+   "hidden springs",
+   "lucky palms",
+   "midnight hollow",
+   "monte vista",
+   "moonlight falls",
+   "roaring heights",
+   "sims university",
+   "sunlit tides",
+   "twinbrook"
+  ],
+  "reason:purchasable venue type": [
+   "appaloosaplains",
+   "aurora skies",
+   "barnacle bay",
+   "bridgeport",
+   "dragon valley",
+   "egypt",
+   "france",
+   "hidden springs",
+   "islaparadiso",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "moonlight falls",
+   "roaring heights",
+   "sims university",
+   "starlight shores",
+   "sunlit tides",
+   "twinbrook"
+  ],
+  "reason:rabbit hole": [
+   "bridgeport",
+   "islaparadiso",
+   "starlight shores",
+   "sunset valley"
+  ],
+  "reason:role giver": [
+   "moonlight falls",
+   "sims university"
+  ],
+  "reason:tomb room or apartment shell": [
+   "bridgeport",
+   "china",
+   "egypt",
+   "france",
+   "roaring heights",
+   "starlight shores"
+  ],
+  "reason:untagged venue type": [
+   "barnacle bay",
+   "bridgeport",
+   "china",
+   "lucky palms",
+   "lunar lakes",
+   "monte vista",
+   "moonlight falls",
+   "roaring heights",
+   "sims university",
+   "starlight shores",
+   "sunlit tides",
+   "swe7universitytest"
+  ],
+  "reason:urnstone": [
+   "twinbrook"
+  ],
+  "reason:venue type not in record version": [
+   "riverview",
+   "sunset valley"
+  ],
+  "venue:kArtGallery": [
+   "appaloosaplains",
+   "aurora skies",
+   "barnacle bay",
+   "bridgeport",
+   "dragon valley",
+   "france",
+   "hidden springs",
+   "islaparadiso",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "moonlight falls",
+   "roaring heights",
+   "starlight shores",
+   "sunlit tides",
+   "twinbrook"
+  ],
+  "venue:kBeach": [
+   "appaloosaplains",
+   "aurora skies",
+   "barnacle bay",
+   "bridgeport",
+   "dragon valley",
+   "islaparadiso",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "moonlight falls",
+   "roaring heights",
+   "sims university",
+   "starlight shores",
+   "sunlit tides",
+   "twinbrook"
+  ],
+  "venue:kBigPark": [
+   "aurora skies",
+   "barnacle bay",
+   "bridgeport",
+   "dragon valley",
+   "hidden springs",
+   "islaparadiso",
+   "lucky palms",
+   "midnight hollow",
+   "monte vista",
+   "moonlight falls",
+   "oasis landing",
+   "roaring heights",
+   "sims university",
+   "starlight shores",
+   "sunlit tides",
+   "twinbrook"
+  ],
+  "venue:kCityHall": [
+   "twinbrook"
+  ],
+  "venue:kCommercialUndefined": [
+   "barnacle bay",
+   "bridgeport",
+   "china",
+   "gpe8_future",
+   "lucky palms",
+   "lunar lakes",
+   "monte vista",
+   "moonlight falls",
+   "oasis landing",
+   "roaring heights",
+   "sims university",
+   "starlight shores",
+   "sunlit tides",
+   "swe7universitytest"
+  ],
+  "venue:kDaySpa": [
+   "twinbrook"
+  ],
+  "venue:kEP10_Port": [
+   "islaparadiso"
+  ],
+  "venue:kEP10_Resort": [
+   "islaparadiso"
+  ],
+  "venue:kEP11_BaseCampFuture": [
+   "oasis landing"
+  ],
+  "venue:kEP11_BotEmporium": [
+   "oasis landing"
+  ],
+  "venue:kEP11_Cafeteria": [
+   "oasis landing"
+  ],
+  "venue:kEP11_DerelictFutureBeach": [
+   "oasis landing"
+  ],
+  "venue:kEP11_FutureBar": [
+   "oasis landing"
+  ],
+  "venue:kEP11_GalleryShop": [
+   "oasis landing"
+  ],
+  "venue:kEP11_RecreationPark": [
+   "oasis landing"
+  ],
+  "venue:kEP11_ServoBotArena": [
+   "oasis landing"
+  ],
+  "venue:kEP11_Wasteland": [
+   "oasis landing"
+  ],
+  "venue:kEP1_BaseCamp": [
+   "china",
+   "egypt",
+   "france"
+  ],
+  "venue:kEP1_ChineseGarden": [
+   "china"
+  ],
+  "venue:kEP1_Dojo": [
+   "china"
+  ],
+  "venue:kEP1_HiddenTomb": [
+   "china",
+   "egypt",
+   "france",
+   "twinbrook"
+  ],
+  "venue:kEP1_LandmarkTomb": [
+   "china",
+   "egypt",
+   "france"
+  ],
+  "venue:kEP1_Market": [
+   "china",
+   "egypt"
+  ],
+  "venue:kEP1_MarketSmall": [
+   "france"
+  ],
+  "venue:kEP1_Nectary": [
+   "france"
+  ],
+  "venue:kEP1_PlayerOwnable": [
+   "china",
+   "egypt",
+   "france",
+   "oasis landing"
+  ],
+  "venue:kEP1_Residential_TownieOnly": [
+   "china",
+   "egypt",
+   "france",
+   "gpe8_future",
+   "islaparadiso"
+  ],
+  "venue:kEP2_ConsignmentStore": [
+   "twinbrook"
+  ],
+  "venue:kEP2_FireStation": [
+   "twinbrook"
+  ],
+  "venue:kEP2_Junkyard": [
+   "twinbrook"
+  ],
+  "venue:kEP2_JunkyardNoVisitors": [
+   "twinbrook"
+  ],
+  "venue:kEP2_Laundromat": [
+   "twinbrook"
+  ],
+  "venue:kEP2_Salon": [
+   "twinbrook"
+  ],
+  "venue:kEP3_CocktailLoungeAsian": [
+   "bridgeport"
+  ],
+  "venue:kEP3_CocktailLoungeCelebrity": [
+   "bridgeport"
+  ],
+  "venue:kEP3_CocktailLoungeVampire": [
+   "bridgeport",
+   "moonlight falls"
+  ],
+  "venue:kEP3_DanceClubLiveMusic": [
+   "bridgeport"
+  ],
+  "venue:kEP3_DanceClubPool": [
+   "bridgeport"
+  ],
+  "venue:kEP3_DanceClubRave": [
+   "bridgeport"
+  ],
+  "venue:kEP3_DiveBarCriminal": [
+   "bridgeport"
+  ],
+  "venue:kEP3_DiveBarIrish": [
+   "bridgeport"
+  ],
+  "venue:kEP3_DiveBarSports": [
+   "bridgeport"
+  ],
+  "venue:kEP5_CatJungle": [
+   "appaloosaplains"
+  ],
+  "venue:kEP5_DogPark": [
+   "appaloosaplains"
+  ],
+  "venue:kEP5_HorseRanch": [
+   "appaloosaplains"
+  ],
+  "venue:kEP6_BigShow": [
+   "starlight shores"
+  ],
+  "venue:kEP6_Bistro": [
+   "starlight shores"
+  ],
+  "venue:kEP6_PerformanceClub": [
+   "starlight shores"
+  ],
+  "venue:kEP6_PrivateVenue": [
+   "starlight shores"
+  ],
+  "venue:kEP7_PotionShopConsignmentStore": [
+   "moonlight falls"
+  ],
+  "venue:kEP7_WerewolfBar": [
+   "moonlight falls"
+  ],
+  "venue:kEP9_Arcade": [
+   "sims university"
+  ],
+  "venue:kEP9_CoffeeShop": [
+   "sims university"
+  ],
+  "venue:kEP9_Dormitory": [
+   "sims university",
+   "swe7universitytest"
+  ],
+  "venue:kEP9_Fraternity": [
+   "sims university",
+   "swe7universitytest"
+  ],
+  "venue:kEP9_GroupSciencePark": [
+   "sims university"
+  ],
+  "venue:kEP9_NerdShop": [
+   "sims university"
+  ],
+  "venue:kEP9_RebelHangout": [
+   "sims university"
+  ],
+  "venue:kEP9_Sorority": [
+   "sims university",
+   "swe7universitytest"
+  ],
+  "venue:kEP9_StudentUnion": [
+   "sims university"
+  ],
+  "venue:kEP9_UniversityHangout": [
+   "sims university"
+  ],
+  "venue:kFishingSpot": [
+   "appaloosaplains",
+   "aurora skies",
+   "barnacle bay",
+   "dragon valley",
+   "egypt",
+   "france",
+   "hidden springs",
+   "islaparadiso",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "moonlight falls",
+   "oasis landing",
+   "roaring heights",
+   "starlight shores",
+   "sunlit tides",
+   "twinbrook"
+  ],
+  "venue:kGraveyard": [
+   "appaloosaplains",
+   "aurora skies",
+   "barnacle bay",
+   "bridgeport",
+   "dragon valley",
+   "egypt",
+   "france",
+   "hidden springs",
+   "islaparadiso",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "moonlight falls",
+   "oasis landing",
+   "roaring heights",
+   "starlight shores",
+   "sunlit tides",
+   "twinbrook"
+  ],
+  "venue:kGym": [
+   "appaloosaplains",
+   "aurora skies",
+   "barnacle bay",
+   "bridgeport",
+   "dragon valley",
+   "hidden springs",
+   "islaparadiso",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "moonlight falls",
+   "roaring heights",
+   "sims university",
+   "starlight shores",
+   "sunlit tides",
+   "twinbrook"
+  ],
+  "venue:kHangout": [
+   "hidden springs",
+   "lucky palms",
+   "midnight hollow",
+   "monte vista",
+   "roaring heights",
+   "sunlit tides",
+   "twinbrook"
+  ],
+  "venue:kHospital": [
+   "bridgeport",
+   "twinbrook"
+  ],
+  "venue:kLibrary": [
+   "appaloosaplains",
+   "barnacle bay",
+   "bridgeport",
+   "dragon valley",
+   "hidden springs",
+   "islaparadiso",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "moonlight falls",
+   "oasis landing",
+   "roaring heights",
+   "sims university",
+   "starlight shores",
+   "sunlit tides",
+   "twinbrook"
+  ],
+  "venue:kMisc_NoVisitors": [
+   "appaloosaplains",
+   "aurora skies",
+   "barnacle bay",
+   "bridgeport",
+   "china",
+   "dragon valley",
+   "egypt",
+   "france",
+   "hidden springs",
+   "islaparadiso",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "moonlight falls",
+   "oasis landing",
+   "roaring heights",
+   "starlight shores",
+   "sunlit tides",
+   "twinbrook"
+  ],
+  "venue:kMisc_Visitors": [
+   "appaloosaplains",
+   "aurora skies",
+   "barnacle bay",
+   "bridgeport",
+   "dragon valley",
+   "hidden springs",
+   "islaparadiso",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "moonlight falls",
+   "roaring heights",
+   "sims university",
+   "starlight shores",
+   "twinbrook"
+  ],
+  "venue:kPool": [
+   "appaloosaplains",
+   "aurora skies",
+   "barnacle bay",
+   "dragon valley",
+   "hidden springs",
+   "islaparadiso",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "moonlight falls",
+   "oasis landing",
+   "roaring heights",
+   "sims university",
+   "sunlit tides",
+   "twinbrook"
+  ],
+  "venue:kRestaurant": [
+   "bridgeport",
+   "twinbrook"
+  ],
+  "venue:kScienceLab": [
+   "oasis landing"
+  ],
+  "venue:kSmallPark": [
+   "appaloosaplains",
+   "aurora skies",
+   "barnacle bay",
+   "bridgeport",
+   "china",
+   "dragon valley",
+   "france",
+   "hidden springs",
+   "islaparadiso",
+   "lucky palms",
+   "lunar lakes",
+   "midnight hollow",
+   "monte vista",
+   "moonlight falls",
+   "oasis landing",
+   "roaring heights",
+   "sims university",
+   "starlight shores",
+   "sunlit tides",
+   "twinbrook"
+  ],
+  "venue:kStadium": [
+   "twinbrook"
+  ],
+  "venue:kTheatre": [
+   "twinbrook"
+  ]
+ },
+ "ruleOnly": [
+  "pin:BarProfessional",
+  "pin:BaristaBar",
+  "pin:Bed",
+  "pin:BotShopRegister",
+  "pin:BuyModeSuite",
+  "pin:Counter",
+  "pin:FishTank",
+  "pin:FutureFoodSynthesizer",
+  "pin:KissingBooth",
+  "pin:MooringPost",
+  "pin:ParkingSpace",
+  "pin:PoolBar",
+  "pin:Scrap",
+  "pin:SeasonalLotMarker",
+  "pin:ShoppingRegister",
+  "pin:ShowStage",
+  "pin:StylingStation",
+  "pin:TV",
+  "pin:TattooChair",
+  "pin:VelvetRopes"
+ ],
+ "mechanics": {
+  "class:MovieSetPiece": "clouded-1208z-movieset-diag-1212b",
+  "class:WeatherStone": "weatherstonerelisten-check",
+  "class:TipJar": "tipjar-clouded-census-todo",
+  "class:DragonValleyEgg": "dragon-egg-clouded-todo"
+ },
+ "cover": [
+  "bridgeport",
+  "oasis landing",
+  "sims university",
+  "twinbrook",
+  "islaparadiso",
+  "china",
+  "appaloosaplains",
+  "starlight shores",
+  "moonlight falls",
+  "france",
+  "sunset valley"
+ ],
+ "uncovered": {
+  "class:DragonValleyEgg": "named repro dragon-egg-clouded-todo not found",
+  "class:MovieSetPiece": "named repro clouded-1208z-movieset-diag-1212b not found",
+  "class:TipJar": "named repro tipjar-clouded-census-todo not found",
+  "kind:dock": "in islaparadiso; none swept",
+  "kind:houseboat": "in islaparadiso; none swept",
+  "pin:ClothingPedestal": "in oasis landing; none swept",
+  "pin:Gangway": "in islaparadiso; none swept",
+  "pin:HoloGraphicPlantObject": "in oasis landing; none swept",
+  "pin:HorseJump": "in appaloosaplains; none swept",
+  "pin:Houseboat": "in islaparadiso; none swept",
+  "pin:KeystonePanel": "in china, egypt, france; none swept",
+  "pin:MinorPetBirdLarge": "in appaloosaplains; none swept",
+  "pin:ObjectSpawner": "in china, egypt, france, oasis landing; none swept",
+  "pin:SculptingStation": "in twinbrook; none swept",
+  "pin:SlidingBookcase": "in moonlight falls; none swept",
+  "pin:TimePortal": "in gpe8_future, oasis landing; none swept",
+  "pin:TreasureChestEP10": "in islaparadiso; none swept",
+  "pin:TreasureSpawnPoint": "in china, egypt, france; none swept",
+  "pin:TubeElevator": "in oasis landing; none swept",
+  "reason:BuffetTable": "in appaloosaplains, sims university; none swept",
+  "reason:BuildableShell": "in sims university, starlight shores; none swept",
+  "reason:Gangway": "in islaparadiso; none swept",
+  "reason:Houseboat": "in islaparadiso; none swept",
+  "reason:StereoCommunity": "in sims university; none swept",
+  "reason:Vehicle": "in appaloosaplains; none swept",
+  "reason:future world": "in gpe8_future, oasis landing; none swept",
+  "reason:houseboat lot": "in islaparadiso; none swept",
+  "reason:purchasable not known": "in appaloosaplains, china, france, hidden springs, lucky palms, midnight hollow, monte vista, moonlight falls, roaring heights, sims university, sunlit tides, twinbrook; none swept",
+  "reason:role giver": "in moonlight falls, sims university; none swept",
+  "reason:urnstone": "in twinbrook; none swept",
+  "venue:kCityHall": "in twinbrook; none swept",
+  "venue:kDaySpa": "in twinbrook; none swept",
+  "venue:kEP10_Port": "in islaparadiso; none swept",
+  "venue:kEP10_Resort": "in islaparadiso; none swept",
+  "venue:kEP11_BaseCampFuture": "in oasis landing; none swept",
+  "venue:kEP11_BotEmporium": "in oasis landing; none swept",
+  "venue:kEP11_Cafeteria": "in oasis landing; none swept",
+  "venue:kEP11_DerelictFutureBeach": "in oasis landing; none swept",
+  "venue:kEP11_FutureBar": "in oasis landing; none swept",
+  "venue:kEP11_GalleryShop": "in oasis landing; none swept",
+  "venue:kEP11_RecreationPark": "in oasis landing; none swept",
+  "venue:kEP11_ServoBotArena": "in oasis landing; none swept",
+  "venue:kEP11_Wasteland": "in oasis landing; none swept",
+  "venue:kEP1_BaseCamp": "in china, egypt, france; none swept",
+  "venue:kEP1_ChineseGarden": "in china; none swept",
+  "venue:kEP1_Dojo": "in china; none swept",
+  "venue:kEP1_HiddenTomb": "in china, egypt, france, twinbrook; none swept",
+  "venue:kEP1_LandmarkTomb": "in china, egypt, france; none swept",
+  "venue:kEP1_Market": "in china, egypt; none swept",
+  "venue:kEP1_MarketSmall": "in france; none swept",
+  "venue:kEP1_Nectary": "in france; none swept",
+  "venue:kEP1_PlayerOwnable": "in china, egypt, france, oasis landing; none swept",
+  "venue:kEP1_Residential_TownieOnly": "in china, egypt, france, gpe8_future, islaparadiso; none swept",
+  "venue:kEP2_ConsignmentStore": "in twinbrook; none swept",
+  "venue:kEP2_FireStation": "in twinbrook; none swept",
+  "venue:kEP2_Junkyard": "in twinbrook; none swept",
+  "venue:kEP2_JunkyardNoVisitors": "in twinbrook; none swept",
+  "venue:kEP2_Laundromat": "in twinbrook; none swept",
+  "venue:kEP2_Salon": "in twinbrook; none swept",
+  "venue:kEP5_CatJungle": "in appaloosaplains; none swept",
+  "venue:kEP5_DogPark": "in appaloosaplains; none swept",
+  "venue:kEP5_HorseRanch": "in appaloosaplains; none swept",
+  "venue:kEP6_BigShow": "in starlight shores; none swept",
+  "venue:kEP6_Bistro": "in starlight shores; none swept",
+  "venue:kEP6_PerformanceClub": "in starlight shores; none swept",
+  "venue:kEP6_PrivateVenue": "in starlight shores; none swept",
+  "venue:kEP7_PotionShopConsignmentStore": "in moonlight falls; none swept",
+  "venue:kEP7_WerewolfBar": "in moonlight falls; none swept",
+  "venue:kEP9_Arcade": "in sims university; none swept",
+  "venue:kEP9_CoffeeShop": "in sims university; none swept",
+  "venue:kEP9_Dormitory": "in sims university, swe7universitytest; none swept",
+  "venue:kEP9_Fraternity": "in sims university, swe7universitytest; none swept",
+  "venue:kEP9_GroupSciencePark": "in sims university; none swept",
+  "venue:kEP9_NerdShop": "in sims university; none swept",
+  "venue:kEP9_RebelHangout": "in sims university; none swept",
+  "venue:kEP9_Sorority": "in sims university, swe7universitytest; none swept",
+  "venue:kEP9_StudentUnion": "in sims university; none swept",
+  "venue:kEP9_UniversityHangout": "in sims university; none swept",
+  "venue:kFishingSpot": "in appaloosaplains, aurora skies, barnacle bay, dragon valley, egypt, france, hidden springs, islaparadiso, lucky palms, lunar lakes, midnight hollow, monte vista, moonlight falls, oasis landing, roaring heights, starlight shores, sunlit tides, twinbrook; none swept",
+  "venue:kHangout": "in hidden springs, lucky palms, midnight hollow, monte vista, roaring heights, sunlit tides, twinbrook; none swept",
+  "venue:kPool": "in appaloosaplains, aurora skies, barnacle bay, dragon valley, hidden springs, islaparadiso, lucky palms, lunar lakes, midnight hollow, monte vista, moonlight falls, oasis landing, roaring heights, sims university, sunlit tides, twinbrook; none swept",
+  "venue:kScienceLab": "in oasis landing; none swept",
+  "venue:kStadium": "in twinbrook; none swept",
+  "venue:kTheatre": "in twinbrook; none swept"
+ }
+}

@@ -62,6 +62,47 @@ namespace Ts3Fixes
             public void DisposeHook()
             {
                 DisposeOrig();
+                SclAfterDispose();  // the enumerators live in the helper, after the sleeping call has returned (docs/1016 §20)
+            }
+
+            public void DisposeHook_v035()
+            {
+                DisposeOrig();
+                if (sSclWins.Count == 0) return;
+                int[] c = PatchCounters();
+                c[2242]++;
+                List<WindowBase> wins = new List<WindowBase>(sSclWins);
+                sSclWins.Clear();
+                if (!ShortcutOn("sellcursorleak")) return;
+                try
+                {
+                    IDictionary dict = sBilDict.GetValue(null) as IDictionary;
+                    foreach (WindowBase w in wins)
+                    {
+                        try
+                        {
+                            if ((bool)sBilDisposed.GetValue(w, null)) continue;
+                            object key = sBilHandle.GetValue(w, null);
+                            w.Dispose();
+                            if (dict != null)
+                            {
+                                if (dict.Contains(key) && object.ReferenceEquals(dict[key], w)) dict.Remove(key);
+                                else
+                                {
+                                    object found = null;
+                                    foreach (DictionaryEntry e in dict) if (object.ReferenceEquals(e.Value, w)) { found = e.Key; break; }
+                                    if (found != null) dict.Remove(found);
+                                }
+                            }
+                            c[2243]++;
+                        }
+                        catch (Exception) { c[2244]++; }
+                    }
+                }
+                catch (Exception) { c[2244]++; }
+            }
+            static void SclAfterDispose()
+            {
                 if (sSclWins.Count == 0) return;
                 int[] c = PatchCounters();
                 c[2242]++;

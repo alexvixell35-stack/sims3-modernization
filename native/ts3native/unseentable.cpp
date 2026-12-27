@@ -304,6 +304,7 @@ static void __cdecl UtbPump() {
         g_utbIcOk = true;
         ts3native_counters.utbReady |= 2;
     }
+    IcGuardRegister();
     g_utbTick++;
 }
 

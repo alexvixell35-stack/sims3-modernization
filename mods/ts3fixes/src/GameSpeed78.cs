@@ -281,6 +281,7 @@ namespace Ts3Fixes
                 try { modeSwitch = sBbOn != null && (bool)sBbOn.GetValue(null); }
                 catch (Exception) { PatchCounters()[3416]++; }
                 sBbExitArmed = false;
+                sBbEpoch++;  // FglFamily.cs fglnmemo: any build/buy enter ends every stored placement answer
                 EnterOrig(lot, disableFunds);
                 try { sBbOwns = BbOwns(before, Gameflow.GameSpeedLocked, modeSwitch, sBbOwns); }
                 catch (Exception) { PatchCounters()[3416]++; }

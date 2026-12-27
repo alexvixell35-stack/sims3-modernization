@@ -169,21 +169,33 @@ namespace Ts3Fixes
         }
 
         // after a quiet fail: true = ask the line again (a clicked action that idled kFglPauseMin with nothing new)
+        // The frame sleeps (LoopIdle, WaitForExitReason), so it keeps no FglWait (a class of ours): the helpers below look the record up
+        // in sFglWaits by Sim each time (save-stack group G, docs/handoff/save-stack-g-1220.md). A record gone after a load = no retry.
+        static bool FglTakeSoft(Sim a)
+        {
+            FglWait w;
+            if (!sFglWaits.TryGetValue(a, out w) || !w.Soft) return false;
+            w.Soft = false;
+            return true;
+        }
+        static void FglMarkFilled(Sim a) { FglWait w; if (sFglWaits.TryGetValue(a, out w)) w.Filled = true; }
+        // true = the fridge is gone or the record is (the caller ends the action)
+        static bool FglFridgeGone(Sim a) { FglWait w; return !sFglWaits.TryGetValue(a, out w) || w.F.HasBeenDestroyed; }
+        static bool FglCountTry(Sim a) { FglWait w; if (!sFglWaits.TryGetValue(a, out w)) return false; w.Tries++; return true; }
+
         static bool FglRetry(InteractionInstance ii, ExitReason exitReasons)
         {
             Sim a = ii == null ? null : ii.InstanceActor;
-            FglWait w;
-            if (a == null || !sFglWaits.TryGetValue(a, out w) || !w.Soft) return false;
-            w.Soft = false;
+            if (a == null || !FglTakeSoft(a)) return false;
             try
             {
                 if (!HhDirected(ii)) { sFglAutoQuiet++; return false; }  // the shared order test (HhShared.cs)
-                if (FglFill(ii, a)) { w.Filled = true; return false; }  // this fridge action ends quietly; WashHands, then a fresh one, are next in the queue
+                if (FglFill(ii, a)) { FglMarkFilled(a); return false; }  // this fridge action ends quietly; WashHands, then a fresh one, are next in the queue
                 a.RemoveExitReason(ExitReason.ObjectInUse | ExitReason.TimedOut);
                 a.LoopIdle();
                 if (a.WaitForExitReason(kFglPauseMin, exitReasons)) { a.AddExitReason(ExitReason.ObjectInUse); sFglLeft++; return false; }
-                if (w.F.HasBeenDestroyed) { a.AddExitReason(ExitReason.ObjectInUse); return false; }
-                w.Tries++;
+                if (FglFridgeGone(a)) { a.AddExitReason(ExitReason.ObjectInUse); return false; }
+                if (!FglCountTry(a)) return false;
                 sFglRetries++;
                 return true;
             }

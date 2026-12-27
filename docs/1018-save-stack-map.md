@@ -1,0 +1,39 @@
+# 1018. Save stack map: the dump and the map
+
+2026-12-14. Branch `feature/save-stack-map-b-1214`, which carries both steps with one package (the dump-only branch `feature/save-stack-map-1214` is not run). Detail and open points: `docs/handoff/save-stack-map-1214.md`; background: docs/1016.
+
+## What ships
+- `SaveStackMapCore.cs`: pure core that decides which stack frames a save gets (offline suite `tools/selftest/savestackmap`, 20,000 random stacks, 61 of 61 mutants killed). Called by the task writer hooks below, switch `savestackmap`, default off.
+- `SaveStackDump.cs` + `SaveStackHooks.cs`: log-only dump, switch `savestackdump`, default off. Hooks on `TaskStateCollection.Write` (marks that the writer runs) and `TaskControl.GetTaskContext` (calls the dump after EA's body). Both keep EA's method in a stub; rows in `docs/data/swap-stack-audit.csv`. It reads and logs, it changes no frame and no save.
+- `SaveStackHooks.cs`, switch `savestackmap`: the save gets the stack the unmodded game would write; the running stacks are not touched. What it skips once and why household Sims are included: docs/1016 section 12.
+- It works together with the saved timer names (`SaveNames.cs`, docs/1016 section 9): tested both ways in `tools/selftest/savestackglue`, which also fails when `ApplySaveStacks()` no longer comes right after `ApplySaveNames()` and before the serializer probe.
+
+## Game jobs, in this order (none has run)
+1. `save-stack-dump-1214-ea.json` / `-steam.json` (about 8 min): dump on, map off. Pass: `off=0` and at least 20 `fits` lines on frames other than #0. The other jobs wait for this one.
+2. `save-stackmap-1214-ea.json` / `-steam.json`: saves with the map, loaded without and with the mod, then `save-stackmap-verdict.ts`. The switch-off pair runs first; without a frame of ours on a household stack the verdict is NOT PROVEN (handoff, part 1d).
+3. `save-matrix-stackmap-1214-ea.json`: the full save matrix with the map on (`save-matrix.ts --script-on savestackmap`).
+
+The switch stays off by default until all three have passed.
+
+## Pre-mortem
+- The hook swap is refused because the method is already compiled: `SaveStackMap.Refused` counts it and the `applied` list of `patches` names it; the job then shows no dump lines and fails (hollow), it does not corrupt anything.
+- The dump throws inside the hook: the hook body has to return EA's context unchanged; an exception is caught and counted. Cap of 300 stacks and 470 characters per line keeps the log small (`UserDiag.LinesPerPrefix` 8000 in the queue).
+- A household Sim on the stack: nothing is changed for any Sim, so no exemption is needed; the dump only reads.
+- The formula is wrong for a frame: that is what the job measures (`OFF` lines); `savestackmap` stays off until `off=0`.
+- Wrong claim risk: the model in the offline suite uses the same position formula as the core, so it does not prove the formula (inferred until the game job).
+
+## Static review
+Read in the Steam 1.67 disassembly (EA 1.69 save functions equal per docs/1016 section 9.1): the writer path `TaskStateCollection.Write` and `TaskControl.GetTaskContext`; the swap audit (`tools/swap-stack-audit.ts`) accepts both new rows (stub present, no path to a yield). `saved-hook-names`: 1418 released, 0 lost. Verified: offline suites and audits. Inferred: that both swaps go in on a running game (the job shows it).
+
+## Lines per stack and frame sizes (2026-12-14, branch `duet/smh2-a`; compiled for EA 1.69 on 2026-12-15)
+Request 7712321155, items 1 and 5.
+- **Line per stack** (switch `savestackmap`, only in a save): `savestackmap stack: n=<k> sim=<name> scope=household|other|unknown method=<Class.Method> hooks=<our hooks on the stack, outermost first, or none> result=<reason as in the summary line> by=<hook or none>`. `sim`/`scope`: the Sim whose object id is the task id, else frame 0's `this` when it is a Sim; `household` = `IsPlayerSim`, `unknown` = no Sim found (reported only; unknown counts as household everywhere). `method`: the hooked game method the reason belongs to (`SaveStackMap.At`), else the newest frame of the game's. `by`: the first hook not on `sSmAllowed` (hook not reviewed), `BuRouteHook` (hook holds a change), the first hook not on `sSmHelpers` (our helper calls the body), else the newest hook on that method. 400 lines a save, household lines always, then `savestackmap stack: more=<n>`. Nothing is mapped differently and nothing goes into the save.
+- **Verdict**: `save-stackmap-verdict.ts` reads those lines from the switch-on ts3native log: every household Sim (the on make's active household, or `--household=`) needs a mapped stack. Another result = FAIL with the Sim, result and `by=`; no line for that Sim, only `no hook frame`, a save without per-stack lines, or fewer than 8 mapped = NOT PROVEN.
+- **Frame sizes** (wanted/real, EA laptop): the five OFF frames keep `ret - args = 8 * parameters` in both values, so the parameter count and the return slot fit; the 8 or 16 bytes sit in the caller's part of the formula, `caller.ArgArea + 8 * caller.Depth` (`SaveStackMapCore.cs` `Expect`). The dump and the map use the same `Expect`, so it is the formula, not the dump alone. Cause [verified 2026-12-15 on the dumps of the 2026-12-14 run]: a bool, byte, char or short parameter takes 4 bytes in the argument area. The callers are `Sim.DoGroupTalk` (two delegates, three bools: 16 packed, 24 widened, for `PlayReaction`, `GroupTalkStartListening` and a `WaitForExitReason` in the first dump), `RouteOutside` and `OutsideOrig` (16 and 32), and `BeginSocialInteraction(InteractionDefinition, bool, bool)` (8 and 16). Of 153 dumped frames below a caller with such a parameter, 146 have the same size both ways and all 7 others have the widened one; none has the packed one. `SaveStackMap.ArgArea` widens primitive and enum parameters. Not seen in a dump: an enum of 1 or 2 bytes (taken as its number type) and a struct below 4 bytes (left packed; a wrong size is refused).
+- **Never mapped**: a frame that takes a hook's place is checked against `Expect` (`Position`), and a size other than the wanted one gives "wrong position" (`Reason.Depth`); frames that keep their place keep the game's own numbers. Suite cases for the five shapes (both values grown, or one) and two mutants (same growth in both passes, a larger frame passes) in `tools/selftest/savestackmap`.
+
+## A Sim without an object after the load (2026-12-15, EA 1.69)
+Chain ssm6-stackmap-1215 passed its 8 jobs, but the verdict script failed on one Sim of the switch-on save who was not in the world after the load without our mod. He is a taxi driver and he is not lost.
+- **Live** (queue `save-stackmap-who-1215-ea`, the same saves, a read every 4 s for 25 s) [verified]: the switch-on save loaded twice without our mod: his description is there in every read, every Sim of the save has one (276 to 278 descriptions), his object is gone at the first read and about 10 s later he drives another taxi with another passenger. The save of the unmodded game: his object goes when his passenger gets out, his description stays.
+- **Cause** [verified for the driver, IL of EA 1.69]: `Car.OnRemoveSimFromVehicle` calls `NpcDriversManager.ReleaseNpcDriver` (the description goes to the pool, docs/514) and `Destroy` on the driver. His passenger is one of the stacks `savestackmap` leaves as they are (`GoHome.Run`, `hook not reviewed by=GoHomeHook`), so that Sim starts over without our mod and leaves the taxi [inferred: that step itself was not logged]. His own stack had no frame of ours.
+- **Verdict script**: every Sim of the save must have a description after the load (`list_sims` scope world, new step of `save-stackmap-load`), a household Sim must be in the world too; another Sim without an object is listed, not failed. Load logs from before this step give no verdict.

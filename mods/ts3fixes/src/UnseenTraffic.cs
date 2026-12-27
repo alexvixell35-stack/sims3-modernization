@@ -61,7 +61,7 @@
 //   [1309] released in place (unseen)   [1310] driven off (seen)   [1311] driven off: car out of the world or occupant (EA)
 //   [1312] the leg decision threw (EA drove)   [1313] car out of the world after the hold (spot freed, EA's no-spot path)
 //   [1314] sim minutes held, summed   [1315] not taken: leaving, or already within EA's 10 m (EA does not drive either)
-//   [1316] npccarexit: drive-away exit asks with the switch on   [1317] exempt: household/selectable aboard
+//   [1316] npccarexit: drive-away exit asks with the switch on   [1317] unused (docs/1024: household aboard no longer exempt)
 //   [1318] exempt: food/ice-cream truck   [1319] first answer in the memo   [1320] another candidate of the same call used
 //   [1321] the far re-ask used   [1322] "no place" answered   [1323] learned (NoPath to a pending exit)
 //   [1324] memo entries now   [1325] memo or pending table cleared (full)   [1326] pending exit's plan failed otherwise
@@ -190,16 +190,6 @@ namespace Ts3Fixes
             sNePending[car.ObjectId.Value] = p;
         }
 
-        static bool NeHouseholdAboard(Car car)
-        {
-            Sim[] o = car.Occupants;
-            if (o == null) return false;
-            Household hh = Household.ActiveHousehold;
-            foreach (Sim s in o)
-                if (s != null && (s.IsSelectable || (hh != null && s.Household == hh))) return true;
-            return false;
-        }
-
         // RflPlan, after each plan, only while an exit is pending
         static void NeLearn(ScriptCore.Route r, IScriptProxy f, RoutePlanResult res)
         {
@@ -235,7 +225,6 @@ namespace Ts3Fixes
                 try
                 {
                     if (car is FoodTruckBase) { c[1318]++; exempt = true; }
-                    else if (NeHouseholdAboard(car)) { c[1317]++; exempt = true; }
                     else exempt = false;
                 }
                 catch (ResetException) { throw; }

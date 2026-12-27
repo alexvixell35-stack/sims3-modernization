@@ -171,7 +171,7 @@ static void ApplyUnseenBands(const wchar_t* ini) {
     GetPrivateProfileStringW(L"UnseenProbe", L"Bands", L"", s, _countof(s), ini);
     if (!s[0]) return;
     UnseenBandCounters& b = ts3native_unseenband;
-    if (!UbParse(s, b.edgeM, &b.nEdges)) { Log("FAIL unseen bands: [UnseenProbe] Bands=%ls is not 1-6 ascending whole metres, off", s); return; }
+    if (!UbParse(s, b.edgeM, &b.nEdges)) { Log("FAIL unseen bands: [UnseenProbe] Bands=%ls is not 1-6 ascending whole metres, off", s); return; }  // log-path: ok [UnseenProbe] Bands ini value
     for (int i = 0; i < b.nEdges; i++) g_ubEdge2[i] = (float)b.edgeM[i] * (float)b.edgeM[i];
     g_ubOn = true;
     b.ready = 1;
