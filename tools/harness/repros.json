@@ -330011,6 +330011,59 @@
     "cleanup": []
   },
   {
+    "id": "eanamerefs-force",
+    "bug": "the Eiffel Tower's woohoo effect is created by a name that no pack holds, so nothing shows (docs/2214)",
+    "fix": "ts3fixes EaNameRefs.cs: eanamerefs (default on, EA bug fix), docs/2214",
+    "save": "Baseline-BP-Spring",
+    "note": "An Eiffel Tower made for the test, kept out of the world, turns its woohoo effect on; the verdict is the name of the effect it asks for (the game gives no error for a name that no pack holds). The class sound of the future world is not covered.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "normal speed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "eanamerefs": false
+        },
+        "mustMatch": "\"eanamerefs\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "eanamerefs_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: the effect of a couple in the Eiffel Tower"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "eanamerefs": true
+        },
+        "mustMatch": "\"eanamerefs\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "eanamerefs_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: the effect of a couple in the Eiffel Tower"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

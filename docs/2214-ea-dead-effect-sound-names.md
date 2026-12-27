@@ -1,7 +1,7 @@
 # 2214: EA effect and sound names no pack holds, `eanamerefs`
 
 2026-12-19. Static: decompiled EA 1.67 code (confirmed in IL with ilspycmd) plus the resource index of every installed
-pack (base, EP1-EP11, SP1-SP9). Built, default off, not yet run in game.
+pack (base, EP1-EP11, SP1-SP9). Built, default on. The Eiffel Tower half passed its forced test on 2026-12-27.
 
 ## 1. How the names were checked
 
@@ -32,8 +32,10 @@ the real name, 12002 errors (EA's body ran instead). Offline rule check: `tools/
 
 ## 3. Proof status
 
-Built from code and the packs, not run in game. A run would check counter 12000 after a rabbit-hole woohoo in the
-Eiffel Tower (Champs Les Sims) and 12001 after a cooking class in Oasis Landing, and look for the petals.
+Eiffel Tower: `eanamerefs-force`, in game on 2026-12-27. Off, the tower asks for `ep1EiffelTowerWooHoo`; on, for
+`ep1EiffelTowerWooHooPetals` (counter 12000). The game cannot tell the test which of the two exists: every effect call
+(`Create`, `Start`, `HasEffectStarted`, `Stop`, the setters) answers the same for a made-up name, so that part rests on
+the name table of §1. Nobody has looked at the petals yet. The cooking class (12001) needs Oasis Landing and was not run.
 
 ## 4. Leads, not fixed here
 
