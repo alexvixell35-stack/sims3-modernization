@@ -214,13 +214,17 @@ namespace Ts3Fixes
                 if (hhSim == null || npc == null) return "jamexitstuck force: no " + (hhSim == null ? "household Sim" : "NPC") + " in the world (setup failed)";
                 if (sJesForceCtl != null) sJesCtl.Remove(sJesForceCtl);
                 sJesForceCtl = new JamController();
-                sJesForceHh = new JamInfo(hhSim, null, JamInfo.PlayState.PendingExit);
-                sJesForceNpc = new JamInfo(npc, null, JamInfo.PlayState.PendingExit);
+                sJesForceHh = new JamInfo();  // EA's (Sim, instrument, state) constructor reads instrument.SkillName
+                sJesForceHh.Actor = hhSim;
+                sJesForceHh.CurrentPlayState = JamInfo.PlayState.PendingExit;
+                sJesForceNpc = new JamInfo();
+                sJesForceNpc.Actor = npc;
+                sJesForceNpc.CurrentPlayState = JamInfo.PlayState.PendingExit;
                 sJesJammers.SetValue(sJesForceCtl, new List<JamInfo>(new JamInfo[] { sJesForceHh, sJesForceNpc }));
                 sJesCtl[sJesForceCtl] = true;
                 sJesForceBase = new int[] { c[kJes], c[kJes + 1], c[kJes + 3], c[kJes + 4] };
                 sJesForcePasses = 0;
-                return "jamexitstuck force: setup, 2 leavers in PendingExit (household " + hhSim.FullName + ", NPC " + npc.FullName + ")";
+                return "jamexitstuck force: setup, 2 leavers in PendingExit (one household Sim, one NPC)";
             }
             if (sJesForceCtl == null || sJesForceBase == null) return "jamexitstuck force: no setup (run 'force' first)";
             if (what == "pass")
