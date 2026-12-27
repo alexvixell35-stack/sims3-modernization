@@ -45,6 +45,22 @@ namespace Ts3Agent
             return ii;
         }
 
+        // Three orders, the last one linked to the one before it. Made again in the trigger: the Sim works them off between two steps.
+        static void CifFill(Sim pick)
+        {
+            List<InteractionInstance> made = new List<InteractionInstance>();
+            List<InteractionInstance> list = pick.InteractionQueue.InteractionList as List<InteractionInstance>;
+            for (int i = 1; i <= 3; i++)
+            {
+                InteractionInstance ii = CifGoHere(pick, pick.Position + pick.ForwardVector * (0.5f * i));
+                if (ii == null || list == null) continue;
+                list.Add(ii);  // straight into the list: through the queue one Go Here replaces the last one
+                made.Add(ii);
+            }
+            if (made.Count < 3) throw new McpException("cancelindexguard_force: only " + made.Count + " of 3 Go Here orders queued");
+            made[2].LinkedInteractionInstance = made[1];
+        }
+
         static object ForceCancelIndexGuard(Args a)
         {
             RequireLive();
@@ -61,14 +77,7 @@ namespace Ts3Agent
                 }
                 if (pick == null) throw new McpException("cancelindexguard_force: no NPC Sim in the world");
                 pick.InteractionQueue.CancelAllInteractions();
-                List<InteractionInstance> made = new List<InteractionInstance>();
-                for (int i = 1; i <= 3; i++)
-                {
-                    InteractionInstance ii = CifGoHere(pick, pick.Position + pick.ForwardVector * (0.5f * i));
-                    if (ii != null && pick.InteractionQueue.Add(ii)) made.Add(ii);
-                }
-                if (made.Count < 3) throw new McpException("cancelindexguard_force: only " + made.Count + " of 3 Go Here orders queued");
-                made[2].LinkedInteractionInstance = made[1];
+                CifFill(pick);
                 sCifSim = pick; sCifAfter = null; sCifThrew = null; sCifBefore = pick.InteractionQueue.Count; sCifLeft = -1;
                 sCifBase = (int[])CifCounters().Clone();
                 Dictionary<string, object> r = Util.Obj();
@@ -79,6 +88,9 @@ namespace Ts3Agent
             if (sCifSim == null || sCifBase == null) throw new McpException("cancelindexguard_force: run op setup first");
             if (op == "trigger")
             {
+                sCifSim.InteractionQueue.CancelAllInteractions();
+                CifFill(sCifSim);
+                sCifBefore = sCifSim.InteractionQueue.Count;
                 sCifBase = (int[])CifCounters().Clone();
                 try { sCifSim.InteractionQueue.CancelAllInteractions(); }
                 catch (Exception e) { sCifThrew = e.GetType().Name; }
