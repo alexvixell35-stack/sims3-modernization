@@ -1,6 +1,6 @@
 # 12543. Known degrees and the known school (2026-12-27)
 
-Status: both switches proven by forced runs (27 December 2026, off BROKEN, on FIXED); the real trip of `knowntravel` is open. Source `mods/ts3fixes/src/KnownDegree.cs`, check in `KnownDegreeChecks.cs`. No tuning value changes.
+Status: both switches proven by forced runs (27 December 2026, off BROKEN, on FIXED), and `knowntravel` by two real trips. Source `mods/ts3fixes/src/KnownDegree.cs`, check in `KnownDegreeChecks.cs`. No tuning value changes.
 Code claims are [verified, decompiled] (`InformationLearnedAboutSim`, `MiniSimDescription`, `MiniRelationship`, `HudModel`). Mutation run: skipped (small fix).
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
@@ -8,7 +8,7 @@ Code claims are [verified, decompiled] (`InformationLearnedAboutSim`, `MiniSimDe
 | `degreeonce` | on | 120506 / 120507 / 120508 | a known degree is stored once; the tooltip shows one icon per degree and no empty row |
 | `knowntravel` | on | 120509 / 120510 / 120511 | abroad the relationship panel shows the known school of those left at home; a Sim met in another world who comes to town keeps what is known of the school and degrees |
 
-`knowntravel` changes what is written for a trip. It needs a test with a real trip before it is merged.
+`knowntravel` changes what is written for a trip; the real trips (`knowntravel-trip`, 27 December 2026) passed.
 
 ## Cause
 
