@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro bubblebarstop-force (2026-12-22): bubblebarstop off then on (runtime switch, default on): bubble blowing cleaned up without StandardExit; off = broadcaster left (would 46614), on = stopped (fixed 46615). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-bubblebarstop",
+      "note": "[est 9 min] bubblebarstop off then on (runtime switch, default on): bubble blowing cleaned up without StandardExit; off = broadcaster left (would 46614), on = stopped (fixed 46615).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "bubblebarstop-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBubbleBarStop(, |$)": 1,
+        "^ts3fixes: bubblebarstop result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: bubblebarstop result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: bubblebarstop result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBubbleBarStop(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBubbleBarStop, kZzz",
+            "ts3fixes: settings on: kBubbleBarStop"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBubbleBarStopX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: bubblebarstop result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bubblebarstop result (switch off): would 46614=1, fixed 46615=0, errors 46616=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bubblebarstop result (switch off): would 46614=0, fixed 46615=0, errors 46616=0",
+            "ts3fixes: bubblebarstop result (switch on): would 46614=1, fixed 46615=1, errors 46616=0",
+            "bubblebarstop result (switch off): would 46614=1, fixed 46615=0, errors 46616=0"
+          ]
+        },
+        "^ts3fixes: bubblebarstop result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bubblebarstop result (switch on): would 46614=1, fixed 46615=1, errors 46616=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bubblebarstop result (switch on): would 46614=1, fixed 46615=0, errors 46616=0",
+            "ts3fixes: bubblebarstop result (switch off): would 46614=1, fixed 46615=0, errors 46616=0",
+            "bubblebarstop result (switch on): would 46614=1, fixed 46615=1, errors 46616=0"
+          ]
+        },
+        "^ts3fixes: bubblebarstop result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bubblebarstop result (switch on): would 46614=1, fixed 46615=1, errors 46616=2"
+          ],
+          "noMatch": [
+            "ts3fixes: bubblebarstop result (switch on): would 46614=1, fixed 46615=1, errors 46616=0",
+            "ts3fixes: bubblebarstop result (switch off): would 46614=1, fixed 46615=0, errors 46616=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
