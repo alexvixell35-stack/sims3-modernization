@@ -330011,6 +330011,154 @@
     "cleanup": []
   },
   {
+    "id": "sandsoncancel-force",
+    "bug": "A cancelled inspect of a tomb hole uses up its Sands of Understanding (docs/2106)",
+    "fix": "ts3fixes SandsOnCancel.cs: sandsoncancel (default on), docs/2106",
+    "save": "Baseline-BP-Spring",
+    "note": "EA's own Inspect on a new hole in the floor beside the active Sim. The control inspect is not cancelled: the Sands must be used up.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sandsoncancel": false
+        },
+        "note": "the switch off",
+        "waitS": 1
+      },
+      {
+        "cmd": "sandsoncancel_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "sandsoncancel_force",
+        "args": {
+          "op": "stop"
+        },
+        "timeoutS": 60,
+        "waitS": 2
+      },
+      {
+        "cmd": "sandsoncancel_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60
+      },
+      {
+        "cmd": "sandsoncancel_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "waitS": 6
+      },
+      {
+        "cmd": "sandsoncancel_force",
+        "args": {
+          "op": "done"
+        },
+        "timeoutS": 60,
+        "mustMatch": "the hole glows False"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sandsoncancel": true
+        },
+        "note": "the switch on",
+        "waitS": 1
+      },
+      {
+        "cmd": "sandsoncancel_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "sandsoncancel_force",
+        "args": {
+          "op": "stop"
+        },
+        "timeoutS": 60,
+        "waitS": 2
+      },
+      {
+        "cmd": "sandsoncancel_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60
+      },
+      {
+        "cmd": "sandsoncancel_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "waitS": 6
+      },
+      {
+        "cmd": "sandsoncancel_force",
+        "args": {
+          "op": "done"
+        },
+        "timeoutS": 60,
+        "mustMatch": "the hole glows False"
+      },
+      {
+        "cmd": "sandsoncancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
