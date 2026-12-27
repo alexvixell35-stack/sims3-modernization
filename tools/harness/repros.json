@@ -330011,6 +330011,338 @@
     "cleanup": []
   },
   {
+    "id": "walkshamehome-force",
+    "bug": "Walk of Shame ends at home by one listener for all Sims; the first Sim who loses the moodlet takes it off for everybody, and a load does not put it on again: the others keep the moodlet and the walk at home (docs/12566)",
+    "fix": "ts3fixes ShoreLife.cs: walkshamehome (default on, EA bug fix), docs/12566",
+    "save": "Baseline-BP-Spring",
+    "note": "Given by the test: two Sims away from home get the moodlet, the first loses it; then the two listeners (EA's and ours) are called with the second one's home as the new lot. He is not really moved. Needs Late Night and two adult Sims away from home, else the command answers \"setup: ...\". Built 2026-12-27 from code, not yet run in game.",
+    "expect": "off: the second Sim still has the moodlet at home, 'verdict: BROKEN' (would 120570 up). on: it is gone, 'verdict: FIXED' (fixed 120571 up). Control, one Sim: EA's own listener does it, 'verdict: OK' in both arms. errors 120572 = 0.",
+    "switches": [
+      "walkshamehome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 13
+        },
+        "setup": true,
+        "waitS": 5,
+        "note": "daytime, townspeople away from home"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "walkshamehome": false
+        },
+        "mustMatch": "\"walkshamehome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "walkshamehome_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WalkshamehomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "walkshamehome_force",
+        "args": {
+          "op": "control"
+        },
+        "mustMatch": "control, switch off: .*verdict: OK",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "off arm control"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "walkshamehome": true
+        },
+        "mustMatch": "\"walkshamehome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "walkshamehome_force",
+        "args": {
+          "op": "control"
+        },
+        "mustMatch": "control, switch on: .*verdict: OK",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "on arm control"
+      },
+      {
+        "cmd": "walkshamehome_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WalkshamehomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "walkshamehome": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default; each op has put everything else back itself"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"walkshamehome force (switch off): first Sim lost the moodlet, second Sim: moodlet before True, at home True; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"walkshamehome force (switch on): first Sim lost the moodlet, second Sim: moodlet before True, at home False; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"walkshamehome control, switch off: one Sim: moodlet at another lot True, at home False; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"walkshamehome force (switch on): first Sim lost the moodlet, second Sim: moodlet before True, at home False; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"walkshamehome force (switch off): first Sim lost the moodlet, second Sim: moodlet before True, at home True; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"walkshamehome control, switch on: one Sim: moodlet at another lot True, at home False; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ]
+      },
+      "control, switch off: .*verdict: OK": {
+        "match": [
+          "{\"line\": \"walkshamehome control, switch off: one Sim: moodlet at another lot True, at home False; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"walkshamehome control, switch on: one Sim: moodlet at another lot True, at home False; would 0, fixed 0, errors 0; verdict: OK\"}",
+          "{\"line\": \"walkshamehome control, switch off: one Sim: moodlet at another lot True, at home True; would 0, fixed 1, errors 0; verdict: WRONG\"}"
+        ]
+      },
+      "control, switch on: .*verdict: OK": {
+        "match": [
+          "{\"line\": \"walkshamehome control, switch on: one Sim: moodlet at another lot True, at home False; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"walkshamehome control, switch off: one Sim: moodlet at another lot True, at home False; would 0, fixed 0, errors 0; verdict: OK\"}",
+          "{\"line\": \"walkshamehome control, switch on: one Sim: moodlet at another lot True, at home True; would 0, fixed 1, errors 0; verdict: WRONG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "walkshamehome result (switch off): would 120570=1, fixed 120571=0, errors 120572=0"
+        ],
+        "noMatch": [
+          "walkshamehome result (switch off): would 120570=0, fixed 120571=0, errors 120572=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "walkshamehome result (switch on): would 120570=0, fixed 120571=1, errors 120572=0"
+        ],
+        "noMatch": [
+          "walkshamehome result (switch on): would 120570=0, fixed 120571=1, errors 120572=1"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cprwait-force",
+    "bug": "An injured beach visitor gets up annoyed after 45 minutes although a lifeguard is running to him, and the rescue does not count (docs/12566)",
+    "fix": "ts3fixes ShoreLife.cs: cprwait (default on, EA bug fix), docs/12566",
+    "save": "Baseline-BP-Spring",
+    "note": "Given by the test: a real injury and a real CPR interaction that never run; EA's loop callback is called with a time over the limit. Needs Island Paradise and two adult townspeople, else the command answers \"setup: ...\". Built 2026-12-27 from code, not yet run in game.",
+    "expect": "off: he gets up, 'verdict: BROKEN' (would 120573 up). on: he stays, 'verdict: FIXED' (fixed 120574 up). Control (before the time, without a lifeguard, CPR only queued, after three times the time): 'verdict: OK' in both arms. errors 120575 = 0.",
+    "switches": [
+      "cprwait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 13
+        },
+        "setup": true,
+        "waitS": 5,
+        "note": "daytime, townspeople away from home"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cprwait": false
+        },
+        "mustMatch": "\"cprwait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cprwait_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CprwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cprwait_force",
+        "args": {
+          "op": "control"
+        },
+        "mustMatch": "control, switch off: .*verdict: OK",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "off arm control"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cprwait": true
+        },
+        "mustMatch": "\"cprwait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cprwait_force",
+        "args": {
+          "op": "control"
+        },
+        "mustMatch": "control, switch on: .*verdict: OK",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "on arm control"
+      },
+      {
+        "cmd": "cprwait_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CprwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cprwait": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default; each op has put everything else back itself"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cprwait force (switch off): injured for 46 of 45 minutes, lifeguard on the way: gets up True; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cprwait force (switch on): injured for 46 of 45 minutes, lifeguard on the way: gets up False; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"cprwait control, switch off: gets up before the time False, without lifeguard True, CPR only queued True, after three times the time True; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cprwait force (switch on): injured for 46 of 45 minutes, lifeguard on the way: gets up False; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cprwait force (switch off): injured for 46 of 45 minutes, lifeguard on the way: gets up True; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"cprwait control, switch on: gets up before the time False, without lifeguard True, CPR only queued True, after three times the time True; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ]
+      },
+      "control, switch off: .*verdict: OK": {
+        "match": [
+          "{\"line\": \"cprwait control, switch off: gets up before the time False, without lifeguard True, CPR only queued True, after three times the time True; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cprwait control, switch on: gets up before the time False, without lifeguard True, CPR only queued True, after three times the time True; would 0, fixed 0, errors 0; verdict: OK\"}",
+          "{\"line\": \"cprwait control, switch off: gets up before the time False, without lifeguard False, CPR only queued True, after three times the time True; would 0, fixed 1, errors 0; verdict: WRONG\"}"
+        ]
+      },
+      "control, switch on: .*verdict: OK": {
+        "match": [
+          "{\"line\": \"cprwait control, switch on: gets up before the time False, without lifeguard True, CPR only queued True, after three times the time True; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cprwait control, switch off: gets up before the time False, without lifeguard True, CPR only queued True, after three times the time True; would 0, fixed 0, errors 0; verdict: OK\"}",
+          "{\"line\": \"cprwait control, switch on: gets up before the time False, without lifeguard False, CPR only queued True, after three times the time True; would 0, fixed 1, errors 0; verdict: WRONG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cprwait result (switch off): would 120573=1, fixed 120574=0, errors 120575=0"
+        ],
+        "noMatch": [
+          "cprwait result (switch off): would 120573=0, fixed 120574=0, errors 120575=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cprwait result (switch on): would 120573=0, fixed 120574=1, errors 120575=0"
+        ],
+        "noMatch": [
+          "cprwait result (switch on): would 120573=0, fixed 120574=1, errors 120575=1"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
