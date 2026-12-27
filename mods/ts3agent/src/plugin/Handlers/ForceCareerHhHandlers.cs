@@ -59,6 +59,14 @@ namespace Ts3Agent
         {
             RequireLive();
             object listener = typeof(Stylist).GetField("sStylistEventListener", kChfAll).GetValue(null);
+            if (listener == null)  // EA sets it up with the first Stylist of the town
+            {
+                object st = System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(Stylist));
+                MethodInfo add = typeof(Stylist).GetMethod("AddEventListeners", kChfAll, null, Type.EmptyTypes, null);
+                if (add == null) throw new McpException("careerhh_force: Stylist.AddEventListeners not found");
+                ((Function)Delegate.CreateDelegate(typeof(Function), st, add))();  // bind-ok: EA's concrete private method, uses no field of the Stylist
+                listener = typeof(Stylist).GetField("sStylistEventListener", kChfAll).GetValue(null);
+            }
             IList pending = typeof(Stylist).GetField("sPendingJobData", kChfAll).GetValue(null) as IList;
             if (listener == null || pending == null) throw new McpException("careerhh_force: Stylist event listener or job queue not set up (Ambitions not loaded?)");
             Household pick = null;
