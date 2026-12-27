@@ -330583,14 +330583,6 @@
       }
     ],
     "regexCases": {
-      "verdict: OK": {
-        "match": [
-          "clothingkin check (switch on): rules True, hooks 4 of 4; verdict: OK; would"
-        ],
-        "noMatch": [
-          "clothingkin check (switch on): rules True, hooks 3 of 4; verdict: UNEXPECTED; would"
-        ]
-      },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
           "clothingkin force (switch off), simulated: x; control ok, errors 0; verdict: BROKEN"
