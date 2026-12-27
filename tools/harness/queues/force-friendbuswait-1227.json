@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro friendbuswait-force (2026-12-27): friendbuswait off then on (runtime switch, default on): a pupil in detention: draw of a school friend, list of riders; a friend in the club stage when the bus asks for its riders; off = BROKEN (would 120517), on = FIXED (fixed 120518). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-friendbuswait",
+      "note": "[est 8 min] friendbuswait off then on (runtime switch, default on): a pupil in detention: draw of a school friend, list of riders; a friend in the club stage when the bus asks for its riders; off = BROKEN (would 120517), on = FIXED (fixed 120518).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "friendbuswait-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFriendbuswait(, |$)": 1,
+        "^ts3fixes: friendbuswait result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: friendbuswait result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: friendbuswait result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFriendbuswait(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFriendbuswait, kZzz",
+            "ts3fixes: settings on: kFriendbuswait"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFriendbuswaitX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: friendbuswait result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: friendbuswait result (switch off): would 120517=1, fixed 120518=0, errors 120519=0"
+          ],
+          "noMatch": [
+            "ts3fixes: friendbuswait result (switch off): would 120517=0, fixed 120518=0, errors 120519=0",
+            "ts3fixes: friendbuswait result (switch on): would 120517=1, fixed 120518=1, errors 120519=0",
+            "friendbuswait result (switch off): would 120517=1, fixed 120518=0, errors 120519=0"
+          ]
+        },
+        "^ts3fixes: friendbuswait result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: friendbuswait result (switch on): would 120517=1, fixed 120518=1, errors 120519=0"
+          ],
+          "noMatch": [
+            "ts3fixes: friendbuswait result (switch on): would 120517=1, fixed 120518=0, errors 120519=0",
+            "ts3fixes: friendbuswait result (switch off): would 120517=1, fixed 120518=0, errors 120519=0",
+            "friendbuswait result (switch on): would 120517=1, fixed 120518=1, errors 120519=0"
+          ]
+        },
+        "^ts3fixes: friendbuswait result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: friendbuswait result (switch on): would 120517=1, fixed 120518=1, errors 120519=2"
+          ],
+          "noMatch": [
+            "ts3fixes: friendbuswait result (switch on): would 120517=1, fixed 120518=1, errors 120519=0",
+            "ts3fixes: friendbuswait result (switch off): would 120517=1, fixed 120518=0, errors 120519=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

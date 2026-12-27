@@ -330011,6 +330011,154 @@
     "cleanup": []
   },
   {
+    "id": "friendbuswait-force",
+    "bug": "A pupil in detention is still given a school friend for the day and a place on the bus home, and a friend who was promised to come along can stay in the club; the bus waits and leaves without one of them (docs/12545)",
+    "fix": "ts3fixes SchoolFriend.cs: friendbuswait (default on, EA bug fix), docs/12545",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: FriendsAfterSchool draws from the coworkers of a scratch school with the friend as the only one (chance 100 for the call); the riders' list is read with the lot test on and only the pupil of the household on that lot. The club stage is a scratch GoToSchoolInRabbitHole on top of the friend's running interactions for the call. Schools, lots, exit reasons, relationship and the fix's notes are put back in the same command. Built 2026-12-27 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120517 up). on: 'verdict: FIXED' (fixed 120518 up). errors 120519 = 0.",
+    "switches": [
+      "friendbuswait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "friendbuswait": false
+        },
+        "mustMatch": "\"friendbuswait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "friendbuswait_force",
+        "args": {},
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: a pupil in detention: draw of a school friend, list of riders; a friend in the club stage when the bus asks for its riders; set-up, call, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendbuswaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "friendbuswait": true
+        },
+        "mustMatch": "\"friendbuswait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "friendbuswait_force",
+        "args": {},
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: a pupil in detention: draw of a school friend, list of riders; a friend in the club stage when the bus asks for its riders; set-up, call, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendbuswaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ]
+  },
+  {
+    "id": "friendvisitstale-force",
+    "bug": "The pair of an after-school visit stays until the next school day, so on a day off the classmate is greeted on arrival and walks in without ringing (docs/12545)",
+    "fix": "ts3fixes SchoolFriend.cs: friendvisitstale (default on, EA bug fix), docs/12545",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: the friend is one who is not greeted on the lot, has no visit, service, grouping or job there, so only the pair can greet him. The visit is disposed, the greeting taken back, schools, lots, motives, relationship and the fix's notes are put back in the same command. Built 2026-12-27 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120520 up). on: 'verdict: FIXED' (fixed 120521 up). errors 120522 = 0.",
+    "switches": [
+      "friendvisitstale"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "friendvisitstale": false
+        },
+        "mustMatch": "\"friendvisitstale\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "friendvisitstale_force",
+        "args": {},
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: yesterday's pair of an after-school visit and the friend comes to the lot (VisitSituation.Create); set-up, call, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendvisitstaleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "friendvisitstale": true
+        },
+        "mustMatch": "\"friendvisitstale\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "friendvisitstale_force",
+        "args": {},
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: yesterday's pair of an after-school visit and the friend comes to the lot (VisitSituation.Create); set-up, call, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendvisitstaleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
