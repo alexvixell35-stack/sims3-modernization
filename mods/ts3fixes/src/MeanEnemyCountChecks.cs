@@ -28,7 +28,17 @@ namespace Ts3Fixes
             Sim s = Sim.ActiveActor;
             if (s == null) return "meanenemycount check: no active Sim";
             bool added = false;
+            Trait gone = null;  // makes room when the Sim has five traits, or one that excludes this one
             if (!s.HasTrait(TraitNames.MeanSpirited)) added = s.TraitManager.AddElement(TraitNames.MeanSpirited);
+            if (!s.HasTrait(TraitNames.MeanSpirited))
+                foreach (Trait t in new System.Collections.Generic.List<Trait>(s.TraitManager.List))
+                {
+                    if (!t.IsVisible) continue;
+                    s.TraitManager.RemoveElement(t.Guid);
+                    added = s.TraitManager.AddElement(TraitNames.MeanSpirited);
+                    if (added) { gone = t; break; }
+                    s.TraitManager.AddElement(t.Guid);
+                }
             try
             {
                 if (!s.HasTrait(TraitNames.MeanSpirited)) { line = "meanenemycount check " + sw + ": the active Sim did not take the Mean-Spirited trait; verdict: UNEXPECTED"; DiagLine(line); return line; }
@@ -49,7 +59,7 @@ namespace Ts3Fixes
                 line = "meanenemycount check " + sw + ": relationships " + all.Length + ", enemies " + ea + ", penalty " + got + ", same answer " + same + ", us " + t.GetElapsedTimeFloat().ToString("F0")
                     + "; memo +" + m + ", counted +" + k + ", would +" + w + ", errors +" + e + "; verdict: " + v;
             }
-            finally { if (added) s.TraitManager.RemoveElement(TraitNames.MeanSpirited); }
+            finally { if (added) s.TraitManager.RemoveElement(TraitNames.MeanSpirited); if (gone != null) s.TraitManager.AddElement(gone.Guid); }
             DiagLine(line);
             return line;
         }
