@@ -1,0 +1,91 @@
+site	freq	nullsafe	class	reason	recordField
+Career.CareerLoc setter (Career.cs:1690)	on every assign	n/a	G	[V] assigning null also sets mCareerLocOwnerGuid=Invalid; parking must write the mCareerLoc field directly, never the property [built 12-05: our code writes mCareerLoc / mCareerLocOwnerGuid fields only]	ownerGuid
+Career.OnLoadFixup (Career.cs:2679-2705)	Sim.OnCreation, Household.ImportContent, world load	no	G	[V] guid not found in Locations -> binds Locations[0] (another building of same career, Workers add + SetCoworkersAndBoss) or returns false; must skip bind for parked guid and return true [built 12-05: FixHook masks the owner id, EA setup runs, bind skipped]	ownerGuid,lotId,careerGuids
+CareerManager.OnLoadFixup (CareerManager.cs:1073)	same as above	no	G	[V] Occupation.OnLoadFixup false -> mJob.Cleanup, mJob=null (job lost); School false -> mSchool=null; ends with Sim.CareerOnStartup -> Career.OnStartup -> ScheduleCarpool [built 12-05: mask -> Occupation.OnLoadFixup true, job kept]	ownerGuid
+CareerManager.OnLoadFixup QuitCareers loop	same	no	G	[V] quit careers get OnLoadFixup(isQuitCareer:true): Locations[0] fallback overwrites the quit career's guid while its lot is clouded (affects Beg For Job Back) [built 12-05: quit careers masked too, bound by RhHhBind]	ownerGuid
+Career.RepairLocation (Career.cs:2754)	CareerLocation.Dispose, FixUpCareersAndCareerLocations, Household.ImportContent:1120	yes(guard)	G	[V] CareerLoc==null -> boss's location or least-staffed Locations entry via AcquireOccupation, else LeaveJob(kDebug) [built 12-05: parked -> return (vanilla bound returns at once)]	ownerGuid
+CareerManager.FixUpCareersAndCareerLocations (CareerManager.cs:638,644)	every LotManager.ExitBuildBuyMode (:1514) and EditTownModel (:1343), all households	yes	G	[V] career CareerLoc==null -> RepairLocation; child/teen School.CareerLoc==null -> School.LeaveJob + SimDescription.AssignSchool [built 12-05: placeholder location for the call]	ownerGuid
+CareerLocation.Dispose (CareerLocation.cs:47-89)	RabbitHole.Dispose (RabbitHole.cs:4904) i.e. when the cloud destroys the RH	n/a	G	[V] removes the location from Career.Locations, nulls CareerLoc of EVERY worker (household and NPC coworkers, wiping guid), then RepairLocation unless LotManager.sActiveBuildBuyLot!=null [built 12-05: RhRecloudDetach parks household workers first]	ownerGuid,careerGuids
+SimDescription.AssignSchool(bool) (SimDescription.cs:4937,4941)	Sim.OnCreation:51956, SimDescription.Fixup:3312, AgingState.AgeTransitionCompleted:461, PostLoadFixUp:3163, BoardingSchool, Moving, Urnstone	yes	G	[V] school.CareerLoc==null -> LeaveJob old school + AcquireOccupation at FindClosestCareerLocation (clouded school absent from Locations -> other school or none) [built 12-05: parked school pins vanilla answer (keep)]	ownerGuid,careerGuids,position
+Household.ImportContent (Household.cs:1119-1120)	household import / move-in / travel return	-	G	[V] CareerManager.OnLoadFixup then Occupation.RepairLocation [built 12-05: mask + RepairLocation guard]	ownerGuid
+Career.FindClosestCareerLocation (Career.cs:3544-3569)	job listings (newspaper/computer, Career.cs:3433-3454), AssignSchool, transfers	n/a	P	[V] iterates staticCareer.Locations; clouded RHs were removed by CareerLocation.Dispose -> offers/school choice differ; G for ranking needs position+careerGuids, P on pick [built 12-05 pass 5: lend, sec. 56.9]	position,careerGuids,lotId
+Career.ChooseBoss/AddCoworker (Career.cs:4527-4557,4631-4656)	SetCoworkersAndBoss at StartWorking, promotions	n/a	W	[I] run at work; also iterate Locations (clouded entries missing) - only own location matters there	-
+Career.ChooseBossFromSet (Career.cs:4686)	same	no	W	[I] at work	-
+Career.SetCoworkersAndBoss (Career.cs:4699)	StartWorking, OnLoadFixup fallback	no	W	[V] StartWorking path; OnLoadFixup fallback path covered by OnLoadFixup row	-
+Occupation.OccupationParametersForCoworker (Occupation.cs:3088)	coworker creation from AddCoworker	n/a	W	[I] at work	-
+Career.CreateWorkInteractionInstance (Career.cs:2238)	go-to-work alarm, HUD buttons, carpool arrival	no (NRE)	P	[V] CHOKE POINT: all commute/manual paths build WorkInRabbitHole on CareerLoc.Owner here; page in + rebind first [built 12-05b: parked = stand-in RhHhWaitWork on the Sim: pages in, waits for the bind, then EA's own work interaction as continuation]	lotId,ownerGuid
+Career.CreateWorkOrCarpoolInteractionInstance (Career.cs:2241)	HUD Go to Work / Go to School	via choke	P	[V] carpool get-in does not need CareerLoc; fallback calls CreateWorkInteractionInstance [built 12-05b: via the choke-point stand-in]	-
+Career.GetInteractionToTakeSimToWork (Career.cs:2194)	HudModel.PushGoWork:2641	via choke	P	[V] UI event [built 12-05b: via the choke-point stand-in]	-
+HudModel.PushGoWork / PushGoSchool (HudModel.cs:2641,2674)	UI click	via choke	P	[V] PushGoSchool calls School.CreateWorkOrCarpoolInteractionInstance then .Test() [built 12-05b: via the stand-in; its Test is EA's work / school test minus the building match (true in vanilla)]	-
+Career.RegularWorkDayGoToWorkHandle (Career.cs:2872)	alarm at start - AverageTimeToReachWork, never earlier than start-2h	via choke	P	[V] alarm created by 2h-before handler with delay clamped >=0, so lot paged in at start-3h is in; household only if AutonomyLevel>=Two	lotId
+Career.StartWorking(Sim,Lot,bool) static (Career.cs:5031)	carpool drop-off delegate	via choke	P	[V] carpool OnArrived at work lot (pickup start-1h)	-
+School.StartSchool (School.cs:1720)	school bus drop-off delegate	via choke	P	[V] same as above for school	-
+CarpoolManager rider handler (CarpoolManager.cs:212,216)	carpool arrival	via choke	P	[V] School/OccupationAsCareer.CreateWorkInteractionInstance	-
+SchoolRabbitHole (SchoolRabbitHole.cs:1130)	school RH interaction	via choke	P	[I] target.School.CreateWorkInteractionInstance	-
+Career.CarpoolLotEndLocation (Career.cs:2122)	ScheduleCarpool callers	no (NRE)	G	[V] CareerLoc.Owner.RabbitHoleProxy.LotCurrent; answer = LotManager.GetLot(lotId) [I: Lot object survives clouding]	lotId
+Occupation.ScheduleCarpool (Occupation.cs:3974)	Career.OnStartup:2226 (load/instantiate), OnOwnerBecameSelectable:2183, SetLevel:4257, TransferBetweenCareerLocations:2815, Moving	no (NRE via CarpoolLotEndLocation, read before the IsSelectable test)	G	[V] only needs the end Lot; fix in CarpoolLotEndLocation	lotId
+Occupation.ScheduleCarpoolDebug (Occupation.cs:4017,4021)	cheat	no	P	[V] debug only	-
+Career.OnStartup (Career.cs:2221)	CareerManager.OnLoadFixup -> Sim.CareerOnStartup	via CarpoolLotEndLocation	G	[V] schedules carpool only if mPickUpCarpool==null	lotId
+Career.OnOwnerBecameSelectable (Career.cs:2177)	household switch / Sim becomes selectable	via CarpoolLotEndLocation	G	[V]	lotId
+Career.SetLevel (Career.cs:4224)	promotion/demotion (at work, or opportunity/reward/cheat anywhere)	via CarpoolLotEndLocation	G	[V] carpool reschedule only; other SetLevel effects not read [I]	lotId
+Career.TransferBetweenCareerLocations (Career.cs:2796)	transfer at another RH	n/a	G	[V] reads old CareerLoc (Workers bookkeeping); player event at the new RH [built 12-05 pass 5: lend, sec. 56.9]	ownerGuid
+Occupation.RegularWorkDayEndAlarmHandler fake-sick branch (Occupation.cs:3227)	alarm at FinishTime+0.016h on work days, only when caught faking sick	no (NRE)	P	[V] Sim is at home on a fake sick day, lot may be clouded; keep lot in from start-3h to end alarm on every work day or page in on IsFakeSickDay	ownerGuid
+Occupation.RegularWorkDayEndAlarmHandler anniversary (Occupation.cs:3250)	same alarm, anniversary day	[I]	P	[I] same window as above	ownerGuid
+Occupation.CheckForReward (Occupation.cs:3296)	anniversary reward from end alarm	no	G	[V] needs Owner.GetLocalizedName() only	localizedName
+Career.CheckForHolidayBonus (Career.cs:3878)	HolidayManager.cs:367 on holidays (Seasons), Sim usually at home	no (NRE)	P	[V] only ObjectId for TNS icon; G only if ownerGuid of the paged-in RH is the same object	ownerGuid
+Phone call-in-sick OnCallFinished (Phone.cs:5287)	player phones in (fake) sick	no (NRE)	P	[V] UI event; only ObjectId for TNS icon	ownerGuid
+Career.LeaveJobNow (Career.cs:3667-3695)	quit/fired/retire anywhere (phone, computer, social)	yes	P	[V] null -> skips Workers.Remove and coworker cleanup; page in then vanilla	ownerGuid
+School.LeaveJobNow (School.cs:1657)	age-up, drop out, boarding school	yes	P	[V] saves/restores CareerLoc around base.LeaveJobNow	ownerGuid
+CareerManager.AssignJob / AssignSchool (CareerManager.cs:857,868,895)	debug/character import	n/a	P	[V] compares CareerLoc with candidate locations	-
+CareerManager.IsLocationTransfer (CareerManager.cs:580)	AcquireOccupation at an RH	n/a	G	[V] null != present location gives the same answer as vanilla (clouded RH cannot be the target)	-
+Career.GetNewOccupationTnsText (Career.cs:3229)	hire (CareerManager.cs:488)	no	W	[I] hire happens at the RH, new location present	-
+Career.SetAttributesForNewJob (Career.cs:3240)	hire	n/a	W	[V] assigns	-
+Career.StartWorking (Career.cs:3068)	arrival in RH	no	W	[V] kWentToWork event with CareerLoc.Owner; sets mTimeStartedWork	-
+Career.ExportContent (Career.cs:5077)	save	n/a	G	[V] writes mCareerLocOwnerGuid raw; must still hold the parked guid	ownerGuid
+Career.ImportContent (Career.cs:5091)	load	n/a	G	[V] reads guid; rebinding needs same ObjectGuid after page-in [I]	ownerGuid
+Occupation.OfficeLocation (Occupation.cs:390)	hub	yes (null)	P	[V] returns GameObject; callers below classified individually [built 12-05 pass 5: lend, sec. 56.9]	-
+Sim.CareerLocation (Sim.cs:46665)	Autonomy.cs:2332 every autonomy pass	yes	P	[V] null -> RH meta-object interactions not scored; whether any autonomous RH interaction scores outside the start-3h window is unchecked [I] [built 12-05 pass 5: lend, sec. 56.9]	-
+WorkMapTag.Target (WorkMapTag.cs:73-75)	map view refresh	yes (falls to ActiveCareerLotID or null)	P	[V] work map tag disappears while clouded (visible); needs a stand-in object at record position [built 12-05 pass 5: lend, sec. 56.9]	position,lotId
+Opportunity.MapTagTarget (Opportunity.cs:902-904)	map view	yes	P	[V] kWentToWork opportunity map tag loses its target [built 12-05 pass 5: lend, sec. 56.9]	position
+Opportunity.CheckRequirement NotWorkplace (Opportunity.cs:3124-3126)	opportunity offer evaluation (alarms, anytime)	no (NRE)	P	[V] clouded RH is not in GetRabbitHolesOfType anyway, so skip = vanilla result only if vanilla list would have contained it; needs NRE guard [built 12-05 pass 5: lend, sec. 56.9]	lotId,rhType
+OpportunityManager.GetTargetForEvent (OpportunityManager.cs:3085-3092)	opportunity setup	yes	P	[V] null target changes the opportunity	-
+OpportunityManager.GetCompletionEventTarget (OpportunityManager.cs:3609-3616)	opportunity add	yes	P	[V] same	-
+OpportunityManager.GetSetupObject Workplace/NotWorkplace (OpportunityManager.cs:4618,4626)	opportunity add	no (NRE)	P	[V] page in before opportunity is added	-
+Sim.IsScenarioForSetObjectWorklotBonus (Sim.cs:54032)	every Sim lot change (Sim.cs:54001,54005)	yes	P	[V] compare lotToValidate.LotId with record [built 12-05 pass 5: lend, sec. 56.9]	lotId
+Sim.SetDefaultGraduatedStateIfNeccessary (Sim.cs:52249)	load/instantiate	yes	P	[V] AlmaMaterName = CatalogName of graduated school [built 12-05 pass 5: lend, sec. 56.9]	catalogName
+School.ApplyGraduation (School.cs:2213)	graduation (teen->YA age-up)	yes	P	[V] null -> AlmaMaterName not set (visible) [built 12-05 pass 5: lend, sec. 56.9]	catalogName
+AgeUp.RunNonPersistable Film (AgeUp.cs:427)	age-up of a Film-career Sim	no (NRE)	P	[V] age-up event	ownerGuid
+AgeUpNpcSituation ctor (AgeUpNpcSituation.cs:172)	NPC age-up	no	S	[I] NPC only, not parked	-
+TraitFunctions.AddToInventory klepto (TraitFunctions.cs:2373)	FinishWorking	no	W	[V] called from Career.FinishWorking	-
+Astronomer.StartWorking/FinishWorking (Astronomer.cs:194,203)	at work	no	W	[V]	-
+CareerEventManager.IsValidToTriggerCareerEvent (CareerEventManager.cs:214)	career events	no	W	[V] guarded by Career.IsAtWork	-
+Criminal.RunEvent (Criminal.cs:182)	career event at work	no	W	[I]	-
+LawEnforcement.AddCoworker / HasValidPartner (LawEnforcement.cs:620,695)	at work	no	W	[I]	-
+LawEnforcement.BeeperEventHandler (LawEnforcement.cs:960)	beeper alarm off-shift, Sim at home	no (NRE)	P	[V] pushes WorkInRabbitHole on CareerLoc.Owner directly (bypasses choke) [built 12-05b: EA's handler runs (alarms, TNS); its last step, the CareerLoc.Owner push, is replaced by the stand-in]	lotId
+Medical.BeeperEventHandler (Medical.cs:1071)	emergency beeper off-shift	no (NRE)	P	[V] same, bypasses choke [built 12-05b: as the LawEnforcement beeper]	lotId
+ProSports PlayGame push (ProSports.cs:650)	game-day alarm	via Sim.CareerLocation (null)	G	[V] CreateInstance on createdSim.CareerLocation, bypasses choke [built 12-05b: ProSports never parks (RhHhNoPark, old hold)]	lotId
+ProSports.ScheduleGameDayCarpool (ProSports.cs:746,750)	OnStartup/reschedule	no	G	[I] needs end Lot [built 12-05b: ProSports never parks]	lotId
+ProSports.GamesTillSeasonEnds (ProSports.cs:483)	career panel/tooltips [I]	no (NRE)	G	[V] reads IStadium state from the live RH [built 12-05b: ProSports never parks (live stadium state has no record stand-in)]	-
+ProSports.GameDayEndAlarmHandler / StartGame (ProSports.cs:678,850)	game day at stadium	no	W	[I]	-
+Stadium.PlayerWinPercentage (Stadium.cs:1267)	game in stadium	no	W	[V] this==stadium present	-
+Restaurant.GetCostForSim (Restaurant.cs:391)	ordering at any restaurant	no (NRE when Culinary level >= discount level)	P	[V] answer = (this is the clouded RH) = false; needs NRE guard [built 12-05 pass 5: lend, sec. 56.9]	ownerGuid
+Tablet.ShowShoppingDialog (Tablet.cs:2210)	bookstore shopping	yes	G	[V] null -> false = vanilla (Sim is at another bookstore)	-
+RabbitHole.BeforeExitRabbitHoleAndRouteAway (RabbitHole.cs:548)	exiting any RH on a fake sick day	no (NRE)	G	[V] answer false (Target is present, clouded RH is not) [built 12-05c: getter hook on Career.get_CareerLoc, caller frame = this generic method, read-only stand-in Owner = object with the parked id]	-
+RabbitHole.ShouldPushOnSim (RabbitHole.cs:2456)	non-selectable Sims only	no	S	[V] returns false for IsSelectable before the deref; parked careers are household	-
+RabbitHole.InRabbitHole (RabbitHole.cs:3290)	inside any RH	no (NRE)	G	[V] answer false for a different RH [built 12-05c: same getter hook, VisitRabbitHoleBase<>.InRabbitHole frame]	-
+ShoppingRabbitHole.InRabbitHole / RecipeShoppingRabbitHole.InRabbitHole (:289, :94)	inside shop	yes	G	[V] null -> false = vanilla	-
+GetJobInRabbitHole.AddInteractions/Test (GetJobInRabbitHole.cs:40,44,101)	pie menu at a present RH	n/a	G	[V] compare with present location; clouded != present = vanilla	-
+WorkInRabbitHole/GoToSchool/Quit/Retire/DemandRaise/GoToPassport/Debug/Cheats .Test (WorkInRabbitHole.cs:51 etc.)	pie at the target RH	n/a	W	[V] target RH must exist, so the lot is in	-
+CarOwnable.GoToWorkOrSchoolProxy.AddInteractions (CarOwnable.cs:571-580)	pie menu on own car/bike/broom	school: no (NRE); work: yes (option hidden)	P	[V] UI event; target object needed for the pie entry [built 12-05c: stand-in pair on the Sim, EA order, base WorkInRabbitHoleName text; pick = wait-for-job-lot, then EA's car work/school definition]	lotId
+Teleporter.DoTeleport (Teleporter.cs:145)	player teleport to work/school	no (school NRE)	P	[V] UI/interaction	-
+RoutineMachine.DoTeleport (RoutineMachine.cs:919-923)	player teleport	work via OfficeLocation null; school guarded	P	[V]	-
+PickUpFoodAtRabbitholeJob.Run (PickUpFoodAtRabbitholeJob.cs:69)	Film active job	n/a	S	[I] Film is an active career (OfficeLocation override ActiveCareer.cs:368), not parked	-
+FireEngine.Run / ActiveFireFighter (FireEngine.cs:165, ActiveFireFighter.cs:713)	firefighter	n/a	S	[V] active career uses lot id, not CareerLoc	-
+ActiveCareer.FixUpActiveCareers (ActiveCareer.cs:1518)	load	n/a	S	[I] active careers have no RH CareerLoc	-
+FieldTripSituation ctor (FieldTripSituation.cs:330)	field trip at school start	no	W	[I] students at school	-
+School.SetCoworkersAndBoss (School.cs:1669)	school StartWorking	no	W	[V]	-
+SocialCallback.BeggedForJobBack / SocialTest.TestBegForJobBack (SocialCallback.cs:1811, SocialTest.cs:598)	social with ex-boss	n/a	P	[V] reads quit career CareerLoc (see QuitCareers row)	ownerGuid
+Career.ShouldBeAtWork / IsWorkHour (Career.cs:4835)	alarms, autonomy	n/a	G	[V] clock only, no CareerLoc	-
+Career.AverageTimeToReachWork (Career.cs:1885)	go-to-work alarm	n/a	G	[V] history of measured route hours, no position	-
+Career.IsAtWork (Career.cs:1866)	frequent	n/a	G	[V] mCurrentJobLocation/mIsAtWork, no CareerLoc	-
+UI dll (Sims3.UI.Hud CareerPanel etc.)	UI	n/a	G	[V] grep: no CareerLoc/OfficeLocation/RabbitHoleProxy reader in UI dll	-

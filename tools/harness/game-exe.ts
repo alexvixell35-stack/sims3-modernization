@@ -175,7 +175,9 @@ if (import.meta.main) {
       noteSeen(seen, rel, [10]); noteSeen(seen, rel, [10, 11]); noteSeen(seen, rel, [12]); noteSeen(seen, rel, [12, 10]);
       assert.deepEqual([[...seen], [...rel]], [[10, 11], [12]]); }
     // the running game is found by GAME_EXE/GAME_NAME only (7d: a soak loop watched TS3W on the EA laptop, where the game is Sims3Launcher.exe)
-    const hard = /Get-Process\s+'?TS3W\b|IMAGENAME eq TS3W|frida\.attach\('TS3W|'-n', 'TS3W|\/IM', 'TS3W|Name='TS3W/;
+    const hard = /Get-Process\s+'?TS3W\b|IMAGENAME eq TS3W|frida\.attach\('TS3W|'-n', 'TS3W|\/IM', 'TS3W|Name='TS3W|\.Name -eq 'TS3W|waitfor\.ts no-proc TS3W\.exe --image|\/IM TS3W|TS3W\\\.exe\$?\/i?\.test\(p\.name\)/;
+    // mutant: ["kill by image name not found", "|\\/IM TS3W|", "|"]
+    for (const l of ["? { $_.Name -eq 'TS3W.exe' }", 'node tools/harness/waitfor.ts no-proc TS3W.exe --image', 'taskkill //F //T //IM TS3W.exe', '/TS3W\\.exe/i.test(p.name)']) assert.match(l, hard);
     for (const f of readdirSync(import.meta.dirname).filter(f => /\.(ts|mjs|js)$/.test(f) && f !== 'game-exe.ts')) {
       const bad = readFileSync(join(import.meta.dirname, f), 'utf8').split('\n').findIndex(l => !/^\s*\/\//.test(l) && hard.test(l));
       assert.equal(bad, -1, `${f}:${bad + 1}: hard-coded TS3W process name; use GAME_EXE / GAME_NAME from game-exe.ts`);

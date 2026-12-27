@@ -1,0 +1,18 @@
+# docs/967 §3 sibling rule (fryertarget shape), ast-grep (semgrep's C# parser takes no "body never reads X" pattern):
+#   ast-grep scan -r tools/static/sibhits-listener-target.astgrep.yml <dir> --json=stream
+# An instance ListenerAction handler that never reads the event's target object (nor tests the event's type; the decompile names the parameter e). Keep the
+# hits whose handler is registered as a global listener in the same file (EventTracker.AddListener(id, H) or
+# AddListener(id, H, null, null)): every instance of the type then acts on every event of that id, also when the sender
+# named another object, and a handler that throws on one of them loses its listener for the session
+# (EventTracker.ProcessEvent removes a throwing listener). Review each kept hit: many events are meant for every instance.
+id: sibhits-listener-ignores-target
+language: csharp
+severity: info
+message: instance event handler that never reads the event's target object (docs/967 §3); check whether the sender names one object
+rule:
+  kind: method_declaration
+  all:
+    - has: { field: returns, regex: '^ListenerAction$' }
+    - has: { kind: parameter_list, regex: '^\(Event \w+\)$' }
+    - not: { has: { kind: modifier, regex: '^static$' } }
+    - not: { has: { kind: block, regex: '\.TargetObject\b|\be is [A-Z]|\be as [A-Z]', stopBy: end } }

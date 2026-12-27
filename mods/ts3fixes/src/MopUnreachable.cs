@@ -33,6 +33,9 @@ namespace Ts3Fixes
     // MopFloor.IsLocationMoppableBySim answers false for those locations, so MopFloor's Test stops offering a mop whose
     // only puddles are unreachable and its Run picks a reachable one. Every Sim, household included: outcomes are EA's
     // with the unreachable tries removed.
+    // 2026-12-05 [verified, decompiled EA; plan-loops-1204b SV]: EA's DoRoute adds ExitReason.RouteFailed to a route whose
+    // plan failed, so "a cancel" above was every failed route: the run ended there, and (1) and (2) only ever saw a
+    // blocked tile. routefailflagfix (RouteFailFlagCore.cs, off) takes RouteFailed alone for the failed route it is.
     // Counters: [2766] puddles skipped in a run (on), [2767] runs that mopped after a skip (on), [2768] runs that ended on an
     // unreachable puddle with others left (switch off), [2769] locations withheld by the memo (on), [2770] the same seen
     // with the switch off, [2771] errors.
@@ -184,10 +187,13 @@ namespace Ts3Fixes
                     if (unreachable.Count > 0) actor.PlayRouteFailFrequency = Sim.RouteFailFrequency.NeverPlayRouteFail;  // one reaction per run
                     try { r = MuMopTile(lot, vector, jig, ref lastBlocker); }
                     finally { actor.PlayRouteFailFrequency = keep; }
-                    int step = MuStep(true, r == 1 || r == 2, actor.HasExitReason());
+                    // routefailflagfix (RouteFailFlagCore.cs): EA's DoRoute adds RouteFailed for the failed route itself; on, only another reason is a cancel
+                    bool rff = r == 1 && ShortcutOn("routefailflagfix");
+                    int step = MuStep(true, r == 1 || r == 2, RouteFailFlagCore.MopCancelled(rff, r == 1, actor.HasExitReason(), rff && actor.OnlyHasExitReason(ExitReason.RouteFailed)));
                     if (step == 1) break;
                     if (step == 2)
                     {
+                        if (rff) actor.RemoveExitReason(ExitReason.RouteFailed);  // the run goes on; it ends RouteFailed below when it mopped nothing
                         skipped.Add(vector);
                         LotLocation l = default(LotLocation);
                         World.GetLotLocationAtFloor(vector, ref l);
@@ -248,16 +254,22 @@ namespace Ts3Fixes
                 if (tiles == null) return Vector3.Invalid;
                 LotLocation start = default(LotLocation);
                 World.GetLotLocationAtFloor(startPos, ref start);
+                // routefailflagfix (RouteFailFlagCore.RunLeavesLearnedOut): burnttilefloor's learned tiles are out of EA's list, not of this walk
+                object self = this;
+                bool bt = RouteFailFlagCore.RunLeavesLearnedOut(ShortcutOn("routefailflagfix"), ShortcutOn("burnttilefloor"), self is Terrain.MopBurnt, Autonomous);
+                int left = 0;
                 foreach (Vector3 v in tiles)
                 {
                     LotLocation l = default(LotLocation);
                     World.GetLotLocationAtFloor(v, ref l);
                     if (l.mRoom != start.mRoom || l.mLevel != start.mLevel || !TestTile(v)) continue;
+                    if (bt && BtLearned(lotId, l)) { left++; continue; }
                     if (skipped != null && MuSkipped(skipped, v)) continue;
                     float dx = v.x - startPos.x, dz = v.z - startPos.z, d = dx * dx + dz * dz;
                     if (Sims3.Gameplay.Queries.GetObjects<IGameObject>(v, 0.7f).Length == 0) { if (d < best) { best = d; free = v; } }
                     else if (d < bestBlocked) { bestBlocked = d; blocked = v; }
                 }
+                if (left > 0) PatchCounters()[5474] += left;
                 return free == Vector3.Invalid ? blocked : free;
             }
 

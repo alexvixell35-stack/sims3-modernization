@@ -136,17 +136,43 @@ namespace Ts3Fixes
         }
 
         // LoopIdle start: EA's pass at once. true = an action is in the queue now (skip the idle).
+        // The gap record (NpGap, a class of ours) never sits on this frame while the pass sleeps in TryFindBestAction: a Sim saved there
+        // fails its whole save (docs/handoff/unsavable-frames-rc4-1220.md); NpPassPre keeps it, this frame holds primitives and EA types.
         static bool NpPass(Sim me)
         {
+            int ms0; bool eaNow;
+            if (!NpPassPre(me, out ms0, out eaNow)) return false;
+            int[] c = PatchCounters();
+            InteractionQueue q = me.InteractionQueue;
+            Autonomy a = me.Autonomy;
+            a.TryFindBestAction();  // EA's pass: RunAutonomy(addToQueue) -> ConsiderPerformingAutonomousAction -> InteractionQueue.Add
+            InteractionInstance h = q.Count > 0 ? q.GetHeadInteraction() : null;
+            if (h == null) { c[kNpNothing]++; return false; }
+            c[kNpQueued]++;
+            if (!eaNow) c[kNpDelaySkip]++;
+            if (sNpOurs.Count >= 1024) sNpOurs.Clear();  // bounded like sNpGaps; a cleared Sim just misses one drop count
+            sNpOurs[me.ObjectId.Value] = h;
+            sNpLast = me.FullName + " -> " + h.GetType().Name + (h.Target != null ? " on " + h.Target.GetType().Name : "") + (eaNow ? "" : " (EA's delay skipped)")
+                + " after " + (System.Environment.TickCount - ms0) + " ms";
+            if (ShortcutOn("nextplanlog") && sNpCap.Take(System.Environment.TickCount)) { c[kNpLines]++; DiagLine("nextplan: " + sNpLast); }
+            return true;
+        }
+
+        // Everything before EA's pass; true = go on with TryFindBestAction. No sleep in here (NpEaNow, NpOn read state only).
+        static bool NpPassPre(Sim me, out int ms0, out bool eaNow)
+        {
+            ms0 = 0; eaNow = false;
             NpGap g;
             if (!sNpGaps.TryGetValue(me.ObjectId.Value, out g) || g.Passed || sNpMissing.Length > 0) return false;
             g.Passed = true;  // one pass per "queue ran empty": no retry loop
             g.Hh = IsPlayerSim(me);  // re-checked at the pass, not the value from when the queue ran empty (unknown scope = household)
+            ms0 = g.Ms0;
             InteractionQueue q = me.InteractionQueue;
             bool idle = q != null && q.Count == 0 && q.GetCurrentInteraction() == null && q.TransitionInteraction == null && Simulator.CurrentTask == me.ObjectId && !me.HasBeenDestroyed;
             Autonomy a = me.Autonomy;
             bool autoOn = a != null && AutonomyRestrictions.IsAnyAutonomyEnabled(me);
-            bool keepWindow = false, eaNow = idle && autoOn && NpEaNow(me, out keepWindow);
+            bool keepWindow = false;
+            eaNow = idle && autoOn && NpEaNow(me, out keepWindow);
             g.Delayed = !eaNow;
             long now = NpNow();
             if (now != sNpTick) { sNpTick = now; sNpBudgetLeft = Math.Max(0, Instantiator.kNextPlanNpcPerTick); }
@@ -166,16 +192,6 @@ namespace Ts3Fixes
             if (!NpOn(me, g.Hh)) { c[kNpWould]++; return false; }
             if (!g.Hh) sNpBudgetLeft--;
             c[kNpPass]++;
-            a.TryFindBestAction();  // EA's pass: RunAutonomy(addToQueue) -> ConsiderPerformingAutonomousAction -> InteractionQueue.Add
-            InteractionInstance h = q.Count > 0 ? q.GetHeadInteraction() : null;
-            if (h == null) { c[kNpNothing]++; return false; }
-            c[kNpQueued]++;
-            if (!eaNow) c[kNpDelaySkip]++;
-            if (sNpOurs.Count >= 1024) sNpOurs.Clear();  // bounded like sNpGaps; a cleared Sim just misses one drop count
-            sNpOurs[me.ObjectId.Value] = h;
-            sNpLast = me.FullName + " -> " + h.GetType().Name + (h.Target != null ? " on " + h.Target.GetType().Name : "") + (eaNow ? "" : " (EA's delay skipped)")
-                + " after " + (System.Environment.TickCount - g.Ms0) + " ms";
-            if (ShortcutOn("nextplanlog") && sNpCap.Take(System.Environment.TickCount)) { c[kNpLines]++; DiagLine("nextplan: " + sNpLast); }
             return true;
         }
 

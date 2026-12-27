@@ -21,9 +21,10 @@ namespace Ts3Fixes
         {
             public Sim CreateHook(NpcDriversManager.NpcDrivers driverType)
             {
+                Stack<SimDescription> pool = null;
                 try
                 {
-                    Stack<SimDescription> pool = NdPool((NpcDriversManager)(object)this, driverType);
+                    pool = NdPool((NpcDriversManager)(object)this, driverType);
                     if (pool != null && pool.Count > 0 && NdBad(pool.Peek()) && NdHandedOut(pool.Peek()))
                     {
                         PatchCounters()[2041]++;
@@ -36,7 +37,9 @@ namespace Ts3Fixes
                     }
                 }
                 catch (Exception) { } // the check must never stop EA's method
-                return CreateOrig(driverType);
+                long tw = TwStart(pool);  // taxiwarm's in-play cost counters (TaxiWarm.cs), both arms
+                try { return CreateOrig(driverType); }
+                finally { TwEnd(tw); }
             }
             public Sim CreateOrig(NpcDriversManager.NpcDrivers driverType) { return null; } // receives NpcDriversManager.CreateNpcDriver's original header
         }

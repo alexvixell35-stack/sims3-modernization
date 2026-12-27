@@ -87,7 +87,7 @@ static DWORD __cdecl WaterJumpHook(const u8* const* g1, const u8* const* g2, DWO
         if (o != r) {
             InterlockedIncrement(&k.waterJpsMismatches);
             if (InterlockedIncrement(&g_wjLogged) <= 20)
-                Log("water jps MISMATCH: w %lu h %lu goal %lu cell %lu dir %lu flag %lu -> fast %lu, game %lu (game's result used)", w, h, goal, cell, dir,
+                Log("water jps MISMATCH: w %lu h %lu goal %lu cell %lu dir %lu flag %lu -> fast %lu, game %lu (game's result used)", w, h, goal, cell, dir,  // log-path: ok dir = step direction
                     flag & 0xFF, r, o);
             return o;
         }

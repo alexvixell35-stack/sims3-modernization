@@ -293,7 +293,7 @@ static void __cdecl EdRegCall(DWORD req, DWORD wstr, DWORD found) {
     if (EdRd(wstr, &b) && EdRd(wstr + 4, &e) && e >= b) EdWStr(b, e, dir, sizeof(dir));
     else SCpy(dir, sizeof(dir), "<unreadable>");
     if (InterlockedIncrement(&g_edRegLines) <= 600)
-        Log("eadiag: regprobe result req %lu -> found %lu, Install Dir \"%s\"", req, found, dir);
+        { char sd[200]; CrScrub(dir, strlen(dir), sd, sizeof sd); Log("eadiag: regprobe result req %lu -> found %lu, Install Dir \"%s\"", req, found, sd); }
 }
 static __declspec(naked) void EdRegKeyStub() {
     __asm {

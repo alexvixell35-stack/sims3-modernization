@@ -1,0 +1,75 @@
+{
+ "note": "buffgrid-on-1219: stuck-panel repro first (bp-bgt-other), then the gain A/B (bp-bgt-3). Steam 1.67, Apex + bridge state via chain. Test only the package built from bugfix/buffgrid-on-1219.",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/ts3agent.package.v036rc3-steam167",
+ "jobs": [
+  {
+   "asi": "game-copy/ts3native.asi.v036rc3-steam167",
+   "iniBase": "game-copy/ts3native.ini.v036rc3-steam167",
+   "fixesPackage": "game-copy/buffgrid-on-1219-on/ts3fixes.package",
+   "pinReason": "ts3fixes bugfix/buffgrid-on-1219 (BuffGridTickCore rule 0 + test-only modes), ON build (ts3fixes.package.buffgridon-1219b-steam167, default ON); othersim reads the default back first, arms set rule0/1/2 themselves",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-bgt-other",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 8 min] fresh load: ui-buffgridtick-othersim (A then B, lost rebuild; rule 2 / 1 / 0 arms)",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "profile": {
+     "minutes": 1,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "ui-buffgridtick-othersim",
+       "minutes": 3
+      }
+     ]
+    }
+   }
+  },
+  {
+   "asi": "game-copy/ts3native.asi.v036rc3-steam167",
+   "iniBase": "game-copy/ts3native.ini.v036rc3-steam167",
+   "fixesPackage": "game-copy/buffgrid-on-1219-on/ts3fixes.package",
+   "pinReason": "ts3fixes bugfix/buffgrid-on-1219 (BuffGridTickCore rule 0 + test-only modes), ON build (ts3fixes.package.buffgridon-1219b-steam167, default ON); othersim reads the default back first, arms set rule0/1/2 themselves",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-bgt-3",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 10 min] gain: ui-buffgridtick A/B in one load (off, on), ours",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "profile": {
+     "minutes": 1,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "ui-buffgridtick",
+       "minutes": 4
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "rewind": "auto",
+ "gateBranch": "bugfix/buffgrid-on-1219"
+}

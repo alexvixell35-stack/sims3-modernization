@@ -275,7 +275,8 @@ namespace Ts3Fixes
             }
             static void AddRuleB<T>(Lot lot, List<ulong> into) where T : GameObject
             {
-                foreach (T o in lot.GetObjects<T>()) if (o != null && !o.HasBeenDestroyed && !RuleType(o.GetType())) into.Add(o.ObjectId.Value);
+                // portalask (PortalAsk.cs, docs/987): a StaircaseSpiral then has a rule of its own: no rule-b record, so [DoorFast] asks
+                foreach (T o in lot.GetObjects<T>()) if (o != null && !o.HasBeenDestroyed && !RuleType(o.GetType()) && !PaOwnRule(o)) into.Add(o.ObjectId.Value);
             }
 
             static System.Reflection.FieldInfo sHandlerField, sSavedDataField;

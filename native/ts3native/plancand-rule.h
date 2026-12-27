@@ -3,18 +3,24 @@
 #pragma once
 #include <stdint.h>
 
-// router scope as ts3fixes reports it (KdScopeTag): 0 unknown, 1 household or seen, 2 unseen, 3 seen NPC. Only a router known to
-// be an NPC (2, 3) may be cut; unknown counts as household (AGENTS.md). Deliberately not HhExempt: [Experimental] HouseholdToo
-// lifts the exemption on realistic-only sites, never on cuts.
-static inline bool PccScopeCuttable(int32_t scope) { return scope == 2 || scope == 3; }
+// router scope as ts3fixes reports it (KdScopeTag): 0 unknown, 1 household or seen, 2 unseen, 3 seen NPC. Every known scope may be
+// cut (docs/1024, 2026-12-17: a planner cut is no teleport, fake or save change, so household, selected and unknown are cut too);
+// a value outside 0..3 is not a scope ts3fixes sends and stays uncut.
+static inline bool PccScopeCuttable(int32_t scope) { return scope >= 0 && scope <= 3; }
 
 enum { PCC_PASS = 0, PCC_CUT = 1, PCC_EXEMPT = 2 };
 // mode = CandidateCut runtime switch; retOk = the helper was called from one of its listed planner sites; past = this plan's
-// (or job's) deadline is past. PCC_EXEMPT = it would have been cut, but the router is household, selected or unknown.
+// (or job's) deadline is past. PCC_EXEMPT = it would have been cut, but the scope is no value ts3fixes sends.
 static inline int PccRule(int32_t mode, bool retOk, bool past, int32_t scope) {
     if (mode != 1 || !retOk || !past) return PCC_PASS;
     return PccScopeCuttable(scope) ? PCC_CUT : PCC_EXEMPT;
 }
+
+// The cell A* loop stub (0x61E76E): is this expansion a deadline poll? tick = this thread's expansion count (from 1), mask =
+// the cadence (kPccCellMask every 32nd: CandidateCut; kCcpMask every 4th: docs/731 CutCellPoll), hostSince = a managed call
+// of the job ran since the last poll (CutCellPoll only: the sim thread ran a door ask, the largest single step of a search).
+static const uint32_t kPccCellMask = 31, kCcpMask = 3;
+static inline bool CcpPollDue(uint32_t tick, uint32_t mask, bool hostSince) { return hostSince || !(tick & mask); }
 
 static inline bool PccRetIn(uint32_t ret, const uint32_t* rets, int n) {
     for (int i = 0; i < n; i++)

@@ -1,0 +1,50 @@
+# Sibling rules for orphaned object holds (docs/961 §2, §5). Our own rules; run on a local decompile only (game-copy/ is
+# git-ignored), e.g. semgrep --config tools/static/inuse-siblings.semgrep.yml $(rg -l "AddToUseList\(|SetContainedSim\(" game-copy/decompiled -g "*.cs")
+# Hits are holds released only on the normal path; inusesweep (InUseSweep.cs) releases them once orphaned.
+rules:
+  - id: inuse-add-no-cleanup-release
+    languages: [csharp]
+    severity: WARNING
+    message: AddToUseList on an object that the class's Cleanup never releases (a cancel, exception or reset leaves it in use)
+    patterns:
+      - pattern: $O.AddToUseList($S);
+      - metavariable-regex:
+          metavariable: $O
+          regex: ^(?!(Target|base|this)$)
+      - pattern-inside: |
+          class $C : $B { ... }
+      - pattern-not-inside: |
+          class $C : $B { ... void Cleanup() { ... $O.RemoveFromUseList(...); ... } ... }
+      - pattern-not-inside: |
+          class $C : $B { ... void Cleanup() { ... if (...) { ... $O.RemoveFromUseList(...); ... } ... } ... }
+      - pattern-not-inside: |
+          class $C : $B { ... void Cleanup() { ... if (...) $O.RemoveFromUseList(...); ... } ... }
+      - pattern-not-inside: |
+          class $C : $B { ... $T $M(...) { ... AddObjectToClearInUseList($O); ... } ... }
+  - id: inuse-part-no-cleanup-release
+    languages: [csharp]
+    severity: WARNING
+    message: a part names a Sim (SetContainedSim) and the class's Cleanup never clears it (the seat or bed side stays taken)
+    patterns:
+      - pattern: $P.SetContainedSim($S, ...);
+      - metavariable-regex:
+          metavariable: $S
+          regex: ^(?!null$)
+      - pattern-inside: |
+          class $C : $B { ... }
+      - pattern-not-inside: |
+          class $C : $B { ... void Cleanup() { ... $X.SetContainedSim(null, ...); ... } ... }
+      - pattern-not-inside: |
+          class $C : $B { ... void Cleanup() { ... UnreserveSittable(...); ... } ... }
+  # docs/961 §7.3: a ReservedTile jig held in a local variable outside any try/finally. A reset or exception before its
+  # Destroy (or before the interaction it is handed to is queued) leaves an invisible footprint object on the lot.
+  - id: tile-jig-local-no-finally
+    languages: [csharp]
+    severity: WARNING
+    message: ReservedTile jig in a local with no try/finally (leaks on a reset or exception before its Destroy / hand-off)
+    patterns:
+      - pattern-either:
+          - pattern: $TY $T = GlobalFunctions.$CREATE("ReservedTile", ...);
+          - pattern: $TY $T = GlobalFunctions.$CREATE("ReservedTile", ...) as $C;
+      - pattern-not-inside: |
+          try { ... } finally { ... }

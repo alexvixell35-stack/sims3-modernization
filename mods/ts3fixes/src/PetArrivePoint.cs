@@ -65,7 +65,7 @@ namespace Ts3Fixes
                 bool hasPoint = point != Vector3.Invalid;
                 Door door = (validated && !hasPoint) || lot.IsWorldLot || lot.HasVirtualResidentialSlots ? null : lot.FindFrontDoor();
                 bool allowed = door == null || door.IsAllowedThrough(actor);
-                int d = PetArrivePointCore.Decide(true, HouseholdExempt(actor) || IsPlayerSim(actor), lot.IsWorldLot, lot.HasVirtualResidentialSlots,
+                int d = PetArrivePointCore.Decide(true, false, lot.IsWorldLot, lot.HasVirtualResidentialSlots,
                     door != null, allowed, validated, hasPoint);
                 if (d == PetArrivePointCore.kExempt) { c[4172]++; return false; }
                 if (d != PetArrivePointCore.kSkip) return false;

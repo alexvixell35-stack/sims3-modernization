@@ -103,15 +103,14 @@ static void TestDsCore() {
     assert(!DsKindFor(DS_CLS_NONE, DS_KIND_DOOR) && !DsKindFor(DS_CLS_ORDINARY, DS_KIND_NONE) && !DsKindFor(DS_CLS_NOACTOR, DS_KINDS));
     assert(DsNoteFor(DS_CLS_ORDINARY, DS_KIND_DOOR) && DsNoteFor(DS_CLS_ORDINARY, DS_KIND_INERT) && !DsNoteFor(DS_CLS_ORDINARY, DS_KIND_NOACTOR));
     assert(DsNoteFor(DS_CLS_NOACTOR, DS_KIND_NOACTOR) && !DsNoteFor(DS_CLS_NOACTOR, DS_KIND_DOOR) && !DsNoteFor(DS_CLS_NONE, DS_KIND_NOACTOR));
-    assert(DsMayTake(bits, 0xA0A0, 0xB0B0, 2, 0, DS_KIND_DOOR) == DS_TAKE_OK && DsMayTake(bits, 0xA0A0, 0xB0B0, 3, 0, DS_KIND_INERT) == DS_TAKE_OK);
-    assert(DsMayTake(bits, 0xA0A0, 0xB0B0, 2, 0, DS_KIND_NOACTOR) == DS_NO_KIND && DsMayTake(boat, 0xA0A0, 0xB0B0, 2, 0, DS_KIND_NOACTOR) == DS_TAKE_OK);
-    assert(DsMayTake(boat, 0xA0A0, 0xB0B0, 2, 0, DS_KIND_DOOR) == DS_TAKE_OK);
-    assert(DsMayTake(0, 0xA0A0, 0xB0B0, 2, 0, DS_KIND_DOOR) == DS_NO_CLASS && DsMayTake(fold, 0xA0A0, 0xB0B0, 2, 1, DS_KIND_DOOR) == DS_NO_CLASS);
-    assert(DsMayTake(bits, 0xA0A1, 0xB0B0, 2, 0, DS_KIND_DOOR) == DS_NO_SIM);
-    assert(DsMayTake(bits, 0xA0A0, 0xB0B0, 1, 0, DS_KIND_DOOR) == DS_NO_SCOPE && DsMayTake(bits, 0xA0A0, 0xB0B0, 0, 0, DS_KIND_DOOR) == DS_NO_SCOPE);
-    assert(DsMayTake(bits, 0xA0A0, 0xB0B0, 1, 1, DS_KIND_DOOR) == DS_TAKE_OK && DsMayTake(bits, 0xA0A0, 0xB0B0, 0, 1, DS_KIND_DOOR) == DS_TAKE_OK);
-    assert(DsMayTake(bits | DS_C_COMMAND, 0xA0A0, 0xB0B0, 1, 1, DS_KIND_DOOR) == DS_NO_COMMAND);
-    assert(DsMayTake(boat | DS_C_COMMAND, 0xA0A0, 0xB0B0, 2, 0, DS_KIND_NOACTOR) == DS_NO_COMMAND);
+    assert(DsMayTake(bits, 0xA0A0, 0xB0B0, DS_KIND_DOOR) == DS_TAKE_OK && DsMayTake(bits, 0xA0A0, 0xB0B0, DS_KIND_INERT) == DS_TAKE_OK);
+    assert(DsMayTake(bits, 0xA0A0, 0xB0B0, DS_KIND_NOACTOR) == DS_NO_KIND && DsMayTake(boat, 0xA0A0, 0xB0B0, DS_KIND_NOACTOR) == DS_TAKE_OK);
+    assert(DsMayTake(boat, 0xA0A0, 0xB0B0, DS_KIND_DOOR) == DS_TAKE_OK);
+    assert(DsMayTake(0, 0xA0A0, 0xB0B0, DS_KIND_DOOR) == DS_NO_CLASS && DsMayTake(fold, 0xA0A0, 0xB0B0, DS_KIND_DOOR) == DS_NO_CLASS);
+    assert(DsMayTake(bits, 0xA0A1, 0xB0B0, DS_KIND_DOOR) == DS_NO_SIM);
+    // docs/1024 (2026-12-17): the selected Sim's own command takes a valid row like every other ask
+    assert(DsMayTake(bits | DS_C_COMMAND, 0xA0A0, 0xB0B0, DS_KIND_DOOR) == DS_TAKE_OK);
+    assert(DsMayTake(boat | DS_C_COMMAND, 0xA0A0, 0xB0B0, DS_KIND_NOACTOR) == DS_TAKE_OK);
     assert(DsWhyOf(bits) == -1 && DsWhyOf(boat) == -1 && DsWhyOf(0) == DS_WHY_NOOP && DsWhyOf(DS_WHY_HORSE << DS_C_SIMSHIFT) == DS_WHY_HORSE &&
            DsWhyOf(DS_WHY_IGNORELOCKS << DS_C_SIMSHIFT) == DS_WHY_IGNORELOCKS && DsWhyOf(DS_WHYS << DS_C_SIMSHIFT) == DS_WHY_NOOP);
     long seq = 0;
@@ -191,18 +190,12 @@ static void TestDoorShare() {
     // a class sent for another Sim than the one asked about: not used
     t_dsBits = bitsA;
     assert(DsTestAsk(kb, 300, 2, 0, &asked) == 2 && asked && c.noTake[DS_NO_SIM] == 1 && c.liveOther == 1 && !c.drops);
-    // household / unknown scope: live unless DoorShareHousehold; the selected Sim's own command always live
-    t_dsBits = bitsB;
-    for (LONG s = 0; s <= 1; s++) {
-        t_hcScope = s;
-        assert(DsTestAsk(kb, 400, 2, DS_KIND_DOOR, &asked) == 2 && asked && c.noTake[DS_NO_SCOPE] == s + 1 && c.checks == s + 1 && !c.mismatch);
-    }
-    c.household = 1;
+    // docs/1024 (2026-12-17): unknown scope, household and the selected Sim's own command take the row too, DoorShareHousehold off
+    t_dsBits = bitsB, t_hcScope = 0;
     assert(DsTestAsk(kb, 500, 1, 0, &asked) == 2 && !asked && c.hits == 2);
-    t_dsBits = bitsB | DS_C_COMMAND;
-    assert(DsTestAsk(kb, 500, 2, DS_KIND_DOOR, &asked) == 2 && asked && c.noTake[DS_NO_COMMAND] == 1);
-    c.household = 0, t_hcScope = 3, t_dsBits = bitsB;
-    assert(DsTestAsk(kb, 600, 1, 0, &asked) == 2 && !asked && c.hits == 3);  // a seen NPC takes it
+    t_dsBits = bitsB | DS_C_COMMAND, t_hcScope = 1;
+    assert(DsTestAsk(kb, 600, 1, 0, &asked) == 2 && !asked && c.hits == 3 && !c.noTake[DS_NO_SCOPE] && !c.noTake[DS_NO_COMMAND]);
+    t_hcScope = 3, t_dsBits = bitsB;
 
     // --- change events ---
     // events that cannot change a shared answer: the row stays (portal cost and flags, lot bounds / type, Sim-side doorgen sources)

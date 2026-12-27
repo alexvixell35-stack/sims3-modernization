@@ -1,0 +1,51 @@
+# docs/993 + docs/996 bug shapes, quick ast-grep form (tree-sitter C# parses all 9778 decompiled files with no ERROR node,
+# semgrep only about a quarter). The ordered checks (null re-read after a yield, a clear after a wait, Sim lists cleaned
+# only on the normal path) need statement order and cross-file field use: tools/static/sib-shapes (Roslyn) does those.
+# game-copy/ is git-ignored, and ast-grep skips ignored paths unless told not to:
+#   ast-grep scan --no-ignore vcs --no-ignore parent -r tools/static/sib-shapes.astgrep.yml game-copy/decompiled mods/
+id: cleanup-pushes-own-interaction
+language: csharp
+severity: warning
+message: Cleanup/OnFailure pushes another instance of its own interaction; an instance removed from the queue at once re-enters this Cleanup (docs/993 horsejumploop). Check what stops the chain.
+rule:
+  kind: invocation_expression
+  all:
+    - has:
+        stopBy: end
+        kind: identifier
+        regex: '^(PushAsContinuation|TryPushAsContinuation|PushSimInteraction|AddNext|InsertInteraction|CreateInstance)$'
+    - has:
+        stopBy: end
+        kind: identifier
+        regex: '^(Singleton|InteractionDefinition)$'
+  inside:
+    stopBy: end
+    kind: method_declaration
+    has: { field: name, regex: '^(Cleanup|OnFailure|Exit|OnCancel)$' }
+---
+id: clear-exit-reasons-after-wait
+language: csharp
+severity: info
+message: Every exit reason is cleared in a method that waits; a player cancel that arrived during the wait is lost unless it is read first (docs/996 elevcancelkeep). Hand-check that the wait can end for a reason other than the Sim's own exit reason.
+rule:
+  pattern: $S.ClearExitReasons()
+  inside:
+    kind: method_declaration
+    stopBy: end
+    has:
+      stopBy: end
+      kind: invocation_expression
+      has:
+        kind: member_access_expression
+        has: { field: name, regex: '^(WaitForTurn|WaitForExitReasons?|WaitForSyncComplete|WaitForSynchronizationLevelWithSim|Sleep|DoRoute|RouteTo\w*)$' }
+---
+id: sim-list-add-in-run
+language: csharp
+severity: info
+message: A Sim is added to a list held by the target object inside Run; check that Cleanup (which a Sim reset runs) removes it too (docs/996 elevgone; tools/static/sib-shapes SIMSTATE ranks these).
+rule:
+  pattern: Target.$L.Add(Actor)
+  inside:
+    stopBy: end
+    kind: method_declaration
+    has: { field: name, regex: '^Run$' }

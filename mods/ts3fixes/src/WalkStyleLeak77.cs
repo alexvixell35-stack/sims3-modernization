@@ -141,6 +141,7 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             try
             {
+                if (sim != null && VhLeftToCleanup(sim, style)) return;  // handed to the interaction at a save (WalkHand.cs): EA's Cleanup releases it
                 if (before < 0 || sim == null || sim.HasBeenDestroyed || WsCount(sim, style) <= before) return;
                 if (!on) { c[3403]++; return; }
                 sim.UnrequestWalkStyle(style);

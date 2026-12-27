@@ -345,7 +345,7 @@ static DWORD __fastcall LsThumbHook(void* tm, void* edx, DWORD a, DWORD b, DWORD
 
 static bool LsOpenLog(const wchar_t* path) {
     g_lsLog = CreateFileW(path, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (g_lsLog == INVALID_HANDLE_VALUE) Log("lot stream: cannot create %ls (err %lu), no event log", path, GetLastError());
+    if (g_lsLog == INVALID_HANDLE_VALUE) Log("lot stream: cannot create %ls (err %lu), no event log", wcsrchr(path, L'\\') ? wcsrchr(path, L'\\') + 1 : path, GetLastError());
     return g_lsLog != INVALID_HANDLE_VALUE;
 }
 

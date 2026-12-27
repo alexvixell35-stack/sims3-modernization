@@ -1,0 +1,57 @@
+file:line	class	mechanism	switch	reason	edit
+mods/ts3fixes/src/WindowReachMemo.cs:89	REMOVE	window extinguish route memo	windowreachmemo off; windowreachmemohh off (Instantiator.cs:619)	[verified] player Sims skip the cached failed-route answer unless windowreachmemohh; memo = cached answer	set `bool player = false;` at :89 (or default kWindowReachMemoHh=true at Instantiator.cs:619); hh counter kWrm+2 goes dead; tools/harness/fix-repro-check.ts:258-259 describe the hh gate (doc text only)
+mods/ts3fixes/src/WindowReachMemo.cs:138	NA	Check lot picker	-	[verified] WindowReachMemoCheck skips the active household's home lot when picking a repro lot	-
+mods/ts3fixes/src/WishContent.cs:1408	NA	Check repro Sim pick	-	[verified] WishLikingEmptyCheck uses SelectedActor as the sample	-
+mods/ts3fixes/src/WishContent.cs:1541	NA	Check repro Sim pick (+1l)	wishphotosalehh	[verified] WishPhotoSaleCheck; :1542 is its no-Sim reply	-
+mods/ts3fixes/src/WishContent.cs:1596	NA	Check repro Sim pick (+2l)	wishfullmoonhh	[verified] WishFullMoonCheck; :1598 no-Sim reply	-
+mods/ts3fixes/src/WishContent.cs:1646	NA	Check repro Sim pick (+2l)	wishpetgatehh	[verified] WishPetGateCheck; :1648 no-Sim reply	-
+mods/ts3fixes/src/WishContent.cs:1690	NA	Check repro Sim pick	wishdateroothh	[verified] dating-root Check uses SelectedActor	-
+mods/ts3fixes/src/Wishes86.cs:104	NA	Check repro Sim pick	-	[verified] W86CheckSim helper for checks	-
+mods/ts3fixes/src/Wishes86.cs:663	NA	Check repro Sim pick	wishupdatelost	[verified] wishupdatelost Check live sample	-
+mods/ts3fixes/src/WooHooSnap.cs:261	KEEP-teleport	woohoo snap after route fail	woohoosnap off?; woohoosnaphh ON (Instantiator.cs:675)	[verified] snap = position change skipping the walk; hh switch already ON by Rodney 11-29 exception, keep gate	-
+mods/ts3fixes/src/WooHooSnap.cs:426	KEEP-teleport	pair snap after route fail	pairsnap; pairsnaphh ON (Instantiator.cs:679)	[verified] same Decide gate, teleport	-
+mods/ts3fixes/src/WooHooSnap.cs:495	KEEP-teleport	pair snap after route fail	pairsnap; pairsnaphh ON	[verified] same Decide gate, teleport	-
+mods/ts3fixes/src/WooHooSnap.cs:535	KEEP-teleport	pair snap after route fail	pairsnap; pairsnaphh ON	[verified] same Decide gate, teleport	-
+mods/ts3fixes/src/WooHooSnap.cs:677	NA	Check lot diag	-	[verified] WhsLot diagnostic on selected Sim's lot	-
+mods/ts3fixes/src/WooHooSnap.cs:745	NA	Check lot diag	-	[verified] PrsLot diagnostic on selected Sim's lot	-
+native/ts3native/asklent-test.h:315	TEST	DoorMemoX household-live asserts (+13l)	HouseholdToo 0	[verified] :300-307 assert household/selected/unknown ask live (doorgen.exempt+3); :315-328 HouseholdToo lift counts	rewrite kLive loop :300-307 to expect memo hits (no exempt count); drop/adapt hhTooLift block :315-328 with hostcalls.cpp:352 edit
+native/ts3native/autshadow.cpp:2694	NA	tier rule comment	AutShadow TierMs	[verified] shortcut comment: native tier rule has no household test; no exemption here	-
+native/ts3native/clouded.cpp:37	NA	comment (save path owner)	-	[verified] comment; active-lot refusal and household page-in are save/clouding paths owned by ts3fixes CloudedCore (KEEP-save there)	-
+native/ts3native/doorshare-core.h:185	REMOVE	door answer share scope gate	[RouteSnap] DoorShare 0; DoorShareHousehold 0	[verified] DsMayTake :192 refuses scope 0/1 unless household flag; cached answer. ask: :191 DS_NO_COMMAND (selected Sim's own command always live) is also a selected-Sim exemption	drop :192 `if (scope != 2 && scope != 3 && !household) return DS_NO_SCOPE;` (and ask: :191 DS_NO_COMMAND); doorshare-test.h:111,113-114,194-203 assert DS_NO_SCOPE / DS_NO_COMMAND
+native/ts3native/doorshare-host-test.cpp:80	TEST	HhExempt stub	HouseholdToo off	[verified] stub for host test; goes unused after doorshare.cpp:165 edit	drop stub with doorshare.cpp:165 edit
+native/ts3native/doorshare.cpp:29	NA	comment	DoorShareHousehold 0	[verified] doc comment of the :165 gate	update comment with edit
+native/ts3native/doorshare.cpp:164	REMOVE	door answer share scope gate (+1l)	[RouteSnap] DoorShare 0; DoorShareHousehold 0; HouseholdToo 0	[verified] household/selected/unknown get live ask instead of shared cached row	:165 `const bool hhOk = true;` (or drop arg with doorshare-core.h:192); DoorShareHousehold becomes moot; tests doorshare-test.h:194-201
+native/ts3native/fglprof.cpp:280	TEST	selftest bypass flag	-	[verified] g_fglMemoHhTest lets selftest answer without HouseholdToo; dead after :413 edit	drop decl + fglprof-stub-test.h:332,421
+native/ts3native/fglprof.cpp:413	REMOVE	placement-facing failed-test memo	[FglMemo] Mode 1; HouseholdToo 0	[verified] memo answers only when !HhExempt(true) (unknown scope = household), else shadow compare only; memo = cached answer. ask: comment says not provably game's answer (§11.3)	drop `&& (g_fglMemoHhTest || !HhExempt(true))` at :413
+native/ts3native/fglprof.cpp:607	NA	log line	FglMemo	[verified] OK log text says answers only with HouseholdToo	update text with :413 edit
+native/ts3native/hitchattr.cpp:158	NA	diag comment	-	[verified] hitch attribution scope labels	-
+native/ts3native/hostcalls.cpp:351	REMOVE	DoorMemoX door answer memo (+1l)	DoorMemoX (mode 1/3); HouseholdToo 0	[verified] scope 0/1 get live host call, 2/3 take memo; cached answer	:352 `const bool npc = (xm == 1 || xm == 3);` (drop scope test); :353 exempt counter dead; tests asklent-test.h:300-307,315-328
+native/ts3native/plancand-rule.h:7	REMOVE	CandidateCut planner cut (+2l)	[RouteAsync] CandidateCut	[verified] PccScopeCuttable :9 only 2/3; cut = skip of work past deadline, not teleport/fake; needs scope from UfWhy no-household variant only if seen-ness stays a rule. ask: comment says "never on cuts" by old design	:9 PccScopeCuttable -> `return true;` (PCC_EXEMPT gone, plancand.cpp:313 counter dead); plancand-test.h:15,17 assert 0/1 exempt
+native/ts3native/plandeadline.cpp:108	REMOVE	KindDeadlines cut exemption	[RouteAsync] KdExemptSeen	[verified] KdExempt :119-123 cuts only scope 2; household is never 2 because UfWhy returns kHousehold. Seen-Sim exemption is not household and stays; risk: player report 11-07 active-Sim no-paths after cuts	UfWhy no-household variant for UserDiag ops 10/11 (userdiag.cpp:745) so unseen household = 2; KdCeilUs :125 give scope 1 the NPC ceiling (kdNpcCeilUs); ask: unknown scope 0
+native/ts3native/routespeed-core.h:100	NA	comment	NeighbourMemoAll 0	[verified] NmServeRule doc comment; rule itself scope-agnostic	-
+native/ts3native/routespeed.cpp:32	NA	comment	NeighbourMemoAll 0	[verified] household rule comment of NmScopeOk	update with :185 edit
+native/ts3native/routespeed.cpp:73	NA	decl	NeighbourMemoAll 0	[verified] g_nmAll declaration	-
+native/ts3native/routespeed.cpp:185	REMOVE	NeighbourMemo served answer scope	[RouteSpeed] NeighbourMemoAll 0; HouseholdToo 0	[verified] NmScopeOk :95-98 serves only scope 2/3; exact cached answer	NmScopeOk :96 -> `return true;` (or NeighbourMemoAll default 1 at :185); routespeed-test.h:121-125 asserts scope-0 router runs game (nmScopeMiss)
+native/ts3native/selftest.cpp:1289	TEST	Kinds own-gate asserts (+41l)	HouseholdToo 0	[verified] :1313,1317 assert household/unknown scope refused; :1325-1330 HouseholdToo lift	keep scope-1 refused only if scope 1 = seen household after UfWhy no-household variant; drop HouseholdToo block :1325-1330
+native/ts3native/selftest.cpp:1325	TEST	HouseholdToo lift (+5l)	HouseholdToo	[verified] part of :1289 block	see :1289
+native/ts3native/selftest.cpp:1330	TEST	HouseholdToo reset	HouseholdToo	[verified] part of :1289 block	see :1289
+native/ts3native/taskseam.cpp:84	NA	diag scope label	[Diag] TaskSeam 0	[verified] diagnostic only, never changes what runs	-
+native/ts3native/taskseam.cpp:104	NA	diag scope label	[Diag] TaskSeam 0	[verified] scope SIMCAND label for counters	-
+native/ts3native/ts3native.cpp:671	NA	counters comment	-	[verified] export comment	-
+native/ts3native/ts3native.cpp:3399	NA	counter hhTooLift (+1l)	HouseholdToo	[verified] counter plumbing	-
+native/ts3native/ts3native.cpp:4235	NA	kdScope field comment	-	[verified] scope plumbing	-
+native/ts3native/ts3native.cpp:4549	NA	DoorMemoX scope comment	-	[verified] comment	-
+native/ts3native/ts3native.cpp:4813	NA	diag comment	-	[verified] arm/scope attribution comment	-
+native/ts3native/ts3native.cpp:6232	NA	HhExempt definition (+9l)	HouseholdToo 0	[verified] predicate definition + flag	-
+native/ts3native/ts3native.cpp:6266	NA	q14 plumbing	HouseholdToo	[verified] ts3fixes HouseholdTooOn query	-
+native/ts3native/ts3native.cpp:6286	NA	comment	-	[verified] doc comment of :6298	update with :6298 edit
+native/ts3native/ts3native.cpp:6298	REMOVE	RouteAsync Kinds worker START gate	[RouteAsync] Kinds 0; HouseholdToo 0	[verified] own-task worker plans only for scope 2; household never 2 (UfWhy kHousehold); worker answer	UfWhy no-household variant for ops 10/11 so unseen household = 2; then drop `|| !HhExempt(true)` at :6298 (seen-NPC refusal stays a seen rule); selftest.cpp:1289-1335
+native/ts3native/ts3native.cpp:6836	NA	static_assert layout	-	[verified] layout check	-
+native/ts3native/ts3native.cpp:7181	NA	ini read + log (+1l)	HouseholdToo 0	[verified] plumbing	-
+native/ts3native/unseenband.cpp:100	NA	diag household id	-	[verified] UbHouseholdId for band counters only	-
+native/ts3native/unseenfbc.cpp:9	NA	comment	unseenfbsites	[verified] owner comment; teleport fallback decided by ts3fixes UfWhy (KEEP-teleport caller keeps current UfWhy)	-
+native/ts3native/unseentable.cpp:17	NA	comment	-	[verified] radius comment	-
+native/ts3native/userdiag.cpp:745	NA	scope plumbing op 10/11	-	[verified] KdScopeSet from ts3fixes UfWhy; REMOVE consumers (plandeadline, Kinds gate, hostcalls, doorshare, plancand) need the no-household UfWhy variant sent here	-
+native/ts3native/worldpre-test.h:294	TEST	WaterScan scope asserts (+11l)	WaterScanAll 0	[verified] :295-298 assert scope 0/1 refused (wxScope)	change to expect table taken for 0/1 with worldpre.cpp:506 edit
+native/ts3native/worldpre.cpp:110	NA	decl	WaterScanAll 0	[verified] g_wxAll declaration	-
+native/ts3native/worldpre.cpp:506	REMOVE	WaterScan precomputed table scope	[WorldPrecompute] WaterScanAll 0; HouseholdToo 0	[verified] WxScopeOk :168-173 only scope 2/3 take the table; precomputed answer	WxScopeOk -> `return true;` (or WaterScanAll default 1 at :506); worldpre-test.h:294-305

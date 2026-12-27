@@ -1,0 +1,355 @@
+{
+ "note": "rc-v034-1211c-fixes (2026-12-11): reruns of the fixed RC jobs on set rc-v034-1211c: vhomefadewalk-force (Lenovo repro fix rc-vhomefade-1211 e59ca16ed), fire-clip (Lenovo agent + repro fix rc-fireclip-1211 81f2a51d2), ip-natural-combined (arWdPass>=1 dropped: release ini Kinds=2). Runs after chain rc-rerun END (backlog/06-rc-fixes.sh).",
+ "stopQueueOnFail": false,
+ "rewind": "auto",
+ "reuseSession": {
+  "maxJobs": 12,
+  "onFail": "restart"
+ },
+ "agentPackage": "game-copy/ts3agent.package.earc-fire1211b",
+ "jobs": [
+  {
+   "id": "bp-onsw-vhomefadewalk-force-rc1211c",
+   "note": "[rc-v034-1211c-fixes 2026-12-11: triage of release-verify-v034-rc1211 + rc-v034-onswitch-1211 on bugfix/rc-v034-steam-1211; set rc-v034-1211c (0.36.338-rc1211b), agent earc-fire1211b (= start_room_fire fix 6af94f2f, byte-identical rebuild)] [est 10 min] ON-switch check (EA 1.69.47, correctness only) for vhomefadewalk via repro vhomefadewalk-force on Baseline-BP. forced RouteToLot failure, off then on; the repro's own mustMatch 'walked 8500=[1-9].*errors 8504=0' gates the on arm; 8500-8504 not exported by the agent. vhomefadewalk: no fired-counter rule: verdict read from the repro jsonl by hand (the step mustMatch is the in-game proof). Pass: repro steps ok, no fired-counter rule, 0 FAIL lines, 0 script errors, version read-backs.",
+   "asi": "game-copy/ts3native.asi.rc-v034-1211c",
+   "iniBase": "game-copy/ts3native.ini.rc-v034-1211c",
+   "fixesPackage": "game-copy/ts3fixes.package.rc-v034-1211c",
+   "pinReason": "v0.3.4 contributor RC Steam set rc-v034-1211c (release/v034-rc 3e9737bd9 = source 077dfc7d8 of Lenovo's rc-v034-1210; clouding OFF: [Clouded] Born=0, 37 kClouded* False): asi game-copy/ts3native.asi.rc-v034-1211c (0.36.338-rc1211b), ini game-copy/ts3native.ini.rc-v034-1211c, ts3fixes game-copy/ts3fixes.package.rc-v034-1211c, agent game-copy/ts3agent.package.rc-v034-1211c (builds.json) [previous] EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1211b, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+   "save": "Baseline-BP",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "run": {
+    "profile": {
+     "minutes": 8,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repro": "vhomefadewalk-force",
+     "fixesReport": "vhomefadewalk,vhomenodest"
+    }
+   },
+   "timeoutMin": 27,
+   "logRequire": {
+    "^ts3native 0\\.36\\.338-rc1211b ": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0
+   }
+  },
+  {
+   "id": "bp-onsw-fire-clip-rc1211c",
+   "note": "[rc-v034-1211c-fixes 2026-12-11: triage of release-verify-v034-rc1211 + rc-v034-onswitch-1211 on bugfix/rc-v034-steam-1211; set rc-v034-1211c (0.36.338-rc1211b), agent earc-fire1211b (= start_room_fire fix 6af94f2f, byte-identical rebuild)] [est 12 min] ON-switch check (EA 1.69.47, correctness only) for fireclip via repro fire-clip on Baseline-BP. room fire on the household's bedroom, off arm then on arm (fireclip + firecliphh); put_out moves only through the on arm's fallback. Pass: repro steps ok, fixesRequire fireclip_cases>=1,fireclip_put_out>=1,fireclip_errors<1, 0 FAIL lines, 0 script errors, version read-backs.",
+   "asi": "game-copy/ts3native.asi.rc-v034-1211c",
+   "iniBase": "game-copy/ts3native.ini.rc-v034-1211c",
+   "fixesPackage": "game-copy/ts3fixes.package.rc-v034-1211c",
+   "pinReason": "v0.3.4 contributor RC Steam set rc-v034-1211c (release/v034-rc 3e9737bd9 = source 077dfc7d8 of Lenovo's rc-v034-1210; clouding OFF: [Clouded] Born=0, 37 kClouded* False): asi game-copy/ts3native.asi.rc-v034-1211c (0.36.338-rc1211b), ini game-copy/ts3native.ini.rc-v034-1211c, ts3fixes game-copy/ts3fixes.package.rc-v034-1211c, agent game-copy/ts3agent.package.rc-v034-1211c (builds.json) [previous] EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1211b, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+   "save": "Baseline-BP",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "run": {
+    "profile": {
+     "minutes": 14,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repro": "fire-clip",
+     "fixesReport": "fireclip",
+     "fixesRequire": "fireclip_cases>=1,fireclip_put_out>=1,fireclip_errors<1"
+    }
+   },
+   "timeoutMin": 30,
+   "logRequire": {
+    "^ts3native 0\\.36\\.338-rc1211b ": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0
+   }
+  },
+  {
+   "id": "ip-natural-combined-rc1211c",
+   "save": "Baseline-IP",
+   "noiseCheck": false,
+   "releaseDefaults": true,
+   "minCounters": 912,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "ini": {
+    "RouteAsync.ForeignKinds": 4,
+    "RouteAsync.ForeignKindsMode": 1,
+    "RouteAsync.KdA10ForeignMs": 1000,
+    "HitchAttr.Enabled": 1,
+    "HitchAttr.Holders": 1,
+    "RouteAsync.LogFallbackMs": 20
+   },
+   "note": "[rc-v034-1211c-fixes 2026-12-11: triage of release-verify-v034-rc1211 + rc-v034-onswitch-1211 on bugfix/rc-v034-steam-1211; set rc-v034-1211c (0.36.338-rc1211b), agent earc-fire1211b (= start_room_fire fix 6af94f2f, byte-identical rebuild)] [12-11 triage: arWdPass>=1 dropped: the release ini has [RouteAsync] Kinds=2, so ArWdPass (kind 2 in neither Kinds nor ForeignKinds) is never true and arWdPass stays 0 by design; FAILed Steam 12-03 v0.3.3 and 12-10 v0.3.4 the same way] [release-verify-1112e: copy of release-verify-1111 on rc1111d asi/ini + rc1111e package] [release-verify-1111: copy of wdasync-fix2-1110 ip-natural-combined-wdfix2 on pair rc1111] [est 38 min] Correctness, one Baseline-IP natural load replacing ip-ubrel-hbstart-verify (unseenboat-release), ip-wdasync-shadow (wdasync-verify) and ip-foreignscope-natural (foreignscope-verify); all three were Baseline-IP natural, release config. Pass = all of: (a) unseenboatstart ((c) Natural houseboat starts on Baseline-IP (15 tries in 28 min on 11-07): --soft-tries runs the full 30 min and reports the count; FAIL only on stuck teleported, left_dirty or a dead game.) verify-shortcut.ts --soft-tries 30 min; (b) watchdog A1 shadow (docs/250 §7.1 correctness (1): IP natural play 15 min, watchdogasync + watchdogasyncshadow on. Pass: fixesRequire (0 mismatches, shadow ran, A1 started), 0 new script errors, no crash; read watchdogasync_stale and watchdog_* (against the ABBA off arms), and grep the run log for \"watchdog .* -> watchdog reset\": no active-household or selectable Sim. Correctness, not timing (the shadow re-check waits on +0x918 like today).) rules kept: --require watchdogasync_shadow_mismatch<1, _shadow_runs>=1, _started>=1, logForbid \"watchdogasync shadow mismatch:\", 0 script errors; (c) foreign scope (Correctness, IP natural play 10 min, pair foreignscope-1109 (ts3native 0.36.222 + ts3fixes from bugfix/foreign-job-scope). Copy of correctness-1109 ip-foreign-natural-on-1 (ForeignKinds=4 Mode=1 KdA10ForeignMs=1000). Pass: A10 foreign long jobs of NPC-only boat riders now log scope unseen (logRequire), no household-or-seen or unknown scope cut (logForbid on the kind-deadline summary), no watchdog. Then read: grep \"A10 foreign START\" lines by scope (gangway / boat stacks should be unseen, the rest seen-npc or household-or-seen) and node tools/harness/kd-arm-cuts.ts <ts3native.log>.) rules kept: logRequire \"A10 foreign START.*scope unseen\" >= 1, logForbid unknown-scope cuts, nativeRequire kdScopeN>=1, watchdogs<=0. Why sharing is safe: the shadow re-checks each A1 verdict sync on the same Sim, so which routes run does not change its mismatch rule; foreign scope is a per-START label; unseenboat/unseenboatstart remove some boat replans, so (c) can see fewer boat riders: if (c) alone fails with scope unseen 0 while unseenboat_shortcuts is high, rerun ip-foreignscope-natural from foreignscope-verify.json (git history) on master1109c, not a fix FAIL. Config change vs the old foreign-scope job: release ini (Mono stack, AutShadow Unseen=1 on) instead of its pre-autunseen pins; ForeignKinds 4 / Mode 1 / KdA10ForeignMs 1000 and LogFallbackMs 20 kept (long-job lines carry the scope).",
+   "run": {
+    "script": [
+     "verify-shortcut.ts",
+     "--name",
+     "unseenboatstart",
+     "--on",
+     "unseenboat,unseenboatstart,boatreplanlog,watchdogasync,watchdogasyncshadow,watchdoglockskip",
+     "--tries",
+     "15",
+     "--minutes",
+     "30",
+     "--soft-tries",
+     "--require",
+     "watchdogasync_shadow_mismatch<1,watchdogasync_shadow_runs>=1,watchdogasync_started>=1"
+    ]
+   },
+   "logRequire": {
+    "A10 foreign START.*scope unseen": 1,
+    "route async A10: .*WatchdogKind2=1": 1,
+    "^ts3native 0\\.36\\.338-rc1211b ": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "watchdogasync shadow mismatch:": 0,
+    "cuts by scope unknown [1-9]": 0,
+    "cuts by scope unknown \\d+ seen [1-9]": 0
+   },
+   "nativeRequire": "kdScopeN>=1,watchdogs<=0,arStartedPlanFromPoint>=1,wdJobN>=1",
+   "timeoutMin": 45,
+   "asi": "game-copy/ts3native.asi.rc-v034-1211c",
+   "pinReason": "v0.3.4 contributor RC Steam set rc-v034-1211c (release/v034-rc 3e9737bd9 = source 077dfc7d8 of Lenovo's rc-v034-1210; clouding OFF: [Clouded] Born=0, 37 kClouded* False): asi game-copy/ts3native.asi.rc-v034-1211c (0.36.338-rc1211b), ini game-copy/ts3native.ini.rc-v034-1211c, ts3fixes game-copy/ts3fixes.package.rc-v034-1211c, agent game-copy/ts3agent.package.rc-v034-1211c (builds.json) [previous] stable v0.3.3 gate set m1203 (0.36.309-m1203, master 92a7d3a70): asi 7c55d66e5563, ini d905e47f58a2, ts3fixes 12fd00ced1da, agent 22696c34c103 [previous] master set m1124b (0.36.303-m1124b, merge/m1124b faeb5436e): asi d03869b4f9bf, ini 0a7cccaceef8, ts3fixes 619a552ed189, agent 891a73c45f1a; + Dalexlol #715 lineswitch, #716 reactoverlay [previous] [repinned 2026-11-19 to release candidate rc-1119b (0.36.295-rc1119b): asi/ini/ts3fixes/agent game-copy/*.rc-1119b] [pinned 2026-11-18 to placeholder rc-1119 (v0.3.0 release plan (Sat 11-21), probe-out/release-030-plan.md): asi game-copy/ts3native.asi.m1124 + ini game-copy/ts3native.ini.m1124 + ts3fixes game-copy/ts3fixes.package.m1124; 0.36.295-rc1119b = the rc ts3native version. Thu 11-19 after the build: replace 0.36.295-rc1119b (logRequire, regexCases) with the real version, register the three files in docs/data/builds.json, then --dry-run.]",
+   "iniBase": "game-copy/ts3native.ini.rc-v034-1211c",
+   "regexCases": {
+    "A10 foreign START.*scope unseen": {
+     "match": [
+      "route async: long job 249 ms, A10 foreign START, IC kind 3, route 25A37C23, arm -, scope unseen, at 342546203 ms"
+     ],
+     "noMatch": [
+      "route async: long job 249 ms, A10 foreign START, IC kind 3, route 25A37C23, arm -, scope household, at 342546203 ms"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "OK   cas trim realm shape sites: 5 call sites",
+      "FAILED to open x",
+      "SKIP uaf check: EA heap Free not as expected"
+     ]
+    },
+    "watchdogasync shadow mismatch:": {
+     "match": [
+      "watchdogasync shadow mismatch: Wogan Hemlock A1 True sync False @41.2,-17.85"
+     ],
+     "noMatch": [
+      "watchdogasync shadow: checks 12, mismatches 0"
+     ]
+    },
+    "cuts by scope unknown [1-9]": {
+     "match": [
+      "cuts by scope unknown 2 seen 0 unseen 5 npc 0; npc ceiling 2000 ms cuts 0; camera recheck"
+     ],
+     "noMatch": [
+      "cuts by scope unknown 0 seen 0 unseen 0 npc 0; npc ceiling 2000 ms cuts 0; camera recheck"
+     ]
+    },
+    "cuts by scope unknown \\d+ seen [1-9]": {
+     "match": [
+      "cuts by scope unknown 0 seen 3 unseen 5 npc 0; npc ceiling 2000 ms cuts 0; camera recheck"
+     ],
+     "noMatch": [
+      "cuts by scope unknown 0 seen 0 unseen 0 npc 0; npc ceiling 2000 ms cuts 0; camera recheck"
+     ]
+    },
+    "route async A10: .*WatchdogKind2=1": {
+     "match": [
+      "route async A10: Kinds=0 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1"
+     ],
+     "noMatch": [
+      "route async A10: Kinds=0 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 4, WatchdogKind2=0",
+      "route async A10: Kinds=0 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 4"
+     ]
+    },
+    "^ts3native 0\\.36\\.338-rc1211b ": {
+     "match": [
+      "ts3native 0.36.338-rc1211b 2026-12-11 14:00:00"
+     ],
+     "noMatch": [
+      "ts3native 0.36.309-m1203 2026-12-03 04:30:00",
+      "ts3native 0.36.308-m1201 2026-11-30 16:40:14",
+      "ts3native 0.36.303-m1124b 2026-11-25 00:30:00",
+      "ts3native 0.36.309-m1203b 2026-12-03 04:30:00",
+      "ts3native 0.36.308-jit1129c 2026-11-29 12:00:00",
+      "ts3native 0.36.338-cc1208x 2026-12-10 12:00:00",
+      "ts3native 0.36.339-cc1208x2 2026-12-11 02:00:00"
+     ]
+    }
+   },
+   "fixesPackage": "game-copy/ts3fixes.package.rc-v034-1211c"
+  }
+ ],
+ "regexCases": {
+  "^ts3native 0\\.36\\.338-rc1211b ": {
+   "match": [
+    "ts3native 0.36.338-rc1211b 2026-12-11 14:00:00"
+   ],
+   "noMatch": [
+    "ts3native 0.36.309-m1203 2026-12-03 04:30:00",
+    "ts3native 0.36.308-m1201 2026-11-30 16:40:14",
+    "ts3native 0.36.303-m1124b 2026-11-25 00:30:00",
+    "ts3native 0.36.309-m1203b 2026-12-03 04:30:00",
+    "ts3native 0.36.308-jit1129c 2026-11-29 12:00:00",
+    "ts3native 0.36.338-cc1208x 2026-12-10 12:00:00",
+    "ts3native 0.36.339-cc1208x2 2026-12-11 02:00:00"
+   ]
+  },
+  "^FAIL\\b": {
+   "match": [
+    "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+    "FAIL uaf check: ring (err 8)"
+   ],
+   "noMatch": [
+    "OK   cas trim realm shape sites: 5 call sites",
+    "FAILED to open x",
+    "SKIP uaf check: EA heap Free not as expected"
+   ]
+  },
+  "^jit: compiled ": {
+   "match": [
+    "jit: compiled System.Single.IsNaN: 6 positions, 5 native, 1 exits, 357 bytes, lazy body"
+   ],
+   "noMatch": [
+    "jit: refusals by reason (first tick): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+   ]
+  },
+  "^jit: refusals by reason \\(first tick\\)": {
+   "match": [
+    "jit: refusals by reason (first tick): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB",
+    "jit: refusals by reason (first tick): none; code region 47 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+   ],
+   "noMatch": [
+    "jit: refusals by reason (save): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+   ]
+  },
+  "OK   mono jit \\(docs/527\\): Mode=1, .*VtOps=1, .*NewVt=1, ": {
+   "match": [
+    "OK   mono jit (docs/527): Mode=1, 259 templates (Groups=2047), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=1, CallExit=0, NewVt=1, Count=0, FastCopy=0"
+   ],
+   "noMatch": [
+    "OK   mono jit (docs/527): Mode=1, 259 templates (Groups=2047), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=0, CallExit=0, NewVt=0, Count=0"
+   ]
+  },
+  "^OK   mono jit yield bodies \\(docs/537 .{1,2}36(, .{1,2}37)?\\): YieldBodies=1, \\d+ rows; region code only": {
+   "match": [
+    "OK   mono jit yield bodies (docs/537 §36): YieldBodies=1, 10 rows; region code only (calls, rets and yield opcodes exit to EA), no clause bodies, never verified",
+    "OK   mono jit yield bodies (docs/537 §36, §37): YieldBodies=1, 16 rows; region code only (calls, rets and yield opcodes exit to EA), YieldBodiesClauses=1 (6 clause rows: handler bodies stay EA's, runs end at clause boundaries), never verified"
+   ],
+   "noMatch": [
+    "OK   mono jit yield bodies (docs/537 §34): YieldBodies=1, 10 rows; region code only (calls, rets and yield opcodes exit to EA), no clause bodies, never verified"
+   ]
+  },
+  "^OK   mono jit i8 templates \\(docs/537 .{1,2}39\\): I8Tmpl=1, 21 templates": {
+   "match": [
+    "OK   mono jit i8 templates (docs/537 §39): I8Tmpl=1, 21 templates (ldc.i8 and the i8 compare-and-branches, short and long)"
+   ],
+   "noMatch": [
+    "OK   mono jit i8 templates (docs/537 §39): I8Tmpl=1, 0 templates (ldc.i8 and the i8 compare-and-branches, short and long)"
+   ]
+  },
+  "^OK   mono jit yield-body inlining \\(docs/537 .{1,2}39\\): YbInline=1, 4 keys": {
+   "match": [
+    "OK   mono jit yield-body inlining (docs/537 §39): YbInline=1, 4 keys (GameUtils.IsInstalled, Lot.UpdateDoorPrivacy guard, SimClock.get_CurrentTicks bound, List`1.get_Count with Inline=2)"
+   ],
+   "noMatch": [
+    "OK   mono jit yield-body inlining (docs/537 §38): YbInline=1, 4 keys (GameUtils.IsInstalled, Lot.UpdateDoorPrivacy guard, SimClock.get_CurrentTicks bound, List`1.get_Count with Inline=2)"
+   ]
+  },
+  "^jit: LazyRetVt=1: ret\\.vt returns natively.*rows in force$": {
+   "match": [
+    "jit: LazyRetVt=1: ret.vt returns natively from lazy bodies (docs/537 §35); 17 get_Current rows in force"
+   ],
+   "noMatch": [
+    "jit: LazyRetVt=1: ret.vt returns natively from lazy bodies (docs/537 §35); 17 get_Current rows off (need Direct=1, NewVt=1 and VtOps=1)"
+   ]
+  },
+  "^jit: lazy ret\\.vt \\S+ \\(\\d+ bytes\\)": {
+   "match": [
+    "jit: lazy ret.vt System.Collections.Generic.List`1.get_Item (28 bytes)"
+   ],
+   "noMatch": [
+    "jit: lazy ret.vt  (28 bytes)"
+   ]
+  },
+  "jit verify MISMATCH": {
+   "match": [
+    "jit verify MISMATCH Sims3.Gameplay.Core.Lot.Simulate at word 12"
+   ],
+   "noMatch": [
+    "jit verify: 1200 checks, 0 mismatches"
+   ]
+  },
+  "jit: fault": {
+   "match": [
+    "jit: fault at 0x12345678 in Sims3.Gameplay.Core.Lot.Simulate, recovered"
+   ],
+   "noMatch": [
+    "jit: compiled System.Single.IsNaN: 6 positions, 5 native, 1 exits, 357 bytes, lazy body"
+   ]
+  },
+  "jit verify: .* off for the session": {
+   "match": [
+    "jit verify: 3 mismatches, off for the session"
+   ],
+   "noMatch": [
+    "jit verify: 1200 checks, 0 mismatches"
+   ]
+  },
+  "^FAIL mono jit": {
+   "match": [
+    "FAIL mono jit clause lazy: bad table"
+   ],
+   "noMatch": [
+    "OK   mono jit (docs/527): Mode=1, 254 templates (Groups=1023), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=0, CallExit=0, NewVt=0, Count=0, FastCopy=0, Ldsflda=0, BoundCall=0x3, ClauseLazy=1, RetTeardown=0, FaultRecover=1, YRows=0"
+   ]
+  },
+  "^OK   yield refusal diag \\(docs/537 .{1,2}40\\): EA yield refusals logged": {
+   "match": [
+    "OK   yield refusal diag (docs/537 §40): EA yield refusals logged with cause, depth and records (MaxLines 16), logging only"
+   ],
+   "noMatch": [
+    "SKIP yield refusal diag ([YieldRefuseDiag]): bytes at 0x00E593B7 differ"
+   ]
+  },
+  "Attempting to yield in a non-yielding context": {
+   "match": [
+    "System.NotSupportedException: Attempting to yield in a non-yielding context!"
+   ],
+   "noMatch": [
+    "System.NullReferenceException: Object reference not set to an instance of an object."
+   ]
+  },
+  "^yieldrefuse: .*RunBehavior": {
+   "match": [
+    "yieldrefuse: EA yield refused #1 (thread 27128): cause state+0x148 clear (not a yieldable state); depth (state+0x140) 5, state+0x148 0; in Sims3.SimIFace.StateMachineClient.RequestState ip 0xF5B0DA76; records: [0] fin=0 OrderDrink.RunBehavior [1] fin=0 Sims3.Gameplay.ActorSystems.CarrySystem.PickUpWithoutRouting"
+   ],
+   "noMatch": [
+    "yieldrefuse: EA yield refused #1 (thread 1): cause state+0x148 clear (not a yieldable state); depth (state+0x140) 1, state+0x148 0; in Sims3.Gameplay.Services.Services.Simulate ip 0x37; records: [0] fin=0 ScriptCore.ScriptProxy.Simulate"
+   ]
+  },
+  "StackOverflowException: The maximum stack depth for the interpreter has been exceeded": {
+   "match": [
+    "System.StackOverflowException: The maximum stack depth for the interpreter has been exceeded."
+   ],
+   "noMatch": [
+    "System.NotSupportedException: Attempting to yield in a non-yielding context!"
+   ]
+  }
+ }
+}

@@ -39,7 +39,7 @@
 
 // exported block ts3native_plancand (counters layout unchanged; docs/registry.md "(no slot)" row), offsets in this order
 struct PlanCandCounters {
-    volatile LONG ready;        // +0x00: bit 0 split sites, 1 cut sites, 2 water check (bit 3 = chained into the deadline stub)
+    volatile LONG ready;        // +0x00: bit 0 split sites, 1 cut sites, 2 water check (bit 3 = chained into the deadline stub), 4 = CutCellPoll's loop stub alone
     volatile LONG cutMode;      // +0x04: CandidateCut, runtime switch (1 on)
     volatile LONG cutPlans;     // +0x08: plans / jobs with at least one candidate cut
     volatile LONG cutCalls;     // +0x0C: helper calls answered "not found"
@@ -303,13 +303,13 @@ static bool PccPast(LONG* scope, LONGLONG* t0, bool* worker, LONGLONG* now) {
 }
 
 // past the deadline and a cuttable scope: the plan is marked cut and true is returned (ret = the call named in the log line)
-static bool PccCutNow(int site, DWORD ret) {
+static bool PccCutNow(int site, DWORD ret, LONG mode) {
     PlanCandCounters& c = ts3native_plancand;
     LONG scope = 0;
     LONGLONG t0 = 0, now = 0;
     bool worker = false;
     const bool past = PccPast(&scope, &t0, &worker, &now);
-    const int r = PccRule(c.cutMode, true, past, scope);
+    const int r = PccRule(mode, true, past, scope);
     if (r == PCC_EXEMPT) InterlockedIncrement(&c.cutExempt);
     if (r != PCC_CUT) return false;
     if (KdCamHold(now, worker ? &t_fbDeadline : &t_pd.dl)) return false;  // camera recheck (KdCutCamRecheck): held, runs on
@@ -334,18 +334,31 @@ static bool PccCutNow(int site, DWORD ret) {
 }
 static bool PccCut(int site, DWORD ret) {
     if (ts3native_plancand.cutMode != 1 || !PccRetIn(ret, kPccRets[site], 4)) return false;
-    return PccCutNow(site, ret);
+    return PccCutNow(site, ret, 1);
 }
 
 // ---- cell A* loop (docs/644 §8): the node-cap test at 0x61E76E, then the deadline every 32nd expansion ----
 static DWORD g_pccCellBack, g_pccCellCap, g_pccCellFail;  // 0x61E777 (next test), 0x61E7D9 (node cap), 0x61E59C (no path)
 static __declspec(thread) LONG t_pccCellTick;
 static bool g_pccCellLoop;
+// docs/731 [RouteAsync] CutCellPoll (default 0): the same loop stub without CandidateCut's helper cuts, and a finer poll: every
+// 4th expansion, and the first expansion after a managed call of the job (a door ask the sim thread ran: ~1.3 ms each on Isla
+// Paradiso, so 32 expansions with asks were ~40 ms past the deadline). Runtime switch (0 = the stub passes, or CandidateCut's
+// own cadence when that is on).
+static volatile LONG g_ccpMode;
+static LONG g_ccpCuts;                           // cuts made at the loop with CutCellPoll on (log line only)
+static __declspec(thread) LONG t_ccpHostSeen;    // t_jobHostUs at this thread's last poll
 // eax / ecx / edx and the flags are dead at all three targets (each writes them before a read), so the C call may clobber them
 static int __cdecl PccCellLoopCut(DWORD /*node*/) {  // the popped node (esi), pushed by the stub
-    if (++t_pccCellTick & 31) return 0;
-    if (ts3native_plancand.cutMode != 1) return 0;
-    return PccCutNow(PCC_CELL, PCC_IN(0x0061E500, 0x26E)) ? 1 : 0;
+    const bool ccp = g_ccpMode == 1;
+    if (!ccp && ts3native_plancand.cutMode != 1) return 0;
+    const LONG host = t_jobHostUs;
+    const bool hostSince = ccp && host != t_ccpHostSeen;
+    if (!CcpPollDue((uint32_t)++t_pccCellTick, ccp ? kCcpMask : kPccCellMask, hostSince)) return 0;
+    t_ccpHostSeen = host;
+    if (!PccCutNow(PCC_CELL, PCC_IN(0x0061E500, 0x26E), 1)) return 0;
+    if (ccp) InterlockedIncrement(&g_ccpCuts);
+    return 1;
 }
 static __declspec(naked) void PccCellLoopStub() {
     __asm {
@@ -380,8 +393,8 @@ static void PccInstallCellLoop() {
     const LONG rel = (LONG)((uintptr_t)PccCellLoopStub - (at + 5));
     memcpy(j + 1, &rel, 4);
     g_pccCellLoop = Write(p, j, sizeof(j));
-    Log("%s route candidate cut: cell A* loop stub at 0x%08lX (deadline every 32nd expansion; exit 0x%08lX)",
-        g_pccCellLoop ? "OK  " : "FAIL", at, g_pccCellFail);
+    Log("%s route candidate cut: cell A* loop stub at 0x%08lX (deadline every %s; exit 0x%08lX)", g_pccCellLoop ? "OK  " : "FAIL", at,
+        g_ccpMode ? "4th expansion and after a managed call, CutCellPoll=1" : "32nd expansion", g_pccCellFail);
 }
 
 // ---- hooks: thiscall entries as __fastcall (edx unused, same stack and callee cleanup); EAX passed back whole ----
@@ -547,7 +560,11 @@ static void InstallPlanCand(const wchar_t* ini) {
     const bool split = GetPrivateProfileIntW(L"RouteJobPhases", L"CandidateSplit", 0, ini) != 0;
     const int cut = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"CandidateCut", 0, ini), 0, 1);
     const int wgc = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"WaterGoalCheck", 0, ini), 0, 2);
-    if (!split && !cut && !wgc) { Log("route candidate cut off (CandidateCut=0, WaterGoalCheck=0, [RouteJobPhases] CandidateSplit=0)"); return; }
+    const int ccp = GetPrivateProfileIntW(L"RouteAsync", L"CutCellPoll", 0, ini) ? 1 : 0;  // docs/731
+    if (!split && !cut && !wgc && !ccp) {
+        Log("route candidate cut off (CandidateCut=0, CutCellPoll=0, WaterGoalCheck=0, [RouteJobPhases] CandidateSplit=0)");
+        return;
+    }
 #ifdef TS3A_TABLE
     if (ts3a_noaddr) { Log("SKIP route candidate cut / split / water goal check: no EA 1.69 address, docs/644"); return; }
 #endif
@@ -583,9 +600,17 @@ static void InstallPlanCand(const wchar_t* ini) {
         Log("%s route candidate %s: %d of %d helper sites hooked; CandidateCut=%d (mode %ld: past the plan's deadline, unseen and seen-NPC "
             "routers only), split lines >= %ld ms", hooked == want ? "OK  " : "PART", split ? "split + cut" : "cut", hooked, want, cut,
             c.cutMode, g_pccLogUs / 1000);
-        if (c.cutMode == 1) PccInstallCellLoop();
+        if (c.cutMode == 1) g_ccpMode = ccp, PccInstallCellLoop();
         if (cut && !ts3native_counters.pdReady && !g_kdIni && !g_ufIni)
             Log("route candidate cut: no plan deadline is on (PlanDeadlineMs, KindDeadlines, UnseenFallback, FbJobDeadline): nothing to cut at");
+    }
+    if (ccp && !g_pccCellLoop) {  // docs/731: the loop stub alone (CandidateCut off, or its helper sites did not hook)
+        g_ccpMode = 1;
+        PccInstallCellLoop();
+        if (!g_pccCellLoop) g_ccpMode = 0;
+        else c.ready |= 16;
+        if (!ts3native_counters.pdReady && !g_kdIni && !g_ufIni)
+            Log("route cut cell poll: no plan deadline is on (PlanDeadlineMs, KindDeadlines, UnseenFallback, FbJobDeadline): nothing to cut at");
     }
     if (wgc) {
         static const u8 kWgcPro[] = {0x8B, 0x44, 0x24, 0x24, 0x83, 0xEC, 0x50};  // = kPdWaterPro
@@ -619,8 +644,10 @@ static void InstallPlanCand(const wchar_t* ini) {
 static void PccLogCounters() {
     const PlanCandCounters& c = ts3native_plancand;
     if (!c.ready) return;
-    Log("route candidate: cut mode %ld plans %ld calls %ld exempt %ld; water goal check mode %ld rejects %ld mismatch %ld; split calls %ld long %ld; cell A* loop cut %s",
-        c.cutMode, c.cutPlans, c.cutCalls, c.cutExempt, c.wgcMode, c.wgcReject, c.wgcMismatch, g_pccPh, c.splitLong, g_pccCellLoop ? "on" : "off");
+    Log("route candidate: cut mode %ld plans %ld calls %ld exempt %ld; water goal check mode %ld rejects %ld mismatch %ld; split calls %ld long %ld; cell A* loop cut %s; "
+        "cut cell poll mode %ld cuts %ld",
+        c.cutMode, c.cutPlans, c.cutCalls, c.cutExempt, c.wgcMode, c.wgcReject, c.wgcMismatch, g_pccPh, c.splitLong, g_pccCellLoop ? "on" : "off",
+        g_ccpMode, g_ccpCuts);
     if (!g_pccSplit) return;
     char b[400];
     int at = 0;

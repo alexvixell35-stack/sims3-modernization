@@ -48,7 +48,7 @@ namespace Ts3Fixes
     // transform buff, the supernatural form, a ghost, Outerwear without Seasons, the age test failing, or no stored outfit (EA
     // would build one) [1486]; the new or the shown category outside unseenoutfitdefer's kOdSafe set [1487]; a pending outfit,
     // an open delayed swap or a Sim's first set after it is instantiated [1488]; seen, or within unseenoutfitdefer's margin
-    // [1489]. Household, selected and unknown-scope Sims are not counted (IsPlayerSim). [1482] taken, [1490] of those whose set
+    // [1489]. Household Sims are judged as NPCs (docs/1024 §1); Sims without a household are not counted. [1482] taken, [1490] of those whose set
     // then ran at once (unseenoutfitdefer refused it after all: not expected), [1491] the checks threw (EA's funnel ran;
     // nothing changed before it).
     // Cleanup: no loop, no retry; every check runs before the first change, so a refusal leaves EA's path untouched;
@@ -105,7 +105,7 @@ namespace Ts3Fixes
             outfit = null;
             laundry = true;
             if (!GameStates.IsLiveState || GameStates.IsTravelling || SaveInProgress() || WorldGone()) return 1;
-            if (s.HasBeenDestroyed || s == PlumbBob.SelectedActor || IsPlayerSim(s) || s.Household == null) return 1;
+            if (s.HasBeenDestroyed || s.Household == null) return 1;  // docs/1024 §1: household Sims too (outfit still set by EA's WithoutSpin)
             if (sSohStarted == null || sSohAborted == null || sSohDisposed == null || sSohNoChange == null || sSohReady == null
                 || sSohCategory == null || sSohIndex == null || sSimActiveSoh == null || sNsLaundry == null) return 1;
             if ((bool)sSohDisposed.GetValue(h) || (bool)sSohStarted.GetValue(h) || (bool)sSohAborted.GetValue(h) || sSimActiveSoh.GetValue(s) != null) return 1483;
@@ -126,7 +126,7 @@ namespace Ts3Fixes
             if (!OdSafeKey(s.ObjectId, outfit.Key)) return 1487;
             ulong sid = s.ObjectId.Value;
             if (OdPendingCat(s) != OutfitCategories.None || sOdOpen.ContainsKey(sid) || sOdFresh.ContainsKey(sid)) return 1488;
-            if (SafeUfWhy(s) != 0 || OdNear(s)) return 1489;  // seen, or within the margin
+            if (SafeUfWhyCut(s) != 0 || OdNear(s)) return 1489;  // seen, or within the margin
             return 0;
         }
     }

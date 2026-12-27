@@ -133,6 +133,32 @@ namespace Ts3Fixes
                     }
                     catch (Exception) { PatchCounters()[3006]++; }
                 }
+                Sim payee = null;  // docs/2045 kissboothpay: the kissing booth's credit to an NPC customer goes to the attendant
+                if (delta > 0) { try { payee = Fixes.SfxKissPayee((Sim)(object)this, delta); } catch (Exception) { sSfxErrors++; payee = null; } }
+                if (payee != null) { payee.ModifyFunds(delta); return; }
+                FundsOrig(delta);
+            }
+
+            // FundsHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md, docs/1032). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public void FundsHook_v035(int delta)
+            {
+                if (sPhCost > 0)
+                {
+                    int cost = sPhCost;
+                    bool mine = (sPhSim == null || (object)sPhSim == (object)this) && sPhTick == Sims3.Gameplay.Utilities.SimClock.CurrentTicks;
+                    sPhCost = 0;
+                    sPhSim = null;
+                    if (mine) try
+                    {
+                        int funds = ((Sim)(object)this).FamilyFunds;
+                        if (PhBuggy(cost, funds, delta))
+                        {
+                            if (ShortcutOn("photofunds")) { delta = -funds; PatchCounters()[3004]++; }
+                            else PatchCounters()[3005]++;
+                        }
+                    }
+                    catch (Exception) { PatchCounters()[3006]++; }
+                }
                 FundsOrig(delta);
             }
 

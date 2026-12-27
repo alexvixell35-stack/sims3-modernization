@@ -16,7 +16,7 @@ namespace Ts3Fixes
     // thread's CAS/SimService frame time (r 0.78-0.89), 1.3-7.6 s of it per minute.
     //
     // What is skipped: only the native ScriptCore.CASUtils.CASUtilsSetOutfitInGameObject call (the non-delayed set) for a
-    // live, unseen townie (not household, not selected, not unknown scope: IsPlayerSim; UfWhy 0: the unseen camera rule).
+    // live, unseen Sim (UfWhyCut 0: the unseen camera rule; household Sims too since docs/1024, the end state is EA's).
     // Everything EA does around it still runs at EA's time: Sim.SwitchToOutfitWithoutSpin sets mVisibleOutfitInfo /
     // mPendingOutfitInfo, the censor, the body shape, the revealing score and PostOutfitSwap; RefreshCurrentOutfit sets
     // mPreviousOutfitKey. We keep (object id -> the key asked for), and the native call runs later with that key, so the Sim
@@ -35,7 +35,7 @@ namespace Ts3Fixes
     //  - The save: the save hook (DisposeSaveHook) applies every waiting outfit before OptionsModel.SaveGame writes, so the
     //    world file holds EA's model state; travel and every non-live mode (build/buy, CAS, edit town) flush through the
     //    sweep too, and no set is held back in them.
-    // Not deferred (EA's call runs at once): household / selected / unknown-scope Sims (IsPlayerSim), seen townies, not live
+    // Not deferred (EA's call runs at once): seen Sims, not live
     // mode, saving or travelling; a Sim's first set after SimDescription.Instantiate (the instantiate's own model may still be
     // loading); while a delayed swap of that Sim is open (CASUtilsSetOutfitInGameObjectDelayed / SetModelInGameObjectDelayed
     // until CompleteDelayedModelSwap or AbortDelayedModelSwap); a call not from a Sim's outfit path (mPendingOutfitInfo empty
@@ -233,19 +233,19 @@ namespace Ts3Fixes
             catch (Exception) { return false; }
         }
 
-        // 0 = may defer; 1 = no (a seen or household Sim, not counted); else the counter slot of the reason
+        // 0 = may defer; 1 = no (a seen Sim, not counted); else the counter slot of the reason
         static int OdRefuse(ResourceKey key, ObjectGuid id)
         {
             Sim s = GameObject.GetObject<Sim>(id);
             if (s == null) return 1;
             if (!GameStates.IsLiveState || GameStates.IsTravelling || SaveInProgress() || WorldGone()) return 1;
-            if (s.HasBeenDestroyed || s == PlumbBob.SelectedActor || IsPlayerSim(s)) return 1;  // household rule: unknown scope counts as household
+            if (s.HasBeenDestroyed) return 1;  // docs/1024 §1: household Sims defer too (deferred work, EA's end state, flushed before save)
             if (!sOdRefresh && OdPendingCat(s) == OutfitCategories.None) return kOdNotCat;  // not from a Sim outfit path
             ulong sid = s.ObjectId.Value;
             if (sOdFresh.Remove(sid)) return kOdNotFresh;  // this first set runs; later ones may wait
             if (sOdOpen.ContainsKey(sid)) return kOdNotOpen;
             if (!OdSafeKey(s.ObjectId, key)) return kOdNotCat;
-            if (SafeUfWhy(s) != 0) return 1;
+            if (SafeUfWhyCut(s) != 0) return 1;
             if (OdNear(s)) return kOdNotNear;  // would come into view soon, so build it now while it is still out of view
             return 0;
         }
@@ -344,7 +344,7 @@ namespace Ts3Fixes
             finally { sOdTask = ObjectGuid.InvalidObjectGuid; }
         }
 
-        // one tick: up to kOdCheck waiting Sims, round robin; apply the ones seen now (and not townies / selected now) first,
+        // one tick: up to kOdCheck waiting Sims, round robin; apply the ones seen now first (household Sims too since docs/1024),
         // then the ones within the margin, kOdApply in all.
         static void OdTick(bool flush)
         {
@@ -365,7 +365,7 @@ namespace Ts3Fixes
                 {
                     Sim s = GameObject.GetObject<Sim>(new ObjectGuid(id));
                     if (s == null || s.HasBeenDestroyed) { OdDrop(id, kOdGone); continue; }
-                    int why = flush ? kOdAppFlush : (s == PlumbBob.SelectedActor || IsPlayerSim(s)) ? kOdAppSel : SafeUfWhy(s) != 0 ? kOdAppSeen : 0;
+                    int why = flush ? kOdAppFlush : SafeUfWhyCut(s) != 0 ? kOdAppSeen : 0;  // kOdAppSel unused since docs/1024
                     if (why == 0)
                     {
                         if (OdNear(s)) sOdNearKeys.Add(id); else sOdChecked[id] = now;

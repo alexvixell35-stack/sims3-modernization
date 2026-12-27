@@ -26,6 +26,12 @@ static class RhExitShareTest
         Check(RhExitShareCore.Exit(true, true, false, true, false, true) == Exempt, "a Sim out of scope keeps the game's wait");
         Check(RhExitShareCore.Exit(true, true, false, true, false, false) == Keep, "not plain wins over scope");
 
+        // scope: exit sharing teleports (SetPosition), so household, selected and unknown-scope Sims (player Sims) need the hh switch
+        Check(!RhExitShareCore.Scope(false, true), "scope: household, selected or unknown-scope Sim, hh off: out of scope");
+        Check(RhExitShareCore.Exit(true, true, false, true, RhExitShareCore.Scope(false, true), true) == Exempt, "scope: player Sim, hh off: exempt, the game's wait");
+        Check(RhExitShareCore.Exit(true, true, false, true, RhExitShareCore.Scope(false, false), true) == Go, "scope: NPC, hh off: shares");
+        Check(RhExitShareCore.Scope(true, true) && RhExitShareCore.Scope(true, false), "scope: hh on: everyone");
+
         // the slot and the gap
         Check(RhExitShareCore.Pick(new long[] { 5, 3, 9 }) == 1 && RhExitShareCore.Pick(new long[] { 7 }) == 0, "the slot given longest ago");
         Check(RhExitShareCore.Pick(new long[] { 5, 0, 9 }) == 1, "a slot never seen given counts as oldest");
