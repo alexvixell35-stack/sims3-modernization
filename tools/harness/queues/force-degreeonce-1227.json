@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro degreeonce-force (2026-12-27): degreeonce off then on (runtime switch, default on): EA's own calls: LearnAboutDegree twice, the tooltip's list with a double and with an unfinished degree, the trip entry written twice; off = BROKEN (would 120506), on = FIXED (fixed 120507). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-degreeonce",
+      "note": "[est 8 min] degreeonce off then on (runtime switch, default on): EA's own calls: LearnAboutDegree twice, the tooltip's list with a double and with an unfinished degree, the trip entry written twice; off = BROKEN (would 120506), on = FIXED (fixed 120507).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "degreeonce-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDegreeonce(, |$)": 1,
+        "^ts3fixes: degreeonce result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: degreeonce result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: degreeonce result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDegreeonce(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDegreeonce, kZzz",
+            "ts3fixes: settings on: kDegreeonce"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDegreeonceX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: degreeonce result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: degreeonce result (switch off): would 120506=1, fixed 120507=0, errors 120508=0"
+          ],
+          "noMatch": [
+            "ts3fixes: degreeonce result (switch off): would 120506=0, fixed 120507=0, errors 120508=0",
+            "ts3fixes: degreeonce result (switch on): would 120506=1, fixed 120507=1, errors 120508=0",
+            "degreeonce result (switch off): would 120506=1, fixed 120507=0, errors 120508=0"
+          ]
+        },
+        "^ts3fixes: degreeonce result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: degreeonce result (switch on): would 120506=1, fixed 120507=1, errors 120508=0"
+          ],
+          "noMatch": [
+            "ts3fixes: degreeonce result (switch on): would 120506=1, fixed 120507=0, errors 120508=0",
+            "ts3fixes: degreeonce result (switch off): would 120506=1, fixed 120507=0, errors 120508=0",
+            "degreeonce result (switch on): would 120506=1, fixed 120507=1, errors 120508=0"
+          ]
+        },
+        "^ts3fixes: degreeonce result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: degreeonce result (switch on): would 120506=1, fixed 120507=1, errors 120508=2"
+          ],
+          "noMatch": [
+            "ts3fixes: degreeonce result (switch on): would 120506=1, fixed 120507=1, errors 120508=0",
+            "ts3fixes: degreeonce result (switch off): would 120506=1, fixed 120507=0, errors 120508=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -330011,6 +330011,178 @@
     "cleanup": []
   },
   {
+    "id": "degreeonce-force",
+    "bug": "A degree learned again is stored again and gets one more icon in the relationship tooltip, the entry for a trip doubles all known degrees at each refresh, and known degrees that are not finished give an empty row (docs/12543)",
+    "fix": "ts3fixes KnownDegree.cs: degreeonce (default on, EA bug fix), docs/12543",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs University Life. Case trace: the other Sim's degrees, the known degrees and the school flag are swapped for scratch data and the trip entry is a scratch one in no list, so no other path of EA can change the readings; all is put back in the same command. Uses a Sim of the household, else another human Sim the selected one knows; make_sim is only a help. Built 2026-12-27 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (2 entries, 2 icons, 1 empty row, 2 in the trip entry; would 120506 up). on: 'verdict: FIXED' (1 entry, 1 icon, no empty row, 1 in the trip entry; fixed 120507 up). errors 120508 = 0.",
+    "switches": [
+      "degreeonce"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "make_sim",
+        "args": {
+          "age": "Adult"
+        },
+        "setup": true,
+        "optional": true,
+        "waitS": 10,
+        "note": "a second Sim of the household (refused when the household is full)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "degreeonce": false
+        },
+        "mustMatch": "\"degreeonce\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "degreeonce_force",
+        "args": {},
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: EA's own calls: LearnAboutDegree twice, the tooltip's list with a double and with an unfinished degree, the trip entry written twice; set-up, calls, reading and clean-up in one command",
+        "max": 400
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DegreeonceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "degreeonce": true
+        },
+        "mustMatch": "\"degreeonce\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "degreeonce_force",
+        "args": {},
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: EA's own calls: LearnAboutDegree twice, the tooltip's list with a double and with an unfinished degree, the trip entry written twice; set-up, calls, reading and clean-up in one command",
+        "max": 400
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DegreeonceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ]
+  },
+  {
+    "id": "knowntravel-force",
+    "bug": "After a trip a Sim has forgotten the school and the degrees he knew of another Sim: EA never writes the school flag and never reads the degrees back (docs/12543)",
+    "fix": "ts3fixes KnownDegree.cs: knowntravel (default on, EA bug fix), docs/12543",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs University Life. Case trace: the other Sim's degrees, the known degrees and the school flag are swapped for scratch data and the trip entry is a scratch one in no list, so no other path of EA can change the readings; all is put back in the same command. Uses a Sim of the household, else another human Sim the selected one knows; make_sim is only a help. No trip is made: the real trip needs its own test. Built 2026-12-27 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (school forgotten, 0 of 1 degrees; would 120509 up). on: 'verdict: FIXED' (school known, 1 of 1 degrees; fixed 120510 up). errors 120511 = 0.",
+    "switches": [
+      "knowntravel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "make_sim",
+        "args": {
+          "age": "Adult"
+        },
+        "setup": true,
+        "optional": true,
+        "waitS": 10,
+        "note": "a second Sim of the household (refused when the household is full)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "knowntravel": false
+        },
+        "mustMatch": "\"knowntravel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "knowntravel_force",
+        "args": {},
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: EA writes the entry for a trip and a new relationship reads it back; set-up, calls, reading and clean-up in one command",
+        "max": 400
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KnowntravelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "knowntravel": true
+        },
+        "mustMatch": "\"knowntravel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "knowntravel_force",
+        "args": {},
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: EA writes the entry for a trip and a new relationship reads it back; set-up, calls, reading and clean-up in one command",
+        "max": 400
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KnowntravelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
