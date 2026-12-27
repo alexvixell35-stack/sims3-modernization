@@ -198,6 +198,7 @@ namespace Ts3Fixes
 
         static void CbWorldLoaded(object sender, EventArgs e)
         {
+            SsfWorldLoaded();   // docs/2074 (SaveStaleFlag1216.cs)
             sCbChecked = false; sCbMarkedWorld = null; SpTravelHook();
             RcWorldLoaded();   // re-cloud (CloudedRecloud.cs): this world's state starts empty
             if (!CbLive()) return;
