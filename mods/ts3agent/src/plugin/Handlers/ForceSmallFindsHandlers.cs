@@ -76,7 +76,7 @@ namespace Ts3Agent
                 if (added) parents.Remove(s.Genealogy);
                 s.InteractionQueue.CancelAllInteractionsByType(ReactionInteraction.Singleton);
             }
-            return SffAnswer("ownchildreact", 120541, c, before, "a parent and his own toddler: LaughAt " + bad + ", Giggle " + good, bad == "plays" && good == "plays", bad == "refused" && good == "plays");
+            return SffAnswer("ownchildreact", 120541, c, before, "a parent and his own toddler: LaughAt " + bad + ", Giggle " + good, bad == "plays" && good == "plays", bad.StartsWith("refused", StringComparison.Ordinal) && good == "plays");
         }
 
         static string SffReact(Sim s, Sim child, ReactionTypes type)
@@ -88,7 +88,7 @@ namespace Ts3Agent
                 ReactionInteraction r = ia as ReactionInteraction;
                 if (r != null && r.ReactionType == type) return r.Test() ? "plays" : "refused";
             }
-            return ok ? "accepted, not in the queue" : "not accepted";
+            return ok ? "refused by EA's queue" : "not accepted";   // Add drops an interaction whose own test fails
         }
 
         // The selected Sim is the fan (a listener of EA's own class, no trait needed), another grown Sim of the town is an alien for this one command.
