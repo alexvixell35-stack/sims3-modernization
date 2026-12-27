@@ -94,13 +94,20 @@ namespace Ts3Agent
         }
 
         // The active Sim (diveagain is for Sims of the player only); his orders are cancelled.
-        static void DmfqDiver()
+        static void DmfqDiver(Args a)
         {
             Sim s = Util.ActiveSim();
             if (s == null) throw new McpException("no active Sim");
             sDmfqLot = null;
             foreach (Lot l in LotManager.AllLots) if (l != null && !l.IsWorldLot && l.IsDivingLot) { sDmfqLot = l; break; }
             if (sDmfqLot == null) throw new McpException("no dive lot in this world (Isla Paradiso needed)");
+            if (!ScubaDiving.ScubaTest(s, sDmfqLot) || s.SimDescription.IsMummy)  // e.g. a child is active: another Sim of the household
+                foreach (Sim o in new List<Sim>(Household.ActiveHousehold.Sims))
+                    if (o != null && o != s && o.InWorld && ScubaDiving.ScubaTest(o, sDmfqLot) && !o.SimDescription.IsMummy)
+                    {
+                        Util.SelectGuard(o, a);
+                        if (PlumbBob.SelectActor(o)) { s = o; break; }
+                    }
             if (!ScubaDiving.ScubaTest(s, sDmfqLot) || s.SimDescription.IsMummy) throw new McpException("the active Sim cannot dive (teen or older, human, not pregnant, no mummy)");
             sDmfqSim = s;
             s.InteractionQueue.CancelAllInteractions();
@@ -163,7 +170,7 @@ namespace Ts3Agent
             RequireLive();
             string sw = kDmfqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { DmfqUndo(); sDmfqSet = true; DmfqSetup(part, r); return r; }
+            if (op == "setup") { DmfqUndo(); sDmfqSet = true; DmfqSetup(a, part, r); return r; }
             if (op == "undo") { r["undone"] = sDmfqSet; DmfqUndo(); return r; }
             if (!sDmfqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
@@ -182,7 +189,7 @@ namespace Ts3Agent
             return r;
         }
 
-        static void DmfqSetup(int part, Dictionary<string, object> r)
+        static void DmfqSetup(Args a, int part, Dictionary<string, object> r)
         {
             string sw = kDmfqSwitch[part];
             switch (sw)
@@ -194,7 +201,7 @@ namespace Ts3Agent
                 }
                 case "diveagain":
                 {
-                    DmfqDiver();
+                    DmfqDiver(a);
                     break;
                 }
             }
