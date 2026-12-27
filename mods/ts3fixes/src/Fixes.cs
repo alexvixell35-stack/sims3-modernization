@@ -2697,6 +2697,8 @@ namespace Ts3Fixes
         {
             switch (name)
             {
+                case "degreeonce": return Instantiator.kDegreeonce;  // KnownDegree.cs (docs/12543): a known degree is stored once, ON (EA bug fix)
+                case "knowntravel": return Instantiator.kKnowntravel;  // KnownDegree.cs (docs/12543): the known school and degrees survive a trip, ON (EA bug fix)
                 case "savestackmap": return false;  // SaveStackHooks.cs (docs/1016 §9): off until its game tests have passed
                 case "traitweights": return Instantiator.kTraitWeights;  // EA bug fix, off (TraitWeights.cs, docs/2092)
                 case "gohome": return Instantiator.kGoHomeShortcut;
