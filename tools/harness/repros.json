@@ -330122,6 +330122,14 @@
         },
         "waitS": 1,
         "note": "back to the default (on)"
+      },
+      {
+        "cmd": "djboohome_force",
+        "args": {
+          "op": "clean"
+        },
+        "waitS": 1,
+        "note": "removes the booth if the test made it"
       }
     ],
     "cleanup": [

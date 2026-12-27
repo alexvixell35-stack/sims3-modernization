@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
@@ -12,8 +13,8 @@ using Sims3.SimIFace;
 
 namespace Ts3Agent
 {
-    // djboohome_force {op: "setup"|"trigger"|"read"}: forced repro of djboohome (ts3fixes DjBooHome.cs, docs/2582). Test set-up
-    // only. setup: a townie with no home lot (a lot-less, non-special household; instantiated next to the DJ booth when none is in
+    // djboohome_force {op: "setup"|"trigger"|"read"|"clean"}: forced repro of djboohome (ts3fixes DjBooHome.cs, docs/2582). Test set-up
+    // only; makes a booth (Showtime) at the home lot when the world has none. setup: a townie with no home lot (a lot-less, non-special household; instantiated next to the DJ booth when none is in
     // the world) stands at a DJTurntable. trigger: EA's own leave branch of DJTurntable.BooDJ.Run: the Sim's boo entry is set to
     // now (EA's HasBooTimeExpired then says "not expired"), kChanceBooingSimWillLeave = 1 for this call only, and BooDJ.Run runs
     // on an autonomous BooDJ instance (called directly: its Test needs a playing booth, the Run body does not). read: the go-home
@@ -36,11 +37,29 @@ namespace Ts3Agent
             return r;
         }
 
-        static DJTurntable DjbfBooth()
+        static DJTurntable sDjbfMade;  // the booth this test made, removed by op clean
+
+        static DJTurntable DjbfBooth(bool make)
         {
             foreach (DJTurntable dj in Sims3.Gameplay.Queries.GetObjects<DJTurntable>())
                 if (dj != null && dj.InWorld) return dj;
-            throw new McpException("djboohome_force: no DJ booth (DJTurntable) in this world; use a save with a club (Baseline-BP-Spring)");
+            if (!make) throw new McpException("djboohome_force: the DJ booth is gone");
+            Lot home = Sim.ActiveActor == null ? null : Sim.ActiveActor.LotHome;
+            if (home == null) throw new McpException("djboohome_force: no DJ booth in this world and no home lot to put one on");
+            foreach (string name in new string[] { "DjTurntableUltra", "DJTurntableOld" })  // Showtime's two booths
+            {
+                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(name, ProductVersion.EP6) as GameObject;
+                DJTurntable dj = g as DJTurntable;
+                if (dj == null) { if (g != null) g.Destroy(); continue; }
+                Vector3 at, fwd;
+                if (!GlobalFunctions.FindGoodLocation(dj, new World.FindGoodLocationParams(home.EntryPoint()), out at, out fwd)) { dj.Destroy(); throw new McpException("djboohome_force: no free place for a DJ booth at the home lot"); }
+                dj.SetPosition(at);
+                dj.SetForward(fwd);
+                dj.AddToWorld();
+                sDjbfMade = dj;
+                return dj;
+            }
+            throw new McpException("djboohome_force: no DJ booth in this world and none could be made (Showtime is needed)");
         }
 
         static bool DjbfHomeless(SimDescription sd)
@@ -62,9 +81,16 @@ namespace Ts3Agent
         {
             string op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
+            if (op == "clean")
+            {
+                r["removed"] = sDjbfMade != null && !sDjbfMade.HasBeenDestroyed;
+                if (sDjbfMade != null && !sDjbfMade.HasBeenDestroyed) sDjbfMade.Destroy();
+                sDjbfMade = null;
+                return r;
+            }
             if (op == "setup")
             {
-                DJTurntable dj = DjbfBooth();
+                DJTurntable dj = DjbfBooth(op == "setup");
                 Sim sim = null;
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                     if (s != null && s.InWorld && !s.HasBeenDestroyed && s.LotHome == null && !s.IsSelectable && !s.IsPerformingAService && DjbfHomeless(s.SimDescription)) { sim = s; break; }
@@ -81,15 +107,14 @@ namespace Ts3Agent
                 sDjbfSim = sim.SimDescription.SimDescriptionId;
                 sDjbfBase = DjbfCounters();
                 sDjbfRan = false;
-                r["sim"] = sim.FullName;
                 r["booth"] = dj.ObjectId.Value;
-                r["line"] = "djboohome force setup: " + sim.FullName + " (no home lot) at the DJ booth on " + (dj.LotCurrent == null ? "?" : dj.LotCurrent.Name);
+                r["line"] = "djboohome force setup: a townie (no home lot) at the DJ booth on " + (dj.LotCurrent == null ? "?" : dj.LotCurrent.Name);
                 return r;
             }
             if (op == "trigger")
             {
                 Sim sim = DjbfSim();
-                DJTurntable dj = DjbfBooth();
+                DJTurntable dj = DjbfBooth(op == "setup");
                 ulong id = sim.SimDescription.SimDescriptionId;
                 dj.SimBooWaitTime[id] = SimClock.CurrentTime();
                 InteractionInstance inst = DJTurntable.BooDJ.Singleton.CreateInstance(dj, sim, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
@@ -100,13 +125,13 @@ namespace Ts3Agent
                 try { ((DjbfRunFn)Delegate.CreateDelegate(typeof(DjbfRunFn), inst, run))(); }  // bind-ok: concrete; hooked, so Invoke would throw
                 finally { DJTurntable.BooDJ.kChanceBooingSimWillLeave = chance; }
                 sDjbfRan = true;
-                r["line"] = "djboohome force trigger: BooDJ.Run on " + sim.FullName + ", boo entry left " + dj.SimBooWaitTime.ContainsKey(id);
+                r["line"] = "djboohome force trigger: BooDJ.Run on the townie, boo entry left " + dj.SimBooWaitTime.ContainsKey(id);
                 return r;
             }
-            if (op != "read") throw new McpException("djboohome_force: op is setup, trigger or read");
+            if (op != "read") throw new McpException("djboohome_force: op is setup, trigger, read or clean");
             {
                 Sim sim = DjbfSim();
-                DJTurntable dj = DjbfBooth();
+                DJTurntable dj = DjbfBooth(op == "setup");
                 if (!sDjbfRan) throw new McpException("djboohome_force: run op trigger first");
                 int virt = 0, lot = 0;
                 InteractionInstance cur = sim.InteractionQueue == null ? null : sim.InteractionQueue.GetCurrentInteraction();
@@ -124,7 +149,7 @@ namespace Ts3Agent
                 for (int i = 0; i < d.Length; i++) d[i] = now[i] - (sDjbfBase == null ? 0 : sDjbfBase[i]);
                 bool? on = ModOn("djboohome");
                 string verdict = !entryGone ? "NOBUG" : virt + lot == 0 ? "BROKEN" : virt > 0 ? "FIXED" : "NOBUG";
-                string line = "djboohome force (switch " + (on == true ? "on" : "off") + "): " + sim.FullName + " no home lot, leave branch "
+                string line = "djboohome force (switch " + (on == true ? "on" : "off") + "): a townie with no home lot, leave branch "
                     + (entryGone ? "taken" : "not taken") + ", go-homes queued: virtual home " + virt + ", lot " + lot
                     + "; would +" + d[0] + ", fixed +" + d[1] + ", errors +" + d[3] + "; verdict: " + verdict;
                 r["line"] = line;
