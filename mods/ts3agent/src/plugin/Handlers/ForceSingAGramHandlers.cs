@@ -125,15 +125,19 @@ namespace Ts3Agent
             }
             if (op == "trigger")
             {
-                SingerCareer.SingAGram g = SingerCareer.SingAGram.Singleton.CreateInstance(active, active, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as SingerCareer.SingAGram;
+                Sim singer = null;  // a gram ordered by phone is sung by an NPC; EA's Test lets any NPC sing
+                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                    if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.IsNPC && s.SimDescription.YoungAdultOrAbove && s.SimDescription.AssignedRole == null && s.InteractionQueue != null) { singer = s; break; }
+                if (singer == null) throw new McpException("singagramrefund_force: no NPC to sing");
+                SingerCareer.SingAGram g = SingerCareer.SingAGram.Singleton.CreateInstance(active, singer, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as SingerCareer.SingAGram;
                 if (g == null) throw new McpException("singagramrefund_force: SingAGram not created");
                 g.SingAGramToPerform = SingerCareer.SingAGrams.Celebration;
                 g.OrderingSim = active;
                 g.LTRIncrease = 0f;
                 sSgfFunds = active.FamilyFunds;
                 sSgfBase = (int[])SgfCounters().Clone();
-                if (!active.InteractionQueue.Add(g)) throw new McpException("singagramrefund_force: queue refused the gram");
-                active.InteractionQueue.RemoveInteractionByRef(g);  // ends before it runs: EA's CleanupInteraction -> Cleanup
+                if (!singer.InteractionQueue.Add(g)) throw new McpException("singagramrefund_force: queue refused the gram");
+                singer.InteractionQueue.RemoveInteractionByRef(g);  // ends before it runs: EA's CleanupInteraction -> Cleanup
                 sSgfAfter = (int[])SgfCounters().Clone();
                 sSgfFunds = active.FamilyFunds - sSgfFunds;
                 sSgfRefundDone = true;
