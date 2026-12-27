@@ -1,0 +1,58 @@
+{
+  "note": "Forced guard check of PR 1047 (2026-12-21, built from code, not yet run in game): servicefadewalk's InWorld guard, on arm only (switch off = EA's CleanUp as is, so no off arm shows the case). servicefadewalk ships ON, so the default package installs the CleanUp hook.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-servicefadewalk-gone",
+      "note": "[est 15 min] servicefadewalk-gone-force on Baseline-BP-Spring: EA's repairman on the home lot is faded + removed from the world by EA's own two calls, then Exit. Pass: the verdict gone line FIXED, errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "servicefadewalk-gone-force"
+      },
+      "timeoutMin": 25,
+      "logRequire": {
+        "^ts3fixes: servicefadewalk gone result \\(switch on\\): removed before Exit=True, seen at exit=True, gone=True; .*errors 8719 \\+0; controls ok=True; verdict: FIXED": 1
+      },
+      "logForbid": {
+        "^ts3fixes: servicefadewalk gone result .*verdict: (BROKEN|UNEXPECTED)": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: servicefadewalk gone result \\(switch on\\): removed before Exit=True, seen at exit=True, gone=True; .*errors 8719 \\+0; controls ok=True; verdict: FIXED": {
+          "match": [
+            "ts3fixes: servicefadewalk gone result (switch on): removed before Exit=True, seen at exit=True, gone=True; walked 8714 +0, would 8715 +0, unseen 8716 +0, no spot 8717 +0, errors 8719 +0; controls ok=True; verdict: FIXED"
+          ],
+          "noMatch": [
+            "ts3fixes: servicefadewalk gone result (switch on): removed before Exit=True, seen at exit=True, gone=True; walked 8714 +1, would 8715 +0, unseen 8716 +0, no spot 8717 +0, errors 8719 +0; controls ok=True; verdict: BROKEN",
+            "servicefadewalk gone result (switch on): removed before Exit=True, seen at exit=True, gone=True; walked 8714 +0, would 8715 +0, unseen 8716 +0, no spot 8717 +0, errors 8719 +0; controls ok=True; verdict: FIXED"
+          ]
+        },
+        "^ts3fixes: servicefadewalk gone result .*verdict: (BROKEN|UNEXPECTED)": {
+          "match": [
+            "ts3fixes: servicefadewalk gone result (switch on): removed before Exit=True, seen at exit=True, gone=True; walked 8714 +1, would 8715 +0, unseen 8716 +0, no spot 8717 +0, errors 8719 +0; controls ok=True; verdict: BROKEN",
+            "ts3fixes: servicefadewalk gone result (switch on): removed before Exit=True, seen at exit=True, gone=True; walked 8714 +0, would 8715 +0, unseen 8716 +0, no spot 8717 +0, errors 8719 +1; controls ok=False; verdict: UNEXPECTED"
+          ],
+          "noMatch": [
+            "ts3fixes: servicefadewalk gone result (switch on): removed before Exit=True, seen at exit=True, gone=True; walked 8714 +0, would 8715 +0, unseen 8716 +0, no spot 8717 +0, errors 8719 +0; controls ok=True; verdict: FIXED"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
