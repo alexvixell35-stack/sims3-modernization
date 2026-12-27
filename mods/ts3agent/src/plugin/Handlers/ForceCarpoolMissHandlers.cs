@@ -83,8 +83,8 @@ namespace Ts3Agent
             {
                 string t = reason + " (car " + FcmCarState() + (sFcmRide != null && sFcmRide.Cancelled ? ", ride cancelled" : "") + ")";
                 if (sFcmLog.Length < 300 && !sFcmLog.EndsWith(t)) sFcmLog += (sFcmLog.Length > 0 ? " > " : "") + t;
-                // the walk to the car has failed: the ring is opened in both arms, else the pushed way to work fails at once too
-                if ((reason & ExitReason.RouteFailed) != 0 && sFcmBox != null) Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate { FcmOpenBox(); }));
+                // the walk to the car has failed: with the switch on the ring is opened, else the pushed way to work fails at once too (off: nothing is pushed, the ring stays for the on arm)
+                if ((reason & ExitReason.RouteFailed) != 0 && sFcmBox != null && ModOn("carpoolmisshh") == true) Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate { FcmOpenBox(); }));
             }
             catch (Exception) { }
         }
