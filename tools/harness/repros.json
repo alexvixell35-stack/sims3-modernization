@@ -330212,7 +330212,7 @@
     "bug": "MagicianCareer+MagicianStageTricks.Run waits `while (!VolunteerSim.InteractionQueue.IsInteractionQueueEmpty()) { Sleep(0); CancelAllInteractions(); }` with no exit and no cap: it throws when the volunteer is destroyed (InteractionQueue null) and waits on for good when the volunteer's queue never empties (docs/2365)",
     "fix": "ts3fixes ShowtimeLeads.cs: magicvolunteerwait (default on, EA intent), docs/2365",
     "save": "Baseline-BP (any lot with the selected Sim; Showtime installed for MagicianCareer)",
-    "note": "Case trace (ilspycmd Sims3GameplaySystems MagicianCareer+MagicianStageTricks.Run): with VolunteerSim set, Run skips its own pick, adds StageComplete to the volunteer and enters the wait, which reads VolunteerSim.InteractionQueue each pass; Sim.Destroy nulls mInteractionQueue. repro_magicvolunteerwait makes a townie of another household next to the selected Sim, destroys it, makes the trick from EA's Singleton definition with that VolunteerSim and calls EA's Run on a one-shot task of its own. The hook (StlTrickHook.RunHook, swapped at load since the switch is on by default): OFF at run time counts would ([16040] magicvolunteerwait_would: volunteer gone at entry) and EA's Run throws NullReferenceException on the task (caught by the step); ON exits at the first frame ([12764] magicvolunteerwait_volunteer_gone) and Run returns false. Errors of the hook's own checks: [16041]. Built 2026-12-21 from code, not yet run in game.",
+    "note": "Case trace (ilspycmd Sims3GameplaySystems MagicianCareer+MagicianStageTricks.Run): with VolunteerSim set, Run skips its own pick, adds StageComplete to the volunteer and enters the wait, which reads VolunteerSim.InteractionQueue each pass; Sim.Destroy nulls mInteractionQueue. repro_magicvolunteerwait makes a new Sim in a household of its own next to the selected Sim, destroys it, makes the trick from EA's Singleton definition with that VolunteerSim and calls EA's Run on a one-shot task of its own. The hook (StlTrickHook.RunHook, swapped at load since the switch is on by default): OFF at run time counts would ([16040] magicvolunteerwait_would: volunteer gone at entry) and EA's Run throws NullReferenceException on the task (caught by the step); ON exits at the first frame ([12764] magicvolunteerwait_volunteer_gone) and Run returns false. Errors of the hook's own checks: [16041]. Built 2026-12-21 from code, not yet run in game.",
     "expect": "OFF arm: magicvolunteerwait_would >= 1, EA's behaviour kept (Run throws on the gone volunteer); ON arm: magicvolunteerwait_volunteer_gone >= 1; magicvolunteerwait_errors 0. Built from code (repro-1221), not yet run in game.",
     "fixesRequire": "magicvolunteerwait_would>=1,magicvolunteerwait_volunteer_gone>=1,magicvolunteerwait_errors<1",
     "regexCases": {
@@ -330230,22 +330230,6 @@
         ],
         "noMatch": [
           "{\"applied\":\"x\",\"magicvolunteerwait\":false,\"magicvolunteerwait_errors\":0}"
-        ]
-      },
-      "\"volunteerGone\":true": {
-        "match": [
-          "{\"scheduled\":true,\"volunteerGone\":true}"
-        ],
-        "noMatch": [
-          "{\"scheduled\":true,\"volunteerGone\":false}"
-        ]
-      },
-      "\"done\":true": {
-        "match": [
-          "{\"done\":true,\"returned\":false,\"threw\":\"NullReferenceException\"}"
-        ],
-        "noMatch": [
-          "{\"done\":false,\"returned\":false,\"threw\":\"\"}"
         ]
       },
       "\"magicvolunteerwait_would\":[1-9]": {
@@ -330275,6 +330259,30 @@
           "{\"magicvolunteerwait_volunteer_gone\":1,\"magicvolunteerwait_errors\":3}",
           "{\"magicvolunteerwait_errors\":10}"
         ]
+      },
+      "\"scheduled\":true": {
+        "match": [
+          "{\"scheduled\":true}"
+        ],
+        "noMatch": [
+          "{\"scheduled\":false}"
+        ]
+      },
+      "\"done\":true,\"volunteerGone\":true,\"returned\":false,\"threw\":\"NullReferenceException\"": {
+        "match": [
+          "{\"done\":true,\"volunteerGone\":true,\"returned\":false,\"threw\":\"NullReferenceException\"}"
+        ],
+        "noMatch": [
+          "{\"done\":true,\"volunteerGone\":true,\"returned\":false,\"threw\":\"\"}"
+        ]
+      },
+      "\"done\":true,\"volunteerGone\":true,\"returned\":false,\"threw\":\"\"": {
+        "match": [
+          "{\"done\":true,\"volunteerGone\":true,\"returned\":false,\"threw\":\"\"}"
+        ],
+        "noMatch": [
+          "{\"done\":true,\"volunteerGone\":true,\"returned\":false,\"threw\":\"NullReferenceException\"}"
+        ]
       }
     },
     "steps": [
@@ -330294,8 +330302,8 @@
           "phase": "run"
         },
         "waitS": 3,
-        "mustMatch": "\"volunteerGone\":true",
-        "hollow": "the volunteer made for the trick was not gone",
+        "mustMatch": "\"scheduled\":true",
+        "hollow": "the volunteer was not made",
         "max": 300,
         "note": "OFF arm: a gone volunteer, EA's MagicianStageTricks.Run on its own task"
       },
@@ -330305,10 +330313,9 @@
           "phase": "result"
         },
         "waitS": 1,
-        "mustMatch": "\"done\":true",
-        "hollow": "EA's Run did not finish on its task",
+        "mustMatch": "\"done\":true,\"volunteerGone\":true,\"returned\":false,\"threw\":\"NullReferenceException\"",
         "max": 300,
-        "note": "OFF arm: EA's Run finished (OFF: it throws on the gone volunteer's queue; ON: returns false)"
+        "note": "OFF arm: the volunteer was gone and EA's Run threw on its null queue"
       },
       {
         "cmd": "patches",
@@ -330334,8 +330341,8 @@
           "phase": "run"
         },
         "waitS": 3,
-        "mustMatch": "\"volunteerGone\":true",
-        "hollow": "the volunteer made for the trick was not gone",
+        "mustMatch": "\"scheduled\":true",
+        "hollow": "the volunteer was not made",
         "max": 300,
         "note": "ON arm: a gone volunteer, EA's MagicianStageTricks.Run on its own task (fresh state)"
       },
@@ -330345,10 +330352,9 @@
           "phase": "result"
         },
         "waitS": 1,
-        "mustMatch": "\"done\":true",
-        "hollow": "EA's Run did not finish on its task",
+        "mustMatch": "\"done\":true,\"volunteerGone\":true,\"returned\":false,\"threw\":\"\"",
         "max": 300,
-        "note": "ON arm: EA's Run finished (OFF: it throws on the gone volunteer's queue; ON: returns false) (fresh state)"
+        "note": "ON arm: the volunteer was gone and Run returned false without a throw"
       },
       {
         "cmd": "patches",

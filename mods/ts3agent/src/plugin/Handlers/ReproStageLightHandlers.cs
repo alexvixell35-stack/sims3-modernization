@@ -4,9 +4,11 @@ using System.Reflection;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
 
 namespace Ts3Agent
 {
@@ -43,13 +45,13 @@ namespace Ts3Agent
             return r;
         }
         // repro-1221 step for magicvolunteerwait (docs/2365): EA's MagicianCareer+MagicianStageTricks.Run with a volunteer that
-        // is gone. A townie of another household is made next to the selected Sim and destroyed (its SimDescription stays),
+        // is gone. A new Sim in a household of its own is made next to the selected Sim and destroyed,
         // the trick is made from EA's own Singleton definition (actor and target: the selected Sim) with that VolunteerSim
         // set, and EA's Run is called on a one-shot script task of its own. EA's wait reads VolunteerSim.InteractionQueue
         // (null once destroyed) and throws; the fix returns false at its first frame (volunteer gone).
         //   repro_magicvolunteerwait {phase: "run" | "result"}
-        // Answer (run): {"scheduled":true,"volunteerGone":<bool>}; (result): {"done":<bool>,"returned":<bool>,"threw":"<type or empty>"}
-        static bool sMvwDone, sMvwReturned;
+        // Answer (run): {"scheduled":true}; (result): {"done":<bool>,"volunteerGone":<bool>,"returned":<bool>,"threw":"<type or empty>"}
+        static bool sMvwDone, sMvwReturned, sMvwGone;
         static string sMvwThrew = "";
 
         static object ReproMagicVolunteerWait(Args a)
@@ -58,6 +60,7 @@ namespace Ts3Agent
             if (a.Str("phase", "run") == "result")
             {
                 r["done"] = sMvwDone;
+                r["volunteerGone"] = sMvwGone;
                 r["returned"] = sMvwReturned;
                 r["threw"] = sMvwThrew;
                 return r;
@@ -71,28 +74,30 @@ namespace Ts3Agent
             MethodInfo run = trick.GetMethod("Run", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance, null, Type.EmptyTypes, null);
             InteractionDefinition def = single == null ? null : single.GetValue(null) as InteractionDefinition;
             if (def == null || vol == null || run == null) throw new McpException("repro_magicvolunteerwait: MagicianStageTricks has no Singleton / VolunteerSim / Run");
-            Sim v = null;
-            foreach (Household h in Household.sHouseholdList)
-            {
-                if (h == null || h == actor.Household || h.LotHome == null) continue;
-                foreach (SimDescription d in h.SimDescriptions)
-                    if (d != null && d.CreatedSim == null && d.IsHuman && d.YoungAdultOrAbove) { v = d.Instantiate(actor.Position); break; }
-                if (v != null) break;
-            }
-            if (v == null) throw new McpException("repro_magicvolunteerwait: no townie to make as the volunteer");
+            SimUtils.SimCreationSpec spec = new SimUtils.SimCreationSpec();
+            spec.Age = CASAgeGenderFlags.YoungAdult;
+            spec.Gender = CASAgeGenderFlags.Male;
+            spec.Normalize();
+            SimDescription d = spec.Instantiate();
+            Household home = Household.Create();
+            if (d != null) home.Add(d);
+            Sim v = d == null ? null : d.Instantiate(actor.Position);
+            if (v == null) throw new McpException("repro_magicvolunteerwait: the volunteer was not made");
             v.Destroy();
             InteractionInstance ii = def.CreateInstance(actor, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             if (ii == null || !trick.IsInstanceOfType(ii)) throw new McpException("repro_magicvolunteerwait: the definition made no MagicianStageTricks");
             vol.SetValue(ii, v);
-            sMvwDone = false; sMvwReturned = false; sMvwThrew = "";
+            sMvwDone = false; sMvwReturned = false; sMvwGone = false; sMvwThrew = "";
             Simulator.AddObject(new OneShotFunctionTask(delegate
             {
-                try { sMvwReturned = ((MvwRunFn)Delegate.CreateDelegate(typeof(MvwRunFn), ii, run))(); }  // bind-ok: concrete; hooked, so Invoke would throw
+                for (int i = 0; i < 20 && !v.HasBeenDestroyed; i++) Simulator.Sleep(1u);  // Destroy() takes effect after a yield
+                sMvwGone = v.HasBeenDestroyed;
+                try { if (sMvwGone) sMvwReturned = ((MvwRunFn)Delegate.CreateDelegate(typeof(MvwRunFn), ii, run))(); }  // bind-ok: concrete; hooked, so Invoke would throw
                 catch (Exception e) { Exception x = e is TargetInvocationException && e.InnerException != null ? e.InnerException : e; sMvwThrew = x.GetType().Name; }
+                try { home.Destroy(); home.Dispose(); } catch (Exception) { }
                 sMvwDone = true;
             }));
             r["scheduled"] = true;
-            r["volunteerGone"] = v.HasBeenDestroyed;
             return r;
         }
     }
