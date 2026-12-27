@@ -74,7 +74,9 @@ namespace Ts3Agent
                     string room = im.cryingCauses + (t.CryingAlarm != AlarmHandle.kInvalidHandle ? " alarm" : " no alarm");
                     BcfqClear(t);
                     im.StartCrying(IdleManager.CryingReasons.Smelly);
-                    BabySwing.InSwingPosture swing = new BabySwing.InSwingPosture(t, null, null);
+                    // EA's empty constructor: the other one wants a swing, and crying uses only the child
+                    BabySwing.InSwingPosture swing = (BabySwing.InSwingPosture)Activator.CreateInstance(typeof(BabySwing.InSwingPosture), true);
+                    swing.Child = t;
                     swing.StartGenericCrying(t);
                     swing.StopChildCrying();
                     sBcfqLeft = "room case left " + room + ", swing case left " + im.cryingCauses + (t.CryingAlarm != AlarmHandle.kInvalidHandle ? " alarm" : " no alarm");
