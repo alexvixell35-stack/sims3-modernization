@@ -26,8 +26,20 @@ namespace Ts3Agent
 
         static void RegisterForceHolidayDay()
         {
-            Dispatcher.Register("shortseasonholiday_force", delegate (Args a) { return FhdRun(a, "shortseasonholiday", kFhdShort); });
-            Dispatcher.Register("ownholidayparty_force", delegate (Args a) { return FhdRun(a, "ownholidayparty", kFhdOwn); });
+            Dispatcher.Register("shortseasonholiday_force", ForceShortseasonholiday);
+            Dispatcher.Register("ownholidayparty_force", ForceOwnholidayparty);
+        }
+
+        static object ForceShortseasonholiday(Args a)
+        {
+            RequireLive();
+            return FhdRun(a, "shortseasonholiday", kFhdShort);
+        }
+
+        static object ForceOwnholidayparty(Args a)
+        {
+            RequireLive();
+            return FhdRun(a, "ownholidayparty", kFhdOwn);
         }
 
         static object FhdRun(Args a, string sw, int slot)

@@ -172,6 +172,23 @@ namespace Ts3Fixes
 
         public class SeasonalPartyHook
         {
+            // ScheduleHook as released in v0.3.7, kept unused for saves made in it (docs/1021). Frozen.
+            public static void ScheduleHook_v037()
+            {
+                try
+                {
+                    bool threw = sSpThrew != DateAndTime.Invalid && SimClock.IsSameDay(sSpThrew, SimClock.CurrentTime());
+                    if (sSpListener != null) { EventTracker.RemoveListener(sSpListener); sSpListener = null; }
+                    if (SpSkip(ShortcutOn("npcseasonalparty"), threw))
+                    {
+                        NpcSeasonalPartyManager.sStartNpcSesonalPartyAlarm = AlarmHandle.kInvalidHandle;  // the alarm is one-shot and firing now
+                        PatchCounters()[2610]++;
+                        return;
+                    }
+                }
+                catch (Exception) { PatchCounters()[2611]++; }
+                ScheduleOrig();
+            }
             public static void ScheduleHook()
             {
                 try
