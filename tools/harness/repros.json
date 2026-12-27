@@ -330024,6 +330024,15 @@
       {
         "cmd": "clock_hour",
         "args": {
+          "hour": 7
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "a new game starts on its first day; this goes on to the next morning"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
           "hour": 13
         },
         "setup": true,
