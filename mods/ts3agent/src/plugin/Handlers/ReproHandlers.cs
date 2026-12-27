@@ -524,6 +524,7 @@ namespace Ts3Agent
             s.InteractionQueue.CancelAllInteractions();
             s.SetPosition(p);
             Dictionary<string, object> r = Util.Obj();
+            if (s.Posture != s.Standing) { r["posture_was"] = s.Posture == null ? "none" : s.Posture.GetType().Name; s.Posture = s.Standing; }  // SetPosition keeps the old posture
             r["sim"] = s.FullName;
             r["lot"] = s.LotCurrent != null ? s.LotCurrent.Name : null;
             return r;
@@ -564,6 +565,7 @@ namespace Ts3Agent
             s.InteractionQueue.CancelAllInteractions();
             s.SetPosition(best);
             Dictionary<string, object> r = Util.Obj();
+            if (s.Posture != s.Standing) { r["posture_was"] = s.Posture == null ? "none" : s.Posture.GetType().Name; s.Posture = s.Standing; }  // SetPosition keeps the old posture
             r["in_room"] = true;
             r["at"] = Pos(best);
             r["free_m"] = free;
