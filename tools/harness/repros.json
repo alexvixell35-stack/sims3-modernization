@@ -330034,7 +330034,9 @@
         "cmd": "buy_object",
         "args": {
           "type": "HobbyShopRegister",
-          "must_place": true
+          "must_place": true,
+          "name": "register",
+          "max_tries": 20000
         },
         "setup": true,
         "waitS": 2,
@@ -330064,7 +330066,8 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: the register's OnStartup again (as at a load)"
+        "note": "off arm: the register's OnStartup again (as at a load)",
+        "max": 1500
       },
       {
         "cmd": "comicregalarm_force",
@@ -330100,7 +330103,8 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: the register's OnStartup again (as at a load)"
+        "note": "on arm: the register's OnStartup again (as at a load)",
+        "max": 1500
       },
       {
         "cmd": "comicregalarm_force",

@@ -45,6 +45,9 @@ namespace Ts3Fixes
         internal static bool CraRemoveAtStart(bool on, int live) { return on && live > 0; }
         internal static bool CraRemoveAtDispose(bool on, bool isComic, int othersLeft, int live) { return on && isComic && othersLeft == 0 && live > 0; }
 
+        // By name: the MethodInfo of a live callback is not the same object as the one kept from the start of the game.
+        static bool CraIs(MethodInfo m) { return m != null && m.Name == sCraCallback.Name && m.DeclaringType == typeof(HobbyShopRegister); }
+
         // Handles of live global alarms whose callback is HobbyShopRegister.OnMagicHourAlarm.
         internal static List<AlarmHandle> CraLive()
         {
@@ -60,7 +63,7 @@ namespace Ts3Fixes
                 {
                     FieldInfo cb = t == null ? null : t.GetType().GetField("CallBack", kInstAll);
                     Delegate del = cb == null ? null : cb.GetValue(t) as Delegate;
-                    if (del != null && del.Method == sCraCallback) { hs.Add((AlarmHandle)kv.Key); break; }
+                    if (del != null && CraIs(del.Method)) { hs.Add((AlarmHandle)kv.Key); break; }
                 }
             }
             return hs;
