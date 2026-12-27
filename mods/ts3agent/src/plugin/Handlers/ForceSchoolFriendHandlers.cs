@@ -34,8 +34,20 @@ namespace Ts3Agent
 
         static void RegisterForceSchoolFriend()
         {
-            Dispatcher.Register("friendbuswait_force", delegate(Args a) { return SffRun("friendbuswait", kSffBus); });
-            Dispatcher.Register("friendvisitstale_force", delegate(Args a) { return SffRun("friendvisitstale", kSffStale); });
+            Dispatcher.Register("friendbuswait_force", FriendBusWaitForce);
+            Dispatcher.Register("friendvisitstale_force", FriendVisitStaleForce);
+        }
+
+        static object FriendBusWaitForce(Args a)
+        {
+            RequireLive();
+            return SffRun("friendbuswait", kSffBus);
+        }
+
+        static object FriendVisitStaleForce(Args a)
+        {
+            RequireLive();
+            return SffRun("friendvisitstale", kSffStale);
         }
 
         class SffPair
@@ -121,7 +133,6 @@ namespace Ts3Agent
 
         static object SffRun(string name, int slot)
         {
-            RequireLive();
             if (sSffLot == null || sSffExit == null || sSffHeard == null || sSffRunning == null || sSffClub == null) throw new McpException(name + "_force: a field of EA's classes was not found");
             Household own = Household.ActiveHousehold;
             Lot home = own != null ? own.LotHome : null;
