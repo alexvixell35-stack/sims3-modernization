@@ -3,8 +3,12 @@ using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.RabbitHoles;
+using Sims3.Gameplay.Seasons;
+using Sims3.SimIFace;
+using Sims3.SimIFace.Enums;
 
 namespace Ts3Agent
 {
@@ -18,6 +22,8 @@ namespace Ts3Agent
     //                 Sim's current interaction and its timed stage has started (PortionComplete > 0).
     //   {op: "pin"}   funds set to exactly the cost again (inside the stage, so nothing bought on the way changes the case);
     //                 line "hospitalexactcost repro pin: funds=200 cost=200".
+    //                 Spring and Summer are changed to Fall first (EA's Test refuses the shot then) and UnpaidBills starts at 0.
+    //   {op: "restore"} the season from before the test.
     // The switch is set by the repro's patches steps, never here.
     public static partial class Handlers
     {
@@ -39,6 +45,18 @@ namespace Ts3Agent
         {
             int funds = me.Household.FamilyFunds;
             if (funds != cost) me.Household.ModifyFamilyFunds(cost - funds);
+        }
+
+        static Season? sRhcSeason;  // the season before the test, when it had to change it
+
+        // EA's GetFluShot.Definition.Test refuses in Spring and Summer (Hospital.cs:278): the test plays in Fall.
+        static void RhcAutumn()
+        {
+            if (!SeasonsManager.Enabled) return;
+            Season now = SeasonsManager.CurrentSeason;
+            if (now != Season.Spring && now != Season.Summer) return;
+            if (!sRhcSeason.HasValue) sRhcSeason = now;
+            SeasonsManager.ForceRequestSeason(Season.Fall);
         }
 
         static object ReproHospitalCost(Args a)
@@ -63,13 +81,26 @@ namespace Ts3Agent
                 FieldInfo sf = RhcFluType().GetField("Singleton", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
                 InteractionDefinition def = sf != null ? sf.GetValue(null) as InteractionDefinition : null;
                 if (def == null) throw new McpException("hospitalexactcost repro: GetFluShot.Singleton not found");
+                RhcAutumn();
                 RhcPin(me, cost);
+                me.UnpaidBills = 0;
+                InteractionInstanceParameters ip = new InteractionInstanceParameters(new InteractionObjectPair(def, best), me,
+                    new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                GreyedOutTooltipCallback why = null;
+                string test = def.Test(ref ip, ref why).ToString();
                 InteractionInstance ii = def.CreateInstance(best, me, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                 bool queued = ii != null && me.InteractionQueue.Add(ii);
                 sRhcSim = me.SimDescription.SimDescriptionId;
                 res["line"] = "hospitalexactcost repro push: sim=" + me.FullName + " cost=" + cost + " funds=" + me.Household.FamilyFunds + " unpaid=" + me.UnpaidBills
-                    + " season=" + (Sims3.Gameplay.Seasons.SeasonsManager.Enabled ? Sims3.Gameplay.Seasons.SeasonsManager.CurrentSeason.ToString() : "none") + " queued=" + queued;
+                    + " season=" + (SeasonsManager.Enabled ? SeasonsManager.CurrentSeason.ToString() : "none") + " test=" + test + " queued=" + queued;
                 if (!queued) throw new McpException((string)res["line"]);
+                return res;
+            }
+            if (op == "restore")
+            {
+                if (sRhcSeason.HasValue && SeasonsManager.Enabled) SeasonsManager.ForceRequestSeason(sRhcSeason.Value);
+                res["line"] = "hospitalexactcost repro restore: season put back=" + sRhcSeason.HasValue;
+                sRhcSeason = null;
                 return res;
             }
             if (me.SimDescription.SimDescriptionId != sRhcSim) throw new McpException("hospitalexactcost repro: no push for this Sim");

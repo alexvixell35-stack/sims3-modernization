@@ -330249,6 +330249,27 @@
         "mustMatch": "\"hospitalexactcost_would\":[1-9]"
       },
       {
+        "cmd": "repro_hospitalexactcost",
+        "args": {
+          "op": "state"
+        },
+        "note": "OFF: the Sim could pay exactly and still got the bill",
+        "until": {
+          "cmd": "repro_hospitalexactcost",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "inside=False funds=200 unpaid=200$"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 30
+        }
+      },
+      {
         "cmd": "patches",
         "args": {
           "hospitalexactcost": true
@@ -330319,6 +330340,27 @@
         "mustMatch": "\"hospitalexactcost_fixed\":[1-9]"
       },
       {
+        "cmd": "repro_hospitalexactcost",
+        "args": {
+          "op": "state"
+        },
+        "note": "ON: the Sim paid, no bill",
+        "until": {
+          "cmd": "repro_hospitalexactcost",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "inside=False funds=0 unpaid=0$"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 30
+        }
+      },
+      {
         "cmd": "patches",
         "args": {},
         "waitS": 1,
@@ -330335,6 +330377,12 @@
         "cmd": "patches",
         "args": {
           "hospitalexactcost": true
+        }
+      },
+      {
+        "cmd": "repro_hospitalexactcost",
+        "args": {
+          "op": "restore"
         }
       }
     ]
