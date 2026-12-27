@@ -23,6 +23,7 @@ namespace Ts3Agent
         static void RegisterRareVehicles()
         {
             Dispatcher.Register("own_vehicle", OwnVehicle);
+            Dispatcher.Register("vehicle_release", VehicleRelease);
             Dispatcher.Register("make_sim", MakeSim);
             Dispatcher.Register("stroll", Stroll);
             Dispatcher.Register("ride", Ride);
@@ -86,6 +87,29 @@ namespace Ts3Agent
                 go.Destroy();
             }
             return null;
+        }
+
+        delegate void VrReleaseFn(Sim s, bool immediate);
+
+        // vehicle_release {sim?, destroy?}: EA's Car.ReleaseSim(Sim, false) on the last own_vehicle car, as a delegate
+        // (MethodInfo.Invoke on a hooked method throws TargetException). destroy: true takes the car away instead.
+        static object VehicleRelease(Args a)
+        {
+            RequireLive();
+            if (a.Bool("destroy", false))
+            {
+                bool had = sVehicle != null && !sVehicle.HasBeenDestroyed;
+                if (had) sVehicle.Destroy();
+                sVehicle = null;
+                return "vehicle_release: destroyed " + had;
+            }
+            Car car = sVehicle as Car;
+            if (car == null || car.HasBeenDestroyed) throw new McpException("vehicle_release: own_vehicle {kind: car} first");
+            System.Reflection.MethodInfo m = typeof(Car).GetMethod("ReleaseSim", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic,
+                null, new Type[] { typeof(Sim), typeof(bool) }, null);
+            if (m == null) throw new McpException("vehicle_release: Car.ReleaseSim(Sim, bool) not found");
+            ((VrReleaseFn)Delegate.CreateDelegate(typeof(VrReleaseFn), car, m))(Util.FindSim(a, "sim"), false);  // bind-ok: EA's concrete method
+            return "vehicle_release: released";
         }
 
         // own_vehicle {kind: car | bike | stroller | broom, sim?, name?}: an owned vehicle for the Sim, as the parking space

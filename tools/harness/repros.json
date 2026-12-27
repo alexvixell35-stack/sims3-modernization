@@ -330087,7 +330087,7 @@
     "bug": "CarOwnable.CreateSound tests !Objects.IsValid(ObjectId), so a car in the world never gets mGetOutChirpSound and CarOwnable.Release plays no get-out key chirp (docs/2101)",
     "fix": "ts3fixes CarChirp.cs: carchirp (default on), docs/2101",
     "save": "Baseline-BP (any world with a household Sim; own_vehicle makes the car)",
-    "note": "repro-1221 forced repro. Case trace (decompiled Sims3GameplaySystems): own_vehicle creates a purchasable car (CarOwnable subclass) with CreateObjectOutOfWorld; CarOwnable.OnStartup -> CreateSound sees a valid ObjectId, so mGetOutChirpSound stays null (the bug state). The trigger is EA's Car.ReleaseSim(Sim, false) on that car by reflection with the selected Sim, who is not in it: ReleaseSimRef removes nothing (Driver is null, Sim not a passenger), OnRemoveSimFromVehicle only touches the use list / NPC drivers / map tags of a Sim using it (none), PlayerSimCount is 0, then CarOwnable.ShouldRelease (no driver, no passengers) is true, so EA calls Release(true) compiled, which runs the ts3fixes Release hook. OFF: the hook counts would (16090) and EA's Release finds null. ON: a second fresh car, the hook makes the chirp sound (10048) and EA's Release starts it. The cars are destroyed in cleanup.",
+    "note": "repro-1221 forced repro. Case trace (decompiled Sims3GameplaySystems): own_vehicle creates a purchasable car (CarOwnable subclass) with CreateObjectOutOfWorld; CarOwnable.OnStartup -> CreateSound sees a valid ObjectId, so mGetOutChirpSound stays null (the bug state). The trigger is EA's Car.ReleaseSim(Sim, false) on that car (vehicle_release, a delegate) with the selected Sim, who is not in it: ReleaseSimRef removes nothing (Driver is null, Sim not a passenger), OnRemoveSimFromVehicle only touches the use list / NPC drivers / map tags of a Sim using it (none), PlayerSimCount is 0, then CarOwnable.ShouldRelease (no driver, no passengers) is true, so EA calls Release(true) compiled, which runs the ts3fixes Release hook. OFF: the hook counts would (16090) and EA's Release finds null. ON: a second fresh car, the hook makes the chirp sound (10048) and EA's Release starts it. The cars are destroyed in cleanup.",
     "expect": "off: carchirp_would +1, carchirp_made unchanged. on: carchirp_made +1. carchirp_errors 0.",
     "fixesRequire": "carchirp_would>=1,carchirp_made>=1,carchirp_errors<1",
     "regexCases": {
@@ -330153,14 +330153,8 @@
         "waitS": 2
       },
       {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "@vehicle.ReleaseSim",
-          "args": [
-            "@sim",
-            false
-          ]
-        },
+        "cmd": "vehicle_release",
+        "args": {},
         "note": "OFF trigger: EA's Car.ReleaseSim -> ShouldRelease -> Release (hook counts would)",
         "waitS": 1
       },
@@ -330171,10 +330165,9 @@
         "note": "OFF: would-fix counted"
       },
       {
-        "cmd": "reflect_call",
+        "cmd": "vehicle_release",
         "args": {
-          "path": "@vehicle.Destroy",
-          "args": []
+          "destroy": true
         },
         "note": "OFF car removed",
         "waitS": 1
@@ -330197,14 +330190,8 @@
         "waitS": 2
       },
       {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "@vehicle.ReleaseSim",
-          "args": [
-            "@sim",
-            false
-          ]
-        },
+        "cmd": "vehicle_release",
+        "args": {},
         "note": "ON trigger: the hook makes the chirp sound, EA's Release starts it",
         "waitS": 1
       },
@@ -330223,10 +330210,9 @@
     ],
     "cleanup": [
       {
-        "cmd": "reflect_call",
+        "cmd": "vehicle_release",
         "args": {
-          "path": "@vehicle.Destroy",
-          "args": []
+          "destroy": true
         }
       },
       {
