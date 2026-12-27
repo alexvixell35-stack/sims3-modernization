@@ -1,0 +1,155 @@
+{
+  "note": "Forced repros lostfriendorigin-force and hauntedbothsides-force (2026-12-22): each switch off then on (runtime switch, default on). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-lostfriendorigin",
+      "note": "[est 8 min] lostfriendorigin off then on (runtime switch, default on): A (no Sim object) and B (instantiated) stop being friends; off = B's Lost a Friend from socializing (would 31680), on = from neglect (fixed 31681).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "lostfriendorigin-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLostFriendOrigin(, |$)": 1,
+        "^ts3fixes: ltrupdates result \\(lostfriendorigin off, [^)]*\\): would 31680=[1-9]": 1,
+        "^ts3fixes: ltrupdates result \\(lostfriendorigin on, [^)]*\\): .*fixed 31681=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ltrupdates result .*errors 31682=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLostFriendOrigin(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLostFriendOrigin, kZzz",
+            "ts3fixes: settings on: kLostFriendOrigin"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLostFriendOriginX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ltrupdates result \\(lostfriendorigin off, [^)]*\\): would 31680=[1-9]": {
+          "match": [
+            "ts3fixes: ltrupdates result (lostfriendorigin off, hauntedbothsides on): would 31680=1, fixed 31681=0, errors 31682=0; would 31684=0, fixed 31685=0, errors 31686=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ltrupdates result (lostfriendorigin off, hauntedbothsides on): would 31680=0, fixed 31681=0, errors 31682=0; would 31684=0, fixed 31685=0, errors 31686=0",
+            "ts3fixes: ltrupdates result (lostfriendorigin on, hauntedbothsides on): would 31680=1, fixed 31681=1, errors 31682=0; would 31684=0, fixed 31685=0, errors 31686=0",
+            "ltrupdates result (lostfriendorigin off, hauntedbothsides on): would 31680=1, fixed 31681=0, errors 31682=0; would 31684=0, fixed 31685=0, errors 31686=0"
+          ]
+        },
+        "^ts3fixes: ltrupdates result \\(lostfriendorigin on, [^)]*\\): .*fixed 31681=[1-9]": {
+          "match": [
+            "ts3fixes: ltrupdates result (lostfriendorigin on, hauntedbothsides on): would 31680=1, fixed 31681=1, errors 31682=0; would 31684=0, fixed 31685=0, errors 31686=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ltrupdates result (lostfriendorigin on, hauntedbothsides on): would 31680=1, fixed 31681=0, errors 31682=0; would 31684=0, fixed 31685=0, errors 31686=0",
+            "ts3fixes: ltrupdates result (lostfriendorigin off, hauntedbothsides on): would 31680=1, fixed 31681=0, errors 31682=0; would 31684=0, fixed 31685=0, errors 31686=0",
+            "ltrupdates result (lostfriendorigin on, hauntedbothsides on): would 31680=1, fixed 31681=1, errors 31682=0; would 31684=0, fixed 31685=0, errors 31686=0"
+          ]
+        },
+        "^ts3fixes: ltrupdates result .*errors 31682=[1-9]": {
+          "match": [
+            "ts3fixes: ltrupdates result (lostfriendorigin on, hauntedbothsides on): would 31680=1, fixed 31681=1, errors 31682=2; would 31684=0, fixed 31685=0, errors 31686=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ltrupdates result (lostfriendorigin on, hauntedbothsides on): would 31680=1, fixed 31681=1, errors 31682=0; would 31684=0, fixed 31685=0, errors 31686=0",
+            "ts3fixes: ltrupdates result (lostfriendorigin off, hauntedbothsides on): would 31680=1, fixed 31681=0, errors 31682=0; would 31684=0, fixed 31685=0, errors 31686=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-hauntedbothsides",
+      "note": "[est 8 min] hauntedbothsides off then on (runtime switch, default on): A haunted by another ghost, B haunted by A and friends with A; off = B keeps Haunted (would 31684), on = removed (fixed 31685).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "hauntedbothsides-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHauntedBothSides(, |$)": 1,
+        "^ts3fixes: ltrupdates result \\([^)]*hauntedbothsides off\\): .*would 31684=[1-9]": 1,
+        "^ts3fixes: ltrupdates result \\([^)]*hauntedbothsides on\\): .*fixed 31685=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ltrupdates result .*errors 31686=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHauntedBothSides(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHauntedBothSides, kZzz",
+            "ts3fixes: settings on: kHauntedBothSides"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHauntedBothSidesX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ltrupdates result \\([^)]*hauntedbothsides off\\): .*would 31684=[1-9]": {
+          "match": [
+            "ts3fixes: ltrupdates result (lostfriendorigin on, hauntedbothsides off): would 31680=0, fixed 31681=0, errors 31682=0; would 31684=1, fixed 31685=0, errors 31686=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ltrupdates result (lostfriendorigin on, hauntedbothsides off): would 31680=0, fixed 31681=0, errors 31682=0; would 31684=0, fixed 31685=0, errors 31686=0",
+            "ts3fixes: ltrupdates result (lostfriendorigin on, hauntedbothsides on): would 31680=0, fixed 31681=0, errors 31682=0; would 31684=1, fixed 31685=1, errors 31686=0",
+            "ltrupdates result (lostfriendorigin on, hauntedbothsides off): would 31680=0, fixed 31681=0, errors 31682=0; would 31684=1, fixed 31685=0, errors 31686=0"
+          ]
+        },
+        "^ts3fixes: ltrupdates result \\([^)]*hauntedbothsides on\\): .*fixed 31685=[1-9]": {
+          "match": [
+            "ts3fixes: ltrupdates result (lostfriendorigin on, hauntedbothsides on): would 31680=0, fixed 31681=0, errors 31682=0; would 31684=1, fixed 31685=1, errors 31686=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ltrupdates result (lostfriendorigin on, hauntedbothsides on): would 31680=0, fixed 31681=0, errors 31682=0; would 31684=1, fixed 31685=0, errors 31686=0",
+            "ts3fixes: ltrupdates result (lostfriendorigin on, hauntedbothsides off): would 31680=0, fixed 31681=0, errors 31682=0; would 31684=1, fixed 31685=0, errors 31686=0",
+            "ltrupdates result (lostfriendorigin on, hauntedbothsides on): would 31680=0, fixed 31681=0, errors 31682=0; would 31684=1, fixed 31685=1, errors 31686=0"
+          ]
+        },
+        "^ts3fixes: ltrupdates result .*errors 31686=[1-9]": {
+          "match": [
+            "ts3fixes: ltrupdates result (lostfriendorigin on, hauntedbothsides on): would 31680=0, fixed 31681=0, errors 31682=0; would 31684=1, fixed 31685=1, errors 31686=3"
+          ],
+          "noMatch": [
+            "ts3fixes: ltrupdates result (lostfriendorigin on, hauntedbothsides on): would 31680=0, fixed 31681=0, errors 31682=0; would 31684=1, fixed 31685=1, errors 31686=0",
+            "ts3fixes: ltrupdates result (lostfriendorigin on, hauntedbothsides off): would 31680=0, fixed 31681=0, errors 31682=0; would 31684=1, fixed 31685=0, errors 31686=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
