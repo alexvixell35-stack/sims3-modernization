@@ -35,6 +35,8 @@ namespace Ts3Agent
         static string sHdffErr;
         static int[] sHdffBase, sHdffAfter;
 
+        delegate void HdffFindFn(Sim finder, RotatingWallDoor door);
+
         static int[] HdffCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
@@ -52,6 +54,15 @@ namespace Ts3Agent
                 if (m != null) return m;
             }
             throw new McpException("hiddendoor_force: Ts3Fixes.Fixes.HdfInspectFind not found (older ts3fixes package)");
+        }
+
+        // Now on one side of the door, now on the other, a little further each time.
+        static int sHdffSide;
+        static void HdffBeside()
+        {
+            float d = 0.8f + 0.4f * (sHdffSide / 2);
+            Vector3 spot = sHdffDoor.Position + sHdffDoor.ForwardVector * (sHdffSide++ % 2 == 0 ? d : -d);
+            SetupSimsAt(new List<Sim> { sHdffSim }, sHdffDoor.LotCurrent, spot, true, false, false, false);
         }
 
         static object ForceHiddenDoorFind(Args a)
@@ -74,12 +85,8 @@ namespace Ts3Agent
                 if (best == null) throw new McpException("hiddendoor_force: no undiscovered rotating wall door (needs a World Adventures tomb world: profile.travel egypt)");
                 sHdffDoor = best; sHdffSim = sel; sHdffHome = sel.Position; sHdffMoved = true;
                 sHdffConnected = false;
-                foreach (float side in new float[] { 0.8f, -0.8f })
-                {
-                    Vector3 spot = best.Position + best.ForwardVector * side;
-                    SetupSimsAt(new List<Sim> { sel }, best.LotCurrent, spot, true, false, false, false);
-                    if (best.ConnectsToRoom(sel.RoomId)) { sHdffConnected = true; break; }
-                }
+                sHdffSide = 0;
+                HdffBeside();  // the room of the Sim is known only after the teleport: the trigger asks for it
                 sHdffDone = false; sHdffAfter = null;
                 Dictionary<string, object> r = Util.Obj();
                 r["door"] = best.ObjectId.Value; r["lot"] = best.LotCurrent != null ? best.LotCurrent.LotId : 0UL; r["room"] = sel.RoomId; r["connected"] = sHdffConnected;
@@ -91,6 +98,12 @@ namespace Ts3Agent
             {
                 MethodInfo find = HdffFind();
                 sHdffConnected = sHdffDoor.ConnectsToRoom(sHdffSim.RoomId);
+                if (!sHdffConnected)
+                {
+                    int room = sHdffSim.RoomId;
+                    if (sHdffSim.InteractionQueue.Count == 0) HdffBeside();
+                    throw new McpException("hiddendoor_force: the Sim does not stand in a room of the door yet (room " + room + ")");
+                }
                 sHdffBase = (int[])HdffCounters().Clone();
                 sHdffEvents = 0; sHdffDone = false; sHdffErr = null; sHdffTouched = true;
                 RotatingWallDoor door = sHdffDoor;
@@ -100,9 +113,10 @@ namespace Ts3Agent
                     if (e != null && ReferenceEquals(e.TargetObject, door)) sHdffEvents++;
                     return ListenerAction.Keep;
                 });
+                HdffFindFn go = (HdffFindFn)Delegate.CreateDelegate(typeof(HdffFindFn), find);  // bind-ok: our own static method; Invoke cannot carry the fade's sleep
                 Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
                 {
-                    try { find.Invoke(null, new object[] { sim, door }); }
+                    try { go(sim, door); }
                     catch (Exception ex) { sHdffErr = (ex.InnerException ?? ex).GetType().Name; }
                     finally { EventTracker.RemoveListener(l); sHdffAfter = (int[])HdffCounters().Clone(); sHdffDone = true; }
                 }));

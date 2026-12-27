@@ -330031,6 +330031,95 @@
         "note": "daytime, Sims instantiated"
       },
       {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household"
+        },
+        "waitS": 1,
+        "note": "needs at max (a tired Sim drops the queued trip)",
+        "setup": true
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 15,
+        "setup": true,
+        "note": "a Sim who is eating loses the queued trip to an EA script error"
+      },
+      {
+        "cmd": "travel_vacation",
+        "args": {
+          "world": "egypt",
+          "days": 2,
+          "clear_recovery": true
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": true
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "a trip to Al Simhara, where the tombs have hidden rotating walls",
+        "setup": true
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "wait until the family is in Al Simhara",
+        "setup": true
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 5,
+        "note": "unpaused in Al Simhara"
+      },
+      {
         "cmd": "patches",
         "args": {
           "hiddendoorfind": false

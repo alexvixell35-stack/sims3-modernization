@@ -29,6 +29,7 @@ namespace Ts3Fixes
         static FieldInfo sHdfDiscovered;
         static MethodInfo sHdfVisibility;
         static object sHdfAsInspect;
+        delegate void HdfVisibleFn(bool visible, bool fade);
 
         // Forced repro seam (agent step hiddendoor_force, docs/4602): does what a successful RotatingWallDoor.Inspect.Run does
         // for its Actor (kFoundHiddenDoor for the finder, then UnHide) with the door marked as inside that Inspect.
@@ -88,7 +89,7 @@ namespace Ts3Fixes
                     if (door.IsDiscovered) return false;
                     sHdfDiscovered.SetValue(door, true);
                     TombRoomManager.UpdateTombMusic();
-                    sHdfVisibility.Invoke(door, new object[] { true, true });
+                    ((HdfVisibleFn)Bind(typeof(HdfVisibleFn), door, sHdfVisibility))(true, true);  // sleeps while it fades: not through Invoke
                     c[what == 1 ? kHdfDropped : kHdfNoSel]++;
                     return true;
                 }
