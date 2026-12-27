@@ -547,6 +547,7 @@ namespace Ts3Fixes
                 case "insideoutsidespamhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SfxBallHook), 1), EpLive(typeof(SfxGiftHook), 1, "sSfxGiftBad", sSfxGiftBad, null, "sSfxGiftAge", sSfxGiftAge, null, "sSfxGiftTrait", sSfxGiftTrait, null)), EpLive(typeof(SfxGiftOpenHook), 1)), EpLive(typeof(SfxIoHook), 1)), EpLive(typeof(SfxLoveHook), 0)), EpLive(typeof(SfxSnowHook), 2)), EpLive(typeof(SfxVacRouteHook), 1));
                 case "instnullguard": return EpJoin(EpJoin(EpLive(typeof(NpcPopGhostHook), 0), EpLive(typeof(NpcPopRoommateHook), 0, "sRjSd", sRjSd, null)), EpLive(typeof(NpcPopServicesHook), 0));
                 case "instprobe": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(IpAgeHook), 1), EpLive(typeof(IpCowHook), 1)), EpLive(typeof(IpFootHook), 2)), EpLive(typeof(IpInstHook), 3)), EpLive(typeof(IpSimHook), 1));
+                case "insulttextfoe": return EpJoin(EpJoin(EpLive(typeof(ItxCellHook), 1), EpLive(typeof(ItxListHook), 0)), EpLive(typeof(ItxPhoneHook), 1));
                 case "interviewanims": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RxDanceHook), 1), EpLive(typeof(RxFireHook), 1)), EpLive(typeof(RxHbTravelHook), 1)), EpLive(typeof(RxInterviewHook), 1)), EpLive(typeof(RxMournHook), 0)), EpLive(typeof(RxShyHook), 0, "sRxShyCount", sRxShyCount, null, "sRxShyCount", sRxShyCount, "static")), EpLive(typeof(RxVampHook), 2));
                 case "interviewanimshh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RxDanceHook), 1), EpLive(typeof(RxFireHook), 1)), EpLive(typeof(RxHbTravelHook), 1)), EpLive(typeof(RxInterviewHook), 1)), EpLive(typeof(RxMournHook), 0)), EpLive(typeof(RxShyHook), 0, "sRxShyCount", sRxShyCount, null, "sRxShyCount", sRxShyCount, "static")), EpLive(typeof(RxVampHook), 2));
                 case "intmultiple": return EpLive(typeof(B12ImHook), 1);
@@ -818,6 +819,7 @@ namespace Ts3Fixes
                 case "phonefixup": return EpLive(typeof(PhoneFixUpHook), 1);
                 case "phonegive": return EpLive(typeof(PhoneGiveHook), 1);
                 case "phonelistfast": return EpLive(typeof(PhoneListFastHook), 0);
+                case "phonenodial": return EpJoin(EpLive(typeof(ItxCellHook), 1), EpLive(typeof(ItxPhoneHook), 1));
                 case "photoboothfunds": return EpLive(typeof(PbHook), 2);
                 case "photofunds": return EpLive(typeof(BPhHook), 2);
                 case "photosession": return EpLive(typeof(PhotoSessionHook), 2);
