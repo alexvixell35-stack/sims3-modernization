@@ -177,6 +177,40 @@ namespace Ts3Agent
             return r;
         }
 
+        // The case of carvisitwith, made in the same step as EA's question: a driver and a second Sim of the family on one lot, a friend at home
+        // elsewhere (GetValidResidentialLots wants both) and a car in the driver's pocket. Every other condition of EA's Test must hold, else no verdict.
+        static string FcxVisitPair()
+        {
+            Household h = Sim.ActiveActor.Household;
+            Sim a = null, b = null;
+            foreach (Sim s in h.Sims)
+                if (a == null && s.InWorld && s.IsHuman && s.SimDescription.YoungAdultOrAbove && s.LotCurrent != null && !s.IsInGroupingSituation()) a = s;
+            if (a == null) throw new McpException("carvisitwith_force: no adult of the played family is in the world");
+            foreach (Sim s in h.Sims) if (s != a && s.InWorld && (b == null || s.LotCurrent == a.LotCurrent)) b = s;
+            if (b == null) throw new McpException("carvisitwith_force: the played family has no second Sim in the world");
+            sFcxSims[0] = a;
+            if (b.LotCurrent != a.LotCurrent)
+            {
+                sFcxSims[1] = b; sFcxHome[1] = b.Position;
+                b.SetPosition(a.Position);
+            }
+            int friends = 0;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (friends < 3 && s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.LotHome != null && s.LotHome.IsResidentialLot && s.LotCurrent == s.LotHome && s.LotHome != a.LotCurrent && s.LotHome != a.LotHome && s.Household != null && s.Household == s.LotHome.Household && s.SimDescription.TeenOrAbove)
+                {
+                    Relationship.Get(a, s, true).LTR.ForceChangeState(Sims3.UI.Controller.LongTermRelationshipTypes.Friend);
+                    if (Relationship.Get(a, s, true).AreFriends()) friends++;
+                }
+            if (friends == 0) throw new McpException("carvisitwith_force: no resident at home became a friend");
+            sFcxCar = FcxCar("CarSedan", a.LotHome);
+            if (!a.Inventory.TryToAdd(sFcxCar)) throw new McpException("carvisitwith_force: the car does not go into the inventory");
+            GreyedOutTooltipCallback tip = null;
+            bool drives = a.CanUseVehicleRightNow(sFcxCar, ref tip), together = b.LotCurrent == a.LotCurrent, apart = sFcxCar.LotCurrent != a.LotCurrent;
+            string made = "friends at home " + friends + ", may use the car " + drives + ", both on one lot " + together + ", the car on no lot of theirs " + apart;
+            if (!drives || !together || !apart) throw new McpException("carvisitwith_force setup: " + made);
+            return made;
+        }
+
         static void FcxSetup(int part, Dictionary<string, object> r)
         {
             string sw = kFcxSwitch[part];
@@ -188,19 +222,7 @@ namespace Ts3Agent
                     break;
                 }
                 case "carvisitwith":
-                {
-                    foreach (Sim s in Sim.ActiveActor.Household.Sims)
-                        foreach (Sim o in Sim.ActiveActor.Household.Sims)
-                            if (sFcxSims[0] == null && s != o && s.InWorld && o.InWorld && s.IsHuman && s.SimDescription.YoungAdultOrAbove && s.LotCurrent == o.LotCurrent && !s.IsInGroupingSituation()) { sFcxSims[0] = s; sFcxSims[1] = o; }
-                    if (sFcxSims[0] == null) throw new McpException("carvisitwith_force: no two Sims of the played family are together on a lot");
-                    Sim host = null;  // somebody to visit: a resident who is at home, a friend for the test
-                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (host == null && s != null && s.IsHuman && !s.IsSelectable && s.LotHome != null && s.LotHome.IsResidentialLot && s.LotCurrent == s.LotHome && s.LotHome != sFcxSims[0].LotCurrent && s.Household == s.LotHome.Household && s.SimDescription.TeenOrAbove) host = s;
-                    if (host == null) throw new McpException("carvisitwith_force: no resident is at home");
-                    Relationship.Get(sFcxSims[0], host, true).LTR.ForceChangeState(Sims3.UI.Controller.LongTermRelationshipTypes.Friend);
-                    sFcxCar = FcxCar("CarSedan", sFcxSims[0].LotHome);
-                    if (!sFcxSims[0].Inventory.TryToAdd(sFcxCar)) throw new McpException("carvisitwith_force: the car does not go into the inventory");
-                    break;
-                }
+                    break;  // the trigger makes the case itself: Sims walk off and hosts go to work between two steps
                 case "carschoolnull":
                 {
                     sFcxSims[0] = FcxPick();
@@ -290,10 +312,11 @@ namespace Ts3Agent
                 }
                 case "carvisitwith":
                 {
+                    string made = FcxVisitPair();
                     InteractionInstanceParameters q = new InteractionInstanceParameters(new InteractionObjectPair(CarOwnable.VisitLotWith.Singleton, sFcxCar), sFcxSims[0], new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                     GreyedOutTooltipCallback tip = null;
                     sFcxBug = CarOwnable.VisitLotWith.Singleton.Test(ref q, ref tip) != InteractionTestResult.Pass;
-                    sFcxWhat = "Visit Lot With is not offered for a car in the inventory " + sFcxBug;
+                    sFcxWhat = "Visit Lot With is not offered for a car in the inventory " + sFcxBug + " (" + made + ")";
                     break;
                 }
                 case "carschoolnull":
@@ -569,7 +592,7 @@ namespace Ts3Agent
             if (now - t < kFcxLimit) return "not late, " + took;
             if (due > 0 ? dueSeen < due : !seenDriving)
             {
-                sFcxAim = curb + (dueAt - curb) * 0.5f;  // the next one looks between the curb and where this one was
+                sFcxAim = dueAt;  // the next one looks at the place where this one was: half way to the curb left a car 129 m out just beside the picture
                 return "not in view, " + view + ", " + took;
             }
             sFcxBug = jump > 0f;
