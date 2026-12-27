@@ -1,0 +1,76 @@
+{
+  "note": "Forced repro lonerroom-force (2026-12-22): lonerroom off then on (runtime switch, default on): a Loner actor and an object in a room with a different Sim count, its pairs scored. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-lonerroom",
+      "note": "[est 8 min] lonerroom off then on: off = would 32873, on = corrected 32872; NOCASE = no lot with Sims in two rooms.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "lonerroom-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLonerRoom(, |$)": 1,
+        "^ts3fixes: lonerroom result \\(switch off\\): .*would \\d+=[1-9]": 1,
+        "^ts3fixes: lonerroom result \\(switch on\\): corrected \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: lonerroom (result .*errors \\d+=[1-9]|check .*verdict: (UNEXPECTED|NOCASE))": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLonerRoom(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLonerRoom, kZzz",
+            "ts3fixes: settings on: kLonerRoom"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLonerRoomX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: lonerroom result \\(switch off\\): .*would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lonerroom result (switch off): corrected 32872=0, would 32873=4, seen 32874=6, errors 32875=0"
+          ],
+          "noMatch": [
+            "lonerroom result (switch off): corrected 32872=0, would 32873=4, seen 32874=6, errors 32875=0"
+          ]
+        },
+        "^ts3fixes: lonerroom result \\(switch on\\): corrected \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lonerroom result (switch on): corrected 32872=4, would 32873=4, seen 32874=12, errors 32875=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lonerroom result (switch on): corrected 32872=0, would 32873=4, seen 32874=12, errors 32875=0"
+          ]
+        },
+        "^ts3fixes: lonerroom (result .*errors \\d+=[1-9]|check .*verdict: (UNEXPECTED|NOCASE))": {
+          "match": [
+            "ts3fixes: lonerroom check (switch on): no lot with Sims in two rooms and a scoring object; verdict: NOCASE"
+          ],
+          "noMatch": [
+            "ts3fixes: lonerroom check (switch on): actor Ann Lee (trait added), object TV, Sims in actor room 0, in object room 2, pairs 6; corrected +4, would +0, errors +0; verdict: FIXED"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
