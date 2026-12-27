@@ -5,53 +5,8 @@ using System.Text;
 
 namespace Ts3Fixes
 {
-    // Game-independent part of autmgrguard / autpairguard / autprof (AutGuard.cs, docs/938). No game types here.
+    // Game-independent part of autpairguard / autprof (AutGuard.cs, docs/938). No game types here.
     // Self-check: tools/selftest/autguard.
-
-    // Pairs whose test threw, by reference (InteractionObjectPair overrides Equals and GetHashCode with the definition's
-    // own, which is the per-pair work this memo avoids). Capped: a full memo adds nothing more (the pair is then scored and
-    // caught again, as EA's local path would try it once more after a re-add).
-    public sealed class ThrowMemo
-    {
-        sealed class RefEq : IEqualityComparer<object>
-        {
-            public static readonly RefEq Instance = new RefEq();
-            public new bool Equals(object a, object b) { return ReferenceEquals(a, b); }
-            public int GetHashCode(object o) { return RuntimeHelpers.GetHashCode(o); }
-        }
-
-        readonly Dictionary<object, int> mPairs = new Dictionary<object, int>(RefEq.Instance);
-        readonly int mCap;
-
-        public ThrowMemo(int cap) { mCap = cap; }
-
-        public int Count { get { return mPairs.Count; } }
-        public bool Contains(object pair) { return pair != null && mPairs.ContainsKey(pair); }
-        public bool Remove(object pair) { return pair != null && mPairs.Remove(pair); }
-        public void Clear() { mPairs.Clear(); }
-
-        // how many times this object was hit, this one included; 0 when the memo is full and the object is new
-        public int Hit(object o)
-        {
-            if (o == null) return 0;
-            int n;
-            if (mPairs.TryGetValue(o, out n)) { mPairs[o] = n + 1; return n + 1; }
-            if (mPairs.Count >= mCap) return 0;
-            mPairs[o] = 1;
-            return 1;
-        }
-
-        // 1 added, 0 already in, -1 full (not added)
-        public int Add(object pair)
-        {
-            if (pair == null) return -1;
-            int n;
-            if (mPairs.TryGetValue(pair, out n)) { mPairs[pair] = n + 1; return 0; }
-            if (mPairs.Count >= mCap) return -1;
-            mPairs[pair] = 1;
-            return 1;
-        }
-    }
 
     // autpairguard (docs/938 §3): pairs whose test threw, per actor. Key = (actor, pair) by reference. EA's local loop removes a
     // throwing pair from the lot's map, so every Sim on the lot loses that interaction after one Sim's test threw (often an
@@ -114,17 +69,6 @@ namespace Ts3Fixes
         {
             if (!on) return false;
             return !playerSim || hhOn;
-        }
-
-        // taskloopguard (docs/938 §6): what a service loop does after its n-th caught exception (n >= 1; 0 = memo full, give
-        // up): sleep this many sim-minutes and run the loop again (1, 2, 4 ... 60), or -1 = give up (EA's end of
-        // the task) after kTaskLoopMaxThrows, so a loop that throws on every pass costs at most that many restarts.
-        public const int kTaskLoopMaxThrows = 10;
-        public static int TaskLoopSleepMinutes(int n)
-        {
-            if (n <= 0 || n > kTaskLoopMaxThrows) return -1;
-            int m = 1 << Math.Min(n - 1, 6);
-            return m > 60 ? 60 : m;
         }
 
         // Search time buckets (us): < 1, 1-2, 2-5, 5-10, 10-16, 16-50, >= 50 ms

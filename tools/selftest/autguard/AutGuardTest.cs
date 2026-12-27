@@ -13,21 +13,6 @@ static class AutGuardTest
 
     static int Main()
     {
-        // memo is by reference, even for types whose Equals says equal
-        ThrowMemo m = new ThrowMemo(2);
-        SameEq a = new SameEq(), b = new SameEq(), c = new SameEq();
-        Check(m.Add(a) == 1, "add a");
-        Check(m.Add(a) == 0, "add a again");
-        Check(!m.Contains(b), "b not in (reference identity)");
-        Check(m.Add(b) == 1, "add b");
-        Check(m.Add(c) == -1, "cap 2: c not added");
-        Check(m.Count == 2, "count 2");
-        Check(m.Remove(a) && !m.Contains(a), "remove a");
-        Check(m.Add(c) == 1, "c fits after remove");
-        Check(m.Add(null) == -1 && !m.Contains(null), "null");
-        m.Clear();
-        Check(m.Count == 0, "clear");
-
         // per-actor pair memo: one actor's throw does not drop the pair for another actor on the lot
         PairMemo pm = new PairMemo(3);
         object actor1 = new object(), actor2 = new object(), pairX = new SameEq(), pairY = new SameEq();
@@ -44,16 +29,6 @@ static class AutGuardTest
         Check(pm.Remove(actor1, pairX) && !pm.Contains(actor1, pairX) && pm.Contains(actor2, pairX), "pm remove one actor only");
         pm.Clear();
         Check(pm.Count == 0, "pm clear");
-
-        // hit counts per object; full memo answers 0
-        ThrowMemo h = new ThrowMemo(1);
-        Check(h.Hit(a) == 1 && h.Hit(a) == 2 && h.Hit(b) == 0 && h.Hit(null) == 0, "hit counts");
-
-        // task loop restarts: 1, 2, 4, 8, 16, 32, 60, 60, 60, 60 sim-min, then give up; 0 (memo full) gives up
-        int[] want = { 1, 2, 4, 8, 16, 32, 60, 60, 60, 60 };
-        for (int n = 1; n <= want.Length; n++) Check(AutGuardCore.TaskLoopSleepMinutes(n) == want[n - 1], "sleep " + n);
-        Check(AutGuardCore.TaskLoopSleepMinutes(AutGuardCore.kTaskLoopMaxThrows + 1) == -1, "give up after max");
-        Check(AutGuardCore.TaskLoopSleepMinutes(0) == -1, "memo full gives up");
 
         // scope: NPC with the switch; player Sims only with the hh switch
         Check(!AutGuardCore.PairGuarded(false, true, false), "off");

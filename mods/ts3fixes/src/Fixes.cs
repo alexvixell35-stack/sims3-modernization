@@ -601,8 +601,7 @@ namespace Ts3Fixes
             ApplyAutShadow();
             ApplyAutRoomMemo();  // docs/97 AM-1 H1-H3/H5 (AutRoomMemo.cs), off by default; after AutShadow (rides on its IsAllowedInRoom swap)
             ApplyBcastOrder();       // BcastOrder.cs (docs/3208): bcastorder, on; must stay BEFORE ApplyAutOffload so AutBcastHook wraps it (its RadiusOrig gets our same set)
-            ApplyTaskLoopGuard(); // docs/938 §6 (TaskLoopGuard.cs): taskloopguard / taskloopsim, off
-            ApplyAutGuard();     // docs/938 (AutGuard.cs): autmgrguard / autpairguard / autpairguardhh / autprof, all off (pair guard rides on ArmPairHook)
+            ApplyAutGuard();     // docs/938 (AutGuard.cs): autpairguard / autpairguardhh / autprof, all off (pair guard rides on ArmPairHook)
             ApplyAutOffload();
             ApplyReplanDefer();
             ApplyUnseenThrottle();
@@ -2216,8 +2215,7 @@ namespace Ts3Fixes
         // allowed scoot / feet / kept: no door near / door allowed still refused / exempt / errors / scoot refused / feet refused /
         // snaps faded / lines / check sit orders / seated / not seated / seatreach: seat cases / walked after the grace / clip /
         // snap / seat test allowed.
-        // [6093-6099] taskloopguard / taskloopsim (TaskLoopGuard.cs, docs/938 §6): caught by family (roles, traffic, finalizer, SimUpdate, UI), gave up, not patched.
-        // [6060-6092] autmgrguard / autpairguard / autprof (AutGuard.cs, docs/938): caught search / pair exceptions, memo skips / drops /
+        // [6060-6092] autpairguard / autprof (AutGuard.cs, docs/938; 6060 not used): caught pair exceptions, memo skips / drops /
         // full, EA local catches, errors, lines; one-tick searches, us, yielded, pairs, max us by class; time buckets; picks; sampled pairs.
         // [4960-4979] cartrip / cartriplog (CarTrip.cs, docs/693): NPC car legs / refused not a car, class, riders, no walk after;
         // tracked / checks / short, active lot, seen; would cut / cut / placed / kill lost / late-seen; metres skipped; uncut drives'
@@ -2733,12 +2731,9 @@ namespace Ts3Fixes
                 case "agingscan": return Instantiator.kAgingScan;  // EaCaches.cs (docs/746): IsSomeActiveSimAging answered false with no save lock held, off
                 case "startdup": return Instantiator.kStartDup;  // EaCaches.cs (docs/746): duplicate saved alarms / broadcasters re-added at OnStartup dropped, ON (EA intent, 2026-12-21)
                 case "activeactornull": return Instantiator.kActiveActorNull;  // EaCaches.cs (docs/746): four world-alarm sites with no active Sim, ON (EA intent, 2026-12-21)
-                case "autmgrguard": return Instantiator.kAutMgrGuard;  // AutGuard.cs (docs/938): the autonomy manager task survives a throwing search, off
                 case "autpairguard": return Instantiator.kAutPairGuard;  // AutGuard.cs: a throwing pair no longer ends an NPC's search, off
                 case "autpairguardhh": return Instantiator.kAutPairGuardHh;  // AutGuard.cs: the same for household and selected Sims, off
-                case "autprof": return Instantiator.kAutProf;
-                case "taskloopguard": return Instantiator.kTaskLoopGuard;  // TaskLoopGuard.cs (docs/938 §6): service task loops (roles, traffic, ice cream, finalizer, UI) survive an exception, off
-                case "taskloopsim": return Instantiator.kTaskLoopSim;  // TaskLoopGuard.cs: the same for each Sim's SimUpdate loop, off  // AutGuard.cs: autonomy cost and pick probe, log only, off
+                case "autprof": return Instantiator.kAutProf;  // AutGuard.cs: autonomy cost and pick probe, log only, off
                 case "cartriplog": return Instantiator.kCarTripLog;  // CarTrip.cs: measure NPC drives, count what cartrip would cut, off
                 case "npcstallendlog": return Instantiator.kNpcStallEndLog;  // NpcStallEndLog.cs (docs/719 �9): npcstallend's cancel step log, off
                 case "npcloopexit": return Instantiator.kNpcLoopExit;  // NpcLoopExit.cs (docs/719): EA's 3 h NPC loop exit reads the current local-autonomy state, off

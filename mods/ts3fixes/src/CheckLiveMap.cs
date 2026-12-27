@@ -38,7 +38,6 @@ namespace Ts3Fixes
                 case "attractionalarm": return EpLive(typeof(RagHook), 0, "sRagParent", sRagParent, null);
                 case "attractioncallgate": return EpLive(typeof(DfCallHook), 1, "sDfCallChance", sDfCallChance, typeof(float), "sDfCallChance", sDfCallChance, "static", "sDfCallChance", sDfCallChance, null);
                 case "autlastsearch": return EpLive(typeof(AutPushHook), 0);
-                case "autmgrguard": return EpJoin(EpLive(typeof(AgFindHook), 0), EpLive(typeof(AgRemoveHook), 1));
                 case "autographfan": return EpJoin(EpLive(typeof(CfAskLoopHook), 1), EpLive(typeof(CfAskTestHook), 1));
                 case "autographfanhh": return EpJoin(EpLive(typeof(CfAskLoopHook), 1), EpLive(typeof(CfAskTestHook), 1));
                 case "automoveinventory": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));

@@ -17520,7 +17520,7 @@
       "from": 26050,
       "to": 26059,
       "by": "repro-1221",
-      "what": "autguard/taskloop forced repros (#905): would counters 26050-26052, 26054-26055, household caught 26053",
+      "what": "autguard forced repro (#905): would counters 26051-26052, household caught 26053",
       "at": "2026-12-21T00:00:00.000Z"
     }
   ]

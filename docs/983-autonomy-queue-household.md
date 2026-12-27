@@ -59,7 +59,7 @@ Stamps hold ids only (no Sim kept alive, issue #40 shape). Entries that leave wi
 | `unseenpark` (`UnseenParkHook` on `Add`) | keeps unseen NPCs out of the queue; fewer NPC entries, same rule |
 | `repickhh` (docs/935 §5, not on main yet) | its early `AutonomyManager.Add` lands in this queue; s1610 showed it moves the wait into the queue (97 -> 165). With `autqueuehh` that entry gets the household turn. To be measured together once both are on one branch |
 | `nextplan` / `nextplanhh`, `queuewake` | before / after the queue; unchanged |
-| `autmgrguard` (docs/938, other branch) | guards the search inside `Simulate`; different method |
+| `autpairguard` (docs/938, other branch) | guards one interaction pair inside a search; different method |
 
 ## 5. Siblings (rule `tools/static/autqueue-siblings.semgrep.yml`)
 
