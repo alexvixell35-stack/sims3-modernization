@@ -1,4 +1,4 @@
-# 981: Which seat, bed side or slot a Sim walks to (`rslotfull`, `rslotclaim`, `rslotnear`, `rslotlist`, `rslothide`, `rslotdust` + `hh`; 2026-12-04, `post/rslot-1204`, built, default off, not yet run in game)
+# 981: Which seat, bed side or slot a Sim walks to (`rslotfull`, `rslotclaim`, `rslotnear`, `rslotlist`, `rslothide`, `rslotdust` + `hh`; 2026-12-04, `post/rslot-1204`; forced in game 2026-12-25 and 2026-12-27, default on but `rslothide`)
 
 Topic: Sims walk to the far side of a bed or sofa when a near part is free, pick a part another Sim is about to take,
 walk to an object whose parts are all taken, and objects that try their slots one plan at a time.
@@ -60,7 +60,7 @@ failed" plus 700+ "kept" lines with free parts left (not split by cause).
 **B4, bed side nearest by air (`rslotnear`).** The preferred side (1000) is the by-air nearest; from the next room it is
 often the wall side, so the Sim walks around the bed though the door side is free [inferred from §2; not measured].
 
-## 4. What is built (all default off; off = compare mode, counted only)
+## 4. What is built (default on since 2026-12-27; off = compare mode, counted only)
 
 1. `rslotfull` / `rslotfullhh`: in `RouteToUnusedPart` (step in slotretry's swap, `RslPartsPre`), when every part holds
    another Sim and the action is the Sim's own pick, the answer is false at once: no walk, no balloon (EA's end result
@@ -81,7 +81,7 @@ No teleport, no clip, no door-lock or stair change; a player's order is never mo
 exempt; claim 6590 differing plans / 6591-6593 causes / 6594 fixed / 6595 would / 6596 exempt / 6597 weight moved; near
 6600 bed preferences / 6601 dropped / 6602 would / 6603 directed kept / 6604 kept / 6605 exempt; 6610 errors, 6611 lines.
 
-Proof status: built from code + logs (§3), selftest 33/33 (with §8), ts3fixes builds (Roslyn), **not yet run in game**. Game check:
+Proof status: built from code + logs (§3), selftest 33/33 (with §8), ts3fixes builds (Roslyn), all six forced in game (§6). No long play run yet. Game check:
 a storm A/B with `rslotlog` on (counters show how many cases each switch meets), then a forced layout repro (§6).
 
 ## 5. Siblings and leads (`tools/static/rslot-siblings.semgrep.yml`, run over 10,641 decompiled files and mods/)
@@ -101,13 +101,14 @@ a storm A/B with `rslotlog` on (counters show how many cases each switch meets),
 - `RoutingComponent.RouteToSlot(Slot[])` lists have no "walks to it" test at all: built as `rslotlist` (§8).
 - Pet `HideUnderObject` and the dusting first seat: built as `rslothide` and `rslotdust` (§8).
 
-## 6. Repro plan (not built)
+## 6. Forced repros
 
-Forced repros: `rslotfull-force` and `rslotnear-force`, queue `tools/harness/queues/force-pr921-1221.json` (one job each;
-NPC off BROKEN and NPC on FIXED in the run of 2026-12-25; a household Sim with the hh switch off reads LEFT ALONE).
-`rslotclaim-force`, `rslotlist-force`, `rslotdust-force` and `rslothide-force` are out of the queue: read in EA's code, not
-forced in game. The first three need a real walk (the Sim's own, another Sim's, the detective's); the game refused the hide
-order and crashed in its own memory code after it, with the switch off and before the fix's code ran.
+`rslotfull-force`, `rslotnear-force` (2026-12-25), `rslotclaim-force`, `rslotlist-force`, `rslotdust-force` and `rslothide-force`
+(2026-12-27): each has NPC off BROKEN, NPC on FIXED, a household Sim with the hh switch off LEFT ALONE and with it on FIXED.
+The claim test needed a repair of the fix: EA plans the last piece of the walk again from an engine routing event, where no
+Sim's task runs, so the fix never acted there. The hide test is told by the counters only (one plan instead of a plan per
+part): EA's hide ended early in both arms, so no pet was seen staying under the seat with the switch on, and `rslothide`
+stays off.
 The agent step `rslot_force` runs EA's own walk on the Sim's thread from an autonomous action, on the household lot's bed or
 sofa: NPC off and on, household with the hh switch off and on. `RouteSlotCheck result` logs one line per switch:
 `<sw> result (switch on|off): would <slot>=n, fixed <slot>=n, errors 6610=n, ...`. The counter dump names every slot
@@ -123,7 +124,7 @@ on arm: shorter walks, no switch at the door, no walk to the full bed. Runs s190
 
 Per-call work only (parts of one object and the Sims filed under them); no tables, no world-size constants.
 
-## 8. Second batch (2026-12-04, same branch, built, default off, not yet run in game)
+## 8. Second batch (2026-12-04, same branch; default on since 2026-12-27 but `rslothide`)
 
 Built from the §5 leads on the coordinator's request; autonomy distance scoring stays EA's (tuning).
 

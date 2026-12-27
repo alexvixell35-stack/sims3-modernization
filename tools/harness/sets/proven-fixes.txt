@@ -367,5 +367,6 @@ reachmemofirehh
 #   consignskillcurve consignskillcurvehh studybuffbonus studybuffbonushh geniusiqboost geniusiqboosthh basementgreethh
 # v0.3.6 final candidate, snap-out household twins cut OFF (STATUS 12-21 release rule, docs/1024): not proven for the household, back to default off
 #   blockedusehh reachusehh reachuse2hh
-# rslot (docs/981), default off, not proven yet (built from code + logs, not yet run in game):
-#   rslotfull rslotfullhh rslotclaim rslotclaimhh rslotnear rslotnearhh rslotlist rslotlisthh rslothide rslothidehh rslotdust rslotdusthh rslotlog
+# rslotfull, rslotclaim, rslotnear, rslotlist, rslotdust and their hh switches (docs/981), forced 2026-12-25 / 2026-12-27: default ON, so not listed.
+# default off: forced 2026-12-27 by the counters only, no pet seen under the seat yet:
+#   rslothide rslothidehh rslotlog

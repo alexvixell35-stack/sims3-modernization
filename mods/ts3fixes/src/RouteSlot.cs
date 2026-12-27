@@ -15,7 +15,7 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // Which part (seat, bed side) of an object a Sim walks to (docs/981). Three switches, each with a household variant,
-    // all default off; off = compare mode (counted, nothing changed). Rules in RouteSlotCore.cs.
+    // default on but rslothide(hh) and rslotlog; off = compare mode (counted, nothing changed). Rules in RouteSlotCore.cs.
     //
     // [verified, decompiled] SimRoutingComponent.RouteToUnusedPart (beds, sofas, benches, sectionals, sauna, trampoline)
     // calls PlanToUnusedPart, which adds one slot destination per part with a weight: 0 in use, 250 another Sim is walking

@@ -3466,18 +3466,18 @@ namespace Ts3Fixes
                 case "pairsnaplog": return Instantiator.kPairSnapLog;  // WooHooSnap.cs (docs/686 §20): one line per act, off
                 case "slotretry": return Instantiator.kSlotRetry;  // SlotRetry.cs (docs/686 §24): a failed walk to an object's slot list or seats is retried quietly, every human Sim, ON (2026-11-28 import)
                 case "slotretrylog": return Instantiator.kSlotRetryLog;  // SlotRetry.cs (docs/686 §24): one line per case, off
-                case "rslotfull": return Instantiator.kRslotFull;  // RouteSlot.cs (docs/981), off
-                case "rslotfullhh": return Instantiator.kRslotFullHh;  // RouteSlot.cs (docs/981), off
-                case "rslotclaim": return Instantiator.kRslotClaim;  // RouteSlot.cs (docs/981), off
-                case "rslotclaimhh": return Instantiator.kRslotClaimHh;  // RouteSlot.cs (docs/981), off
-                case "rslotnear": return Instantiator.kRslotNear;  // RouteSlot.cs (docs/981), off
-                case "rslotnearhh": return Instantiator.kRslotNearHh;  // RouteSlot.cs (docs/981), off
-                case "rslotlist": return Instantiator.kRslotList;  // RouteSlot.cs (docs/981), off
-                case "rslotlisthh": return Instantiator.kRslotListHh;  // RouteSlot.cs (docs/981), off
+                case "rslotfull": return Instantiator.kRslotFull;  // RouteSlot.cs (docs/981), ON
+                case "rslotfullhh": return Instantiator.kRslotFullHh;  // RouteSlot.cs (docs/981), ON
+                case "rslotclaim": return Instantiator.kRslotClaim;  // RouteSlot.cs (docs/981), ON
+                case "rslotclaimhh": return Instantiator.kRslotClaimHh;  // RouteSlot.cs (docs/981), ON
+                case "rslotnear": return Instantiator.kRslotNear;  // RouteSlot.cs (docs/981), ON
+                case "rslotnearhh": return Instantiator.kRslotNearHh;  // RouteSlot.cs (docs/981), ON
+                case "rslotlist": return Instantiator.kRslotList;  // RouteSlot.cs (docs/981), ON
+                case "rslotlisthh": return Instantiator.kRslotListHh;  // RouteSlot.cs (docs/981), ON
                 case "rslothide": return Instantiator.kRslotHide;  // RouteSlot.cs (docs/981), off
                 case "rslothidehh": return Instantiator.kRslotHideHh;  // RouteSlot.cs (docs/981), off
-                case "rslotdust": return Instantiator.kRslotDust;  // RouteSlot.cs (docs/981), off
-                case "rslotdusthh": return Instantiator.kRslotDustHh;  // RouteSlot.cs (docs/981), off
+                case "rslotdust": return Instantiator.kRslotDust;  // RouteSlot.cs (docs/981), ON
+                case "rslotdusthh": return Instantiator.kRslotDustHh;  // RouteSlot.cs (docs/981), ON
                 case "rslotlog": return Instantiator.kRslotLog;  // RouteSlot.cs (docs/981), off
                 case "queuewake": return Instantiator.kQueueWake;  // QueueWake.cs (docs/686 §23): the first entry of an idle household or selected Sim wakes its loop at once, ON (2026-11-29 decision)
                 case "autqueuehh": return Instantiator.kAutQueueHh;  // AutQueue.cs (docs/983): a waiting household or selected Sim is searched before the NPCs in the autonomy manager's queue (NPC turn after kAutQueueHhRun in a row), off
