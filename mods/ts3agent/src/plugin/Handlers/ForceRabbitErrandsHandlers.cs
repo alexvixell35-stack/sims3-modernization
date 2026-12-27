@@ -184,7 +184,8 @@ namespace Ts3Agent
                     List<Sims3.Gameplay.Objects.Insect.Terrarium> jars = new List<Sims3.Gameplay.Objects.Insect.Terrarium>();
                     for (int i = 0; i < 3; i++) jars.Add(Sims3.Gameplay.Objects.Insect.Terrarium.Create(Sims3.Gameplay.Objects.Insect.InsectType.ButterflyMonarch));
                     foreach (Sims3.Gameplay.Objects.Insect.Terrarium t in jars) sFreMade.Add(t);
-                    if (!me.Inventory.TryToAdd(jars[0]) || !me.Inventory.TryToAdd(jars[2])) throw new McpException("the jars did not fit");
+                    foreach (Sims3.Gameplay.Objects.Insect.Terrarium t in jars) if (!me.Inventory.TryToAdd(t)) throw new McpException("the jars did not fit");
+                    if (!me.Inventory.TryToRemove(jars[1]) || jars[1].ItemComp == null || jars[1].ItemComp.InventoryParent != null) throw new McpException("the second jar did not leave the pocket");
                     Type sell = typeof(Sims3.Gameplay.Objects.RabbitHoles.ScienceLab).GetNestedType("SellInsect", kFreAll);
                     InteractionInstance i2 = FreMake(sell, lab, me);
                     FreSet(i2, sell, "TerrariumsToSell", jars);
@@ -196,7 +197,7 @@ namespace Ts3Agent
                     if (paid > 0) me.ModifyFunds(-paid);
                     bool left = me.Inventory.Contains(jars[0]) || me.Inventory.Contains(jars[2]);
                     sFreBug = broke && paid == 0 && !me.Inventory.Contains(jars[0]);
-                    sFreWhat = "paid " + (paid > 0) + ", a jar is still in the pocket " + left;
+                    sFreWhat = "script error " + broke + ", paid " + paid + ", a jar is still in the pocket " + left;
                     break;
                 }
                 case "divingworknone":
