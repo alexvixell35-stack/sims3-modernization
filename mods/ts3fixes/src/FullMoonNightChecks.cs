@@ -10,6 +10,7 @@ namespace Ts3Fixes
         public static object ZombiePickFitCheck(string what) { return FnCheck("zombiepickfit", what, kFnFit); }
         public static object ZombieBiteAgainCheck(string what) { return FnCheck("zombiebiteagain", what, kFnBite); }
         public static object ZombieDeathSocialsCheck(string what) { return FnCheck("zombiedeathsocials", what, kFnDeath); }
+        public static object MoonDialFxCheck(string what) { return FnCheck("moondialfx", what, kFnDial); }
 
         // would / fixed / errors are three slots in a row
         static object FnCheck(string sw, string what, int would)

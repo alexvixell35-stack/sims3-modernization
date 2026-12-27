@@ -288819,6 +288819,221 @@
     }
   },
   {
+    "id": "moondialfx-force",
+    "bug": "NRaas Overwatch asks a moon dial for the picture of its own phase index (a new-moon day shows the full moon) and does not stop the effect that plays (docs/6702)",
+    "fix": "ts3fixes FullMoonNight.cs: moondialfx (default on, bug fix), docs/6702",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: HandleLunarCycle.LunarUpdate calls MoonDial.StartLunarFX(mLunarFXLookUp[mCurrentPhaseIndex]) right after EA's own update. EA's callers all stop the old effect first.",
+    "expect": "off: 'verdict: BROKEN' (would 56055 up). on: 'verdict: FIXED' (fixed 56056 up). errors 56057 = 0.",
+    "switches": [
+      "moondialfx"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "MoonDial",
+          "near": "home",
+          "must_place": true
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "a moon dial on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moondialfx": false
+        },
+        "mustMatch": "\"moondialfx\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "moondialfx_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the dial and its effect"
+      },
+      {
+        "cmd": "moondialfx_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the next phase's picture, as Overwatch does"
+      },
+      {
+        "cmd": "moondialfx_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoonDialFxCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moondialfx_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moondialfx": true
+        },
+        "mustMatch": "\"moondialfx\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "moondialfx_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the dial and its effect"
+      },
+      {
+        "cmd": "moondialfx_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the next phase's picture, as Overwatch does"
+      },
+      {
+        "cmd": "moondialfx_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoonDialFxCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moondialfx_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moondialfx": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moondialfx": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "moondialfx_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"moondialfx force (switch off): second picture started over the first on the moon dial True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moondialfx force (switch on): second picture started over the first on the moon dial False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"moondialfx force (switch off): second picture started over the first on the moon dial True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"moondialfx force (switch on): second picture started over the first on the moon dial False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moondialfx force (switch off): second picture started over the first on the moon dial True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"moondialfx force (switch on): second picture started over the first on the moon dial False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"moondialfx\":false": {
+        "match": [
+          "{\"moondialfx\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"moondialfx\":true}"
+        ]
+      },
+      "\"moondialfx\":true": {
+        "match": [
+          "{\"moondialfx\":true}"
+        ],
+        "noMatch": [
+          "{\"moondialfx\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "moondialfx result (switch off): would 56055=1, fixed 56056=0, errors 56057=0"
+        ],
+        "noMatch": [
+          "moondialfx result (switch on): would 56055=1, fixed 56056=1, errors 56057=0",
+          "moondialfx result (switch off): would 56055=0, fixed 56056=0, errors 56057=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "moondialfx result (switch on): would 56055=1, fixed 56056=1, errors 56057=0"
+        ],
+        "noMatch": [
+          "moondialfx result (switch off): would 56055=1, fixed 56056=0, errors 56057=0",
+          "moondialfx result (switch on): would 56055=1, fixed 56056=1, errors 56057=2",
+          "moondialfx result (switch on): would 56055=1, fixed 56056=0, errors 56057=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "graaiinsdummy-force",
     "bug": "Plant.Graaiins.Run stores the hidden soil from GetStateMachine in mDummyIk and has no Cleanup that destroys it (docs/6700)",
     "fix": "ts3fixes ZombieGarden.cs: graaiinsdummy (default on, EA bug fix), docs/6700",
@@ -289693,6 +289908,112 @@
           "fullmoonresume result (switch off): would 56040=1, fixed 56041=0, errors 56042=0",
           "fullmoonresume result (switch on): would 56040=1, fixed 56041=1, errors 56042=2",
           "fullmoonresume result (switch on): would 56040=1, fixed 56041=0, errors 56042=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fullmoonresume-phase-force",
+    "bug": "fullmoonresume read the moon phase during the load, before NRaas Overwatch had set its own: zombies and the full-moon light on a night that is not full (docs/6702)",
+    "fix": "ts3fixes FullMoonNight.cs: fullmoonresume (default on) decides five minutes after the load, docs/6702",
+    "save": "Baseline-BP-Spring",
+    "note": "Overwatch forces its saved phase one minute after a load. Its phase and EA's differ after the cycle length was changed. The package of v0.3.7 answers BROKEN.",
+    "expect": "on: 'verdict: FIXED' (no spawn alarm on a night that is not full). The off arm has nothing to resume.",
+    "switches": [
+      "fullmoonresume"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fullmoonresume": true
+        },
+        "mustMatch": "\"fullmoonresume\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fullmoonresume_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: 22:00 with the moon fixed on full"
+      },
+      {
+        "cmd": "fullmoonresume_force",
+        "args": {
+          "op": "trigger",
+          "phase": 3
+        },
+        "waitS": 1,
+        "note": "on arm: full during the load, waxing gibbous right after it"
+      },
+      {
+        "cmd": "fullmoonresume_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "fullmoonresume_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fullmoonresume": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fullmoonresume": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fullmoonresume_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fullmoonresume force (switch on): night after a load with phase 3 (0 = full), zombie spawn alarm False; would 0, fixed 0, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fullmoonresume force (switch off): night after a load with phase 3 (0 = full), zombie spawn alarm True; would 0, fixed 1, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fullmoonresume force (switch on): night after a load with phase 3 (0 = full), zombie spawn alarm False; would 0, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fullmoonresume\":true": {
+        "match": [
+          "{\"fullmoonresume\":true}"
+        ],
+        "noMatch": [
+          "{\"fullmoonresume\":false}"
         ]
       }
     }

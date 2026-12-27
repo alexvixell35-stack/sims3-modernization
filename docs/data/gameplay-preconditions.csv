@@ -397,6 +397,7 @@ optionsweatherkeep_force,ForceMoonOptionsHandlers,Live,"none (forced repro, test
 moonlockapply_force,ForceMoonOptionsHandlers,Live,"none (forced repro, test set-up): 5:00, a 2-day cycle, and the fixed phase just switched on at tonight's phase; applies the season page as OK does",stress,,handler,none
 moontooltip_force,ForceMoonOptionsHandlers,Live,"none (forced repro, test set-up): the icon with the text of the day before; sends EA's daily moon update with the same phase",stress,,handler,none
 fullmoonresume_force,ForceFullMoonNightHandlers,Live,"none (forced repro, test set-up): 22:00 with the moon fixed on full; ends and creates the lunar cycle as a world load does",stress,,handler,none
+moondialfx_force,ForceFullMoonNightHandlers,Live,"none (forced repro, test set-up): needs a moon dial in the town; asks it for another phase's picture",stress,,handler,none
 moonendclean_force,ForceFullMoonNightHandlers,Live,"none (forced repro, test set-up): picks an NPC; ends the lunar cycle with a spawn alarm set and one name on the list",stress,,handler,none
 zombiepickfit_force,ForceFullMoonNightHandlers,Live,"none (forced repro, test set-up): an NPC that EA would pick; asks EA's pick test while the NPC has a Pregnancy object",stress,,handler,none
 zombiebiteagain_force,ForceFullMoonNightHandlers,Live,"none (forced repro, test set-up): an NPC turned into a zombie; queues the effect of a second bite",stress,,handler,none

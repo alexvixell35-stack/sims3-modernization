@@ -56,6 +56,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kZombiePickFit = true;  // ON by default (EA bug fix); zombiepickfit (docs/6702): full-moon zombie picks go only to Sims who can turn
         [Tunable] public static bool kZombieBiteAgain = true;  // ON by default (EA bug fix); zombiebiteagain (docs/6702): a second bite on a Sim who is already a zombie ends at once instead of waiting for an outfit
         [Tunable] public static bool kZombieDeathSocials = true;  // ON by default (EA bug fix); zombiedeathsocials (docs/6702): a zombie who is dying offers no socials
+        [Tunable] public static bool kMoonDialFx = true;  // ON by default (bug fix); moondialfx (docs/6702): a moon dial shows one picture, that of today's phase, also beside NRaas Overwatch
         [Tunable] public static bool kGraaiinsDummy = true;  // ON by default (EA bug fix); graaiinsdummy (docs/6700): a zombie's plant attack destroys its hidden soil object when it ends
         [Tunable] public static bool kGraaiinsSweep = true;  // ON by default (EA bug fix); graaiinssweep (docs/6700): hidden soils left by earlier plant attacks are destroyed at world load when nothing can still use them
         [Tunable] public static bool kOccultMotiveLock = true;  // ON by default (EA bug fix); occultmotivelock (docs/7100): needs that an occult has turned off stay off after Frozen Solid, Mesmerize, a feast party and the Motive Mobile, and saves that have the fault are repaired at world load

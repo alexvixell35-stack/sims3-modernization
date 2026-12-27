@@ -830,7 +830,7 @@ namespace Ts3Fixes
             ApplyFairyWings();         // FairyWings.cs (docs/6402): wingshapeinherit, hoveralarmonce, wingswhilehidden, traplaughlot; hooks only when on at load
             ApplyFairyGifts();         // FairyGifts.cs (docs/6503): innerbeautyabort, skivviestest, pollenpunch; hooks only when on at load
             ApplyMoonOptions();        // MoonOptions.cs (docs/6701): optionsweatherkeep, moonlockapply, moontooltip; hooks only when on at load
-            ApplyFullMoonNight();      // FullMoonNight.cs (docs/6702): fullmoonresume, moonendclean, zombiepickfit, zombiebiteagain, zombiedeathsocials; hooks only when on at load
+            ApplyFullMoonNight();      // FullMoonNight.cs (docs/6702): fullmoonresume, moonendclean, zombiepickfit, zombiebiteagain, zombiedeathsocials, moondialfx; hooks only when on at load
             ApplyZombieGarden();       // ZombieGarden.cs (docs/6700): graaiinsdummy, graaiinssweep; hooks only when on at load
             ApplyOccultMotiveLock();   // OccultMotiveLock.cs (docs/7100): occultmotivelock; hooks only when on at load
             ApplyHobbyRest();          // HobbyRest.cs (docs/8206): dancegainstop, drillgnome; hooks only when on at load
@@ -2427,7 +2427,7 @@ namespace Ts3Fixes
         // [53050-53061] wingshapeinherit / hoveralarmonce / wingswhilehidden / traplaughlot (FairyWings.cs, docs/6402; block 53050-53079): would / fixed / errors each, in that order.
         // [54050-54058] innerbeautyabort / skivviestest / pollenpunch (FairyGifts.cs, docs/6503; block 54050-54069): would / fixed / errors each, in that order.
         // [56020-56028] optionsweatherkeep / moonlockapply / moontooltip (MoonOptions.cs, docs/6701; block 56020-56039): would / fixed / errors each, in that order.
-        // [56040-56054] fullmoonresume / moonendclean / zombiepickfit / zombiebiteagain / zombiedeathsocials (FullMoonNight.cs, docs/6702; block 56040-56059): would / fixed / errors each, in that order.
+        // [56040-56057] fullmoonresume / moonendclean / zombiepickfit / zombiebiteagain / zombiedeathsocials / moondialfx (FullMoonNight.cs, docs/6702; block 56040-56059): would / fixed / errors each, in that order.
         // [56000-56005] graaiinsdummy / graaiinssweep (ZombieGarden.cs, docs/6700; block 56000-56019): would / fixed / errors each, in that order.
         // [60000-60002] occultmotivelock (OccultMotiveLock.cs, docs/7100; block 60000-60019): would / fixed / errors each, in that order.
         // [69160-69165] dancegainstop / drillgnome (HobbyRest.cs, docs/8206; block 69160-69179): would / fixed / errors each, in that order.
@@ -3242,6 +3242,7 @@ namespace Ts3Fixes
                 case "zombiepickfit": return Instantiator.kZombiePickFit;  // FullMoonNight.cs (docs/6702): full-moon zombie picks go only to Sims who can turn, ON (EA bug fix)
                 case "zombiebiteagain": return Instantiator.kZombieBiteAgain;  // FullMoonNight.cs (docs/6702): a second bite on a Sim who is already a zombie ends at once instead of waiting for an outfit, ON (EA bug fix)
                 case "zombiedeathsocials": return Instantiator.kZombieDeathSocials;  // FullMoonNight.cs (docs/6702): a zombie who is dying offers no socials, ON (EA bug fix)
+                case "moondialfx": return Instantiator.kMoonDialFx;  // FullMoonNight.cs (docs/6702): a moon dial shows one picture, that of today's phase, ON (bug fix)
                 case "graaiinsdummy": return Instantiator.kGraaiinsDummy;  // ZombieGarden.cs (docs/6700): a zombie's plant attack destroys its hidden soil object when it ends, ON (EA bug fix)
                 case "graaiinssweep": return Instantiator.kGraaiinsSweep;  // ZombieGarden.cs (docs/6700): hidden soils left by earlier plant attacks are destroyed at world load when nothing can still use them, ON (EA bug fix)
                 case "occultmotivelock": return Instantiator.kOccultMotiveLock;  // OccultMotiveLock.cs (docs/7100): needs that an occult has turned off stay off after Frozen Solid, Mesmerize, a feast party and the Motive Mobile, and saves that have the fault are repaired at world load, ON (EA bug fix)

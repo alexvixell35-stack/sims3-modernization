@@ -1,6 +1,6 @@
 # 6702. Full-moon nights and zombies (2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/FullMoonNight.cs`, checks in `FullMoonNightChecks.cs`.
+Status: `fullmoonresume`, `moonendclean` and `moondialfx` run in game on 2026-12-27 (repros below), the other three not by this change. Source `mods/ts3fixes/src/FullMoonNight.cs`, checks in `FullMoonNightChecks.cs`.
 A swap is installed, with an original stub, only when its switch is on at load. No tuning value changes. All code claims are
 [verified, decompiled] unless marked otherwise.
 
@@ -11,8 +11,9 @@ A swap is installed, with an original stub, only when its switch is on at load. 
 | `zombiepickfit` | `kZombiePickFit` | on | 56046 / 56047 / 56048 |
 | `zombiebiteagain` | `kZombieBiteAgain` | on | 56049 / 56050 / 56051 |
 | `zombiedeathsocials` | `kZombieDeathSocials` | on | 56052 / 56053 / 56054 |
+| `moondialfx` | `kMoonDialFx` | on | 56055 / 56056 / 56057 |
 
-56055-56059 are spare.
+56058-56059 are spare.
 
 ## fullmoonresume
 
@@ -21,9 +22,17 @@ sunrise. After a load at 22:00 the next sunset is tomorrow. The hourly zombie al
 so no more zombies rise that night. `SetLightingValues(FullMoon)` runs only from the sunset + 1 h alarm, so the full-moon light is gone
 too [inferred: nothing else sets it].
 
-Fix: after `CreateLunarCycle`, when it is night with a full moon and the alarm is not set, the alarm is added with EA's own first delay
-(5 minutes) and tuned interval, and the light is set once sunset + 1 h has passed. The first wave, the notice and the `kMoonRise` event
+Fix: five minutes after `CreateLunarCycle` (EA's own first delay of the alarm), when it is night with a full moon and the alarm is not
+set, the alarm is added with EA's tuned interval, and the light is set once sunset + 1 h has passed. The first wave, the notice and the `kMoonRise` event
 are not repeated. EA does the same for werewolves, who get their night alarm back in `SetupSimHandlers`. Nothing is written to the save.
+
+**Why five minutes later (2026-12-27).** The first version (v0.3.7) decided inside `CreateLunarCycle`. NRaas Overwatch keeps a moon phase
+of its own: `HandleLunarCycle` saves an index into its own phase table, moves it on every morning and calls `World.ForceLunarPhase` with
+it, one minute after each load and after each OK in the options. The game's native index is saved too. After a change of the cycle length
+the two run apart: the native clock starts a new cycle the next morning, Overwatch goes on from the first entry with today's phase. From
+then on every load shows EA's phase for a moment and Overwatch's phase after it. A night load on which only EA's phase was full then got
+zombies and the full-moon light on a night that is not full. Now Overwatch's phase is in force when the switch decides. With Overwatch's
+"disable full moon lighting" (it removes `mLunarEffectsAlarm`) the light is left alone.
 
 ## moonendclean
 
@@ -63,6 +72,16 @@ same order.
 
 Fix: when a transformation ends on a Sim that has a death style and is no ghost, and its socials were hidden, they stay hidden. EA sets
 the flag to true itself when the Sim is reaped, saved or revived.
+
+## moondialfx
+
+`MoonDial.StartLunarFX` stores the new effect and forgets the one it had. EA's callers (`OnStartup`, `OnMoonRiseEvent`) all call
+`StopLunarFX` first. NRaas Overwatch does not. Its `HandleLunarCycle` sends EA's moon event, which sets the right picture, and then calls
+`StartLunarFX(mLunarFXLookUp[mCurrentPhaseIndex])` on every dial. That is the index into its own table, which starts at the new moon, not
+the phase, which starts at the full moon. In a 10-day cycle a new-moon day (index 0) shows the full moon, and the full-moon day (index 5)
+shows a waning moon. The right effect has lost its owner, so nothing stops it: each morning adds one more picture.
+
+Fix: a dial that already has an effect keeps it. EA's own calls are not touched, because they arrive without one.
 
 ## Read and found clean
 
