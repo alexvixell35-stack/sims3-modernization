@@ -12,6 +12,9 @@
 //    x/z of the polled answer changed by at least minM on `times` polls in a row ("really walking", not only a route flag).
 //   node tools/harness/walk-target.ts --self-check
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 
 export type Ag = (cmd: string, args?: object, timeoutS?: number) => Promise<any>;
 export type WalkArgs = { sim: string; lot: string; lotId?: string; minM: number; tries?: number; draws?: number; deadlineS?: number };
@@ -134,6 +137,16 @@ export function keepVars(keep: Record<string, string>, result: unknown, vars: Re
   }
   return got.join(' ');
 }
+// Kept values for the next game process (docs/512 §7: the Sim id of an age-up saved by one job, judged by the next; a save must not carry it).
+// Repro key "keepTo": <name> writes probe-out/repro-keep/<name>.json after each kept value and drops an older file at the start;
+// "keepFrom": <name> reads it. No file: the job that keeps the values did not run or did not get that far, so the repro is hollow.
+// mutant: ["an old side file survives the start", "void { rmSync(file, { force: true }); }", "void {}"]
+export function keepOpen(file: string): void { rmSync(file, { force: true }); }
+export function keepStore(file: string, vars: Record<string, string>): void { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(vars)); }
+// mutant: ["a missing side file is no values", "throw new Error(`hollow repro: no kept values", "return {}; new Error(`hollow repro: no kept values"]
+export function keepLoad(file: string): Record<string, string> {
+  try { return JSON.parse(readFileSync(file, 'utf8')); } catch { throw new Error(`hollow repro: no kept values at ${file} (the repro with this keepTo has to run first)`); }
+}
 // a step: only args, until and mustMatch are filled (a note may name {{name}} in its text)
 // mutant: ["the note is filled too", "for (const k of ['args', 'until', 'mustMatch'])", "for (const k of Object.keys(s))"]
 export function fillStep<T extends Record<string, any>>(s: T, vars: Record<string, string>): T {
@@ -237,6 +250,14 @@ async function selfCheck() {
     assert.deepEqual(fillStep(st, vars), { cmd: 'make', note: 'keeps {{nope}}', args: { a: '123456789012345678' }, until: { all: [{ equals: '123456789012345678' }] }, mustMatch: '123456789012345678' }, 'the note stays as written');
     assert.deepEqual(Object.keys(fillStep({ cmd: 'x' }, vars)), ['cmd'], 'no keys added'); assert.throws(() => fillStep({ cmd: 'x', args: { a: '{{nope}}' } }, vars), /nope/);
     assert.equal(keepVars({ whole: '' }, 'abc', vars), 'whole=abc'); assert.deepEqual(fillVars({ a: 'plain {x}' }, {}), { a: 'plain {x}' });
+  }
+  { // keepTo / keepFrom
+    const d = mkdtempSync(join(tmpdir(), 'keep-')), f = join(d, 'sub', 'a.json');
+    try {
+      assert.throws(() => keepLoad(f), /^Error: hollow repro: no kept values/);
+      keepStore(f, { fix: 'fix:18446744073709551615:16' }); assert.deepEqual(keepLoad(f), { fix: 'fix:18446744073709551615:16' });
+      keepOpen(f); assert.throws(() => keepLoad(f), /hollow repro/, 'an older file is dropped'); keepOpen(f);
+    } finally { rmSync(d, { recursive: true, force: true }); }
   }
   { // every command the fake agent got is one reach-check.ts looks for
     const g = game({ draws: [P(20, 0)] }); await walkTarget(A, g.io);

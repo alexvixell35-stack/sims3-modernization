@@ -61,7 +61,7 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj();
             r["total"] = total;
             List<object> rows = new List<object>();
-            for (int i = 0; i < l.Count && i < (match.Length > 0 ? 200 : 40); i++)
+            for (int i = 0; i < l.Count && i < (a.Bool("all", false) ? l.Count : match.Length > 0 ? 200 : 40); i++)
             {
                 Dictionary<string, object> d = Util.Obj();
                 d["type"] = l[i].Key; d["in_world"] = l[i].Value[0]; d["out_of_world"] = l[i].Value[1];
