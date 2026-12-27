@@ -107,20 +107,9 @@ export const keysOff = (addrHdr: string) => { const un = new Set(unresolvedRows(
 export const EA_SET: Record<string, string> = { "GC.BlackListCapKB": "1024", "ThreadStack.Skip": "0x76C360" };
 // EA-port-only keys (TS3N_EA_PORT in ts3addr.h: compiled into the EA asi only, so the Steam ts3native.ini has no line for them):
 // appended to the end of their section; a section ts3native.ini lacks goes at the end of the file. Values as the v0.2.10 EA
-// rc ini shipped them: SimNoTexture on (player crash, deterministic repro, the fix passes it, docs/67 §34.5), ImageGuard off
+// rc ini shipped them: ImageGuard off
 // (build.yml ALLOW_ON turns it on in the minimal ini, as on v0.2.10 EA).
 export const EA_ADD: Record<string, string[]> = {
-    EaCrashFixes: [
-        "; EA build only: SimNoTexture=1 (docs/67 §34, crash at 0x5EBE31 / EA 0x5EC891, also seen on vanilla): when a Sim's composite",
-        "; texture could not be created (seen near the end of address space), the outfit build read its width through a null pointer.",
-        "; The build now skips that composite, the path the game already takes for a texture too wide. That Sim build has no",
-        "; composite texture. One \"ea fix: SimNoTexture\" line for each of the first 8.",
-        "; SimNoTextureRepro=0 TEST KEY (docs/67 §34): 1 = every Sim composite texture create fails, N = every Nth. With SimNoTexture=0 it",
-        "; crashes at the first Sim build by design. Never a player setting.",
-        "; SimNoTextureAtlas=0 (docs/67 §34.6, sibling site EA 0x5E16FA / Steam 0x5E082A, no crash report yet): the same read in the",
-        "; household atlas build. 1 = a missing texture skips that composite. Static only, never run live.",
-        "SimNoTexture=1", "SimNoTextureAtlas=0", "SimNoTextureRepro=0",
-    ],
     ImageGuard: [
         "; EA build only. Size check on the raster buffer of the game's image decode (docs/232 Run 8d, imgguard.cpp). The",
         "; decode (PNG, JPEG, DDS, TGA, BMP, GIF) sizes its pixel buffer as (bits per pixel / 8) * width * height from the image",
