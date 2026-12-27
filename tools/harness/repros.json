@@ -330417,7 +330417,6 @@
         "args": {
           "op": "undo"
         },
-        "timeoutS": 60,
         "note": "remove the copies"
       }
     ]
