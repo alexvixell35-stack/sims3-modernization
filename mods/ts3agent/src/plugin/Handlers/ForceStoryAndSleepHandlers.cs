@@ -143,9 +143,7 @@ namespace Ts3Agent
                     sFsySims[0] = FsyPick();
                     sFsyKid = Genetics.MakeSim(CASAgeGenderFlags.Toddler);
                     sFsyKid.FirstName = "Tired"; sFsyKid.LastName = "Test";
-                    Household.NpcHousehold.Add(sFsyKid);
-                    sFsySims[1] = sFsyKid.Instantiate(sFsyCrib.Position);
-                    if (sFsySims[1] == null) throw new McpException("cribstorytest_force: no toddler");
+                    Household.ActiveHousehold.Add(sFsyKid);  // only somebody who lives here sleeps by himself on this lot
                     break;
                 }
                 case "ghoststorylights":
@@ -188,27 +186,37 @@ namespace Ts3Agent
             {
                 case "cribstorytest":
                 {
-                    Sim kid = sFsySims[1];
+                    Sim kid = sFsySims[1] = sFsyKid.Instantiate(sFsyCrib.Position);
+                    if (kid == null) throw new McpException("cribstorytest_force: no toddler");
+                    FsySet(kid, typeof(GameObject), "mLotCurrent", sFsyCrib.LotCurrent);  // the game notes the lot at the next tick only
+                    FsySet(kid, typeof(GameObject), "mOwnerLot", sFsyCrib.LotCurrent);
                     kid.BuffManager.RemoveAllElements();
                     kid.BuffManager.AddElement(BuffNames.Tired, Origin.None);
+                    kid.Motives.SetValue(CommodityKind.Energy, -60f);  // his own choice to sleep asks for the need too
                     if (!kid.BuffManager.HasElement(BuffNames.Tired)) throw new McpException("cribstorytest_force: the toddler does not get the moodlet");
                     object was = FsyPose(kid, new Crib.InCribPosture(kid, sFsyCrib, null));
                     bool tired, hungry;
+                    string why;
                     try
                     {
                         tired = sFsyCrib.TestReadToSleep(sFsySims[0], kid);
+                        InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(Sims3.Gameplay.ActorSystems.Children.Sleep.Singleton, kid), kid, kid.InheritedPriority(), AutonomySearchType.None, InteractionFlags.Autonomous);
+                        GreyedOutTooltipCallback tip = null;
+                        why = Sims3.Gameplay.ActorSystems.Children.Sleep.Singleton.Test(ref p, ref tip).ToString();
                         kid.BuffManager.AddElement(BuffNames.VeryHungry, Origin.None);  // this one cannot fall asleep
                         hungry = sFsyCrib.TestReadToSleep(sFsySims[0], kid);
                     }
                     finally { FsyPose(kid, was); }
                     sFsyBug = !tired;
-                    sFsyWhat = "a tired toddler in his crib can be read to " + tired + ", one who is too hungry to sleep " + hungry;
+                    sFsyWhat = "a tired toddler in his crib can be read to " + tired + ", one who is too hungry to sleep " + hungry + ", may the tired one sleep: " + why;
                     break;
                 }
                 case "ghoststorylights":
                 {
                     Sim s = sFsySims[0];
-                    if (s.RoomId != sFsyLamp.RoomId || s.LotCurrent != sFsyLamp.LotCurrent) throw new McpException("ghoststorylights_force: the teller is not in the room of the lamp");
+                    if (s.RoomId != sFsyLamp.RoomId || s.LotCurrent != sFsyLamp.LotCurrent) s.SetPosition(sFsyLamp.Position);  // he walked off in the meantime
+                    FsySet(s, typeof(GameObject), "mRoomId", sFsyLamp.RoomId);  // the engine tells the room only after the tick
+                    FsySet(s, typeof(GameObject), "mLotCurrent", sFsyLamp.LotCurrent);
                     bool[] manual = new bool[2], dark = new bool[2];
                     for (int i = 0; i < 2; i++)
                     {
