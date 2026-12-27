@@ -145,48 +145,22 @@ namespace Ts3Agent
             throw new McpException("setup: no grown-up with a housemate on the same lot passes EA's test for a player's order (" + families + " tried)");
         }
 
-        // Generations' own keys. Out of the world the object manager refuses it (ObjectManagerFailure), so then in the world beside the active Sim.
+        // Generations' own object. Made by a script the object manager refuses it (docs/181 3.1; the stroller changes its manager itself when it gets a lot),
+        // so without that step, as EA makes the Sims of the pie menu.
         static Stroller StafMakeStroller()
         {
-            string why = "";
-            foreach (ulong id in new ulong[] { 0x98A509uL, 0x98A6DDuL })
-            {
-                ResourceKey key = new ResourceKey(id, 0x319E4F1Du, 0x38000000u);
-                for (int way = 0; way < 2; way++)
-                    try
-                    {
-                        Sim a = PlumbBob.SelectedActor;
-                        GameObject g = (way == 0 ? GlobalFunctions.CreateObjectOutOfWorld(key) : GlobalFunctions.CreateObject(key, a.Position, a.Level, a.ForwardVector)) as GameObject;
-                        Stroller made = g as Stroller;
-                        if (made != null) return made;
-                        why += (g == null ? "null" : g.GetType().Name) + "/" + Simulator.sCreateObjectError + "; ";
-                        if (g != null) g.Destroy();
-                    }
-                    catch (Exception e) { why += e.GetType().Name + "/" + Simulator.sCreateObjectError + "; "; }
-            }
-            // Which other Generations objects does the engine refuse here? In the log only.
-            int fine = 0, refused = 0;
-            string names = "";
-            foreach (Sims3.SimIFace.BuildBuy.BuildBuyProduct p in Catalog())
-            {
-                if (p.ProductResourceKey.GroupId != 0x38000000u || fine + refused >= 60) continue;
-                GameObject g = null;
-                try { g = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; }
-                catch (Exception) { }
-                if (g != null) { fine++; g.Destroy(); continue; }
-                refused++;
-                if (names.Length < 300) names += " " + p.ObjectInstanceName;
-            }
-            DiagLine("strollalone: stroller refused (" + why + "); other Generations objects made " + fine + ", refused " + refused + ":" + names);
-            // The engine refuses the stroller's own object in the test game (also in October, docs/117), so EA's stroller class on the taxi bicycle's object: the order needs no more.
+            Simulator.ObjectInitParameters init = new Simulator.ObjectInitParameters(true);
+            init.AddToObjectManager = false;
+            string why;
             try
             {
-                Stroller made = GlobalFunctions.CreateObjectOutOfWorld("BicycleAdultStreet", "Sims3.Gameplay.Objects.Vehicles.StrollerCheap", null) as Stroller;
-                if (made != null) return made;
-                why += "stand-in: null/" + Simulator.sCreateObjectError;
+                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98A509uL, 0x319E4F1Du, 0x38000000u), null, init) as GameObject;
+                if (g is Stroller) return (Stroller)g;
+                why = g == null ? "null" : g.GetType().Name;
+                if (g != null) g.Destroy();
             }
-            catch (Exception e) { why += "stand-in: " + e.GetType().Name + "/" + Simulator.sCreateObjectError; }
-            throw new McpException("setup: no stroller: " + why);
+            catch (Exception e) { why = e.GetType().Name + ": " + e.Message; }
+            throw new McpException("setup: no stroller (" + Simulator.sCreateObjectError + "): " + why);
         }
 
         static StafSet StafSetUp(StafSet s)
