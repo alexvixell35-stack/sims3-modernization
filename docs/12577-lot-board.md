@@ -1,6 +1,6 @@
 # 12577. One list of the lots that want no visitor (2026-12-28)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/LotBoard.cs`, check in `LotBoardChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-28 (solo-2215d, Bridgeport). Source `mods/ts3fixes/src/LotBoard.cs`, check in `LotBoardChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -24,3 +24,9 @@ The hook is `AutB14Hook` (docs/124); its released body is `B14Hook_v037`. The se
 ## Test
 
 `lotboard-force`: 8 Sims against every lot in town at eight hours of the day, the list against EA's score and against the test and score of each offer, and the time of both. Nothing is chosen or queued.
+
+Forced run solo-2215d (Bridgeport): 8 Sims at eight hours of the day against 82 lots, twice: 10,496 scores, 1,527 of them above 0, no full lot was wanted, no offer on a full lot passed (1,516 tested with the game's test and score).
+
+Natural play in the same run, 90 s at "faster" with the switch on: 14,025 lots looked at, 13,593 passed by (97 %). 307 compared since the start, 0 differed, 0 with an old list, errors 0.
+
+Time of a full lot in the test: game 318 to 733 us, list 0.3 us, one entry a minute 36 to 40 us. The test calls the game's score outside a search, without the values a search keeps ready, so the saving in play is smaller than the product of these numbers; not measured.

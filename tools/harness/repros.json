@@ -330015,7 +330015,7 @@
     "bug": "Every Sim that looks for somewhere to go tests and scores every lot in town, also the full ones (docs/12577)",
     "fix": "ts3fixes LotBoard.cs: lotboard (default on, EA bug fix), docs/12577",
     "save": "Baseline-SV-Spring",
-    "note": "Any town with visitors about. Built 2026-12-28 from code, not yet run in game.",
+    "note": "Any town with visitors about. Built 2026-12-28 from code, proven in game 2026-12-28 (solo-2215d).",
     "expect": "off: EA's search, 'verdict: BROKEN' (would 120639 up). on: full lots are passed by and none of them was wanted by EA's score, 'verdict: FIXED' (fixed 120640 up on the town's own searches). errors 120641 = 0, differed 120643 = 0.",
     "switches": [
       "lotboard"
