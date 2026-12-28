@@ -1,6 +1,6 @@
 # 12569. Three details that depend on the town (2026-12-28)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/TownDetails.cs`, checks in `TownDetailsChecks.cs`. No tuning file changes.
+Status: proven in game (2026-12-28, Moonlight Falls): `vaulthistory-force`, `photohome-force` and `comboconvict-force` BROKEN with the switch off, FIXED with it on, all controls OK. Source `mods/ts3fixes/src/TownDetails.cs`, checks in `TownDetailsChecks.cs`. No tuning file changes.
 Code claims are [verified, decompiled] (`VaultOfAntiquity.TakeHistoryLesson`, `Reminisce`, `DrillHole`). simler90's core has the same bodies. Mutation run: skipped (small fix).
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
