@@ -330083,7 +330083,7 @@
         "args": {
           "speed": "faster"
         },
-        "waitS": 45,
+        "waitS": 90,
         "note": "the town's own searches"
       },
       {
@@ -330124,7 +330124,7 @@
         "args": {
           "speed": "faster"
         },
-        "waitS": 45,
+        "waitS": 90,
         "note": "the town's own searches"
       },
       {

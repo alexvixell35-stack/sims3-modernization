@@ -19,7 +19,7 @@ EA's way as before: lots with a gig today, venues with an opportunity of the pla
 
 Every 64th lot passed by is scored EA's way. A score above 0 while a fresh list still says full ends the shortcut for the session (120643 must stay 0); one with an old list is counted in 120644.
 
-The hook is `AutB14Hook` (docs/124); its released body is `B14Hook_v037`.
+The hook is `AutB14Hook` (docs/124); its released body is `B14Hook_v037`. The search for unseen Sims (go-live, docs/222) already has answers for most lots from its worker; the board is asked there only for the lots it hands back to the game.
 
 ## Test
 

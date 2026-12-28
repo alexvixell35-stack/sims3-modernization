@@ -72,7 +72,13 @@ namespace Ts3Fixes
         static bool LbSkip(AutonomyT a, IMetaObject m)
         {
             Lot lot = m as Lot;
-            if (lot == null || sLbOff || sLiveMode || a.IsRunningLocalAutonomy || OnWorker() || !OnSimThread()) return false;
+            return lot != null && LiveOf(a) == null && LbPass(a, lot);  // a search of go-live (docs/222) has its own answers for most lots
+        }
+
+        // also asked by go-live for the lots it hands back to the game (AutLive.DirectB14)
+        static bool LbPass(AutonomyT a, Lot lot)
+        {
+            if (lot == null || sLbOff || a.IsRunningLocalAutonomy || OnWorker() || !OnSimThread()) return false;
             int[] c = PatchCounters();
             try
             {
