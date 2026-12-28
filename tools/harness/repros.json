@@ -316930,7 +316930,7 @@
     "bug": "guests at a garden party may play pool, sing and rake leaves, but not watch pool or karaoke, dance at a wall speaker, use the soccer goal or play in the leaves (docs/12597)",
     "fix": "ts3fixes GardenGuest.cs: gardenguest (default on), docs/12597",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-28 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-28 from code, proven in game 2026-12-28 (solo-2252c).",
     "expect": "EA's own CheckAvailabilityOnLot is asked for twelve activities, on the mailbox of a home with a garden. off: a greeted guest outdoors 0 of 12, 'verdict: BROKEN'. on: 12 of 12, a Sim nobody greeted still 0, 'verdict: FIXED'. errors 120799 = 0.",
     "switches": [
       "gardenguest"
