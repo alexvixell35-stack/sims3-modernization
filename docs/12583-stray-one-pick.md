@@ -1,6 +1,6 @@
 # 12583. A stray pet picks one lot instead of checking the whole town (2026-12-28)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/StrayOnePick.cs`, check in `StrayOnePickChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-28 (forced run solo-2222a). Source `mods/ts3fixes/src/StrayOnePick.cs`, check in `StrayOnePickChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -20,3 +20,15 @@ A pass ends with the tick, with another task or when the first lot is asked agai
 ## Test
 
 `strayonepick-force`: simler90's own check for every lot, then 30 passes the way the helper walks them: one lot each, always one that fits, different ones over the passes; the time of both. No pet is sent anywhere.
+
+## Result
+
+Run solo-2222a (Bridgeport, simler90's core, 82 lots, 81 fit):
+
+| | off | on |
+|---|---|---|
+| lots in the helper's list | 81 (2 passes) | 1 (30 passes, 21 different lots, all fit) |
+| time of a pass | 600 ms | 16.5 ms (simler90's own check for every lot in the same call: 624 ms) |
+| errors | 0 | 0 |
+
+21 different lots of 81 in 30 draws is on the low side of chance (25 on average, 21 or fewer in a few percent of cases); the draw is EA's `RandomUtil.GetInt`. No pet was sent anywhere and no natural run was made.
