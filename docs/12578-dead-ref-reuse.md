@@ -52,3 +52,19 @@ Repeat with one package, only the switch differs (`patches` at the start):
 | over 400 ms | 13 | 11 |
 
 Both pairs: the sweep's share falls by 63 to 76 %, all hitch time by 28 to 48 %. Collections started by other code vary from run to run (1.0 to 13.1 s).
+
+## Together with `deadrefperlot` (docs/336 section 9)
+
+`deadrefperlot` (built 2026-11-23, off until now) lets the sweep's typed steps gather Sims, fish, cars, courts and dartboards from lists per lot, which are fed by the same one walk. It is on by default from this change. Same package and same kind of run as the repeat above, minutes 2 to 14.25:
+
+| | gcwho-4 (both off) | gcwho-5 (reuse) | gcwho-6 (reuse + per lot) | gcwho-8 (reuse + per lot + index + checker) |
+|---|---|---|---|---|
+| all hitches | 89 / 51.1 s | 80 / 36.7 s | 83 / 25.3 s | 97 / 38.9 s |
+| with the sweep on the stack | 9 / 24.3 s | 3 / 8.9 s | 1 / 2.6 s | 3 / 4.7 s |
+| over 400 ms | 13 | 11 | 8 | 13 |
+
+That nothing is missed comes from gcwho-8: its checker (`deadrefdeltaverify`) compared the lists per lot with the full walk in 62 passes, 0 missing, 0 extra, 0 over the live count. gcwho-6 ran without the checker. One run per column, so read the size of the gain with care; gcwho-8 pays for its checker.
+
+`deadrefdelta` and `deadrefslimuse` stay off. A run with them (gcwho-7) had 92 / 20.5 s, but its counters were not kept, and in gcwho-8 the slim walk never ran (0 passes) while the checker counted 8 gone holders outside its snapshot. `deadrefdescrev` stays off (docs/336 section 16, stalled trip home).
+
+Still to run with both on: a trip abroad and back, and save and load.

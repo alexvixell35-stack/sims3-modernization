@@ -318,7 +318,7 @@ reachmemofirehh
 #   seasonimpostercold seasonmarkercache spatialcache stuckcheckbusy stuckcheckcap stuckchecknear stuckcheckown
 #   tooltipthrottle unseenbroadcast unseencars unseenenv unseenfbfinish unseenfbloopbreak unseenfbsites unseenfbtrip
 #   unseenfbtriphold unseenmotives unseenpark unseenroute venuememo wakepark wakepoll
-#   iafailmemo deadrefexact deadrefdelta deadrefslimuse deadrefperlot deadrefdescrev
+#   iafailmemo deadrefexact deadrefdelta deadrefslimuse deadrefdescrev
 # measurement / diagnostics / test aids:
 #   autunseencmp boatgetoutdiag bookhanddiag deadsimcount routesrc swapinvokediag wildflowerprobe deadrefexactverify deadrefdeltaverify linestalelog
 #   simresetalarmprobe

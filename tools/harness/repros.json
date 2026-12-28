@@ -330169,6 +330169,426 @@
     }
   },
   {
+    "id": "deadrefperlot-trip",
+    "bug": "deadrefreuse and deadrefperlot together: a trip abroad and back and a save and load must go through (docs/12578, docs/336 section 16)",
+    "fix": "ts3fixes DeadRefsReuse.cs + DeadRefsPerLot.cs, both on (their default), docs/12578",
+    "save": "Baseline-BP-Spring",
+    "note": "Save-relevant: run it last and alone. Built 2026-12-28, not yet run in game.",
+    "expect": "Home and in live mode after the trip, live mode after the load, sweeps run each time, errors 120651 = 0.",
+    "switches": [
+      "deadrefreuse",
+      "deadrefperlot"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deadrefreuse": true,
+          "deadrefperlot": true,
+          "deadrefdeltaverify": true
+        },
+        "mustMatch": "\"deadrefperlot\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "both on (their default), with the checker"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 60,
+        "note": "the sweep runs"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadRefCheck",
+          "args": [
+            "sweep"
+          ]
+        },
+        "waitS": 30,
+        "timeoutS": 60,
+        "max": 600,
+        "note": "a sweep at home"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadRefCheck",
+          "args": [
+            "count"
+          ]
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "max": 600,
+        "note": "at home"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household"
+        },
+        "waitS": 1,
+        "note": "needs at max (a tired Sim drops the queued trip)"
+      },
+      {
+        "cmd": "travel_vacation",
+        "args": {
+          "world": "france",
+          "days": 2,
+          "clear_recovery": true
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": true
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900,
+          "sameMaxS": 750
+        },
+        "note": "out to France"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "sameMaxS": 250
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15,
+        "note": "the game stands still after an arrival; growing older needs time"
+      },
+      {
+        "cmd": "tick_status",
+        "until": {
+          "cmd": "tick_status",
+          "all": [
+            {
+              "path": "minutes_total",
+              "atLeast": 485
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "sameMaxS": 200
+        },
+        "note": "a first visit starts at minute 480; the clock stands still until the game's camera flight has ended"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 60,
+        "note": "some hours in France"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "before the trip home"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600,
+          "sameMaxS": 500
+        },
+        "note": "no world switch is running"
+      },
+      {
+        "cmd": "travel_home",
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": false
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900,
+          "sameMaxS": 750
+        },
+        "note": "back home"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "sameMaxS": 250
+        },
+        "note": "home, live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 60,
+        "note": "the sweep runs again after the trip"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadRefCheck",
+          "args": [
+            "sweep"
+          ]
+        },
+        "waitS": 30,
+        "timeoutS": 60,
+        "max": 600,
+        "note": "a sweep after the trip"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadRefCheck",
+          "args": [
+            "count"
+          ]
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "max": 600,
+        "note": "after the trip"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deadrefdeltaverify": false
+        },
+        "mustMatch": "^(?=[\\s\\S]*\"deadrefperlot_verify_miss\":0\\b)(?=[\\s\\S]*\"deadrefperlot_verify_extra\":0\\b)(?=[\\s\\S]*\"deadrefperlot_verify_over_live\":0\\b)",
+        "waitS": 1,
+        "timeoutS": 60,
+        "max": 400000,
+        "note": "the checker saw no missing object at home, abroad and back; now without it"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-deadrefperlot"
+        },
+        "waitS": 75,
+        "note": "saved with both on"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-deadrefperlot.sims3",
+          "reload": true
+        },
+        "waitS": 150,
+        "note": "and loaded again"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "sameMaxS": 250
+        },
+        "note": "live mode after the load"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 60,
+        "note": "the sweep runs after the load"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadRefCheck",
+          "args": [
+            "sweep"
+          ]
+        },
+        "waitS": 30,
+        "timeoutS": 60,
+        "max": 600,
+        "note": "a sweep after the load"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadRefCheck",
+          "args": [
+            "count"
+          ]
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "max": 600,
+        "note": "after the load"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadrefreuseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "timeoutS": 60,
+        "max": 600,
+        "note": "no error of the kept list since the start"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "deadrefdeltaverify": false
+        },
+        "waitS": 1,
+        "note": "the checker is off by default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "deadrefreuse result (switch on): would 120649=0, fixed 120650=3, errors 120651=0"
+        ],
+        "noMatch": [
+          "deadrefreuse result (switch off): would 120649=3, fixed 120650=0, errors 120651=0",
+          "deadrefreuse result (switch on): would 120649=0, fixed 120650=3, errors 120651=2"
+        ]
+      },
+      "\"deadrefperlot\":true": {
+        "match": [
+          "{\"deadrefperlot\":true}"
+        ],
+        "noMatch": [
+          "{\"deadrefperlot\":false}"
+        ]
+      },
+      "^(?=[\\s\\S]*\"deadrefperlot_verify_miss\":0\\b)(?=[\\s\\S]*\"deadrefperlot_verify_extra\":0\\b)(?=[\\s\\S]*\"deadrefperlot_verify_over_live\":0\\b)": {
+        "match": [
+          "{\"deadrefperlot_verify_extra\":0,\"x\":1,\"deadrefperlot_verify_miss\":0,\"deadrefperlot_verify_over_live\":0}"
+        ],
+        "noMatch": [
+          "{\"deadrefperlot_verify_extra\":0,\"x\":1,\"deadrefperlot_verify_miss\":3,\"deadrefperlot_verify_over_live\":0}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

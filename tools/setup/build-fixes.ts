@@ -642,7 +642,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kDeadRefExact value="False" />
     <kDeadRefDelta value="False" />
     <kDeadRefSlimUse value="False" />
-    <kDeadRefPerLot value="False" />
+    <kDeadRefPerLot value="True" />
     <kDeadRefDescRev value="False" />
     <kViewerPushDelta value="True" />
     <kViewerRideHooks value="False" />

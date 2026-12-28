@@ -232,7 +232,7 @@ event: objects on streamed-out lots stay script objects), the far-model skip.
 
 | Switch | Default | Meaning |
 |---|---|---|
-| `deadrefperlot` (`kDeadRefPerLot`) | OFF | typed phases gather from per-lot lists (needs `deadrefcadence`) |
+| `deadrefperlot` (`kDeadRefPerLot`) | ON since 2026-12-28 (docs/12578) | typed phases gather from per-lot lists (needs `deadrefcadence`) |
 | pins | always (no switch) | bookkeeping only; they change what `deadrefslimuse` steps, nothing else |
 
 [1707] pin opens, [1708] pinned ids stepped, [1709] objects created inside a pin, [1710] open pins, [1711] high-water,
