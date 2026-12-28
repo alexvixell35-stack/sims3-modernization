@@ -1,6 +1,6 @@
 # 12579. Memories: ask the memory's own question first (2026-12-28)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/MemoryFirst.cs`, check in `MemoryFirstChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-28 (forced run solo-2218b). Source `mods/ts3fixes/src/MemoryFirst.cs`, check in `MemoryFirstChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. simler90's core (UPDATE242) has the same three bodies. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -33,3 +33,14 @@ Kisses: EA's `KissSimFeedbackFunction` knows five names, simler90's core twelve 
 ## Test
 
 `memoryfirst-force`: EA's own check and feedback functions for all rows, 3 pairs of Sims with every social the rows name and five ordinary ones, given and received, accepted and refused, and one Sim on every lot in town, against the short list. No memory is added by these questions. Then the time of a chat and a lot change, and in 90 s of play the time per event kind.
+
+Run solo-2218b (Bridgeport). solo-2218a had missed one memory, see Kisses above.
+
+| | EA | with `memoryfirst` |
+|---|---|---|
+| 31,860 questions over 59 socials, EA says yes 82 times | | 0 missed |
+| 1,411 questions over 83 lots, EA says yes 8 times | | 0 missed |
+| one chat | 6,490 us | 16 us |
+| one change of lot | 609 us | 13 us |
+
+90 s of play per arm: all memory checks 4.56 s (30,012 events) off, 2.93 s (29,595 events) on; 737 events shortened, 11 compared, 0 differed, errors 0. An average lot change in play goes from 1,976 us to 292 us; that includes the comparisons. One run per arm.
