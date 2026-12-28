@@ -77,6 +77,7 @@ namespace Ts3Agent
             List<object> before = FtdNotices();
             WorldName town = GameUtils.CheatOverrideCurrentWorld;
             string text = null;
+            bool falls = false, general = false;
             try
             {
                 GameUtils.CheatOverrideCurrentWorld = control ? WorldName.SunsetValley : WorldName.MoonlightFalls;
@@ -84,12 +85,20 @@ namespace Ts3Agent
             }
             finally { GameUtils.CheatOverrideCurrentWorld = town; }
             foreach (object n in FtdNotices())
-                if (!before.Contains(n)) text = ((StyledNotification.Format)FtdField(n.GetType(), "mFormat").GetValue(n)).mText;
-            bool falls = FtdStory(text, "VaultMoonlightFallsHistoryTNS", sim), general = FtdStory(text, "VaultGenericHistoryTNS", sim);
+            {
+                if (before.Contains(n)) continue;  // other notices may come in the same moment
+                string one = ((StyledNotification.Format)FtdField(n.GetType(), "mFormat").GetValue(n)).mText;
+                text = (text == null ? "" : text + " | ") + FtdShort(one);
+                if (FtdStory(one, "VaultMoonlightFallsHistoryTNS", sim)) falls = true;
+                if (FtdStory(one, "VaultGenericHistoryTNS", sim)) general = true;
+            }
             bug = general && !falls;
             right = control ? general && !falls : falls && !general;
-            return "history lesson in " + (control ? "Sunset Valley" : "Moonlight Falls") + ": " + (text == null ? "no story" : falls ? "a Moonlight Falls story" : general ? "a general story" : "some other text");
+            return "history lesson in " + (control ? "Sunset Valley" : "Moonlight Falls") + ": " + (text == null ? "no story" : falls ? "a Moonlight Falls story" : general ? "a general story"
+                : "some other text (" + text + "), expected (" + FtdShort(Localization.LocalizeString(new bool[] { sim.IsFemale }, "Gameplay/Excel/Notifications/Notifications:VaultGenericHistoryTNS0", sim)) + ")");
         }
+
+        static string FtdShort(string s) { return s == null ? "null" : s.Length > 70 ? s.Substring(0, 70) : s; }
 
         // EA has more than one text for each story and picks one by chance.
         static bool FtdStory(string text, string name, Sim sim)
