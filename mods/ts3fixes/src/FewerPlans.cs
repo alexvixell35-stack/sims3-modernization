@@ -39,7 +39,7 @@ namespace Ts3Fixes
                 int door = CfDoor((Sim)(object)this, lot, pos);  // doorpublicfirst (CheapFirst.cs, docs/12581)
                 if (door == 1 || door == 2) return door == 2;
                 bool ok = RoutableHook_v037(lot, pos);
-                if (ok && door == 3) CfDoorKeep(lot, pos);
+                if (door == 4 || (ok && door == 3)) CfDoorKeep(lot, pos, ok, door == 4);
                 return ok;
             }
             public bool RoutableHook_v037(Lot lot, Vector3 pos)

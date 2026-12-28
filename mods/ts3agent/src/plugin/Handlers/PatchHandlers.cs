@@ -755,7 +755,7 @@ namespace Ts3Agent
             if (c.Length > 12203) { r["designercookmetric_fixed"] = c[12200]; r["designercookmetric_would"] = c[12201]; r["designercookmetric_errors"] = c[12202]; r["designercookmetric_changed"] = c[12203]; } // DesignerCookMetric.cs (docs/2226)
             if (c.Length > 120685) { r["doorpublicfirst_would"] = c[120681]; r["doorpublicfirst_fixed"] = c[120682]; r["doorpublicfirst_errors"] = c[120683]; r["doorpublicfirst_remembered"] = c[120684]; r["doorpublicfirst_plans"] = c[120685]; }
             if (c.Length > 120689) { r["traitpairkeep_would"] = c[120686]; r["traitpairkeep_fixed"] = c[120687]; r["traitpairkeep_errors"] = c[120688]; r["traitpairkeep_kept"] = c[120689]; }
-            if (c.Length > 120693) { r["islandonce_would"] = c[120690]; r["islandonce_fixed"] = c[120691]; r["islandonce_errors"] = c[120692]; r["islandonce_counts"] = c[120693]; }
+            if (c.Length > 120693) { r["doorpublicfirst_lift_yes"] = c[120694]; r["doorpublicfirst_lift_no"] = c[120695]; r["doorpublicfirst_lift_plans"] = c[120696]; r["islandonce_would"] = c[120690]; r["islandonce_fixed"] = c[120691]; r["islandonce_errors"] = c[120692]; r["islandonce_counts"] = c[120693]; }
             if (c.Length > 119105) { r["townmatch_would"] = c[119091]; r["townmatch_fixed"] = c[119092]; r["townmatch_errors"] = c[119095]; r["townjobs_would"] = c[119101]; r["townjobs_fixed"] = c[119102]; r["townjobs_errors"] = c[119104]; } // TownMatch.cs
             if (c.Length > 533) // WakePark.cs (docs/211): unseen wake-ups by class (seen/unseen x high/low LOD), park and poll
             {

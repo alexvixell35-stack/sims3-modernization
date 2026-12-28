@@ -6,6 +6,7 @@ using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Objects.Door;
+using Sims3.Gameplay.Objects.Elevator;
 using Sims3.Gameplay.Objects.Island;
 using Sims3.SimIFace;
 
@@ -27,7 +28,7 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             int s = kCfSlot;
-            return "cheapfirst result (switch " + (ShortcutOn("traitpairkeep") ? "on" : "off") + "): doorpublicfirst would " + c[s] + " fixed " + c[s + 1] + " errors " + c[s + 2] + " remembered " + c[s + 3] + " plans " + c[s + 4]
+            return "cheapfirst result (switch " + (ShortcutOn("traitpairkeep") ? "on" : "off") + "): doorpublicfirst would " + c[s] + " fixed " + c[s + 1] + " errors " + c[s + 2] + " remembered " + c[s + 3] + " plans " + c[s + 4] + " lifts yes " + c[s + 13] + " no " + c[s + 14] + " plans " + c[s + 15]
                 + ", traitpairkeep would " + c[s + 5] + " fixed " + c[s + 6] + " errors " + c[s + 7] + " kept " + c[s + 8] + ", islandonce would " + c[s + 9] + " fixed " + c[s + 10] + " errors " + c[s + 11] + " counts " + c[s + 12];
         }
 
@@ -43,6 +44,68 @@ namespace Ts3Fixes
                 LotLocation at = LotLocation.Invalid;
                 World.GetLotLocation(spots[i], ref at);
                 if (home.LotLocationIsPublicResidential(at)) return i;
+            }
+            return -1;
+        }
+
+        static int sCfLiftDiffer;
+        static bool sCfLiftLess;
+
+        // up to 12 residents without a door of their own: EA's loop over the elevators, each spot found once, asked EA's way and then twice through the hook
+        static string CfLiftForce(Sim sel, StopWatch w, List<SimDescription> all, bool on)
+        {
+            int[] c = PatchCounters();
+            int n = 0, spots = 0, found = 0, eaPlans = 0, none = 0, yes0 = c[kCfSlot + 13], no0 = c[kCfSlot + 14], plan0 = c[kCfSlot + 15];
+            long eaUs = 0, ourUs = 0;
+            sCfLiftDiffer = 0;
+            List<ulong> lots = new List<ulong>();
+            sCfSpots.Clear();
+            foreach (SimDescription d in all)
+            {
+                if (n >= 12) break;
+                Lot home = d == null || d.Household == null ? null : d.VirtualLotHome;
+                if (home == null || home.GetAssociatedNPCDoor(d) != null) continue;
+                List<Vector3> at = new List<Vector3>();
+                foreach (ElevatorDoors e in home.GetObjects<ElevatorDoors>())
+                {
+                    if (e.Level == home.CurrentLotDisplayLevel || !home.IsRoomPublic(e.GetRoomIdOfSlot(Slot.RoutingSlot_0))) continue;
+                    Vector3 pos = e.GetPositionOfSlot(Slot.RoutingSlot_0), fwd = Vector3.Invalid;
+                    World.FindGoodLocationParams f = new World.FindGoodLocationParams(pos);
+                    f.BooleanConstraints |= FindGoodLocationBooleans.Routable | FindGoodLocationBooleans.PreferEmptyTiles | FindGoodLocationBooleans.StayInRoom;
+                    if (Sims3.Gameplay.GlobalFunctions.FindGoodLocation(sel, f, out pos, out fwd)) at.Add(pos);
+                }
+                if (at.Count == 0) continue;
+                n++;
+                spots += at.Count;
+                if (!lots.Contains(home.LotId)) lots.Add(home.LotId);
+                SimDescription prev = RsEnter(d);
+                try
+                {
+                    CfPlaceStart(d, home);
+                    long t0 = (long)w.GetElapsedTime();
+                    int a = CfFirst(sel, home, at, true, ref eaPlans);
+                    long t1 = (long)w.GetElapsedTime();
+                    int b1 = CfFirst(sel, home, at, false, ref none), b2 = CfFirst(sel, home, at, false, ref none);
+                    eaUs += 2 * (t1 - t0);
+                    ourUs += (long)w.GetElapsedTime() - t1;
+                    if (a >= 0) found++;
+                    if (a != b1 || a != b2) sCfLiftDiffer++;
+                }
+                finally { RsLeave(prev); }
+            }
+            int plans = c[kCfSlot + 15] - plan0;
+            sCfLiftLess = plans < 2 * eaPlans && ourUs < eaUs;
+            return "lifts: residents " + n + " on " + lots.Count + " lots, spots " + spots + ", found " + found + ", differ " + sCfLiftDiffer + ", twice each: EA plans " + 2 * eaPlans + " " + eaUs + " us, with the hook plans " + (on ? plans : 2 * eaPlans)
+                + ", remembered yes " + (c[kCfSlot + 13] - yes0) + " no " + (c[kCfSlot + 14] - no0) + " " + ourUs + " us";
+        }
+        static int CfFirst(Sim sel, Lot home, List<Vector3> at, bool ea, ref int plans)
+        {
+            for (int i = 0; i < at.Count; i++)
+            {
+                bool ok;
+                if (ea) { plans++; sCfAsEa = true; try { ok = sel.IsPointInLotSafelyRoutable(home, at[i]); } finally { sCfAsEa = false; } }
+                else ok = sel.IsPointInLotSafelyRoutable(home, at[i]);
+                if (ok) return i;
             }
             return -1;
         }
@@ -130,11 +193,11 @@ namespace Ts3Fixes
             long t6 = (long)w.GetElapsedTime();
             foreach (Lot l in LotManager.AllLots) if (UnchartedIslandMarker.DoesLotHaveUnchartedIslandMarker(l)) off++;
             long t7 = (long)w.GetElapsedTime();
-            bool same = differ == 0 && wrong == 0 && isles == off;
-            bool less = herePair < eaPair && t7 - t6 < t6 - t5;
+            bool same = sCfLiftDiffer == 0 && differ == 0 && wrong == 0 && isles == off;
+            bool less = sCfLiftLess && herePair < eaPair && t7 - t6 < t6 - t5;
             string dv = doors == 0 ? "NO STAGE" : skipped + kept > 0 && plans < 2 * eaPlans ? "LESS" : "SAME";
             string v = yes == 0 ? "NO STAGE" : !same ? "WRONG" : on ? (less ? "FIXED" : "NO GAIN") : "BROKEN";
-            return "cheapfirst force (switch " + (on ? "on" : "off") + "): tenants " + tenants + ", no door " + noDoor + ", hidden " + hidden + ", sides " + sides + " not public " + inner + "; doors " + doors + ", spot found " + found + ", differ " + differ + ", twice each: EA plans " + 2 * eaPlans + " " + eaUs + " us, with the hook plans " + plans + ", inner sides skipped " + skipped
+            return "cheapfirst force (switch " + (on ? "on" : "off") + "): " + CfLiftForce(sel, w, all, on) + "; tenants " + tenants + ", no door " + noDoor + ", hidden " + hidden + ", sides " + sides + " not public " + inner + "; doors " + doors + ", spot found " + found + ", differ " + differ + ", twice each: EA plans " + 2 * eaPlans + " " + eaUs + " us, with the hook plans " + plans + ", inner sides skipped " + skipped
                 + ", remembered " + kept + " " + ourUs + " us (" + dv + "); trait pairs " + pairs + ", conflicts " + yes + ", differ " + wrong + ", ns a pair: EA " + (eaPair * 1000f).ToString("F0") + ", hook " + (herePair * 1000f).ToString("F0") + "; ns: switch by name " + (nameUs * 1000f).ToString("F0") + ", by slot " + (slotUs * 1000f).ToString("F0") + ", thread " + (threadUs * 1000f).ToString("F0") + "; lots " + lots + ", islands " + isles + "/" + off
                 + ", EA " + (t6 - t5) + " us, hook " + (t7 - t6) + " us; verdict: " + v;
         }

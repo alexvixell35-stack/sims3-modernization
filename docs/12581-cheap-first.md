@@ -5,11 +5,11 @@ Code claims are [verified, decompiled] unless marked. simler90's core (UPDATE242
 
 | Switch | Default | Counters |
 |---|---|---|
-| `doorpublicfirst` | on | 120681 would / 120682 inner sides skipped / 120683 errors / 120684 spots remembered / 120685 plans run |
+| `doorpublicfirst` | on | 120681 would / 120682 inner sides skipped / 120683 errors / 120684 spots remembered / 120685 plans run / 120694 elevator spots remembered as reachable / 120695 as not / 120696 elevator plans run |
 | `traitpairkeep` | on | 120686 would / 120687 fixed / 120688 errors / 120689 copies kept |
 | `islandonce` | on | 120690 would / 120691 fixed / 120692 errors / 120693 town counts |
 
-120694-120700 are spare.
+120697-120700 are spare.
 
 ## How they were found
 
@@ -19,7 +19,9 @@ The freezes of four Bridgeport runs of 22 minutes (natural play, stall watch wit
 
 `SimDescription.Instantiate(Lot, ResourceKey)` puts a resident of an apartment building at its own door. For each side of the door it asks `PlumbBob.SelectedActor.IsPointInLotSafelyRoutable`: one full route plan by the selected Sim to the corners and edges of the lot. Only when that succeeds it asks `LotLocationIsPublicResidential`, which is a table lookup and never true for the inner side. The spot memory `spotedgememo` (docs/636) does not help here, because `residentspawnslot` (docs/582) needs the plan's own list of locked doors and goes around it.
 
-While that method places a resident, a door side that is not public is answered with no before a plan. The game would have dropped it one line later. A public side that could be reached is remembered for 6 Sim hours per lot, so the next resident of the same door does not plan again; outside live mode the memory is emptied. If a door is locked in those hours, a resident may appear in front of its own door although the selected Sim could not walk there. The elevator part of the method and `Service.CreateSim` are untouched: there the answer is used without the second question. `RoutableCacheHook.RoutableHook` changes, its released body is `RoutableHook_v037`.
+While that method places a resident, a door side that is not public is answered with no before a plan. The game would have dropped it one line later. A public side that could be reached is remembered for 6 Sim hours per lot, so the next resident of the same door does not plan again; outside live mode the memory is emptied. If a door is locked in those hours, a resident may appear in front of its own door although the selected Sim could not walk there. `Service.CreateSim` is untouched. `RoutableCacheHook.RoutableHook` changes, its released body is `RoutableHook_v037`.
+
+Elevators: the test found 101 residents in Bridgeport and 99 of them have no door of their own (`GetAssociatedNPCDoor` null). For those the method looks at every elevator of the building that is not on the shown level: a free spot (`FindGoodLocation`), then one full route plan, until one succeeds. The answer for a spot is remembered per lot, 6 Sim hours when it was reachable and 1 Sim hour when it was not; a free tile up to 1 m further on counts as the same spot. The free spot itself is still searched each time, so two residents do not end up on one tile. In those hours a resident may appear at an elevator the selected Sim can no longer reach, or at the lot corner although an elevator has become reachable.
 
 ## traitpairkeep
 

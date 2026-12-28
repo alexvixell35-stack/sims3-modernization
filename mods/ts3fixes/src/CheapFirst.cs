@@ -7,6 +7,7 @@ using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Objects.Door;
+using Sims3.Gameplay.Objects.Elevator;
 using Sims3.Gameplay.Objects.Island;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
@@ -17,19 +18,21 @@ namespace Ts3Fixes
     //   doorpublicfirst  SimDescription.Instantiate(Lot, ResourceKey) places a resident at its own apartment door. For each side of the door the selected Sim
     //                    plans a full route (IsPointInLotSafelyRoutable), and only then EA asks if that side is public; the inner side never is. The public
     //                    question comes first, and a door spot that was reachable is remembered for 6 Sim hours.
+    //                    A resident without a door of its own (99 of 101 in Bridgeport) gets a spot at an elevator: one plan for every elevator of the
+    //                    building, for every resident again. A reachable one is remembered for 6 Sim hours, one that was not for 1.
     //   traitpairkeep    TraitManager.DoTraitsConflict makes two new Trait objects for every pair it compares; one copy per trait is kept instead.
     //   islandonce       UnchartedIslandMarker.DoesLotHaveUnchartedIslandMarker counts objects on every lot of the town; a town without any marker (counted
     //                    once per Sim hour) answers no at once.
     // Counters: doorpublicfirst [120681] would (off) / [120682] inner sides skipped / [120683] errors / [120684] spots remembered / [120685] plans run;
     // traitpairkeep [120686] would / [120687] fixed / [120688] errors / [120689] copies kept; islandonce [120690] would / [120691] fixed / [120692] errors /
-    // [120693] town counts; 120694-120700 spare.
+    // [120693] town counts; [120694] elevator spots remembered as reachable / [120695] as not / [120696] elevator plans run; 120697-120700 spare.
     public static partial class Fixes
     {
         const int kCfSlot = 120681;
         const long kCfKeepHours = 6, kCfTicksPerHour = 2250; // SimClock.kSimulatorTicksPerSimHour (private)
 
-        sealed class CfPlace { public SimDescription Who; public Lot Test; public List<Vector3> Door; }
-        sealed class CfSpot { public Vector3 Pos; public long Until; }
+        sealed class CfPlace { public SimDescription Who; public Lot Test; public List<Vector3> Door, Lift; }
+        sealed class CfSpot { public Vector3 Pos; public long Until; public bool Yes, Lift; }
         static readonly Dictionary<ulong, CfPlace> sCfPlace = new Dictionary<ulong, CfPlace>();       // by task: Instantiate yields
         static readonly Dictionary<ulong, List<CfSpot>> sCfSpots = new Dictionary<ulong, List<CfSpot>>(); // by lot
         static readonly Dictionary<ulong, Trait> sCfTraits = new Dictionary<ulong, Trait>();
@@ -70,7 +73,7 @@ namespace Ts3Fixes
                 if (p.Door == null) p.Door = CfDoorSpots(lot, p.Who);
                 bool door = false;
                 foreach (Vector3 v in p.Door) if (CfSame(v, pos)) { door = true; break; }
-                if (!door) return 0; // the elevator part of EA's method asks nothing more: its plans stay
+                if (!door) return CfLift(p, lot, pos);
                 bool on = ShortcutOn("doorpublicfirst");
                 LotLocation at = LotLocation.Invalid;
                 World.GetLotLocation(pos, ref at);
@@ -81,7 +84,7 @@ namespace Ts3Fixes
                 if (sCfSpots.TryGetValue(lot.LotId, out l))
                     for (int i = l.Count - 1; i >= 0; i--)
                     {
-                        if (!CfSame(l[i].Pos, pos)) continue;
+                        if (l[i].Lift || !CfSame(l[i].Pos, pos)) continue;
                         long left = l[i].Until - SimClock.CurrentTicks;
                         if (left > 0 && left <= kCfKeepHours * kCfTicksPerHour) { PatchCounters()[kCfSlot + 3]++; return 2; }
                         l.RemoveAt(i);
@@ -91,13 +94,46 @@ namespace Ts3Fixes
             }
             catch (Exception) { PatchCounters()[kCfSlot + 2]++; return 0; }
         }
-        static void CfDoorKeep(Lot lot, Vector3 pos)
+        // an elevator spot: EA's FindGoodLocation picks the free tile nearest to the elevator, so the same elevator may give a neighbour tile next time
+        static int CfLift(CfPlace p, Lot lot, Vector3 pos)
+        {
+            if (p.Lift == null)
+            {
+                p.Lift = new List<Vector3>();
+                foreach (ElevatorDoors e in lot.GetObjects<ElevatorDoors>()) p.Lift.Add(e.GetPositionOfSlot(Slot.RoutingSlot_0));
+            }
+            bool lift = false;
+            foreach (Vector3 v in p.Lift) if (CfNear(v, pos, 6f)) { lift = true; break; }
+            if (!lift) return 0;
+            int[] c = PatchCounters();
+            if (!ShortcutOn("doorpublicfirst")) { c[kCfSlot]++; return 0; }
+            if (!GameStates.IsLiveState) { sCfSpots.Clear(); return 0; }
+            List<CfSpot> l;
+            if (sCfSpots.TryGetValue(lot.LotId, out l))
+                for (int i = l.Count - 1; i >= 0; i--)
+                {
+                    if (!l[i].Lift || !CfNear(l[i].Pos, pos, 1f)) continue;
+                    long left = l[i].Until - SimClock.CurrentTicks;
+                    if (left > 0 && left <= kCfKeepHours * kCfTicksPerHour) { c[kCfSlot + (l[i].Yes ? 13 : 14)]++; return l[i].Yes ? 2 : 1; }
+                    l.RemoveAt(i);
+                }
+            c[kCfSlot + 15]++;
+            return 4;
+        }
+        static bool CfNear(Vector3 a, Vector3 b, float m)
+        {
+            float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+            return y < 1f && y > -1f && x * x + z * z <= m * m;
+        }
+        static void CfDoorKeep(Lot lot, Vector3 pos, bool yes, bool lift)
         {
             List<CfSpot> l;
             if (!sCfSpots.TryGetValue(lot.LotId, out l)) sCfSpots[lot.LotId] = l = new List<CfSpot>();
             CfSpot s = new CfSpot();
             s.Pos = pos;
-            s.Until = SimClock.CurrentTicks + kCfKeepHours * kCfTicksPerHour;
+            s.Yes = yes;
+            s.Lift = lift;
+            s.Until = SimClock.CurrentTicks + (yes ? kCfKeepHours : 1) * kCfTicksPerHour;
             l.Add(s);
         }
         static bool CfSame(Vector3 a, Vector3 b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
