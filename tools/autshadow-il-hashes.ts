@@ -13,6 +13,8 @@
 //     hashes over EA, but its MVID goes into KnownMvids (guard-fault rule).
 //     ILH_TRACE=<key prefix> with --one <dir>: token names on stderr (compare with the game's "G-M6 trace" lines).
 //   node tools/autshadow-il-hashes.ts --hash-file <x.dll|exe> <key>...   hashes of methods of one file (selftest e2e)
+//     ILH_PORTABLE=1: a token without a name (a generic instance) counts as "?", so the same code rebuilt in another file has the
+//     same hash (SimDescIndex.cs SdiBodyHash)
 //   node tools/autshadow-il-hashes.ts --self-check
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -30,7 +32,8 @@ const ORDER = ['mscorlib', 'System', 'System.Xml', 'ScriptCore', 'SimIFace', 'Si
 const P = 1099511628211n, M64 = (1n << 64n) - 1n, BASIS = 14695981039346656037n;
 const mix = (h: bigint, x: number) => ((h ^ BigInt(x >>> 0)) * P) & M64;
 const mixS = (h: bigint, s: string) => { for (let i = 0; i < s.length; i++) h = mix(h, s.charCodeAt(i)); return mix(h, 0x10000); };
-const mixTok = (h: bigint, n: string | null, tok: number) => (n != null ? mixS(mix(h, 0x10001), n) : mix(mix(h, 0x10002), tok));
+const PORTABLE = process.env.ILH_PORTABLE === '1';
+const mixTok = (h: bigint, n: string | null, tok: number) => (n == null && PORTABLE ? mixS(mix(h, 0x10001), '?') : n != null ? mixS(mix(h, 0x10001), n) : mix(mix(h, 0x10002), tok));
 function operand(op: number): number {
   if (op >= 0xfe00) {
     const o = op & 0xff;

@@ -71,7 +71,7 @@ namespace Ts3Fixes
 
         static void ApplySimDescIndex()
         {
-            // the bodies that were read (Steam 1.67): another build of the game (EA 1.69, a core mod's replacement) is not patched
+            // only the bodies that were read (Steam 1.67 and simler90's core): another body is not patched
             string differs = SdiBodiesRead();
             if (differs != null) { AppliedLog().Add("simdescindex: " + differs + " is not the body that was read, not patched"); return; }
             // the writers that can add: all four must be in before the lookup is swapped
@@ -125,15 +125,39 @@ namespace Ts3Fixes
                     sd.GetMethod("MakeUniqueId", all, null, Type.EmptyTypes, null),
                     sd.GetMethod("ImportContent", all, null, new Type[] { typeof(ResKeyTable), typeof(ObjectIdTable), typeof(IPropertyStreamReader) }, null),
                     sd.GetMethod("Find", all, null, new Type[] { typeof(ulong) }, null) };
-                ulong[] read = { 0xb91418e1bb307ef2UL, 0xd96559adc22c0f0bUL, 0x161725c3d96a1d41UL, 0xa80547dabcda6f52UL, 0xbfb232988c37798cUL };
+                // the code, not the file: the same code in a rebuilt core mod has the same hash (tools/autshadow-il-hashes.ts, ILH_PORTABLE=1)
+                ulong[] read = { 0x536183e4d46bfac0UL, 0x723dbe0176ed918dUL, 0x161725c3d96a1d41UL, 0xf1a1da543a317f38UL, 0x045204712762e40aUL };
+                // simler90's core ends ImportContent with a read of two gender preferences and WasAdopted: no id, no list [read, docs/359 §9]
+                const ulong importSimler90 = 0xb6f290157a738374UL;
                 for (int i = 0; i < ms.Length; i++)
                 {
                     if (ms[i] == null) return "writer " + i + " (missing)";
-                    if (AutShadowCore.MethodIlHash(AutShadowCore.SigKey(ms[i]), ms[i], new Dictionary<Module, Dictionary<int, string>>()) != read[i]) return ms[i].DeclaringType.Name + "." + ms[i].Name;
+                    ulong h = SdiBodyHash(ms[i]);
+                    if (h != read[i] && !(i == 3 && h == importSimler90)) return ms[i].DeclaringType.Name + "." + ms[i].Name + " " + h.ToString("x16");
                 }
                 return null;
             }
             catch (Exception e) { return "hash check (" + e.GetType().Name + ")"; }
+        }
+
+        // AutShadowCore.MethodIlHash with "?" for a token that has no name (a generic instance), whose number changes with every rebuild
+        static ulong SdiBodyHash(MethodBase m)
+        {
+            MethodBody b = m.GetMethodBody();
+            if (b == null) return 0;
+            Module mod = m.Module;
+            IList<ExceptionHandlingClause> cl = b.ExceptionHandlingClauses;
+            int[] eh = new int[cl.Count * 6];
+            string[] ec = new string[cl.Count];
+            for (int i = 0; i < cl.Count; i++)
+            {
+                ExceptionHandlingClause c = cl[i];
+                int f = (int)c.Flags;
+                eh[i * 6] = f; eh[i * 6 + 1] = c.TryOffset; eh[i * 6 + 2] = c.TryLength; eh[i * 6 + 3] = c.HandlerOffset; eh[i * 6 + 4] = c.HandlerLength;
+                if (f == 1) eh[i * 6 + 5] = c.FilterOffset;
+                if (f == 0 && c.CatchType != null) ec[i] = AutShadowCore.MemberName(c.CatchType);
+            }
+            return AutShadowCore.IlHash(AutShadowCore.SigKey(m), b.GetILAsByteArray(), eh, ec, delegate(int tok) { return AutShadowCore.ResolveName(mod, tok) ?? "?"; });
         }
 
         static void SdiReset()
