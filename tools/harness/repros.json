@@ -316930,7 +316930,7 @@
     "bug": "The insult \"Mock {degree} Degree\" is finished but on no Sim (University Life) (docs/12594)",
     "fix": "ts3fixes MockDegree.cs: mockdegree (default on), docs/12594",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-28 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-28 from code, proven in game 2026-12-28 (solo-2243e).",
     "expect": "another adult of the household has a degree the selected Sim knows of. off: no offer, 'verdict: BROKEN'. on: no offer while the degree is unknown, then 'Mock ... Degree', the other sees 'Be Mocked', 'verdict: FIXED'; the ordered talk runs and is taken as Friendly; with the Good trait on the other Sim it is taken as Insulting and liking goes down. errors 120770 = 0.",
     "switches": [
       "mockdegree"
