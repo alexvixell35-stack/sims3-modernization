@@ -388,6 +388,14 @@ namespace Ts3Fixes
         {
             public static void ProcHook(Event e)
             {
+                long at = sMfTiming ? MfTimeStart() : 0L;
+                ulong mask = 0UL;
+                MfTable t = e == null ? null : MfAsk(e, out mask);  // memoryfirst (MemoryFirst.cs, docs/12579)
+                if (t != null) MfRun(e, t, mask); else ProcHook_v037(e);
+                if (sMfTiming) MfTimeEnd(e, at);
+            }
+            public static void ProcHook_v037(Event e)
+            {
                 if (e != null && sLeReady && !sLeInStartup && SwOn(kSwLifeIdFirst))
                 {
                     try
