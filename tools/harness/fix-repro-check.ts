@@ -266,9 +266,7 @@ export const EXEMPT: Record<string, string> = {
   synctime: 'test switch, logging only, hooks only with kHitchCauseHooks (docs/546 §9, SyncWaitLog.cs): the measuring tool of socialfinish / socialreceivefail, not a fix',
   socialfinish: 'measured off/on in ts3agent social phase soaks (docs/546 §9): off 9 of 9 ShowVideos waits stood 5.3 min (phase-20261114-0401), on every logged wait ended after 0.5 min, 2310 = 16 signalled, 0 errors (phase-20261114-0430); no forced repro of one of the six masters yet',
   socialreceivefail: 'measured off/on in ts3agent social phase soaks (docs/546 §9): off 5 initiators on a parked receiver ran to the 30 min giveup (phase-20261114-1011), on 37 waits ended at once, 0 of the parked case left, 0 errors (phase-20261114-1113); the receive failure has no deterministic trigger',
-  simfestkeep: 'EA bug fix from the decompiled code (docs/546 §11), not yet run: no harness check exists yet (a SimFest needs a ShowStage, an emcee and a winner pulled from the audience); add a SimFestKeepCheck and a repro before turning it on',
   errortrapspreaddiag: 'test-only diagnostic (counters 1941-1942, docs/51 §645): no behaviour change; set by save-reload.ts --fixes-on in jit-lrv-correct-1129 bp-lrv-on-m1-reload',
-  unigradkeep: 'EA bug fix from the decompiled code (docs/546 §12), not yet run: needs a University world (Annex), a Sim with a completed degree whose rewards were not granted and the 12:00 ceremony; no check yet, verify in a University save before turning it on',
   bsrefund: 'EA bug fix from the decompiled code (docs/546 §12), not yet run: the pickup needs an enrolment (modal dialog), a night and an NPC car whose drive fails; no forced trigger yet, verify the refund (2351) in a play run before turning it on',
   doorseat: 'the forced repro doorseat-force (docs/686 §39, s682: off 26/36 seated, on 36/36) needs the build_layout doors list of the combo branch (feat/taskserve-1117); exempt here until that lands upstream',
   doorseathh: 'the forced repro doorseat-force (docs/686 §39, s682: off 26/36 seated, on 36/36) needs the build_layout doors list of the combo branch (feat/taskserve-1117); exempt here until that lands upstream',
@@ -310,7 +308,6 @@ export const EXEMPT: Record<string, string> = {
   visitcar: 'Dalexlol docs/584 §1 unseen visit trips: judged by his harness evidence, no forced repro',
   visitwalkfinish: 'Dalexlol docs/584 §1 unseen visit trips: judged by his harness evidence, no forced repro',
   // 2026-11-20 merge of Dalexlol #564: switches without a forced repro (his in-game results or never fired yet)
-  boatroutenull: 'Dalexlol #564: default off, never fired yet (Boat.RouteBoatToLandOnWayToPosition false); no forced repro',
   unseenfbnosync: 'Dalexlol (docs/202 §3.10): ON (import 2026-11-20); acts only when ts3native refuses the async START of a marked unseen plan (queue state), which no repro can force; natural-play counters only (unseenfbnosync_asked / _recovered)',
   unseenhouseboatview: 'Dalexlol (docs/202 §3.10): default off; a scope-rule change for townies on foreign houseboats (Isla Paradiso), no bug to force; natural-play counters on 31 IP games (unseenhouseboatview_asked / _changed)',
   safespotplanyield: 'Dalexlol (docs/202 §3.10): ON (import 2026-11-20); a one-tick yield after a SafeSpot verdict plan (sim-thread slice split, not an EA bug); natural-play counters only (safespotplanyield_yields / _given_up)',

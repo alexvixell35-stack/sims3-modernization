@@ -330754,6 +330754,580 @@
     ]
   },
   {
+    "id": "eaon3-force",
+    "bug": "A maid's finish alarm that is set twice, a maid who quit and stays the household's choice, a household Sim who ignores a singed Sim, a listener registered twice, two picks from an empty list (docs/2040, 2041, 582, 957)",
+    "fix": "ts3fixes: the five switches below",
+    "save": "Baseline-BP-Spring",
+    "note": "As eaon-force.",
+    "expect": "off: 'verdict: BROKEN' for every switch. on: 'verdict: FIXED' for every switch.",
+    "switches": [
+      "carpoolreset",
+      "maidbonehildaquit",
+      "singedreacthh",
+      "opptrackerrelisten",
+      "emptypick2"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carpoolreset": false,
+          "maidbonehildaquit": false,
+          "singedreacthh": false,
+          "opptrackerrelisten": false,
+          "emptypick2": false,
+          "singedreact": true
+        },
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "carpoolreset"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: a second maid arrives"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "maidbonehildaquit"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: the maid quits over Bonehilda"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "singedreacthh"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: a Sim is singed next to the household"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "opptrackerrelisten"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: an opportunity whose person came back"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "emptypick2"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: two picks from an empty list"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carpoolreset": true,
+          "maidbonehildaquit": true,
+          "singedreacthh": true,
+          "opptrackerrelisten": true,
+          "emptypick2": true,
+          "singedreact": true
+        },
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "carpoolreset"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: a second maid arrives"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "maidbonehildaquit"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: the maid quits over Bonehilda"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "singedreacthh"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: a Sim is singed next to the household"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "opptrackerrelisten"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: an opportunity whose person came back"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "emptypick2"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: two picks from an empty list"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "carpoolreset": false,
+          "maidbonehildaquit": false,
+          "singedreacthh": false,
+          "opptrackerrelisten": false,
+          "emptypick2": false
+        },
+        "note": "switches back to their default"
+      }
+    ]
+  },
+  {
+    "id": "eaon4-force",
+    "bug": "A Sim who sneaks for good after a gnome or a snoop, a cat on its gym that nobody watches, a SimFest without its end, a lost diploma, a boat without a routing part, a test chair that stays in the save, a social worker who cannot take the child, things to throw that stay in the save, a stray that never goes home (docs/955, 582, 546, issues #87, #90)",
+    "fix": "ts3fixes: the ten switches below",
+    "save": "Baseline-BP-Spring",
+    "note": "As eaon-force.",
+    "expect": "off: 'verdict: BROKEN' for every switch. on: 'verdict: FIXED' for every switch.",
+    "switches": [
+      "gnomegrabwalk",
+      "snoopleak",
+      "catgymwatch",
+      "simfestkeep",
+      "unigradkeep",
+      "boatroutenull",
+      "firepitchair",
+      "socialworkeronlot",
+      "showstagethrowables",
+      "strayleave"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gnomegrabwalk": false,
+          "snoopleak": false,
+          "catgymwatch": false,
+          "simfestkeep": false,
+          "unigradkeep": false,
+          "boatroutenull": false,
+          "firepitchair": false,
+          "socialworkeronlot": false,
+          "showstagethrowables": false,
+          "strayleave": false
+        },
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "gnomegrabwalk"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: a mummy grabs an angry gnome"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "snoopleak"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: a snoop for clues ends with a reset"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "catgymwatch"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: a Sim passes a cat on its gym"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "simfestkeep"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: the emcee is interrupted before the award"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "unigradkeep"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: the walk to the graduation fails"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "boatroutenull"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: a boat without a routing part"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "firepitchair"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: a fire pit made its test chair, then a save"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "socialworkeronlot"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: a social worker who is on the lot already comes for a child"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "showstagethrowables"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: the list of things to throw is made again"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "strayleave"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: a stray cat without the moodlet of a visit"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gnomegrabwalk": true,
+          "snoopleak": true,
+          "catgymwatch": true,
+          "simfestkeep": true,
+          "unigradkeep": true,
+          "boatroutenull": true,
+          "firepitchair": true,
+          "socialworkeronlot": true,
+          "showstagethrowables": true,
+          "strayleave": true
+        },
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "gnomegrabwalk"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: a mummy grabs an angry gnome"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "snoopleak"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: a snoop for clues ends with a reset"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "catgymwatch"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: a Sim passes a cat on its gym"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "simfestkeep"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: the emcee is interrupted before the award"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "unigradkeep"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: the walk to the graduation fails"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "boatroutenull"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: a boat without a routing part"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "firepitchair"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: a fire pit made its test chair, then a save"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "socialworkeronlot"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: a social worker who is on the lot already comes for a child"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "showstagethrowables"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: the list of things to throw is made again"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "strayleave"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: a stray cat without the moodlet of a visit"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gnomegrabwalk": false,
+          "snoopleak": false,
+          "catgymwatch": false,
+          "simfestkeep": false,
+          "unigradkeep": false,
+          "boatroutenull": false,
+          "firepitchair": false,
+          "socialworkeronlot": false,
+          "showstagethrowables": false,
+          "strayleave": false
+        },
+        "note": "switches back to their default"
+      }
+    ]
+  },
+  {
+    "id": "slidehang-force",
+    "bug": "A Sim who hangs out on a slide holds its ladder for hours: EA's HangOutOn never reads HangOutTimeMax (docs/686 §37)",
+    "fix": "ts3fixes slidehang",
+    "save": "Baseline-BP-Spring",
+    "note": "As eaon-force.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "switches": [
+      "slidehang"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "JungleGymSlide",
+          "name": "slide",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "setup": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "slidehang": false
+        },
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "slidehang"
+        },
+        "soft": true,
+        "retryS": 150,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: a teen hangs out on the slide, another one waits"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "slidehang": true
+        },
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "slidehang"
+        },
+        "soft": true,
+        "retryS": 150,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: a teen hangs out on the slide, another one waits"
+      },
+      {
+        "cmd": "patches",
+        "args": {}
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

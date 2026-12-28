@@ -36,21 +36,22 @@ namespace Ts3Agent
         delegate void EofLoop(StateMachineClient smc, InteractionInstance.LoopData d);
         delegate string EofRead(out bool bug);  // null: wait for a tick
         static readonly Dictionary<string, EofRead> sEofWait = new Dictionary<string, EofRead>();
+        static string sEofAt;
 
         static void RegisterForceEaOn() { Dispatcher.Register("eaon_force", EaOnForce); }
 
         static object EaOnForce(Args a)
         {
             RequireLive();
-            string sw = a.Str("what");
+            string sw = a.Str("what"), key = sw + ModOn(sw);  // an arm that ran out of time leaves nothing to the other one
             EofRead read;
-            if (!sEofWait.TryGetValue(sw, out read)) sEofWait[sw] = read = EofStart(sw);
+            if (!sEofWait.TryGetValue(key, out read)) { sEofAt = "start"; sEofWait[key] = read = EofStart(sw); }
             bool bug;
             string text;
             try { text = read(out bug); }
-            catch (Exception) { sEofWait.Remove(sw); throw; }
-            if (text == null) throw new McpException(sw + ": the object is still there");
-            sEofWait.Remove(sw);
+            catch (Exception) { sEofWait.Remove(key); throw; }
+            if (text == null) throw new McpException(sw + ": the test is still at: " + sEofAt);
+            sEofWait.Remove(key);
             Dictionary<string, object> r = Util.Obj();
             r["line"] = sw + " force (switch " + (ModOn(sw) == true ? "on" : "off") + "): " + text + "; verdict: " + (bug ? "BROKEN" : "FIXED");
             return r;
@@ -79,7 +80,7 @@ namespace Ts3Agent
                 case "homeworkcopyold": return EofHomework;
                 case "overwatchresetgone": return EofGone();
             }
-            EofRead more = EofStart2(sw);  // ForceEaOn2Handlers.cs
+            EofRead more = EofStart2(sw) ?? EofStart3(sw) ?? EofStart4(sw);  // ForceEaOn2Handlers.cs to ForceEaOn4Handlers.cs
             if (more != null) return more;
             throw new McpException("eaon_force: unknown switch " + sw);
         }
