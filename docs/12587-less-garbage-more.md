@@ -1,6 +1,6 @@
 # 12587. Less memory thrown away, second part (2026-12-28)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/LessGarbageMore.cs`, check in `LessGarbageMoreChecks.cs`; small changes in `Batch591Logic.cs` and `BridgeGuard.cs`. Builds on docs/12586. No tuning file changes, nothing new in a save, no collector setting.
+Status: proven in game 2026-12-28 (forced run solo-2228b). Source `mods/ts3fixes/src/LessGarbageMore.cs`, check in `LessGarbageMoreChecks.cs`; small changes in `Batch591Logic.cs` and `BridgeGuard.cs`. Builds on docs/12586. No tuning file changes, nothing new in a save, no collector setting.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -33,3 +33,18 @@ The old body of `B12DpHook.UpdateHook` stays as `UpdateHook_v037` for saves made
 ## Test
 
 `lessgarbagemore-force`: the sleepy check for every Sim and with each of the moodlets put in, every conversation mood with EA's comparer and with ours, the bytes a call of both. The number of long stops needs a long natural run with `[GcWho]` on.
+
+## Result (solo-2228b, Bridgeport)
+
+The first run (solo-2228a) stopped on a mistake in the test: EA throws for a mood without a lowest value, and the test asked for one.
+
+| | off | on |
+|---|---|---|
+| Sims checked / moodlets that keep awake / moods | 93 / 11 / 9 | 93 / 11 / 9 |
+| answers that differ from EA's | 0 | 0 |
+| bytes a call, sleepy check (EA / now) | 0 / 0 | 133 / 0 |
+| bytes a call, mood look-up (EA / now) | 51 / 51 | 51 / 0 |
+
+The bytes are rough (steps of 4 KB): the sleepy check read 0 for EA's way in the off arm and 133 in the on arm. The door part had no case (0). The idle check ran (31,470). Errors 0.
+
+Long runs with docs/12586 and this page together, same town, about 3,050 to 3,080 game minutes each: 2,022 MB allocated in 8 minutes without (gcall-2c), 1,684 MB with (gcall-3), 17 % less. One run each. Neither had a forced collection during play; freezes 17 (4.7 s) without and 14 (3.9 s) with, too close to call. An earlier run without the fixes had 49 freezes, but it was slower throughout (about 2,310 game minutes) and is not a fair comparison.
