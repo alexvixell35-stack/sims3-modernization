@@ -330015,7 +330015,7 @@
     "bug": "A resident who steps into town makes the selected Sim plan several full routes to its apartment door, traits are copied for every comparison, and every lot is asked for island markers (docs/12581) (docs/12581)",
     "fix": "ts3fixes CheapFirst.cs: doorpublicfirst, traitpairkeep, islandonce (default on, EA bug fix), docs/12581",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport (residents with apartment doors). Built 2026-12-28 from code, not yet run in game.",
+    "note": "Bridgeport (residents with apartment doors). Built 2026-12-28 from code, proven in game 2026-12-28 (solo-2220d).",
     "expect": "off: the game's own work, 'verdict: BROKEN' (would 120681, 120686, 120690 up). on: the same door spots, trait conflicts and islands with less work, 'verdict: FIXED' (120682, 120687, 120691 up). errors 120683, 120688, 120692 = 0.",
     "switches": [
       "doorpublicfirst",
