@@ -330015,7 +330015,7 @@
     "bug": "How nice a room is: every Sim indoors has all objects of the lot listed again every two minutes (docs/12589)",
     "fix": "ts3fixes EnvListExact.cs: envlistreuse (default on, EA bug fix), docs/12589",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-28 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-28 from code, proven in game 2026-12-28 (solo-2231a).",
     "expect": "the room check of up to 12 Sims, 100 times each. off: listed by the game each time, 'verdict: BROKEN' (would 120747 up). on: the kept list has the same objects and is used, 'verdict: FIXED' (reused 120748 up). errors 120752 = 0.",
     "switches": [
       "envlistreuse"

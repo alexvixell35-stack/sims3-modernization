@@ -1,6 +1,6 @@
 # 12589. The list of objects in a room is kept until something changes (2026-12-28)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/EnvListExact.cs` (the path of docs/274 section 11), check in `EnvListReuseChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-28 (forced run solo-2231a). Source `mods/ts3fixes/src/EnvListExact.cs` (the path of docs/274 section 11), check in `EnvListReuseChecks.cs`. No tuning file changes, nothing new in a save.
 Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -22,3 +22,16 @@ Every two game minutes `SimUpdate.CalculateSimEnvironmentScore` asks how nice th
 ## Test
 
 `envlistreuse-force`: the check of up to 12 Sims indoors, 100 times each, time and memory a check, the objects of both lists; then 40 seconds of normal play and the counters.
+
+## Result (solo-2231a, Bridgeport)
+
+| | off | on |
+|---|---|---|
+| Sims indoors / objects a room | 12 / 14 | 12 / 24 |
+| kept lists used, of 1,200 checks | 0 | 1,200 |
+| lists with other objects than the game's | 0 | 0 |
+| bytes a check | 1,843 | 0 |
+| microseconds a check | 302 | 243 |
+| 40 s of normal play: from the kept list / listed again | - | 50 / 30 (62 %) |
+
+The two arms had different rooms, so the times are not a clean comparison. 24 kept lists were compared with a fresh one, none had other objects. Errors 0. The effect on a long run is not measured yet.
