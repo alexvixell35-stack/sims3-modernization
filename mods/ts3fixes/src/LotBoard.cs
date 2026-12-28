@@ -36,10 +36,10 @@ namespace Ts3Fixes
         }
 
         // would EA score 0 for every Sim? (EA's own steps, without the Sim)
-        static bool LbFull(Lot lot)
+        static bool LbFull(Lot lot) { return LbFull(lot, SimClock.HoursPassedOfDay); }
+        static bool LbFull(Lot lot, float hour)
         {
             if (lot.IsWorldLot || lot.GetScheduledGigForToday() != null) return false;
-            float hour = SimClock.HoursPassedOfDay;
             if (lot.IsResidentialLot)
             {
                 bool player = lot.Household != null && lot.Household.IsActive;

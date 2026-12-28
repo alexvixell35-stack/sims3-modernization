@@ -23,4 +23,4 @@ The hook is `AutB14Hook` (docs/124); its released body is `B14Hook_v037`.
 
 ## Test
 
-`lotboard-force`: up to 12 Sims against every lot in town, the list against EA's score and against the test and score of each offer, and the time of both. Nothing is chosen or queued.
+`lotboard-force`: 8 Sims against every lot in town at eight hours of the day, the list against EA's score and against the test and score of each offer, and the time of both. Nothing is chosen or queued.
