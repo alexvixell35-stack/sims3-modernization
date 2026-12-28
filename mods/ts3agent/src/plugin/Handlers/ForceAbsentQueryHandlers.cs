@@ -5,18 +5,20 @@ using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.Shells;
 using Sims3.Gameplay.Objects.Toys;
-using Sims3.Gameplay.Objects.Vehicles;
+using Sims3.Gameplay.Objects.Environment;
 using Sims3.SimIFace;
 
 namespace Ts3Agent
 {
     // Forced repro for docs/12574 (searches for a kind of object the town does not have).
-    // absentquery_force: run = 100 rounds of the four searches for a sphinx and a large pyramid, answers and time; control = a flying disc (off) or
-    //   a UFO (on) is searched for, made, searched for again as its own and as its base kind, and destroyed.
+    // absentquery_force: run = 100 rounds of the four searches for a sphinx and a large pyramid, answers and time; make = a flying disc (off) or a
+    //   bonfire (on) is searched for and made; control, one step later = it is searched for again and destroyed.
     // Lines: "absentquery force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG", "absentquery control, switch off|on: ...; verdict: OK|WRONG".
     public static partial class Handlers
     {
         static void RegisterForceAbsentQuery() { Dispatcher.Register("absentquery_force", ForceAbsentquery); }
+
+        static IGameObject sFaqMade;  // op make, until op control
 
         static int FaqAsk(Type t, ref int nulls)
         {
@@ -32,37 +34,46 @@ namespace Ts3Agent
         {
             RequireLive();
             string op = a.Str("op", "run");
-            if (op != "run" && op != "control") throw new McpException("op: run | control");
+            if (op != "run" && op != "make" && op != "control") throw new McpException("op: run | make | control");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 120624) throw new McpException("setup: ts3fixes counters missing or too short");
             Sim me = PlumbBob.SelectedActor;
             if (me == null) throw new McpException("setup: no selected Sim");
-            bool on = ModOn("absentquery") == true, control = op == "control";
+            bool on = ModOn("absentquery") == true;
             int nulls = 0;
             Dictionary<string, object> r = Util.Obj();
-            if (control)
+            Type kind = on ? typeof(BonFire) : typeof(FlyingDisc);
+            if (op == "make")
             {
-                Type kind = on ? typeof(CarUFO) : typeof(FlyingDisc), wide = on ? typeof(CarUFO) : typeof(IGameObject);
+                if (sFaqMade != null) throw new McpException("setup: the object of the last run is still there");
                 FaqAsk(kind, ref nulls);
                 int before = c[120618] + c[120619], first = FaqAsk(kind, ref nulls), known = c[120618] + c[120619] - before;
                 if (first != 0 || known != 4) throw new McpException("setup: the kind is in this town or was made before (" + first + ", " + known + ")");
-                int all = (int)Sims3.SimIFace.Queries.CountObjects(typeof(IGameObject));
-                IGameObject o = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld(on ? "carUfo" : "flyingDisc", on ? ProductVersion.EP8 : ProductVersion.EP9);
+                IGameObject o = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld(on ? "bonFire" : "flyingDisc", ProductVersion.EP9);
                 if (o == null || !kind.IsInstanceOfType(o)) throw new McpException("setup: the object was not made");
-                int made, made2, skipped, err;
+                sFaqMade = o;
+                o.SetPosition(me.Position + new Vector3(3f, 0f, 3f));
+                o.AddToWorld();
+                r["made"] = kind.Name;
+                return r;
+            }
+            if (op == "control")
+            {
+                if (sFaqMade == null) throw new McpException("setup: op make first");
+                int made, made2, wide, skipped, err;
                 try
                 {
-                    before = c[120618] + c[120619];
+                    int before = c[120618] + c[120619];
                     made = (int)Sims3.SimIFace.Queries.CountObjects(kind);
                     Array l = Sims3.SimIFace.Queries.GetObjects(kind);
                     made2 = l == null ? 0 : l.Length;
                     skipped = c[120618] + c[120619] - before;
-                    all = (int)Sims3.SimIFace.Queries.CountObjects(typeof(IGameObject)) - all;
+                    wide = (int)Sims3.SimIFace.Queries.CountObjects(kind, sFaqMade.LotCurrent == null ? ulong.MaxValue : sFaqMade.LotCurrent.LotId, -1);
                     err = c[120620] + c[120622];
                 }
-                finally { o.Destroy(); }
-                bool ok = made == 1 && made2 == 1 && skipped == 0 && err == 0;
-                r["line"] = "absentquery control, switch " + (on ? "on" : "off") + ": a new kind of object is made, found " + made + "/" + made2 + ", all objects +" + all + ", searches left out " + skipped + ", errors " + err + "; verdict: " + (ok ? "OK" : "WRONG");
+                finally { sFaqMade.Destroy(); sFaqMade = null; }
+                bool ok = made == 1 && made2 == 1 && wide == 1 && skipped == 0 && err == 0;
+                r["line"] = "absentquery control, switch " + (on ? "on" : "off") + ": a new kind of object is made, found " + made + "/" + made2 + ", on its lot " + wide + ", searches left out " + skipped + ", errors " + err + "; verdict: " + (ok ? "OK" : "WRONG");
                 return r;
             }
             Type[] kinds = { typeof(Sphinx), typeof(PyramidLarge) };

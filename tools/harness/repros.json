@@ -330061,6 +330061,7 @@
         "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
         "note": "off arm counters (also written to ts3native.log)"
       },
+      {"cmd": "absentquery_force", "args": {"op": "make"}, "waitS": 3, "timeoutS": 60, "mustMatch": "made", "note": "off arm: an object of a missing kind is made near the Sim"},
       {
         "cmd": "absentquery_force",
         "args": {
@@ -330080,6 +330081,7 @@
         "waitS": 1,
         "note": "arm on"
       },
+      {"cmd": "absentquery_force", "args": {"op": "make"}, "waitS": 3, "timeoutS": 60, "mustMatch": "made", "note": "on arm: an object of a missing kind is made near the Sim"},
       {
         "cmd": "absentquery_force",
         "args": {
