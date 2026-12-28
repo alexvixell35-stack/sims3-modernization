@@ -25,3 +25,7 @@ A natural run with `Shadow=1` for all three: nothing is answered, every held ans
 | `[FglInside]` | 0: no lot-wide indoor search came up | - |
 
 For `[FglInside]` only the November runs count (s227: 0 mismatches, s228: 193-197 ms became 40-41 ms).
+
+## Long run with everything on (gcall-4, Bridgeport, 3,125 game minutes)
+
+`[FglMemo]` answered 39,676 tests, `[FglFacing]` 3,444, `[FglInside]` none. No crash. 14 freezes / 4.7 s, against 16 / 4.8 s and 14 / 3.9 s in the two runs before (gcall-3b, gcall-3) without these cuts: no measurable difference in freezes. "Residents stepping into town" was 0.7 s in this run, 0.1 s and 0.3 s in the others.
