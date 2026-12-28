@@ -5,7 +5,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // boatroutenull (tuning kBoatRouteNull, off by default). Boat.RouteBoatToLandOnWayToPosition starts with
+    // boatroutenull (tuning kBoatRouteNull, on since 2026-12-28, docs/2102). Boat.RouteBoatToLandOnWayToPosition starts with
     // boat.CreateRoute() and calls route.SetOption2 on the result at once. CreateRoute is GameObject.CreateRoute, which returns
     // RoutingComponent?.CreateRoute(), so a boat with no RoutingComponent gives a null route and a NullReferenceException.
     // EA's other boat code treats that state as a plain failure (BoardBoat / GetOutOfBoat tests: "routingComponent == null"

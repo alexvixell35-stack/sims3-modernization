@@ -9,7 +9,8 @@ repro. The fixes are written from our own reading of the game code. No code came
 changes) or from NRaas.
 
 Tags: **verified** = read in the decompiled code (the path and the unchecked read are both there); **inferred** = follows
-from the code but not seen by us in a run; **community** = the reporter's run evidence. None of this was run by us yet.
+from the code but not seen by us in a run; **community** = the reporter's run evidence. **In game 2026-12-28** (docs/2102, repro `vacation-force`):
+rows 1, 5 and 7b and the load repair of row 2 were seen and their fixes work; they are on by default.
 
 ## 1. How the trip works (verified)
 
@@ -37,7 +38,7 @@ from the code but not seen by us in a run; **community** = the reporter's run ev
 | 7a | `OriginalTarget` keeps the object id from acceptance; `TryResumeOpportunity` moves `TargetObject` to a re-created Sim but not `OriginalTarget`, so the import drops the opportunity | **verified** | `Opportunity.TryResumeOpportunity` sets `TargetObject` only. `AddOpportunityFromTravel` prefers `OriginalTarget.ObjectId` in the same world (`ConvertGuidToObject`), and a null result with a valid id and the same world goes to `mOppsRemovedDuringTravelBecauseOfNullSourceOrTarget` (dropped). Any townie whose Sim object was re-created since acceptance hits this, with or without `TryResume` |
 | 7b | `ExpirationTime` is exported from `TimeoutTime`, set only for time-based timeouts, so every other opportunity imports as expired | **verified** | `mTimeoutTime` is set only through `SetTime(.., bTimeout: true)` from the time-based branch of `CreateTimeoutListener`. Otherwise it stays `default` (tick 0). `AcceptOpportunityFromTravel` ends with `if (exportInfo.ExpirationTime < SimClock.CurrentTime()) FailOpportunity`. This also affects EA's own vacation return |
 
-## 3. Fixes (all default off, one switch per row)
+## 3. Fixes (one switch per row; `vacexport`, `vacimportfix`, `vacexitreturn` and `vacstoreguard` are on, docs/2102)
 
 | Switch | Hook | What it does |
 |---|---|---|

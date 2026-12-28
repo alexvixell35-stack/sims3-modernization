@@ -20,13 +20,14 @@ using Sims3.SimIFace.CAS;
 
 namespace Ts3Fixes
 {
-    // EA script bugs reported in issues #86-#90, one switch each, all default off. Each cause was read in the decompiled
+    // EA script bugs reported in issues #86-#90, one switch each; preferredservice, eanullguards,
+    // showstagethrowables and firepitchair are on since 2026-12-28 (docs/2102). Each cause was read in the decompiled
     // game code [verified]; the in-game sightings are the reporter's [community]. Counters [380-390] (registry fixes-380).
     //   preferredservice (#86): Service.mPreferredServiceNpc (household id -> Sim, saved) is cleaned only by RemovePreferredSim
     //     (first entry only) from FireSim / the pool checks; EndService and the other pool removals leave the entry, so
     //     FindSimForAssignment never sends that Sim again and never re-picks. Fix: RemovePreferredSim drops every entry naming
     //     the Sim; FindSimForAssignment drops this household's entry when its Sim is null or not in the pool (EA then picks
-    //     anew, its own no-entry path); every service is swept before a save (changes save data: opt-in).
+    //     anew, its own no-entry path); every service is swept before a save (changes save data).
     //     [380] extra entries removed, [381] stale entries re-picked, [382] entries swept at save.
     //   socialworkeronlot (#87): the four social worker situations (child abuse, adoption, pet adoption, pet put-up) go
     //     WaitToRoute.Init -> RouteToLot.Init at once when the worker is already on the lot, inside the situation's
@@ -45,7 +46,7 @@ namespace Ts3Fixes
     //     inventory and with no parent are destroyed. [389] items destroyed.
     //   firepitchair (#90): FirePit.mTestChair is [Persistable(false)] but the out-of-world chair itself is saved: one orphan
     //     per pit per session. Fix: before a save each pit's chair is destroyed and the field cleared (made again lazily).
-    //     Changes save data: opt-in. [390] chairs destroyed.
+    //     Changes save data. [390] chairs destroyed.
     //   ageupkeepoutfits (#100, docs/205): SimBuilderTask.Simulate catches every exception of the outfit build (incl. the
     //     OperationCanceledException it throws itself once Stop set Abort: AgingManager.Enabled = false, CancelAgingAlarmsForSim)
     //     and still calls FinishOutfitSwap, which removes every outfit of every category and adds NewOutfits back: after an

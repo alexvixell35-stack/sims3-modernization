@@ -251,6 +251,8 @@ reachmemofirehh
 # raidback, newsstoryagent, newsstorykeep (docs/12330), built 2026-12-23: default ON, so not listed.
 # 2026-12-21, moved to default ON as EA-intent gameplay fixes (EA's own path or outcome; user rule 2026-12-21; so no longer listed): activeactornull startdup.
 
+# 2026-12-28 (docs/2102), off/on test in game: default ON, so not listed: boatroutenull eanullguards firepitchair preferredservice showstagethrowables slidehang vacexitreturn vacexport vacimportfix vacstoreguard.
+
 # ---- excluded (default off, not in the set), by reason
 # boatsamenull / daycaresitnull (docs/2235, EA null Sim script errors from the 12-19 long soak), built 2026-12-20, not yet run in game -- moved to default ON 2026-12-21 (EA intent), so no longer listed: boatsamenull daycaresitnull
 # musicboxreset (docs/2411), built 2026-12-21, not yet run in game -- moved to default ON 2026-12-21 (EA intent), so no longer listed: musicboxreset
@@ -325,8 +327,8 @@ reachmemofirehh
 # test-only, registry says test (vehicle leak tests, age-up swap, dead-Sim hollowing, joyride costume):
 #   ageupswap deadsimhollow vehfrankentaxi vehgetinleak vehparkreserve vehprotestcar vehseatdestroy
 # leak / save-data fixes, opt-in until measured (changes save data or not proven in game):
-#   casuihandlers deadrefguards firepitchair preferredservice
-#   savecleanupaggressive seasonsdeadsim showstagethrowables simrefsdeadsim
+#   casuihandlers deadrefguards
+#   savecleanupaggressive seasonsdeadsim simrefsdeadsim
 # gameplay fixes not proven yet: opt-in until verified, or built with no recorded in-game off/on verdict:
 #   simresetalarms
 #   wwagonexit burglarreact copbreakleave timetravelleave
@@ -367,10 +369,10 @@ reachmemofirehh
 #   woohoosnaplog pairsnaplog
 #   crowdporthh crowdportlog
 # contributor PR #805: rhexitshare (NPC) moved to default ON at the 2026-12-03 import; rhexitsharehh (household and selected Sims) stays off like rhsharehh
-#   awardkeep boatgetoutguard bsrefund convturn eanullguards indoorcap
-#   ageupdupinst boatroutenull motivesnohousehold overwatchresetgone stagedarrival
+#   awardkeep boatgetoutguard bsrefund convturn indoorcap
+#   ageupdupinst motivesnohousehold overwatchresetgone stagedarrival
 #   overwatchspread overwatchstucknotice posturepopcycle simfestkeep socialworkeronlot splashroof unigradkeep
-#   vacexitreturn vacexport vacimportfix vaclistenernull vacreturnskip vacstoreguard vacteendelete
+#   vaclistenernull vacreturnskip vacteendelete
 # docs/948 sec 2 modsubclass: needs NRaas Woohooer or Shooless installed (their subclasses), not in any test set; offline self-check only:
 # modsubclass (#903) moved to default ON in the v0.3.4 RC (offline-proven; only skips more, no-op without a mod subclass), so no longer listed
 # docs/656 pets: petlonghome / petlongvisit ran in s134 / s136, no off/on verdict; the others never exercised:
@@ -458,7 +460,7 @@ reachmemofirehh
 # alibiwalk (docs/691, default off: safe in game, v3 not run, no gain shown): unseen off-lot NPC walks cut to the last 10 m:
 #   alibiwalk alibiwalklog
 # unseenskip (docs/686 37): rhskipunseen, bookskipunseen and gymtwin are ON by default since the 2026-11-27 Dalexlol #744 import; household opt-ins, no-gain and not-proven parts stay off:
-#   rhskiphhunseen bookskiphhunseen servingsharehhunseen lineswitchpc slidehang slidehanghh
+#   rhskiphhunseen bookskiphhunseen servingsharehhunseen lineswitchpc slidehanghh
 # Dalexlol PR #743 / #741 (import 2026-11-27), default off, partly tested / no measured gain yet (docs/686 §36; fridgeff is ON, only its household opt-in and log are listed):
 #   facilityplanlog facilityquick facilityquickhh facilitychain facilitychainhh
 #   showerdirty fridgeffunseen fridgefflog

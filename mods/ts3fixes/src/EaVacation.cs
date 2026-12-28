@@ -20,7 +20,8 @@ namespace Ts3Fixes
     // Generations free vacation (issue #97, docs/210): ParentsLeavingTownSituation sends the adults off for two days,
     // FreeVacationPickupSituation.Dispose destroys their Sims, ParentsAreBack.BringAdultsBackToWorld re-creates them. Every
     // cause below was read in the decompiled game code [verified]; the in-game sightings are the reporter's [community].
-    // One switch per defect, all default off. Our state is in memory only: nothing of ours goes into a save (vacexport fills
+    // One switch per defect; vacexport, vacexitreturn, vacimportfix and vacstoreguard are on since 2026-12-28 (docs/2102).
+    // Our state is in memory only: nothing of ours goes into a save (vacexport fills
     // EA's own travel fields DnPExportData / NeedsOpportunityImport / OpportunityHistory, as EA's travel does).
     // Counters [466-480] (registry fixes-466).
     //   vacexport (row 1): the pickup destroys the adults without EA's travel export (dreams, opportunities, travel buffs), and
