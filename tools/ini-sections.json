@@ -120,7 +120,7 @@
  "CrashReport": ["crashreport.cpp"],
  "P6Waits": ["p6wait.cpp"],
  "ResourceCache": ["rctrim.cpp"],
- "EaCrashFixes": ["cullrace.cpp", "eafix.cpp", "keepopts.cpp", "saveframes.cpp", "wastar.cpp"],
+ "EaCrashFixes": ["cullrace.cpp", "devlist.cpp", "eafix.cpp", "keepopts.cpp", "saveframes.cpp", "wastar.cpp"],
  "IlPatch": ["ilpatch.cpp"],
  "GcGrowLog": ["gcgrow.cpp"],
  "LauncherFix": ["launcherfix.cpp"],

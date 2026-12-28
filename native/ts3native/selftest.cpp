@@ -13502,6 +13502,7 @@ static void TestP5() {
 #include "pkgprobe-test.h"  // TestPkgProbe ([PkgProbe], docs/549 §4)
 #include "audiodup-test.h"  // TestAudioStateDup ([AudioStateDup], docs/549 §5)
 #include "cullrace-test.h"  // TestCullRace ([CrashForensics] CullRaceWatch + [EaCrashFixes] CullDrainWait, docs/338)
+#include "devlist-test.h"   // TestDevList ([EaCrashFixes] DeviceListLock, docs/51 §847)
 #include "keepopts-test.h"  // TestKeepOptions ([EaCrashFixes] KeepOptionsOnGpuChange, docs/37 §12)
 #include "eafix-test.h"   // TestEaCrashFixes ([EaCrashFixes] ConformActor + ThumbPose, docs/67 §26.4 / §27.5)
 #include "imgguard-test.h"  // TestImageGuard ([ImageGuard], docs/232 Run 8d, EA port)
@@ -15121,6 +15122,7 @@ int main(int argc, char** argv) {
     TestPkgProbe();  // docs/549 §4
     TestAudioStateDup();  // docs/549 §5
     TestCullRace();  // docs/338
+    TestDevList();  // docs/51 §847
     TestKeepOptions();  // docs/37 §12
     TestWorldAStarRefs();
     TestIlPatch();

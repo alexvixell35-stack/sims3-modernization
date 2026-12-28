@@ -4,6 +4,9 @@
 guard is built and checked offline; it has NOT RUN in the game. Marks: **[verified]** = read in a log, report,
 disassembly or decompile; **[inferred]** = reasoning.
 
+**2026-12-28: the writer is known, docs/2108.** It is the listener list of the graphics device: `SimBuilder` objects are linked on the script thread
+and taken out on the main thread without a lock. `[EaCrashFixes] DeviceListLock` fixes it; `[SwarmGuard]` stays as the second line.
+
 ## 1. Summary
 
 - The crash is a call through a bad pointer at the start of the Swarm effect update `0x92E0C0`, on the main thread.

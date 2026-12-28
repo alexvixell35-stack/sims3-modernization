@@ -8445,6 +8445,44 @@ Update 2026-11-29 (Rodney): ErrorTrapSpread is slow by design (a small per-tick 
 | I-1040-3 | docs/1040 | A queued LoopTask can stay alive without running | inferred, no path found; the watchdog covers it either way | open |
 - buffgridtick 2026-12-19 (inferred, REA): ChangedOrig needs the real SimDisplay (this.mHudModel at IL_0004-000a, verified); "never changes" in the reports is not fully explained by one lost rebuild (heals at the next clean change); a never-running queued task or a task id reused after a reload would also fit. docs/1040.
 
+## §847 Device listener list lock ([EaCrashFixes] DeviceListLock, devlist.cpp; 2026-12-13, built, NOT RUN in the game)
+
+The game changes the render-device listener list (device wrapper `+0xE4` / `+0xE8`) in add `0x610500` and remove `0x610550` without
+a lock, from the sim thread and the main thread. A lost node is skipped by its remove, freed, and written to by a later add. Proof and
+crash dump: docs/handoff/stale-device-listener-1213.md (branch research/stale-device-listener-1213).
+
+| ID | Claim | Evidence | Check | Refuted by | Verdict |
+|---|---|---|---|---|---|
+| I-1213-1 | Add / remove change the list without a lock; remove silently skips a node missing from the forward chain | disassembly of both, the search `0x619B60`, the unlink `0x6104B0` | static only | - | verified static |
+| I-1213-2 | SimBuilders are added on the sim thread and removed on main | Create is a script internal call; Free posts `0x1FC9AD87` to handler `0x5AD500` | `devlist: adds N (sim N), removes N (sim N)` of one save and reload job | all on one thread | inferred |
+| I-1213-3 | The 12-13 and 11-02 crashes in `FrameDb_DrainEvents` (return `0x59386B`) come from this race | dump 12-13: the SimBuilder (vtable `0xFE46A0`) is the tail, its prev is reused memory; 11-02 has the same node / head / first-node pattern | no such crash, and `repairs 0`, with the lock on | a stale tail with the lock on | inferred, strong |
+| I-1213-4 | The docs/259 crash 2 is the same bug (a destination reused the freed tail) | two SimBuilders linked at +4 / +8 in a destination list | none planned | a destination freed while linked | inferred |
+
+**What is built.** Both functions run under one critical section. Before the game's code runs, the forward and backward chains are
+compared; on damage the prev pointers and the tail are rebuilt from the forward chain, and a lost tail that still ends the list is
+linked in again. Log: `OK   devlist:` at start, `devlist: adds ...` at most once a minute, `devlist: REPAIRED` for the first repair.
+No counter block: v237 was released, it would have changed the block size in over a hundred asserts. Retail 1.67: `0x610BB0` /
+`0x610C00` [exact and only match]. EA 1.69: no decrypted image, the rows are 0, one SKIP line "1.69 not verified", nothing patched.
+Default 1: an EA crash fix with unchanged results. It holds no Sim state, so household rules do not apply.
+
+**Static review (2026-12-13).**
+- The lock is a leaf: under it run only DlCheck and the game's two functions, whose callees call nothing [verified disassembly]. Log runs after the unlock.
+- No other ts3native source names `0x610500`, `0x610550`, `0x610BB0` or `0x610C00`, and no Apex site in docs/data/apex-sites.csv does [verified: tools/hook-sites.ts and grep].
+- Both prologues are copied without a relative operand. The remove prologue is checked before the first jmp is written, so a wrong exe gets neither hook.
+- The lost / reset walkers `0x610590` and `0x610D69` still read the list without the lock: they run listener callbacks of 19 classes.
+
+**Pre-mortem: if this fails in the game, then because**
+- the list is long and the check at every add and remove costs time on the sim thread (expected: tens of nodes; not measured);
+- the race also hits the device lost / reset walkers (not covered, see above);
+- a third writer changes the list without these two functions (none found statically);
+- another mod patches the same entry first: the byte check fails, SKIP line, the game behaves as before;
+- a listener is freed without a remove call: the lock cannot help, `repairs` stays 0 and the crash returns. That would refute I-1213-3.
+
+**Test.** `devlist-test.h` in the native selftest: two threads, one removes the tail while the other adds a node. Without the lock about
+2,990 of 3,000 rounds end with a broken list (the test yields between the steps, so this is no real-life rate); with it 0 of 3,000.
+13 mutants of devlist.cpp, all killed.
+
+Results of 2026-12-28 (game runs, I-1213-2 to I-1213-4): docs/2108.
 ## 872. buffgridtick: one watchdog step per task-loop round (2026-12-20, docs/1040 §Rounds; built, NOT RUN)
 
 | Id | Doc | Claim | Evidence so far | Test | Pass | Fail | Status |
