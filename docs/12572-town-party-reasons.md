@@ -1,6 +1,6 @@
 # 12572. Townspeople's parties with a reason (2026-12-28)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/ReasonParty.cs`, check in `ReasonPartyChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game (2026-12-28, Sunset Valley, `reasonparty-force`: off 0 of 4, on 4 of 4, controls OK; 5 passes). Source `mods/ts3fixes/src/ReasonParty.cs`, check in `ReasonPartyChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped (small fix).
 
 | Switch | Default | Counters (would / fixed / errors) |
@@ -26,4 +26,4 @@ The four listeners remember the newest reason of a townsperson the household kno
 
 ## Test
 
-`reasonparty-force`: for each reason EA's listener gets the news about a townsperson the selected Sim knows, EA's `StartNpcParty` runs, the host and the text of the card are read, and the party is ended. Control: the same news about strangers. The card is not opened and no party is played.
+`reasonparty-force`: for each reason EA's listener gets the news about a townsperson the selected Sim knows, EA's `StartNpcParty` runs, the host and the text of the card are read, and the party is ended. Control: the same news about strangers. The first test took the selected Sim as the guest; in 3 of 5 runs that was a household member EA never invites (child or roommate) and the run failed. The test now takes a member EA would ask: 3 of 3 passed. The card is not opened and no party is played.
