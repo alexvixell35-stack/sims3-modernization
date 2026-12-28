@@ -59,6 +59,7 @@ namespace Ts3Fixes
         {
             ulong task = Simulator.CurrentTask.Value;
             if (prev == null) sRsByTask.Remove(task); else sRsByTask[task] = prev;
+            CfPlaceEnd(task);  // doorpublicfirst (docs/12581)
         }
         static SimDescription RsResident()
         {
@@ -221,7 +222,8 @@ namespace Ts3Fixes
         // VirtualLotHome is set, so with the switch on the method receives VirtualLotHome. Every Sim, household too (docs/289, Rodney 2026-11-18).
         // Counted in [2882] / [2883].
         internal static bool RsUseHome(bool on, bool hasHome, bool sameLot) { return HhAuditCore.RsUseHome(on, hasHome, sameLot); }
-        static Lot RsTestLot(SimDescription d, Lot lot)
+        static Lot RsTestLot(SimDescription d, Lot lot) { return CfPlaceStart(d, RsTestLotOf(d, lot)); }  // CheapFirst.cs (docs/12581)
+        static Lot RsTestLotOf(SimDescription d, Lot lot)
         {
             try
             {

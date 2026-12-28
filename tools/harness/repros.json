@@ -330011,6 +330011,178 @@
     "cleanup": []
   },
   {
+    "id": "cheapfirst-force",
+    "bug": "A resident who steps into town makes the selected Sim plan several full routes to its apartment door, traits are copied for every comparison, and every lot is asked for island markers (docs/12581) (docs/12581)",
+    "fix": "ts3fixes CheapFirst.cs: doorpublicfirst, traitpairkeep, islandonce (default on, EA bug fix), docs/12581",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport (residents with apartment doors). Built 2026-12-28 from code, not yet run in game.",
+    "expect": "off: the game's own work, 'verdict: BROKEN' (would 120681, 120686, 120690 up). on: the same door spots, trait conflicts and islands with less work, 'verdict: FIXED' (120682, 120687, 120691 up). errors 120683, 120688, 120692 = 0.",
+    "switches": [
+      "doorpublicfirst",
+      "traitpairkeep",
+      "islandonce"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "doorpublicfirst": false,
+          "traitpairkeep": false,
+          "islandonce": false
+        },
+        "mustMatch": "\"doorpublicfirst\":false",
+        "waitS": 1,
+        "note": "arm off",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CheapfirstCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CheapfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): doorpublicfirst would [1-9]",
+        "note": "off arm counters (also written to ts3native.log)",
+        "max": 900,
+        "timeoutS": 60
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "doorpublicfirst": true,
+          "traitpairkeep": true,
+          "islandonce": true
+        },
+        "mustMatch": "\"doorpublicfirst\":true",
+        "waitS": 1,
+        "note": "arm on",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CheapfirstCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CheapfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): doorpublicfirst would \\d+ fixed [1-9]\\d* errors 0 .*, traitpairkeep would \\d+ fixed [1-9]\\d* errors 0 .*, islandonce would \\d+ fixed [1-9]\\d* errors 0",
+        "note": "on arm counters (also written to ts3native.log)",
+        "max": 900,
+        "timeoutS": 60
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "doorpublicfirst": true,
+          "traitpairkeep": true,
+          "islandonce": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default; each op has put everything else back itself"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cheapfirst force (switch off): doors 12, spot found 12, differ 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cheapfirst force (switch on): doors 12, spot found 12, differ 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): doorpublicfirst would [1-9]": {
+        "match": [
+          "cheapfirst result (switch off): doorpublicfirst would 12 fixed 0 errors 0 remembered 0 plans 0, traitpairkeep would 9 fixed 0 errors 0 kept 0, islandonce would 9 fixed 0 errors 0 counts 0"
+        ],
+        "noMatch": [
+          "cheapfirst result (switch on): doorpublicfirst would 0 fixed 12 errors 0 remembered 12 plans 12, traitpairkeep would 9 fixed 9 errors 0 kept 9, islandonce would 9 fixed 9 errors 0 counts 1"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cheapfirst force (switch on): doors 12, spot found 12, differ 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cheapfirst force (switch off): doors 12, spot found 12, differ 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): doorpublicfirst would \\d+ fixed [1-9]\\d* errors 0 .*, traitpairkeep would \\d+ fixed [1-9]\\d* errors 0 .*, islandonce would \\d+ fixed [1-9]\\d* errors 0": {
+        "match": [
+          "cheapfirst result (switch on): doorpublicfirst would 0 fixed 12 errors 0 remembered 12 plans 12, traitpairkeep would 9 fixed 9 errors 0 kept 9, islandonce would 9 fixed 9 errors 0 counts 1"
+        ],
+        "noMatch": [
+          "cheapfirst result (switch off): doorpublicfirst would 12 fixed 0 errors 0 remembered 0 plans 0, traitpairkeep would 9 fixed 0 errors 0 kept 0, islandonce would 9 fixed 0 errors 0 counts 0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

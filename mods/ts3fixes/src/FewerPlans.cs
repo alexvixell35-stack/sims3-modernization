@@ -36,6 +36,14 @@ namespace Ts3Fixes
         {
             public bool RoutableHook(Lot lot, Vector3 pos)
             {
+                int door = CfDoor((Sim)(object)this, lot, pos);  // doorpublicfirst (CheapFirst.cs, docs/12581)
+                if (door == 1 || door == 2) return door == 2;
+                bool ok = RoutableHook_v037(lot, pos);
+                if (ok && door == 3) CfDoorKeep(lot, pos);
+                return ok;
+            }
+            public bool RoutableHook_v037(Lot lot, Vector3 pos)
+            {
                 bool was = sInRoutableCheck;  // docs/202: unseenfbplan never marks these plans (a cut "false" sends the game to its safe-location logic)
                 sInRoutableCheck = true;
                 Vector3 rfpPrev;
