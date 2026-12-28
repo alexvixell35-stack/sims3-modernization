@@ -85,7 +85,6 @@ namespace Ts3Fixes
             ApplyMotiveBuf();  // motivebuf (MotiveBuf.cs): pass-through while off
             ApplySocialStc();  // stcsocials (SocialStc.cs): pass-through while off
             ApplyCallCensus();  // callcensus (CallCensus.cs): pass-through, counts only while on
-            ApplyAbsentQuery(); // AbsentQuery.cs (docs/12574): absentquery ON; the four object searches of ScriptCore.Queries; rides DrInitHook
             ApplyUnseenVisitTrip();  // visitcar (UnseenVisitTrip.cs): the visit's driving chance, pass-through unless a Run asked
             // No tuning gate here: Apply runs in Instantiator's static constructor, before the tuning loader sets the [Tunable]
             // fields, so every tuning reads its C# default (docs/124 §17.8). Hooks read their tuning per call; patches that must
@@ -692,6 +691,7 @@ namespace Ts3Fixes
             ApplyContemplateRoom();     // ContemplateRoom.cs (docs/2430): contemplateroom / contemplateroomhh, on; swaps ContemplateSomethingAutonomous+Definition.Test
             ApplyBeeAttackStale();     // docs/2345 (BeeAttackStale.cs): beeattackstale (+hh), ON (EA intent); swaps BeekeepingBox Feed / Clean / Harvest / SmokeOut Definition.Test and DoReset
             ApplyHotCallCensus();      // HotCallCensus.cs (docs/960): FindGoodLocation / Queries.GetObjects caller census, swaps only with tuning kHotCallCensus (off)
+            ApplyAbsentQuery(); // AbsentQuery.cs (docs/12574): absentquery ON; the four object searches of ScriptCore.Queries; rides DrInitHook; here, not in Apply: it stands down for the census tuning
             ApplyMusicBoxReset();      // docs/2411 (MusicBoxReset.cs): musicboxreset, ON (EA intent); swaps MusicBox.DoReset
             ApplyStandWait();          // docs/686 (StandWait.cs): standwaitfix / standwaitfixhh, and §7 standwaitlocked / standwaitlockedhh (StandWaitLocked.cs), off by default (counts either way)
             ApplyUfFinishHook();       // docs/202 §3.4.2 (UnseenFallbackFinish.cs): unseenfbfinish, off; swaps FollowSubPathRouteAction.PerformAction only when it is on at load (docs/1016 §13.1)

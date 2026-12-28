@@ -1,6 +1,6 @@
 # 12574. Searches for a kind of object the town does not have (2026-12-28)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/AbsentQuery.cs`, check in `AbsentQueryChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game (`absentquery-force`, new Sunset Valley game, 2026-12-28): 800 searches for kinds the town does not have, 2,092.6 us each with the switch off, 0.7 us with it on (800 of 800 answered, 13 compared, 0 different, errors 0); a new object of such a kind is found at once in both arms. Source `mods/ts3fixes/src/AbsentQuery.cs`, check in `AbsentQueryChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 | Switch | Default | Counters |

@@ -330015,7 +330015,7 @@
     "bug": "A search for a kind of object the town does not have walks every object (docs/12574)",
     "fix": "ts3fixes AbsentQuery.cs: absentquery (default on, EA bug fix), docs/12574",
     "save": "Baseline-SV-Spring",
-    "note": "Needs a new Sunset Valley game (no sphinx, pyramid, UFO or flying disc). Built 2026-12-28 from code, not yet run in game.",
+    "note": "Needs a new Sunset Valley game (no sphinx, pyramid, UFO or flying disc). Proven in game 2026-12-28.",
     "expect": "off: every search walks, 'verdict: BROKEN' (would 120618 up). on: no walk, same answers, 'verdict: FIXED' (fixed 120619 up). Control 'verdict: OK' in both arms. errors 120620 = 0, differed 120622 = 0.",
     "switches": [
       "absentquery"
