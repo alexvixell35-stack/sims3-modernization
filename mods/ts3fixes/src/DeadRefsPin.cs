@@ -134,6 +134,7 @@ namespace Ts3Fixes
         {
             public ScriptExecuteType InitHook(bool postLoad)
             {
+                AbqInit(this);  // docs/12574: a kind of object the world gains (AbsentQuery.cs)
                 ScriptExecuteType t = InitOrig(postLoad);
                 if (sDrPins.Count > 0) try { sDrPins.Attach(Simulator.CurrentTask.Value, ObjectId.Value); } catch (Exception) { PatchCounters()[410]++; }
                 DrPlInit(this);
