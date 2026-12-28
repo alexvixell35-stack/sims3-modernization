@@ -1157,6 +1157,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTownJobs value="True" />
     <kSpJobAtWork value="True" />
     <kSpRecheck value="True" />
+    <kAutQPace value="True" />
+    <kAutQPaceUs value="5000" />
+    <kAutQLong value="True" />
+    <kAutSliceOwn value="True" />
     <kNoPickWait value="True" />
     <kSpPensionPrompt value="True" />
     <kHhCleanupDup value="True" />

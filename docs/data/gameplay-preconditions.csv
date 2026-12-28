@@ -581,6 +581,7 @@ fireinsurecar_force,ForceFamilyFireHandlers,Live,none: a copied chair burns at h
 fireownedlot_force,ForceFamilyFireHandlers,Live,none: an empty house is lent to the family and a copied chair burns there (docs/12150 repro),stress,,handler,none
 firebravepanic_force,ForceFamilyFireHandlers,Live,none: EA's own choice of a Sim who helps is called beside a burning test Sim (docs/12150 repro),stress,,handler,none
 firesafe_force,ForceFamilyFireHandlers,Live,none: a bed at home burns for some seconds with a child or pet in the room (docs/12150 repro),stress,,handler,none
+searchpace_force,ForceSearchPaceHandlers,Live,"none (forced repro): looks at the town's action search queue every tick for 60 sim-minutes; changes nothing",stress,,handler,live
 emptysearch_force,ForceEmptySearchHandlers,Live,"none (forced repro): counts the action searches of the town for 90 sim-minutes; changes nothing",stress,,handler,live
 orphanroommate_force,ForceFamilyFireHandlers,Live,none: EA's count of adults and children of a household with a roommate is read (docs/12150 repro),stress,,handler,none
 townmatch_force,ForceTownMatchHandlers,Live,"none (forced repro): draws the second Sim of story relationship actions for people of the town; no action is executed",stress,,handler,live

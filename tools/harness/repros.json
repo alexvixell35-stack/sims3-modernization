@@ -330088,6 +330088,83 @@
     ]
   },
   {
+    "id": "searchpace-force",
+    "bug": "Idle Sims wait in one queue for their action search, and the queue does one step a pass (docs/2973)",
+    "fix": "ts3fixes AutQueuePace.cs, AutSlice.cs: autqpace, autqlong, autsliceown (default on), docs/2973",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "autqpace", "autqlong", "autsliceown"
+    ],
+    "note": "Measures for 60 sim-minutes at ultra speed how many ticks a Sim stays in the queue, with the switch off, then on.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autqpace": false, "autqlong": false, "autsliceown": false
+        },
+        "note": "the switch off",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 8
+      },
+      {
+        "cmd": "searchpace_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 20
+      },
+      {
+        "cmd": "searchpace_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 240,
+        "retryS": 240,
+        "max": 2000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autqpace": true, "autqlong": true, "autsliceown": true
+        },
+        "note": "the switch on",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 8
+      },
+      {
+        "cmd": "searchpace_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 20
+      },
+      {
+        "cmd": "searchpace_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 240,
+        "retryS": 240,
+        "max": 2000
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

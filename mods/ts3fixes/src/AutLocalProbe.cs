@@ -47,6 +47,23 @@ namespace Ts3Fixes
             {
                 AutonomyT a = (AutonomyT)(object)this;
                 UbAutActor(a);  // docs/322: names this search's actor for ts3native's band split (stops at once when not asked for)
+                if (!LocalB7Open(a, c))
+                {
+                    try { return B7Probe(c, metaAutonomy); }
+                    catch (AslStop e) { return e.Result; }  // AutSlice.cs: stopped during a pause
+                }
+                // autt2local (AutShadowLocal.cs): post after B9 (here when the search has no meta phase, else at B13's entry)
+                bool ok = false;
+                int r;
+                try { r = B7Probe(c, metaAutonomy); ok = true; }
+                finally { if (ok) LocalAfterB9(a); else if ((object)sLocB7 == (object)a) sLocB7 = null; }
+                return r;
+            }
+            // B7Hook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen.
+            public int B7Hook_v035(CommodityKind c, bool metaAutonomy)
+            {
+                AutonomyT a = (AutonomyT)(object)this;
+                UbAutActor(a);  // docs/322: names this search's actor for ts3native's band split (stops at once when not asked for)
                 if (!LocalB7Open(a, c)) return B7Probe(c, metaAutonomy);
                 // autt2local (AutShadowLocal.cs): post after B9 (here when the search has no meta phase, else at B13's entry)
                 bool ok = false;

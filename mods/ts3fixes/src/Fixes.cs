@@ -3787,6 +3787,9 @@ namespace Ts3Fixes
                 case "townjobs": return Instantiator.kTownJobs;  // TownMatch.cs (docs/12385): story progression's job draw also weighs how the career suits the Sim, ON (better choice)
                 case "spjobatwork": return Instantiator.kSpJobAtWork;
                 case "sprecheck": return Instantiator.kSpRecheck;
+                case "autqpace": return Instantiator.kAutQPace;  // AutQueuePace.cs, docs/2973: the town's action searches get kAutQPaceUs a pass, not one step a pass
+                case "autqlong": return Instantiator.kAutQLong;  // AutSlice.cs, docs/2973: with autqpace, a long search of the town's queue pauses after 15 ms
+                case "autsliceown": return Instantiator.kAutSliceOwn;  // AutSlice.cs, docs/2973: a search on the Sim's own task pauses after 6 ms
                 case "nopickwait": return Instantiator.kNoPickWait;  // NoPickWait.cs, docs/2972: a Sim whose action search found nothing waits before the next one
                 case "sppensionprompt": return Instantiator.kSpPensionPrompt;
                 case "hhcleanupdup": return Instantiator.kHhCleanupDup;
