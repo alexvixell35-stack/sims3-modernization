@@ -2152,7 +2152,7 @@ TwmHook.AnyHook,StoryAction,SelectRandomSimDescription,TownMatch.cs,AnyOrig,no,"
 TwmHook.KnownHook,StoryAction,SelectRandomSimDescriptionWithRelationship,TownMatch.cs,KnownOrig,no,"hand: as AnyHook, over the known Sims",townmatch (docs/12385),keep
 TjbHook.ChooseHook,sTjbType,ChooseRandomCareer,TownMatch.cs,ChooseOrig,no,"hand: one EA draw, no call that yields",townjobs (docs/12385): marks the Sim while the job is drawn,keep
 TjbWeightHook.WeightHook,sTjbCand,get_Weight,TownMatch.cs,WeightOrig,no,"hand: skill, degree and trait lookups",townjobs (docs/12385): EA's weight times the fit of the career,keep
-LlsHook.FindHook,Sims3.Gameplay.Core.Lot,FindCallbox,LotLists.cs,FindOrig,no,hand: search only,"lotlists (docs/12575)",keep
+LlsHook.FindHook,Lot,FindCallbox,LotLists.cs,FindOrig,no,hand: search only,"lotlists (docs/12575)",keep
 AbqHook.CountHook,ScriptCore.Queries,CountObjects,AbsentQuery.cs,CountOrig,no,hand: native search only,"absentquery (docs/12574)",keep
 AbqHook.CountLotHook,ScriptCore.Queries,CountObjects,AbsentQuery.cs,CountLotOrig,no,hand: native search only,"absentquery (docs/12574)",keep
 AbqHook.GetHook,ScriptCore.Queries,GetObjects,AbsentQuery.cs,GetOrig,no,hand: native search only,"absentquery (docs/12574)",keep
