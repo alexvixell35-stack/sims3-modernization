@@ -13,7 +13,7 @@ using Sims3.SimIFace.CAS;
 
 namespace Ts3Fixes
 {
-    // Harness check of PartyInvite.cs (docs/12593). plan: the selected Sim plans a party that starts in 36 minutes, so the first guest is called within moments.
+    // Harness check of PartyInvite.cs (docs/12593). plan: the selected Sim plans a party that starts in 55 minutes, so the first guest is called within moments.
     // force: the phone is asked for the option, then a second guest is invited through EA's own function. result: where that guest is now.
     public static partial class Fixes
     {
@@ -76,7 +76,7 @@ namespace Ts3Fixes
             sPiBefore = PiShown(a, phone);
             List<SimDescription> first = new List<SimDescription>();
             first.Add(sPiFirst);
-            sPiParty = new HouseParty(a.LotHome, a, first, OutfitCategories.Everyday, SimClock.Add(SimClock.CurrentTime(), TimeUnit.Minutes, 36f), false);
+            sPiParty = new HouseParty(a.LotHome, a, first, OutfitCategories.Everyday, SimClock.Add(SimClock.CurrentTime(), TimeUnit.Minutes, 55f), false);
             return "partyinvite plan: party planned, option before it " + sPiBefore + ", stage " + (sPiParty.Child == null ? "none" : sPiParty.Child.GetType().Name);
         }
 

@@ -316982,6 +316982,14 @@
         "note": "arm off"
       },
       {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "the party must not start before the question"
+      },
+      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.PartyinviteCheck",
@@ -316992,8 +317000,8 @@
         "mustMatch": "party planned",
         "max": 900,
         "timeoutS": 60,
-        "waitS": 12,
-        "note": "a party in 36 minutes; its first guest is called a moment later"
+        "waitS": 8,
+        "note": "a party in 55 minutes; its first guest is called a moment later"
       },
       {
         "cmd": "reflect_call",
@@ -317033,6 +317041,14 @@
         "note": "arm on"
       },
       {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "the party must not start before the question"
+      },
+      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.PartyinviteCheck",
@@ -317043,8 +317059,8 @@
         "mustMatch": "party planned",
         "max": 900,
         "timeoutS": 60,
-        "waitS": 12,
-        "note": "a party in 36 minutes; its first guest is called a moment later"
+        "waitS": 8,
+        "note": "a party in 55 minutes; its first guest is called a moment later"
       },
       {
         "cmd": "reflect_call",
@@ -317064,8 +317080,8 @@
         "args": {
           "speed": "normal"
         },
-        "waitS": 75,
-        "note": "time for the late guest to walk over (the party starts after 36 minutes)"
+        "waitS": 90,
+        "note": "time for the late guest to walk over (the party starts after 55 minutes)"
       },
       {
         "cmd": "reflect_call",
