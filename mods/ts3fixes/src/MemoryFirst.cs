@@ -11,6 +11,10 @@ using Sims3.Gameplay.EventSystem;
 using Sims3.Gameplay.Services;
 using Sims3.Gameplay.TimeTravel;
 using Sims3.Gameplay.Utilities;
+using Sims3.Gameplay.CelebritySystem;
+using Sims3.Gameplay.Skills;
+using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.Abstracts;
 using Sims3.SimIFace;
 
 namespace Ts3Fixes
@@ -26,8 +30,8 @@ namespace Ts3Fixes
     {
         const int kMfSlot = 120655;
         static readonly int kSwMf = SwSlot("memoryfirst");
-        enum MfKind { Always, Names, Traveller, Reaper, Venue, Park, NamedLot, Pyramid, Sphinx, HotSpot }
-        sealed class MfRow { public object Data; public uint Id; public MfKind Kind; public string[] Names; public Lot.MetaAutonomyType[] Types; public bool Pet; }
+        enum MfKind { Always, Names, Traveller, Reaper, Venue, Park, NamedLot, Pyramid, Sphinx, HotSpot, Shop, Mummy, Ghost, WildHorse, Deer, Unicorn, Horse, Foal, Rich, Logic, Martial, Bartender, StarRich }
+        sealed class MfRow { public object Data; public uint Id; public MfKind Kind; public string[] Names; public Lot.MetaAutonomyType[] Types; public bool Pet; public float Number; }
         sealed class MfTable { public object Key; public IDictionary Dict; public IList Full; public MfRow[] Rows; public ulong All; public Dictionary<ulong, IList> Lists = new Dictionary<ulong, IList>(new VmIdComparer()); }
 
         // EA counts the first five as a kiss, simler90's core all of them; MfMask keeps every social with "Kiss" or "Make Out" in its name, whoever added it
@@ -38,7 +42,7 @@ namespace Ts3Fixes
         static readonly string[] sMfChecks = { "DefaultCheckFunction", "SocialCheckFunction", "AskForACampaignDonationCheckFunction", "BreakUpWithSimCheckFunction", "DivorceCheckFunction",
             "TargetIsHasPregnancySocialsCheckFunction", "FightCheckFunction", "JustBeFriendsWithSimCheckFunction", "ProposeMarrigeCheckFunction", "RomanticCelebrityCheckFunction",
             "VampireFightAMummyCheckFunction", "OfferVampirismCheckFunction" };
-        static MfTable sMfSocial, sMfLot;
+        static MfTable sMfSocial, sMfLot, sMfShop, sMfSaw, sMfBeat;
         static object sMfData;
         static bool sMfOff;
         static int sMfSkips;
@@ -48,8 +52,8 @@ namespace Ts3Fixes
 
         static void ApplyMemoryFirst()
         {
-            World.OnWorldLoadStartedEventHandler += delegate { sMfData = null; sMfSocial = sMfLot = null; sMfBig = false; };
-            World.OnWorldQuitEventHandler += delegate { sMfData = null; sMfSocial = sMfLot = null; sMfBig = false; };
+            World.OnWorldLoadStartedEventHandler += delegate { sMfData = null; sMfSocial = sMfLot = sMfShop = sMfSaw = sMfBeat = null; sMfBig = false; };
+            World.OnWorldQuitEventHandler += delegate { sMfData = null; sMfSocial = sMfLot = sMfShop = sMfSaw = sMfBeat = null; sMfBig = false; };
         }
 
         static MfTable MfTableOf(EventTypeId id)
@@ -59,8 +63,19 @@ namespace Ts3Fixes
                 sMfData = sLeData;
                 sMfSocial = MfMake(EventTypeId.kSocialInteraction);
                 sMfLot = MfMake(EventTypeId.kEventSimMovedToLot);
+                sMfShop = MfMake(EventTypeId.kEnteredRabbithole);
+                sMfSaw = MfMake(EventTypeId.kSawSim);
+                sMfBeat = MfMake(EventTypeId.kSimHeartbeat);
             }
-            return id == EventTypeId.kSocialInteraction ? sMfSocial : sMfLot;
+            switch (id)
+            {
+                case EventTypeId.kSocialInteraction: return sMfSocial;
+                case EventTypeId.kEventSimMovedToLot: return sMfLot;
+                case EventTypeId.kEnteredRabbithole: return sMfShop;
+                case EventTypeId.kSawSim: return sMfSaw;
+                case EventTypeId.kSimHeartbeat: return sMfBeat;
+            }
+            return null;
         }
 
         static MfTable MfMake(EventTypeId id)
@@ -78,7 +93,8 @@ namespace Ts3Fixes
                 r.Data = full[i];
                 r.Id = (uint)pid.GetValue(r.Data, null);
                 if (!(bool)third.GetValue(r.Data, null)) MfRule(r, DreamsAndPromisesManager.GetPrimitive(r.Id), id == EventTypeId.kSocialInteraction);
-                if (r.Kind == MfKind.Always) PatchCounters()[kMfSlot + 9]++;
+                r.Number = Convert.ToSingle(full[0].GetType().GetProperty("InputNumber").GetValue(r.Data, null));
+                if (r.Kind == MfKind.Always) PatchCounters()[MfSlotOf(id) + 9]++;
             }
             return t;
         }
@@ -134,6 +150,25 @@ namespace Ts3Fixes
                 case "VisitAPyramidFeedbackFunction/VisitAPyramidCheckFunction": r.Kind = MfKind.Pyramid; break;
                 case "VisitTheSphinxFeedbackFunction/VisitTheSphinxCheckFunction": r.Kind = MfKind.Sphinx; break;
                 case "VisitAHotSpotFeedbackFunction/VisitAHotSpotCheckFunction": r.Kind = MfKind.HotSpot; break;
+                // memoryfirstmore (docs/12582): the same question as the feedback function, or a wider one
+                case "GoShoppingFeedbackFunction/GoShoppingCheckFunction": r.Kind = MfKind.Shop; break;
+                case "SeeAMummyFeedbackFunction/DefaultCheckFunction": r.Kind = MfKind.Mummy; break;
+                case "SeeGhostOfSimFeedbackFunction/DefaultCheckFunction":
+                case "SeeGhostOfSimFeedbackFunction/DefaultDeadSimCheckFunction": r.Kind = MfKind.Ghost; break;
+                case "SawAWildHorseFeedbackFunction/DefaultCheckFunction": r.Kind = MfKind.WildHorse; break;
+                case "PetIsDeerFeedbackFunction/DefaultCheckFunction": r.Kind = MfKind.Deer; break;
+                case "SeeAUnicornFeedbackFunction/DefaultCheckFunction": r.Kind = MfKind.Unicorn; break;
+                case "IsPanickedHorse/DefaultCheckFunction": r.Kind = MfKind.Horse; break;
+                case "PetIsAFoalAndMatchesSubjectFeedbackFunction/DefaultCheckFunction": r.Kind = MfKind.Foal; break;
+                case "NSimoleonsInCashMajorDreamFeedbackFunction/NSimoleonsInCashMajorDreamCheckFunction": r.Kind = MfKind.Rich; break;
+                case "LogicSkillLevel10AndChessMasterFeedbackFunction/LogicL10AndChessMasterRankMajorDreamCheckFunction": r.Kind = MfKind.Logic; break;
+                case "MartialArtsSkillLevel10AndGrandMasterFeedbackFunction/MartialArtsL10AndGrandMasterRankMajorDreamCheckFunction":
+                case "WinMartialArtsTournamentFeedbackFunction/DefaultCheckFunction": r.Kind = MfKind.Martial; break;
+                case "MasterBartendingAndOwnABarMajorDreamFeedbackFunction/MasterBartendingAndOwnABarMajorDreamCheckFunction": r.Kind = MfKind.Bartender; break;
+                case "HighestLevelCelebrityAndWorthNSimoleonsMajorDreamFeedbackFunction/HighestLevelCelebrityAndWorthNSimoleonsMajorDreamCheckFunction": r.Kind = MfKind.StarRich; break;
+                case "VisitTheDiveBarFeedbackFunction/DefaultCheckFunction": MfVenue(r, Lot.MetaAutonomyType.DiveBarCriminal, Lot.MetaAutonomyType.DiveBarIrish, Lot.MetaAutonomyType.DiveBarSports); break;
+                case "VisitTheDanceClubFeedbackFunction/DefaultCheckFunction": MfVenue(r, Lot.MetaAutonomyType.DanceClubLiveMusic, Lot.MetaAutonomyType.DanceClubPool, Lot.MetaAutonomyType.DanceClubRave); break;
+                case "VisitTheCocktailLoungeFeedbackFunction/DefaultCheckFunction": MfVenue(r, Lot.MetaAutonomyType.CocktailLoungeAsian, Lot.MetaAutonomyType.CocktailLoungeCelebrity, Lot.MetaAutonomyType.CocktailLoungeVampire); break;
             }
         }
 
@@ -180,7 +215,7 @@ namespace Ts3Fixes
             Sim sim = e.Actor as Sim;
             Lot lot = sim == null ? null : sim.LotCurrent;
             if (lot == null) return t.All;
-            MfBigNow();
+            if (ReferenceEquals(t, sMfLot)) MfBigNow();
             Lot.MetaAutonomyType type = lot.GetMetaAutonomyType;
             bool named = false, askedName = false;
             for (int i = 0; i < t.Rows.Length; i++)
@@ -198,11 +233,46 @@ namespace Ts3Fixes
                         if (!askedName) { string n = World.GetLotNameKey(lot.LotId); named = !string.IsNullOrEmpty(n) && n.StartsWith("EP01/", StringComparison.Ordinal); askedName = true; }
                         can = named;
                         break;
+                    default: can = MfMore(r, sim, e.TargetObject); break;
                 }
                 if (can) m |= 1UL << i;
             }
             return m;
         }
+
+        static bool MfTopSkill(Sim s, SkillNames n)
+        {
+            Skill k = s.SkillManager == null ? null : s.SkillManager.GetElement(n);
+            return k != null && k.SkillLevel >= k.MaxSkillLevel;
+        }
+
+        // the kinds of memoryfirstmore; Always and unknown kinds stay
+        static bool MfMore(MfRow r, Sim s, IGameObject target)
+        {
+            Sim o = target as Sim;
+            switch (r.Kind)
+            {
+                case MfKind.Shop: return target is ShoppingRabbitHole;
+                case MfKind.Mummy: return o != null && (o.SimDescription.IsMummy || o.SimDescription.IsTombMummy);
+                case MfKind.Ghost: return o != null && (o.SimDescription.IsGhost || o.CurrentWalkStyle == Sim.WalkStyle.GhostWalk);
+                case MfKind.WildHorse:
+                case MfKind.Horse: return o != null && o.IsHorse;
+                case MfKind.Foal: return o != null && o.IsFoal;
+                case MfKind.Deer: return o != null && o.IsDeer;
+                case MfKind.Unicorn: return o != null && o.IsUnicorn;
+                case MfKind.Rich: return s.FamilyFunds >= r.Number;
+                case MfKind.StarRich: return s.SimDescription.CelebrityLevel == CelebrityManager.HighestLevel;
+                case MfKind.Logic: return MfTopSkill(s, SkillNames.Logic);
+                case MfKind.Martial: { MartialArts m = s.SkillManager == null ? null : s.SkillManager.GetSkill<MartialArts>(SkillNames.MartialArts); return m != null && m.IsGrandMaster; }
+                case MfKind.Bartender: return MfTopSkill(s, SkillNames.Bartending);
+            }
+            return true;
+        }
+
+        const int kMmSlot = 120701; // memoryfirstmore: the same ten counters for its three events
+        static readonly int kSwMm = SwSlot("memoryfirstmore");
+        static bool MfIsMore(EventTypeId id) { return id == EventTypeId.kEnteredRabbithole || id == EventTypeId.kSawSim || id == EventTypeId.kSimHeartbeat; }
+        static int MfSlotOf(EventTypeId id) { return MfIsMore(id) ? kMmSlot : kMfSlot; }
 
         static IList MfList(MfTable t, ulong mask)
         {
@@ -211,7 +281,7 @@ namespace Ts3Fixes
             l = (IList)Activator.CreateInstance(t.Full.GetType());
             for (int i = 0; i < t.Rows.Length; i++) if ((mask & (1UL << i)) != 0UL) l.Add(t.Rows[i].Data);
             t.Lists[mask] = l;
-            PatchCounters()[kMfSlot + 8]++;
+            PatchCounters()[MfSlotOf((EventTypeId)t.Key) + 8]++;
             return l;
         }
 
@@ -221,8 +291,9 @@ namespace Ts3Fixes
         static MfTable MfAsk(Event e, out ulong mask)
         {
             mask = 0UL;
-            if (sMfOff || !sLeReady || sLeInStartup || (e.Id != EventTypeId.kSocialInteraction && e.Id != EventTypeId.kEventSimMovedToLot)) return null;
+            if (sMfOff || !sLeReady || sLeInStartup || (e.Id != EventTypeId.kSocialInteraction && e.Id != EventTypeId.kEventSimMovedToLot && !MfIsMore(e.Id))) return null;
             int[] c = PatchCounters();
+            int slot = MfSlotOf(e.Id);
             try
             {
                 if (!LeIdsNow() || !OnSimThread()) return null;
@@ -230,13 +301,13 @@ namespace Ts3Fixes
                 if (t == null) return null;
                 mask = MfMask(t, e);
                 if (mask == t.All) return null;
-                if (!SwOn(kSwMf)) { c[kMfSlot]++; return null; }
-                c[kMfSlot + 1]++;
-                c[kMfSlot + 5] += t.Rows.Length;
-                c[kMfSlot + 6] += t.Rows.Length - MfBits(mask);
+                if (!SwOn(slot == kMmSlot ? kSwMm : kSwMf)) { c[slot]++; return null; }
+                c[slot + 1]++;
+                c[slot + 5] += t.Rows.Length;
+                c[slot + 6] += t.Rows.Length - MfBits(mask);
                 return t;
             }
-            catch (Exception) { c[kMfSlot + 2]++; sMfOff = true; return null; }
+            catch (Exception) { c[slot + 2]++; sMfOff = true; return null; }
         }
 
         // memories of the rows left out that this Sim has
@@ -251,16 +322,16 @@ namespace Ts3Fixes
         static void MfRun(Event e, MfTable t, ulong mask)
         {
             if (mask != 0UL) MfWith(e, t, mask);
-            else PatchCounters()[kMfSlot + 7]++;
+            else PatchCounters()[MfSlotOf(e.Id) + 7]++;
             if ((++sMfSkips & 63) != 0) return;
             Sim s = e.Actor as Sim;
             int before = MfHas(s, t, mask);
             MfWith(e, t, t.All & ~mask);
-            PatchCounters()[kMfSlot + 3]++;
-            if (MfHas(s, t, mask) != before) { PatchCounters()[kMfSlot + 4]++; sMfOff = true; }
+            PatchCounters()[MfSlotOf(e.Id) + 3]++;
+            if (MfHas(s, t, mask) != before) { PatchCounters()[MfSlotOf(e.Id) + 4]++; sMfOff = true; }
         }
 
-        // a memory may show a window and wait: the full list is put back whatever happens, and every event of these two kinds sets its own list first
+        // a memory may show a window and wait: the full list is put back whatever happens, and every event of these kinds sets its own list first
         static void MfWith(Event e, MfTable t, ulong mask)
         {
             t.Dict[t.Key] = MfList(t, mask);
