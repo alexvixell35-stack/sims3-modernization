@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Sims3.Gameplay.Academics;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
@@ -11,7 +12,7 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // Harness check of MockDegree.cs (docs/12594). force: another adult of the selected Sim's household gets a degree the selected Sim knows of; the options on that
-    // Sim are asked, and when the insult is offered it is ordered. result: what became of it.
+    // Sim are asked, and when the talk is offered it is ordered. good: the same with the Good trait on the other Sim, who then is insulted. result: what became of it.
     public static partial class Fixes
     {
         static Sim sMkdTarget;
@@ -22,7 +23,7 @@ namespace Ts3Fixes
         public static object MockdegreeCheck(string what)
         {
             string line;
-            try { line = what == "result" ? MkdResult() : what == "force" ? MkdForce() : "mockdegree <force|result>"; }
+            try { line = what == "result" ? MkdResult() : what == "force" ? MkdForce(false) : what == "good" ? MkdForce(true) : "mockdegree <force|good|result>"; }
             catch (Exception ex) { line = "mockdegree " + what + " failed: " + ex.GetType().Name + " " + ex.Message; }
             DiagLine(line);
             return line;
@@ -38,15 +39,21 @@ namespace Ts3Fixes
                 bool queued = false;
                 foreach (InteractionInstance i in a.InteractionQueue.InteractionList) if (i == sMkdRun) queued = true;
                 float now = a.GetRelationship(sMkdTarget, true).LTR.Liking;
-                end = ", ordered: " + (queued ? "still in the queue" : "over") + ", liking " + sMkdLiking.ToString("0") + " -> " + now.ToString("0") + (now < sMkdLiking ? " (went down)" : "");
+                end = ", ordered: " + (queued ? "still in the queue" : "over") + ", liking " + sMkdLiking.ToString("0") + " -> " + now.ToString("0") + (now < sMkdLiking ? " (went down)" : now > sMkdLiking ? " (went up)" : "") + ", taken as " + MkdTaken();
             }
             return "mockdegree result (switch " + (ShortcutOn("mockdegree") ? "on" : "off") + "): would " + s + "=" + c[s] + ", Sims " + c[s + 1] + ", offers " + (s + 2) + "=" + c[s + 2] + ", errors " + (s + 3) + "=" + c[s + 3] + end;
         }
 
-        static string MkdForce()
+        static string MkdTaken()
+        {
+            SocialInteractionA run = sMkdRun as SocialInteractionA;
+            return run == null || run.TargetEffect == null ? "nothing" : run.TargetEffect.RHS.STEffectCommodity.ToString();
+        }
+
+        static string MkdForce(bool good)
         {
             bool on = ShortcutOn("mockdegree");
-            string head = "mockdegree force (switch " + (on ? "on" : "off") + "): ";
+            string head = "mockdegree " + (good ? "good" : "force") + " (switch " + (on ? "on" : "off") + "): ";
             sMkdRun = null;
             Sim a = PlumbBob.SelectedActor;
             if (a == null) return head + "no selected Sim; verdict: UNKNOWN";
@@ -59,6 +66,8 @@ namespace Ts3Fixes
                 AcademicDegreeNames name = AcademicDegreeManager.ChooseRandomDegree();
                 m.AddNewDegree(name, AcademicDegreeManager.GetRequiredNumberOfCredits(name));
             }
+            TraitManager tm = sMkdTarget.TraitManager;
+            if (good && !tm.HasElement(TraitNames.Good)) tm.AddHiddenElement(TraitNames.Good);
             Relationship r = a.GetRelationship(sMkdTarget, true);
             List<AcademicDegreeNames> known = r.InformationAbout(sMkdTarget).Degrees;
             List<InteractionObjectPair> offers = new List<InteractionObjectPair>();
@@ -76,8 +85,8 @@ namespace Ts3Fixes
                 sMkdRun = offers[0].InteractionDefinition.CreateInstance(sMkdTarget, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                 a.InteractionQueue.Add(sMkdRun);
             }
-            bool good = text.Length > 4 && text.IndexOf("Gameplay/") < 0 && text.IndexOf("Action:") < 0 && mocked.IndexOf("Action:") < 0;
-            string v = known.Count == 0 || entries == 0 ? "UNKNOWN" : unknown == 0 && offers.Count == known.Count && good ? "FIXED" : unknown == 0 && offers.Count == 0 ? "BROKEN" : "WRONG";
+            bool named = text.Length > 4 && text.IndexOf("Gameplay/") < 0 && text.IndexOf("Action:") < 0 && mocked.IndexOf("Action:") < 0;
+            string v = known.Count == 0 || entries == 0 ? "UNKNOWN" : unknown == 0 && offers.Count == known.Count && named ? "FIXED" : unknown == 0 && offers.Count == 0 ? "BROKEN" : "WRONG";
             return head + "entries on the Sim " + entries + ", offers while the degree is unknown " + unknown + ", known " + offers.Count + ": '" + text + "', the other sees '" + mocked + "'; verdict: " + v;
         }
 

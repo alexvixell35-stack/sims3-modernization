@@ -316931,7 +316931,7 @@
     "fix": "ts3fixes MockDegree.cs: mockdegree (default on), docs/12594",
     "save": "Baseline-SV-Spring",
     "note": "Bridgeport, simler90's core installed. Built 2026-12-28 from code, not yet run in game.",
-    "expect": "another adult of the household has a degree the selected Sim knows of. off: no offer, 'verdict: BROKEN'. on: no offer while the degree is unknown, then 'Mock ... Degree', the other sees 'Be Mocked', 'verdict: FIXED'; the ordered insult runs. errors 120770 = 0.",
+    "expect": "another adult of the household has a degree the selected Sim knows of. off: no offer, 'verdict: BROKEN'. on: no offer while the degree is unknown, then 'Mock ... Degree', the other sees 'Be Mocked', 'verdict: FIXED'; the ordered talk runs and is taken as Friendly; with the Good trait on the other Sim it is taken as Insulting and liking goes down. errors 120770 = 0.",
     "switches": [
       "mockdegree"
     ],
@@ -317046,7 +317046,41 @@
             "result"
           ]
         },
-        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "mustMatch": "ordered: over.*taken as Friendly",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MockdegreeCheck",
+          "args": [
+            "good"
+          ]
+        },
+        "mustMatch": "good \\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 60,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MockdegreeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "errors \\d+=0, ordered: over.*went down\\), taken as Insulting",
         "max": 900,
         "timeoutS": 60,
         "note": "on arm counters"
@@ -317087,12 +317121,28 @@
           "mockdegree force (switch on): entries on the Sim 1, offers while the degree is unknown 0, known 1: 'Mock Business Degree', the other sees 'Be Mocked'; verdict: WRONG"
         ]
       },
-      "\\(switch on\\): .*errors \\d+=0\\b": {
+      "good \\(switch on\\).*verdict: FIXED": {
         "match": [
-          "mockdegree result (switch on): would 120767=1, Sims 200, offers 120769=1, errors 120770=0, ordered: over, liking 40 -> 28 (went down)"
+          "mockdegree good (switch on): entries on the Sim 1, offers while the degree is unknown 0, known 1: 'Mock Business Degree', the other sees 'Be Mocked'; verdict: FIXED"
         ],
         "noMatch": [
-          "mockdegree result (switch on): would 120767=1, Sims 200, offers 120769=1, errors 120770=2, ordered: over, liking 40 -> 28 (went down)"
+          "mockdegree good (switch on): entries on the Sim 1, offers while the degree is unknown 0, known 1: 'Mock Business Degree', the other sees 'Be Mocked'; verdict: WRONG"
+        ]
+      },
+      "ordered: over.*taken as Friendly": {
+        "match": [
+          "mockdegree result (switch on): would 120767=1, Sims 200, offers 120769=1, errors 120770=0, ordered: over, liking 61 -> 64 (went up), taken as Friendly"
+        ],
+        "noMatch": [
+          "mockdegree result (switch on): would 120767=1, Sims 200, offers 120769=1, errors 120770=0, ordered: over, liking 61 -> 61, taken as nothing"
+        ]
+      },
+      "errors \\d+=0, ordered: over.*went down\\), taken as Insulting": {
+        "match": [
+          "mockdegree result (switch on): would 120767=1, Sims 200, offers 120769=1, errors 120770=0, ordered: over, liking 64 -> 55 (went down), taken as Insulting"
+        ],
+        "noMatch": [
+          "mockdegree result (switch on): would 120767=1, Sims 200, offers 120769=1, errors 120770=0, ordered: over, liking 64 -> 66 (went up), taken as Friendly"
         ]
       }
     }

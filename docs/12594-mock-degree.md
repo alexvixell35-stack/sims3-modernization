@@ -13,6 +13,8 @@ University Life has three talks about a degree: `BragAboutDegree`, `ComplimentDe
 
 One text is missing: the row calls the other Sim's side `BeMadeFunOf`, which is in no string table. "Be Mocked" is, and takes its place in memory.
 
+How it is taken is EA's rule: the row has one condition for a friendly outcome, `Trait y="~Good,~Friendly"` (`~` = must not have, `SocialRuleLHS.cs:123`). So most Sims laugh along and liking rises a little; a Good or Friendly Sim is insulted and it falls. The reactions "Insulting" and "Steamed" add the insulted moodlet.
+
 ## Fix
 
 `MakeFunOfDegree.Singleton` is added to each Sim right after EA's own list, when University Life is installed. With the switch off its offers are taken out of the list again.
