@@ -1364,6 +1364,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPenWaitHh value="True" />
     <kPenWaitGraceMinutes value="1" />
     <kPenWaitCapMinutes value="30" />
+    <kParentFast value="True" />
+    <kRoutePeekOnce value="True" />
+    <kOverlayEmpty value="True" />
+    <kNoticeWait value="True" />
     <kFlagWait value="True" />
     <kFlagWaitHh value="True" />
     <kInventoryBuffSweep value="True" />

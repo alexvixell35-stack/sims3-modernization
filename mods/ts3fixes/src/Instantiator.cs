@@ -1921,6 +1921,10 @@ namespace Ts3Fixes
         [Tunable] public static float kObjFailMemoHours = 1f;          // objfailmemo: sim-hours a block lasts
         [Tunable] public static bool kObjFailMemoHh = false;           // objfailmemohh (docs/939 §3): changes nothing for scope since docs/1024: objfailmemo already covers every Sim, and this switch alone also turns the memo on for every Sim
         [Tunable] public static bool kPenWait = true;                 // ON in the v0.3.4 RC (fixed-by-us contributor fix, Rodney 2026-12-10); penwait (docs/939 §2): a toddler's playpen / walker wait on a field set by a Sim that no longer runs the interaction clearing it ends, and the stale field is cleared (NPC toddlers)
+        [Tunable] public static bool kNoticeWait = true;  // noticewait (docs/2107): a timer of 5 seconds or more (notices) is asked on every 16th tick, not on every tick
+        [Tunable] public static bool kOverlayEmpty = true;  // overlayempty (docs/2107): the end of an animation makes no search objects when there is nothing to clear
+        [Tunable] public static bool kRoutePeekOnce = true;  // routepeekonce (docs/2107): the next part of a route is looked at once, not twice, when a walk starts
+        [Tunable] public static bool kParentFast = true;  // parentfast (docs/2107): an object answers its parent and its lot without EA's detour through five calls; a Sim's lot needs no parent look-up
         [Tunable] public static bool kPenWaitHh = true;               // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); penwaithh (docs/939 §2): penwait for household and selected toddlers
         [Tunable] public static float kPenWaitGraceMinutes = 1f;       // penwait: sim minutes the owner must be missing in a row before the wait ends (0.1.., else 0.1)
         [Tunable] public static float kPenWaitCapMinutes = 30f;        // penwait: sim minutes WalkerClassic.TakeOut's route/cancel loop runs past EA's first passes before it gives up (1.., else 1)

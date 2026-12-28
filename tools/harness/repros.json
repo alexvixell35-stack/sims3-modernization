@@ -330011,6 +330011,92 @@
     "cleanup": []
   },
   {
+    "id": "hotlookups-force",
+    "bug": "Four EA functions that run all the time do work whose result is thrown away or known (docs/2107)",
+    "fix": "ts3fixes HotLookups.cs: parentfast, routepeekonce, overlayempty, noticewait (all default on), docs/2107",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "parentfast",
+      "routepeekonce",
+      "overlayempty",
+      "noticewait"
+    ],
+    "note": "Compares the answers with EA's own way for every Sim and the objects around them, the start flags of the walks with the switch off and on, and the moment at which 40 timers go off.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "parentfast": false,
+          "routepeekonce": false,
+          "overlayempty": false,
+          "noticewait": false
+        },
+        "note": "the switches off",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "hotlookups_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 22
+      },
+      {
+        "cmd": "hotlookups_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 120,
+        "retryS": 120,
+        "max": 3000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "parentfast": true,
+          "routepeekonce": true,
+          "overlayempty": true,
+          "noticewait": true
+        },
+        "note": "the switches on",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "hotlookups_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 22
+      },
+      {
+        "cmd": "hotlookups_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 120,
+        "retryS": 120,
+        "max": 3000
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
