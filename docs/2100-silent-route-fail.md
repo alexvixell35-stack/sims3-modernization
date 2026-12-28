@@ -29,7 +29,7 @@ The route itself is not changed. Nothing is stored in the save. Cost: a dictiona
 
 `AfbHook.FailedHook` got one line, its released body is kept as `FailedHook_v036` (docs/1021).
 
-Counters: [63013] route failures shown for such an order, [63014] route failure balloons of the played household.
+Counters: [63013] route failures shown for such an order, [63014] route failure balloons of the active Sim.
 
 ## Test
 

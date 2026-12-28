@@ -18,7 +18,7 @@ namespace Ts3Fixes
     // Fix: remember, per Sim of the played household, the order whose last route plan failed. When the queue ends that order
     // as failed and the Sim has shown nothing, play EA's own route failure. An order that DoRoute has answered (exit reason
     // RouteFailed), a cancelled one, one of an NPC and an autonomous one stay as they are.
-    // Counters: [63013] route failures shown for such an order, [63014] route failure balloons of the played household.
+    // Counters: [63013] route failures shown for such an order, [63014] route failure balloons of the active Sim.
     public static partial class Fixes
     {
         class SrfMark { public WeakReference Order; public bool Failed, Shown; public long At; }
@@ -84,7 +84,7 @@ namespace Ts3Fixes
                 SrfMark m;
                 Sim s = (Sim)(object)this;
                 if (sSrf.Count != 0 && sSrf.TryGetValue(s.ObjectId.Value, out m)) m.Shown = true;
-                if (s.IsInActiveHousehold) PatchCounters()[63014]++;
+                if (s == Sim.ActiveActor) PatchCounters()[63014]++;
                 ShownOrig(thumbKey);
             }
             public void ShownOrig(ThumbnailKey thumbKey) { }  // receives Sim.PlayRouteFailThoughtBalloon's original body
