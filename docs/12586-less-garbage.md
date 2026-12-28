@@ -1,6 +1,6 @@
 # 12586. Less memory thrown away by five busy functions (2026-12-28)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/LessGarbage.cs`, check in `LessGarbageChecks.cs`. No tuning file changes, nothing new in a save, no collector setting.
+Status: proven in game 2026-12-28 (forced run solo-2227a). Source `mods/ts3fixes/src/LessGarbage.cs`, check in `LessGarbageChecks.cs`. No tuning file changes, nothing new in a save, no collector setting.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -27,3 +27,15 @@ Same results, without the copies. The Sim panel object is kept per Sim: two take
 ## Test
 
 `lessgarbage-force`: for every Sim in town the answer through the hook against EA's own; the bytes a call of both. The number of long stops needs a long natural run with `[GcWho]` on.
+
+## Result (solo-2227a, Bridgeport)
+
+| | off | on |
+|---|---|---|
+| Sims checked / with a life state | 93 / 8 | 92 / 8 |
+| answers that differ from EA's (walk, bars, panel, town, 441 motive rows) | 0 | 0 |
+| bytes a call, walk style | 2457 | 0 |
+| bytes a call, Sim panel | 1536 | 0 |
+| bytes a call, list of all Sims | 3584 | 1024 |
+
+The byte numbers are rough: the game reports its memory in steps of 4 KB (the panel read 1536 and 2457 for the same EA method). For the motive bars it gave 0 in both, so that saving is not shown. `motivebuf`: 1,998 updates in the run, 0 errors (its compare switch was off). Errors 0.
