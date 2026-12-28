@@ -471,6 +471,7 @@ namespace Ts3Fixes
             ApplyWishSubjectGone();   // docs/623 §3 (Wishes86.cs)
             ApplyWishUpdateLost();   // docs/623 §4 (Wishes86.cs)
             ApplySocialWorkerPromise();   // docs/623 §5 (Wishes86.cs)
+            ApplyLateContestants();   // docs/2977 (LateContestants.cs)
             ApplyWishLikingEmpty();   // docs/923 §1 (WishContent.cs)
             ApplyWishFortuneBranch();   // docs/923 §2 (WishContent.cs)
             ApplyWishFightWinner();   // docs/923 §3 (WishContent.cs)
@@ -3787,6 +3788,8 @@ namespace Ts3Fixes
                 case "townjobs": return Instantiator.kTownJobs;  // TownMatch.cs (docs/12385): story progression's job draw also weighs how the career suits the Sim, ON (better choice)
                 case "spjobatwork": return Instantiator.kSpJobAtWork;
                 case "sprecheck": return Instantiator.kSpRecheck;
+                case "eatlate": return Instantiator.kEatLate;  // LateContestants.cs, docs/2977: late for an eating contest: gets ready first, no null reference
+                case "showstagegone": return Instantiator.kShowStageGone;  // LateContestants.cs, docs/2977: no SimFest show is started for a contestant who left the world
                 case "sppensionprompt": return Instantiator.kSpPensionPrompt;
                 case "hhcleanupdup": return Instantiator.kHhCleanupDup;
                 case "virtualhomeshare": return Instantiator.kVirtualHomeShare;

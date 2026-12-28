@@ -330011,6 +330011,146 @@
     "cleanup": []
   },
   {
+    "id": "eatlate-force",
+    "bug": "A Sim that reaches an eating contest after its start is reset (docs/2977)",
+    "fix": "ts3fixes LateContestants.cs: eatlate (default on), docs/2977",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "eatlate"
+    ],
+    "note": "A new Sim walks to a contest table that is set to \"begun\" on the way. Then the first step of a Sim that comes to a contest that is over.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "eatlate": false
+        },
+        "note": "the switch off",
+        "waitS": 1
+      },
+      {
+        "cmd": "eatlate_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 5
+      },
+      {
+        "cmd": "eatlate_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "retryS": 180,
+        "max": 2000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "eatlate": true
+        },
+        "note": "the switch on",
+        "waitS": 1
+      },
+      {
+        "cmd": "eatlate_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 5
+      },
+      {
+        "cmd": "eatlate_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "retryS": 180,
+        "max": 2000
+      }
+    ]
+  },
+  {
+    "id": "showstagegone-force",
+    "bug": "The SimFest host is reset when the next contestant left the world during the introduction (docs/2977)",
+    "fix": "ts3fixes LateContestants.cs: showstagegone (default on), docs/2977",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "showstagegone"
+    ],
+    "note": "The stage starts the show of a Sim that was just removed; control: of a Sim that is there.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showstagegone": false
+        },
+        "note": "the switch off",
+        "waitS": 1
+      },
+      {
+        "cmd": "showstagegone_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 5
+      },
+      {
+        "cmd": "showstagegone_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "retryS": 180,
+        "max": 2000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showstagegone": true
+        },
+        "note": "the switch on",
+        "waitS": 1
+      },
+      {
+        "cmd": "showstagegone_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 5
+      },
+      {
+        "cmd": "showstagegone_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "retryS": 180,
+        "max": 2000
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
