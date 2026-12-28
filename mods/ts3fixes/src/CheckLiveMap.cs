@@ -751,6 +751,7 @@ namespace Ts3Fixes
                 case "oppdoubleall": return EpLive(typeof(OpiRewardHook), 0);
                 case "oppfailcharge": return EpLive(typeof(B13OfHook), 1);
                 case "oppphotocount": return EpLive(typeof(OpiPhotoHook), 0, "sOpiChanged", sOpiChanged, null);
+                case "oppplaces": return EpLive(typeof(OppPlaceHook), 1);
                 case "oppshareditems": return EpJoin(EpLive(typeof(Op15ManagerHook), 1), EpLive(typeof(Op15OppHook), 2));
                 case "oppshareditemshh": return EpJoin(EpLive(typeof(Op15ManagerHook), 1), EpLive(typeof(Op15OppHook), 2));
                 case "oppstaylateagain": return EpLive(typeof(OpiStayHook), 0);

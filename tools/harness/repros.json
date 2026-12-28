@@ -330011,6 +330011,207 @@
     "cleanup": []
   },
   {
+    "id": "oppplaces-force",
+    "bug": "An opportunity that names several places always uses the first one (docs/12570)",
+    "fix": "ts3fixes OppPlaces.cs: oppplaces (default on, EA bug fix), docs/12570",
+    "save": "Baseline-SV-Spring",
+    "note": "Given by the test: a copy of the opportunity, never given to the Sim. Needs University Life, a selected Sim, a hospital and a theatre. Built 2026-12-28 from code, not yet run in game.",
+    "expect": "off: 1 kind of place, 'verdict: BROKEN' (would 120597 up). on: three or more kinds, 'verdict: FIXED' (fixed 120598 up). Control: one place named gives that place, 'verdict: OK' in both arms. errors 120599 = 0.",
+    "switches": [
+      "oppplaces"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "setup": true,
+        "waitS": 5,
+        "note": "noon"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppplaces": false
+        },
+        "mustMatch": "\"oppplaces\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "oppplaces_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppplacesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppplaces_force",
+        "args": {
+          "op": "control"
+        },
+        "mustMatch": "control, switch off: .*verdict: OK",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "off arm control"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppplaces": true
+        },
+        "mustMatch": "\"oppplaces\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "oppplaces_force",
+        "args": {
+          "op": "control"
+        },
+        "mustMatch": "control, switch on: .*verdict: OK",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "on arm control"
+      },
+      {
+        "cmd": "oppplaces_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppplacesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oppplaces": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default; each op has put everything else back itself"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"oppplaces force (switch off): 1 kinds of place in 60 choices, no place 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oppplaces force (switch on): 9 kinds of place in 60 choices, no place 0; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"oppplaces control, switch off: one place named: 1 kind, a bistro named: 1 kind; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"oppplaces force (switch on): 9 kinds of place in 60 choices, no place 0; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oppplaces force (switch off): 1 kinds of place in 60 choices, no place 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"oppplaces control, switch on: one place named: 1 kind, a bistro named: 1 kind; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ]
+      },
+      "control, switch off: .*verdict: OK": {
+        "match": [
+          "{\"line\": \"oppplaces control, switch off: one place named: 1 kind, a bistro named: 1 kind; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oppplaces control, switch on: one place named: 1 kind, a bistro named: 1 kind; would 0, fixed 0, errors 0; verdict: OK\"}",
+          "{\"line\": \"oppplaces control, switch off: one place named: 2 kind, a bistro named: 1 kind; would 0, fixed 1, errors 0; verdict: WRONG\"}"
+        ]
+      },
+      "control, switch on: .*verdict: OK": {
+        "match": [
+          "{\"line\": \"oppplaces control, switch on: one place named: 1 kind, a bistro named: 1 kind; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oppplaces control, switch off: one place named: 1 kind, a bistro named: 1 kind; would 0, fixed 0, errors 0; verdict: OK\"}",
+          "{\"line\": \"oppplaces control, switch on: one place named: 2 kind, a bistro named: 1 kind; would 0, fixed 1, errors 0; verdict: WRONG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oppplaces result (switch off): would 120597=1, fixed 120598=0, errors 120599=0"
+        ],
+        "noMatch": [
+          "oppplaces result (switch off): would 120597=0, fixed 120598=0, errors 120599=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oppplaces result (switch on): would 120597=0, fixed 120598=1, errors 120599=0"
+        ],
+        "noMatch": [
+          "oppplaces result (switch on): would 120597=0, fixed 120598=1, errors 120599=1"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
