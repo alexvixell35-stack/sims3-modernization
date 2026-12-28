@@ -317035,7 +317035,7 @@
         "args": {
           "speed": "normal"
         },
-        "waitS": 60,
+        "waitS": 1,
         "note": "time for it to happen"
       },
       {
@@ -317046,7 +317046,7 @@
             "watch"
           ]
         },
-        "waitS": 8
+        "waitS": 5
       },
       {
         "cmd": "reflect_call",
@@ -317056,7 +317056,7 @@
             "watch"
           ]
         },
-        "waitS": 8
+        "waitS": 5
       },
       {
         "cmd": "reflect_call",
@@ -317066,7 +317066,7 @@
             "watch"
           ]
         },
-        "waitS": 8
+        "waitS": 5
       },
       {
         "cmd": "reflect_call",
@@ -317076,7 +317076,7 @@
             "watch"
           ]
         },
-        "waitS": 8
+        "waitS": 5
       },
       {
         "cmd": "reflect_call",
@@ -317086,7 +317086,7 @@
             "watch"
           ]
         },
-        "waitS": 8
+        "waitS": 5
       },
       {
         "cmd": "reflect_call",
@@ -317096,7 +317096,7 @@
             "watch"
           ]
         },
-        "waitS": 8
+        "waitS": 5
       },
       {
         "cmd": "reflect_call",
@@ -317106,7 +317106,57 @@
             "watch"
           ]
         },
-        "waitS": 8
+        "waitS": 5
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GardenguestCheck",
+          "args": [
+            "watch"
+          ]
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GardenguestCheck",
+          "args": [
+            "watch"
+          ]
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GardenguestCheck",
+          "args": [
+            "watch"
+          ]
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GardenguestCheck",
+          "args": [
+            "watch"
+          ]
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GardenguestCheck",
+          "args": [
+            "watch"
+          ]
+        },
+        "waitS": 5
       },
       {
         "cmd": "reflect_call",
@@ -317135,18 +317185,18 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "gardenguest force (switch off): guest may, ordered 0 / alone 0 of 12; a Sim nobody greeted 0; leaf pile order: Tuning_LotAvailability; verdict: BROKEN"
+          "gardenguest force (switch off): guest may, ordered 0 / alone 0 of 12; a Sim nobody greeted 0; leaf pile order: not allowed; verdict: BROKEN"
         ],
         "noMatch": [
-          "gardenguest force (switch on): guest may, ordered 12 / alone 12 of 12; a Sim nobody greeted 0; leaf pile order: Pass; verdict: FIXED"
+          "gardenguest force (switch on): guest may, ordered 12 / alone 12 of 12; a Sim nobody greeted 0; leaf pile order: allowed; verdict: FIXED"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "gardenguest force (switch on): guest may, ordered 12 / alone 12 of 12; a Sim nobody greeted 0; leaf pile order: Pass; verdict: FIXED"
+          "gardenguest force (switch on): guest may, ordered 12 / alone 12 of 12; a Sim nobody greeted 0; leaf pile order: allowed; verdict: FIXED"
         ],
         "noMatch": [
-          "gardenguest force (switch on): guest may, ordered 12 / alone 12 of 12; a Sim nobody greeted 0; leaf pile order: Pass; verdict: WRONG"
+          "gardenguest force (switch on): guest may, ordered 12 / alone 12 of 12; a Sim nobody greeted 0; leaf pile order: allowed; verdict: WRONG"
         ]
       },
       "\\(switch off\\): opened 0, not found": {

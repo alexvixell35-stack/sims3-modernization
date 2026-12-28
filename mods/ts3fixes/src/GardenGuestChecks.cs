@@ -35,7 +35,7 @@ namespace Ts3Fixes
         static string GgWatch()
         {
             if (sGgRun != null && sGgGuest != null && sGgGuest.CurrentInteraction == sGgRun && sGgPile != null && sGgPile.UseCount > 0) sGgPlayed = true;
-            return "gardenguest watch (switch " + GgSw() + "): plays " + sGgPlayed;
+            return "gardenguest watch (switch " + GgSw() + "): plays " + sGgPlayed + (sGgGuest == null ? "" : ", now " + (sGgGuest.CurrentInteraction == null ? "nothing" : sGgGuest.CurrentInteraction.GetType().Name) + ", metres " + (sGgPile == null ? -1 : (int)(sGgGuest.Position - sGgPile.Position).Length()) + ", outdoors " + sGgGuest.IsOutside);
         }
 
         static string GgResult()
@@ -109,10 +109,9 @@ namespace Ts3Fixes
                 {
                     if (p.InteractionDefinition.GetType().FullName != "Sims3.Gameplay.Objects.Environment.LeafPile+PlayIn+Definition") continue;
                     InteractionInstance run = p.InteractionDefinition.CreateInstance(sGgPile, g, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                    InteractionInstanceParameters ip = new InteractionInstanceParameters(p, g, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                    GreyedOutTooltipCallback why = null;
-                    pile = p.InteractionDefinition.Test(ref ip, ref why).ToString();
-                    if (pile == "Pass") { sGgRun = run; g.InteractionQueue.Add(run); }
+                    bool may = g.Autonomy.CheckAvailabilityOnLot(p, lot, false);
+                    pile = may ? "allowed" : "not allowed";
+                    if (may) { sGgRun = run; g.InteractionQueue.Add(run); }
                 }
             }
             string v = order == 0 && alone == 0 && rude == 0 ? "BROKEN" : order == 12 && alone == 12 && rude == 0 ? "FIXED" : "WRONG";
