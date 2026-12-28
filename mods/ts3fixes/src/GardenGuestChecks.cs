@@ -12,7 +12,7 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // Harness check of GardenGuest.cs (docs/12597). force: EA's own Autonomy.CheckAvailabilityOnLot answers for each of the twelve activities, with their loaded tuning,
-    // on the mailbox of the played home: for a greeted guest who stands outdoors there and for a Sim nobody greeted. Then a leaf pile is made and the guest is told to
+    // on the mailbox of the first home that has one outdoors: for a greeted guest who stands outdoors there and for a Sim nobody greeted. Then a leaf pile is made and the guest is told to
     // play in it. result: what the guest did.
     public static partial class Fixes
     {
@@ -68,16 +68,20 @@ namespace Ts3Fixes
             GardenGuestSync();
             string head = "gardenguest force (switch " + GgSw() + "): ";
             sGgRun = null; sGgPlayed = false;
-            Sim a = PlumbBob.SelectedActor;
-            if (a == null || a.LotHome == null) return head + "no played home; verdict: UNKNOWN";
-            Lot lot = a.LotHome;
-            GameObject box = lot.FindMailbox() as GameObject;
-            if (box == null || !box.IsOutside) return head + "no mailbox outdoors; verdict: UNKNOWN";
+            Lot lot = null;
+            GameObject box = null;
+            foreach (Lot l in LotManager.AllLots)  // the played Sims may live in a flat without a garden
+            {
+                if (!l.IsResidentialLot || l.Household == null) continue;
+                GameObject m = l.FindMailbox() as GameObject;
+                if (m != null && m.IsOutside && m.LotCurrent == l) { lot = l; box = m; break; }
+            }
+            if (lot == null) return head + "no home with a mailbox outdoors; verdict: UNKNOWN";
             Sim stranger = null;
             sGgGuest = null;
             foreach (Sim s in LotManager.Actors)
             {
-                if (!s.IsHuman || !s.SimDescription.YoungAdultOrAbove || s.Household == null || s.Household == a.Household || s.Service != null || s.SimDescription.HasActiveRole || s.IsGreetedOnLot(lot)) continue;
+                if (!s.IsHuman || !s.SimDescription.YoungAdultOrAbove || s.Household == null || s.Household == lot.Household || s.Service != null || s.SimDescription.HasActiveRole || s.IsGreetedOnLot(lot)) continue;
                 if (sGgGuest == null) sGgGuest = s; else if (s.Household != sGgGuest.Household) { stranger = s; break; }
             }
             if (sGgGuest == null || stranger == null) return head + "no guest; verdict: UNKNOWN";
