@@ -1,5 +1,5 @@
 // [EaCrashFixes] (0.36.121, docs/67 §26.4 + §27.5, counters v141 ca* / tp*, ledger docs/51 §394): guards for two EA
-// lifetime bugs that crashed a contributor's game (issues #98, #99). Both switches default OFF. Included by ts3native.cpp.
+// lifetime bugs that crashed a contributor's game (issues #98, #99). Both switches default ON. Included by ts3native.cpp.
 //
 // ConformActor (#98, crash V; crash I had the same site). Animation controllers (base 0x565A80) keep their actor raw at
 // +0x1C. For the route-follow body's ConformToRouteController (vtable 0xFC2068, ctor 0x56E4C0) the actor is an
@@ -211,7 +211,7 @@ static bool CaPatchAsk(u8* at) {
 }
 
 static bool ApplyConformActor(const wchar_t* ini) {
-    if (!GetPrivateProfileIntW(L"EaCrashFixes", L"ConformActor", 0, ini)) return false;
+    if (!GetPrivateProfileIntW(L"EaCrashFixes", L"ConformActor", 1, ini)) return false;
     // all or nothing: the guard without the live set would call every live AnimationComponent dead
     bool ok = FpCallOk(CA_CTOR_SITE, CA_CTOR) && FpCallOk(CA_DTOR_SITE, CA_DTOR);
     for (DWORD s : CA_ASK_SITES) ok = ok && Matches((const void*)(uintptr_t)s, kCaAsk, sizeof(kCaAsk));

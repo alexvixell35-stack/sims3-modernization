@@ -828,7 +828,7 @@ Verdict: **open. No ts3native mechanism found that frees that actor or keeps it 
 
 How to read them: if `A == [esi+0x124]` and `A` is a Sim the pickup destroyed while its body still updates, EA's agent outlived its owner (then check the log for our destroy gate waiting on that id). If `A` is in the `+0xB4` array, another actor of this Sim's route was destroyed under it (EA's raw pointer). A ts3fixes shortcut, teleport or reset of that Sim in the same seconds points at ts3fixes.
 
-### 26.4 Fix: `[EaCrashFixes] ConformActor` (0.36.121, eafix.cpp, counters v141 `ca*`, off by default; ledger docs/51 §394)
+### 26.4 Fix: `[EaCrashFixes] ConformActor` (0.36.121, eafix.cpp, counters v141 `ca*`, on by default since 2026-12-28; ledger docs/51 §394)
 
 Rule: EA's bug or not, we fix it. What the actor is, and what the call asks [verified disassembly, 2026-10-30]:
 
@@ -848,6 +848,8 @@ Behaviour with live actors: identical (same call, same answer). With a destroyed
 | Tests (offline) | selftest `TestEaCrashFixes`: live component -> the game's call and its answer; destroyed (dtor hook, vtable word left as EA leaves it) -> false, no call; same address re-constructed -> live again; null, released page, `0x002B002B`, 0 -> false; another type -> called; slot outside `.text` -> false; the 11 game bytes run before and after `CaPatchAsk` on an executable copy; 200,000 add/remove pairs with rebuilds, membership exact |
 | Repro | `tools/harness/repros.json` `ea-conform-actor-destroy-loop`: 8 spawned Sims walk home at ultra speed and are all removed mid-walk, three rounds, plus a `kill_sim` of a routing Sim (the Free Vacation pickup itself has no agent action). Off/on in separate jobs; on: `caSkip[1]` names destroyed actors (0 possible: the race may not fire) |
 | Conflicts | none with S3SS / S3PP / Apex (docs/68); probe builds with `/DTS3N_VCSITES2`/`5` list `0x85352A` inside the third ask: do not combine |
+
+**Default on (2026-12-28).** The free itself is a race, so a test-only probe made the state: in an ordinary Bridgeport game, for one walk of `0x84EA00` the first controller of a body got a dead actor (vtable word `0x002B002B` as in #98, `0` as in crash I, and a destroyed AnimationComponent), and its own actor back after the walk. With the switch off the first such walk ended the game: a call to address 0 from `0x84EAC6`, as in #98. With it on all four such walks were answered "controller done", the controllers were released and the game went on. The probe is not in the source. About 100 walks with a controller took place in four minutes of play, so the check runs rarely.
 
 ## 27. Crash W (issue #99, same contributor and build): the main thread's Sim thumbnail render reads a released source pose (rig `aurig`)
 

@@ -194,7 +194,7 @@
     },
     {
       "id": "conformactor",
-      "status": "blocked",
+      "status": "verified",
       "on": {
         "ini": {
           "EaCrashFixes": {
@@ -211,9 +211,10 @@
       },
       "evidence": [
         "docs/data/results/2026-11-14-queue-conformactor-bp-1114.md (bp-ca-1..3 FAIL)",
-        "PLAN.md (Lane park: unseenpark timing + ConformActor check 2026-11-15)"
+        "PLAN.md (Lane park: unseenpark timing + ConformActor check 2026-11-15)",
+        "docs/67-crash-triage.md (§26.4: a dead actor for one walk, 2026-12-28: off crashed at the first, on 4 of 4 answered)"
       ],
-      "reason": "3/3 FAIL: guard installed (caOn) but never fired (caSkip 0), crash seen once and not reproduced; fix not shown to work."
+      "reason": "seen in crash reports (#98); with a dead actor put in for one walk the game crashes at 0x84EAC6 with the switch off and goes on with it on; live actors take the game's own call."
     },
     {
       "id": "gvunseen",

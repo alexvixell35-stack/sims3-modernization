@@ -46,7 +46,7 @@ Counter gates per job are the repros' own (`<switch>_caught|false|dropped|ended|
 | `preferredservice`, `showstagethrowables`, `firepitchair` | change save data (save matrix) |
 | `vacexport`, `vacstoreguard`, `vacreturnskip`, `vacteendelete`, `vacexitreturn`, `vacimportfix` | a 510-line feature set that rewrites the vacation flow and save/load; `ea-vacation.json` never run |
 | `menumaven` | behaviour change (more recipes count), not a broken-state guard; Rodney's call |
-| native `[EaCrashFixes] ConformActor` (off) | route-follow body, per-frame routing path |
+| native `[EaCrashFixes] ConformActor` (on since 2026-12-28) | route-follow body, per-frame routing path |
 | native `[ArenaGuard] Enabled`, `kd*`, `RouteAsync`, `SyncCapMs` and the other "OFF until A/B" ini keys | interpreter frames, routing, throttles: normal gates |
 | all `kUnseen*`, `kWake*`, `kReplan*`, caches, throttles, `kAutLiveLate` | hot paths, normal gates |
 
