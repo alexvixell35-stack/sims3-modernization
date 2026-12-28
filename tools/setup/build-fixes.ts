@@ -118,6 +118,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSingedtwin value="True" />
     <kMagnetroof value="True" />
     <kAbsentquery value="True" />
+    <kLotlists value="True" />
     <kBabymachineleft value="True" />
     <kMealguestleft value="True" />
     <kBonfireCold value="True" />

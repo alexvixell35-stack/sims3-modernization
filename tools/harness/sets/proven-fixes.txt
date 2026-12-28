@@ -670,3 +670,4 @@ reachmemofirehh
 #   agingscan
 # townmatch, townjobs (docs/12385), built 2026-12-23: default ON (better choice for NPCs), so not listed.
 # absentquery (docs/12574), built 2026-12-28: default ON, so not listed.
+# lotlists (docs/12575), built 2026-12-28: default ON, so not listed.

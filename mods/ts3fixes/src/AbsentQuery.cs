@@ -121,6 +121,8 @@ namespace Ts3Fixes
             public uint CountLotHook(Type type, ulong lotId, int roomId)
             {
                 if (!AbqLive(type)) return CountLotOrig(type, lotId, roomId);
+                List<Sims3.Gameplay.Actors.Sim> own = LlsSims(type, lotId, roomId); // LotLists.cs (docs/12575)
+                if (own != null) { if (!LlsCompareNow()) return (uint)own.Count; uint w = CountLotOrig(type, lotId, roomId); LlsCompared(w == own.Count); return w; }
                 if (AbqSkip(type)) { if (!AbqCompareNow()) return 0; uint g = CountLotOrig(type, lotId, roomId); AbqCompared(g); return g; }
                 uint n = CountLotOrig(type, lotId, roomId);
                 if (n == 0) AbqLotEmpty(type, this);
@@ -141,6 +143,16 @@ namespace Ts3Fixes
             public Array GetLotHook(Type type, ulong lotId, int roomId)
             {
                 if (!AbqLive(type)) return GetLotOrig(type, lotId, roomId);
+                List<Sims3.Gameplay.Actors.Sim> own = LlsSims(type, lotId, roomId); // LotLists.cs (docs/12575)
+                if (own != null)
+                {
+                    if (!LlsCompareNow()) return own.ToArray();
+                    Array w = GetLotOrig(type, lotId, roomId);
+                    int same = LlsSame(own, w);
+                    if (same == 1) PatchCounters()[kLlsSlot + 5]++;
+                    LlsCompared(same != 2);
+                    return w;
+                }
                 if (sAbqNullLot >= 0 && AbqSkip(type)) { if (!AbqCompareNow()) return sAbqNullLot == 1 ? null : Array.CreateInstance(type, 0); Array g = GetLotOrig(type, lotId, roomId); AbqCompared(AbqLen(g)); return g; }
                 Array a = GetLotOrig(type, lotId, roomId);
                 if (AbqLen(a) == 0) { sAbqNullLot = a == null ? 1 : 0; AbqLotEmpty(type, this); }

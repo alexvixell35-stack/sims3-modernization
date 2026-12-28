@@ -330180,6 +330180,154 @@
     }
   },
   {
+    "id": "lotlists-force",
+    "bug": "Asking who is on a lot, or for its call box, walks every object of the lot (docs/12575)",
+    "fix": "ts3fixes LotLists.cs: lotlists (default on, EA bug fix), docs/12575",
+    "save": "Baseline-SV-Spring",
+    "note": "Any town. Built 2026-12-28 from code, not yet run in game.",
+    "expect": "off: every search walks, 'verdict: BROKEN' (would 120625 up). on: the same Sims and call boxes from the lists, 'verdict: FIXED' (fixed 120626 up). errors 120627 = 0, differed 120629 = 0.",
+    "switches": [
+      "lotlists"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lotlists": false
+        },
+        "mustMatch": "\"lotlists\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lotlists_force",
+        "args": {},
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LotlistsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lotlists": true
+        },
+        "mustMatch": "\"lotlists\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lotlists_force",
+        "args": {},
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LotlistsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lotlists": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default; each op has put everything else back itself"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lotlists force (switch off): Sims; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lotlists force (switch on): Sims; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lotlists force (switch on): Sims; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lotlists force (switch off): Sims; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lotlists result (switch off): would 120625=1, fixed 120626=0, errors 120627=0"
+        ],
+        "noMatch": [
+          "lotlists result (switch off): would 120625=0, fixed 120626=0, errors 120627=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lotlists result (switch on): would 120625=0, fixed 120626=1, errors 120627=0"
+        ],
+        "noMatch": [
+          "lotlists result (switch on): would 120625=0, fixed 120626=1, errors 120627=1"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

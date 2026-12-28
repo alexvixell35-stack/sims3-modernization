@@ -198,6 +198,7 @@ namespace Ts3Agent
             RegisterForceFamilyKeep(); // ForceFamilyKeepHandlers.cs, docs/12379
             RegisterForceTownMatch(); // ForceTownMatchHandlers.cs, repros townmatch-force, townjobs-force (docs/12385)
             RegisterForceAbsentQuery(); // ForceAbsentQueryHandlers.cs, repro absentquery-force (docs/12574)
+            RegisterForceLotLists(); // ForceLotListsHandlers.cs, repro lotlists-force (docs/12575)
         }
 
         static object Ping(Args a)

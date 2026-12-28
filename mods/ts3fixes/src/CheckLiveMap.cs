@@ -610,6 +610,7 @@ namespace Ts3Fixes
                 case "lookatcopy": return EpLive(typeof(B12LaHook), 1);
                 case "lostfriendorigin": return EpLive(typeof(LtuHook), 0);
                 case "lotentrypet": return EpLive(typeof(E500LotEntryHook), 0);
+                case "lotlists": return EpLive(typeof(LlsHook), 1);
                 case "lotmgrcallbacks": return EpLive(typeof(LmcLoadHook), 2);
                 case "lotprune": return EpLive(typeof(B12LpHook), 1, "sLpMap", sLpMap, null, "sLpMap", sLpMap, "static", "sLpCount", sLpCount, "get");
                 case "lotscanorder": return EpLive(typeof(LsoHook), 1);
