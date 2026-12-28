@@ -330063,7 +330063,8 @@
         },
         "mustMatch": "\"friendcountorder\":false",
         "waitS": 1,
-        "note": "arm off"
+        "note": "arm off",
+        "timeoutS": 60
       },
       {
         "cmd": "friendcountorder_force",
@@ -330091,7 +330092,8 @@
         },
         "mustMatch": "\"friendcountorder\":true",
         "waitS": 1,
-        "note": "arm on"
+        "note": "arm on",
+        "timeoutS": 60
       },
       {
         "cmd": "friendcountorder_force",
