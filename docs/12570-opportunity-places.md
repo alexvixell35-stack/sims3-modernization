@@ -1,6 +1,6 @@
 # 12570. Opportunities with several places (2026-12-28)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/OppPlaces.cs`, check in `OppPlacesChecks.cs`. No tuning file changes.
+Status: proven in game on 2026-12-28 (Moonlight Falls, forced). Source `mods/ts3fixes/src/OppPlaces.cs`, check in `OppPlacesChecks.cs`. No tuning file changes.
 Code claims are [verified, decompiled] (`OpportunityManager.SetupHelper`, `GetSetupObject`); the list of opportunities is read from the shipped tables. Mutation run: skipped (small fix).
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
