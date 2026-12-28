@@ -202,6 +202,7 @@ namespace Ts3Fixes
                 case "cleanupvfx": return EpLive(typeof(B12CvHook), 1, "sCvList", sCvList, null);
                 case "cleanupwasher": return EpLive(typeof(CuwHook), 0);
                 case "cloudedborn": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CbAptHooks), 1), EpLive(typeof(CbChestHooks), 1)), EpLive(typeof(CbEpVenueHook), 1)), EpLive(typeof(CbHooks), 4)), EpLive(typeof(CbLotHook), 2)), EpLive(typeof(CbSaveHook), 2)), EpLive(typeof(CbTruckHook), 2));
+                case "comboconvict": return EpLive(typeof(TdDrillHook), 0);
                 case "combojob": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ComboJobHook), 1), EpLive(typeof(ComboJobMapTagHook), 1)), EpLive(typeof(ComboOppHook), 2)), EpLive(typeof(ComboOppTestHook), 4));
                 case "comboopp": return EpJoin(EpJoin(EpLive(typeof(ComboOppHook), 2), EpLive(typeof(ComboOppListenerHook), 1, "sRhListenerTargets", sRhListenerTargets, null, "sRhEventTarget", sRhEventTarget, null)), EpLive(typeof(ComboOppTestHook), 4));
                 case "comboprotest": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CeremonySpotHook), 1), EpLive(typeof(ComboOppHook), 2)), EpLive(typeof(ComboOppTestHook), 4)), EpLive(typeof(ComboProtestHook), 1)), EpLive(typeof(EventCrowdRingHook), 1));
@@ -820,6 +821,7 @@ namespace Ts3Fixes
                 case "phonelistfast": return EpLive(typeof(PhoneListFastHook), 0);
                 case "photoboothfunds": return EpLive(typeof(PbHook), 2);
                 case "photofunds": return EpLive(typeof(BPhHook), 2);
+                case "photohome": return EpLive(typeof(TdPhotoHook), 0);
                 case "photosession": return EpLive(typeof(PhotoSessionHook), 2);
                 case "photosubjectstars": return EpLive(typeof(BPsHook), 1);
                 case "physedsports": return EpLive(typeof(PesHook), 1);
@@ -1262,6 +1264,7 @@ namespace Ts3Fixes
                 case "vampiredangeronenter": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RxDanceHook), 1), EpLive(typeof(RxFireHook), 1)), EpLive(typeof(RxHbTravelHook), 1)), EpLive(typeof(RxInterviewHook), 1)), EpLive(typeof(RxMournHook), 0)), EpLive(typeof(RxShyHook), 0, "sRxShyCount", sRxShyCount, null, "sRxShyCount", sRxShyCount, "static")), EpLive(typeof(RxVampHook), 2));
                 case "vampiredangeronenterhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RxDanceHook), 1), EpLive(typeof(RxFireHook), 1)), EpLive(typeof(RxHbTravelHook), 1)), EpLive(typeof(RxInterviewHook), 1)), EpLive(typeof(RxMournHook), 0)), EpLive(typeof(RxShyHook), 0, "sRxShyCount", sRxShyCount, null, "sRxShyCount", sRxShyCount, "static")), EpLive(typeof(RxVampHook), 2));
                 case "vampirehuntglow": return EpLive(typeof(VhHook), 1);
+                case "vaulthistory": return EpLive(typeof(TdStoryHook), 0, "sTdLast", sTdLast, null, "sTdEvery", sTdEvery, typeof(float), "sTdEvery", sTdEvery, "static");
                 case "vegretchtest": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FodCookHook), 1), EpLive(typeof(FodEatHook), 2)), EpLive(typeof(FodFridgeHook), 1, "sFodFridgeField", sFodFridgeField, null)), EpLive(typeof(FodLearnHook), 0, "sFodLearnRate", sFodLearnRate, null)), EpLive(typeof(FodMealHook), 1)), EpLive(typeof(FodPrefHook), 1)), EpLive(typeof(FodQualityHook), 1)), EpLive(typeof(FodStandHook), 2)), EpLive(typeof(RhHhCostHook), 0));
                 case "vegretchtesthh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FodCookHook), 1), EpLive(typeof(FodEatHook), 2)), EpLive(typeof(FodFridgeHook), 1, "sFodFridgeField", sFodFridgeField, null)), EpLive(typeof(FodLearnHook), 0, "sFodLearnRate", sFodLearnRate, null)), EpLive(typeof(FodMealHook), 1)), EpLive(typeof(FodPrefHook), 1)), EpLive(typeof(FodQualityHook), 1)), EpLive(typeof(FodStandHook), 2)), EpLive(typeof(RhHhCostHook), 0));
                 case "vehfrankentaxi": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatPlaceHook), 0), EpLive(typeof(VlFrankHook), 0)), EpLive(typeof(VlGetInBoatHook), 0, "sVlGiBoatSim", sVlGiBoatSim, null, "sVlGiBoatId", sVlGiBoatId, null)), EpLive(typeof(VlGetInCarHook), 0, "sVlGiCarSim", sVlGiCarSim, null)), EpLive(typeof(VlGetVehicleHook), 0)), EpLive(typeof(VlParkHook), 1)), EpLive(typeof(VlProtestHook), 1));
