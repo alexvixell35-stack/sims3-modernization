@@ -591,7 +591,7 @@ namespace Ts3Fixes
             ApplyScriptHotSpots();
             ApplyVenueMemo();
             ApplyExactMemos();  // lane L4 1115: permamemo, buffremovenoop, catnamecache (ExactMemos.cs), off by default
-            ApplySimDescIndex();  // docs/359: simdescindex (SimDescIndex.cs), off by default
+            ApplySimDescIndex();  // docs/359: simdescindex (SimDescIndex.cs), on by default
             ApplyLwish();  // docs/695: lwishlog (LifetimeWishCost.cs), diagnostics only, off by default
             ApplyWriterMemos();  // docs/275 Z1 zdemptyout + M1 decaymemo (WriterMemos.cs), off by default
             ApplyDoorMirror();
@@ -4232,7 +4232,8 @@ namespace Ts3Fixes
                 case "deadrefexactverify": return false;  // docs/334, OFF, test only: partition lists compared with the filter passes
                 case "deadrefdelta": return Instantiator.kDeadRefDelta;  // docs/336, OFF (LC-5: owner / handler / cooking holders stepped from a holder index on event passes)
                 case "deadrefslimuse": return Instantiator.kDeadRefSlimUse;  // docs/336, OFF (needs deadrefdelta: phase 10 walks only objects with a use list)
-                case "simdescindex": case "simdescindexverify": return false;  // docs/359, OFF: SimDescription.Find from the description index (SimDescIndex.cs); verify = every answered lookup compared
+                case "simdescindex": return Instantiator.kSimdescindex;  // docs/359: SimDescription.Find from the description index (SimDescIndex.cs), ON (same answers)
+                case "simdescindexverify": return false;  // docs/359, OFF: every answered lookup compared with the game's
                 case "deadrefperlot": return Instantiator.kDeadRefPerLot;  // docs/336 §9, OFF (LC-6a: typed phases gather from per-lot lists)
                 case "deadrefdescrev": return Instantiator.kDeadRefDescRev;  // docs/333 LC-7, OFF (phase 4 from a reverse index of description references)
                 case "deadrefdeltaverify": return false;  // docs/336, OFF, test only: objects outside the index checked for gone holders

@@ -7,6 +7,13 @@ Ledger: docs/51 §628. Handoff: `docs/handoff/simdesc-index-1126.md`. Branch `fe
 Code: `mods/ts3fixes/src/SimDescIndexCore.cs` (game-independent), `SimDescIndex.cs` (hooks), `DescWriterScan.cs`
 (call targets). Selftest: `node tools/selftest/simdescindex/run.ts`.
 
+**2026-12-28, first runs in game.** Three changes, the text below them describes the build before:
+
+- **The guard on the five EA bodies** (§2) compared a hash that held the numbers of generic instances. They change with every rebuild, so the lookup was refused with simler90's core (run idx-1: "Members.Add is not the body that was read"), 0 calls. The hash now holds "?" for them (`tools/autshadow-il-hashes.ts`, `ILH_PORTABLE=1`): the EA files and two builds of simler90's core give the same hash for four of the five. The fifth, `SimDescription.ImportContent`, ends with a read of two gender preferences and `WasAdopted` in simler90's core; it writes no id and no list, so that body is accepted too.
+- **The scan of every mod (§5) is gone.** At the first lookup it held the Sim thread for more than 15 s (run idx-2, the game stood still). What it was for is seen without it: an add or a removal moves a count, a replaced member fails the slot check. Left to the compares: a mod that gives a Sim already in a household another id, or reorders two Sims with the same id.
+- **Compares:** every 64th hit and every 16th miss (was every 64th answer). One difference still ends the shortcut for the session. Ready bits are now 3 (was 7).
+- **Default ON**, tuning `kSimdescindex`. Repro `simdescindex-force`.
+
 ## 1. What it does
 
 `SimDescription.Find(id)` walks every household in list order and every description in it, and on a miss asks the

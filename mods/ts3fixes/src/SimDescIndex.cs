@@ -29,14 +29,13 @@ namespace Ts3Fixes
     //     Household.ClearSilent / Cleanup / Startup / Shutdown / the four Destroy*Household / CreatePreviousTravelerHousehold
     //     and Bin.PlaceHousehold only mark the snapshot dirty at once.
     //   world load, travel, quit: held from load start to load finish and at quit (the save's lists arrive without a call).
-    //   mods: the IL of every loaded non-EA assembly is scanned once (DescWriterScan with call targets) for an add to a
-    //     member list or the household list, a store of either list or of the id, and the id setter on anything but a
-    //     description created in that method; any hit turns the switch's effect off for the session (untrusted, logged).
-    //     Reads are no hits: IEnumerable parameters, callees followed 3 deep, helpers that return a list and mod fields
-    //     that keep one (followed as lists themselves), two EA callees read by hand (docs/359 §5).
+    //   mods that write a list directly: an add or a removal changes a count and a replaced member fails the slot check, so both are
+    //     seen at the next lookup without a hook. Left: a mod that gives a Sim already in a household another id, or reorders
+    //     two Sims with the same id. The compares below are the net for those. (Until 2026-12-28 the IL of every mod was scanned for
+    //     such writers at the first lookup; in game that froze the Sim thread for more than 15 s, docs/359 §5.)
     // Urnstones: every GameObject.Init is noted (DrInitHook), a destroy drops the urn once the world no longer resolves
     // it; an urn that holds the id is left to the game (the world's order decides between two of them).
-    // With the switch on every 64th answered lookup (simdescindexverify: every one) also runs the game's walk and
+    // With the switch on every 64th answered hit and every 16th answered miss (simdescindexverify: every one) also runs the game's walk and
     // compares the object ([1913] must stay 0); the game's answer is the one returned.
     // Leaks: references to descriptions, households and urns only between rebuilds; cleared at load start, load finish
     // and quit; sizes in [1905]-[1907].
@@ -45,8 +44,8 @@ namespace Ts3Fixes
     // [1908] writer notes, [1909] snapshots dropped by the slot / count check (a writer no hook saw), [1910] descriptions
     // the game's walk would have read, in thousands, [1911] world-wide urn queries not made, [1912] shadow compares,
     // [1913] shadow mismatches (findMismatch, must be 0), [1914] game walk us in shadow hits, [1915] descriptions those
-    // walks read, [1916] game walk us in shadow misses, [1917] shadow misses, [1918] mod writer methods found (untrusted
-    // when > 0), [1919] errors, [1920] ready bits (1 hooks in, 2 urn hook in, 4 scan done), [1921] urn seeds, [1922] spare.
+    // walks read, [1916] game walk us in shadow misses, [1917] shadow misses, [1918] 1 after a mismatch (untrusted:
+    // the game's lookup for the rest of the session), [1919] errors, [1920] ready bits (1 hooks in, 2 urn hook in), [1921] urn seeds, [1922] spare.
     public static partial class Fixes
     {
         const int kSdi = 1899;
@@ -54,8 +53,8 @@ namespace Ts3Fixes
         static readonly DescIndexCore sSdi = new DescIndexCore();
         static readonly UrnSet sSdiUrns = new UrnSet();
         static readonly SdiWorld sSdiWorld = new SdiWorld();
-        static bool sSdiReady, sSdiHold = true, sSdiScanned, sSdiUrnOk;
-        static int sSdiUntrusted, sSdiAnswered, sSdiLogged, sSdiStaleMisses;
+        static bool sSdiReady, sSdiHold = true, sSdiUrnOk;
+        static int sSdiUntrusted, sSdiAnswered, sSdiMissed, sSdiLogged, sSdiStaleMisses;
         static long sSdiWalked;
         static StopWatch sSdiWatch;
 
@@ -100,8 +99,7 @@ namespace Ts3Fixes
             World.OnWorldLoadFinishedEventHandler += delegate
             {
                 SdiReset(); sSdiHold = false;
-                // the mod scan under the load screen when the switch is already on (else at the first lookup with it on)
-                try { if (!sSdiScanned && SwOn(kSwSdi)) SdiScan(PatchCounters()); } catch (Exception) { }
+                sSdiUrnOk = sSwapsByHook.ContainsKey(typeof(DrInitHook)); // every Apply has run by now
             };
             World.OnWorldQuitEventHandler += delegate { sSdiHold = true; SdiReset(); };
         }
@@ -170,7 +168,7 @@ namespace Ts3Fixes
         {
             c[kSdi + 5] = sSdi.Rebuilds; c[kSdi + 6] = sSdi.Entries; c[kSdi + 7] = sSdi.HighWater; c[kSdi + 8] = sSdiUrns.Count;
             c[kSdi + 9] = sSdi.Notes; c[kSdi + 10] = sSdi.Moved; c[kSdi + 19] = sSdiUntrusted; c[kSdi + 22] = sSdiUrns.Seeds;
-            c[kSdi + 21] = (sSdiReady ? 1 : 0) | (sSdiUrnOk ? 2 : 0) | (sSdiScanned ? 4 : 0);
+            c[kSdi + 21] = (sSdiReady ? 1 : 0) | (sSdiUrnOk ? 2 : 0);
         }
 
         // GameObject.Init (DrInitHook): every urnstone the world gains, whatever the switch (no gap when it is turned on later)
@@ -220,7 +218,6 @@ namespace Ts3Fixes
         {
             d = null; walked = 0;
             if (sSdiHold || GameStates.IsStartingVacation) return DescIndexCore.Game; // the traveler household is walked then
-            if (!sSdiScanned) SdiScan(c);
             if (sSdiUntrusted != 0) return DescIndexCore.Game;
             object o;
             int before = sSdi.Rebuilds;
@@ -233,94 +230,6 @@ namespace Ts3Fixes
             if (IntroTutorial.SimsRemovedFromHousehold != null) return DescIndexCore.Game;
             d = GameStates.GetEarlyDepatureSim(id);
             return DescIndexCore.Absent;
-        }
-
-        // Mod writers (docs/359 §5): one scan per process, at the first lookup with the switch on outside a load.
-        static void SdiScan(int[] c)
-        {
-            sSdiScanned = true;
-            sSdiUrnOk = sSwapsByHook.ContainsKey(typeof(DrInitHook)); // every Apply has run by the first lookup in a world
-            DescWriterScan.Result r = new DescWriterScan.Result();
-            int passes = 0, derived = 0, sdiPinned = 0;
-            try
-            {
-                const string hh = "Sims3.Gameplay.CAS.Household", mem = "Sims3.Gameplay.CAS.Household+Members", sd = "Sims3.Gameplay.CAS.SimDescription";
-                Dictionary<string, int> fields = new Dictionary<string, int>();
-                fields[hh + "::sHouseholdList"] = 1; fields[hh + "::mMembers"] = 1; fields[mem + "::mAllSimDescriptions"] = 1; fields[sd + "::mSimDescriptionId"] = 1;
-                Dictionary<string, int> calls = new Dictionary<string, int>();
-                calls[hh + "::get_AllSimDescriptions"] = 1; calls[mem + "::get_AllSimDescriptionList"] = 1; calls[sd + "::set_SimDescriptionId"] = 1;
-                Dictionary<string, bool> lists = new Dictionary<string, bool>();
-                lists[hh + "::sHouseholdList"] = true; lists[mem + "::mAllSimDescriptions"] = true;
-                lists[hh + "::get_AllSimDescriptions"] = true; lists[mem + "::get_AllSimDescriptionList"] = true;
-                // read by hand: ListSims' local also holds a list it fills itself; only that one is added to [verified]
-                Dictionary<string, bool> allowed = new Dictionary<string, bool>();
-                allowed["Ts3Agent.Handlers::ListSims"] = true;
-                allowed["Ts3Fixes.Fixes::.cctor"] = true; // its "mMembers" is Conversation's (DeadRefs.cs sConvMembers, read only) [verified]
-                Assembly own = typeof(Fixes).Assembly;
-                DescWriterScan.Core = delegate(Assembly x) { foreach (string g in kGameModules) if (string.Equals(g, x.GetName().Name, StringComparison.OrdinalIgnoreCase)) return true; return false; };
-                DescWriterScan.CallTargets = calls; DescWriterScan.AliasLocals = true;
-                // read-only shapes (docs/359 §5): EA callees that only read the list they are given [verified decompiled];
-                // methods that return a list as it is and mod fields that keep one become targets themselves, so the scan
-                // repeats until a pass finds no new one; that pass is the verdict
-                DescWriterScan.ReadCallees = new Dictionary<string, bool>();
-                DescWriterScan.ReadCallees["Sims3.Gameplay.CAS.MiniSimDescription::UpdateHouseholdMembers"] = true;
-                DescWriterScan.ReadCallees["Sims3.Gameplay.Skills.TournamentManagement::FindSuitableOpponent"] = true;
-                DescWriterScan.Wrappers = new Dictionary<string, bool>();
-                DescWriterScan.Derived = new Dictionary<string, bool>();
-                List<Assembly> mods = new List<Assembly>(), rest = new List<Assembly>();
-                List<Dictionary<string, bool>> allow = new List<Dictionary<string, bool>>();
-                foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
-                {
-                    if (DescWriterScan.Core(a)) continue; // EA's writers: the hooks and checks above
-                    bool refsGameplay = false;
-                    foreach (AssemblyName rn in a.GetReferencedAssemblies()) if (rn.Name == "Sims3GameplaySystems") refsGameplay = true;
-                    if (!refsGameplay) { rest.Add(a); continue; } // cannot name the EA lists; scanned once a mod getter or field exists
-                    Dictionary<string, bool> al = new Dictionary<string, bool>(allowed);
-                    // NRaas Register's service picker hands the NPC household's list to its selection base class, which keeps and
-                    // walks it (a generic class the scan cannot follow) [read in the NRaas source]; covered while the IL is that one
-                    // and the base classes' bodies that touch the kept field are the ones read (DescWriterScan.SdiSelectionRead)
-                    if (a != own && DescWriterScan.HashesAre(a, DescWriterScan.SdiSelectionRead))
-                        sdiPinned += DescWriterScan.CoverByHash(a, "NRaas.RegisterSpace.Options.Service.SelectService+SimSelection", ".ctor", 0xecd7ec9c49a86425UL, al);
-                    mods.Add(a); allow.Add(al);
-                }
-                for (int pass = 0; pass < 5; pass++)
-                {
-                    r = new DescWriterScan.Result();
-                    DescWriterScan.NewWrappers = 0;
-                    // our hook classes are skipped: their stubs hold EA's original bodies (docs/242)
-                    for (int i = 0; i < mods.Count; i++)
-                        DescWriterScan.ScanAssembly(mods[i], mods[i] == own ? (Predicate<Type>)delegate(Type t) { return sSwapsByHook.ContainsKey(t); } : null,
-                            allow[i], DescWriterScan.ReflectionBody, fields, lists, r, 12);
-                    passes = pass + 1;
-                    if (rest.Count > 0 && DescWriterScan.Wrappers.Count + DescWriterScan.Derived.Count > 0)
-                    {   // a mod getter or field can be used without naming an EA type: every non-EA assembly joins, one more pass
-                        foreach (Assembly a in rest) { mods.Add(a); allow.Add(allowed); }
-                        rest.Clear();
-                        if (pass < 4) continue;
-                        r.Add(DescWriterScan.KAll, "scan did not settle in 5 passes", 12);
-                        break;
-                    }
-                    if (DescWriterScan.NewWrappers == 0) break;
-                    if (pass == 4) r.Add(DescWriterScan.KAll, "scan did not settle in 5 passes", 12);
-                }
-                derived = DescWriterScan.Wrappers.Count + DescWriterScan.Derived.Count;
-            }
-            catch (Exception ex) { r.Unreadable++; r.Add(DescWriterScan.KAll, "scan failed: " + ex.GetType().Name, 12); }
-            finally
-            {
-                DescWriterScan.CallTargets = null; DescWriterScan.AliasLocals = false;
-                DescWriterScan.ReadCallees = null; DescWriterScan.Wrappers = null; DescWriterScan.Derived = null;
-            }
-            sSdiUntrusted = r.Mask == 0 ? 0 : Math.Max(1, r.PerKind[0]);
-            DdScanLine("simdescindex scan: " + r.Assemblies + " assemblies, " + r.Methods + " methods, " + r.Unreadable + " unreadable, " + r.Unresolved
-                + " unresolvable-token, " + r.Reflect + " reflection, " + passes + " passes, " + derived + " list getters / fields followed, " + sdiPinned + " covered by hash; " + (r.Mask == 0 ? "trusted" : "UNTRUSTED, lookups stay the game's this session"));
-            foreach (string l in r.Log)
-            {
-                int w = l.IndexOf(" writes ");
-                DdScanLine("simdescindex scan: writer " + (w > 0 ? l.Substring(0, w) : l) + (l.IndexOf(" at ") > w && w > 0 ? l.Substring(l.IndexOf(" at ", w)) : ""));
-            }
-            DdScanFlush();
-            SdiGauges(c);
         }
 
         public static class SdiFindHook
@@ -339,7 +248,7 @@ namespace Ts3Fixes
                 if (hit) c[kSdi + 1]++; else { c[kSdi + 2]++; c[kSdi + 12]++; }
                 sSdiWalked += walked;
                 c[kSdi + 11] = (int)Math.Min(sSdiWalked / 1000, int.MaxValue);
-                if ((++sSdiAnswered & 63) != 0 && !SwOn(kSwSdiVerify)) return ours;
+                if ((hit ? ++sSdiAnswered & 63 : ++sSdiMissed & 15) != 0 && !SwOn(kSwSdiVerify)) return ours;
                 // shadow: the game's walk, timed; its answer is the one returned
                 if (sSdiWatch == null) sSdiWatch = StopWatch.Create(StopWatch.TickStyles.Microseconds);
                 sSdiWatch.Restart();
