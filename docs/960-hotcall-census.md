@@ -7,7 +7,7 @@ Run s1403 (SafeSpot: `safespotnonestop` + the existing `safespotnospot`, two pai
 Tools: `tools/harness/hotcall-join.ts` (join with docs/872), `reflect_call Ts3Fixes.Fixes.HotCallCheck result|fixes|reset`.
 
 2026-12-28: `safespotnonestop`, `watchdogactors`, `horseshoeactors` are ON by default (measured in s1401, §5). Repro `cheapown-force`
-(Isla Paradiso) compares the two passes' lists with the full world search, also with a player at a court; NOT RUN yet.
+(Isla Paradiso) compares the two passes' lists with the full world search, also with a player at a court; passed in game 2026-12-28 (solo-2210d): Sims 3,224 -> 3 us, 0 missed; courts 5,250 -> 48 us, found while a Sim comes or queues.
 
 ## 0. Short answer
 
