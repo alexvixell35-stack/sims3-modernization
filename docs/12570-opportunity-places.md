@@ -19,10 +19,14 @@ Code claims are [verified, decompiled] (`OpportunityManager.SetupHelper`, `GetSe
 
 A hook on `SetupHelper`, the only caller. For a real list it picks a place by chance and calls EA's code with that one place; when the town does not have it, the next one is tried. `Bistro` and `Diner` are kinds of restaurant, so they are passed as `Restaurant,Bistro`. Everything else runs EA's code. The save holds the chosen building, as before. `SetupHelper` can wait (it also looks for Sims), so a saved frame is remapped as for every hook (`savedstacks`, docs/242); the new part itself never waits.
 
+## Combined buildings
+
+A combined building (docs/551) holds its places as parts, and EA's list of rabbit holes has those parts. The requirement check counts them, and `GetSetupObject` returns the building of the part. So a town whose only theatre is inside a combined building has a theatre here too, before and after this fix. The steps that end at a part are `comboopp` (docs/551).
+
 ## Not done
 
 About 15 opportunities ask for one kind of place in their requirements and then use another (for example a detective case that asks for a fishing spot and uses an art gallery). It only matters in a town that has one but not the other.
 
 ## Test
 
-`oppplaces-force` (University Life, a selected Sim): EA's choice, 60 times on a copy that is never given. Off: one kind of place, `verdict: BROKEN`. On: three or more kinds, `verdict: FIXED`. Control: one place named gives that place, `Restaurant,Bistro` gives only bistros.
+`oppplaces-force` (University Life, a selected Sim): EA's choice, 60 times on a copy that is never given. Off: a theatre every time, `verdict: BROKEN`. On: three or more kinds of building, `verdict: FIXED`. Control: a hospital named gives a hospital, `Restaurant,Bistro` only restaurants. Run it in a town with combined buildings (Moonlight Falls); the line says whether they were used.

@@ -330016,7 +330016,7 @@
     "fix": "ts3fixes OppPlaces.cs: oppplaces (default on, EA bug fix), docs/12570",
     "save": "Baseline-SV-Spring",
     "note": "Given by the test: a copy of the opportunity, never given to the Sim. Needs University Life, a selected Sim, a hospital and a theatre. Built 2026-12-28 from code, not yet run in game.",
-    "expect": "off: 1 kind of place, 'verdict: BROKEN' (would 120597 up). on: three or more kinds, 'verdict: FIXED' (fixed 120598 up). Control: one place named gives that place, 'verdict: OK' in both arms. errors 120599 = 0.",
+    "expect": "off: a theatre every time, 'verdict: BROKEN' (would 120597 up). on: three or more kinds of building, 'verdict: FIXED' (fixed 120598 up). Control: a hospital named gives a hospital, a bistro a restaurant, 'verdict: OK' in both arms. errors 120599 = 0.",
     "switches": [
       "oppplaces"
     ],
@@ -330159,38 +330159,38 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"oppplaces force (switch off): 1 kinds of place in 60 choices, no place 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+          "{\"line\": \"oppplaces force (switch off): 1 kinds of building in 60 choices, a theatre every time, combined buildings not used, no place 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"oppplaces force (switch on): 9 kinds of place in 60 choices, no place 0; would 0, fixed 1, errors 0; verdict: FIXED\"}",
-          "{\"line\": \"oppplaces control, switch off: one place named: 1 kind, a bistro named: 1 kind; would 0, fixed 0, errors 0; verdict: OK\"}"
+          "{\"line\": \"oppplaces force (switch on): 9 kinds of building in 60 choices, a theatre not every time, combined buildings used, no place 0; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"oppplaces control, switch off: a hospital named: always a hospital, a bistro named: always a restaurant; would 0, fixed 0, errors 0; verdict: OK\"}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"oppplaces force (switch on): 9 kinds of place in 60 choices, no place 0; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+          "{\"line\": \"oppplaces force (switch on): 9 kinds of building in 60 choices, a theatre not every time, combined buildings used, no place 0; would 0, fixed 1, errors 0; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"oppplaces force (switch off): 1 kinds of place in 60 choices, no place 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\": \"oppplaces control, switch on: one place named: 1 kind, a bistro named: 1 kind; would 0, fixed 0, errors 0; verdict: OK\"}"
+          "{\"line\": \"oppplaces force (switch off): 1 kinds of building in 60 choices, a theatre every time, combined buildings not used, no place 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"oppplaces control, switch on: a hospital named: always a hospital, a bistro named: always a restaurant; would 0, fixed 0, errors 0; verdict: OK\"}"
         ]
       },
       "control, switch off: .*verdict: OK": {
         "match": [
-          "{\"line\": \"oppplaces control, switch off: one place named: 1 kind, a bistro named: 1 kind; would 0, fixed 0, errors 0; verdict: OK\"}"
+          "{\"line\": \"oppplaces control, switch off: a hospital named: always a hospital, a bistro named: always a restaurant; would 0, fixed 0, errors 0; verdict: OK\"}"
         ],
         "noMatch": [
-          "{\"line\": \"oppplaces control, switch on: one place named: 1 kind, a bistro named: 1 kind; would 0, fixed 0, errors 0; verdict: OK\"}",
-          "{\"line\": \"oppplaces control, switch off: one place named: 2 kind, a bistro named: 1 kind; would 0, fixed 1, errors 0; verdict: WRONG\"}"
+          "{\"line\": \"oppplaces control, switch on: a hospital named: always a hospital, a bistro named: always a restaurant; would 0, fixed 0, errors 0; verdict: OK\"}",
+          "{\"line\": \"oppplaces control, switch off: a hospital named: other places, a bistro named: always a restaurant; would 0, fixed 1, errors 0; verdict: WRONG\"}"
         ]
       },
       "control, switch on: .*verdict: OK": {
         "match": [
-          "{\"line\": \"oppplaces control, switch on: one place named: 1 kind, a bistro named: 1 kind; would 0, fixed 0, errors 0; verdict: OK\"}"
+          "{\"line\": \"oppplaces control, switch on: a hospital named: always a hospital, a bistro named: always a restaurant; would 0, fixed 0, errors 0; verdict: OK\"}"
         ],
         "noMatch": [
-          "{\"line\": \"oppplaces control, switch off: one place named: 1 kind, a bistro named: 1 kind; would 0, fixed 0, errors 0; verdict: OK\"}",
-          "{\"line\": \"oppplaces control, switch on: one place named: 2 kind, a bistro named: 1 kind; would 0, fixed 1, errors 0; verdict: WRONG\"}"
+          "{\"line\": \"oppplaces control, switch off: a hospital named: always a hospital, a bistro named: always a restaurant; would 0, fixed 0, errors 0; verdict: OK\"}",
+          "{\"line\": \"oppplaces control, switch on: a hospital named: other places, a bistro named: always a restaurant; would 0, fixed 1, errors 0; verdict: WRONG\"}"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {

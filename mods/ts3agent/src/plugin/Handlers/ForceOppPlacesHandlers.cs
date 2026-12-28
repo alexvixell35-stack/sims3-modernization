@@ -41,21 +41,22 @@ namespace Ts3Agent
             Opportunity copy = stat.Clone();
             copy.Actor = sim;
             bool control = op == "control", on = ModOn("oppplaces") == true;
-            int would = c[kFopSlot], fix = c[kFopSlot + 1], err = c[kFopSlot + 2], none, noBistro;
+            int would = c[kFopSlot], fix = c[kFopSlot + 1], err = c[kFopSlot + 2], none, noBistro, first, bistro, combos;
             string line, tail;
             bool bug = false, right;
             if (!control)
             {
-                List<string> kinds = FopKinds(ask, copy, stat.SharedData.mTargetData, out none);
-                bug = kinds.Count == 1;
-                right = kinds.Count > 2 && none == 0;
-                tail = kinds.Count + " kinds of place in " + kFopTimes + " choices, no place " + none;
+                List<string> kinds = FopKinds(ask, copy, stat.SharedData.mTargetData, "Theatre", out none, out first, out combos);
+                bug = kinds.Count > 0 && first == kFopTimes;  // the theatre is the first place of the list
+                right = kinds.Count > 2 && first < kFopTimes && none == 0;
+                tail = kinds.Count + " kinds of building in " + kFopTimes + " choices, a theatre " + (first == kFopTimes ? "every time" : "not every time") + ", combined buildings " + (combos > 0 ? "used" : "not used") + ", no place " + none;
             }
             else
             {
-                List<string> one = FopKinds(ask, copy, "Hospital", out none), rest = FopKinds(ask, copy, "Restaurant,Bistro", out noBistro);
-                right = one.Count == 1 && one[0] == "Hospital" && none == 0 && (rest.Count == 0 || rest.Count == 1 && rest[0] == "Bistro");
-                tail = "one place named: " + one.Count + " kind, a bistro named: " + (rest.Count == 0 ? "none in town" : rest.Count + " kind");
+                List<string> one = FopKinds(ask, copy, "Hospital", "Hospital", out none, out first, out combos);
+                List<string> rest = FopKinds(ask, copy, "Restaurant,Bistro", "Restaurant", out noBistro, out bistro, out combos);
+                right = first == kFopTimes && bistro + noBistro == kFopTimes;
+                tail = "a hospital named: " + (first == kFopTimes ? "always a hospital" : "other places") + ", a bistro named: " + (bistro == 0 ? "none in town" : bistro + noBistro == kFopTimes ? "always a restaurant" : "other places");
             }
             would = c[kFopSlot] - would; fix = c[kFopSlot + 1] - fix; err = c[kFopSlot + 2] - err;
             tail += "; would " + would + ", fixed " + fix + ", errors " + err + "; verdict: ";
@@ -67,11 +68,21 @@ namespace Ts3Agent
             return r;
         }
 
-        // The class names of the chosen buildings.
-        static List<string> FopKinds(FopSetup ask, Opportunity copy, string data, out int none)
+        // Is the building of this type, or does a combined building have such a part?
+        static bool FopHas(RabbitHole rh, string type)
+        {
+            if (rh.Guid.ToString() == type) return true;
+            ComboRabbitHole combo = rh as ComboRabbitHole;
+            if (combo != null)
+                foreach (RabbitHole part in combo.ContainedRabbitholes.Keys) if (part != null && part.Guid.ToString() == type) return true;
+            return false;
+        }
+
+        // The class names of the chosen buildings, and how many have the given type and how many are combined buildings.
+        static List<string> FopKinds(FopSetup ask, Opportunity copy, string data, string type, out int none, out int ofType, out int combos)
         {
             List<string> kinds = new List<string>();
-            none = 0;
+            none = ofType = combos = 0;
             for (int i = 0; i < kFopTimes; i++)
             {
                 object custom = null;
@@ -79,6 +90,8 @@ namespace Ts3Agent
                 ask(copy, OpportunityTargetTypes.RabbitHole, data, false, ref custom);
                 RabbitHole rh = copy.TargetObject as RabbitHole;
                 if (rh == null) { none++; continue; }
+                if (rh is ComboRabbitHole) combos++;
+                if (FopHas(rh, type)) ofType++;
                 string k = rh.GetType().Name;
                 if (!kinds.Contains(k)) kinds.Add(k);
             }
