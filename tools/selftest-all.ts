@@ -362,6 +362,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/slotretry/run.ts': CSC,
   'tools/selftest/queuewake/run.ts': CSC,
   'tools/selftest/autqueue/run.ts': CSC,
+  'tools/selftest/nopickwait/run.ts': CSC,
   'tools/selftest/partnerpull/run.ts': CSC,
   'tools/selftest/hourly/run.ts': CSC,
   'tools/selftest/alarmquit/run.ts': CSC,
