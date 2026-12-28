@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Reflection;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
@@ -8,6 +9,7 @@ using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Objects.RabbitHoles;
 using Sims3.Gameplay.Roles;
+using Sims3.Gameplay.Utilities;
 
 namespace Ts3Fixes
 {
@@ -31,6 +33,8 @@ namespace Ts3Fixes
         static readonly string[] kSpnOccName = { "vampire", "mermaid", "servobot", "werewolf", "fairy", "witch" };
         static readonly string[] kSpnOccType = { "VampirePopulationDemographic", "MermaidPopulationDemographic", "ServoBotPopulationDemographic",
             "WerewolfPopulationDemographic", "FairyPopulationDemographic", "WitchPopulationDemographic" };
+        static readonly string[] kSpnOccCount = { "mVampiresInWorld", "mMermaidsInWorld", "mServoBotsInWorld", "mWerewolvesInWorld", "mFairiesInWorld", "mWitchesInWorld" };
+        static readonly FieldInfo[] sSpnCountF = new FieldInfo[6];
         static readonly long[] sSpnOccN = new long[6];
         static readonly int[] sSpnOccEaDen = new int[6], sSpnOccFixDen = new int[6];
         static readonly float[] sSpnOccEa = new float[6], sSpnOccFix = new float[6];
@@ -39,6 +43,7 @@ namespace Ts3Fixes
 
         static void ApplySpawnPop()
         {
+            for (int i = 0; i < 6; i++) { Type t = SpType(kSpnOccType[i]); sSpnCountF[i] = t == null ? null : t.GetField(kSpnOccCount[i], kInstAll); }
             Patch(typeof(NPCAnimal), "ScoreLot", new Type[] { typeof(Lot) }, typeof(SpnParkHook), "ScoreHook", "ScoreOrig");
             Patch(SpType("VampirePopulationDemographic"), "get_Value", null, typeof(SpnOccHook), "VampireHook", "VampireOrig");
             Patch(SpType("MermaidPopulationDemographic"), "get_Value", null, typeof(SpnOccHook), "MermaidHook", "MermaidOrig");
@@ -75,7 +80,22 @@ namespace Ts3Fixes
         // ---- 2. occultpopdenom ------------------------------------------------------------------------------------
         // EA's denominator (Household.EveryHumanSimDescription: every household but the previous travellers) and the fixed
         // one (Demographics.Collect's filter: no special household, no non-playable ghost), one walk, no list built.
+        // Story progression asks about 24 times for every action it scores, all in one tick: the walk is kept for that tick.
+        static long sSpnAt = -1;
+        static int sSpnHouses, sSpnEa, sSpnFix;
         static void SpnHumans(out int ea, out int fix)
+        {
+            long now = SimClock.CurrentTicks;
+            if (now != sSpnAt || Household.sHouseholdList.Count != sSpnHouses)
+            {
+                SpnWalk(out sSpnEa, out sSpnFix);
+                sSpnAt = now;
+                sSpnHouses = Household.sHouseholdList.Count;
+            }
+            ea = sSpnEa; fix = sSpnFix;
+        }
+
+        static void SpnWalk(out int ea, out int fix)
         {
             ea = 0; fix = 0;
             foreach (Household h in Household.sHouseholdList)
@@ -89,34 +109,39 @@ namespace Ts3Fixes
             }
         }
 
-        static float SpnOcc(int i, float ea)
+        // The count is the demographic's own field: EA's getter lists every human of the town only to divide by their number.
+        // False: EA's getter runs.
+        static bool SpnOcc(int i, object demographic, out float share)
         {
+            share = 0f;
+            if (sSpnCountF[i] == null) return false;
             try
             {
                 int eaDen = 0, fixDen = 0;
                 SpnHumans(out eaDen, out fixDen);
-                float share = SpawnPopCore.OccultShare(ea, eaDen, fixDen);
+                float ea = eaDen <= 0 ? 0f : (float)(uint)sSpnCountF[i].GetValue(demographic) / (float)eaDen;
+                share = SpawnPopCore.OccultShare(ea, eaDen, fixDen);
                 sSpnOccN[i] = SpawnPopCore.Numerator(ea, eaDen); sSpnOccEaDen[i] = eaDen; sSpnOccFixDen[i] = fixDen;
                 sSpnOccEa[i] = ea; sSpnOccFix[i] = share;
                 sSpnOccEvals++;
-                return share;
+                return true;
             }
-            catch (Exception) { sSpnErrors++; return ea; }
+            catch (Exception) { sSpnErrors++; return false; }
         }
 
         public class SpnOccHook
         {
-            public float VampireHook() { float ea = VampireOrig(); return ShortcutOn("occultpopdenom") ? SpnOcc(0, ea) : ea; }
+            public float VampireHook() { float v; return ShortcutOn("occultpopdenom") && SpnOcc(0, this, out v) ? v : VampireOrig(); }
             public float VampireOrig() { return 0f; } // receives VampirePopulationDemographic.Value's original getter
-            public float MermaidHook() { float ea = MermaidOrig(); return ShortcutOn("occultpopdenom") ? SpnOcc(1, ea) : ea; }
+            public float MermaidHook() { float v; return ShortcutOn("occultpopdenom") && SpnOcc(1, this, out v) ? v : MermaidOrig(); }
             public float MermaidOrig() { return 0f; } // receives MermaidPopulationDemographic.Value's original getter
-            public float ServoBotHook() { float ea = ServoBotOrig(); return ShortcutOn("occultpopdenom") ? SpnOcc(2, ea) : ea; }
+            public float ServoBotHook() { float v; return ShortcutOn("occultpopdenom") && SpnOcc(2, this, out v) ? v : ServoBotOrig(); }
             public float ServoBotOrig() { return 0f; } // receives ServoBotPopulationDemographic.Value's original getter
-            public float WerewolfHook() { float ea = WerewolfOrig(); return ShortcutOn("occultpopdenom") ? SpnOcc(3, ea) : ea; }
+            public float WerewolfHook() { float v; return ShortcutOn("occultpopdenom") && SpnOcc(3, this, out v) ? v : WerewolfOrig(); }
             public float WerewolfOrig() { return 0f; } // receives WerewolfPopulationDemographic.Value's original getter
-            public float FairyHook() { float ea = FairyOrig(); return ShortcutOn("occultpopdenom") ? SpnOcc(4, ea) : ea; }
+            public float FairyHook() { float v; return ShortcutOn("occultpopdenom") && SpnOcc(4, this, out v) ? v : FairyOrig(); }
             public float FairyOrig() { return 0f; } // receives FairyPopulationDemographic.Value's original getter
-            public float WitchHook() { float ea = WitchOrig(); return ShortcutOn("occultpopdenom") ? SpnOcc(5, ea) : ea; }
+            public float WitchHook() { float v; return ShortcutOn("occultpopdenom") && SpnOcc(5, this, out v) ? v : WitchOrig(); }
             public float WitchOrig() { return 0f; } // receives WitchPopulationDemographic.Value's original getter
         }
 

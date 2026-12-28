@@ -82,11 +82,17 @@ namespace Ts3Fixes
         }
 
         // NRaas StoryProgression is loaded: it has its own story progression.
+        // Asked for every pick; script mods only load with the game, so the assemblies are walked once.
         internal static bool TwmNraasOn()
         {
-            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies()) if (a.GetName().Name == "NRaasStoryProgression") return true;
-            return false;
+            if (sTwmNraas == 0)
+            {
+                sTwmNraas = 1;
+                foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies()) if (a.GetName().Name == "NRaasStoryProgression") sTwmNraas = 2;
+            }
+            return sTwmNraas == 2;
         }
+        static int sTwmNraas;  // 0 not asked, 1 no, 2 yes
 
         internal static bool TwmSimler()
         {
@@ -214,11 +220,9 @@ namespace Ts3Fixes
 
         // Is spcareerskill (docs/4006) in this build and swapped in (only when on at load)? It already draws by skill, so
         // skills are left to it.
-        static bool TjbSkillsElsewhere()
-        {
-            FieldInfo f = typeof(Fixes).GetField("sCzSwapped", kTwmAll);
-            return f != null && (bool)f.GetValue(null);
-        }
+        static bool TjbSkillsElsewhere() { return sTjbCzF != null && (bool)sTjbCzF.GetValue(null); }
+        // Looked up once: this class has thousands of fields and a search costs milliseconds; a draw asks for every career.
+        static readonly FieldInfo sTjbCzF = typeof(Fixes).GetField("sCzSwapped", kTwmAll);
 
         // The Sim's best level in a skill the career's levels measure (MetricSkillX), -1 = none.
         internal static int TjbSkill(SimDescription sim, Career career)
