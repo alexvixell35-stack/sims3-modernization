@@ -1,6 +1,6 @@
 # 12582. Memories: seeing a Sim, the heartbeat and rabbit holes ask first too (2026-12-28)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/MemoryFirst.cs`, check in `MemoryMoreChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-28 (forced run solo-2221a). Source `mods/ts3fixes/src/MemoryFirst.cs`, check in `MemoryMoreChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Builds on `memoryfirst` (docs/12579). Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -26,3 +26,24 @@ The method of docs/12579: each memory's own condition is asked first and only th
 ## Test
 
 `memoryfirstmore-force`: EA's own answer for each memory against the short list. The seen Sim counts as deer, horse, foal, unicorn, mummy and ghost for the question only; the asking Sim gets the skills, ranks and money and is asked on every lot; every rabbit hole in town is entered. The shopping interaction itself is not run. Then 90 s of play with the counters.
+
+Run solo-2221a (Bridgeport):
+
+| | questions | EA says yes | missed |
+|---|---|---|---|
+| saw a Sim (8 kinds of seen Sim) | 64 | 6, for 6 of 8 memories | 0 |
+| heartbeat (83 lots, all skills, ranks and the money) | 774 | 261, for 6 of 9 memories | 0 |
+| entered a rabbit hole (29) | 29 | 0 of 1 | 0 |
+
+Never answered yes by EA in the test, so only their rule was read: panicked horse, wild horse, "Go shopping" (needs the shopping interaction) and three of the heartbeat.
+
+90 s of play per arm, one run each:
+
+| Event | off: times, us each | on: times, us each |
+|---|---|---|
+| `kSimHeartbeat` | 3175, 330 | 3140, 66 |
+| `kSawSim` | 1556, 239 | 1134, 32 |
+| `kEnteredRabbithole` | 81, 5882 | 36, 32 |
+| all three | 1.90 s | 0.25 s |
+
+147 comparisons, 0 differed, errors 0.
