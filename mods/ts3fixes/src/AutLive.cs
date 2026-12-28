@@ -1577,6 +1577,12 @@ namespace Ts3Fixes
         {
             public void B14Hook(IMetaObject m, CommodityKind c)
             {
+                if (LbSkip((AutonomyT)(object)this, m)) return;  // docs/12577: a lot that wants nobody now (LotBoard.cs)
+                B14Hook_v037(m, c);
+            }
+            // the released body, kept for saves made inside it
+            public void B14Hook_v037(IMetaObject m, CommodityKind c)
+            {
                 LiveSearch L = LiveOf(this);
                 if (L == null)
                 {
