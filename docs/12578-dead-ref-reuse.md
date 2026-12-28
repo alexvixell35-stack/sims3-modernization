@@ -1,6 +1,6 @@
 # 12578. The dead reference sweep keeps its list (2026-12-28)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/DeadRefsReuse.cs`, used by `DeadRefs.cs`; check in `DeadRefsReuseChecks.cs`. Our own cost, not an EA bug. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: proven in game 2026-12-28 (forced run solo-2216a, natural run gcwho-3). Source `mods/ts3fixes/src/DeadRefsReuse.cs`, used by `DeadRefs.cs`; check in `DeadRefsReuseChecks.cs`. Our own cost, not an EA bug. No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -30,3 +30,15 @@ Collector settings are not touched.
 ## Test
 
 `deadrefreuse-force`: six rounds of list and walk per arm, compared object by object with the engine's answer, and timed. Then a natural run like gcwho-2 for the hitches.
+
+Forced run solo-2216a (Bridgeport): 10,456 objects, the same objects in the same order in six rounds per arm; 7.4 ms (off) and 6.3 ms (on) a list with no collection in either arm.
+
+Natural runs, Bridgeport, 14 min at "faster", minutes 2 to 14.25, same `[StallWatch]` settings:
+
+| | gcwho-2 (before) | gcwho-3 (after) |
+|---|---|---|
+| all hitches | 92 / 43.2 s | 73 / 22.4 s |
+| with the sweep on the stack | 25 / 29.6 s | 3 / 7.0 s |
+| over 400 ms | 27 | 6 |
+
+One run each, and gcwho-2 also had #2211 in. The three hitches left come from the one array the engine's search makes per pass.
