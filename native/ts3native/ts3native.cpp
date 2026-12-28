@@ -6887,6 +6887,7 @@ static_assert(offsetof(Ts3nCounters, pgFrozenSpans) == 0x6B60 && offsetof(Ts3nCo
 #include "swarmguard.cpp"  // docs/678: [SwarmGuard] Swarm effect update guard (after savewrite.cpp: PatchCalls)
 #include "dirwatch-core.h"  // docs/890: [DirWatchGuard] record walk check (dirwatch-test.h runs it on fakes)
 #include "dirwatch.cpp"  // docs/890: [DirWatchGuard] EA directory-watch record walk bound (Matches, Write)
+#include "stiltkey.cpp"  // docs/2983: [StiltKey] keys of deck posts after a lot is placed (issue #1016)
 #include "epro.cpp"  // docs/670 §8: [EditPathRO] (S2's QL, SrWalk2, SrConsume, AvMayRun, PatchCalls)
 #include "fsro.cpp"  // issue #156: [FootstepRO] footstep surface cache
 #include "idlero.cpp"  // docs/178 §8: [IdleCheckRO] (after fgro.cpp: S2's QL and SrEntry, AvMayRun, PatchCalls)
@@ -7211,6 +7212,7 @@ static void Run(HMODULE self) {
         InstallFglProf(ini);       // docs/671: measurement only; its sites differ from [PlaceTestRO]'s 0xB462B7
         InstallSwarmGuard(ini);    // docs/678: one call site in the main thread's Swarm update, default off
         InstallDirWatchGuard(ini); // docs/890: one 6-byte site in EA's directory-watch thread, default on (in-game off/on proof, docs/890)
+        InstallStiltKey(ini);      // docs/2983: 4 bytes at 0xC1E2D0 and 0xC1DD49, nobody else's
         InstallEditPathRO(ini);    // docs/670 §8: S2's writer set, like [PlaceTestRO]
         InstallConnRoomsRO(ini);   // docs/670 §15: gate 11 + the call at 0x792A55
         InstallFootstepRO(ini);    // issue #156: footstep surface cache
