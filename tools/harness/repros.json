@@ -316926,6 +316926,178 @@
     }
   },
   {
+    "id": "kindinsult-force",
+    "bug": "Good and Friendly Sims never say the base game's insults on their own, but four of the packs' insults forgot that rule (docs/12598)",
+    "fix": "ts3fixes KindInsult.cs: kindinsult (default on), docs/12598",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-28 from code, not yet run in game.",
+    "expect": "EA's own ActionData.Test, same Sim with Good, Friendly, Mean Spirited. off: 0 of 4 closed, 'verdict: BROKEN'. on: 4 of 4 closed for the first two when alone, 0 when ordered, 0 for the mean one, 'verdict: FIXED'. errors 120809 = 0.",
+    "switches": [
+      "kindinsult"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kindinsult": false
+        },
+        "mustMatch": "\"kindinsult\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KindinsultCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KindinsultCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): rules 0, not found",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kindinsult": true
+        },
+        "mustMatch": "\"kindinsult\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KindinsultCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KindinsultCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): rules 8, not found 0, errors \\d+=0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "kindinsult": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "kindinsult force (switch off): Good closed alone 0 of 4, ordered 0, offered Mean High Five 1; Friendly closed alone 0 of 4, ordered 0, offered Mean High Five 1; MeanSpirited closed alone 0 of 4, ordered 0, offered Mean High Five 1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "kindinsult force (switch on): Good closed alone 4 of 4, ordered 0, offered Mean High Five 0; Friendly closed alone 4 of 4, ordered 0, offered Mean High Five 0; MeanSpirited closed alone 0 of 4, ordered 0, offered Mean High Five 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "kindinsult force (switch on): Good closed alone 4 of 4, ordered 0, offered Mean High Five 0; Friendly closed alone 4 of 4, ordered 0, offered Mean High Five 0; MeanSpirited closed alone 0 of 4, ordered 0, offered Mean High Five 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "kindinsult force (switch on): Good closed alone 4 of 4, ordered 0, offered Mean High Five 0; Friendly closed alone 4 of 4, ordered 0, offered Mean High Five 0; MeanSpirited closed alone 0 of 4, ordered 0, offered Mean High Five 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch off\\): rules 0, not found": {
+        "match": [
+          "kindinsult result (switch off): rules 0, not found 0, errors 120809=0"
+        ],
+        "noMatch": [
+          "kindinsult result (switch off): rules 8, not found 0, errors 120809=0"
+        ]
+      },
+      "\\(switch on\\): rules 8, not found 0, errors \\d+=0": {
+        "match": [
+          "kindinsult result (switch on): rules 8, not found 0, errors 120809=0"
+        ],
+        "noMatch": [
+          "kindinsult result (switch on): rules 2, not found 0, errors 120809=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
