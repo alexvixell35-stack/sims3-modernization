@@ -92,12 +92,15 @@ static int __cdecl GcwCoe(DWORD needed, int ignoreOffPage) {
     return r;
 }
 
+#ifdef TS3A_TABLE  // EA 1.69 and retail: no address rows yet
+static bool GcwSteam() { return false; }
+#else
+static bool GcwSteam() { return true; }
+#endif
+
 static bool ApplyGcWho(const wchar_t* ini) {
     if (!GetPrivateProfileIntW(L"GcWho", L"Enabled", 0, ini)) return false;
-#ifdef TS3A_TABLE
-    Log("SKIP gcwho: Steam 1.67 only, docs/12585");
-    return false;
-#else
+    if (!GcwSteam()) { Log("SKIP gcwho: Steam 1.67 only, docs/12585"); return false; }
     if (GetPrivateProfileIntW(L"GC", L"SqrtHeapLimit", 0, ini)) { Log("SKIP gcwho: [GC] SqrtHeapLimit hooks the same function"); return false; }
     const int kb = GetPrivateProfileIntW(L"GcWho", L"SampleKB", 64, ini);
     g_gcwStep = (DWORD)(kb < 4 ? 4 : kb > 4096 ? 4096 : kb) * 1024;
@@ -114,5 +117,4 @@ static bool ApplyGcWho(const wchar_t* ini) {
     Log("OK   gcwho: sample every %lu KB, %d frames, forced collections from %d ms, dump every %d s (installed: refill %d, large %d, forced %d)",
         g_gcwStep >> 10, g_gcwFrames, g_gcwMinMs, g_gcwEverySec, g_gcwObj != NULL, g_gcwLarge != NULL, g_gcwCoe != NULL);
     return true;
-#endif
 }
