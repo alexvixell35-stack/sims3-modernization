@@ -1,6 +1,6 @@
 # 12590. Speed fixes that waited to be measured are on (2026-12-28)
 
-Status: defaults changed, shared test NOT RUN in game yet. Check in `mods/ts3fixes/src/SpeedOnChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: defaults changed, shared test PASS 2026-12-28 (solo-2232a, Bridgeport). Check in `mods/ts3fixes/src/SpeedOnChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 ## Why
 
@@ -50,3 +50,25 @@ The code of these fixes is in the build since October to December, with the defa
 ## Test
 
 `speedon-live`: all of them off for a while of normal play, then on with their checks, fast play in Bridgeport. For each: how often it was used and how often its answer differed.
+
+## Result (solo-2232a, Bridgeport, 25 s off, 150 s on at the fastest speed)
+
+Off: none used. On: 13 of 20 used, no error, no crash.
+
+| Switch | Used | Differed from the game's answer |
+|---|---|---|
+| `decaymemo` | 252,532 | 0 |
+| `permamemo` | 249,127 | 0 |
+| `autroommemo` | 238,061 | 0 |
+| `zdemptyout` | 172,679 | 0 |
+| `seasonmarkercache` | 868 | 0 |
+| `stcsocials` | 105 | 0 |
+| `safespotreuse` | 53 | 0 |
+| `deadrefexact` | 15 | 0 |
+| `catnamecache` | 11 | 0 |
+| `caneearly` | 14,431 | has no comparison |
+| `disposespread` | 349 | has no comparison (0 dropped) |
+| `hourlyspread` | 20 | has no comparison |
+| `frontroomonce` | 4 | has no comparison (0 errors) |
+
+The checks compare a sample of the answers, not each one. Not used in this run, so not shown: `agingscan`, `buffremovenoop`, `farthestsorted`, `idlememo`, `carpetfailmemo`, `reachmemofire`, `watchdogbusydefer`. The time saved is not measured yet.
