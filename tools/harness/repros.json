@@ -316926,6 +316926,182 @@
     }
   },
   {
+    "id": "losttalks-force",
+    "bug": "\"Ask for Recipe\" is a finished talk that is in no list, so no Sim can use it; \"Dismiss Rudely\" too (docs/12595)",
+    "fix": "ts3fixes LostTalks.cs: askrecipe (default on), docs/12595",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-28 from code, not yet run in game.",
+    "expect": "the game's own lists are asked for a cook of another household and for a housemate. off: neither talk, 'verdict: BROKEN'. on: the recipe talk only for the cook and only by order, one recipe learned; the rude one, but not for a Good Sim; 'verdict: FIXED'; the ordered rude talk ends as Insulting or Steamed. errors 120779 = 0.",
+    "switches": [
+      "askrecipe",
+      "dismissrude"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "askrecipe": false,
+          "dismissrude": false
+        },
+        "mustMatch": "\"askrecipe\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LosttalksCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switches off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LosttalksCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switches off\\): lists recipe 0, rude 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "askrecipe": true,
+          "dismissrude": true
+        },
+        "mustMatch": "\"askrecipe\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LosttalksCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switches on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 45,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LosttalksCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switches on\\): lists recipe [1-9]\\d*, rude [1-9].*errors \\d+=0, ordered: over, taken as (Insulting|Steamed)",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "askrecipe": true,
+          "dismissrude": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switches off\\).*verdict: BROKEN": {
+        "match": [
+          "losttalks force (switches off): recipe offered 0 (housemate 0, on their own 0), learned 0; rude offered 0 (a Good Sim 0); names 'Ask for Recipe', 'Dismiss Rudely'; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "losttalks force (switches on): recipe offered 1 (housemate 0, on their own 0), learned 1; rude offered 1 (a Good Sim 0); names 'Ask for Recipe', 'Dismiss Rudely'; verdict: FIXED"
+        ]
+      },
+      "\\(switches on\\).*verdict: FIXED": {
+        "match": [
+          "losttalks force (switches on): recipe offered 1 (housemate 0, on their own 0), learned 1; rude offered 1 (a Good Sim 0); names 'Ask for Recipe', 'Dismiss Rudely'; verdict: FIXED"
+        ],
+        "noMatch": [
+          "losttalks force (switches on): recipe offered 1 (housemate 0, on their own 0), learned 1; rude offered 1 (a Good Sim 0); names 'Ask for Recipe', 'Dismiss Rudely'; verdict: WRONG"
+        ]
+      },
+      "\\(switches off\\): lists recipe 0, rude 0": {
+        "match": [
+          "losttalks result (switches off): lists recipe 0, rude 0, errors 120779=0"
+        ],
+        "noMatch": [
+          "losttalks result (switches off): lists recipe 4, rude 0, errors 120779=0"
+        ]
+      },
+      "\\(switches on\\): lists recipe [1-9]\\d*, rude [1-9].*errors \\d+=0, ordered: over, taken as (Insulting|Steamed)": {
+        "match": [
+          "losttalks result (switches on): lists recipe 4, rude 6, errors 120779=0, ordered: over, taken as Insulting"
+        ],
+        "noMatch": [
+          "losttalks result (switches on): lists recipe 4, rude 6, errors 120779=0, ordered: over, taken as nothing"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
