@@ -1,0 +1,22 @@
+# 12576. The friend count of the friendship wishes, cheap question first (2026-12-28)
+
+Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/FriendCountOrder.cs`, check in `FriendCountOrderChecks.cs`. No tuning file changes, nothing new in a save.
+Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
+
+| Switch | Default | Counters |
+|---|---|---|
+| `friendcountorder` | on | 120633 would / 120634 fixed / 120635 errors / 120636 compared / 120637 differed / 120638 look-ups left out |
+
+## Cause
+
+`DreamsAndPromisesDelegateFunctions.FriendFeedbackCounter` goes through everyone a Sim has a relationship with. For each it first finds the other Sim by id (`SimDescription.GetIMiniSimDescription`, a walk through the households) and works out age and species, and only then asks `AreFriends()`, which is one table look-up. Most acquaintances are not friends.
+
+## Fix
+
+The same loop with `AreFriends()` first. Both conditions must hold in EA's loop too, so the number is the same. Every 64th count is compared with EA's; one that differs ends the shortcut for the session (120637 must stay 0).
+
+`wishcaninelittle` (docs row in `WishContent.cs`) calls the same count and gains too. The Sim index (`simdescindex`, a separate change) makes each look-up cheaper; this one leaves most of them out.
+
+## Test
+
+`friendcountorder-force`: every Sim in town, humans, cats and dogs: the game's number against EA's order worked out by the test, and the time of a count.

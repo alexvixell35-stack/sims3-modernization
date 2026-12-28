@@ -1,0 +1,61 @@
+using System;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Objects.DreamsAndPromises;
+using Sims3.Gameplay.Socializing;
+using Sims3.SimIFace.CAS;
+using Sims3.UI.CAS;
+
+namespace Ts3Fixes
+{
+    // friendcountorder (docs/12576, on): the friend count behind the wishes for cat, dog, horse and human friends asks "are they friends?" first and looks
+    // the other Sim up only then. EA looks up everyone the Sim has ever met. The number is the same.
+    // Every 64th count is compared with EA's; one that differs ends the shortcut for the session.
+    // Counters [120633-120638]: would (off) / fixed (on) / errors / compared / differed / look-ups left out.
+    public static partial class Fixes
+    {
+        const int kFcoSlot = 120633;
+        static readonly int kSwFco = SwSlot("friendcountorder");
+        static bool sFcoOff;
+        static int sFcoCounts;
+
+        static void ApplyFriendCountOrder()
+        {
+            Patch(typeof(DreamsAndPromisesDelegateFunctions), "FriendFeedbackCounter", new Type[] { typeof(Sim), typeof(CASAGSAvailabilityFlags) }, typeof(FcoHook), "CountHook", "CountOrig");
+        }
+
+        static int FcoCount(SimDescription me, CASAGSAvailabilityFlags flags, out int left)
+        {
+            int n = 0;
+            left = 0;
+            foreach (IMiniRelationship r in Relationship.GetMiniRelationships(me))
+            {
+                if (!r.AreFriends()) { left++; continue; }
+                IMiniSimDescription o = SimDescription.GetIMiniSimDescription(r.GetOtherSimDescriptionId(me));
+                if (o != null && 0 != (CASUtils.CASAGSAvailabilityFlagsFromCASAgeGenderFlags(o.Age | o.Species) & flags)) n++;
+            }
+            return n;
+        }
+
+        public class FcoHook
+        {
+            public static int CountHook(Sim sim, CASAGSAvailabilityFlags flags)
+            {
+                if (sFcoOff) return CountOrig(sim, flags);
+                int[] c = PatchCounters();
+                if (!SwOn(kSwFco)) { c[kFcoSlot]++; return CountOrig(sim, flags); }
+                int n, left;
+                try { n = FcoCount(sim.SimDescription, flags, out left); }
+                catch (Exception) { c[kFcoSlot + 2]++; return CountOrig(sim, flags); }
+                c[kFcoSlot + 1]++;
+                c[kFcoSlot + 5] += left;
+                if ((++sFcoCounts & 63) != 0) return n;
+                int ea = CountOrig(sim, flags);
+                c[kFcoSlot + 3]++;
+                if (ea != n) { c[kFcoSlot + 4]++; sFcoOff = true; }
+                return ea;
+            }
+            public static int CountOrig(Sim sim, CASAGSAvailabilityFlags flags) { return 0; } // DreamsAndPromisesDelegateFunctions.FriendFeedbackCounter
+        }
+    }
+}
