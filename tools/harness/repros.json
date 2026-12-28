@@ -330011,6 +330011,83 @@
     "cleanup": []
   },
   {
+    "id": "platformcross-force",
+    "bug": "A Sim that steps on or off a platform makes the game rebuild a part of the lot's routing map twice; every Sim waits (docs/2971)",
+    "fix": "ts3fixes PlatformFpSkip.cs: platformfpskip (default on), docs/2971",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "platformfpskip"
+    ],
+    "note": "The active Sim walks up and down over the nearest usable lane of a community lot's platform; every tick looks whether a lane's footprint is on.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "platformfpskip": false
+        },
+        "note": "the switch off",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 8
+      },
+      {
+        "cmd": "platformcross_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 20
+      },
+      {
+        "cmd": "platformcross_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 180,
+        "retryS": 180,
+        "max": 2000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "platformfpskip": true
+        },
+        "note": "the switch on",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 8
+      },
+      {
+        "cmd": "platformcross_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 20
+      },
+      {
+        "cmd": "platformcross_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 180,
+        "retryS": 180,
+        "max": 2000
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

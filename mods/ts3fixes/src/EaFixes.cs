@@ -115,6 +115,7 @@ namespace Ts3Fixes
             Patch(typeof(Sims3.Gameplay.Careers.MetricSkillX), "MetricDescription", typeof(MetricSkillMissingHook), "DescHook", "DescOrig");  // MetricSkillMissing.cs, docs/532
             ApplyViewerRideHooks();  // UnseenViewers.cs, docs/335 viewerridehooks
             ApplyFarHold();  // FarHold.cs + FarHub.cs, docs/358 (farhold, off)
+            ApplyPlatformFpSkip();  // PlatformFpSkip.cs (docs/2971): PlatformPortalComponent.OnPortalStart
             ApplyFarObj();   // FarObj.cs, docs/358 (farobj / farobjlight, off): after doorprivacynull, so a skipped door update skips its copy too
             ApplyPoolNoLane();  // PoolNoLane.cs
             ApplyAutonomyFailCooldown();  // AutonomyFailCooldown.cs
