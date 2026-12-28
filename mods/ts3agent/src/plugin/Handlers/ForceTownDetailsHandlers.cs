@@ -114,6 +114,7 @@ namespace Ts3Agent
         static List<object> FtdNotices()
         {
             List<object> all = new List<object>();
+            NotificationManager.Load();  // a fresh town may not have it yet; EA's call does nothing when it is there
             if (NotificationManager.Instance == null) throw new McpException("setup: no notification manager");
             IDictionary d = (IDictionary)FtdField(typeof(NotificationManager), "mNotifications").GetValue(NotificationManager.Instance);
             foreach (IList l in d.Values) foreach (object n in l) all.Add(n);
