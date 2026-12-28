@@ -1,6 +1,6 @@
 # 12575. The Sims on a lot and its call box without a search (2026-12-28)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/LotLists.cs`, check in `LotListsChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-28 (solo-2212b, Bridgeport). Source `mods/ts3fixes/src/LotLists.cs`, check in `LotListsChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped. Needs docs/12574 (`AbsentQuery.cs`), whose hooks it uses.
 
 | Switch | Default | Counters |
@@ -26,3 +26,5 @@ Every 64th answer is compared with the engine's; other Sims or another call box 
 ## Test
 
 `lotlists-force`: every lot of the town, Sims and call box against the engine's search, and the time of both.
+
+Result solo-2212b (2026-12-28, Bridgeport, ts3native v0.3.7): 83 lots, 72 Sims, 28 call boxes: the same Sims and boxes as the engine's search, 0 wrong. A Sim search 65.9 -> 6.4 us, a call box 91.2 -> 43.6 us. 16 compared, 0 differed, errors 0. The first run (solo-2212a) found the world lot: the engine gives no Sims there, the lists do; it is left out since.
