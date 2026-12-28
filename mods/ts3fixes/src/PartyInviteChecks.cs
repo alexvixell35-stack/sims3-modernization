@@ -13,17 +13,19 @@ using Sims3.SimIFace.CAS;
 
 namespace Ts3Fixes
 {
-    // Harness check of PartyInvite.cs (docs/12593). force: the selected Sim plans a party that starts in 36 minutes (the first guest is called at once), the phone is asked
-    // for the option before and after, then a second guest is invited through EA's own function. result: where that guest is now.
+    // Harness check of PartyInvite.cs (docs/12593). plan: the selected Sim plans a party that starts in 36 minutes, so the first guest is called within moments.
+    // force: the phone is asked for the option, then a second guest is invited through EA's own function. result: where that guest is now.
     public static partial class Fixes
     {
         static HouseParty sPiParty;
         static Sim sPiLate;
+        static string sPiBefore = "?";
+        static SimDescription sPiFirst, sPiSecond;
 
         public static object PartyinviteCheck(string what)
         {
             string line;
-            try { line = what == "result" ? PiResult() : what == "force" ? PiForce() : "partyinvite <force|result>"; }
+            try { line = what == "result" ? PiResult() : what == "plan" ? PiPlan() : what == "force" ? PiForce() : "partyinvite <plan|force|result>"; }
             catch (Exception ex) { line = "partyinvite " + what + " failed: " + ex.GetType().Name + " " + ex.Message; }
             finally { sPiTest = false; }
             DiagLine(line);
@@ -44,7 +46,7 @@ namespace Ts3Fixes
         // "no" when the phone does not have it, "hidden", or its name
         static string PiShown(Sim a, Phone p)
         {
-            foreach (InteractionObjectPair iop in p.Interactions)
+            foreach (InteractionObjectPair iop in p.ItemComp.InteractionsInventory)
             {
                 if (iop.InteractionDefinition != Phone.InviteToPartyCall.Singleton) continue;
                 InteractionInstanceParameters q = new InteractionInstanceParameters(iop, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
@@ -55,44 +57,53 @@ namespace Ts3Fixes
             return "no";
         }
 
+        static string PiPlan()
+        {
+            Sim a = PlumbBob.SelectedActor;
+            Phone phone = a == null ? null : a.Inventory.Find<Phone>();
+            if (phone == null || a.LotHome == null) return "partyinvite plan: no selected Sim with a home and a phone";
+            sPiFirst = sPiSecond = null; sPiLate = null;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (s.Household == a.Household || !s.IsHuman || s.SimDescription.ChildOrBelow || s.LotHome == null || s.SimDescription.HasActiveRole || s.Service != null || s.SimDescription.IsPregnant) continue;
+                if (s.CurrentInteraction != null && s.CurrentInteraction.GetPriority().Level >= InteractionPriorityLevel.UserDirected) continue;
+                if (!PiCanCome(s.SimDescription)) continue;
+                if (sPiFirst == null) { sPiFirst = s.SimDescription; continue; }
+                sPiSecond = s.SimDescription;
+                break;
+            }
+            if (sPiSecond == null) return "partyinvite plan: no guests found";
+            sPiBefore = PiShown(a, phone);
+            List<SimDescription> first = new List<SimDescription>();
+            first.Add(sPiFirst);
+            sPiParty = new HouseParty(a.LotHome, a, first, OutfitCategories.Everyday, SimClock.Add(SimClock.CurrentTime(), TimeUnit.Minutes, 36f), false);
+            return "partyinvite plan: party planned, option before it " + sPiBefore + ", stage " + (sPiParty.Child == null ? "none" : sPiParty.Child.GetType().Name);
+        }
+
         static string PiForce()
         {
             bool on = ShortcutOn("partyinvite");
             string head = "partyinvite force (switch " + (on ? "on" : "off") + "): ";
             Sim a = PlumbBob.SelectedActor;
-            if (a == null || a.LotHome == null) return head + "no selected Sim with a home; verdict: UNKNOWN";
+            HouseParty hp = sPiParty;
+            if (a == null || hp == null || sPiSecond == null) return head + "no party; verdict: UNKNOWN";
             Phone phone = a.Inventory.Find<Phone>();
-            if (phone == null) return head + "no phone; verdict: UNKNOWN";
-            List<SimDescription> two = new List<SimDescription>();
-            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-            {
-                if (two.Count == 2) break;
-                if (s.Household == a.Household || !s.IsHuman || s.SimDescription.ChildOrBelow || s.LotHome == null || s.SimDescription.HasActiveRole || s.Service != null || s.SimDescription.IsPregnant) continue;
-                if (s.CurrentInteraction != null && s.CurrentInteraction.GetPriority().Level >= InteractionPriorityLevel.UserDirected) continue;
-                if (!PiCanCome(s.SimDescription)) continue;
-                two.Add(s.SimDescription);
-            }
-            if (two.Count < 2) return head + "no guests found; verdict: UNKNOWN";
-            string before = PiShown(a, phone);
-            List<SimDescription> first = new List<SimDescription>();
-            first.Add(two[0]);
-            HouseParty hp = new HouseParty(a.LotHome, a, first, OutfitCategories.Everyday, SimClock.Add(SimClock.CurrentTime(), TimeUnit.Minutes, 36f));
-            sPiParty = hp;
             string planned = PiShown(a, phone);
-            bool firstCalled = two[0].CreatedSim != null && hp.Guests.Contains(two[0].CreatedSim);
+            bool firstCalled = sPiFirst.CreatedSim != null && hp.Guests.Contains(sPiFirst.CreatedSim);
             sPiTest = true;
-            hp.InviteNewSim(two[1]);
+            hp.InviteNewSim(sPiSecond);
             sPiTest = false;
-            sPiLate = two[1].CreatedSim;
+            sPiLate = sPiSecond.CreatedSim;
             int count = Party.GetNumberOfInvitedGuests(a);
-            bool called = sPiLate != null && hp.Guests.Contains(sPiLate);
+            int times = 0;
+            foreach (Sim g in hp.Guests) if (g == sPiLate) times++;
             sPiCount.SetValue(hp, Party.GetMaxNumberOfGuestsAllowed());
             string full = PiShown(a, phone);
             sPiCount.SetValue(hp, count);
             bool shown = planned.Length > 3 && planned[0] == '\'' && planned.IndexOf("Gameplay/") < 0 && planned.IndexOf("Phone:") < 0;
-            string v = !firstCalled ? "UNKNOWN" : before == "hidden" && shown && count == 2 && called && full == "hidden" ? "FIXED" : before == "hidden" && planned == "hidden" && count == 1 && !called ? "BROKEN" : "WRONG";
-            return head + "option without a party " + before + ", with a party " + planned + ", with a full one " + full + "; first guest called " + (firstCalled ? "yes" : "no") + "; after one more: counted " + count
-                + ", called " + (called ? "yes" : "no") + "; verdict: " + v;
+            string v = !firstCalled ? "UNKNOWN" : sPiBefore == "hidden" && shown && count == 2 && times == 1 && full == "hidden" ? "FIXED" : sPiBefore == "hidden" && planned == "hidden" && count == 1 && times == 0 ? "BROKEN" : "WRONG";
+            return head + "option without a party " + sPiBefore + ", with a party " + planned + ", with a full one " + full + "; first guest called " + (firstCalled ? "yes" : "no") + "; after one more: counted " + count
+                + ", called " + times + " times; stage " + (hp.Child == null ? "none" : hp.Child.GetType().Name) + "; verdict: " + v;
         }
     }
 }

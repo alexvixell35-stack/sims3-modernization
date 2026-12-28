@@ -38,7 +38,9 @@ namespace Ts3Fixes
             bool ok = Patch(def, "Test", new Type[] { typeof(Sim), typeof(Phone), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, typeof(PiDefHook), "TestHook", "TestOrig");
             ok &= Patch(def, "GetInteractionName", new Type[] { typeof(Sim), typeof(Phone), typeof(InteractionObjectPair) }, typeof(PiDefHook), "NameHook", "NameOrig");
             ok &= Patch(typeof(HostedSituation), "InviteNewSim", new Type[] { typeof(SimDescription) }, typeof(PiInviteHook), "InviteHook", "InviteOrig");
-            if (ok) Patch(typeof(Phone), "OnStartup", Type.EmptyTypes, typeof(PiPhoneHook), "StartHook", "StartOrig");
+            if (!ok) return;
+            Patch(typeof(Phone), "OnStartup", Type.EmptyTypes, typeof(PiPhoneHook), "StartHook", "StartOrig");
+            Patch(typeof(PhoneCell), "OnStartup", Type.EmptyTypes, typeof(PiPhoneHook), "CellHook", "CellOrig");  // has its own list, never calls Phone's
         }
 
         // The party left without the new guest: the count and the events of Party's constructor, and the call when the others were called already.
@@ -65,10 +67,12 @@ namespace Ts3Fixes
             c[kPiSlot + 3]++;
         }
 
-        // EA calls all guests of the list HoursBeforePartyToInvite before the start; until then a new name in the list is enough.
+        // EA calls all guests of the list once, in the Prepare stage, HoursBeforePartyToInvite before the start; until then a new name in the list is enough.
         static bool PiOthersCalled(HouseParty hp)
         {
-            if (hp.Guests.Count > 0) return true;
+            Situation stage = hp.Child;
+            if (stage == null || stage is HouseParty.DeliverInvitations || stage is HouseParty.WaitForPreparations) return false;
+            if (hp.Guests.Count > 0 || !(stage is HouseParty.Prepare)) return true;
             float left = SimClock.ElapsedTime(TimeUnit.Hours, SimClock.CurrentTime(), hp.StartTime);
             return left < hp.GetParams().HoursBeforePartyToInvite - 0.02f;
         }
@@ -98,6 +102,19 @@ namespace Ts3Fixes
                 catch (Exception) { PatchCounters()[kPiSlot + 4]++; }
             }
             public void StartOrig() { }
+
+            public void CellHook()
+            {
+                CellOrig();
+                try
+                {
+                    ((Phone)(object)this).AddInventoryInteraction(Phone.InviteToPartyCall.Singleton);
+                    PatchCounters()[kPiSlot + 1]++;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kPiSlot + 4]++; }
+            }
+            public void CellOrig() { }
         }
 
         public class PiDefHook

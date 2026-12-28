@@ -2156,4 +2156,5 @@ PiDefHook.TestHook,def,Test,PartyInvite.cs,TestOrig,no,"hand: option test, no pa
 PiDefHook.NameHook,def,GetInteractionName,PartyInvite.cs,NameOrig,no,"hand: option name, no pause","partyinvite (docs/12593)","keep"
 PiInviteHook.InviteHook,HostedSituation,InviteNewSim,PartyInvite.cs,InviteOrig,no,"hand: adds a guest, no pause","partyinvite (docs/12593)","keep"
 PiPhoneHook.StartHook,Phone,OnStartup,PartyInvite.cs,StartOrig,no,"hand: start of a phone, no pause","partyinvite (docs/12593)","keep"
+PiPhoneHook.CellHook,PhoneCell,OnStartup,PartyInvite.cs,CellOrig,no,"hand: start of a phone, no pause","partyinvite (docs/12593)","keep"
 CgbHook.DisposeHook,InventoryComponent,Dispose,ContainerGiveBack.cs,DisposeOrig,no,"hand: InventoryComponent.Dispose > Inventory.Dispose > DestroyItems, no yield; the hook adds Inventory.MoveObjectsTo (TryToAdd / Destroy), no yield","containergiveback (docs/2185): buy-mode sell of a treasure chest, nectar rack, insect cabinet or toy box gives the stored items back to the family inventory; swapped only when on at load",keep

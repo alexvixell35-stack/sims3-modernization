@@ -316986,6 +316986,20 @@
         "args": {
           "path": "Ts3Fixes.Fixes.PartyinviteCheck",
           "args": [
+            "plan"
+          ]
+        },
+        "mustMatch": "party planned",
+        "max": 900,
+        "timeoutS": 60,
+        "waitS": 12,
+        "note": "a party in 36 minutes; its first guest is called a moment later"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyinviteCheck",
+          "args": [
             "force"
           ]
         },
@@ -317017,6 +317031,20 @@
         "waitS": 1,
         "timeoutS": 60,
         "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyinviteCheck",
+          "args": [
+            "plan"
+          ]
+        },
+        "mustMatch": "party planned",
+        "max": 900,
+        "timeoutS": 60,
+        "waitS": 12,
+        "note": "a party in 36 minutes; its first guest is called a moment later"
       },
       {
         "cmd": "reflect_call",
@@ -317067,18 +317095,18 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "partyinvite force (switch off): option without a party hidden, with a party hidden, with a full one hidden; first guest called yes; after one more: counted 1, called no; verdict: BROKEN"
+          "partyinvite force (switch off): option without a party hidden, with a party hidden, with a full one hidden; first guest called yes; after one more: counted 1, called 0 times; stage Prepare; verdict: BROKEN"
         ],
         "noMatch": [
-          "partyinvite force (switch on): option without a party hidden, with a party 'Invite Friend', with a full one hidden; first guest called yes; after one more: counted 2, called yes; verdict: FIXED"
+          "partyinvite force (switch on): option without a party hidden, with a party 'Invite Friend', with a full one hidden; first guest called yes; after one more: counted 2, called 1 times; stage Prepare; verdict: FIXED"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "partyinvite force (switch on): option without a party hidden, with a party 'Invite Friend', with a full one hidden; first guest called yes; after one more: counted 2, called yes; verdict: FIXED"
+          "partyinvite force (switch on): option without a party hidden, with a party 'Invite Friend', with a full one hidden; first guest called yes; after one more: counted 2, called 1 times; stage Prepare; verdict: FIXED"
         ],
         "noMatch": [
-          "partyinvite force (switch on): option without a party hidden, with a party 'Invite Friend', with a full one hidden; first guest called yes; after one more: counted 2, called yes; verdict: WRONG"
+          "partyinvite force (switch on): option without a party hidden, with a party 'Invite Friend', with a full one hidden; first guest called yes; after one more: counted 2, called 1 times; stage Prepare; verdict: WRONG"
         ]
       },
       "\\(switch off\\): .*would \\d+=[1-9]": {
@@ -317095,6 +317123,14 @@
         ],
         "noMatch": [
           "partyinvite result (switch on): late guest at the party lot, would 120757=2, phones 30, counted 120759=1, called 120760=1, errors 120761=3"
+        ]
+      },
+      "party planned": {
+        "match": [
+          "partyinvite plan: party planned, option before it hidden, stage WaitForPreparations"
+        ],
+        "noMatch": [
+          "partyinvite plan: no guests found"
         ]
       }
     }
