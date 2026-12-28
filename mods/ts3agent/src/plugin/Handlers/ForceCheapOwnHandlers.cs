@@ -79,20 +79,21 @@ namespace Ts3Agent
             Type join = typeof(HorseshoeCourt).GetNestedType("Join", all);
             InteractionDefinition def = (InteractionDefinition)join.GetField("Singleton", all).GetValue(null);
             InteractionInstance i = def.CreateInstance(court, me, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            bool coming, left, gone;
-            me.InteractionQueue.CancelAllInteractions();
-            bool queued = me.InteractionQueue.Add(i);
-            coming = FcoHas(courts, court);
-            q.Enqueue(me);
-            FcoHas(courts, court);              // the pass that sees the player
-            me.InteractionQueue.CancelAllInteractions();
-            left = FcoHas(courts, court);       // the player has no interaction left or only a cancelled one
+            bool coming, left, idle;
+            // straight into the list and out again in this same step: EA's Add may refuse the order, and nothing may run
+            List<InteractionInstance> list = (List<InteractionInstance>)typeof(Sims3.Gameplay.ActorSystems.InteractionQueue).GetField("mInteractionList", all).GetValue(me.InteractionQueue);
+            list.Add(i);
+            try
+            {
+                coming = FcoHas(courts, court);
+                q.Enqueue(me);
+                FcoHas(courts, court);              // the pass that sees the player
+            }
+            finally { list.Remove(i); }
+            left = FcoHas(courts, court);           // the player has no interaction at the court left
             q.Clear();
             FcoHas(courts, court);
-            FcoHas(courts, court);
-            gone = true;
-            foreach (InteractionInstance x in me.InteractionQueue.InteractionList) if (x.Target == court) gone = false;
-            bool idle = FcoHas(courts, court);
+            idle = FcoHas(courts, court);
 
             StopWatch w = StopWatch.Create(StopWatch.TickStyles.Microseconds);
             w.Start();
@@ -102,11 +103,11 @@ namespace Ts3Agent
             for (int k = 0; k < 50; k++) courts.Invoke(null, null);
             float usCourts = w.GetElapsedTimeFloat() / 50f;
             w.Dispose();
-            bool same = missed == 0 && extra == 0 && queued && coming && left;
+            bool same = missed == 0 && extra == 0 && coming && left;
             bool fast = usSims < 500f && usCourts < 500f;
             Dictionary<string, object> r = Util.Obj();
             r["line"] = "cheapown force (switch " + (on ? "on" : "off") + "): Sims missed " + missed + " of " + town + ", extra " + extra + "; court found: player coming " + (coming ? "yes" : "no") + ", player gone " + (left ? "yes" : "no")
-                + ", nobody " + (idle ? "yes" : "no") + (gone ? "" : " (the cancelled order is still in the queue)") + "; Sims " + usSims.ToString("0") + " us, courts " + usCourts.ToString("0") + " us; verdict: " + (!same ? "NOBUG" : on ? (fast ? "FIXED" : "NOBUG") : (fast ? "NOBUG" : "BROKEN"));
+                + ", nobody " + (idle ? "yes" : "no") + "; Sims " + usSims.ToString("0") + " us, courts " + usCourts.ToString("0") + " us; verdict: " + (!same ? "NOBUG" : on ? (fast ? "FIXED" : "NOBUG") : (fast ? "NOBUG" : "BROKEN"));
             return r;
         }
     }
