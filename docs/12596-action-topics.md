@@ -1,6 +1,6 @@
 # 12596. What a Sim just did is something to talk about (2026-12-28)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/ActionTopic.cs`, check in `ActionTopicChecks.cs`. No tuning file changes, no hook, nothing new in a save.
+Status: proven in game 2026-12-28 (forced run solo-2251b). Source `mods/ts3fixes/src/ActionTopic.cs`, check in `ActionTopicChecks.cs`. No tuning file changes, no hook, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 | Switch | Default | Counter |
@@ -37,3 +37,19 @@ At each world load these get the topic of their own relatives. EA's value is kep
 Left out: naps (EA left its own out), trainers, magic repairs, children's play.
 
 EA's own limit stays: the 20 minutes count from the end of the last interaction of any kind, so a busy Sim can be asked a little later than that.
+
+## Result (solo-2251b, Bridgeport, simler90's core)
+
+A housemate "just did" each action (the note `Sim.LoopSim` makes was set by hand); then the game's own `BuildUpSortedTopics` and `ActionAvailabilityData.Get` were asked.
+
+| Just done | off | on |
+|---|---|---|
+| guitar (EA's own) | Compliment Music | Compliment Music |
+| fishing | nothing | Catch Anything? |
+| drums | nothing | Compliment Music |
+| pool | nothing | Ask About Game |
+| hot tub repair | nothing | Admire Handiness Skill |
+| burglary | Any Interesting News? | What on Earth Are You Doing?! |
+| settings changed / names not found / errors | 0 / 0 / 0 | 111 / 0 / 0 |
+
+"Catch Anything?" passes the game's test for a Sim acting alone. Ordered, it ran and was taken as Friendly. A Sim choosing it by itself after a real fishing trip was not watched.
