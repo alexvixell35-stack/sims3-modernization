@@ -92,7 +92,16 @@ namespace Ts3Agent
             s.GreetSimOnLot(EofHome());  // a stranger who was not asked in finds no route on a home lot
             return s;
         }
-        static Vector3 EofSpot() { return EofHome().GetRandomPosition(false, true); }
+        // On the ground of the home lot, with room for a second Sim 3 m further on: both have a way to the edge of the lot.
+        static Vector3 EofSpot()
+        {
+            for (int i = 0; i < 60; i++)
+            {
+                Vector3 p = EofHome().GetRandomPosition(false, true, TerrainType.LotTerrain | TerrainType.LotFloor, (sbyte)0);
+                if (Sim.ActiveActor.IsPointInLotSafelyRoutable(EofHome(), p) && Sim.ActiveActor.IsPointInLotSafelyRoutable(EofHome(), p + new Vector3(3f, 0f, 0f))) return p;
+            }
+            throw new McpException("setup: no free spot on the home lot");
+        }
         static EofBool EofRunOf(InteractionInstance i) { return (EofBool)Delegate.CreateDelegate(typeof(EofBool), i, i.GetType().GetMethod("Run", kEof, null, Type.EmptyTypes, null)); }  // bind-ok: EA's method, swapped or not
 
         // A Sim with a stronger walk (a mummy) grabs an angry gnome.
