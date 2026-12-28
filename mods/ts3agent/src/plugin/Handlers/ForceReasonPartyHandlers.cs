@@ -54,6 +54,14 @@ namespace Ts3Agent
             if (c == null || c.Length <= 120614) throw new McpException("setup: ts3fixes counters missing or too short");
             Sim me = PlumbBob.SelectedActor;
             if (me == null) throw new McpException("setup: no Sim is selected");
+            // The household can hold Sims nobody invites (children, roommates, pets): take one EA would ask.
+            if (!NpcParty.SelectableGuestTest(me.SimDescription))
+            {
+                Household mine = me.Household;
+                me = null;
+                foreach (SimDescription s in mine.SimDescriptions) if (s.CreatedSim != null && NpcParty.SelectableGuestTest(s)) { me = s.CreatedSim; break; }
+                if (me == null) throw new McpException("setup: nobody in the household can be invited");
+            }
             if (NpcParty.GetScheduledNpcParty() != null) throw new McpException("setup: a town party is already planned");
             Type t = typeof(NpcParty).Assembly.GetType("Sims3.Gameplay.StoryProgression.Notifications");
             object town = t == null ? null : t.GetField("sNotifications", kFrpAll).GetValue(null);
