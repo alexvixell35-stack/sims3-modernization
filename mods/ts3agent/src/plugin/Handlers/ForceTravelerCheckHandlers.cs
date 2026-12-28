@@ -80,6 +80,11 @@ namespace Ts3Agent
                 : "travelercheck force (switch " + (on ? "on" : "off") + "): " + tail + (!same ? "NOBUG" : !on && would == 10 * asked && fix == 0 ? "BROKEN" : on && fix == 10 * asked && would == 0 ? "FIXED" : "NOBUG");
             Dictionary<string, object> r = Util.Obj();
             r["line"] = line;
+            string hook = "";
+            IEnumerable applied = AppDomain.CurrentDomain.GetData("ts3fixes.applied") as IEnumerable;
+            if (applied != null) foreach (object o in applied) { string s = o as string; if (s != null && s.IndexOf("IsTimeTraveller", StringComparison.Ordinal) >= 0) hook += s + " | "; }
+            r["hook"] = hook == "" ? "no line in the hook log" : hook;
+            r["traveller"] = was.ToString();
             return r;
         }
     }
