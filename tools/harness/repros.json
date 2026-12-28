@@ -316926,6 +316926,178 @@
     }
   },
   {
+    "id": "actiontopic-force",
+    "bug": "the talk about what a Sim just did (\"Catch Anything?\", \"Compliment Music\") never comes up after fishing, drums, pool, a hot tub repair: EA filled the topic in for the base game only; after a burglary Sims ask for news (docs/12596)",
+    "fix": "ts3fixes ActionTopic.cs: actiontopic (default on), docs/12596",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-28 from code, not yet run in game.",
+    "expect": "a housemate has just done six things. off: the topic only for the guitar, news after the burglary, 'verdict: BROKEN'. on: the right topic and talk for all, 'verdict: FIXED'; the talk about fishing runs and is taken as Friendly, Neutral or Boring. errors 120789 = 0.",
+    "switches": [
+      "actiontopic"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "actiontopic": false
+        },
+        "mustMatch": "\"actiontopic\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ActiontopicCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ActiontopicCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): given 0, not found",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "actiontopic": true
+        },
+        "mustMatch": "\"actiontopic\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ActiontopicCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 45,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ActiontopicCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): given [1-9]\\d.*errors \\d+=0, talk: over, taken as (Friendly|Neutral|Boring)",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "actiontopic": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "actiontopic force (switch off): guitar (EA's own) Music > Compliment Music; fishing -; drums -; pool -; hot tub repair -; burglary Read Newspaper > Ask About News; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "actiontopic force (switch on): guitar (EA's own) Music > Compliment Music; fishing Fish > AskAboutFish; drums Music > Compliment Music; pool Game > Ask About Game; hot tub repair Repair > Compliment Handiness; burglary Antisocial > Ask About Antisocial Action; verdict: FIXED"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "actiontopic force (switch on): guitar (EA's own) Music > Compliment Music; fishing Fish > AskAboutFish; drums Music > Compliment Music; pool Game > Ask About Game; hot tub repair Repair > Compliment Handiness; burglary Antisocial > Ask About Antisocial Action; verdict: FIXED"
+        ],
+        "noMatch": [
+          "actiontopic force (switch on): guitar (EA's own) Music > Compliment Music; fishing Fish > AskAboutFish; drums Music > Compliment Music; pool Game > Ask About Game; hot tub repair Repair > Compliment Handiness; burglary Antisocial > Ask About Antisocial Action; verdict: WRONG"
+        ]
+      },
+      "\\(switch off\\): given 0, not found": {
+        "match": [
+          "actiontopic result (switch off): given 0, not found 0, errors 120789=0"
+        ],
+        "noMatch": [
+          "actiontopic result (switch off): given 109, not found 0, errors 120789=0"
+        ]
+      },
+      "\\(switch on\\): given [1-9]\\d.*errors \\d+=0, talk: over, taken as (Friendly|Neutral|Boring)": {
+        "match": [
+          "actiontopic result (switch on): given 109, not found 0, errors 120789=0, talk: over, taken as Friendly"
+        ],
+        "noMatch": [
+          "actiontopic result (switch on): given 109, not found 0, errors 120789=0, talk: over, taken as nothing"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
