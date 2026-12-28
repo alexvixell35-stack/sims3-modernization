@@ -21,7 +21,7 @@ A `ComboRabbitHole` makes each of its places as a part outside the town (docs/55
 
 ## Fix
 
-- `combovisitors`: `FakeMetaAutonomySituation.HasMetaAutonomyCheck` and the lot list `FmsEaLot` (`FakeMetaSeen.cs`) also ask the parts. EA's own lot list in `FakeMetaAutonomy.FindAssignment` runs only with both `fakemetaseen` and `fakemetabackoff` off (docs/854); there it stays as it was. The limit on the number of visitors is EA's.
+- `combovisitors`: `FakeMetaAutonomySituation.HasMetaAutonomyCheck` and the lot list `FmsEaLot` (`FakeMetaSeen.cs`) also ask the parts. EA's own lot list in `FakeMetaAutonomy.FindAssignment` runs only with both `fakemetaseen` and `fakemetabackoff` off (docs/854); there it stays as it was. The limit on the number of visitors is EA's. The visit itself needs a target with a venue kind; most combined buildings have none, so `RouteToRabbitHole.Init` then sends the visitor to the part (it leads into the same building).
 - `combotopics`: after `Lot.UpdateActiveTopics` the topics of the parts are added.
 - `comborecital`: EA compares the building a family member is in with the part, so nobody is ever "here". That test is private in a generic class and cannot be swapped safely; the two overrides of `AttendRecital` around it are. While the performer waits, a look every two Sim minutes starts the recital once everybody who is coming is inside (the waiting time itself is a getter that the game inlines, so it cannot be swapped), and those inside are put back on the list before `OnCompletion` gives the credit.
 - `comboplace`: `GetCaught.ShouldPushOnSim` and `OpportunityManager.CheckTargetLotRequirement` also look at the parts.
@@ -32,4 +32,4 @@ At the end of the recital EA still stops the family's own interaction a moment e
 
 ## Test
 
-Appaloosa Plains (six kinds of combined buildings), a household of two. Each switch has a forced repro with an off arm, an on arm and a control. `combovisitors-force` also sends the Sim into a combined building with the interaction EA uses for visitors. `combotopics-force` first reads the topics as the town loaded them. `comborecital-force` places the family member inside and runs the look and EA's two methods; it does not play a recital.
+Appaloosa Plains (six kinds of combined buildings), a household of two. Each switch has a forced repro with an off arm, an on arm and a control. `combovisitors-force` also lets EA's service make a visitor for such a lot and waits until the visitor is inside. `combotopics-force` first reads the topics as the town loaded them. `comborecital-force` places the family member inside and runs the look and EA's two methods; it does not play a recital.

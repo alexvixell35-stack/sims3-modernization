@@ -2153,6 +2153,7 @@ TwmHook.KnownHook,StoryAction,SelectRandomSimDescriptionWithRelationship,TownMat
 TjbHook.ChooseHook,sTjbType,ChooseRandomCareer,TownMatch.cs,ChooseOrig,no,"hand: one EA draw, no call that yields",townjobs (docs/12385): marks the Sim while the job is drawn,keep
 TjbWeightHook.WeightHook,sTjbCand,get_Weight,TownMatch.cs,WeightOrig,no,"hand: skill, degree and trait lookups",townjobs (docs/12385): EA's weight times the fit of the career,keep
 ComboVisitHook.CheckHook,FakeMetaAutonomySituation,HasMetaAutonomyCheck,ComboTown.cs,CheckOrig,no,hand: a loop over the interactions of a building,"combovisitors (docs/12571)",keep
+ComboRouteHook.InitHook,FakeMetaAutonomySituation.RouteToRabbitHole,Init,ComboTown.cs,InitOrig,no,hand: a new interaction is put in the queue,"combovisitors (docs/12571)",keep
 ComboTopicHook.UpdateHook,Lot,UpdateActiveTopics,ComboTown.cs,UpdateOrig,no,hand: lot queries and new topics,"combotopics (docs/12571)",keep
 ComboRecitalHook.EnterHook,recital,BeforeEnteringRabbitHole,ComboTown.cs,EnterOrig,no,hand: activity lookup and ambient sounds,"comborecital (docs/12571)",keep
 ComboRecitalHook.DoneHook,recital,OnCompletion,ComboTown.cs,DoneOrig,yes,hand: EventTracker.SendEvent; a listener may wait,"comborecital (docs/12571)","keep, stub remap (SavedStacks.cs)"

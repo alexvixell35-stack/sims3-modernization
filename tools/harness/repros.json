@@ -330117,16 +330117,16 @@
           "op": "visit"
         },
         "mustMatch": "visit: sent",
-        "note": "the Sim is sent in the way EA sends a visitor"
+        "note": "EA's service makes a visitor for the lot"
       },
       {
         "cmd": "combovisitors_force",
         "args": {
           "op": "inside"
         },
-        "mustMatch": "visit: the Sim is inside",
-        "timeoutS": 60, "until": {"cmd": "combovisitors_force", "args": {"op": "inside"}, "timeoutS": 60, "all": [{"path": "line", "matches": "the Sim is inside"}], "everyS": 2, "maxS": 240},
-        "note": "it gets there"
+        "mustMatch": "visit: the visitor is inside",
+        "timeoutS": 60, "until": {"cmd": "combovisitors_force", "args": {"op": "inside"}, "timeoutS": 60, "all": [{"path": "line", "matches": "the visitor is inside"}], "everyS": 2, "maxS": 240},
+        "note": "the visitor gets there"
       }
     ],
     "cleanup": [
@@ -330200,12 +330200,12 @@
           "{\"line\": \"combovisitors visit: not sent\"}"
         ]
       },
-      "visit: the Sim is inside": {
+      "visit: the visitor is inside": {
         "match": [
-          "{\"line\": \"combovisitors visit: the Sim is inside the combined building\"}"
+          "{\"line\": \"combovisitors visit: the visitor is inside the combined building\"}"
         ],
         "noMatch": [
-          "{\"line\": \"combovisitors visit: the Sim is not inside\"}"
+          "{\"line\": \"combovisitors visit: the visitor is not inside\"}"
         ]
       }
     }

@@ -17,7 +17,7 @@ namespace Ts3Agent
 {
     // Forced repros for docs/12571 (combined buildings; Appaloosa Plains has six kinds). Each op is one step and puts back what it changed.
     // combovisitors_force: run = EA's "can a visitor do something here" test on every combined building, and the lot list; control = the same
-    //   test on every other building; visit = the selected Sim is sent into one the way EA sends a visitor; inside = is the Sim in it?
+    //   test on every other building; visit = EA's service makes a visitor for a lot with one; inside = is the visitor in it?
     // combotopics_force: run = the topics of every lot with a combined building, rebuilt by EA; loaded = as they are, not rebuilt;
     //   control = lots with an ordinary restaurant, bookstore or theatre.
     // comborecital_force: run = a recital with a family member inside the building; control = with the family member still outside.
@@ -30,7 +30,9 @@ namespace Ts3Agent
         delegate void FctVoid();                                // Lot.UpdateActiveTopics, AttendRecital.OnCompletion
         delegate bool FctEnter();                               // AttendRecital.BeforeEnteringRabbitHole
         const BindingFlags kFctAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        delegate bool FctAssign(Lot lot, ref ServiceSituation situation, ref Lot assignedLot, ref Sim createdSim);  // Service.FindAssignmentOnLot
         static RabbitHole sFctGoal;
+        static Sim sFctVisitor;
 
         static void RegisterForceComboTown()
         {
@@ -83,16 +85,25 @@ namespace Ts3Agent
         {
             RequireLive();
             string op = a.Str("op", "run");
-            Sim sim = PlumbBob.SelectedActor;
-            if (op == "inside") return FctLine("combovisitors visit: the Sim is " + (sFctGoal != null && sim != null && sim.RabbitHoleCurrent == sFctGoal ? "inside the combined building" : "not inside"));
+            if (op == "inside") return FctLine("combovisitors visit: the visitor is " + (sFctGoal != null && sFctVisitor != null && sFctVisitor.RabbitHoleCurrent == sFctGoal ? "inside the combined building" : sFctVisitor == null || sFctVisitor.HasBeenDestroyed ? "gone" : "not inside"));
             if (op == "visit")
             {
                 sFctGoal = null;
                 foreach (ComboRabbitHole combo in Sims3.Gameplay.Queries.GetObjects<ComboRabbitHole>()) if (FctComboOffers(combo)) { sFctGoal = combo; break; }
-                if (sFctGoal == null || sim == null) throw new McpException("setup: no combined building with something for visitors, or no Sim is selected");
-                sim.InteractionQueue.CancelAllInteractions();
-                InteractionInstance go = RabbitHole.EnterAndExitRabbitHole.Singleton.CreateInstance(sFctGoal, sim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                return FctLine("combovisitors visit: " + (go != null && sim.InteractionQueue.AddNext(go) ? "sent" : "not sent"));
+                if (sFctGoal == null) throw new McpException("setup: no combined building with something for visitors");
+                Type t = typeof(Service).Assembly.GetType("Sims3.Gameplay.Services.FakeMetaAutonomy");
+                object service = t == null ? null : t.GetField("sFakeMetaAutonomy", kFctAll).GetValue(null);
+                if (service == null) throw new McpException("setup: the visitor service is not running");
+                FctAssign assign = (FctAssign)Delegate.CreateDelegate(typeof(FctAssign), service, typeof(Service).GetMethod("FindAssignmentOnLot", kFctAll));  // bind-ok: not a hooked method
+                ServiceSituation situation = null;
+                Lot lot = null;
+                sFctVisitor = null;
+                bool ok = assign(sFctGoal.LotCurrent, ref situation, ref lot, ref sFctVisitor);
+                InteractionInstance go = null;
+                if (sFctVisitor != null) foreach (InteractionInstance i in sFctVisitor.InteractionQueue.InteractionList) if (i is RabbitHole.EnterAndExitRabbitHole) go = i;
+                RabbitHole to = go == null ? null : go.Target as RabbitHole;
+                return FctLine("combovisitors visit: " + (ok && to != null && to.RabbitHoleProxy == sFctGoal ? "sent" : "not sent") + ", " + sFctGoal.GetType().Name + (to == null ? "" : to == sFctGoal ? ", to the building" : ", to its part " + to.GetType().Name)
+                    + ", places without a kind can be visited: " + (MetaAutonomyManager.GetTuning(MetaAutonomyVenueType.None) != null ? "yes" : "no"));
             }
             if (op != "run" && op != "control") throw new McpException("op: run | control | visit | inside");
             int[] was = FctStart(120600);
@@ -170,6 +181,20 @@ namespace Ts3Agent
             foreach (SchoolRabbitHole s in Sims3.Gameplay.Queries.GetObjects<SchoolRabbitHole>()) if (s.RabbitHoleProxy is ComboRabbitHole) { school = s; break; }
             Type t = typeof(SchoolRabbitHole).GetNestedType("AttendRecital", kFctAll);
             if (guest == null || school == null || t == null) throw new McpException("setup: needs a second Sim in the household and a school in a combined building");
+            // EA's interaction reads the recital opportunity of the performer; a copy, taken away again at the end of this step
+            Dictionary<ulong, Opportunity> cards = (Dictionary<ulong, Opportunity>)typeof(OpportunityManager).BaseType.GetField("mValues", kFctAll).GetValue(star.OpportunityManager);
+            Opportunity stat = OpportunityManager.GetStaticOpportunity(OpportunityNames.EP4_Activity_TeenRecital);
+            if (stat == null || cards.ContainsKey((ulong)OpportunityCategory.Special)) throw new McpException("setup: the recital opportunity is missing (Generations needed), or the Sim has a special opportunity");
+            Opportunity card = stat.Clone();
+            card.Actor = star;
+            card.TargetObject = school.RabbitHoleProxy;
+            cards.Add((ulong)OpportunityCategory.Special, card);
+            try { return FctRecital(op, was, star, guest, school, t); }
+            finally { cards.Remove((ulong)OpportunityCategory.Special); }
+        }
+
+        static object FctRecital(string op, int[] was, Sim star, Sim guest, RabbitHole school, Type t)
+        {
             InteractionInstance recital = ((InteractionDefinition)t.GetField("Singleton", kFctAll).GetValue(null)).CreateInstance(school, star, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             FctEnter enter = (FctEnter)Delegate.CreateDelegate(typeof(FctEnter), recital, t.GetMethod("BeforeEnteringRabbitHole", kFctAll | BindingFlags.DeclaredOnly));  // bind-ok: typed delegate on the hooked method
             FctVoid done = (FctVoid)Delegate.CreateDelegate(typeof(FctVoid), recital, t.GetMethod("OnCompletion", kFctAll | BindingFlags.DeclaredOnly));  // bind-ok: typed delegate on the hooked method

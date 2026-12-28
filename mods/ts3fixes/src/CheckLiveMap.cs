@@ -208,6 +208,7 @@ namespace Ts3Fixes
                 case "comboprotestlot": return EpJoin(EpJoin(EpLive(typeof(ComboOppHook), 2), EpLive(typeof(ComboOppTestHook), 4)), EpLive(typeof(ComboProtestLotHook), 2));
                 case "combosituation": return EpJoin(EpJoin(EpLive(typeof(ComboOppHook), 2), EpLive(typeof(ComboOppTestHook), 4)), EpLive(typeof(ComboSituationHook), 2));
                 case "combovenue": return EpJoin(EpJoin(EpLive(typeof(ComboOppHook), 2), EpLive(typeof(ComboOppTestHook), 4)), EpLive(typeof(ComboTheatreHook), 1));
+                case "combovisitors": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ComboPlaceHook), 2), EpLive(typeof(ComboRecitalHook), 2)), EpLive(typeof(ComboRouteHook), 1)), EpLive(typeof(ComboTopicHook), 1)), EpLive(typeof(ComboVisitHook), 1));
                 case "compactionfail": return EpLive(typeof(CompactMenuHook), 0);
                 case "compositionnull": return EpLive(typeof(B12CnHook), 2);
                 case "compositorleak": return EpLive(typeof(CmlHook), 2, "sCmlController", sCmlController, null, "sCmlController", sCmlController, "static", "sBilHandle", sBilHandle, "get");

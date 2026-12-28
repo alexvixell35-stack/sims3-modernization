@@ -40,6 +40,7 @@ namespace Ts3Fixes
         {
             sCtTopics = typeof(Lot).GetField("mActiveTopics", kInstAll);
             Patch(typeof(FakeMetaAutonomySituation), "HasMetaAutonomyCheck", typeof(ComboVisitHook), "CheckHook", "CheckOrig");
+            Patch(typeof(FakeMetaAutonomySituation.RouteToRabbitHole), "Init", new Type[] { typeof(FakeMetaAutonomySituation) }, typeof(ComboRouteHook), "InitHook", "InitOrig");
             Patch(typeof(Lot), "UpdateActiveTopics", typeof(ComboTopicHook), "UpdateHook", "UpdateOrig");
             Patch(typeof(RabbitHole.GetCaught), "ShouldPushOnSim", typeof(ComboPlaceHook), "PushHook", "PushOrig");
             Patch(typeof(OpportunityManager), "CheckTargetLotRequirement", typeof(ComboPlaceHook), "LotHook", "LotOrig");
@@ -58,18 +59,62 @@ namespace Ts3Fixes
             return on;
         }
 
-        // Has a part of this combined building something for a visitor to do? EA's own test, on the parts.
-        static bool CtVisit(RabbitHole rh)
+        static bool CtVisit(RabbitHole rh) { return rh is ComboRabbitHole && CtGoal((ComboRabbitHole)rh) != null && CtCount("combovisitors", kCtVisit); }
+
+        // Where a visitor of this combined building goes; null when no part has something to do (EA's own test, on the parts). The visit
+        // (MetaRabbitHoleInteraction.Run) reads the tuning of the target's venue kind without a null test, and most combined buildings have
+        // no kind of their own: then the visitor goes to the part, which has one and leads into the same building.
+        static RabbitHole CtGoal(ComboRabbitHole combo)
         {
-            ComboRabbitHole combo = rh as ComboRabbitHole;
-            if (combo == null) return false;
             foreach (RabbitHole part in combo.ContainedRabbitholes.Keys)
             {
                 if (part == null || part.Interactions == null) continue;
                 foreach (InteractionObjectPair p in part.Interactions)
-                    if (p != null && p.InteractionDefinition is IMetaRabbitHoleInteraction) return CtCount("combovisitors", kCtVisit);
+                {
+                    if (p == null || !(p.InteractionDefinition is IMetaRabbitHoleInteraction)) continue;
+                    if (CtKind(combo)) return combo;
+                    if (CtKind(part)) return part;
+                    break;
+                }
             }
-            return false;
+            return null;
+        }
+
+        static bool CtKind(RabbitHole rh) { return MetaAutonomyManager.GetTuning(rh.GetMetaAutonomyVenueType()) != null; }
+
+        // EA's draw among the buildings of the lot; null = leave it to EA's code (switch off, or no combined building there).
+        static RabbitHole CtDraw(FakeMetaAutonomySituation visit)
+        {
+            if (visit.Lot == null || !ShortcutOn("combovisitors")) return null;
+            List<RabbitHole> list = visit.Lot.GetObjects<RabbitHole>(visit.HasMetaAutonomyCheck);
+            bool any = false;
+            foreach (RabbitHole rh in list) if (rh is ComboRabbitHole) any = true;
+            if (!any) return null;
+            RabbitHole pick = list[RandomUtil.GetInt(list.Count - 1)];
+            ComboRabbitHole combo = pick as ComboRabbitHole;
+            return combo == null ? pick : CtGoal(combo);
+        }
+
+        // Derives from EA's base only to call its protected method directly; never instantiated.
+        public class ComboRouteHook : ChildSituation<FakeMetaAutonomySituation>
+        {
+            ComboRouteHook() { }
+
+            public void InitHook(FakeMetaAutonomySituation parent)
+            {
+                RabbitHole goal = CtDraw(parent);
+                if (goal == null) { InitOrig(parent); return; }
+                // as EA's Init does with its pick; both callbacks are EA's
+                InteractionInstance go = CreateSituationSpecificInteraction(goal, parent.Worker, RabbitHole.EnterAndExitRabbitHole.Singleton, parent.Worker.ForcePushPriority(), null, CtCall(this, "OnRoute"), CtCall(this, "OnRouteFailed"));
+                Sims3.Gameplay.ActorSystems.Children.ChildUtils.SetPosturePrecondition(go, CommodityKind.Standing);
+                ForceSituationSpecificInteraction(parent.Worker, go);
+            }
+            public void InitOrig(FakeMetaAutonomySituation parent) { } // FakeMetaAutonomySituation.RouteToRabbitHole.Init
+        }
+
+        static Callback CtCall(object route, string name)
+        {
+            return (Callback)Bind(typeof(Callback), route, typeof(FakeMetaAutonomySituation.RouteToRabbitHole).GetMethod(name, kInstAll));
         }
 
         public class ComboVisitHook
