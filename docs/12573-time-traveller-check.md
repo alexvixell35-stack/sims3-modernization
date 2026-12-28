@@ -1,6 +1,6 @@
 # 12573. The time traveller memory searches the whole town at every social (2026-12-28)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/TravelerCheck.cs`, check in `TravelerCheckChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game (2026-12-28, `travelercheck-force`, new Sunset Valley game, 71 Sims): one test 3,712.5 us off, 0.8 us on; 0 wrong answers in 781; controls OK, errors 0. Source `mods/ts3fixes/src/TravelerCheck.cs`, check in `TravelerCheckChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped (small fix).
 
 | Switch | Default | Counters (would / fixed / errors) |
