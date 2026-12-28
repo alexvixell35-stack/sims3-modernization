@@ -330257,8 +330257,8 @@
         "waitS": 30,
         "timeoutS": 60,
         "max": 600,
-        "note": "a sweep at home",
-        "mustMatch": "sweep: started True"
+        "note": "False (safe) = the hourly sweep is running already",
+        "mustMatch": "sweep: started (True|False) \\(safe\\)"
       },
       {
         "cmd": "reflect_call",
@@ -330444,8 +330444,8 @@
         "waitS": 30,
         "timeoutS": 60,
         "max": 600,
-        "note": "a sweep after the trip",
-        "mustMatch": "sweep: started True"
+        "note": "False (safe) = the hourly sweep is running already",
+        "mustMatch": "sweep: started (True|False) \\(safe\\)"
       },
       {
         "cmd": "reflect_call",
@@ -330563,8 +330563,8 @@
         "waitS": 30,
         "timeoutS": 60,
         "max": 600,
-        "note": "a sweep after the load",
-        "mustMatch": "sweep: started True"
+        "note": "False (safe) = the hourly sweep is running already",
+        "mustMatch": "sweep: started (True|False) \\(safe\\)"
       },
       {
         "cmd": "reflect_call",
@@ -330636,20 +330636,21 @@
           "{\"away\":false,\"in_travel\":false,\"world\":\"France\"}"
         ]
       },
-      "sweep: started True": {
-        "match": [
-          "\"sweep: started True (safe)\""
-        ],
-        "noMatch": [
-          "\"sweep: started False (no active household)\""
-        ]
-      },
       "errors \\d+=0\\b": {
         "match": [
           "deadrefreuse result (switch on): would 120649=0, fixed 120650=19, errors 120651=0, objects 10417"
         ],
         "noMatch": [
           "deadrefreuse result (switch on): would 120649=0, fixed 120650=19, errors 120651=2, objects 10417"
+        ]
+      },
+      "sweep: started (True|False) \\(safe\\)": {
+        "match": [
+          "\"sweep: started True (safe)\"",
+          "\"sweep: started False (safe)\""
+        ],
+        "noMatch": [
+          "\"sweep: started False (no active household)\""
         ]
       }
     }
