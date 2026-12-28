@@ -30,7 +30,9 @@ namespace Ts3Fixes
         sealed class MfRow { public object Data; public uint Id; public MfKind Kind; public string[] Names; public Lot.MetaAutonomyType[] Types; public bool Pet; }
         sealed class MfTable { public object Key; public IDictionary Dict; public IList Full; public MfRow[] Rows; public ulong All; public Dictionary<ulong, IList> Lists = new Dictionary<ulong, IList>(new VmIdComparer()); }
 
-        static readonly string[] sMfKisses = { "Kiss", "Make Out", "Goodbye Kiss", "Kiss on Cheek", "First Kiss" };
+        // EA counts the first five as a kiss, simler90's core all of them; MfMask keeps every social with "Kiss" or "Make Out" in its name, whoever added it
+        static readonly string[] sMfKisses = { "Kiss", "Make Out", "Goodbye Kiss", "Kiss on Cheek", "First Kiss", "Kiss the Toad", "Juiced Kiss", "Juiced Make Out", "Heat Of The Moment Kiss",
+            "Kiss And Make Up", "Rebound Kiss", "Cinnamon Kiss", "Jetpack Kiss", "Spark Kiss", "Electrified Kiss", "Dip Kiss", "FlowerKiss" };
         static readonly string[] sMfStay = { "Ask NPC To Stay Over", "Ask To Stay Over", "Ask NPC To Stay Over Romantically", "Ask To Stay Over Romantically" };
         // check functions that never answer kAutoSatisfy or kMajorDreamComplete, so the feedback function must be true too
         static readonly string[] sMfChecks = { "DefaultCheckFunction", "SocialCheckFunction", "AskForACampaignDonationCheckFunction", "BreakUpWithSimCheckFunction", "DivorceCheckFunction",
@@ -162,7 +164,8 @@ namespace Ts3Fixes
                 {
                     MfRow r = t.Rows[i];
                     bool can = true;
-                    if (r.Kind == MfKind.Names) can = Array.IndexOf(r.Names, s.SocialName) >= 0;
+                    if (r.Kind == MfKind.Names) can = Array.IndexOf(r.Names, s.SocialName) >= 0 || (r.Names == sMfKisses && s.SocialName != null
+                        && (s.SocialName.IndexOf("Kiss", StringComparison.Ordinal) >= 0 || s.SocialName.IndexOf("Make Out", StringComparison.Ordinal) >= 0));
                     else if (r.Kind == MfKind.Reaper) can = target != null && target.Service is GrimReaper;
                     else if (r.Kind == MfKind.Traveller)
                     {

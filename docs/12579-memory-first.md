@@ -28,6 +28,8 @@ A row is left out only when its feedback and check functions are among those rea
 
 Every 64th shortened event also runs the rows left out. One memory from them ends the shortcut for the session (120659 must stay 0). The hook is `LeIdHook` (docs/622); its released body is `ProcHook_v037`.
 
+Kisses: EA's `KissSimFeedbackFunction` knows five names, simler90's core twelve more ("Kiss the Toad", "Dip Kiss", "Jetpack Kiss" and others). The first game run found it: "Kiss a celebrity" was left out for "Kiss the Toad". Every social with "Kiss" or "Make Out" in its name now keeps these rows. The other functions the rules know name the same socials in both cores.
+
 ## Test
 
 `memoryfirst-force`: EA's own check and feedback functions for all rows, 3 pairs of Sims with every social the rows name and five ordinary ones, given and received, accepted and refused, and one Sim on every lot in town, against the short list. No memory is added by these questions. Then the time of a chat and a lot change, and in 90 s of play the time per event kind.
