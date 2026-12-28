@@ -13,6 +13,7 @@ Code: `mods/ts3fixes/src/SimDescIndexCore.cs` (game-independent), `SimDescIndex.
 - **The scan of every mod (§5) is gone.** At the first lookup it held the Sim thread for more than 15 s (run idx-2, the game stood still). What it was for is seen without it: an add or a removal moves a count, a replaced member fails the slot check. Left to the compares: a mod that gives a Sim already in a household another id, or reorders two Sims with the same id.
 - **Compares:** every 64th hit and every 16th miss (was every 64th answer). One difference still ends the shortcut for the session. Ready bits are now 3 (was 7).
 - **Default ON**, tuning `kSimdescindex`. Repro `simdescindex-force`.
+- **Run idx-3 (new Bridgeport game, simler90's core, every answer compared):** 72,864 lookups, 71,875 from the list, 24,610 compared, 0 different, errors 0, hooks 3 of 3. Repro lines in the same game: a Sim 10.5 -> 1.4 us, an unknown id 986.9 -> 231.2 us, 227 Sims and 20 unknown ids, 0 wrong. Not run: travel and save / load with the list on.
 
 ## 1. What it does
 
