@@ -119,6 +119,10 @@ namespace Ts3Fixes
             ApplyPoolNoLane();  // PoolNoLane.cs
             ApplyAutonomyFailCooldown();  // AutonomyFailCooldown.cs
             ApplyVenuePickTime();  // VenuePickTime.cs
+            ApplyTombSkip();  // TombSkip.cs (docs/2974)
+            ApplyHouseholdHere();  // HouseholdHere.cs (docs/2974)
+            ApplyLogicHome();  // LogicHome.cs (docs/2974)
+            ApplyHudPace();  // HudPace.cs (docs/2974)
             if (sFwWatch != null) Patch(sFwWatch, "LoopDel", typeof(FireworksFizzleHook), "LoopHook", "LoopOrig");  // FireworksFizzle.cs, docs/533
             Patch(typeof(Sims3.Gameplay.Objects.Vehicles.Boat), "RouteBoatToLandOnWayToPosition", typeof(BoatRouteNullHook), "RouteHook", "RouteOrig");  // BoatRouteNull.cs
             Patch(typeof(Sim.SwitchOutfitHelper), "Init", new Type[] { typeof(Sim), typeof(OutfitCategories), typeof(int) }, typeof(OutfitMissingHook), "InitHook", "InitOrig");  // OutfitMissing.cs

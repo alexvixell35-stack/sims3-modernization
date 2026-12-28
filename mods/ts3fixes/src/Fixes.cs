@@ -3787,6 +3787,10 @@ namespace Ts3Fixes
                 case "townjobs": return Instantiator.kTownJobs;  // TownMatch.cs (docs/12385): story progression's job draw also weighs how the career suits the Sim, ON (better choice)
                 case "spjobatwork": return Instantiator.kSpJobAtWork;
                 case "sprecheck": return Instantiator.kSpRecheck;
+                case "tombskip": return Instantiator.kTombSkip;  // TombSkip.cs, docs/2974: tomb rooms: no walk over all doors before a route plan when no room is fogged; answers per object remembered
+                case "householdhere": return Instantiator.kHouseholdHere;  // HouseholdHere.cs, docs/2974: where the household is, worked out once a tick
+                case "logichome": return Instantiator.kLogicHome;  // LogicHome.cs, docs/2974: the assembly of an object's script class is remembered
+                case "hudpace": return Instantiator.kHudPace;  // HudPace.cs, docs/2974: a Sim's panel data is filled 5 times a second, not on every change of a need
                 case "sppensionprompt": return Instantiator.kSpPensionPrompt;
                 case "hhcleanupdup": return Instantiator.kHhCleanupDup;
                 case "virtualhomeshare": return Instantiator.kVirtualHomeShare;
