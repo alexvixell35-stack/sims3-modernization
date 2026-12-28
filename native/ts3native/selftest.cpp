@@ -13462,6 +13462,8 @@ static void TestP5() {
 #include "userdiag-test.h"  // TestUserDiag ([UserDiag], docs/188)
 #include "swarmguard-test.h"   // TestSwarmGuardCore, TestSwarmGuardStub ([SwarmGuard], docs/678)
 #include "dirwatch-test.h"   // TestDirWatchGuard ([DirWatchGuard], docs/890)
+#include "lightcells-test.h"  // TestLightCells ([LightCells], docs/2104)
+#include "stiltborder-test.h"  // TestStiltBorder ([StiltBorder], docs/2104)
 #include "played-test.h"    // TestPlayed (played.cpp, docs/14 section 8.6)
 #include "memdiag-test.h"   // TestMemDiag ([MemDiag], docs/190 phase 1, docs/191)
 #include "memaccess-test.h"  // TestMemAccess ([MemDiag] Access, docs/190 phase 2)
@@ -15068,6 +15070,8 @@ int main(int argc, char** argv) {
     TestSwarmGuardCore();   // docs/678
     TestSwarmGuardStub();
     TestDirWatchGuard();    // docs/890
+    TestLightCells();       // docs/2104
+    TestStiltBorder();
     TestPlayed();
     TestMemDiag();
     TestMemAccess();
