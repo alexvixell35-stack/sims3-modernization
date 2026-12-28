@@ -330113,6 +330113,19 @@
         },
         "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
         "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendcountorderCheck",
+          "args": [
+            "time"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*differ 0;.*verdict: FASTER",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "on arm: the game's count and the hook in 15 small turns, middle value"
       }
     ],
     "cleanup": [
@@ -330156,6 +330169,14 @@
         ],
         "noMatch": [
           "friendcountorder result (switch on): would 120633=0, fixed 120634=1, errors 120635=1"
+        ]
+      },
+      "\\(switch on\\).*differ 0;.*verdict: FASTER": {
+        "match": [
+          "friendcountorder time (switch on): 80 Sims, 90 friends, 15 turns, differ 0; us a count: game 300.0, hook 50.0; verdict: FASTER"
+        ],
+        "noMatch": [
+          "friendcountorder time (switch on): 80 Sims, 90 friends, 15 turns, differ 0; us a count: game 300.0, hook 50.0; verdict: NOT WORTH IT"
         ]
       }
     }

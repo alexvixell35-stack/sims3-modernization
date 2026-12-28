@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Objects.DreamsAndPromises;
@@ -9,7 +10,8 @@ using Sims3.UI.CAS;
 namespace Ts3Fixes
 {
     // friendcountorder (docs/12576, on): the friend count behind the wishes for cat, dog, horse and human friends asks "are they friends?" first and looks
-    // the other Sim up only then, and not at all when the relationship holds a Sim with a household. EA looks up everyone the Sim has ever met. The number is the same.
+    // the other Sim up only then, and not at all when the relationship holds a Sim with a household. EA looks up everyone the Sim has ever met,
+    // and makes a list and a table of them for every count. The number is the same.
     // Every 64th count is compared with EA's; one that differs ends the shortcut for the session.
     // Counters [120633-120638]: would (off) / fixed (on) / errors / compared / differed / look-ups left out.
     public static partial class Fixes
@@ -28,17 +30,37 @@ namespace Ts3Fixes
         {
             int n = 0;
             left = 0;
-            foreach (IMiniRelationship r in Relationship.GetMiniRelationships(me))
-            {
-                if (!r.AreFriends()) { left++; continue; }
-                Relationship known = r as Relationship;
-                SimDescription d = known != null ? known.GetOtherSimDescription(me) : null;
-                IMiniSimDescription o;
-                if (d != null && d.IsValidDescription && d.Household != null && !d.Household.IsPreviousTravelerHousehold) { o = d; left++; }  // the relationship holds the Sim itself: the walk through the households would end at the same one
-                else o = SimDescription.GetIMiniSimDescription(r.GetOtherSimDescriptionId(me));
-                if (o != null && 0 != (CASUtils.CASAGSAvailabilityFlagsFromCASAgeGenderFlags(o.Age | o.Species) & flags)) n++;
-            }
+            // Relationship.GetMiniRelationships makes a list and a table of everyone the Sim knows; for a number both can stay out
+            Dictionary<SimDescription, Relationship> live;
+            if (Relationship.sAllRelationships.TryGetValue(me, out live))
+                foreach (KeyValuePair<SimDescription, Relationship> kv in live)
+                {
+                    Relationship r = kv.Value;
+                    if (!r.AreFriends()) { left++; continue; }
+                    SimDescription d = r.GetOtherSimDescription(me);
+                    IMiniSimDescription o;
+                    if (d != null && d.IsValidDescription && d.Household != null && !d.Household.IsPreviousTravelerHousehold) { o = d; left++; }  // the relationship holds the Sim itself: the walk through the households would end at the same one
+                    else o = SimDescription.GetIMiniSimDescription(r.GetOtherSimDescriptionId(me));
+                    if (FcoFits(o, flags)) n++;
+                }
+            MiniSimDescription mini = MiniSimDescription.Find(me.SimDescriptionId);
+            if (mini != null)
+                foreach (MiniRelationship r in mini.MiniRelationships)
+                {
+                    if (!r.AreFriends()) { left++; continue; }
+                    if (FcoLive(live, r.SimDescriptionId)) continue;  // counted above
+                    if (FcoFits(SimDescription.GetIMiniSimDescription(r.GetOtherSimDescriptionId(me)), flags)) n++;
+                }
             return n;
+        }
+        static bool FcoLive(Dictionary<SimDescription, Relationship> live, ulong id)
+        {
+            if (live != null) foreach (SimDescription d in live.Keys) if (d.SimDescriptionId == id) return true;
+            return false;
+        }
+        static bool FcoFits(IMiniSimDescription o, CASAGSAvailabilityFlags flags)
+        {
+            return o != null && 0 != (CASUtils.CASAGSAvailabilityFlagsFromCASAgeGenderFlags(o.Age | o.Species) & flags);
         }
 
         public class FcoHook
