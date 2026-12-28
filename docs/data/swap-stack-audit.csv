@@ -2152,6 +2152,7 @@ TwmHook.AnyHook,StoryAction,SelectRandomSimDescription,TownMatch.cs,AnyOrig,no,"
 TwmHook.KnownHook,StoryAction,SelectRandomSimDescriptionWithRelationship,TownMatch.cs,KnownOrig,no,"hand: as AnyHook, over the known Sims",townmatch (docs/12385),keep
 TjbHook.ChooseHook,sTjbType,ChooseRandomCareer,TownMatch.cs,ChooseOrig,no,"hand: one EA draw, no call that yields",townjobs (docs/12385): marks the Sim while the job is drawn,keep
 TjbWeightHook.WeightHook,sTjbCand,get_Weight,TownMatch.cs,WeightOrig,no,"hand: skill, degree and trait lookups",townjobs (docs/12385): EA's weight times the fit of the career,keep
+LmAwakeHook.AwakeHook,Sim,HasBuffsToPreventSleepiness,LessGarbageMore.cs,AwakeOrig,no,"hand: reads moodlets","lessgarbagemore (docs/12587)","keep"
 LgWalkHook.WalkHook,SimRoutingComponent,UpdateWalkStyle,LessGarbage.cs,WalkOrig,no,"hand: reads the walk style requests","lessgarbage (docs/12586)","keep"
 LgLerpHook.LerpHook,Motives,UpdateMotiveLerp,LessGarbage.cs,LerpOrig,no,"hand: moves the shown motive values","lessgarbage (docs/12586)","keep"
 LgOccultHook.InfoHook,OccultManager,GetSimOccultInfo,LessGarbage.cs,InfoOrig,no,"hand: fills the panel info","lessgarbage (docs/12586)","keep"

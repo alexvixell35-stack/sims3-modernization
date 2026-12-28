@@ -425,7 +425,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kFarObjLight = false;        // off (docs/350 FarLight, needs kFarObj): a lot past 200 m for 30 sim minutes with no Sim on or near it and no household row skips its reaction pulses, zombie count and door privacy update
         [Tunable] public static bool kFarObjShadow = false;       // diagnostic, off (needs kFarObj): the FarLight pass runs and pulses are counted as would-skip (1871-1873), nothing is skipped
         [Tunable] public static bool kFarObjPulseProbe = false;   // diagnostic, off (needs kFarObj): every 16th lot pulse is timed by docs/322 distance band (1885-1895)
-        [Tunable] public static bool kOutfitWaitSavedCache = false;  // off (docs/909): outfitwaitsaved's hourly pass walks the script-object table once per world load, then only the kept ids and the alarm managers' one-shot lists (5490-5491)
+        [Tunable] public static bool kOutfitWaitSavedCache = true;  // ON 2026-12-28 (docs/12587; checked in docs/909 §9): outfitwaitsaved's hourly pass walks the script-object table once per world load, then only the kept ids and the alarm managers' one-shot lists (5490-5491)
         [Tunable] public static bool kOutfitWaitSavedCacheVerify = false;  // diagnostic, off (needs kOutfitWaitSavedCache): the cached pass also walks the table and judges the tasks its set misses (5492-5493, 5500-5501)
         [Tunable] public static bool kHourlySpread = false;       // off (docs/909): the hourly sweep passes run one a tick in their own task, same order (5494-5495)
         [Tunable] public static bool kPartnerPullIdle = false;    // off (docs/909): partnerpull's pass looks only every second fire while no wait is open (5496-5497)
@@ -1459,6 +1459,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
         [Tunable] public static bool kLessgarbage = true;  // ON by default (same results, less memory thrown away); lessgarbage (docs/12586): walk style, motive bars, Sim panel, town list and motive tables without throw-away copies
         [Tunable] public static bool kMotiveBuf = true;  // ON by default (same results, less memory thrown away); motivebuf (docs/584 §5, docs/12586): motive updates copy the motives into a kept list
+        [Tunable] public static bool kLessgarbagemore = true;  // ON by default (same results, less memory thrown away); lessgarbagemore (docs/12587): sleepy checks, mood tables, doors and idles
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)

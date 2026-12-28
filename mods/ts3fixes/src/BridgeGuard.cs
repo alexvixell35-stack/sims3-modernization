@@ -123,6 +123,7 @@ namespace Ts3Fixes
         {
             try
             {
+                if (LmOn() && LmBridgeFine(sim.BridgeOrigin)) { PatchCounters()[kLmSlot + 4]++; return; } // docs/12587: nothing to find, so the field is not read
                 if (Simulator.CurrentTask != sim.ObjectId || sLiIdling == null || (bool)sLiIdling.GetValue(sim)) return;
                 BgCheck(sim, on, "loop idle", true);
             }

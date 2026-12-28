@@ -654,7 +654,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFarObjShadow value="False" />
     <kFarObjPulseProbe value="False" />
     <kAlarmQuitRemove value="True" />
-    <kOutfitWaitSavedCache value="False" />
+    <kOutfitWaitSavedCache value="True" />
     <kOutfitWaitSavedCacheVerify value="False" />
     <kHourlySpread value="False" />
     <kPartnerPullIdle value="False" />
@@ -1156,6 +1156,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTownMatch value="True" />
     <kLessgarbage value="True" />
     <kMotiveBuf value="True" />
+    <kLessgarbagemore value="True" />
     <kTownJobs value="True" />
     <kSpJobAtWork value="True" />
     <kSpRecheck value="True" />

@@ -272,6 +272,36 @@ namespace Ts3Fixes
             public void UpdateHook()
             {
                 Lot lot = (Lot)(object)this;
+                if (LmOn() && sDpHandler.GetValue(lot) == null) { PatchCounters()[kLmSlot + 3]++; UpdateOrig(); return; } // docs/12587: no handler = nothing to go wrong in EA's method
+                if (!(bool)sDpNeed.GetValue(lot)) return;
+                if (!ShortcutOn("doorprivacynull")) { UpdateOrig(); return; }
+                try
+                {
+                    Door[] doors = lot.GetObjects<Door>();
+                    Delegate h = sDpHandler.GetValue(lot) as Delegate;
+                    if (h == null) { foreach (Door d in doors) d.DisablePrivacy(); }
+                    else
+                    {
+                        List<int?> rooms = new List<int?>();
+                        foreach (Delegate d in h.GetInvocationList())
+                        {
+                            PrivacySituation ps = d.Target as PrivacySituation;
+                            if (ps != null) rooms.Add(ps.SyncTarget == null ? (int?)null : ps.SyncTarget.RoomId);
+                        }
+                        bool nullSeen;
+                        Dictionary<int, bool> set = DpRooms(rooms, out nullSeen);
+                        if (nullSeen) PatchCounters()[3130]++;
+                        foreach (Door d in doors) { if (set.ContainsKey(d.RoomId)) d.EnablePrivacy(); else d.DisablePrivacy(); }
+                    }
+                    sDpNeed.SetValue(lot, false);
+                }
+                catch (Exception) { PatchCounters()[3132]++; }
+            }
+
+            // UpdateHook as released in v0.3.7, kept unused for a save made inside it (docs/1021-old-hook-bodies.md). Frozen.
+            public void UpdateHook_v037()
+            {
+                Lot lot = (Lot)(object)this;
                 if (!(bool)sDpNeed.GetValue(lot)) return;
                 if (!ShortcutOn("doorprivacynull")) { UpdateOrig(); return; }
                 try
