@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Objects.Vehicles;
 using Sims3.Gameplay.Routing;
 using Sims3.SimIFace;
 
@@ -13,13 +15,16 @@ namespace Ts3Fixes
     // with two or more riders each one overwrites the one before: the first gets the second's style as its age, the others no style at all.
     // SteeringAdaptor.RouteStart, for the start of the route, packs them right.
     // EA's method runs as it is; while it does, its call to the engine gets the numbers packed again from the same list.
+    // EA-004: when one of these objects is gone (a stroller, a dog on a walk, a passenger), EA leaves out its style but not its id. The
+    // engine then gives the styles to the wrong ids. With no style left it frees its old list, keeps the old count (0x7529B0) and reads the
+    // list that is not there: a crash. The id of a gone object now keeps its place, with the style of the leader; the engine skips such an id.
     public static partial class Fixes
     {
         static readonly int kSwRiderStyle = SwSlot("riderstyle");
         static FieldInfo sRsContextF;               // SteeringAdaptor.mRouteContext (protected)
         static SteeringAdaptor sRsNow;              // its ForceUpdateWalkStyle is running (it never sleeps)
         public static int sRsRepacked;              // calls whose numbers were wrong
-        public static uint[] sRsSent;               // what the engine got last for two or more riders (agent step rider_style)
+        public static uint[] sRsSent;               // what the engine got last for two or more riders or for a gone one (agent step rider_style)
 
         static void ApplyRiderStyle()
         {
@@ -47,16 +52,36 @@ namespace Ts3Fixes
             return wrong;
         }
 
+        // One style for each id when an object is gone; false when all are there.
+        static bool RsFill(RouteContext c, RouteAnimationSpec own, ulong[] ids)
+        {
+            List<RouteAnimationSpec> specs = c.SlaveRouteAnimSpecs, full = new List<RouteAnimationSpec>();
+            bool gone = false;
+            int next = 0;
+            foreach (ulong id in ids)
+            {
+                GameObject o = GameObject.GetObjectPreInit(new ObjectGuid(id));
+                gone |= o == null;
+                full.Add((o is Sim || o is Stroller) && next < specs.Count ? specs[next++] : own);
+            }
+            if (gone) c.SlaveRouteAnimSpecs = full;  // an empty list would send EA past the objects at the next change
+            return gone;
+        }
+
         public class RiderStyleRouteHook
         {
             public void SendHook(ObjectGuid sim, RouteAnimationSpec spec, uint[] packed, ulong[] ids)
             {
                 // EA makes the list of the riders new just before this call, so it is read here and not at the start.
-                RouteContext c = sRsNow != null && packed != null && packed.Length > 4 ? sRsContextF.GetValue(sRsNow) as RouteContext : null;
+                RouteContext c = sRsNow != null && packed != null && ids != null && (packed.Length > 4 || packed.Length != ids.Length * 4) ? sRsContextF.GetValue(sRsNow) as RouteContext : null;
                 List<RouteAnimationSpec> specs = c != null ? c.SlaveRouteAnimSpecs : null;
-                if (specs != null && specs.Count > 1)
+                if (specs != null)
                 {
-                    if (SwOn(kSwRiderStyle) && RsPack(specs, packed)) sRsRepacked++;
+                    if (SwOn(kSwRiderStyle))
+                    {
+                        if (packed.Length != ids.Length * 4 && RsFill(c, spec, ids)) { specs = c.SlaveRouteAnimSpecs; packed = new uint[specs.Count * 4]; }
+                        if (RsPack(specs, packed)) sRsRepacked++;
+                    }
                     sRsSent = packed;
                 }
                 SendOrig(sim, spec, packed, ids);

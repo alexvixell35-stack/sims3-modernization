@@ -330012,10 +330012,10 @@
   },
   {
     "id": "rider-style-force",
-    "bug": "A change of the walk style on the way gives all riders but one of a boat no style, and the first one a wrong age (EA-003 of issue #2099, docs/2068)",
+    "bug": "A change of the walk style on the way gives all riders but one of a boat no style, and the first one a wrong age (EA-003 of issue #2099); a rider that is gone leaves fewer styles than ids (EA-004), docs/2068",
     "fix": "ts3fixes riderstyle (kRiderStyle, default on), docs/2068",
     "save": "any live game with three Sims of teen age or older in the world",
-    "expect": "off: rider_style answers WRONG for the Sim and the boat; on: PASS",
+    "expect": "off: rider_style answers WRONG for the Sim, the boat and both cases with a gone rider; on: PASS",
     "note": "The route is made but never started: nobody moves.",
     "steps": [
       {
@@ -330030,8 +330030,8 @@
         "cmd": "rider_style",
         "args": {},
         "waitS": 1,
-        "note": "control: both must be wrong",
-        "mustMatch": "by Sim [0-9A-F][^;]*WRONG; by boat [0-9A-F][^;]*WRONG"
+        "note": "control: all four must be wrong",
+        "mustMatch": "by Sim [0-9A-F][^;]*WRONG; by boat [0-9A-F][^;]*WRONG; one of two gone 1 styles for 2 ids WRONG; the only one gone 0 styles for 1 ids WRONG"
       },
       {
         "cmd": "patches",
