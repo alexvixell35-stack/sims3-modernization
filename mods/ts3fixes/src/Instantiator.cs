@@ -1693,6 +1693,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kFairyAuraTimer = true;    // fairyauratimer (docs/572 §2): a fairy Creative or Mind aura gets its full time back on every load
         [Tunable] public static bool kNpcSeasonalParty = true;    // npcseasonalparty (docs/572 §3): after a holiday reload the player's party no longer cancels the NPC holiday party
         [Tunable] public static bool kProfessorTerm = true;    // professorterm (docs/572 §4): university professors are fired at every term end and never replaced
+        [Tunable] public static bool kTravelercheck = true;  // ON by default (same answers, less work); travelercheck (docs/12573): a social interaction no longer searches the whole town for the time traveller
         [Tunable] public static bool kProtestLastDay = true;    // protestlastday (docs/572 §5): the NPC protest cooldown static survives a world quit
         [Tunable] public static bool kSeasickPaused = true;    // seasickpaused (docs/572 §6): Seasick stays paused forever after leaving a sailing houseboat or boarding a parked one
         [Tunable] public static bool kResortWeddingAlarm = true;    // resortweddingalarm (docs/572 §7): a resort never schedules another NPC wedding after one fails late in the day
