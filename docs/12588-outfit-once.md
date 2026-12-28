@@ -1,6 +1,6 @@
 # 12588. A removed Sim's outfits are checked in one walk through the town (2026-12-28)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/OutfitOnce.cs`, check in `OutfitOnceChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-28 (forced run solo-2229a). Source `mods/ts3fixes/src/OutfitOnce.cs`, check in `OutfitOnceChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -18,3 +18,15 @@ Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 ## Test
 
 `outfitonce-force`: for 25 Sims each outfit is taken out of its list for the moment of the question and put back: EA's rule against ours, the time of both. Then a pet made for the check loses its outfits through EA's own function.
+
+## Result (solo-2229a, Bridgeport)
+
+| | off | on |
+|---|---|---|
+| Sims in town / Sims checked / outfits asked | 201 / 25 / 155 | 201 / 25 / 155 |
+| answers that differ from EA's rule | 0 | 0 |
+| milliseconds a Sim, EA's rule / one walk (check's own timing) | 27.0 / 4.3 | 30.3 / 4.8 |
+| a real pet with 2 outfits cleared by EA's own function | 7.5 ms, 0 walks of ours | 3.4 ms, 1 walk |
+| outfits left | 0 | 0 |
+
+No outfit was worn by another Sim, so the case "keep it, somebody else wears it" did not come up. Errors 0.
