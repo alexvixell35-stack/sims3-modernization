@@ -6732,7 +6732,7 @@ static void SlimWait();
 #include "gcthreads.cpp"
 #include "memexp.cpp"  // docs/199: [MemDiag] TypeGrowth, [GC] SqrtHeapLimit (off)
 #include "gcgrow.cpp"  // docs/232 Run 8l/8n: [GcGrowLog] + [GC] BlackListCapKB (after memexp.cpp: g_mx; savewrite.cpp: PatchCalls)
-#include "dxdiagcache.cpp"  // docs/284: [Startup] DxDiagCache, cached start-up VRAM answer (default 0)
+#include "dxdiagcache.cpp"  // docs/284: [Startup] DxDiagCache, cached start-up VRAM answer (default 1)
 #include "cullrace.cpp"  // docs/338: [CrashForensics] CullRaceWatch (default 1, log only) + [EaCrashFixes] CullDrainWait (default 1 since m1124)
 #include "keepopts.cpp"  // docs/37 §12: [EaCrashFixes] KeepOptionsOnGpuChange (default 0: opt-in, keeps player options on a new GPU)
 #include "gcgate.cpp"  // docs/281 §8: [GC] IdleGate (default off; after memexp.cpp: g_mx, MxStep; savewrite.cpp: PatchCalls)
@@ -7244,7 +7244,7 @@ static void Run(HMODULE self) {
         keepLog = ApplyMemExp(ini) || keepLog;  // docs/199 (default off)
         keepLog = ApplyGcIdleGate(ini) || keepLog;  // docs/281 §8 (default off): after ApplyMemExp, chains its MxStep call-site retarget
         keepLog = ApplyGcMarkHelpers(ini) || keepLog;  // docs/287 §7 (default off): after ApplyGcIdleGate, chains SubTimers' 0xE49FDF
-        ApplyDxDiagCache(ini);  // docs/284 (default off): before DeviceCaps_Probe runs
+        ApplyDxDiagCache(ini);  // docs/284: before DeviceCaps_Probe runs
         ApplyCullRace(ini);  // docs/338: render call-site retargets, before the first frame
         ApplyKeepOptions(ini);  // docs/37 §12 (default 0): before DeviceConfig_Init reads Options.ini
         RewindPoolParkInit(ini);  // docs/270 §40 (test-only, default off): before the first pool worker idles

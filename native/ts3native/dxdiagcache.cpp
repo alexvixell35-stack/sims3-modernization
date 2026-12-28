@@ -1,11 +1,12 @@
-// [Startup] DxDiagCache (docs/284; default 0). Included by ts3native.cpp (needs Log, Matches, Write5, Readable, Clamp,
+// [Startup] DxDiagCache (docs/284; default 1). Included by ts3native.cpp (needs Log, Matches, Write5, Readable, Clamp,
 // ts3native_counters).
 //
 // TS3W's start-up VRAM query VRAM_DxDiag 0x612640 (one caller, DeviceCaps_Probe 0x613EA6, which stores the cdecl return
 // in DeviceConfigManager +0xC4; docs/37 §6) runs IDxDiagProvider::Initialize on every launch: ~60 s on the test laptop,
 // and its WMI calls leave a combase ping-loop worker busy ~5.3 min after (docs/270 §39). The hook replaces the function:
 //   1 = cache: same answer from <Bin>\ts3native-vram.ini (dxdiagvram.h replays the game's device loop on the stored
-//       DxDiag strings); a missing or stale sidecar (machine key changed) runs one real query, same arguments, and writes it
+//       DxDiag strings); a missing or stale sidecar (machine key changed, another
+//       adapter asked for) runs one real query, same arguments, and writes it
 //   2 = zero: return 0 without DxDiag (the game's "no adapter matched" answer, what it reads under the RTX Remix bridge).
 //   3 = refresh: as 1 with the sidecar ignored (always probes and rewrites it; the correctness queue's miss arm)
 //       2 is forced while [Rewind] Park=1 (test-only, any DxDiagCache value), so a rewind snapshot never meets the ping loop.
@@ -28,8 +29,8 @@ static DWORD __cdecl DdcHook(const u8* ident) {
     DWORD probeMs = 0;
     wchar_t sig[24], by[16] = L"";
     DdcSig(sig, 24);
-    const bool have = g_ddcMode != 3 && DdcRead(g_ddcPath, sig, d, &n, &probeMs, by, 16);
     const GUID* id = (const GUID*)(ident + 0x438);  // D3DADAPTER_IDENTIFIER9.DeviceIdentifier
+    const bool have = g_ddcMode != 3 && DdcRead(g_ddcPath, sig, d, &n, &probeMs, by, 16) && (g_ddcMode == 2 || DdcKnown(g_ddcPath, d, n, id));
     if (g_ddcMode == 2) {
         k.ddcPath = 4;
         k.ddcSavedMs = have ? (LONG)probeMs : 0;
@@ -42,7 +43,7 @@ static DWORD __cdecl DdcHook(const u8* ident) {
         QueryPerformanceCounter(&t1);
         probeMs = (DWORD)((t1.QuadPart - t0.QuadPart) * 1000 / f.QuadPart);
         mb = ok ? DdcResolve(d, n, id) : 0;
-        k.ddcPath = ok && DdcWrite(g_ddcPath, sig, d, n, probeMs, L"game") ? 2 : 3;
+        k.ddcPath = ok && DdcWrite(g_ddcPath, sig, d, n, probeMs, L"game", id) ? 2 : 3;
         k.ddcSavedMs = 0;
     }
     CoUninitialize();
@@ -56,7 +57,7 @@ static DWORD __cdecl DdcHook(const u8* ident) {
 
 static bool ApplyDxDiagCache(const wchar_t* ini) {
     Ts3nCounters& k = ts3native_counters;
-    int mode = Clamp(GetPrivateProfileIntW(L"Startup", L"DxDiagCache", 0, ini), 0, 3);
+    int mode = Clamp(GetPrivateProfileIntW(L"Startup", L"DxDiagCache", 1, ini), 0, 3);
     if (GetPrivateProfileIntW(L"Rewind", L"Park", 0, ini)) mode = 2;  // test-only rewind runs: never the ping loop
     if (!mode) { Log("DxDiag cache off (DxDiagCache=0)"); return false; }
 #ifdef TS3A_TABLE

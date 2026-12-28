@@ -46,6 +46,21 @@ static DWORD DdcResolve(const DdcDev* d, int n, const GUID* id) {
     return 0;
 }
 
+// The query looked for one adapter (Asked=). Another adapter that is not in the rows (a laptop that changed its card, with
+// or without the RTX Remix bridge) was not looked for yet: ask DxDiag again. Without Asked= (written by the helper): known.
+static bool DdcKnown(const wchar_t* path, const DdcDev* d, int n, const GUID* id) {
+    wchar_t s[64];
+    GetPrivateProfileStringW(L"DxDiag", L"Asked", L"", s, 64, path);
+    GUID g = GUID_NULL;
+    if (!*s || (SUCCEEDED(IIDFromString(s, &g)) && !memcmp(&g, id, sizeof(GUID)))) return true;
+    for (int i = 0; i < n; i++) {
+        g = GUID_NULL;
+        if (d[i].guidBstr) IIDFromString(d[i].guid, &g);
+        if (!memcmp(&g, id, sizeof(GUID))) return true;
+    }
+    return false;
+}
+
 static void DdcBstr(IDxDiagContainer* c, const wchar_t* prop, wchar_t* out, size_t cap, bool* isBstr) {
     VARIANT v;
     VariantInit(&v);
@@ -126,7 +141,7 @@ static void DdcSig(wchar_t* out, size_t cap) {
 }
 
 // Sidecar <dir>\ts3native-vram.ini (never in a save): [DxDiag] Sig, ProbeMs, By, Devices=N, Dev<i>=<guid>|<mem>
-// (guid "-" = not a BSTR). Read: true only when Sig equals sig and every row parses.
+// (guid "-" = not a BSTR), Asked=<adapter guid the game asked for>. Read: true only when Sig equals sig and every row parses.
 static bool DdcRead(const wchar_t* path, const wchar_t* sig, DdcDev* d, int* n, DWORD* probeMs, wchar_t* by, size_t byCap) {
     wchar_t s[64];
     GetPrivateProfileStringW(L"DxDiag", L"Sig", L"", s, 64, path);
@@ -151,7 +166,7 @@ static bool DdcRead(const wchar_t* path, const wchar_t* sig, DdcDev* d, int* n, 
 }
 
 // Rows first, Sig last: a write cut short leaves no Sig, so the next start probes again.
-static bool DdcWrite(const wchar_t* path, const wchar_t* sig, const DdcDev* d, int n, DWORD probeMs, const wchar_t* by) {
+static bool DdcWrite(const wchar_t* path, const wchar_t* sig, const DdcDev* d, int n, DWORD probeMs, const wchar_t* by, const GUID* asked = NULL) {
     WritePrivateProfileStringW(L"DxDiag", L"Sig", NULL, path);  // fails harmlessly when the file is new
     bool ok = true;
     wchar_t v[160], key[16];
@@ -165,5 +180,7 @@ static bool DdcWrite(const wchar_t* path, const wchar_t* sig, const DdcDev* d, i
     swprintf_s(v, L"%lu", probeMs);
     ok = WritePrivateProfileStringW(L"DxDiag", L"ProbeMs", v, path) && ok;
     ok = WritePrivateProfileStringW(L"DxDiag", L"By", by, path) && ok;
+    if (asked) { StringFromGUID2(*asked, v, 160); ok = WritePrivateProfileStringW(L"DxDiag", L"Asked", v, path) && ok; }
+    else WritePrivateProfileStringW(L"DxDiag", L"Asked", NULL, path);
     return WritePrivateProfileStringW(L"DxDiag", L"Sig", sig, path) && ok;
 }

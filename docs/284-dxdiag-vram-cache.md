@@ -1,6 +1,6 @@
 # 284. DxDiag VRAM cache at start-up (`[Startup] DxDiagCache`)
 
-2026-11-17, branch `feature/dxdiag-skip-1117`, ts3native 0.36.270-ddc1. Built + selftest, NOT RUN. Ledger §504. Counters v207.
+2026-11-17, branch `feature/dxdiag-skip-1117`, ts3native 0.36.270-ddc1. Run in game and on by default since 2026-12-28 (§5, §6). Ledger §504. Counters v207.
 Follows docs/270 §39 (who holds the COM proxy that blocks rewind snapshots) and docs/37 C4 (skip DxDiag at start-up).
 
 ## 1. Problem
@@ -34,7 +34,7 @@ inferred for the cause] and `GraphicsRules.sgr` gives `Texture memory: 1024MB <<
 
 ## 3. Switch
 
-`[Startup] DxDiagCache` (ts3native.ini, default 0; `dxdiagcache.cpp`, shared code `dxdiagvram.h`). A 5-byte `jmp` over the
+`[Startup] DxDiagCache` (ts3native.ini, default 1; `dxdiagcache.cpp`, shared code `dxdiagvram.h`). A 5-byte `jmp` over the
 function's first instruction (12 prologue bytes checked first) to `DdcHook`, which keeps the `CoInitialize(NULL)` ...
 `CoUninitialize()` pair and then:
 
@@ -50,6 +50,12 @@ function's first instruction (12 prologue bytes checked first) to `DdcHook`, whi
 **Sidecar** `ts3native-vram.ini` in Bin, next to `ts3native.ini` (never in a save, never in Documents): `[DxDiag] Sig`,
 `ProbeMs`, `By` (game | helper), `Devices`, `Dev<i>=<szDeviceIdentifier or ->|<szDisplayMemoryEnglish>`. Sig is written last,
 so a cut-short write is a miss next time.
+
+**Another adapter (2026-12-28).** The key below does not change when a laptop runs the game on its other card, or with and
+without the RTX Remix bridge, but the adapter GUID the game asks for does (with the bridge `{ED1D0C0B-73FC-...}` on the test laptop, which is not in DxDiag's
+list). A replay could then answer "no match" (0) for a card the file
+does not hold. The game's own query now writes the GUID it was asked for (`Asked=`); a start that asks for another one, which is
+not in the rows either, runs the query again. A file from the helper has no `Asked=` and is trusted as before.
 
 **Cache key** (`DdcSig`, FNV-1a 64): every display-class driver key under
 `HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-...}` (`MatchingDeviceId` = PCI vendor/device/subsys/rev, `DriverVersion`,
@@ -77,7 +83,27 @@ build logs `SKIP DxDiag cache ... no EA 1.69 address` and the game runs its own 
 - `queue.ts` `lightIni`: every harness job gets `Startup.DxDiagCache=1` next to `CrashForensics.Light=1` (release-asi and
   `releaseDefaults` jobs stay as shipped); a job sets it 0 for the vanilla query. Without a sidecar the first launch probes once.
 
-## 5. Queue (correctness, RUN NOT YET; dry-run PASS)
+## 5. Queue (correctness, passed 2026-12-28)
+
+Result (Steam 1.67.2, laptop with an RTX 4070 and an AMD iGPU, menu starts, `devcfg-check.ts` against the off arm of the same
+queue):
+
+| Setup | Arm | DeviceConfig.log | Query |
+|---|---|---|---|
+| Apex with the RTX Remix bridge | off | baseline (249 lines) | the game's own, answer 0 MB |
+| | refresh (mode 3) | the same 249 lines | 1 query, file written |
+| | hit, two starts | the same 249 lines | none, 2-3 ms |
+| | the file asked for another adapter (`Asked=` changed by hand) | the same 249 lines | "miss, probed and written" in 5.2 s |
+| DXVK, no Apex | off, refresh, hit, hit | the same 249 lines in all four | refresh 4.3 s, hit 2-3 ms |
+| Windows' own Direct3D 9, no Apex | off, refresh, hit, hit | the same graphics lines; 8 lines of the sound options differ from the first start, also with the real query (the test tool mutes the game) | refresh 4.7 s, hit 2 ms |
+
+The answer is 0 MB in every setup on this laptop: DxDiag never lists the adapter that the game uses. A start with a real number
+was only compared on Wine (§7: 528 MB with the query and with the file).
+
+Launch to menu: off 62.5 and 63.3 s, refresh 61.2 s, hit 59.4 and 54.6 s (the harness looks every few seconds). In 198 earlier
+test starts without a usable sidecar the query took 3.7 to 8.3 s, 4.5 s at the median, not the 60 s of §1.
+
+The original plan:
 
 `tools/harness/queues/dxdiag-cache-correct-1117.json` (rewind false except the Park pair, noiseCheck false, menu starts):
 off (DxDiagCache 0, `devcfg-check.ts --record`), on miss (3), on hit (1), Park pair (Park=1, two jobs with rewind auto):
@@ -88,7 +114,7 @@ merged for the line).
 
 ## 6. Default
 
-Per the clear-gain rule: propose `DxDiagCache=1` in the release ini once the queue shows (a) DeviceConfig.log identical off vs
+On since 2026-12-28. The rule was: propose `DxDiagCache=1` in the release ini once the queue shows (a) DeviceConfig.log identical off vs
 hit and (b) ~60 s less to the menu. The answer is the game's own by construction (same strings, same decision), so the risk is
 a stale sidecar; the key covers driver, GPU, RAM and OS changes. Mode 2 stays test-only (outside the bridge 0 means the sgr
 fallback, which can change presets on plain d3d9).

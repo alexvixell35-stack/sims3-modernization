@@ -29,6 +29,13 @@ static void TestDxDiagCache() {
     assert(DdcRead(path, L"00112233AABBCCDD", r, &n, &ms, by, 16) && n == 3 && ms == 61234 && !wcscmp(by, L"helper"));
     assert(r[0].guidBstr && !r[2].guidBstr && !wcscmp(r[1].mem, L"2048 MB") && !wcscmp(r[2].mem, L"512 MB") && DdcResolve(r + 1, 2, &a) == 2048);
     assert(!DdcRead(path, L"FFFFFFFFFFFFFFFF", r, &n, &ms, by, 16));
+    // another adapter than the one asked for, and not in the rows: the query runs again
+    assert(DdcKnown(path, r, 3, &b));   // the helper's file names no adapter
+    assert(DdcWrite(path, L"00112233AABBCCDD", d, 2, 5000, L"game", &b));
+    assert(DdcRead(path, L"00112233AABBCCDD", r, &n, &ms, by, 16) && n == 2);
+    static const GUID c = {0x12345678, 0xB54C, 0x5853, {0x6B, 0x6E, 0xA1, 0x25, 0x82, 0x9A, 0x74, 0x74}};
+    assert(DdcKnown(path, r, 2, &b) && DdcKnown(path, r, 2, &a) && !DdcKnown(path, r, 2, &c));
+    assert(DdcWrite(path, L"00112233AABBCCDD", d, 3, 61234, L"helper") && DdcKnown(path, d, 3, &c));
     DeleteFileW(path);
     assert(!DdcRead(path, L"00112233AABBCCDD", r, &n, &ms, by, 16));
     wchar_t sig1[24], sig2[24];
