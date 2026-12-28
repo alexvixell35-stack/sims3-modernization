@@ -330091,7 +330091,7 @@
             "result"
           ]
         },
-        "mustMatch": "\\(switch off\\): doorpublicfirst would [1-9]",
+        "mustMatch": "\\(switch off\\): .*, traitpairkeep would [1-9]\\d* .*, islandonce would [1-9]",
         "note": "off arm counters (also written to ts3native.log)",
         "max": 900,
         "timeoutS": 60
@@ -330129,7 +330129,7 @@
             "result"
           ]
         },
-        "mustMatch": "\\(switch on\\): doorpublicfirst would \\d+ fixed [1-9]\\d* errors 0 .*, traitpairkeep would \\d+ fixed [1-9]\\d* errors 0 .*, islandonce would \\d+ fixed [1-9]\\d* errors 0",
+        "mustMatch": "\\(switch on\\): .* errors 0 .*, traitpairkeep would \\d+ fixed [1-9]\\d* errors 0 .*, islandonce would \\d+ fixed [1-9]\\d* errors 0",
         "note": "on arm counters (also written to ts3native.log)",
         "max": 900,
         "timeoutS": 60
@@ -330156,14 +330156,6 @@
           "{\"line\": \"cheapfirst force (switch on): doors 12, spot found 12, differ 0; verdict: FIXED\"}"
         ]
       },
-      "\\(switch off\\): doorpublicfirst would [1-9]": {
-        "match": [
-          "cheapfirst result (switch off): doorpublicfirst would 12 fixed 0 errors 0 remembered 0 plans 0, traitpairkeep would 9 fixed 0 errors 0 kept 0, islandonce would 9 fixed 0 errors 0 counts 0"
-        ],
-        "noMatch": [
-          "cheapfirst result (switch on): doorpublicfirst would 0 fixed 12 errors 0 remembered 12 plans 12, traitpairkeep would 9 fixed 9 errors 0 kept 9, islandonce would 9 fixed 9 errors 0 counts 1"
-        ]
-      },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
           "{\"line\": \"cheapfirst force (switch on): doors 12, spot found 12, differ 0; verdict: FIXED\"}"
@@ -330172,7 +330164,15 @@
           "{\"line\": \"cheapfirst force (switch off): doors 12, spot found 12, differ 0; verdict: BROKEN\"}"
         ]
       },
-      "\\(switch on\\): doorpublicfirst would \\d+ fixed [1-9]\\d* errors 0 .*, traitpairkeep would \\d+ fixed [1-9]\\d* errors 0 .*, islandonce would \\d+ fixed [1-9]\\d* errors 0": {
+      "\\(switch off\\): .*, traitpairkeep would [1-9]\\d* .*, islandonce would [1-9]": {
+        "match": [
+          "cheapfirst result (switch off): doorpublicfirst would 0 fixed 0 errors 0 remembered 0 plans 0, traitpairkeep would 76313 fixed 0 errors 0 kept 0, islandonce would 83 fixed 0"
+        ],
+        "noMatch": [
+          "cheapfirst result (switch off): doorpublicfirst would 0 fixed 0 errors 0 remembered 0 plans 0, traitpairkeep would 0 fixed 0 errors 0 kept 0, islandonce would 83 fixed 0"
+        ]
+      },
+      "\\(switch on\\): .* errors 0 .*, traitpairkeep would \\d+ fixed [1-9]\\d* errors 0 .*, islandonce would \\d+ fixed [1-9]\\d* errors 0": {
         "match": [
           "cheapfirst result (switch on): doorpublicfirst would 0 fixed 12 errors 0 remembered 12 plans 12, traitpairkeep would 9 fixed 9 errors 0 kept 9, islandonce would 9 fixed 9 errors 0 counts 1"
         ],

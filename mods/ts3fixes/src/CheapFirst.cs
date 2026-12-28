@@ -33,6 +33,7 @@ namespace Ts3Fixes
         static readonly Dictionary<ulong, CfPlace> sCfPlace = new Dictionary<ulong, CfPlace>();       // by task: Instantiate yields
         static readonly Dictionary<ulong, List<CfSpot>> sCfSpots = new Dictionary<ulong, List<CfSpot>>(); // by lot
         static readonly Dictionary<ulong, Trait> sCfTraits = new Dictionary<ulong, Trait>();
+        static readonly int kSwCfPair = SwSlot("traitpairkeep"), kSwCfIsle = SwSlot("islandonce");
         static long sCfMarkerHour = long.MinValue;
         static int sCfMarkers;
         static bool sCfAsEa; // the check asks without the shortcut
@@ -135,7 +136,7 @@ namespace Ts3Fixes
             public static bool PairHook(TraitNames t1, TraitNames t2)
             {
                 if (!OnSimThread()) return PairOrig(t1, t2);
-                if (!ShortcutOn("traitpairkeep")) { PatchCounters()[kCfSlot + 5]++; return PairOrig(t1, t2); }
+                if (!SwOn(kSwCfPair)) { PatchCounters()[kCfSlot + 5]++; return PairOrig(t1, t2); }
                 try { bool r = CfConflict(t1, t2); PatchCounters()[kCfSlot + 6]++; return r; }
                 catch (Exception) { PatchCounters()[kCfSlot + 7]++; return PairOrig(t1, t2); }
             }
@@ -160,7 +161,7 @@ namespace Ts3Fixes
             public static bool MarkerHook(Lot lot)
             {
                 if (!OnSimThread()) return MarkerOrig(lot);
-                if (!ShortcutOn("islandonce")) { PatchCounters()[kCfSlot + 9]++; return MarkerOrig(lot); }
+                if (!SwOn(kSwCfIsle)) { PatchCounters()[kCfSlot + 9]++; return MarkerOrig(lot); }
                 try { if (CfNoMarkers()) { PatchCounters()[kCfSlot + 10]++; return false; } }
                 catch (Exception) { PatchCounters()[kCfSlot + 11]++; }
                 return MarkerOrig(lot);
