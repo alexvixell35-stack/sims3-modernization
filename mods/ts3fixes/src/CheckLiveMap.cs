@@ -1122,6 +1122,7 @@ namespace Ts3Fixes
                 case "stereoupgrade": return EpJoin(EpJoin(EpLive(typeof(BSuDanceHook), 1), EpLive(typeof(BSuSpeakerHook), 1)), EpLive(typeof(BSuUpHook), 1));
                 case "straycap": return EpLive(typeof(ScGateHook), 4);
                 case "strayleave": return EpLive(typeof(StrayLeaveHook), 1);
+                case "strayonepick": return EpLive(typeof(SoCheckHook), 1);
                 case "streetparkinglisten": return EpLive(typeof(SplDelHook), 1);
                 case "stuckcheckasync": return EpLive(typeof(StuckCheckBusyHook), 1);
                 case "stuckcheckbusy": return EpLive(typeof(StuckCheckBusyHook), 1);

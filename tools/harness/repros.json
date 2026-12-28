@@ -330011,6 +330011,170 @@
     "cleanup": []
   },
   {
+    "id": "strayonepick-force",
+    "bug": "A stray pet's hourly visit checks every lot in town to pick one at random (docs/12583)",
+    "fix": "ts3fixes StrayOnePick.cs: strayonepick (default on, EA bug fix), docs/12583",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-28 from code, not yet run in game.",
+    "expect": "off: every fitting lot is in the list, 'verdict: BROKEN' (would 120711 up). on: one fitting lot a pass, different ones over 30 passes, 'verdict: FIXED' (fixed 120712 up). errors 120713 = 0.",
+    "switches": [
+      "strayonepick"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "strayonepick": false
+        },
+        "mustMatch": "\"strayonepick\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StrayonepickCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StrayonepickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "strayonepick": true
+        },
+        "mustMatch": "\"strayonepick\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StrayonepickCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StrayonepickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "strayonepick": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "strayonepick force (switch off): lots 80, fit 60, passes 30, one lot 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "strayonepick force (switch on): lots 80, fit 60, passes 30, one lot 30; verdict: FIXED"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "strayonepick force (switch on): lots 80, fit 60, passes 30, one lot 30; verdict: FIXED"
+        ],
+        "noMatch": [
+          "strayonepick force (switch on): lots 80, fit 60, passes 30, one lot 29; verdict: WRONG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "strayonepick result (switch off): would 120711=2, fixed 120712=0, errors 120713=0"
+        ],
+        "noMatch": [
+          "strayonepick result (switch off): would 120711=0, fixed 120712=0, errors 120713=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "strayonepick result (switch on): would 120711=2, fixed 120712=30, errors 120713=0"
+        ],
+        "noMatch": [
+          "strayonepick result (switch on): would 120711=2, fixed 120712=30, errors 120713=1"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
