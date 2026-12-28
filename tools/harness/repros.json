@@ -330021,6 +330021,30 @@
       "vaulthistory"
     ],
     "steps": [
+        {
+          "cmd": "make_household",
+          "args": {
+            "name": "Vale",
+            "funds": 32000,
+            "sims": [
+              {
+                "key": "a",
+                "first": "Ada",
+                "last": "Vale",
+                "age": "YoungAdult",
+                "gender": "Female",
+                "traits": [
+                  "Artistic",
+                  "Virtuoso"
+                ]
+              }
+            ]
+          },
+          "setup": true,
+          "timeoutS": 300,
+          "waitS": 8,
+          "note": "a selected Sim; a fresh town has none"
+        },
       {
         "cmd": "clock_hour",
         "args": {
@@ -330353,6 +330377,30 @@
       "comboconvict"
     ],
     "steps": [
+        {
+          "cmd": "make_household",
+          "args": {
+            "name": "Vale",
+            "funds": 32000,
+            "sims": [
+              {
+                "key": "a",
+                "first": "Ada",
+                "last": "Vale",
+                "age": "YoungAdult",
+                "gender": "Female",
+                "traits": [
+                  "Artistic",
+                  "Virtuoso"
+                ]
+              }
+            ]
+          },
+          "setup": true,
+          "timeoutS": 300,
+          "waitS": 8,
+          "note": "a selected Sim; a fresh town has none"
+        },
       {
         "cmd": "clock_hour",
         "args": {
