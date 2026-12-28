@@ -10,6 +10,7 @@ namespace Ts3Agent
             Dispatcher.Register("ping", Ping);
             Dispatcher.Register("commands", ListCommands);
             Dispatcher.Register("notify", Notify); // kit benchmark start / end notice (docs/315)
+            RegisterForceWorkWish(); // ForceWorkWishHandlers.cs, repro workwish-force (docs/2976)
             RegisterForceAutoSkillDesire(); // ForceAutoSkillDesireHandlers.cs, repro autoskilldesire-force (docs/4503)
             RegisterReflect();
             RegisterForceCareerBack(); // ForceCareerBackHandlers.cs, repros raidback-force, newsstoryagent-force, newsstorykeep-force, careerback-saveload (docs/12330)

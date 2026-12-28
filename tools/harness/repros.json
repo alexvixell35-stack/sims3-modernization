@@ -330011,6 +330011,69 @@
     "cleanup": []
   },
   {
+    "id": "workwish-force",
+    "bug": "A Sim gets wishes about work that its kind of job cannot fulfil, like \"Call In Sick\" for a self-employed Sim (docs/2976)",
+    "fix": "ts3fixes WorkWishJob.cs: workwishjob (default on), docs/2976",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "workwishjob"
+    ],
+    "note": "One adult gets four jobs in turn; EA's own test of the wish says for each whether it may be shown.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "workwishjob": false
+        },
+        "note": "the switch off",
+        "waitS": 1
+      },
+      {
+        "cmd": "workwish_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 5
+      },
+      {
+        "cmd": "workwish_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "retryS": 60,
+        "max": 2000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "workwishjob": true
+        },
+        "note": "the switch on",
+        "waitS": 1
+      },
+      {
+        "cmd": "workwish_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 5
+      },
+      {
+        "cmd": "workwish_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "retryS": 60,
+        "max": 2000
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

@@ -385,7 +385,8 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
     four band instruments, and EA's sweet move needs an instrument at `kMinLevelForAvailability` 5: the career copy is a
     stray.
 - **Fix:** with the switch on, each gets what its own data shows was meant. "Master $skill" inherits its skill; "Catch a
-  $fish" lists Fishing; "Call In Sick" lists every job (`OccupationNames` but `Undefined`); "Join $career" loses its career
+  $fish" lists Fishing; "Call In Sick" lists every job (`OccupationNames` but `Undefined`;
+  docs/2976 then keeps it from the jobs that cannot call in sick); "Join $career" loses its career
   weight, since EA's `JoinACareerCheckFunction` already offers it only to a Sim not in that career; "Do Sweet Move at
   Gig" loses the career zero check. Switch off: nothing is written unless an earlier sync with the switch on did; then
   EA's data goes back. Left as EA: Cooking Advancement's "Null Dream" (a null node, never offered). Household-visible: `hh`.
