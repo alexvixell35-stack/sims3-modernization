@@ -49,7 +49,7 @@ namespace Ts3Fixes
                 if (sAbqSeen.ContainsKey(typeof(BonehildaCoffin))) return null;
                 if (!SwOn(kSwLls)) { PatchCounters()[kLlsSlot]++; return null; }
                 Lot lot = LotManager.GetLot(lotId);
-                if (lot == null) return null;
+                if (lot == null || lot.IsWorldLot) return null; // the engine gives no Sims for the world lot (solo-2212a)
                 List<Sim> l = lot.GetAllActors();
                 int[] c = PatchCounters();
                 c[kLlsSlot + 1]++;

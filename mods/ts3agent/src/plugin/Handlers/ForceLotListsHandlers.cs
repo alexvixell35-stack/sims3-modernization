@@ -38,9 +38,9 @@ namespace Ts3Agent
                     else if (i < own.Count && !ReferenceEquals(own[i], got.GetValue(i))) line = false;
                 }
                 sims += n;
+                if (lot.IsWorldLot) { if (n != 0) wrongSims++; continue; }  // the engine gives none there, the lists are not used
                 if (!same) { wrongSims++; if (first.Length == 0) first = " (first: " + (lot.IsWorldLot ? "world lot" : "a lot") + ", search " + n + ", list " + own.Count + ")"; }
                 else if (!line) order++;
-                if (lot.IsWorldLot) continue;
                 Callbox[] real = lot.GetObjects<Callbox>();
                 lot.FindCallbox();
                 Callbox k = lot.FindCallbox();

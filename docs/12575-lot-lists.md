@@ -15,7 +15,7 @@ Script sampler, two new towns, 5,721 samples: 14 in the first, 11 in the second,
 
 ## Fix
 
-Sims: the answer is `Lot.GetAllActors()`. The lists leave out Bonehilda, so once her coffin has been seen the engine searches as before. Only the form without a room is answered.
+Sims: the answer is `Lot.GetAllActors()`. The lists leave out Bonehilda, so once her coffin has been seen the engine searches as before. Only the form without a room is answered. The world lot is left out: the engine finds no Sims there, the lists hold those in the open (first run solo-2212a: 0 against 10).
 
 Call box: the one found last time, while it exists, is in the world and stands on that lot. "None" is not remembered.
 
