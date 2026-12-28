@@ -181,6 +181,10 @@ namespace Ts3Agent
             foreach (SchoolRabbitHole s in Sims3.Gameplay.Queries.GetObjects<SchoolRabbitHole>()) if (s.RabbitHoleProxy is ComboRabbitHole) { school = s; break; }
             Type t = typeof(SchoolRabbitHole).GetNestedType("AttendRecital", kFctAll);
             if (guest == null || school == null || t == null) throw new McpException("setup: needs a second Sim in the household and a school in a combined building");
+            // a played Sim gets its list when it becomes selectable; a Sim made by the test may not have one yet
+            FieldInfo mine = typeof(Sim).GetField("mOpportunityManager", kFctAll);
+            if (star.OpportunityManager == null && mine != null) mine.SetValue(star, new OpportunityManager(star));
+            if (star.OpportunityManager == null) throw new McpException("setup: the Sim has no opportunity list");
             // EA's interaction reads the recital opportunity of the performer; a copy, taken away again at the end of this step
             Dictionary<ulong, Opportunity> cards = (Dictionary<ulong, Opportunity>)typeof(OpportunityManager).BaseType.GetField("mValues", kFctAll).GetValue(star.OpportunityManager);
             Opportunity stat = OpportunityManager.GetStaticOpportunity(OpportunityNames.EP4_Activity_TeenRecital);
