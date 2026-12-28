@@ -330015,7 +330015,7 @@
     "bug": "The wish \"Do Sweet Move at Gig\" can never come true, a fairy never remembers giving a gift, and a townsperson can open the \"too many memories\" window (docs/12580) (docs/12580)",
     "fix": "ts3fixes WishWins.cs: wishsweetmove, memoryfairygift, memorywarnplayed (default on, EA bug fix), docs/12580",
     "save": "Baseline-SV-Spring",
-    "note": "Any town. Built 2026-12-28 from code, not yet run in game.",
+    "note": "Any town. Built 2026-12-28 from code, proven in game 2026-12-28 (solo-2219a).",
     "expect": "off: the events never come and the window would open, 'verdict: BROKEN' (would 120665, 120668, 120671 up). on: 'verdict: FIXED' (fixed 120666, 120669, 120672 up). errors 120667, 120670, 120673 = 0.",
     "switches": [
       "wishsweetmove",

@@ -1,6 +1,6 @@
 # 12580. Wishes and memories that wait for something the game never says (2026-12-28)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/WishWins.cs`, check in `WishWinsChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-28 (forced run solo-2219a). Source `mods/ts3fixes/src/WishWins.cs`, check in `WishWinsChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. simler90's core (UPDATE242) has the same bodies. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -30,3 +30,13 @@ A Sim with 400 visible memories makes `LifeEventManager.ShowWarningDialog` open 
 ## Test
 
 `wishwins-force`: the game's own three steps on a real guitar and two real Sims, one made a fairy, with listeners counting the events: a sweet move at home, a failed one at a gig, a good one at a gig; two gifts from the fairy and one from a Sim that is no fairy; the window for a townsperson. With the switch off only the decision about the window is read, because the window would open and wait for a click. Not forced: Inner Beauty (it waits for an outfit) and a whole gig played to its end.
+
+Run solo-2219a (Bridgeport):
+
+| | switch off | switch on |
+|---|---|---|
+| good sweet move at a gig told (home and failed ones: never) | 0 | 1 |
+| two fairy gifts: receiver told / giver told | 2 / 0 | 2 / 2 |
+| window for a townsperson | would open | stays closed, not marked as shown |
+
+Errors 0 in both arms.
