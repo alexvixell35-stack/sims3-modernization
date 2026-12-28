@@ -759,7 +759,7 @@ namespace Ts3Fixes
             ApplyForecastJump();       // ForecastJump.cs (docs/4702): forecastjump ON; swaps TemperatureManager.GetRandomNextVariationWeight only when on at load
             ApplyFridgeMultNoHome();   // FridgeNoHome.cs (docs/5101): fridgemultnohome ON; swaps 3 SharedFridgeInventory methods only when on at load
             ApplySpoilNever();         // SpoilNever.cs (docs/5107): spoilnever ON; swaps PreparedFood.ForceSpoil (chains with spoilbroadcast) only when on at load
-            ApplyComboTown();         // ComboTown.cs (docs/12571): combovisitors, combotopics, comborecital, comboplace ON; swaps FakeMetaAutonomySituation.HasMetaAutonomyCheck, Lot.UpdateActiveTopics, AttendRecital (2), GetCaught.ShouldPushOnSim, OpportunityManager.CheckTargetLotRequirement
+            ApplyComboTown();         // ComboTown.cs (docs/12571): combovisitors, combotopics, comborecital, comboplace ON; swaps FakeMetaAutonomySituation.HasMetaAutonomyCheck, Lot.UpdateActiveTopics, AttendRecital.BeforeEnteringRabbitHole and OnCompletion, GetCaught.ShouldPushOnSim, OpportunityManager.CheckTargetLotRequirement
             ApplyCatPresentLot();  // CatPresentLot.cs (docs/5400): catpresentlot, ON; swaps CatHuntingComponent.PresentTo.RunFromInventory only when on at load
             ApplyHeirFamilyInv();  // HeirFamilyInv.cs (docs/2183): heirfamilyinv, on; swaps Sim.MoveInventoryItemsToAFamilyMember only when on at load
             ApplyFamAppreciate();      // FamAppreciate.cs (docs/5104): famappreciate OFF; swaps GameObject.AppreciationDepreciationCallback only when on at load

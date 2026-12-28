@@ -12,6 +12,8 @@ using Sims3.Gameplay.Objects.RabbitHoles;
 using Sims3.Gameplay.Opportunities;
 using Sims3.Gameplay.Services;
 using Sims3.Gameplay.Socializing;
+using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
@@ -31,7 +33,8 @@ namespace Ts3Fixes
     {
         const int kCtVisit = 120600, kCtTopic = 120603, kCtRecital = 120606, kCtPlace = 120609;
 
-        static FieldInfo sCtTopics, sCtFollowers;
+        static FieldInfo sCtTopics, sCtFollowers, sCtStarted;
+        static CtWatch sCtWatch;  // the last one, for the check
 
         static void ApplyComboTown()
         {
@@ -42,8 +45,9 @@ namespace Ts3Fixes
             Patch(typeof(OpportunityManager), "CheckTargetLotRequirement", typeof(ComboPlaceHook), "LotHook", "LotOrig");
             Type recital = typeof(SchoolRabbitHole).GetNestedType("AttendRecital", BindingFlags.Public | BindingFlags.NonPublic);
             sCtFollowers = recital == null ? null : recital.BaseType.GetField("mFollowerSimDescriptions", kInstAll);
-            if (sCtFollowers == null) { AppliedLog().Add("comborecital: AttendRecital or its follower list was not found, off"); return; }
-            Patch(recital, "get_TimeToWaitBeforeStartingStages", typeof(ComboRecitalHook), "WaitHook", "WaitOrig");
+            sCtStarted = recital == null ? null : recital.BaseType.GetField("HasStarted", kInstAll);
+            if (sCtFollowers == null || sCtStarted == null) { AppliedLog().Add("comborecital: AttendRecital or its fields were not found, off"); return; }
+            Patch(recital, "BeforeEnteringRabbitHole", typeof(ComboRecitalHook), "EnterHook", "EnterOrig");
             Patch(recital, "OnCompletion", typeof(ComboRecitalHook), "DoneHook", "DoneOrig");
         }
 
@@ -108,14 +112,14 @@ namespace Ts3Fixes
 
         public class ComboRecitalHook
         {
-            // Asked by EA in every round of the wait. Everybody who comes is inside: no more waiting.
-            public float WaitHook()
+            public bool EnterHook()
             {
-                float wait = WaitOrig();
-                try { return CtAllIn((Interaction<Sim, RabbitHole>)(object)this) && CtCount("comborecital", kCtRecital) ? 0f : wait; }
-                catch (Exception) { PatchCounters()[kCtRecital + 2]++; return wait; }
+                bool ok = EnterOrig();
+                try { if (ok) CtWatchStart((Interaction<Sim, RabbitHole>)(object)this); }
+                catch (Exception) { PatchCounters()[kCtRecital + 2]++; }
+                return ok;
             }
-            public float WaitOrig() { return 0f; } // SchoolRabbitHole.AttendRecital.get_TimeToWaitBeforeStartingStages
+            public bool EnterOrig() { return true; } // SchoolRabbitHole.AttendRecital.BeforeEnteringRabbitHole
 
             // EA has just taken everybody off the list as "not here"; those who are inside go back on it before the credit is given.
             public void DoneHook()
@@ -125,6 +129,38 @@ namespace Ts3Fixes
                 DoneOrig();
             }
             public void DoneOrig() { } // SchoolRabbitHole.AttendRecital.OnCompletion
+        }
+
+        // Looks every two Sim minutes, while the performer waits, whether everybody who comes is inside, and then starts as EA does.
+        sealed class CtWatch
+        {
+            public Interaction<Sim, RabbitHole> Recital;
+            public AlarmHandle Alarm;
+
+            public void Pass()
+            {
+                bool over = true;
+                try { over = Recital.Actor == null || Recital.Actor.CurrentInteraction != Recital || (bool)sCtStarted.GetValue(Recital) || CtStart(Recital); }
+                catch (Exception) { PatchCounters()[kCtRecital + 2]++; }
+                if (!over) return;
+                AlarmManager.Global.RemoveAlarm(Alarm);
+                if (sCtWatch == this) sCtWatch = null;
+            }
+        }
+
+        static void CtWatchStart(Interaction<Sim, RabbitHole> recital)
+        {
+            if (recital.Target == null || !RhPiece(recital.Target)) return;
+            sCtWatch = new CtWatch { Recital = recital };
+            sCtWatch.Alarm = AlarmManager.Global.AddAlarmRepeating(2f, TimeUnit.Minutes, sCtWatch.Pass, 2f, TimeUnit.Minutes, "Ts3Fixes comborecital", AlarmType.NeverPersisted, null);
+        }
+
+        static bool CtStart(Interaction<Sim, RabbitHole> recital)
+        {
+            if (!CtAllIn(recital) || !CtCount("comborecital", kCtRecital)) return false;
+            recital.StartStages();
+            sCtStarted.SetValue(recital, true);
+            return true;
         }
 
         static bool CtAllIn(Interaction<Sim, RabbitHole> recital)

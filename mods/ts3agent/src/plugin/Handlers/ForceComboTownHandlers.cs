@@ -28,7 +28,7 @@ namespace Ts3Agent
     {
         delegate bool FctCheck(RabbitHole rabbitHole);          // FakeMetaAutonomySituation.HasMetaAutonomyCheck
         delegate void FctVoid();                                // Lot.UpdateActiveTopics, AttendRecital.OnCompletion
-        delegate float FctWait();                               // AttendRecital.get_TimeToWaitBeforeStartingStages
+        delegate bool FctEnter();                               // AttendRecital.BeforeEnteringRabbitHole
         const BindingFlags kFctAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static RabbitHole sFctGoal;
 
@@ -171,9 +171,12 @@ namespace Ts3Agent
             Type t = typeof(SchoolRabbitHole).GetNestedType("AttendRecital", kFctAll);
             if (guest == null || school == null || t == null) throw new McpException("setup: needs a second Sim in the household and a school in a combined building");
             InteractionInstance recital = ((InteractionDefinition)t.GetField("Singleton", kFctAll).GetValue(null)).CreateInstance(school, star, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            FctWait wait = (FctWait)Delegate.CreateDelegate(typeof(FctWait), recital, t.GetMethod("get_TimeToWaitBeforeStartingStages", kFctAll | BindingFlags.DeclaredOnly));  // bind-ok: typed delegate on the hooked method
+            FctEnter enter = (FctEnter)Delegate.CreateDelegate(typeof(FctEnter), recital, t.GetMethod("BeforeEnteringRabbitHole", kFctAll | BindingFlags.DeclaredOnly));  // bind-ok: typed delegate on the hooked method
             FctVoid done = (FctVoid)Delegate.CreateDelegate(typeof(FctVoid), recital, t.GetMethod("OnCompletion", kFctAll | BindingFlags.DeclaredOnly));  // bind-ok: typed delegate on the hooked method
             List<ulong> list = (List<ulong>)t.BaseType.GetField("mFollowerSimDescriptions", kFctAll).GetValue(recital);
+            Type fixes = Type.GetType("Ts3Fixes.Fixes, Ts3Fixes");
+            MethodInfo pass = fixes == null ? null : fixes.GetMethod("ComborecitalPass", kFctAll);
+            if (pass == null) throw new McpException("setup: Ts3Fixes.Fixes.ComborecitalPass not found");
             // EA's own follower interaction, as the performer hands it out
             Type follow = typeof(RabbitHole.VisitRabbitHoleSynchronizedWithFollower<>).MakeGenericType(t);
             Type def = null;
@@ -181,14 +184,15 @@ namespace Ts3Agent
             if (def == null) throw new McpException("setup: the follower definition was not found");
             InteractionInstance come = ((InteractionDefinition)Activator.CreateInstance(def, new object[] { recital, "recital", 60f })).CreateInstance(school, guest, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             Sims3.Gameplay.ActorSystems.Posture before = guest.Posture;
-            float minutes;
-            bool credit;
+            bool started, credit;
             guest.InteractionQueue.CancelAllInteractions();
             guest.InteractionQueue.AddNext(come);
             try
             {
                 if (op == "run") guest.Posture = new Sims3.Gameplay.ActorSystems.InRabbitHolePosture(guest, school.RabbitHoleProxy);
-                minutes = wait();
+                enter();
+                pass.Invoke(null, null);  // our own check, not a hooked method
+                started = (bool)t.BaseType.GetField("HasStarted", kFctAll).GetValue(recital);
                 list.Clear();  // what EA does at the end with everybody it does not see inside
                 done();
                 credit = list.Contains(guest.SimDescription.SimDescriptionId);
@@ -198,8 +202,8 @@ namespace Ts3Agent
                 guest.Posture = op == "run" ? guest.Standing : before;
                 guest.InteractionQueue.CancelInteraction(come.Id, ExitReason.Canceled);
             }
-            string tail = "the family member is " + (op == "run" ? "inside" : "outside") + ", still waits up to " + minutes + " minutes, " + (credit ? "counted" : "not counted") + " at the end";
-            return FctEnd("comborecital", op == "control", 120606, was, minutes > 0f && !credit, op == "run" ? minutes == 0f && credit : minutes > 0f && !credit, tail);
+            string tail = "the family member is " + (op == "run" ? "inside" : "outside") + ", the performer " + (started ? "starts" : "goes on waiting") + ", the family member is " + (credit ? "counted" : "not counted") + " at the end";
+            return FctEnd("comborecital", op == "control", 120606, was, !started && !credit, op == "run" ? started && credit : !started && !credit, tail);
         }
 
         static object ForceComboplace(Args a)

@@ -17,6 +17,16 @@ namespace Ts3Fixes
             return line;
         }
 
+        // The next look of the last watch, without its "is this still the current interaction" test (the check never runs the recital).
+        public static bool ComborecitalPass()
+        {
+            CtWatch w = sCtWatch;
+            sCtWatch = null;
+            if (w == null) return false;
+            Sims3.Gameplay.Utilities.AlarmManager.Global.RemoveAlarm(w.Alarm);
+            return CtStart(w.Recital);
+        }
+
         // The visitors' lot list as the game uses it (FmsEaLot): lots with a combined building, and how many of them are on the list.
         public static object CombovisitorsLots()
         {
