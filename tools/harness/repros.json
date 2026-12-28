@@ -330011,6 +330011,170 @@
     "cleanup": []
   },
   {
+    "id": "outfitonce-force",
+    "bug": "When a Sim or pet is removed, everyone in town is walked again for each of its outfits (docs/12588)",
+    "fix": "ts3fixes OutfitOnce.cs: outfitonce (default on, EA bug fix), docs/12588",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-28 from code, not yet run in game.",
+    "expect": "outfits of 25 Sims asked by EA's rule and by ours: no difference. off: a test pet loses its outfits the old way, 'verdict: BROKEN' (would 120737 up). on: one walk for all of them, 'verdict: FIXED' (answered 120738 up). errors 120741 = 0.",
+    "switches": [
+      "outfitonce"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "outfitonce": false
+        },
+        "mustMatch": "\"outfitonce\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OutfitonceCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OutfitonceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "outfitonce": true
+        },
+        "mustMatch": "\"outfitonce\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OutfitonceCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OutfitonceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*answered \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "outfitonce": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "outfitonce force (switch off): Sims 80, with a life state 3, differ: answered 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "outfitonce force (switch on): Sims 80, with a life state 3, differ: answered 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "outfitonce result (switch off): would 120737=9, answered 120738=0, errors 120741=0, bars 4"
+        ],
+        "noMatch": [
+          "outfitonce result (switch off): would 120737=0, answered 120738=0, errors 120741=0, bars 4"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "outfitonce force (switch on): Sims 80, with a life state 3, differ: answered 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "outfitonce force (switch on): Sims 80, with a life state 3, differ: answered 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*answered \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "outfitonce result (switch on): would 120737=9, answered 120738=7, errors 120741=0, bars 4"
+        ],
+        "noMatch": [
+          "outfitonce result (switch on): would 120737=9, answered 120738=7, errors 120741=2, bars 4"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
