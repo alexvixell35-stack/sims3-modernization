@@ -316930,7 +316930,7 @@
     "bug": "\"Ask for Recipe\" is a finished talk that is in no list, so no Sim can use it; \"Dismiss Rudely\" too (docs/12595)",
     "fix": "ts3fixes LostTalks.cs: askrecipe (default on), docs/12595",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-28 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-28 from code, proven in game 2026-12-28 (solo-2249a).",
     "expect": "the game's own lists are asked for a cook of another household and for a housemate. off: neither talk, 'verdict: BROKEN'. on: the recipe talk only for the cook and only by order, one recipe learned; the rude one, but not for a Good Sim; 'verdict: FIXED'; the ordered rude talk ends as Insulting or Steamed. errors 120779 = 0.",
     "switches": [
       "askrecipe",
