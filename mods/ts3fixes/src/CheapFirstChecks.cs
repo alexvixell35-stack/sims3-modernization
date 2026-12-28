@@ -37,7 +37,7 @@ namespace Ts3Fixes
             for (int i = 0; i < spots.Count; i++)
             {
                 bool ok;
-                if (ea) { plans++; ok = ((RoutableCacheHook)(object)sel).RoutableHook_v037(home, spots[i]); }
+                if (ea) { plans++; sCfAsEa = true; try { ok = sel.IsPointInLotSafelyRoutable(home, spots[i]); } finally { sCfAsEa = false; } }
                 else ok = sel.IsPointInLotSafelyRoutable(home, spots[i]);
                 if (!ok) continue;
                 LotLocation at = LotLocation.Invalid;

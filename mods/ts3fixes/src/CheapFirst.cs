@@ -35,6 +35,7 @@ namespace Ts3Fixes
         static readonly Dictionary<ulong, Trait> sCfTraits = new Dictionary<ulong, Trait>();
         static long sCfMarkerHour = long.MinValue;
         static int sCfMarkers;
+        static bool sCfAsEa; // the check asks without the shortcut
 
         static void ApplyCheapFirst()
         {
@@ -61,7 +62,7 @@ namespace Ts3Fixes
         static int CfDoor(Sim sim, Lot lot, Vector3 pos)
         {
             CfPlace p;
-            if (sCfPlace.Count == 0 || lot == null || !sCfPlace.TryGetValue(Simulator.CurrentTask.Value, out p)) return 0;
+            if (sCfAsEa || sCfPlace.Count == 0 || lot == null || !sCfPlace.TryGetValue(Simulator.CurrentTask.Value, out p)) return 0;
             try
             {
                 if (p.Test == null || sim != PlumbBob.SelectedActor || lot != p.Who.VirtualLotHome) return 0;
