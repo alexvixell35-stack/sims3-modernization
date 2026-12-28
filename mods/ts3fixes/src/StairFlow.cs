@@ -181,6 +181,13 @@ namespace Ts3Fixes
                 float approach = (u.T1 >= 0f ? u.T1 : t2) - u.T0, on = u.T1 >= 0f ? t2 - u.T1 : -1f;
                 sSflN++; sSflApproachSum += approach;
                 if (on >= 0f) { sSflStairsN++; sSflStairsSum += on; sSflStepDegSum += u.StepDeg; if (u.StepOff > sSflStepOffMax) sSflStepOffMax = u.StepOff; }
+                if (!ShortcutOn("stairtimelog"))
+                {
+                    // docs/12592: the line below is about 1 KB of garbage and came with every use of stairs, lifts and ladders; only the count is needed
+                    float w, q, k;
+                    if (on < 0f) { LadderKeepCore.Split(u.T0, u.TAsk, u.TGot, t2, out w, out q, out k); if (w >= 0f) PatchCounters()[kLkpSplit]++; }
+                    return;
+                }
                 StringBuilder b = new StringBuilder(220);
                 b.Append("stairtime: ").Append(sim.FullName).Append(' ').Append(ShlWho(sim)).Append(", ").Append(u.Kind).Append(u.Up ? " up" : " down")
                     .Append(" lane ").Append(u.Lane).Append(": approach ").Append(approach.ToString("0.00")).Append(" s over ").Append(u.ApproachLen.ToString("0.0"))
@@ -204,7 +211,7 @@ namespace Ts3Fixes
                 if (u.ChainNext) b.Append(", next flight adjacent");
                 b.Append(", result ").Append(result).Append(", at ").Append(V(sim.Position));
                 sSflLast = b.ToString();
-                if (ShortcutOn("stairtimelog") && sSflCap.Take(System.Environment.TickCount)) DiagLine(sSflLast);
+                if (sSflCap.Take(System.Environment.TickCount)) DiagLine(sSflLast);
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kSflErrors]++; }
