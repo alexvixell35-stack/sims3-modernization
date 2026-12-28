@@ -61,10 +61,11 @@ namespace Ts3Agent
             Type fixes = Type.GetType("Ts3Fixes.Fixes, Ts3Fixes");
             MethodInfo check = fixes == null ? null : fixes.GetMethod("ReasonpartyCheck", kFrpAll);
             if (town == null || card == null || check == null) throw new McpException("setup: Notifications, the invitation card or the check was not found");
+            MethodInfo why = fixes.GetMethod("ReasonpartyHost", kFrpAll);
             FrpText text = (FrpText)Delegate.CreateDelegate(typeof(FrpText), card.GetMethod("LocalizeGenderString", kFrpAll));  // bind-ok: typed delegate on the hooked static method
             bool on = ModOn("reasonparty") == true, control = op == "control";
             int would = c[120612], fix = c[120613], err = c[120614], parties = 0, right = 0;
-            string missed = "";
+            string missed = "", first = "";
             for (int k = 0; k < 4; k++)
             {
                 FrpNews hear = (FrpNews)Delegate.CreateDelegate(typeof(FrpNews), town, t.GetMethod(kFrpHear[k], kFrpAll));  // bind-ok: typed delegate on the hooked method
@@ -91,6 +92,7 @@ namespace Ts3Agent
                     try
                     {
                         hear(news);
+                        if (first == "" && !control) first = kFrpName[k] + " noted: " + check.Invoke(null, new object[] { "reason" }) + ", host refused: '" + why.Invoke(null, new object[] { host }) + "'";
                         DateAndTime at = new DateAndTime(SimClock.CurrentTicks + SimClock.ConvertToTicks(8f, TimeUnit.Hours));
                         if (!NpcParty.StartNpcParty(at, OutfitCategories.Everyday, Party.PartyType.NpcParty)) continue;
                         NpcParty party = NpcParty.GetScheduledNpcParty();
@@ -121,6 +123,8 @@ namespace Ts3Agent
                 : "reasonparty force (switch " + (on ? "on" : "off") + "): " + tail + (err != 0 ? "NOBUG" : !on && right == 0 && would > 0 && fix == 0 ? "BROKEN" : on && right == parties && would == 0 && fix > 0 ? "FIXED" : "NOBUG");
             Dictionary<string, object> res = Util.Obj();
             res["line"] = line;
+            res["first"] = first;
+            res["hooks"] = check.Invoke(null, new object[] { "hooks" });
             return res;
         }
     }
