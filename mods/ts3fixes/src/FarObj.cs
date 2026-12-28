@@ -85,6 +85,20 @@ namespace Ts3Fixes
         {
             public void ReactHook(float timePassed, bool simulateFullLot)
             {
+                if (LpHoldReact(this, ref timePassed)) return;  // lotpasslite (LotIdlePass.cs)
+                if (sFoGen != FarSwGen()) FoRefresh();
+                if (!sFoHook) { ReactOrig(timePassed, simulateFullLot); return; }
+                Lot lot = (Lot)(object)this;
+                if (FoPulse(lot, 0, 0f)) return;
+                if (!sFoProbe || (++sFoSample & 15) != 0) { ReactOrig(timePassed, simulateFullLot); return; }
+                long tick = SimClock.CurrentTicks;
+                uint t0 = SrcNowUs();
+                ReactOrig(timePassed, simulateFullLot);
+                FoTimed(lot, tick, t0);
+            }
+            // ReactHook as released in v0.3.5, kept unused: a lot saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen.
+            public void ReactHook_v035(float timePassed, bool simulateFullLot)
+            {
                 if (sFoGen != FarSwGen()) FoRefresh();
                 if (!sFoHook) { ReactOrig(timePassed, simulateFullLot); return; }
                 Lot lot = (Lot)(object)this;
@@ -98,6 +112,16 @@ namespace Ts3Fixes
             public void ReactOrig(float timePassed, bool simulateFullLot) { }  // receives Lot.UpdateReactions
 
             public void ZombieHook(float timePassed)
+            {
+                if (LpHoldZombie(this, ref timePassed)) return;  // lotpasslite (LotIdlePass.cs)
+                if (sFoGen != FarSwGen()) FoRefresh();
+                if (!sFoHook && sFoOwed.Count == 0) { ZombieOrig(timePassed); return; }
+                Lot lot = (Lot)(object)this;
+                if (sFoHook && FoPulse(lot, 1, timePassed)) return;
+                ZombieOrig(timePassed + FoPayZombie(lot));  // L6: the time skipped while FarLight, once
+            }
+            // ZombieHook as released in v0.3.5, kept unused: a lot saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen.
+            public void ZombieHook_v035(float timePassed)
             {
                 if (sFoGen != FarSwGen()) FoRefresh();
                 if (!sFoHook && sFoOwed.Count == 0) { ZombieOrig(timePassed); return; }

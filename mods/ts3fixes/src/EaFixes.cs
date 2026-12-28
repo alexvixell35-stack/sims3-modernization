@@ -117,6 +117,7 @@ namespace Ts3Fixes
             ApplyFarHold();  // FarHold.cs + FarHub.cs, docs/358 (farhold, off)
             ApplyAlarmSlice();  // BlockSlice.cs (docs/2970): PriorityQueue.Count, after FarHold's AlarmManager.Simulate hook
             ApplyFarObj();   // FarObj.cs, docs/358 (farobj / farobjlight, off): after doorprivacynull, so a skipped door update skips its copy too
+            ApplyLotIdlePass();  // LotIdlePass.cs (docs/2975): Lot.UpdateDetailPriority, after alarmslice, FarHold and FarObj
             ApplyPoolNoLane();  // PoolNoLane.cs
             ApplyAutonomyFailCooldown();  // AutonomyFailCooldown.cs
             ApplyVenuePickTime();  // VenuePickTime.cs

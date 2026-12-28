@@ -330091,6 +330091,86 @@
     ]
   },
   {
+    "id": "lotpass-force",
+    "bug": "Every lot of the town looks for due alarms, broadcasters, zombies and its detail priority on every pass (docs/2975)",
+    "fix": "ts3fixes LotIdlePass.cs: lotpasslite, lotfar (default on), docs/2975",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "lotpasslite",
+      "lotfar"
+    ],
+    "note": "240 passes of all lots, timed; then two alarms on each of 12 lots, the second added later but due sooner.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lotpasslite": false,
+          "lotfar": false
+        },
+        "note": "the switches off",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 8
+      },
+      {
+        "cmd": "lotpass_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 15
+      },
+      {
+        "cmd": "lotpass_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 120,
+        "retryS": 120,
+        "max": 2000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lotpasslite": true,
+          "lotfar": true
+        },
+        "note": "the switches on",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 8
+      },
+      {
+        "cmd": "lotpass_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 15
+      },
+      {
+        "cmd": "lotpass_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 120,
+        "retryS": 120,
+        "max": 2000
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

@@ -58,6 +58,7 @@ namespace Ts3Fixes
             {
                 if (sFhGen != FarSwGen()) FhRefresh();
                 if (FarHoldCore.Lots != 0 && (sFhOn || sFhShadow) && FhSkip(this)) return;
+                if (LpNothingDue(this)) return;  // lotpasslite (LotIdlePass.cs)
                 if (!AlsBegin(this)) { SimOrig(); return; }  // alarmslice (BlockSlice.cs)
                 try { SimOrig(); }
                 finally { AlsEnd(); }
