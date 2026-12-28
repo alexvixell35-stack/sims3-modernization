@@ -9,7 +9,7 @@ using Sims3.UI.CAS;
 namespace Ts3Fixes
 {
     // friendcountorder (docs/12576, on): the friend count behind the wishes for cat, dog, horse and human friends asks "are they friends?" first and looks
-    // the other Sim up only then. EA looks up everyone the Sim has ever met. The number is the same.
+    // the other Sim up only then, and not at all when the relationship holds a Sim with a household. EA looks up everyone the Sim has ever met. The number is the same.
     // Every 64th count is compared with EA's; one that differs ends the shortcut for the session.
     // Counters [120633-120638]: would (off) / fixed (on) / errors / compared / differed / look-ups left out.
     public static partial class Fixes
@@ -31,7 +31,11 @@ namespace Ts3Fixes
             foreach (IMiniRelationship r in Relationship.GetMiniRelationships(me))
             {
                 if (!r.AreFriends()) { left++; continue; }
-                IMiniSimDescription o = SimDescription.GetIMiniSimDescription(r.GetOtherSimDescriptionId(me));
+                Relationship known = r as Relationship;
+                SimDescription d = known != null ? known.GetOtherSimDescription(me) : null;
+                IMiniSimDescription o;
+                if (d != null && d.IsValidDescription && d.Household != null && !d.Household.IsPreviousTravelerHousehold) { o = d; left++; }  // the relationship holds the Sim itself: the walk through the households would end at the same one
+                else o = SimDescription.GetIMiniSimDescription(r.GetOtherSimDescriptionId(me));
                 if (o != null && 0 != (CASUtils.CASAGSAvailabilityFlagsFromCASAgeGenderFlags(o.Age | o.Species) & flags)) n++;
             }
             return n;

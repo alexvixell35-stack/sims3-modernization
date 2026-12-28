@@ -13,10 +13,12 @@ Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 ## Fix
 
-The same loop with `AreFriends()` first. Both conditions must hold in EA's loop too, so the number is the same. Every 64th count is compared with EA's; one that differs ends the shortcut for the session (120637 must stay 0).
+The same loop with `AreFriends()` first. Both conditions must hold in EA's loop too, so the number is the same. A friend whose `Relationship` holds a valid description with a household is taken from there; only the others (Sims of another town, Sims without a household) are looked up by id. Every 64th count is compared with EA's; one that differs ends the shortcut for the session (120637 must stay 0).
 
 `wishcaninelittle` (docs row in `WishContent.cs`) calls the same count and gains too. The Sim index (`simdescindex`, a separate change) makes each look-up cheaper; this one leaves most of them out.
 
 ## Test
 
 `friendcountorder-force`: every Sim in town, humans, cats and dogs: the game's number against EA's order worked out by the test, and the time of a count.
+
+First run solo-2214a (Bridgeport, order only): 465 counts, 0 wrong, 87 compared, 0 differed, 352.1 -> 285.8 us a count. The friends' own look-ups were what was left, so those go as well since.
