@@ -330011,6 +330011,227 @@
     "cleanup": []
   },
   {
+    "id": "speedon-live",
+    "bug": "Speed fixes that were built and never turned on (docs/12590)",
+    "fix": "ts3fixes: agingscan, autroommemo, buffremovenoop, caneearly, catnamecache, permamemo, decaymemo, zdemptyout, seasonmarkercache, disposespread, farthestsorted, idlememo, carpetfailmemo, reachmemofire, deadrefexact, watchdogbusydefer, safespotreuse, hourlyspread, stcsocials, frontroomonce (default on), docs/12590",
+    "save": "Baseline-SV-Spring",
+    "note": "Normal fast play; each fix is counted, the verify switches ask the game too.",
+    "expect": "off: 'verdict: BROKEN' (all off). on, with their own checks: at least 8 of them used, none with a wrong answer, 'verdict: FIXED'.",
+    "switches": [
+      "envlistreuse"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "agingscan": false,
+          "autroommemo": false,
+          "buffremovenoop": false,
+          "caneearly": false,
+          "catnamecache": false,
+          "permamemo": false,
+          "decaymemo": false,
+          "zdemptyout": false,
+          "seasonmarkercache": false,
+          "disposespread": false,
+          "farthestsorted": false,
+          "idlememo": false,
+          "carpetfailmemo": false,
+          "reachmemofire": false,
+          "deadrefexact": false,
+          "watchdogbusydefer": false,
+          "safespotreuse": false,
+          "hourlyspread": false,
+          "stcsocials": false,
+          "frontroomonce": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "all off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpeedonCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "counters noted",
+        "max": 1400,
+        "timeoutS": 60,
+        "note": "off arm starts"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 25,
+        "note": "play"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpeedonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "verdict: BROKEN",
+        "max": 1400,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "agingscan": true,
+          "autroommemo": true,
+          "buffremovenoop": true,
+          "caneearly": true,
+          "catnamecache": true,
+          "permamemo": true,
+          "decaymemo": true,
+          "zdemptyout": true,
+          "seasonmarkercache": true,
+          "disposespread": true,
+          "farthestsorted": true,
+          "idlememo": true,
+          "carpetfailmemo": true,
+          "reachmemofire": true,
+          "deadrefexact": true,
+          "watchdogbusydefer": true,
+          "safespotreuse": true,
+          "hourlyspread": true,
+          "stcsocials": true,
+          "frontroomonce": true,
+          "autroommemoverify": true,
+          "catnamecacheverify": true,
+          "permamemoverify": true,
+          "decaymemoverify": true,
+          "zdemptyoutverify": true,
+          "safespotreuseverify": true,
+          "deadrefexactverify": true,
+          "stcsocialscheck": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "all on, with their checks"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpeedonCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "counters noted",
+        "max": 1400,
+        "timeoutS": 60,
+        "note": "on arm starts"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 150,
+        "note": "play: about one game day"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpeedonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "wrong 0;.*verdict: FIXED",
+        "max": 1400,
+        "timeoutS": 60,
+        "note": "on arm"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autroommemoverify": false,
+          "catnamecacheverify": false,
+          "permamemoverify": false,
+          "decaymemoverify": false,
+          "zdemptyoutverify": false,
+          "safespotreuseverify": false,
+          "deadrefexactverify": false,
+          "stcsocialscheck": false
+        }
+      }
+    ],
+    "regexCases": {
+      "counters noted": {
+        "match": [
+          "speedon start: counters noted"
+        ],
+        "noMatch": [
+          "speedon <start|result>"
+        ]
+      },
+      "verdict: BROKEN": {
+        "match": [
+          "speedon result: on 0, used 0, wrong 0; agingscan(off)=0/0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "speedon result: on 20, used 9, wrong 0; agingscan=4/0; verdict: FIXED"
+        ]
+      },
+      "wrong 0;.*verdict: FIXED": {
+        "match": [
+          "speedon result: on 20, used 9, wrong 0; agingscan=4/0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "speedon result: on 20, used 9, wrong 1; agingscan=4/1; verdict: WRONG"
+        ]
+      }
+    }
+  },
+    {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

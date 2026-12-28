@@ -168,7 +168,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStuckCheckBusy value="False" />
     <kStuckCheckAsync value="True" />
     <kSafeSpotCap value="False" />
-    <kFarthestLotSorted value="False" />
+    <kFarthestLotSorted value="True" />
     <kIndoorPositionCap value="False" />
     <kFastRefTable value="True" />
     <kCachedReflection value="False" />
@@ -184,14 +184,14 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kDetailPriorityCache value="False" />
     <kHoursMemo value="False" />
     <kVenueMemo value="False" />
-    <kPermaMoodletMemo value="False" />
-    <kBuffRemoveNoOp value="False" />
-    <kCatalogNameCache value="False" />
-    <kAutonomyRoomMemo value="False" />
+    <kPermaMoodletMemo value="True" />
+    <kBuffRemoveNoOp value="True" />
+    <kCatalogNameCache value="True" />
+    <kAutonomyRoomMemo value="True" />
     <kAutonomySliceTime value="False" />
     <kPortalInvocationCache value="False" />
-    <kZombieDanceEmptyOut value="False" />
-    <kDecayMultMemo value="False" />
+    <kZombieDanceEmptyOut value="True" />
+    <kDecayMultMemo value="True" />
     <kAutLive value="True" />
     <kAutLiveGuard value="True" />
     <kAutLiveGuardOffPm value="1000" />
@@ -205,10 +205,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kAutUnseenCmp value="False" />
     <kAutUnseenRabbitHoleGame value="True" />
     <kAutUnseenPacePct value="100" />
-    <kSafeSpotReuse value="False" />
+    <kSafeSpotReuse value="True" />
     <kWildflowerProbe value="False" />
     <kWildflowerTask value="True" />
-    <kCaneEarlyOut value="False" />
+    <kCaneEarlyOut value="True" />
     <kTooltipThrottle value="False" />
     <kDoorMirror value="True" />
     <kAutShadow value="False" />
@@ -279,7 +279,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kRouteSources value="False" />
     <kLegReplanSkip value="False" />
     <kBouncerSlotSkip value="True" />
-    <kIdlePlanMemo value="False" />
+    <kIdlePlanMemo value="True" />
     <kStuckCheckNear value="False" />
     <kFailRepeat value="False" />
     <kJobYield value="True" />
@@ -298,7 +298,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStuckCheckOwn value="False" />
     <kOverwatchStuckSlice value="True" />
     <kTagUnseen value="True" />
-    <kSeasonMarkerCache value="False" />
+    <kSeasonMarkerCache value="True" />
     <kSpotCheck value="True" />
     <kSafeSpotPool value="True" />
     <kSafeSpotDedupe value="True" />
@@ -392,7 +392,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kReadWalkLog value="False" />
     <kSafeSpotYield value="False" />
     <kSafeSpotPlanYield value="True" />
-    <kDisposeSpread value="False" />
+    <kDisposeSpread value="True" />
     <kOverwatchStuckNoticeSummary value="False" />
     <kPrePlanCallback value="False" />
     <kPrePlanCallbackGreet value="True" />
@@ -486,7 +486,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kWindowReachMemo value="True" />
     <kWindowReachMemoHh value="False" />
     <kWindowReachMemoMinutes value="30" />
-    <kReachMemoFire value="False" />
+    <kReachMemoFire value="True" />
     <kReachMemoFireHh value="False" />
     <kReachMemoDish value="True" />
     <kReachMemoDishHh value="False" />
@@ -639,7 +639,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBoatParkGone value="True" />
     <kDeadRefCooking value="True" />
     <kDeadRefCadence value="True" />
-    <kDeadRefExact value="False" />
+    <kDeadRefExact value="True" />
     <kDeadRefDelta value="False" />
     <kDeadRefSlimUse value="False" />
     <kDeadRefPerLot value="False" />
@@ -656,7 +656,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kAlarmQuitRemove value="True" />
     <kOutfitWaitSavedCache value="False" />
     <kOutfitWaitSavedCacheVerify value="False" />
-    <kHourlySpread value="False" />
+    <kHourlySpread value="True" />
     <kPartnerPullIdle value="False" />
     <kDeadRefConvo value="True" />
     <kTakeARiskGuard value="True" />
@@ -1154,6 +1154,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSpRoommateJob value="True" />
     <kSpOccultPick value="True" />
     <kTownMatch value="True" />
+    <kStcSocials value="True" />
     <kTownJobs value="True" />
     <kSpJobAtWork value="True" />
     <kSpRecheck value="True" />
@@ -1334,7 +1335,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kNpcLoopExit value="True" />
     <kPostureCastGuard value="False" />
     <kPostureCastGuardHousehold value="False" />
-    <kAgingScan value="False" />
+    <kAgingScan value="True" />
     <kStartDup value="True" />
     <kActiveActorNull value="True" />
     <kStreetParkingListen value="True" />
@@ -1594,7 +1595,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBeehiveAlarm value="False" />
     <kNearestLotLazyShadow value="False" />
     <kStuckTaskFlag value="True" />
-    <kWatchdogBusyDefer value="False" />
+    <kWatchdogBusyDefer value="True" />
     <kSafeSpotNoSpot value="False" />
     <kFglInBoundHousehold value="False" />
     <kFglInBoundShadow value="False" />
@@ -1615,7 +1616,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSafeSpotRadius value="12" />
     <kWatchdogActors value="False" />
     <kHorseshoeActors value="False" />
-    <kCarpetFailMemo value="False" />
+    <kCarpetFailMemo value="True" />
     <kDesignerCookMetric value="True" />
     <kPaparazziRadius value="False" />
     <kCarpetFailMemoHh value="False" />
@@ -1660,7 +1661,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kDoorStop value="True" />
     <kDoorStopHh value="True" />
     <kDoorSeatOpen value="False" />
-    <kFrontRoomOnce value="False" />
+    <kFrontRoomOnce value="True" />
     <kFrontRoomOnceHh value="False" />
     <kSocialJigClip value="True" />
     <kSocialJigClipHousehold value="True" />

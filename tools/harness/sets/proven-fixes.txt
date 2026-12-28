@@ -313,12 +313,12 @@ reachmemofirehh
 #   fridgesharelog
 # doormirror moved to default ON 2026-11-29 with [DoorFast] Mode=2 (#395, ip-doorfast-shadow PASS, docs/269), so no longer listed.
 # perf experiments / sim-thread offload and caching (not EA gameplay fixes):
-#   autlivelate cachedreflection caneearly casmemo detailprio disposespread drivertaskasync failrepeat farthestsorted
-#   hoursmemo idlememo legreplanskip preplancb replandefer replanspread routablecache safespotcap safespotreuse safespotyield
-#   seasonimpostercold seasonmarkercache spatialcache stuckcheckbusy stuckcheckcap stuckchecknear stuckcheckown
+#   autlivelate cachedreflection casmemo detailprio drivertaskasync failrepeat
+#   hoursmemo legreplanskip preplancb replandefer replanspread routablecache safespotcap safespotyield
+#   seasonimpostercold spatialcache stuckcheckbusy stuckcheckcap stuckchecknear stuckcheckown
 #   tooltipthrottle unseenbroadcast unseencars unseenenv unseenfbfinish unseenfbloopbreak unseenfbsites unseenfbtrip
 #   unseenfbtriphold unseenmotives unseenpark unseenroute venuememo wakepark wakepoll
-#   iafailmemo deadrefexact deadrefdelta deadrefslimuse deadrefperlot deadrefdescrev
+#   iafailmemo deadrefdelta deadrefslimuse deadrefperlot deadrefdescrev
 # measurement / diagnostics / test aids:
 #   autunseencmp boatgetoutdiag bookhanddiag deadsimcount routesrc swapinvokediag wildflowerprobe deadrefexactverify deadrefdeltaverify linestalelog
 #   simresetalarmprobe
@@ -355,7 +355,7 @@ reachmemofirehh
 #   reachdoor wishdateroothh wishpetgatehh
 #   reachplayhh
 # docs/737 portals (post/portals-1207): doorstop moved to default ON in the v0.3.5 RC (proven s2480); the rest default off: doorstophh (household walks on past Sims at the door), doorseatopen and frontroomonce not proven (no real case found in 3 and 4 worlds):
-#   doorseatopen frontroomonce frontroomoncehh
+#   doorseatopen frontroomoncehh
 # docs/761 socialjigclip: moved to default ON in the v0.3.5 RC (proven s2637); household variant off (a clip walk through the jig footprint):
 #   linewaitlog
 #   showertogetherhh showersharelog
@@ -396,7 +396,7 @@ reachmemofirehh
 # built 2026-11-15, in-game off/on test pending (ufplansplit is log only; doorgen is default on since upstream #439):
 #   ufplansplit
 # new on upstream main 2026-11-15 (PR #424 lanes), default off, NOT RUN:
-#   permamemo buffremovenoop catnamecache autroommemo autslicetime invcache vaclistenerpad spawncapcount
+#   autslicetime invcache vaclistenerpad spawncapcount
 # 2026-11-18 (Rodney, save-matrix bundle, docs/289 §6): deadrefsweep deadrefconvo deadrefcooking sarcmummynpc spouseunlink relremovesafe familyinvghost attractionalarm moved to default ON (gate: save matrix PASS).
 # 2026-11-18 (Rodney: Dalexlol switches with his in-game repro go ON): 56 set switches + takeariskguard moved to default ON
 # (docs/data/results/2026-11-18-dalexlol-repro-switches-on.md). Still off then, ON since docs/289 (ceiling on an endless EA wait): woohootywait (wait cap with no household
@@ -404,7 +404,7 @@ reachmemofirehh
 # passed in game 2026-11-17 (s75) but kept OFF by choice: near off-screen Sims could be noticed and it rarely applies (docs/632):
 #   unseenloopskip_offscreen
 # maintainer switches added on master, not reviewed for this set (merge 2026-11-18):
-#   zdemptyout decaymemo
+# (moved to default ON, docs/12590)
 # (burnttilefloor moved to default ON at the PR #837 import 2026-12-03: natural play docs/277 §8.4, so no longer listed)
 # autonomy quality PR #575 (import 2026-11-20): fightorphanwait poolnolane autonomyfailcooldown venuepicktime default ON; still off, no verdict (timing only):
 #   venuepickfast
@@ -506,7 +506,7 @@ reachmemofirehh
 #   reachcache reachcachehh reachcachelog slotretrylog
 # contributor PR hotpaths #669: minirelset, nearestlotlazy and stucktaskflag moved to default ON 2026-11-29 (ip-hotpaths-correct PASS),
 # so no longer listed; watchdogbusydefer and safespotnospot stay default off: their 2026-11-29 repros were hollow (no off/on verdict yet):
-#   watchdogbusydefer safespotnospot
+#   safespotnospot
 # post/stab-1205 (docs/993): whackwatchnull and horsejumploop / horsejumploophh are EA bug fixes built from code + 1 soak script error each, not yet run in game; errfirstlog is diagnostics only:
 #   errfirstlog
 # contributor PR #826 followveh followvehhh: moved to default ON at the 2026-12-03 import (forced repro BROKEN to FIXED), so no longer listed
@@ -539,7 +539,7 @@ reachmemofirehh
 # singedreacthh (docs/2041, #1116), default off: household witnesses' routed reactions are not checked in game:
 #   singedreacthh
 # reachmemofire (docs/721), NPC gate of reachmemofirehh (same hook), not proven yet (no gain shown), off:
-#   reachmemofire
+# (moved to default ON, docs/12590)
 # reachmemodish (docs/721 §6, #1025) proven in game s2665 (repro reachmemo-dish), moved to default ON in v0.3.5; the household variant was not run, off:
 #   reachmemodishhh
 # windowreachmemo (docs/714, #1019) proven in game s2591 (forced probe repro), moved to default ON in v0.3.5; the household variant was not run, off:
@@ -557,7 +557,7 @@ reachmemofirehh
 # docs/983 autqueue (2026-12-04): household entries first in EA's autonomy queue + the queue wait census; default off, A/B s2140 pending:
 #   autqueuehh autqueuelog
 # hourly sweep / PartnerPull cost switches (docs/909), default off, not proven: one BP A/B (arm B on: the hourly stop 16 ms in one tick -> 10 ms over 21 ticks; cross-run ms only); alarmquitremove self-test only:
-#   outfitwaitsavedcache outfitwaitsavedcacheverify hourlyspread partnerpullidle
+#   outfitwaitsavedcache outfitwaitsavedcacheverify partnerpullidle
 # alarmquitremove (#982) moved to default ON in the v0.3.4 RC (offline-proven, world-quit only), so no longer listed
 # sprinkler in a basement (docs/745, built 2026-12-06, proven in game s2431, default off until import): sprinklerbasement off:
 # sprinklerbasement (#1001) moved to default ON in the v0.3.4 RC (proven in game s2431), so no longer listed
@@ -572,7 +572,7 @@ reachmemofirehh
 # docs/960 hotcallcensus (post/hotcall-1204): read-only caller census of World_FindGoodLocation / Query_GetObjects, default off, diagnostics only:
 #   hotcallcensus
 # docs/960 (post/hotcall-1204): perf cuts of our own world queries, default off, off/on storm s1401 (perf, not EA gameplay fixes):
-#   safespotnonestop watchdogactors horseshoeactors carpetfailmemo carpetfailmemohh paparazziradius
+#   safespotnonestop watchdogactors horseshoeactors carpetfailmemohh paparazziradius
 # autonomyfailcooldownhh (fix/plan-loops-1204, 2026-12-04): household variant of autonomyfailcooldown, default off, NOT RUN (queue plan-loops-1204):
 #   autonomyfailcooldownhh
 # autonomyfailcooldownimm (fix/plan-loops-1204, 2026-12-05): NPC mop and pet puddle follow-ups count on the offer, default off, NOT RUN (queue plan-loops-1204b):
@@ -667,5 +667,6 @@ reachmemofirehh
 # bonfirecold, firepitjoin, ghoststoryend, calljarsfree (docs/12377), built 2026-12-23: default ON, so not listed.
 # revivedmemories, marrysurname, purgeurnhome (docs/12379), built 2026-12-23: default ON, so not listed.
 # agingscan / startdup / activeactornull (docs/746), default off, built 2026-12-09 from code, NOT RUN in game:
-#   agingscan
+# (moved to default ON, docs/12590)
 # townmatch, townjobs (docs/12385), built 2026-12-23: default ON (better choice for NPCs), so not listed.
+# speed fixes that waited to be measured (docs/12590): default ON, so not listed.
