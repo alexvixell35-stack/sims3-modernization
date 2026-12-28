@@ -17523,6 +17523,16 @@
       "what": "[TypeHash] type table by address",
       "at": "2026-12-28T12:00:00.000Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12585",
+      "kind": "doc",
+      "from": 12585,
+      "to": 12585,
+      "by": "gcwho1228",
+      "what": "[GcWho] script heap use by script",
+      "at": "2026-12-28T12:00:00.000Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
     }
   ]
 }

@@ -13472,6 +13472,7 @@ static void TestP5() {
 #include "gcgen-toy-test.h"  // TestGenGcToyHeap ([GC] Generational: sticky-mark model of EA's sweep / finalize, docs/290 §8.8)
 #include "memexp-test.h"    // TestMemExp ([MemDiag] TypeGrowth, [GC] SqrtHeapLimit, docs/199)
 #include "gcgrow-test.h"    // TestGcGrowLog ([GcGrowLog], [GC] BlackListCapKB, docs/232 Run 8l/8n)
+#include "gcwho-test.h"     // TestGcWho ([GcWho], docs/12585)
 #include "allocsites-test.h"  // TestAllocSites ([MemDiag] AllocSites, docs/201)
 #include "crashreport-test.h"  // TestCrashReport ([CrashReport], docs/135)
 #include "watchpt-test.h"  // TestWatchpoint ([Watchpoint], docs/157 §8)
@@ -15176,6 +15177,7 @@ int main(int argc, char** argv) {
     TestP6Waits();
     TestInterpDepth();
     TestTypeHash();
+    TestGcWho();
     TestLauncherFix();
     TestHostBuild();
     TestThumbLod();

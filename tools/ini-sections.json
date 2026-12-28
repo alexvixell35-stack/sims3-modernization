@@ -124,6 +124,7 @@
  "EaCrashFixes": ["cullrace.cpp", "eafix.cpp", "keepopts.cpp", "saveframes.cpp", "wastar.cpp"],
  "IlPatch": ["ilpatch.cpp"],
  "GcGrowLog": ["gcgrow.cpp"],
+ "GcWho": ["gcwho.cpp"],
  "LauncherFix": ["launcherfix.cpp"],
  "ThumbStall": ["thumbstall.cpp"],
  "OutfitFirst": ["thumbstall.cpp"],
