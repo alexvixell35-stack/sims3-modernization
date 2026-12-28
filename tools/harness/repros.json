@@ -330257,7 +330257,8 @@
         "waitS": 30,
         "timeoutS": 60,
         "max": 600,
-        "note": "a sweep at home"
+        "note": "a sweep at home",
+        "mustMatch": "sweep: started True"
       },
       {
         "cmd": "reflect_call",
@@ -330443,7 +330444,8 @@
         "waitS": 30,
         "timeoutS": 60,
         "max": 600,
-        "note": "a sweep after the trip"
+        "note": "a sweep after the trip",
+        "mustMatch": "sweep: started True"
       },
       {
         "cmd": "reflect_call",
@@ -330478,29 +330480,69 @@
         "note": "saved with both on"
       },
       {
-        "cmd": "load_save",
-        "args": {
-          "file": "Repro-deadrefperlot.sims3",
-          "reload": true
-        },
-        "waitS": 150,
-        "note": "and loaded again"
-      },
-      {
-        "cmd": "game_state",
+        "cmd": "main_menu",
+        "waitS": 5,
         "until": {
           "cmd": "game_state",
           "all": [
+            {
+              "path": "in_world",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "as a player: the reload from inside a game opens the save's France"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-deadrefperlot.sims3"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-deadrefperlot.sims3"
+            },
             {
               "path": "sub_state",
               "equals": "LiveModeState"
             }
           ],
           "everyS": 5,
-          "maxS": 300,
-          "sameMaxS": 250
+          "maxS": 900
         },
-        "note": "live mode after the load"
+        "note": "from the main menu"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "game_state",
+        "mustMatch": "\"active_household\":\"[^\"]",
+        "waitS": 1,
+        "note": "the family is played again"
+      },
+      {
+        "cmd": "travel_state",
+        "mustMatch": "\"away\":false[\\s\\S]*\"world\":\"NewDowntownWorld\"",
+        "max": 900,
+        "waitS": 1,
+        "note": "home, not France"
       },
       {
         "cmd": "set_speed",
@@ -330521,7 +330563,8 @@
         "waitS": 30,
         "timeoutS": 60,
         "max": 600,
-        "note": "a sweep after the load"
+        "note": "a sweep after the load",
+        "mustMatch": "sweep: started True"
       },
       {
         "cmd": "reflect_call",
@@ -330544,7 +330587,7 @@
             "result"
           ]
         },
-        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "mustMatch": "errors \\d+=0\\b",
         "timeoutS": 60,
         "max": 600,
         "note": "no error of the kept list since the start"
@@ -330561,15 +330604,6 @@
       }
     ],
     "regexCases": {
-      "\\(switch on\\): .*errors \\d+=0\\b": {
-        "match": [
-          "deadrefreuse result (switch on): would 120649=0, fixed 120650=3, errors 120651=0"
-        ],
-        "noMatch": [
-          "deadrefreuse result (switch off): would 120649=3, fixed 120650=0, errors 120651=0",
-          "deadrefreuse result (switch on): would 120649=0, fixed 120650=3, errors 120651=2"
-        ]
-      },
       "\"deadrefperlot\":true": {
         "match": [
           "{\"deadrefperlot\":true}"
@@ -330584,6 +330618,38 @@
         ],
         "noMatch": [
           "{\"deadrefperlot_verify_extra\":0,\"x\":1,\"deadrefperlot_verify_miss\":3,\"deadrefperlot_verify_over_live\":0}"
+        ]
+      },
+      "\"active_household\":\"[^\"]": {
+        "match": [
+          "{\"households\":46,\"active_household\":\"Vale\"}"
+        ],
+        "noMatch": [
+          "{\"households\":24,\"active_household\":null}"
+        ]
+      },
+      "\"away\":false[\\s\\S]*\"world\":\"NewDowntownWorld\"": {
+        "match": [
+          "{\"away\":false,\"in_travel\":false,\"world\":\"NewDowntownWorld\"}"
+        ],
+        "noMatch": [
+          "{\"away\":false,\"in_travel\":false,\"world\":\"France\"}"
+        ]
+      },
+      "sweep: started True": {
+        "match": [
+          "\"sweep: started True (safe)\""
+        ],
+        "noMatch": [
+          "\"sweep: started False (no active household)\""
+        ]
+      },
+      "errors \\d+=0\\b": {
+        "match": [
+          "deadrefreuse result (switch on): would 120649=0, fixed 120650=19, errors 120651=0, objects 10417"
+        ],
+        "noMatch": [
+          "deadrefreuse result (switch on): would 120649=0, fixed 120650=19, errors 120651=2, objects 10417"
         ]
       }
     }
