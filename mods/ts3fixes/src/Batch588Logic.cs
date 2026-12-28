@@ -792,7 +792,7 @@ namespace Ts3Fixes
                 Demographics demo = (Demographics)sRcDemo.GetValue(svc);
                 demo.Collect();
                 if (ignore && demo.TotalError <= (float)sRcTarget.GetValue(null)) return demo.TotalError;
-                List<StoryAction> list = demo.GenerateActions(ignore);
+                List<StoryAction> list = SpGenerate(demo, ignore);  // storyslice (BlockSlice.cs)
                 if (list.Count == 0) return demo.TotalError;
                 float[] mult = (float[])sRcMult.GetValue(svc);
                 float[] array = new float[list.Count];

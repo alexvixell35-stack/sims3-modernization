@@ -330011,6 +330011,86 @@
     "cleanup": []
   },
   {
+    "id": "bgpause-force",
+    "bug": "Story progression's candidates and the due alarms of a lot run in one go; every Sim waits for them (docs/2970)",
+    "fix": "ts3fixes BlockSlice.cs: storyslice, alarmslice (both default on), docs/2970",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "storyslice",
+      "alarmslice"
+    ],
+    "note": "Five rounds of candidates (nothing is executed) and 40 alarms of 2 ms that are due at the same moment; one of them is taken away while they run.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "storyslice": false,
+          "alarmslice": false
+        },
+        "note": "the switches off",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 8
+      },
+      {
+        "cmd": "bgpause_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 10
+      },
+      {
+        "cmd": "bgpause_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 120,
+        "retryS": 120,
+        "max": 2000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storyslice": true,
+          "alarmslice": true
+        },
+        "note": "the switches on",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 8
+      },
+      {
+        "cmd": "bgpause_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 10
+      },
+      {
+        "cmd": "bgpause_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 120,
+        "retryS": 120,
+        "max": 2000
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

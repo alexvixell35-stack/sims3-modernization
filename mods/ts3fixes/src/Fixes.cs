@@ -3787,6 +3787,8 @@ namespace Ts3Fixes
                 case "townjobs": return Instantiator.kTownJobs;  // TownMatch.cs (docs/12385): story progression's job draw also weighs how the career suits the Sim, ON (better choice)
                 case "spjobatwork": return Instantiator.kSpJobAtWork;
                 case "sprecheck": return Instantiator.kSpRecheck;
+                case "storyslice": return Instantiator.kStorySlice;  // BlockSlice.cs (docs/2970): story progression pauses while it makes its candidates
+                case "alarmslice": return Instantiator.kAlarmSlice;  // BlockSlice.cs (docs/2970): the due alarms of a lot pause after every 5 ms
                 case "sppensionprompt": return Instantiator.kSpPensionPrompt;
                 case "hhcleanupdup": return Instantiator.kHhCleanupDup;
                 case "virtualhomeshare": return Instantiator.kVirtualHomeShare;

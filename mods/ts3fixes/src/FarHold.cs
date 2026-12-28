@@ -58,6 +58,15 @@ namespace Ts3Fixes
             {
                 if (sFhGen != FarSwGen()) FhRefresh();
                 if (FarHoldCore.Lots != 0 && (sFhOn || sFhShadow) && FhSkip(this)) return;
+                if (!AlsBegin(this)) { SimOrig(); return; }  // alarmslice (BlockSlice.cs)
+                try { SimOrig(); }
+                finally { AlsEnd(); }
+            }
+            // SimHook as released in v0.3.5, kept unused: a lot saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen.
+            public void SimHook_v035()
+            {
+                if (sFhGen != FarSwGen()) FhRefresh();
+                if (FarHoldCore.Lots != 0 && (sFhOn || sFhShadow) && FhSkip(this)) return;
                 SimOrig();
             }
             public void SimOrig() { }  // receives AlarmManager.Simulate
