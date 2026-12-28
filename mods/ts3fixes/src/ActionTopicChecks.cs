@@ -13,10 +13,11 @@ using Sims3.UI.Controller;
 namespace Ts3Fixes
 {
     // Harness check of ActionTopic.cs (docs/12596). force: a housemate has "just" done each of six actions (the note EA's Sim.LoopSim makes); which topic the game's own
-    // SimActiveTopics then finds and which talk its list offers a Sim on its own. Then the talk about fishing is held as townspeople do. result: how it ended.
+    // SimActiveTopics then finds and which talk its list offers a Sim on its own. Then the talk about fishing is ordered. result: how it ended.
     public static partial class Fixes
     {
         static InteractionInstance sAtpRun;
+        static string sAtpAlone;
 
         public static object ActiontopicCheck(string what)
         {
@@ -39,7 +40,7 @@ namespace Ts3Fixes
                 bool queued = false;
                 foreach (InteractionInstance i in a.InteractionQueue.InteractionList) if (i == sAtpRun) queued = true;
                 SocialInteractionA run = sAtpRun as SocialInteractionA;
-                end = ", talk: " + (queued ? "still in the queue" : "over") + ", taken as " + (run == null || run.TargetEffect == null ? "nothing" : run.TargetEffect.RHS.STEffectCommodity.ToString());
+                end = ", alone " + sAtpAlone + ", talk: " + (queued ? "still in the queue" : "over") + ", taken as " + (run == null || run.TargetEffect == null ? "nothing" : run.TargetEffect.RHS.STEffectCommodity.ToString());
             }
             return "actiontopic result (switch " + AtpSw() + "): given " + c[kAtpSlot] + ", not found " + c[kAtpSlot + 1] + ", errors " + (kAtpSlot + 2) + "=" + c[kAtpSlot + 2] + end;
         }
@@ -94,7 +95,11 @@ namespace Ts3Fixes
             bool broken = fish == "-" && drums == "-" && pool == "-" && tub == "-" && theft == "Read Newspaper > Ask About News";
             if (fixd)
             {
-                sAtpRun = new SocialInteractionA.Definition("AskAboutFish", null, null, false).CreateInstance(other, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), true, true);
+                // as EA's scripts start a talk; the test's own answer for a Sim doing it alone is only reported
+                InteractionInstanceParameters alone = new InteractionInstanceParameters(new InteractionObjectPair(new SocialInteractionA.Definition("AskAboutFish", new string[0], null, false), other), a, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+                GreyedOutTooltipCallback why = null;
+                sAtpAlone = new SocialInteractionA.Definition("AskAboutFish", new string[0], null, false).Test(ref alone, ref why).ToString();
+                sAtpRun = new SocialInteractionA.Definition("AskAboutFish", new string[0], null, false).CreateInstance(other, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                 a.InteractionQueue.Add(sAtpRun);
             }
             return head + "guitar (EA's own) " + own + "; fishing " + fish + "; drums " + drums + "; pool " + pool + "; hot tub repair " + tub + "; burglary " + theft + "; verdict: " + (own != "Music > Compliment Music" ? "UNKNOWN" : fixd ? "FIXED" : broken ? "BROKEN" : "WRONG");

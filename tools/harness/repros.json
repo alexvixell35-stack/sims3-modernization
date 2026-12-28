@@ -317046,7 +317046,7 @@
             "result"
           ]
         },
-        "mustMatch": "\\(switch on\\): given [1-9]\\d.*errors \\d+=0, talk: over, taken as (Friendly|Neutral|Boring)",
+        "mustMatch": "\\(switch on\\): given [1-9]\\d.*errors \\d+=0, alone \\w+, talk: over, taken as (Friendly|Neutral|Boring)",
         "max": 900,
         "timeoutS": 60,
         "note": "on arm counters"
@@ -317087,12 +317087,12 @@
           "actiontopic result (switch off): given 109, not found 0, errors 120789=0"
         ]
       },
-      "\\(switch on\\): given [1-9]\\d.*errors \\d+=0, talk: over, taken as (Friendly|Neutral|Boring)": {
+      "\\(switch on\\): given [1-9]\\d.*errors \\d+=0, alone \\w+, talk: over, taken as (Friendly|Neutral|Boring)": {
         "match": [
-          "actiontopic result (switch on): given 109, not found 0, errors 120789=0, talk: over, taken as Friendly"
+          "actiontopic result (switch on): given 109, not found 0, errors 120789=0, alone Pass, talk: over, taken as Friendly"
         ],
         "noMatch": [
-          "actiontopic result (switch on): given 109, not found 0, errors 120789=0, talk: over, taken as nothing"
+          "actiontopic result (switch on): given 109, not found 0, errors 120789=0, alone Pass, talk: over, taken as nothing"
         ]
       }
     }
