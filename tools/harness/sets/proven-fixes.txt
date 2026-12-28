@@ -338,7 +338,7 @@ reachmemofirehh
 # rinkexit (EA skater exit-queue ghost) is ON by default since the 2026-11-28 Dalexlol #765 import, so no longer listed
 # surfline (EA surf-line ghost id) is ON by default since the 2026-11-28 Dalexlol #766 import, so no longer listed
 # skateoccult (EA autonomous occult skater time-out) is ON by default since the 2026-11-28 Dalexlol #769 import (natural off/on runs, two seeds), so no longer listed
-#   fglinbound fglinboundhh
+# (both moved to default ON, docs/12591)
 #   standwaitlog reactoverlayhh reactoverlaylog
 # standwaitnodest (#913) moved to default ON in the v0.3.4 RC (offline-proven: selftest 9/9, no household reach), so no longer listed
 #   simpass simpasshh angleentry angleentryhh lanewaitlog

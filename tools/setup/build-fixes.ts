@@ -1550,7 +1550,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kServiceRobotNull value="True" />
     <kDoorGen value="True" />
     <kDoorShare value="False" />
-    <kFglInBound value="False" />
+    <kFglInBound value="True" />
     <kFglnOneScan value="True" />
     <kFglCensus value="False" />
     <kFglnMemo value="True" />
@@ -1596,7 +1596,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStuckTaskFlag value="True" />
     <kWatchdogBusyDefer value="False" />
     <kSafeSpotNoSpot value="False" />
-    <kFglInBoundHousehold value="False" />
+    <kFglInBoundHousehold value="True" />
     <kFglInBoundShadow value="False" />
     <kStandWaitFix value="True" />
     <kStandWaitFixHousehold value="True" />
