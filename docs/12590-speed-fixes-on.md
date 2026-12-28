@@ -72,3 +72,5 @@ Off: none used. On: 13 of 20 used, no error, no crash.
 | `frontroomonce` | 4 | has no comparison (0 errors) |
 
 The checks compare a sample of the answers, not each one. Not used in this run, so not shown: `agingscan`, `buffremovenoop`, `farthestsorted`, `idlememo`, `carpetfailmemo`, `reachmemofire`, `watchdogbusydefer`. The time saved is not measured yet.
+
+`buffremovenoop` cannot be used while `buffremovemerge` (docs/622, on) is on: that fix makes the same test earlier. It is only a fallback.
