@@ -316926,6 +316926,178 @@
     }
   },
   {
+    "id": "oppgone-force",
+    "bug": "an opportunity whose building is missing after a trip throws at every update of that Sim and never ends (docs/12599)",
+    "fix": "ts3fixes OppGone.cs: oppgone (default on), docs/12599",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-28 from code, not yet run in game.",
+    "expect": "EA's list of missing opportunities with one that has no building, 3 updates. off: threw 3, 1 entry left, cancel threw, 'verdict: BROKEN'. on: threw 0, 0 left, cancel ok, 'verdict: FIXED'. With a real building the hand-in choice goes in both arms. errors 120819 = 0.",
+    "switches": [
+      "oppgone"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppgone": false
+        },
+        "mustMatch": "\"oppgone\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppgoneCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppgone": true
+        },
+        "mustMatch": "\"oppgone\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppgoneCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oppgone": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "oppgone force (switch off): 3 updates: threw 3, entries left 1; cancel without a building threw; with a building: hand-in choices 0 1 0; kinds at risk 100; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "oppgone force (switch on): 3 updates: threw 0, entries left 0; cancel without a building ok; with a building: hand-in choices 0 1 0; kinds at risk 100; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oppgone result (switch off): would 120817=4, ended 120818=0, errors 120819=0"
+        ],
+        "noMatch": [
+          "oppgone result (switch off): would 120817=0, ended 120818=0, errors 120819=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "oppgone force (switch on): 3 updates: threw 0, entries left 0; cancel without a building ok; with a building: hand-in choices 0 1 0; kinds at risk 100; verdict: FIXED"
+        ],
+        "noMatch": [
+          "oppgone force (switch on): 3 updates: threw 0, entries left 0; cancel without a building ok; with a building: hand-in choices 0 1 0; kinds at risk 100; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "oppgone result (switch on): would 120817=0, ended 120818=2, errors 120819=0"
+        ],
+        "noMatch": [
+          "oppgone result (switch on): would 120817=0, ended 120818=2, errors 120819=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
