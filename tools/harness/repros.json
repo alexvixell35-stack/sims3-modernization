@@ -330011,6 +330011,76 @@
     "cleanup": []
   },
   {
+    "id": "burnunseen-force",
+    "bug": "An NPC that catches fire where no Sim of the player is burns on until the game is closed (docs/2978)",
+    "fix": "ts3fixes BurnUnseen.cs: burnunseen (default on), docs/2978",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "burnunseen"
+    ],
+    "note": "A new NPC on a community lot without a Sim of the player burns for one minute; looked at when that time is up.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "burnunseen": false
+        },
+        "note": "the switch off",
+        "waitS": 1
+      },
+      {
+        "cmd": "burnunseen_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 5
+      },
+      {
+        "cmd": "burnunseen_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "retryS": 300,
+        "max": 2000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "burnunseen": true
+        },
+        "note": "the switch on",
+        "waitS": 1
+      },
+      {
+        "cmd": "burnunseen_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 5
+      },
+      {
+        "cmd": "burnunseen_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "retryS": 300,
+        "max": 2000
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
