@@ -1558,7 +1558,9 @@ namespace Ts3Fixes
         {
             public Lot LotHook(Lot homeLot, ref Vector3 cameraTargetAsVec3)
             {
-                Lot g = LotOrig(homeLot, ref cameraTargetAsVec3);
+                Lot g;
+                if (CamLotKept(this, homeLot, ref cameraTargetAsVec3, out g)) return g;  // camlotpace (AskLess.cs)
+                sClpLot = g = LotOrig(homeLot, ref cameraTargetAsVec3);
                 if (!sLotReady.Done || sLotReady.Used || !ShortcutOn("autofflot") || !ShortcutOn("autoffdry")) return g;
                 int[] c = PatchCounters();
                 try

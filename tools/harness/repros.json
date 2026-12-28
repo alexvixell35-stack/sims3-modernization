@@ -330011,6 +330011,79 @@
     "cleanup": []
   },
   {
+    "id": "askless-force",
+    "bug": "Two questions are asked far more often than their answers change: the lot under a moving camera, and room for one more flower or small animal (docs/2986)",
+    "fix": "ts3fixes AskLess.cs: camlotpace, spawncapmemo (default on), docs/2986",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "camlotpace",
+      "spawncapmemo"
+    ],
+    "note": "Asks three EA methods 100 times each, with the switch off and as set, and compares the time and the answers. The spawn limits are 1 for the test.",
+    "expect": "off: 'verdict: BROKEN' (every answer costs as much as EA's). on: 'verdict: FIXED' (less than half, same answers).",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "camlotpace": false,
+          "spawncapmemo": false
+        },
+        "note": "both switches off",
+        "waitS": 1
+      },
+      {
+        "cmd": "askless_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 3
+      },
+      {
+        "cmd": "askless_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "retryS": 60,
+        "max": 2000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "camlotpace": true,
+          "spawncapmemo": true
+        },
+        "note": "both switches on",
+        "waitS": 1
+      },
+      {
+        "cmd": "askless_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 3
+      },
+      {
+        "cmd": "askless_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "retryS": 60,
+        "max": 2000
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

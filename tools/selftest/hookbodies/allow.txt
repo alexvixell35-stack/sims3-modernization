@@ -62,3 +62,6 @@ RouteBackoffHook.UfGhostCut  as UfPre
 RouteBackoffHook.UfPre#locals  as UfPre: the ghost-line local becomes a long token; a v0.3.5 frame (UfGhostLine local) is the fault being fixed and restarts once
 RouteBackoffHook.UfArrive#locals  as UfPre#locals
 RouteBackoffHook.UfGhostCut#locals  as UfPre#locals
+AutLotHook.LotHook  camlotpace (docs/2986) answers from a kept lot first; runs in the camera's own script and never sleeps, so no save holds this frame
+SpawnCapHook.PetsHook  spawncapmemo (docs/2986) keeps a "no" for 60 sim minutes; the check never sleeps, so no save holds this frame
+SpawnCapHook.FlowersHook  as SpawnCapHook.PetsHook

@@ -17,6 +17,7 @@ namespace Ts3Fixes
     //     array. At or over the cap EA's method runs. Spawners are objects, not Sims: no household scope involved.
     //   spawncapprobe (diagnostic, off): EA's method always runs; counts the checks and the under-cap share (the capture
     //     docs/147 §5 asks for before D1/D2), and when under the cap compares EA's answer with D1's: [1003] must stay 0.
+    // spawncapmemo (AskLess.cs, docs/2986, on): a "no" of EA's method holds for 60 sim minutes.
     // D2 (tick memo, near-exact) is not built: the design builds it only if the probe shows few under-cap answers.
     // Counters: [999] minor-pet checks, [1000] of them under the cap, [1001] wildflower checks, [1002] of them under the
     // cap, [1003] probe mismatches (D1 answer != EA's).
@@ -70,9 +71,9 @@ namespace Ts3Fixes
 
         public class SpawnCapHook
         {
-            public static bool PetsHook() { int p = SpawnCapPre(0); if (p == 0 || p == 1) return p == 1; bool ea = PetsOrig(); SpawnCapPost(p, ea); return ea; }
+            public static bool PetsHook() { int p = SpawnCapPre(0); if (p == 0 || p == 1) return p == 1; if (p < 0 && ScMemoNo(0)) return false; bool ea = PetsOrig(); SpawnCapPost(p, ea); return ScMemo(0, ea); }
             public static bool PetsOrig() { return false; } // receives MinorPet.CanSpawnMoreMinorPetsInWorld's original header
-            public static bool FlowersHook() { int p = SpawnCapPre(1); if (p == 0 || p == 1) return p == 1; bool ea = FlowersOrig(); SpawnCapPost(p, ea); return ea; }
+            public static bool FlowersHook() { int p = SpawnCapPre(1); if (p == 0 || p == 1) return p == 1; if (p < 0 && ScMemoNo(1)) return false; bool ea = FlowersOrig(); SpawnCapPost(p, ea); return ScMemo(1, ea); }
             public static bool FlowersOrig() { return false; } // receives Wildflower.CanSpawnWildflowers's original header
         }
 
