@@ -9,14 +9,16 @@ Code claims are [verified, decompiled] unless marked. Mutation run: skipped (sma
 
 ## Cause
 
-The memory "Met the Time Traveller" (Into the Future) has the trigger `kSocialInteraction`, so `IsTimeTravellerFeedbackFunction` runs at every social interaction of a Sim who does not have it yet. It calls `CauseEffectService.IsTimeTravelerInUse`, which looks for the time traveller with `SimDescription.Find`: a walk over every household and every member. Only then it compares the ids of the time traveller and the other Sim.
+The memory "Met the Time Traveller" (Into the Future) has the trigger `kSocialInteraction`, so `IsTimeTravellerFeedbackFunction` runs at every social interaction of a Sim who does not have it yet. It calls `CauseEffectService.IsTimeTravelerInUse`, which looks for the time traveller with `SimDescription.Find`. Until he has come for the first time his id is 0. EA still walks every household for the id 0, finds nobody, and then asks the world for every urnstone.
 
-Measured with the script sampler (5 samples a second, 5 minutes, new towns, evening): 4 of 1,499 samples in Bridgeport (about 0.3 % of all time), 0 of 1,498 in Sunset Valley. Few samples, so a rough number.
+Measured in new Sunset Valley games (forced repro, 700 calls): 657, 1,096 and 4,008 us for one test, on the Sim thread [measured, three runs]. The script sampler (5 samples a second, 5 minutes) saw it in 4 of 1,499 samples in Bridgeport and 0 of 1,498 in Sunset Valley.
 
 ## Fix
 
-The ids are compared first. If they differ the answer is no, as it is in EA's code after the search. The time traveller goes on to EA's test. Every other argument (no target Sim, no service) runs EA's test too.
+For the id 0 the answer is no without a search. With any other id EA's code runs. `IsTimeTravellerFeedbackFunction` itself cannot be swapped: the wish tables bind it before this mod loads ("already compiled", seen in game).
+
+Not covered: after the time traveller's first visit the search runs again, and finds him in the household walk. `simdescindex` (docs/359) is the general fix for that.
 
 ## Test
 
-`travelercheck-force`: EA's test runs for every Sim in town, ten rounds, with the time per call; each answer is compared with EA's rule. Control: one townsperson is set as the time traveller and put back; exactly one answer is yes.
+`travelercheck-force` (new town, the time traveller has not come yet): the memory's test runs for every Sim in town, ten rounds, with the time per call; each answer is compared with the rule "in use and the same id". Control: one townsperson is set as the time traveller and put back; exactly one answer is yes and EA's code ran for all.

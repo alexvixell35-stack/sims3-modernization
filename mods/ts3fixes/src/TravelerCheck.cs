@@ -1,16 +1,12 @@
-using System;
-using Sims3.Gameplay.Actors;
-using Sims3.Gameplay.DreamsAndPromises;
-using Sims3.Gameplay.EventSystem;
-using Sims3.Gameplay.Objects.DreamsAndPromises;
 using Sims3.Gameplay.TimeTravel;
 
 namespace Ts3Fixes
 {
     // docs/12573, script cost, same answers, on by default. [read in decompiled code]
-    // travelercheck: the memory "Met the Time Traveller" is tested at every social interaction. EA first looks for the time traveller in
-    //   every household of the town (SimDescription.Find) and only then asks whether the other Sim is that one. Now the other Sim's id is
-    //   compared first; only the time traveller goes on to EA's test. [120615-120617]
+    // travelercheck: the memory "Met the Time Traveller" is tested at every social interaction and asks CauseEffectService.IsTimeTravelerInUse.
+    //   Until the time traveller has come for the first time his id is 0; EA still searches every household, and then every urn in the
+    //   world, for a Sim with the id 0. Now the answer for the id 0 is no without a search. The memory's own test
+    //   (IsTimeTravellerFeedbackFunction) is compiled before this mod loads and cannot be swapped. [120615-120617]
     // Counters: would (off) / fixed (on) = tests that need no search / errors.
     public static partial class Fixes
     {
@@ -18,32 +14,19 @@ namespace Ts3Fixes
 
         static void ApplyTravelerCheck()
         {
-            Patch(typeof(DreamsAndPromisesDelegateFunctions), "IsTimeTravellerFeedbackFunction", typeof(TvcHook), "CheckHook", "CheckOrig");
-        }
-
-        // Is the answer "no" without a search? A false here always runs EA's test.
-        static bool TvcOther(Event e)
-        {
-            try
-            {
-                Sim other = e == null ? null : e.TargetObject as Sim;
-                CauseEffectService service = CauseEffectService.GetInstance();
-                return other != null && other.SimDescription != null && service != null && service.GetTimeTravelerSimID() != other.SimDescription.SimDescriptionId;
-            }
-            catch (Sims3.SimIFace.ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kTvcSlot + 2]++; return false; }
+            Patch(typeof(CauseEffectService), "IsTimeTravelerInUse", typeof(TvcHook), "InUseHook", "InUseOrig");
         }
 
         class TvcHook
         {
-            public static FeedbackResult CheckHook(Event e, ActiveDreamNode node)
+            public bool InUseHook()
             {
-                if (!TvcOther(e)) return CheckOrig(e, node);
-                if (!ShortcutOn("travelercheck")) { PatchCounters()[kTvcSlot]++; return CheckOrig(e, node); }
+                if (((CauseEffectService)(object)this).GetTimeTravelerSimID() != 0UL) return InUseOrig();
+                if (!ShortcutOn("travelercheck")) { PatchCounters()[kTvcSlot]++; return InUseOrig(); }
                 PatchCounters()[kTvcSlot + 1]++;
-                return new FeedbackResult(false);
+                return false;
             }
-            public static FeedbackResult CheckOrig(Event e, ActiveDreamNode node) { return null; } // DreamsAndPromisesDelegateFunctions.IsTimeTravellerFeedbackFunction
+            public bool InUseOrig() { return false; } // CauseEffectService.IsTimeTravelerInUse
         }
     }
 }
