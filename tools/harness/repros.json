@@ -316926,6 +316926,180 @@
     }
   },
   {
+    "id": "partyinvite-force",
+    "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
+    "fix": "ts3fixes PartyInvite.cs: partyinvite (default on), docs/12593",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: Phone > Invite more guests -> GetAllValidInviteesForPartyAlreadyCreated -> GetAllValidCalleesForParty, then rows x InvitedGuests() copies. The force step gives an unstarted HouseParty object (no constructor, never registered) the first party callee as its only guest and calls EA's list each arm; the guest must be left out both times and the rows must match. Built 2026-12-22 from code, not yet run in game",
+    "expect": "off: 'verdict: BROKEN' (would 35290). on: 'verdict: FIXED' (fixed 35291 up, rows equal to the off arm, guest left out). errors 0.",
+    "switches": [
+      "partyinvite"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyinvite": false
+        },
+        "mustMatch": "\"partyinvite\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyinviteCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyinviteCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): .*would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyinvite": true
+        },
+        "mustMatch": "\"partyinvite\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyinviteCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 75,
+        "note": "time for the late guest to walk over (the party starts after 36 minutes)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyinviteCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*counted \\d+=[1-9]\\d*, called \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters",
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "partyinvite": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "partyinvite force (switch off): option without a party hidden, with a party hidden, with a full one hidden; first guest called yes; after one more: counted 1, called no; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "partyinvite force (switch on): option without a party hidden, with a party 'Invite Friend', with a full one hidden; first guest called yes; after one more: counted 2, called yes; verdict: FIXED"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "partyinvite force (switch on): option without a party hidden, with a party 'Invite Friend', with a full one hidden; first guest called yes; after one more: counted 2, called yes; verdict: FIXED"
+        ],
+        "noMatch": [
+          "partyinvite force (switch on): option without a party hidden, with a party 'Invite Friend', with a full one hidden; first guest called yes; after one more: counted 2, called yes; verdict: WRONG"
+        ]
+      },
+      "\\(switch off\\): .*would \\d+=[1-9]": {
+        "match": [
+          "partyinvite result (switch off): late guest at the party lot, would 120757=2, phones 30, counted 120759=0, called 120760=0, errors 120761=0"
+        ],
+        "noMatch": [
+          "partyinvite result (switch off): late guest at the party lot, would 120757=0, phones 30, counted 120759=0, called 120760=0, errors 120761=0"
+        ]
+      },
+      "\\(switch on\\): .*counted \\d+=[1-9]\\d*, called \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "partyinvite result (switch on): late guest at the party lot, would 120757=2, phones 30, counted 120759=1, called 120760=1, errors 120761=0"
+        ],
+        "noMatch": [
+          "partyinvite result (switch on): late guest at the party lot, would 120757=2, phones 30, counted 120759=1, called 120760=1, errors 120761=3"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

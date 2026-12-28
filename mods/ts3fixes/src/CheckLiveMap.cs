@@ -781,6 +781,7 @@ namespace Ts3Fixes
                 case "partybuffstay": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DatAskHook), 0), EpLive(typeof(DatBeginHook), 0)), EpLive(typeof(DatEndHook), 0)), EpLive(typeof(DatHomeHook), 0)), EpLive(typeof(DatLeaveHook), 0)), EpLive(typeof(DatNoticeHook), 0)), EpLive(typeof(DatOverHook), 0)), EpLive(typeof(DatReadyHook), 0));
                 case "partychairs": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SnwBallHook), 0), EpLive(typeof(SnwCleanHook), 0)), EpLive(typeof(SnwEventsHook), 0)), EpLive(typeof(SnwLoopHook), 0)), EpLive(typeof(SnwTailHook), 0)), EpLive(typeof(SnwVictoryHook), 0));
                 case "partycleanupnull": return EpLive(typeof(BPcHapHook), 1, "sPcMotives", sPcMotives, null);
+                case "partyinvite": return EpJoin(EpJoin(EpLive(typeof(PiDefHook), 0), EpLive(typeof(PiInviteHook), 0)), EpLive(typeof(PiPhoneHook), 0));
                 case "partyinviteeset": return EpLive(typeof(PhoneListFastHook), 0);
                 case "partylotlistener": return EpJoin(EpLive(typeof(BPlHappenHook), 1), EpLive(typeof(BPlWaitHook), 1));
                 case "partymotive": return EpLive(typeof(PfRemoveHook), 1, "sPfMotives", sPfMotives, null);
