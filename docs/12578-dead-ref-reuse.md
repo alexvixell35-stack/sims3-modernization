@@ -42,3 +42,13 @@ Natural runs, Bridgeport, 14 min at "faster", minutes 2 to 14.25, same `[StallWa
 | over 400 ms | 27 | 6 |
 
 One run each, and gcwho-2 also had #2211 in. The three hitches left come from the one array the engine's search makes per pass.
+
+Repeat with one package, only the switch differs (`patches` at the start):
+
+| | gcwho-4 (off) | gcwho-5 (on) |
+|---|---|---|
+| all hitches | 89 / 51.1 s | 80 / 36.7 s |
+| with the sweep on the stack | 9 / 24.3 s | 3 / 8.9 s |
+| over 400 ms | 13 | 11 |
+
+Both pairs: the sweep's share falls by 63 to 76 %, all hitch time by 28 to 48 %. Collections started by other code vary from run to run (1.0 to 13.1 s).
