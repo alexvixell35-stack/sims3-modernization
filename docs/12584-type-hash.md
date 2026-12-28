@@ -1,6 +1,6 @@
 # 12584. The type table groups classes by name, and 4,500 are called "Definition" (2026-12-28)
 
-Status: built, the fix is NOT RUN in game; the cost is measured. Source `native/ts3native/typehash.cpp`, selftest `typehash-test.h`, measurement `mods/ts3fixes/src/TypeHashChecks.cs`.
+Status: proven in game 2026-12-28 (runs typehash-1off, typehash-1on). Source `native/ts3native/typehash.cpp`, selftest `typehash-test.h`, measurement `mods/ts3fixes/src/TypeHashChecks.cs`.
 `[TypeHash] Enabled=1` in ts3native.ini. Steam 1.67 only. Nothing in a save, no tuning file. Code claims are [verified, disassembly] unless marked. Mutation run: skipped.
 
 ## Cause
@@ -30,3 +30,13 @@ S3PP's probe stands in front of the lookup and recognises the table by its compa
 
 - selftest `TestTypeHash`: 4,543 classes spread over the buckets, same class same number, all other kinds go to the game's hash.
 - `Fixes.TypehashCheck time` in game, `Enabled=0` against `Enabled=1`: the same type object for every class, and the time.
+
+One CI build, only `[TypeHash] Enabled` differs, Bridgeport, S3PP's probe on in both:
+
+| `GetType`, middle of 15 turns, three readings | off | on |
+|---|---|---|
+| interaction definitions called `Definition` (about 1,095 classes) | 8.66, 8.55, 8.51 us | 1.12, 0.21, 0.19 us |
+| the objects in town (about 810 classes) | 1.96, 1.44, 1.70 us | 0.97, 0.19, 0.22 us |
+| wrong type objects | 0 | 0 |
+
+Both runs loaded the town normally (83 lots, 139 Sims), no script engine error. Short runs: no freeze count yet, and no save and load (nothing of this is in a save).
