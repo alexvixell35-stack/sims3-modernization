@@ -1,6 +1,6 @@
 # 12571. Places inside combined buildings that EA's code misses (2026-12-28)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/ComboTown.cs`, checks in `ComboTownChecks.cs`. No tuning file changes, nothing new in a save. Follows docs/551 (rows 31-33).
+Status: proven in game (Appaloosa Plains, 2026-12-28, four forced repros, off BROKEN, on FIXED, controls OK); the visitor's way over a part (building without a venue kind) was not seen. Source `mods/ts3fixes/src/ComboTown.cs`, checks in `ComboTownChecks.cs`. No tuning file changes, nothing new in a save. Follows docs/551 (rows 31-33).
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped (small fixes).
 
 | Switch | Default | Counters (would / fixed / errors) |

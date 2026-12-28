@@ -330015,7 +330015,7 @@
     "bug": "Visitors are never sent into a combined building (docs/12571)",
     "fix": "ts3fixes ComboTown.cs: combovisitors (default on, EA bug fix), docs/12571",
     "save": "Baseline-SV-Spring",
-    "note": "Needs a town with combined buildings (Appaloosa Plains) and a household of two. Built 2026-12-28 from code, not yet run in game.",
+    "note": "Needs a town with combined buildings (Appaloosa Plains) and a household of two. Proven in game 2026-12-28.",
     "expect": "off: no combined building is taken, 'verdict: BROKEN' (would 120600 up). on: all are taken, 'verdict: FIXED' (fixed 120601 up). Control 'verdict: OK' in both arms. errors 120602 = 0.",
     "switches": [
       "combovisitors"
@@ -330206,7 +330206,7 @@
     "bug": "A restaurant, bookstore or theatre in a combined building gives no topic (docs/12571)",
     "fix": "ts3fixes ComboTown.cs: combotopics (default on, EA bug fix), docs/12571",
     "save": "Baseline-SV-Spring",
-    "note": "Needs a town with combined buildings (Appaloosa Plains) and a household of two. Built 2026-12-28 from code, not yet run in game.",
+    "note": "Needs a town with combined buildings (Appaloosa Plains) and a household of two. Proven in game 2026-12-28.",
     "expect": "off: 0 topics, 'verdict: BROKEN' (would 120603 up). on: every topic, 'verdict: FIXED' (fixed 120604 up). Control 'verdict: OK' in both arms. errors 120605 = 0.",
     "switches": [
       "combotopics"
@@ -330389,7 +330389,7 @@
     "bug": "A recital in a combined building does not see the family (docs/12571)",
     "fix": "ts3fixes ComboTown.cs: comborecital (default on, EA bug fix), docs/12571",
     "save": "Baseline-SV-Spring",
-    "note": "Needs a town with combined buildings (Appaloosa Plains) and a household of two. The family member is placed inside and put back. Built 2026-12-28 from code, not yet run in game.",
+    "note": "Needs a town with combined buildings (Appaloosa Plains) and a household of two. The family member is placed inside and put back. Proven in game 2026-12-28.",
     "expect": "off: goes on waiting, not counted, 'verdict: BROKEN' (would 120606 up). on: starts, counted, 'verdict: FIXED' (fixed 120607 up). Control 'verdict: OK' in both arms. errors 120608 = 0.",
     "switches": [
       "comborecital"
@@ -330556,7 +330556,7 @@
     "bug": "Opportunities do not know who works in, or what is in, a combined building (docs/12571)",
     "fix": "ts3fixes ComboTown.cs: comboplace (default on, EA bug fix), docs/12571",
     "save": "Baseline-SV-Spring",
-    "note": "Needs a town with combined buildings (Appaloosa Plains) and a household of two. Needs a townsperson outside who works in a combined building today. Built 2026-12-28 from code, not yet run in game.",
+    "note": "Needs a town with combined buildings (Appaloosa Plains) and a household of two. Needs a townsperson outside who works in a combined building today. Proven in game 2026-12-28.",
     "expect": "off: sent there again, cancelled, 'verdict: BROKEN' (would 120609 up). on: left alone, kept, 'verdict: FIXED' (fixed 120610 up). Control 'verdict: OK' in both arms. errors 120611 = 0.",
     "switches": [
       "comboplace"
