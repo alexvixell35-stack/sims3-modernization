@@ -188,6 +188,7 @@ namespace Ts3Fixes
             ApplyFieldTripAdult();    // docs/565 §2 (FieldTripAdult.cs)
             ApplyPenWait();    // docs/939 §2 (PenWait.cs)
             ApplyFlagWait();    // docs/939 §5 (FlagWait.cs)
+            ApplyPlaceLotObjects();    // PlaceLotObjects.cs (docs/2105): Lot.EnsureLotObjects(bool, bool), EditTownModel.EndPlaceLotContents, .EndMoveRotateLotContents
             ApplyAutonomyFailBlock();    // docs/565 §3 (AutonomyFailBlock.cs)
             ApplyVisitTooLate();    // docs/565 §5 (VisitTooLate.cs)
             ApplySpoonReset();    // docs/565 §6 (SpoonReset.cs)
@@ -3045,6 +3046,7 @@ namespace Ts3Fixes
                 case "objfailmemohh": return Instantiator.kObjFailMemoHh;  // docs/939 §3 (ObjFailMemo.cs), household variant, off
                 case "penwait": return Instantiator.kPenWait;  // ON in the v0.3.4 RC docs/939 §2 (PenWait.cs), EA bug fix
                 case "penwaithh": return Instantiator.kPenWaitHh;  // docs/939 §2 (PenWait.cs), household variant, off
+                case "placelotobjects": return Instantiator.kPlaceLotObjects;  // PlaceLotObjects.cs (docs/2105): a community lot placed, turned or moved in Edit Town keeps its trash can and job board
                 case "flagwait": return Instantiator.kFlagWait;  // ON in the v0.3.4 RC docs/939 §5 (FlagWait.cs), EA bug fix
                 case "flagwaithh": return Instantiator.kFlagWaitHh;  // docs/939 §5 (FlagWait.cs), household variant, off
                 case "inventorybuffsweep": return Instantiator.kInventoryBuffSweep;  // docs/793 (InvBuffSweep.cs): buffs EA holds paused for an inventory item released when the item is gone, ON in the v0.3.5 RC

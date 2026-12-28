@@ -1920,6 +1920,7 @@ namespace Ts3Fixes
         [Tunable] public static float kObjFailMemoWindowHours = 2f;    // objfailmemo: sim-hours from the first counted failure in which the attempts count
         [Tunable] public static float kObjFailMemoHours = 1f;          // objfailmemo: sim-hours a block lasts
         [Tunable] public static bool kObjFailMemoHh = false;           // objfailmemohh (docs/939 §3): changes nothing for scope since docs/1024: objfailmemo already covers every Sim, and this switch alone also turns the memo on for every Sim
+        [Tunable] public static bool kPlaceLotObjects = true;         // placelotobjects (docs/2105): a community lot placed, turned or moved in Edit Town keeps its trash can and job board
         [Tunable] public static bool kPenWait = true;                 // ON in the v0.3.4 RC (fixed-by-us contributor fix, Rodney 2026-12-10); penwait (docs/939 §2): a toddler's playpen / walker wait on a field set by a Sim that no longer runs the interaction clearing it ends, and the stale field is cleared (NPC toddlers)
         [Tunable] public static bool kPenWaitHh = true;               // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); penwaithh (docs/939 §2): penwait for household and selected toddlers
         [Tunable] public static float kPenWaitGraceMinutes = 1f;       // penwait: sim minutes the owner must be missing in a row before the wait ends (0.1.., else 0.1)

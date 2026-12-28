@@ -330011,6 +330011,189 @@
     "cleanup": []
   },
   {
+    "id": "placelotobjects-force",
+    "bug": "A resort, dormitory, fraternity, sorority or base camp that is placed, turned or moved in Edit Town loses its trash can and job board (docs/2105)",
+    "fix": "ts3fixes PlaceLotObjects.cs: placelotobjects (default on), docs/2105",
+    "save": "Baseline-IP-Spring",
+    "switches": [
+      "placelotobjects"
+    ],
+    "note": "A resort of the town goes to the Library and is placed from there on an empty plot, and it is turned on its own plot, with the calls of EA's place tool and move tool. The test deletes the Library entry and empties the plot at the end.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "placelotobjects": false
+        },
+        "note": "the switch off",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "placelot_force",
+        "args": {
+          "op": "run",
+          "way": "place"
+        },
+        "timeoutS": 60,
+        "waitS": 20
+      },
+      {
+        "cmd": "placelot_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 240,
+        "retryS": 240
+      },
+      {
+        "cmd": "placelot_force",
+        "args": {
+          "op": "run",
+          "way": "turn"
+        },
+        "timeoutS": 60,
+        "waitS": 20
+      },
+      {
+        "cmd": "placelot_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 240,
+        "retryS": 240
+      },
+      {
+        "cmd": "placelot_force",
+        "args": {
+          "op": "run",
+          "way": "again"
+        },
+        "timeoutS": 60,
+        "waitS": 20
+      },
+      {
+        "cmd": "placelot_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 240,
+        "retryS": 240,
+        "mustMatch": "control: same objects"
+      },
+      {
+        "cmd": "placelot_force",
+        "args": {
+          "op": "run",
+          "way": "other"
+        },
+        "timeoutS": 60,
+        "waitS": 20
+      },
+      {
+        "cmd": "placelot_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 240,
+        "retryS": 240,
+        "mustMatch": "control: same objects"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "placelotobjects": true
+        },
+        "note": "the switch on",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "placelot_force",
+        "args": {
+          "op": "run",
+          "way": "place"
+        },
+        "timeoutS": 60,
+        "waitS": 20
+      },
+      {
+        "cmd": "placelot_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 240,
+        "retryS": 240
+      },
+      {
+        "cmd": "placelot_force",
+        "args": {
+          "op": "run",
+          "way": "turn"
+        },
+        "timeoutS": 60,
+        "waitS": 20
+      },
+      {
+        "cmd": "placelot_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 240,
+        "retryS": 240
+      },
+      {
+        "cmd": "placelot_force",
+        "args": {
+          "op": "run",
+          "way": "again"
+        },
+        "timeoutS": 60,
+        "waitS": 20
+      },
+      {
+        "cmd": "placelot_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 240,
+        "retryS": 240,
+        "mustMatch": "control: same objects"
+      },
+      {
+        "cmd": "placelot_force",
+        "args": {
+          "op": "run",
+          "way": "other"
+        },
+        "timeoutS": 60,
+        "waitS": 20
+      },
+      {
+        "cmd": "placelot_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 240,
+        "retryS": 240,
+        "mustMatch": "control: same objects"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
