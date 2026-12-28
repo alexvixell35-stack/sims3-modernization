@@ -8,6 +8,9 @@ using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.HobbiesSkills;
 using Sims3.SimIFace;
+using Sims3.SimIFace.BuildBuy;
+using Sims3.Gameplay.Utilities;
+using Sims3.Gameplay.Interfaces;
 
 namespace Ts3Agent
 {
@@ -18,6 +21,28 @@ namespace Ts3Agent
     public static partial class Handlers
     {
         static void RegisterForceCheapOwn() { Dispatcher.Register("cheapown_force", ForceCheapOwn); }
+
+        // op make: a court from the catalog, placed near the Sim when the town has none. It stays: a second make finds it.
+        static object FcoMake(Sim me)
+        {
+            Dictionary<string, object> r = Util.Obj();
+            if (Sims3.Gameplay.Queries.GetObjects<HorseshoeCourt>().Length > 0) { r["court"] = "the town has one"; return r; }
+            string seen = "";
+            foreach (BuildBuyProduct p in SortedCatalog())
+            {
+                string n = p.CatalogName ?? "";
+                if (n.ToLowerInvariant().IndexOf("horseshoe", StringComparison.Ordinal) < 0) continue;
+                seen += n + "; ";
+                IGameObject o = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey);
+                if (o == null) continue;
+                if (!(o is HorseshoeCourt)) { o.Destroy(); continue; }
+                o.SetPosition(me.Position + new Vector3(4f, 0f, 4f));
+                o.AddToWorld();
+                r["court"] = "made from " + n;
+                return r;
+            }
+            throw new McpException("setup: no horseshoe court in the catalog (" + seen + ")");
+        }
 
         static bool FcoHas(MethodInfo courts, HorseshoeCourt court)
         {
@@ -31,6 +56,9 @@ namespace Ts3Agent
             const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
             Sim me = PlumbBob.SelectedActor;
             if (me == null) throw new McpException("setup: no selected Sim");
+            string op = a.Str("op", "run");
+            if (op == "make") return FcoMake(me);
+            if (op != "run") throw new McpException("op: make | run");
             Type f = null;
             foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies()) { Type t = asm.GetType("Ts3Fixes.Fixes", false); if (t != null) f = t; }
             if (f == null) throw new McpException("setup: ts3fixes is not loaded");
