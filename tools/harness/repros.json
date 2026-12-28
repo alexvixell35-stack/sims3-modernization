@@ -316930,7 +316930,7 @@
     "bug": "Good and Friendly Sims never say the base game's insults on their own, but four of the packs' insults forgot that rule (docs/12598)",
     "fix": "ts3fixes KindInsult.cs: kindinsult (default on), docs/12598",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-28 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-28 from code, proven in game 2026-12-28 (solo-2255a).",
     "expect": "EA's own ActionData.Test, same Sim with Good, Friendly, Mean Spirited. off: 0 of 4 closed, 'verdict: BROKEN'. on: 4 of 4 closed for the first two when alone, 0 when ordered, 0 for the mean one, 'verdict: FIXED'. errors 120809 = 0.",
     "switches": [
       "kindinsult"

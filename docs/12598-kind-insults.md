@@ -1,6 +1,6 @@
 # 12598. Insults a Good Sim would not say (2026-12-28)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/KindInsult.cs`, check in `KindInsultChecks.cs`. No tuning file changes, no hook, nothing new in a save.
+Status: proven in game 2026-12-28 (forced run solo-2255a). Source `mods/ts3fixes/src/KindInsult.cs`, check in `KindInsultChecks.cs`. No tuning file changes, no hook, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 | Switch | Default | Counter |
@@ -27,3 +27,16 @@ That EA forgot it is our reading; the two other "Mother" insults speak for it.
 At each world load Good and Friendly are added to the "not on their own" list of the four. EA closes such talks to Good Sims even when ordered; here the player's choices are left alone on purpose. Every other rule stays.
 
 Read and left as they are: accusations (they are answers to what somebody did), Argue and Vent Anger, talks of animals, of roles (police, bouncer, lifeguard) and of robots, and kisses without a rule for Unflirty Sims (the base game's kisses have none either).
+
+## Result (solo-2255a, Bridgeport, simler90's core)
+
+EA's own `ActionData.Test` and `ActionAvailabilityData.Get` were asked for the same Sim with one trait at a time.
+
+| | off | on |
+|---|---|---|
+| Good, on their own: talks closed | 0 of 4 | 4 of 4 |
+| Friendly, on their own | 0 of 4 | 4 of 4 |
+| Mean Spirited, on their own | 0 of 4 | 0 of 4 |
+| any of the three, ordered by the player | 0 of 4 | 0 of 4 |
+| "Mean High Five" offered to Good / Friendly / Mean Spirited acting alone | 1 / 1 / 1 | 0 / 0 / 1 |
+| rules added / talks not found / errors | 0 / 0 / 0 | 8 / 0 / 0 |
