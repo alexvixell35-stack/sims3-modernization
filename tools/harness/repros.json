@@ -330173,7 +330173,7 @@
     "bug": "deadrefreuse and deadrefperlot together: a trip abroad and back and a save and load must go through (docs/12578, docs/336 section 16)",
     "fix": "ts3fixes DeadRefsReuse.cs + DeadRefsPerLot.cs, both on (their default), docs/12578",
     "save": "Baseline-BP-Spring",
-    "note": "Save-relevant: run it last and alone. Built 2026-12-28, not yet run in game.",
+    "note": "Save-relevant: run it last and alone. Built 2026-12-28, proven in game 2026-12-28 (solo-2216e).",
     "expect": "Home and in live mode after the trip, live mode after the load, sweeps run each time, errors 120651 = 0.",
     "switches": [
       "deadrefreuse",

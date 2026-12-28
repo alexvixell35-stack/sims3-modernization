@@ -1,6 +1,6 @@
 # 12578. The dead reference sweep keeps its list (2026-12-28)
 
-Status: proven in game 2026-12-28 (forced run solo-2216a, natural run gcwho-3). Source `mods/ts3fixes/src/DeadRefsReuse.cs`, used by `DeadRefs.cs`; check in `DeadRefsReuseChecks.cs`. Our own cost, not an EA bug. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: proven in game 2026-12-28 (forced run solo-2216a, natural run gcwho-3, trip and save solo-2216e). Source `mods/ts3fixes/src/DeadRefsReuse.cs`, used by `DeadRefs.cs`; check in `DeadRefsReuseChecks.cs`. Our own cost, not an EA bug. No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -67,4 +67,14 @@ That nothing is missed comes from gcwho-8: its checker (`deadrefdeltaverify`) co
 
 `deadrefdelta` and `deadrefslimuse` stay off. A run with them (gcwho-7) had 92 / 20.5 s, but its counters were not kept, and in gcwho-8 the slim walk never ran (0 passes) while the checker counted 8 gone holders outside its snapshot. `deadrefdescrev` stays off (docs/336 section 16, stalled trip home).
 
-Still to run with both on: a trip abroad and back, and save and load.
+Trip and save with both on, run solo-2216e (`deadrefperlot-trip`):
+
+| | result |
+|---|---|
+| France and back home to Bridgeport | live mode, family played both times |
+| save at home, main menu, load | Bridgeport, 46 households, family played |
+| sweep in town, after the trip and after the load | ran each time, check answers "safe", nobody gone left in the lists |
+| lists per lot against the full walk, trip included | 14 gathers, 0 missing, 0 extra |
+| errors | 0 |
+
+The checker was on until the save; after the load only the sweep and its count ran. Two earlier runs (solo-2216b, d) opened France after the load: the test loaded before the main menu had started, and the game clears its travel marker only there. The same save opened Bridgeport in a session without a trip.
