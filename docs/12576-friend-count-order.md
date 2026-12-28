@@ -1,6 +1,6 @@
 # 12576. The friend count of the friendship wishes, cheap question first (2026-12-28)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/FriendCountOrder.cs`, check in `FriendCountOrderChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-28 (forced run solo-2214d). Source `mods/ts3fixes/src/FriendCountOrder.cs`, check in `FriendCountOrderChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -24,3 +24,14 @@ The same people with `AreFriends()` first, straight from the relationship table.
 First run solo-2214a (Bridgeport, order only): 465 counts, 0 wrong, 87 compared, 0 differed, 352.1 -> 285.8 us a count. The friends' own look-ups were what was left, so those go as well since.
 
 Second run solo-2214c (look-ups left out, list still made): 234 counts, 0 wrong, 230.6 us off and 209.2 us on, measured minutes apart. The list was what was left, so it went too; the test now compares both in 15 small turns of the same moment.
+
+## Result
+
+Run solo-2214d (Bridgeport, 78 Sims, 247 friends), the final version:
+
+| | result |
+|---|---|
+| forced counts | 234 over 1,278 acquaintances, 0 wrong, look-ups left out 1,269 |
+| 15 turns, game and hook one after the other, middle value | 430.2 us and 217.5 us a count, 0 differed |
+| compared by the hook itself | 87, 0 differed |
+| errors | 0 |

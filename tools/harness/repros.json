@@ -330015,7 +330015,7 @@
     "bug": "The friendship wishes look up everyone a Sim has met to count their friends (docs/12576)",
     "fix": "ts3fixes FriendCountOrder.cs: friendcountorder (default on, EA bug fix), docs/12576",
     "save": "Baseline-SV-Spring",
-    "note": "Any town whose Sims know each other. Built 2026-12-28 from code, not yet run in game.",
+    "note": "Any town whose Sims know each other. Built 2026-12-28 from code, proven in game 2026-12-28 (solo-2214d).",
     "expect": "off: EA's count, 'verdict: BROKEN' (would 120633 up). on: the same numbers with fewer look-ups, 'verdict: FIXED' (fixed 120634 up). errors 120635 = 0, differed 120637 = 0.",
     "switches": [
       "friendcountorder"
