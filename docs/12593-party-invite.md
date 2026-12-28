@@ -1,6 +1,6 @@
 # 12593. Ring one more guest for a planned party (2026-12-28)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/PartyInvite.cs`, check in `PartyInviteChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-28 (forced run solo-2241c). Source `mods/ts3fixes/src/PartyInvite.cs`, check in `PartyInviteChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -23,3 +23,15 @@ Four things are missing in it:
 ## Left out
 
 `Phone.InviteToPartyText` asks for two people in a row, first whom to text and then whom to invite. It is not added.
+
+## Result (solo-2241c, Bridgeport, simler90's core)
+
+| | off | on |
+|---|---|---|
+| option without a party / with a party / with a full one | hidden / hidden / hidden | hidden / "Invite Friend" / hidden |
+| guests counted after one more | 1 | 2 |
+| late guest called (stage `Prepare`, the first guest was called before) | no | once |
+| 90 seconds later | elsewhere | at the party lot |
+| errors | 0 | 0 |
+
+The check adds the guest through EA's `InviteNewSim`; the picker window itself is EA's and was not opened. Two runs before it failed: the first because mobile phones have a list of their own (fixed), the second because the party had started before the question (test fixed).
