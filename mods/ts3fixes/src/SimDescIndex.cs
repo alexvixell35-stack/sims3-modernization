@@ -229,6 +229,7 @@ namespace Ts3Fixes
             if (!SdiNoUrn(id, c)) { c[kSdi + 4]++; return DescIndexCore.Game; }
             if (IntroTutorial.SimsRemovedFromHousehold != null) return DescIndexCore.Game;
             d = GameStates.GetEarlyDepatureSim(id);
+            if ((++sSdiMissed & 15) == 0) sSdiAnswered = -1; // FindHook (a released body, unchanged) compares this answer
             return DescIndexCore.Absent;
         }
 
@@ -248,7 +249,7 @@ namespace Ts3Fixes
                 if (hit) c[kSdi + 1]++; else { c[kSdi + 2]++; c[kSdi + 12]++; }
                 sSdiWalked += walked;
                 c[kSdi + 11] = (int)Math.Min(sSdiWalked / 1000, int.MaxValue);
-                if ((hit ? ++sSdiAnswered & 63 : ++sSdiMissed & 15) != 0 && !SwOn(kSwSdiVerify)) return ours;
+                if ((++sSdiAnswered & 63) != 0 && !SwOn(kSwSdiVerify)) return ours;
                 // shadow: the game's walk, timed; its answer is the one returned
                 if (sSdiWatch == null) sSdiWatch = StopWatch.Create(StopWatch.TickStyles.Microseconds);
                 sSdiWatch.Restart();

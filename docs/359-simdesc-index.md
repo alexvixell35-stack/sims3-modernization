@@ -11,7 +11,7 @@ Code: `mods/ts3fixes/src/SimDescIndexCore.cs` (game-independent), `SimDescIndex.
 
 - **The guard on the five EA bodies** (§2) compared a hash that held the numbers of generic instances. They change with every rebuild, so the lookup was refused with simler90's core (run idx-1: "Members.Add is not the body that was read"), 0 calls. The hash now holds "?" for them (`tools/autshadow-il-hashes.ts`, `ILH_PORTABLE=1`): the EA files and two builds of simler90's core give the same hash for four of the five. The fifth, `SimDescription.ImportContent`, ends with a read of two gender preferences and `WasAdopted` in simler90's core; it writes no id and no list, so that body is accepted too.
 - **The scan of every mod (§5) is gone.** At the first lookup it held the Sim thread for more than 15 s (run idx-2, the game stood still). What it was for is seen without it: an add or a removal moves a count, a replaced member fails the slot check. Left to the compares: a mod that gives a Sim already in a household another id, or reorders two Sims with the same id.
-- **Compares:** every 64th hit and every 16th miss (was every 64th answer). One difference still ends the shortcut for the session. Ready bits are now 3 (was 7).
+- **Compares:** every 64th answer and every 16th miss. One difference still ends the shortcut for the session. Ready bits are now 3 (was 7).
 - **Default ON**, tuning `kSimdescindex`. Repro `simdescindex-force`.
 - **Run idx-3 (new Bridgeport game, simler90's core, every answer compared):** 72,864 lookups, 71,875 from the list, 24,610 compared, 0 different, errors 0, hooks 3 of 3. Repro lines in the same game: a Sim 10.5 -> 1.4 us, an unknown id 986.9 -> 231.2 us, 227 Sims and 20 unknown ids, 0 wrong. Not run: travel and save / load with the list on.
 
