@@ -1,6 +1,6 @@
 # 12591. The proven cuts in the search for a free spot are on (2026-12-28)
 
-Status: defaults changed; new shadow run on this version NOT RUN yet. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: defaults changed; shadow run on this version PASS 2026-12-28 (gcall-4s, Bridgeport) for the first two; `[FglInside]` was not asked in it. No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 When a Sim steps into town or something is put down, `FindGoodLocation` tries tiles until one is free. Three cuts were built and tested in November and stayed off. docs/931 already recommended the first one as "the biggest remaining native saving for every caller".
 
@@ -15,3 +15,13 @@ When a Sim steps into town or something is put down, `FindGoodLocation` tries ti
 ## Test
 
 A natural run with `Shadow=1` for all three: nothing is answered, every held answer is compared. Then a long run with them on.
+
+## Result (gcall-4s, Bridgeport, 3,116 game minutes, `Shadow=1`)
+
+| Switch | Held answers compared with the game's own test | Different |
+|---|---|---|
+| `[FglFacing]` | 2,053 (469 proven tiles, 1,018 searches) | 0 |
+| `[FglMemo]` | 41,126 | 0 |
+| `[FglInside]` | 0: no lot-wide indoor search came up | - |
+
+For `[FglInside]` only the November runs count (s227: 0 mismatches, s228: 193-197 ms became 40-41 ms).
