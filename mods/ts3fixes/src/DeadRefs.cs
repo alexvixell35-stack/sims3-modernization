@@ -378,7 +378,7 @@ namespace Ts3Fixes
             {
                 if (objs == null)
                 {
-                    objs = Objects<GameObject>();
+                    objs = DruObjects(); // docs/12578: one kept list (DeadRefsReuse.cs)
                     if (cad) { c[1575]++; c[1576] = objs.Count; } else c[2055]++;
                     if (perlot) snapTyped = DrPlSeed(objs); // every snapshot re-seeds: the floor walk catches bypass writers
                 }
@@ -468,7 +468,7 @@ namespace Ts3Fixes
                         if (DeadRefsCore.LooksLikeLoad(gone, p == 0 ? items.Count : PhaseTotal(p))) { c[410]++; return; }
                     }
                     if (p == 3) sNoOutfitSeen = 0;
-                    SlicedPass<object> pass = new SlicedPass<object>(items);
+                    SlicedPass<object> pass = DruPass(items);
                     int phase = p;
                     bool merged = cad && p == 9;
                     Action<object> step = merged ? (deltaPass ? (Action<object>)DrDeltaStep : exact ? (Action<object>)DrObjectStepExact : DrObjectStep) : delegate(object o) { DeadRefStep(phase, o); };
@@ -510,6 +510,7 @@ namespace Ts3Fixes
             }
             finally
             {
+                DruDone();
                 sDeadRefTask = ObjectGuid.InvalidObjectGuid;
                 sDrPhase = -1;
                 if (objOpen) sDeadRefObjDue = true; // stopped inside phases 10-12 or 14: walk again next pass

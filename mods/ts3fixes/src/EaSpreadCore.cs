@@ -163,6 +163,9 @@ namespace Ts3Fixes
         int mNext;
 
         public SlicedPass(IEnumerable<T> items) { mItems = new List<T>(items); }
+        SlicedPass(List<T> own, bool kept) { mItems = own; }
+        // walks the list itself, not a copy: the caller must not change it before the pass is done (docs/12578)
+        public static SlicedPass<T> Over(List<T> own) { return new SlicedPass<T>(own, true); }
 
         public int Count { get { return mItems.Count; } }
         public bool Done { get { return mNext >= mItems.Count; } }
