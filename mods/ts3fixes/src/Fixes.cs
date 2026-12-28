@@ -471,6 +471,7 @@ namespace Ts3Fixes
             ApplyWishSubjectGone();   // docs/623 §3 (Wishes86.cs)
             ApplyWishUpdateLost();   // docs/623 §4 (Wishes86.cs)
             ApplySocialWorkerPromise();   // docs/623 §5 (Wishes86.cs)
+            ApplyFestivalPace();   // docs/2980 (FestivalPace.cs)
             ApplyWishLikingEmpty();   // docs/923 §1 (WishContent.cs)
             ApplyWishFortuneBranch();   // docs/923 §2 (WishContent.cs)
             ApplyWishFightWinner();   // docs/923 §3 (WishContent.cs)
@@ -3787,6 +3788,11 @@ namespace Ts3Fixes
                 case "townjobs": return Instantiator.kTownJobs;  // TownMatch.cs (docs/12385): story progression's job draw also weighs how the career suits the Sim, ON (better choice)
                 case "spjobatwork": return Instantiator.kSpJobAtWork;
                 case "sprecheck": return Instantiator.kSpRecheck;
+                case "crowdpace": return Instantiator.kCrowdPace;  // FestivalPace.cs, docs/2980: the crowd in front of a stage is made and removed over several steps
+                case "stagekeep": return Instantiator.kStageKeep;  // FestivalPace.cs: a closing venue leaves a stage alone that is as it was saved
+                case "fightarea": return Instantiator.kFightArea;  // FestivalPace.cs: the ground of a snowball fight is looked for near the one who starts it
+                case "rampfence": return Instantiator.kRampFence;  // FestivalPace.cs: the exits of a snowboard ramp stay open after a ride
+                case "boardonce": return Instantiator.kBoardOnce;  // FestivalPace.cs: a borrowed snowboard keeps the model it is made with
                 case "sppensionprompt": return Instantiator.kSpPensionPrompt;
                 case "hhcleanupdup": return Instantiator.kHhCleanupDup;
                 case "virtualhomeshare": return Instantiator.kVirtualHomeShare;

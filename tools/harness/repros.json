@@ -330011,6 +330011,88 @@
     "cleanup": []
   },
   {
+    "id": "festivalpace-force",
+    "bug": "Festivals and venues stop all Sims for a moment: a stage's crowd, a closing venue, a snowball fight, a snowboard ride (docs/2980)",
+    "fix": "ts3fixes FestivalPace.cs: crowdpace, stagekeep, fightarea, rampfence, boardonce (default on), docs/2980",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "crowdpace",
+      "stagekeep",
+      "fightarea",
+      "rampfence",
+      "boardonce"
+    ],
+    "note": "A new stage, crowd, snowboard ramp and borrowed snowboard on the home lot, and the ground of a snowball fight on a built-up lot.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "crowdpace": false,
+          "stagekeep": false,
+          "fightarea": false,
+          "rampfence": false,
+          "boardonce": false
+        },
+        "note": "the switches off",
+        "waitS": 1
+      },
+      {
+        "cmd": "festivalpace_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 5
+      },
+      {
+        "cmd": "festivalpace_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "retryS": 90,
+        "max": 3000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "crowdpace": true,
+          "stagekeep": true,
+          "fightarea": true,
+          "rampfence": true,
+          "boardonce": true
+        },
+        "note": "the switches on",
+        "waitS": 1
+      },
+      {
+        "cmd": "festivalpace_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 5
+      },
+      {
+        "cmd": "festivalpace_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "retryS": 90,
+        "max": 3000
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

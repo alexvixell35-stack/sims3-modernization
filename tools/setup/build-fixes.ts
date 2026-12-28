@@ -1157,6 +1157,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTownJobs value="True" />
     <kSpJobAtWork value="True" />
     <kSpRecheck value="True" />
+    <kCrowdPace value="True" />
+    <kStageKeep value="True" />
+    <kFightArea value="True" />
+    <kRampFence value="True" />
+    <kBoardOnce value="True" />
     <kSpPensionPrompt value="True" />
     <kHhCleanupDup value="True" />
     <kVirtualHomeShare value="True" />

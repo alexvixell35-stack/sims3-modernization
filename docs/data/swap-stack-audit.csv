@@ -2153,3 +2153,11 @@ TwmHook.KnownHook,StoryAction,SelectRandomSimDescriptionWithRelationship,TownMat
 TjbHook.ChooseHook,sTjbType,ChooseRandomCareer,TownMatch.cs,ChooseOrig,no,"hand: one EA draw, no call that yields",townjobs (docs/12385): marks the Sim while the job is drawn,keep
 TjbWeightHook.WeightHook,sTjbCand,get_Weight,TownMatch.cs,WeightOrig,no,"hand: skill, degree and trait lookups",townjobs (docs/12385): EA's weight times the fit of the career,keep
 CgbHook.DisposeHook,InventoryComponent,Dispose,ContainerGiveBack.cs,DisposeOrig,no,"hand: InventoryComponent.Dispose > Inventory.Dispose > DestroyItems, no yield; the hook adds Inventory.MoveObjectsTo (TryToAdd / Destroy), no yield","containergiveback (docs/2185): buy-mode sell of a treasure chest, nectar rack, insect cabinet or toy box gives the stored items back to the family inventory; swapped only when on at load",keep
+CwHook.DestroyHook,CrowdMonsterBase,DestroyAllSlaves,FestivalPace.cs,DestroyOrig,yes,CwPause > Simulator::Sleep (the hook only),crowdpace (docs/2980),"keep, stub remap (SavedStacks.cs)"
+CwHook.MakeHook,CrowdMonsterBase,CreateAndAttachOneRandomSACSSlave,FestivalPace.cs,MakeOrig,yes,CwPause > Simulator::Sleep (the hook only),crowdpace (docs/2980),"keep, stub remap (SavedStacks.cs)"
+StageKeepHook.CleanHook,ShowStage,PostShowCleanUp,FestivalPace.cs,CleanOrig,no,no path to a yield in 1 overload(s),stagekeep (docs/2980),keep
+FightAreaHook.TryHook,SnowWaterFight,TryCreateJig,FestivalPace.cs,TryOrig,no,no path to a yield in 1 overload(s),fightarea (docs/2980),keep
+RampOpenHook.OpenHook,HalfPipe,DisableExitFootprints,FestivalPace.cs,OpenOrig,no,no path to a yield in 1 overload(s),rampfence (docs/2980),keep
+RampPushHook.PushHook,use,PushSimsFromExit,FestivalPace.cs,PushOrig,no,no path to a yield in 1 overload(s),rampfence (docs/2980),keep
+SbGetHook.GetHook,use,TryCreateOrGetBoardFromInventory,FestivalPace.cs,GetOrig,no,no path to a yield in 1 overload(s),boardonce (docs/2980),keep
+SbModelHook.ModelHook,Snowboard,SetModelAndSlurp,FestivalPace.cs,ModelOrig,no,no path to a yield in 1 overload(s),boardonce (docs/2980),keep
