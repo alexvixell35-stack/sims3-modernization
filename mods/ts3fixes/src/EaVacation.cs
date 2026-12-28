@@ -79,7 +79,7 @@ namespace Ts3Fixes
             Patch(typeof(CountListenerExclusive), "RestoreState", typeof(VacListenerHook), "ExclusiveHook", "ExclusiveOrig");
             Patch(typeof(TotaledListener), "RestoreState", typeof(VacListenerHook), "TotaledHook", "TotaledOrig");
             Patch(typeof(OpportunityManager), "AddOpportunityFromTravel", typeof(VacImportHook), "AddHook", "AddOrig");
-            World.OnWorldQuitEventHandler += delegate { sVacQuitting = true; };
+            World.OnWorldQuitEventHandler += delegate { sVacQuitting = true; sVacKept.Clear(); };
         }
 
         static Household VacHousehold(ParentsLeavingTownSituation s)
@@ -143,11 +143,64 @@ namespace Ts3Fixes
             try { if (a.BuffManager != null) a.BuffManager.StoreBuffsForTravel(d); } // read back by Sim.OnCreation (not saved: lost on reload)
             catch (Exception e) { ShortcutLog("vacexport: buffs of " + d.FullName + " " + e.GetType().Name); }
             PatchCounters()[466]++;
+            VacKeep(d);
+        }
+
+        // NRaas Overwatch throws away the travel export of every Sim who is not in the world, as soon as the clock runs after a load
+        // (CleanupDnPExportData, CleanupOpportunityHistory) [verified, decompiled]. Adults on the trip are such Sims, so a save
+        // made while they are away lost it all. Kept in memory from the export or the load on, put back when the Sim is made.
+        class VacKept { public DnPExportData Dreams; public OpportunityHistory.OpportunityExportInfo[] Opps; }
+        static readonly Dictionary<ulong, VacKept> sVacKept = new Dictionary<ulong, VacKept>();
+
+        static void VacKeep(SimDescription d)
+        {
+            VacKept k = new VacKept();
+            k.Dreams = d.DnPExportData;
+            if (d.NeedsOpportunityImport && d.OpportunityHistory != null) k.Opps = (OpportunityHistory.OpportunityExportInfo[])d.OpportunityHistory.GetCurrentOpportunities().Clone();
+            sVacKept[d.SimDescriptionId] = k;
+        }
+
+        static void VacKeepStored()
+        {
+            sVacKept.Clear();  // another save's trip
+            foreach (ulong id in VacStoredIds())
+            {
+                SimDescription d = SimDescription.Find(id);
+                if (d != null && d.CreatedSim == null) VacKeep(d);
+            }
+        }
+
+        static void VacPutBack(SimDescription d)
+        {
+            VacKept k;
+            if (!sVacKept.TryGetValue(d.SimDescriptionId, out k)) return;
+            sVacKept.Remove(d.SimDescriptionId);
+            int back = 0;
+            if (d.DnPExportData == null && k.Dreams != null) { d.DnPExportData = k.Dreams; back++; }
+            OpportunityHistory.OpportunityExportInfo[] now = d.OpportunityHistory == null ? null : d.OpportunityHistory.GetCurrentOpportunities();
+            for (int i = 0; now != null && k.Opps != null && i < now.Length && i < k.Opps.Length; i++)
+                if (now[i] == null && k.Opps[i] != null) { now[i] = k.Opps[i]; back++; }
+            if (back > 0) DiagLine("vacexport: " + d.FullName + ": " + back + " parts of the travel export had been cleaned up, put back");
         }
 
         public class VacSelectHook
         {
             public void SetupHook()
+            {
+                Sim sim = (object)this as Sim; // `this` is really a Sim
+                SimDescription d = sim != null ? sim.SimDescription : null;
+                if (d != null && sVacKept.Count > 0 && sim.DreamsAndPromisesManager == null && ParentsLeavingTownSituation.IsSimOnFreeVacation(d.SimDescriptionId) && ShortcutOn("vacexport"))
+                    VacPutBack(d);
+                if (d != null && d.DnPExportData != null && sim.DreamsAndPromisesManager == null && d.ChildOrAbove
+                    && ParentsLeavingTownSituation.IsSimOnFreeVacation(d.SimDescriptionId) && ShortcutOn("vacexport"))
+                {
+                    try { sim.SetUpDnPManagerFromExport(); PatchCounters()[467]++; }
+                    catch (Exception e) { ShortcutLog("vacexport: dream import of " + d.FullName + " " + e.GetType().Name); sim.NullDnPManager(); } // EA then makes a fresh one
+                }
+                SetupOrig();
+            }
+            // SetupHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void SetupHook_v036()
             {
                 Sim sim = (object)this as Sim; // `this` is really a Sim
                 SimDescription d = sim != null ? sim.SimDescription : null;
@@ -201,6 +254,7 @@ namespace Ts3Fixes
         public static void VacationWorldLoad()
         {
             sVacQuitting = false;
+            VacKeepStored();
             bool guard = ShortcutOn("vacstoreguard");
             if (!guard && !ShortcutOn("vacteendelete")) return;
             foreach (ParentsLeavingTownSituation s in Situation.GetSituations<ParentsLeavingTownSituation>())

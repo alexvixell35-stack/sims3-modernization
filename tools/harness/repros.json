@@ -230024,9 +230024,9 @@
   {
     "id": "npcspawn-resident-upper",
     "bug": "An upper-floor apartment resident (Role.StartRole, firefighter, zombie via SimDescription.Instantiate; FakeMetaAutonomy service via Service.CreateSim) is not placed at its own NPC door: EA tests the door slot with PlumbBob.SelectedActor.IsPointInLotSafelyRoutable, and the selected Sim, not on that lot, may not ride its elevators (ElevatorDoors.IsAllowedThrough -> DoorRestriction -> FailedBecauseDestinationPortalLocked). User log 12-09: 28 such probe failures with residentspawnslot on (docs/783 §1)",
-    "fix": "ts3fixes ResidentSpawnSlot.cs: residentspawnwalk (default off, docs/582 B8 §8); probe and outcome lines (docs/783 §1, logging only)",
+    "fix": "ts3fixes ResidentSpawnSlot.cs: residentspawnwalk (docs/582 B8 §8); probe and outcome lines (docs/783 §1, logging only)",
     "save": "Baseline-BP",
-    "note": "NOT RUN (built 2026-12-09, post/npcspawnprobe-1209). Case check [decompiled SimDescription.Instantiate(Lot,ResourceKey), Service.CreateSim, SimRoutingComponent / Sim.OnPortalPathPlan]: EA tries every lane slot of GetAssociatedNPCDoor (selected-Sim plan each), then for Instantiate the routing spot of each elevator on another level (FindGoodLocation + the same selected-Sim plan), then Service.GetPositionNearLotCorners (Sim.ActiveActor); Service.CreateSim falls back to a free level-0 elevator, then GetNPCStartPosition. An elevator refused to the selected Sim is a DoorRestriction that does not fill LockedDoorsDuringPlan, so residentspawnslot (ON) keeps the failure and only residentspawnwalk's room walk accepts the door slot. The selected Sim must stand on another lot (pick checks it). Off arm gate: probe plans tagged and the walk's would-count up, placed not at the door. On arm: placed at the door.",
+    "note": "Run 2026-12-28 (docs/2102). Case check [decompiled SimDescription.Instantiate(Lot,ResourceKey), Service.CreateSim, SimRoutingComponent / Sim.OnPortalPathPlan]: EA tries every lane slot of GetAssociatedNPCDoor (selected-Sim plan each), then for Instantiate the routing spot of each elevator on another level (FindGoodLocation + the same selected-Sim plan), then Service.GetPositionNearLotCorners (Sim.ActiveActor); Service.CreateSim falls back to a free level-0 elevator, then GetNPCStartPosition. An elevator refused to the selected Sim is a DoorRestriction that does not fill LockedDoorsDuringPlan, so residentspawnslot (ON) keeps the failure and only residentspawnwalk's room walk accepts the door slot. The selected Sim must stand on another lot (pick checks it). Off arm gate: probe plans tagged and the walk's would-count up, placed not at the door. On arm: placed at the door.",
     "expect": "off: 'placed elevator' or 'placed other', probe plans tagged +N, walk would +N; residentspawn lines '... -> would accept (residentspawnwalk off)'. on: 'placed door', walk accepted +N. Same for the service arms.",
     "steps": [
       {
@@ -330121,6 +330121,15 @@
           "everyS": 5,
           "maxS": 200
         }
+      },
+      {
+        "cmd": "vacation_force",
+        "args": {
+          "op": "clean"
+        },
+        "waitS": 1,
+        "max": 1500,
+        "note": "as NRaas Overwatch after a load: the travel export of whoever is away is thrown away"
       },
       {
         "cmd": "reflect_call",

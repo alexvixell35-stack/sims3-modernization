@@ -1,6 +1,6 @@
 # 2102: EA fixes on by default after an off/on test and a save check
 
-#1312 turns on the fixes that restore what EA meant and leaves out those that change save data, wait for a save check or had no test. This is the test for ten of
+#1312 turns on the fixes that restore what EA meant and leaves out those that change save data, wait for a save check or had no test. This is the test for eleven of
 those. Each one was seen to fail with the switch off and to work with it on (Bridgeport, 2026-12-27 and 12-28). They are on by default now.
 
 | switch | off (EA) | on | test |
@@ -14,9 +14,13 @@ those. Each one was seen to fail with the switch off and to work with it on (Bri
 | `showstagethrowables` | the list of things to throw at a show leaves its models (ball, cake, newspaper and so on) outside the world; a save carries them and each load adds a set | none left | save check below |
 | `firepitchair` | the chair that a fire pit makes to measure a seat stays outside the world; a save carries it and each load adds one | gone before the save | save check below, `eaon4-force` (#2190) |
 | `slidehang` | a teen who hangs out on a slide keeps it past EA's longest time while another one waits for the ladder | slides down, the other one gets the turn | `slidehang-force` (#2190) |
+| `residentspawnwalk` | an apartment resident from an upper floor who is called into town appears at the elevator on the ground floor, 26 m from the own door | at the own door, upstairs | `npcspawn-resident-upper` |
 | `boatroutenull` | a boat without a routing part looks for land: NullReferenceException | the answer is "no way", as in EA's other boat code | `eaon4-force` (#2190) |
 
-The free vacation, `preferredservice`, `eanullguards`, `showstagethrowables` and `firepitchair` were tested without a core package, because a repaired copy of simler90's
+`residentspawnwalk` ran both ways that EA uses to make such a Sim, `SimDescription.Instantiate` (roles, firefighters, zombies) and `Service.CreateSim`: 25.9 m and 25.5 m from the door
+with the switch off, 0.0 m on level 1 with it on. It only judges the spot with the rights of the resident; the selected Sim is not touched. Why: docs/582 B8 §8, docs/783 §1.
+
+The free vacation, `residentspawnwalk`, `preferredservice`, `eanullguards`, `showstagethrowables` and `firepitchair` were tested without a core package, because a repaired copy of simler90's
 core changes the same methods. With such a package EA's code is not reached and these switches have nothing to do.
 
 `eanullguards` also covers a bribe at the velvet ropes and the needs of a pet without a household. Those two did not fail in the test (EA had made its bribe table), so they
@@ -40,6 +44,23 @@ home. The second one held a trip without its alarms, which EA never ends; the lo
 save made during the trip also loads without this mod (not tried).
 
 Not looked into: the test also gave both adults `PoliticalCareer_Book6`, a task of a job that they do not have. That one is lost with every switch on too.
+
+## A mod that cleans up after a load
+
+NRaas Overwatch throws away the travel export of every Sim who is not in the world, as soon as the clock runs after a load (`CleanupDnPExportData`, `CleanupOpportunityHistory`). Adults on
+a free vacation are such Sims. So a save made while they are away, loaded with that mod, lost their wishes and opportunities in spite of `vacexport`. The same happens to a trip
+that starts while a question of the game still holds the clock after the load (seen in a test with EA's "place the new lots" question).
+
+`vacexport` now keeps the export in memory too, from the moment it is made or from the load on, and puts back what is missing when the adult is made again. Nothing new is saved.
+
+Saved while both adults were away, loaded and played on until they came home (6 and 4 wishes and opportunities before):
+
+| | adult 1 | adult 2 |
+|---|---|---|
+| without the copy | 1 left (the lifetime wish) | 1 left |
+| with the copy | 6 left | 4 left |
+
+`vacation-force` throws the export away while the adults are away, as that mod does (`vacation_force {"op":"clean"}`).
 
 ## Not turned on here
 

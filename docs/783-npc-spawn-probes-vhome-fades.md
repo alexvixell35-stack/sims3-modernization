@@ -21,7 +21,7 @@ on its home lot (`DoorRestriction`, reported as `FailedBecauseDestinationPortalL
 `SimRoutingComponent.LockedDoorsDuringPlan` (only `Door` portals do, `Sim.OnPortalPathPlan`), so `residentspawnslot` sees no
 locked door and keeps the failure; the Bartender run shows two passes over the same three spots (no slot accepted). The fix
 for this case exists: `residentspawnwalk` judges the spot with the resident's own rules (elevator open to an NPC of that lot,
-door locks by `CommonDoor` rules). It is default off and not yet proven; this log is field evidence for it.
+door locks by `CommonDoor` rules). It is proven in game and on by default since docs/2102; this log is field evidence for it.
 
 **Built here (logging only, under `routefailprobe` + `routefaillog`):**
 - The probe line is now `routefail probe: for <placed NPC> 0x<id> (router <selected Sim>, its door rights), spot ...,
@@ -34,7 +34,7 @@ door locks by `CommonDoor` rules). It is default off and not yet proven; this lo
 
 **Repro** `npcspawn-resident-upper` (Baseline-BP): helper `Fixes.NpcSpawnProbeForce pick|spawn|service|remove` picks an
 upper-level resident outside the world, spawns it by EA's `Instantiate(Lot)` and by `Service.CreateSim`, and reports where EA
-put it (door / elevator / other) with the counter deltas. Arms: residentspawnwalk off, on.
+put it (door / elevator / other) with the counter deltas. Arms: residentspawnwalk off, on. Run on 2026-12-28: docs/2102.
 
 **Not changed (siblings).** `Service.GetPositionNearLotCorners` (Service.cs:1111-1132) uses `Sim.ActiveActor` both to find and
 to check the spot; its callers (RoleManagerTask, Burglar, Firefighter, TimeTraveler, Instantiate's last fallback) inherit it.

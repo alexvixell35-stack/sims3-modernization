@@ -16,6 +16,7 @@ namespace Ts3Agent
     // vacimportfix), or the trip is cut off while they are away (vacexitreturn). The trip itself is driven by ts3fixes' VacationCheck.
     //   {"op":"teen"}   a teen in the household: EA starts no trip without one
     //   {"op":"give"}   an opportunity and two promised wishes for each adult, and a note of what they have
+    //   {"op":"clean"}  what NRaas Overwatch does after a load: the travel export of a Sim who is not in the world is thrown away
     //   {"op":"check","what":"vacexport|vacimportfix|vacexitreturn"}   what is left of it: "<switch> force (switch on|off): ...; verdict: BROKEN|FIXED"
     public static partial class Handlers
     {
@@ -43,7 +44,21 @@ namespace Ts3Agent
                 r["line"] = "teen: made, in the world " + (t.Instantiate(Sim.ActiveActor.Position) != null);
                 return r;
             }
-            if (op != "give" && (op != "check" || what != "vacexport" && what != "vacimportfix" && what != "vacexitreturn")) throw new McpException("vacation_force: op teen, give or check (what: vacexport, vacimportfix, vacexitreturn)");
+            if (op == "clean")
+            {
+                int cleaned = 0;
+                foreach (SimDescription d in h.SimDescriptions)
+                {
+                    if (d.CreatedSim != null) continue;
+                    d.DnPExportData = null;
+                    if (d.OpportunityHistory != null) Array.Clear(d.OpportunityHistory.GetCurrentOpportunities(), 0, d.OpportunityHistory.GetCurrentOpportunities().Length);
+                    cleaned++;
+                }
+                if (cleaned == 0) throw new McpException("vacation_force: nobody of the household is away");
+                r["line"] = "clean: " + cleaned + " Sims";
+                return r;
+            }
+            if (op != "give" && (op != "check" || what != "vacexport" && what != "vacimportfix" && what != "vacexitreturn")) throw new McpException("vacation_force: op teen, give, clean or check (what: vacexport, vacimportfix, vacexitreturn)");
             bool gone = false, lost = false;
             int adults = 0;
             foreach (SimDescription d in new List<SimDescription>(h.SimDescriptions))

@@ -606,7 +606,7 @@ Repros `<switch>-check`: `boatstaleswimmer`, `oppcategoryprotect`, `nocommercial
 | B8 §5 | coverage 2 #2 | `weddinglistener` | 1246-1248 | stale state only | verified |
 | B8 §6 | runtime R1 | `portasknohome` | 1249-1251 | **household-visible**: a homeless Sim's social menu builds | verified, runtime x2 |
 | B8 §7 | runtime R2 / #13 | `lecturebroadcaster` | 1252-1254 | **household-visible**: one lecture pulse, not one per lecture given | verified, tuning read |
-| B8 §8 | CD30 reach | `residentspawnwalk` | 1255-1257 | NPC spawn placement only | verified (code + live reach) |
+| B8 §8 | CD30 reach | `residentspawnwalk` | 1255-1257 | NPC spawn placement only | proven in game, on by default (docs/2102) |
 
 **How each fix works.**
 - **B8 §1.** `TrashPile.CreateAlarmAndStartAgeEffects` runs from `OnCreation` and again from `ImportContent`.

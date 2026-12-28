@@ -42,6 +42,8 @@ static partial class Fixes
         if (name == "vacteendelete") return sTeen;
         throw new Exception("unknown switch " + name);
     }
+    static int sKept;
+    static void VacKeepStored() { sKept++; }
     static void VacRepair(ParentsLeavingTownSituation s, string why) { sRepaired.Add(s); }
     static void VacTeenCheck(ParentsLeavingTownSituation s) { sChecked.Add(s); }
     static void VacLater(Lot owner, float minutes, string name, AlarmTimerCallback f)
@@ -57,7 +59,7 @@ static partial class Fixes
     static void Load(bool guard, bool teen, params ParentsLeavingTownSituation[] trips)
     {
         sGuard = guard; sTeen = teen; sVacQuitting = true;
-        sRepaired.Clear(); sChecked.Clear(); sAlarms.Clear(); sAlarmAt.Clear();
+        sRepaired.Clear(); sChecked.Clear(); sAlarms.Clear(); sAlarmAt.Clear(); sKept = 0;
         Situation.All = new List<ParentsLeavingTownSituation>(trips);
         VacationWorldLoad();
     }
@@ -84,6 +86,7 @@ static partial class Fixes
         check(sAlarms.Count == 0 && sRepaired.Count == 0, "load, only vacteendelete: trip with a teen, over, not away or without a list untouched");
         Load(false, false, a);
         check(sAlarms.Count == 0 && sRepaired.Count == 0 && !sVacQuitting, "load, both switches off: nothing");
+        check(sKept == 1, "load: the travel export of the adults is kept with both switches off too");
         for (int i = 0; i < 2; i++)
         {
             Load(true, i == 1, a, teenLeft, exited, home);

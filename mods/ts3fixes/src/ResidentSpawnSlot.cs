@@ -150,7 +150,7 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[2885]++; }
         }
 
-        // ---- residentspawnwalk (tuning kResidentSpawnWalk, default off; docs/582 B8 §8) ----
+        // ---- residentspawnwalk (tuning kResidentSpawnWalk, default on since docs/2102; docs/582 B8 §8) ----
         // [verified, decompiled + live HiddenRoomCheck reach on CD30 (Founders Peace), 2026-11-15] The other way EA's
         // spawn-slot test fails for a resident: the plan from the slot (on an upper level) to the lot's corners rides the
         // elevator, and ElevatorDoors.IsAllowedThrough asks CanTravelInElevator of the plan's Sim, the SELECTED Sim: not on
