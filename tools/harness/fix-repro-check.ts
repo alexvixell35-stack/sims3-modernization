@@ -313,7 +313,6 @@ export const EXEMPT: Record<string, string> = {
   stcsocialscheck: 'Dalexlol #540: log, check or measurement switch, changes no game state; no forced repro',
   routableasync: 'Dalexlol #469: ON 2026-11-19 with [RouteAsync] Kinds=2 (soak only); judged by the in-load --ab asyncreplan queue routableasync-ab-1119, no forced repro',
   stcsocials: 'Dalexlol #540: default off, not proven in game yet (routableasync held, #469); no forced repro',
-  motivebuf: 'Dalexlol #540: default off, not proven in game yet (routableasync held, #469); no forced repro',
   visitcar: 'Dalexlol docs/584 §1 unseen visit trips: judged by his harness evidence, no forced repro',
   visitwalkfinish: 'Dalexlol docs/584 §1 unseen visit trips: judged by his harness evidence, no forced repro',
   // 2026-11-20 merge of Dalexlol #564: switches without a forced repro (his in-game results or never fired yet)

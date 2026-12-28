@@ -587,6 +587,7 @@ namespace Ts3Fixes
                 case "lecturebroadcaster": return EpLive(typeof(BLbHook), 1, "sLbParams", sLbParams, null, "sLbParams", sLbParams, "static");
                 case "leftoversoonest": return EpLive(typeof(LsHook), 1, "sLsChosen", sLsChosen, null);
                 case "legreplanskip": return EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(VehicleLegHook), 1));
+                case "lessgarbage": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LgLerpHook), 0, "sLgMotives", sLgMotives, null), EpLive(typeof(LgOccultHook), 0)), EpLive(typeof(LgTableHook), 0)), EpLive(typeof(LgTownHook), 1)), EpLive(typeof(LgWalkHook), 0, "sLgWalk", sLgWalk, null));
                 case "lettermailnull": return EpLive(typeof(LmnHook), 0);
                 case "lifeeventidfirst": return EpLive(typeof(LeIdHook), 3);
                 case "lifefruitextend": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));

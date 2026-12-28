@@ -159,10 +159,10 @@ namespace Ts3Fixes
     // runs at least one item, so every pass ends.
     public sealed class SlicedPass<T>
     {
-        readonly List<T> mItems;
+        readonly IList<T> mItems;
         int mNext;
 
-        public SlicedPass(IEnumerable<T> items) { mItems = new List<T>(items); }
+        public SlicedPass(IEnumerable<T> items) { mItems = items is T[] ? (IList<T>)(T[])items : new List<T>(items); }  // an array is walked as it is (docs/12586): every caller made it for this pass
 
         public int Count { get { return mItems.Count; } }
         public bool Done { get { return mNext >= mItems.Count; } }
