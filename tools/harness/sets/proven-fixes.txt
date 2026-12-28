@@ -557,7 +557,8 @@ reachmemofirehh
 # docs/983 autqueue (2026-12-04): household entries first in EA's autonomy queue + the queue wait census; default off, A/B s2140 pending:
 #   autqueuehh autqueuelog
 # hourly sweep / PartnerPull cost switches (docs/909), default off, not proven: one BP A/B (arm B on: the hourly stop 16 ms in one tick -> 10 ms over 21 ticks; cross-run ms only); alarmquitremove self-test only:
-#   outfitwaitsavedcache outfitwaitsavedcacheverify hourlyspread partnerpullidle
+#   outfitwaitsavedcacheverify hourlyspread partnerpullidle
+# outfitwaitsavedcache moved to default ON (docs/12587; its check passed in docs/909 §9), so no longer listed
 # alarmquitremove (#982) moved to default ON in the v0.3.4 RC (offline-proven, world-quit only), so no longer listed
 # sprinkler in a basement (docs/745, built 2026-12-06, proven in game s2431, default off until import): sprinklerbasement off:
 # sprinklerbasement (#1001) moved to default ON in the v0.3.4 RC (proven in game s2431), so no longer listed
