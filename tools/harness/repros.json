@@ -330481,7 +330481,7 @@
       },
       {
         "cmd": "main_menu",
-        "waitS": 5,
+        "waitS": 45,
         "until": {
           "cmd": "game_state",
           "all": [
@@ -330493,7 +330493,7 @@
           "everyS": 3,
           "maxS": 600
         },
-        "note": "as a player: the reload from inside a game opens the save's France"
+        "note": "the travel marker of the game is cleared when the main menu starts; a load before that opens the world of the trip"
       },
       {
         "cmd": "load_save",
