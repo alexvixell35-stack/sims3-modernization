@@ -316960,7 +316960,7 @@
               "age": "YoungAdult",
               "gender": "Male",
               "traits": [
-                "Artistic",
+                "Good",
                 "Virtuoso"
               ]
             }
@@ -317022,40 +317022,6 @@
         "args": {
           "path": "Ts3Fixes.Fixes.MockdegreeCheck",
           "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "on arm"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 60,
-        "note": "time for it to happen"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MockdegreeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "ordered: over.*taken as Friendly",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "on arm counters"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MockdegreeCheck",
-          "args": [
             "good"
           ]
         },
@@ -317084,6 +317050,40 @@
         "max": 900,
         "timeoutS": 60,
         "note": "on arm counters"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MockdegreeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 60,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MockdegreeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "ordered: over.*taken as Friendly",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
       }
     ],
     "cleanup": [
@@ -317099,10 +317099,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "mockdegree force (switch off): entries on the Sim 1, offers while the degree is unknown 0, known 0: 'none', the other sees 'Be Mocked'; verdict: BROKEN"
+          "mockdegree force (switch off): the other is Good, entries on the Sim 1, offers while the degree is unknown 0, known 0: 'none', the other sees 'Be Mocked'; verdict: BROKEN"
         ],
         "noMatch": [
-          "mockdegree force (switch on): entries on the Sim 1, offers while the degree is unknown 0, known 1: 'Mock Business Degree', the other sees 'Be Mocked'; verdict: FIXED"
+          "mockdegree force (switch on): the other is not Good, entries on the Sim 1, offers while the degree is unknown 0, known 1: 'Mock Business Degree', the other sees 'Be Mocked'; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317115,18 +317115,18 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "mockdegree force (switch on): entries on the Sim 1, offers while the degree is unknown 0, known 1: 'Mock Business Degree', the other sees 'Be Mocked'; verdict: FIXED"
+          "mockdegree force (switch on): the other is not Good, entries on the Sim 1, offers while the degree is unknown 0, known 1: 'Mock Business Degree', the other sees 'Be Mocked'; verdict: FIXED"
         ],
         "noMatch": [
-          "mockdegree force (switch on): entries on the Sim 1, offers while the degree is unknown 0, known 1: 'Mock Business Degree', the other sees 'Be Mocked'; verdict: WRONG"
+          "mockdegree force (switch on): the other is not Good, entries on the Sim 1, offers while the degree is unknown 0, known 1: 'Mock Business Degree', the other sees 'Be Mocked'; verdict: WRONG"
         ]
       },
       "good \\(switch on\\).*verdict: FIXED": {
         "match": [
-          "mockdegree good (switch on): entries on the Sim 1, offers while the degree is unknown 0, known 1: 'Mock Business Degree', the other sees 'Be Mocked'; verdict: FIXED"
+          "mockdegree good (switch on): the other is Good, entries on the Sim 1, offers while the degree is unknown 0, known 1: 'Mock Business Degree', the other sees 'Be Mocked'; verdict: FIXED"
         ],
         "noMatch": [
-          "mockdegree good (switch on): entries on the Sim 1, offers while the degree is unknown 0, known 1: 'Mock Business Degree', the other sees 'Be Mocked'; verdict: WRONG"
+          "mockdegree good (switch on): the other is Good, entries on the Sim 1, offers while the degree is unknown 0, known 1: 'Mock Business Degree', the other sees 'Be Mocked'; verdict: WRONG"
         ]
       },
       "ordered: over.*taken as Friendly": {

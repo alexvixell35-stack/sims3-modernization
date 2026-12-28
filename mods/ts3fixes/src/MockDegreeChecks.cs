@@ -12,7 +12,7 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // Harness check of MockDegree.cs (docs/12594). force: another adult of the selected Sim's household gets a degree the selected Sim knows of; the options on that
-    // Sim are asked, and when the talk is offered it is ordered. good: the same with the Good trait on the other Sim, who then is insulted. result: what became of it.
+    // Sim are asked, and when the talk is offered it is ordered. good: the same, and the other Sim must have the Good trait (from make_household), so is insulted; force takes that trait away. result: what became of it.
     public static partial class Fixes
     {
         static Sim sMkdTarget;
@@ -67,7 +67,8 @@ namespace Ts3Fixes
                 m.AddNewDegree(name, AcademicDegreeManager.GetRequiredNumberOfCredits(name));
             }
             TraitManager tm = sMkdTarget.TraitManager;
-            if (good && !tm.HasElement(TraitNames.Good)) tm.AddHiddenElement(TraitNames.Good);
+            if (good && !tm.HasElement(TraitNames.Good)) return head + "the other Sim is not Good; verdict: UNKNOWN";
+            if (!good && on) { tm.RemoveElement(TraitNames.Good); tm.RemoveElement(TraitNames.Friendly); }
             Relationship r = a.GetRelationship(sMkdTarget, true);
             List<AcademicDegreeNames> known = r.InformationAbout(sMkdTarget).Degrees;
             List<InteractionObjectPair> offers = new List<InteractionObjectPair>();
@@ -87,7 +88,7 @@ namespace Ts3Fixes
             }
             bool named = text.Length > 4 && text.IndexOf("Gameplay/") < 0 && text.IndexOf("Action:") < 0 && mocked.IndexOf("Action:") < 0;
             string v = known.Count == 0 || entries == 0 ? "UNKNOWN" : unknown == 0 && offers.Count == known.Count && named ? "FIXED" : unknown == 0 && offers.Count == 0 ? "BROKEN" : "WRONG";
-            return head + "entries on the Sim " + entries + ", offers while the degree is unknown " + unknown + ", known " + offers.Count + ": '" + text + "', the other sees '" + mocked + "'; verdict: " + v;
+            return head + "the other is " + (tm.HasElement(TraitNames.Good) ? "Good" : "not Good") + ", entries on the Sim " + entries + ", offers while the degree is unknown " + unknown + ", known " + offers.Count + ": '" + text + "', the other sees '" + mocked + "'; verdict: " + v;
         }
 
         static int MkdOffers(Sim a, List<InteractionObjectPair> to)
