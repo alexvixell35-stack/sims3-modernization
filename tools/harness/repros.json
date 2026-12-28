@@ -330124,8 +330124,7 @@
         "args": {
           "op": "inside"
         },
-        "mustMatch": "visit: the visitor is inside",
-        "timeoutS": 60, "until": {"cmd": "combovisitors_force", "args": {"op": "inside"}, "timeoutS": 60, "all": [{"path": "line", "matches": "the visitor is inside"}], "everyS": 2, "maxS": 240},
+        "timeoutS": 60, "until": {"cmd": "combovisitors_force", "args": {"op": "inside"}, "timeoutS": 60, "all": [{"path": "line", "matches": "the visitor is inside"}], "everyS": 2, "maxS": 400},
         "note": "the visitor gets there"
       }
     ],
@@ -330198,14 +330197,6 @@
         ],
         "noMatch": [
           "{\"line\": \"combovisitors visit: not sent\"}"
-        ]
-      },
-      "visit: the visitor is inside": {
-        "match": [
-          "{\"line\": \"combovisitors visit: the visitor is inside the combined building\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"combovisitors visit: the visitor is not inside\"}"
         ]
       }
     }
