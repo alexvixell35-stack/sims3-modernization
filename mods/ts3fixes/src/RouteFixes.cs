@@ -240,7 +240,7 @@ namespace Ts3Fixes
             Simulator.AddObject(new StuckWatchdog());
         }
 
-        // watchdogactors (docs/960 §4.2, off): EA's LotManager.Actors (every Sim placed in the world, dropped when destroyed;
+        // watchdogactors (docs/960 §4.2, on): EA's LotManager.Actors (every Sim placed in the world, dropped when destroyed;
         // LotManager.AddObjectToLot / RemoveObjectFromLot) instead of Queries.GetObjects<Sim>(), a native walk over every object
         // of the world (~3 ms a pass on Isla Paradiso, s1400). Same Sims for every case the passes act on (a Sim never placed is
         // not routing, has no lot and is skipped by CheckIdle's InWorld test); the order differs (placement, not object table),

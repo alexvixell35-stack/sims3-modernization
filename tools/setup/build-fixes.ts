@@ -1610,11 +1610,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPetReactionClips value="False" />
     <kReactOverlayStaleMs value="2000" />
     <kHotCallCensus value="False" />
-    <kSafeSpotNoneStop value="False" />
+    <kSafeSpotNoneStop value="True" />
     <kSafeSpotRadiusOn value="True" />
     <kSafeSpotRadius value="12" />
-    <kWatchdogActors value="False" />
-    <kHorseshoeActors value="False" />
+    <kWatchdogActors value="True" />
+    <kHorseshoeActors value="True" />
     <kCarpetFailMemo value="False" />
     <kDesignerCookMetric value="True" />
     <kPaparazziRadius value="False" />

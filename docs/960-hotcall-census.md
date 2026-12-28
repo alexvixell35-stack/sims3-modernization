@@ -6,6 +6,9 @@ clear gain); `carpetfailmemo` / `carpetfailmemohh` and `paparazziradius` built f
 Run s1403 (SafeSpot: `safespotnonestop` + the existing `safespotnospot`, two pairs) was queued, not read here. Counter slots 5720-5739. Data: run logs under the local run folder (not committed).
 Tools: `tools/harness/hotcall-join.ts` (join with docs/872), `reflect_call Ts3Fixes.Fixes.HotCallCheck result|fixes|reset`.
 
+2026-12-28: `safespotnonestop`, `watchdogactors`, `horseshoeactors` are ON by default (measured in s1401, §5). Repro `cheapown-force`
+(Isla Paradiso) compares the two passes' lists with the full world search, also with a player at a court; NOT RUN yet.
+
 ## 0. Short answer
 
 - The stall watch cannot name these callers: in 1,201 run logs, 1,770 of 1,866 `World_FindGoodLocation` stall samples
@@ -100,7 +103,7 @@ Not covered (32 rows). Ours (11): SafeSpot, StuckWatchdog, HsPass, RrNearby / Fg
 34-41; `GetObjects` from `Lot.Simulate` alarms (IBoat), `CallPet.FindPetsForSimPicker` (a pie-menu / autonomy test),
 the spawners (InsectSpawner, SeedSpawnerRarity, RockGemMetalSpawner: MinorPet, Wildflower), `SimDescriptionEnumereator`.
 
-## 4. Fixes (all default off)
+## 4. Fixes (§4.1-4.3 ON since 2026-12-28, the others default off)
 
 ### 4.1 `safespotnonestop` (Fixes.cs `SafeSpotBody`; counters 5730 stopped / 5731 would)
 SafeSpot makes up to three fresh `FindGoodLocation` tries from the same start. `safespotdedupe` (ON, docs/808) stops a

@@ -330011,6 +330011,25 @@
     "cleanup": []
   },
   {
+    "id": "cheapown-force",
+    "bug": "Our stuck watchdog and horseshoe pass search every object of the world every 10 Sim minutes (docs/960)",
+    "fix": "ts3fixes RouteFixes.cs watchdogactors, HorseshoeSolo.cs horseshoeactors (default on), docs/960",
+    "save": "Baseline-IP-Spring",
+    "note": "Needs a town with a horseshoe court where nobody plays.",
+    "expect": "off: about 3 ms a pass, 'verdict: BROKEN'. on: the same Sims, the court found while somebody plays, 'verdict: FIXED'.",
+    "switches": ["watchdogactors", "horseshoeactors"],
+    "steps": [
+      {"cmd": "make_household", "args": {"name": "Vale", "funds": 32000, "sims": [{"key": "a", "first": "Ada", "last": "Vale", "age": "YoungAdult", "gender": "Female", "traits": ["Artistic", "Virtuoso"]}, {"key": "b", "first": "Ben", "last": "Vale", "age": "YoungAdult", "gender": "Male", "traits": ["Artistic", "Virtuoso"]}]}, "setup": true, "timeoutS": 300, "waitS": 8, "note": "a selected Sim; a fresh town has none"},
+      {"cmd": "patches", "args": {"watchdogactors": false, "horseshoeactors": false}, "mustMatch": "\"horseshoeactors\":false", "waitS": 1, "note": "switches off"},
+      {"cmd": "cheapown_force", "args": {}, "waitS": 2, "timeoutS": 60, "mustMatch": "\\(switch off\\).*verdict: BROKEN", "note": "off"},
+      {"cmd": "patches", "args": {"watchdogactors": true, "horseshoeactors": true}, "mustMatch": "\"horseshoeactors\":true", "waitS": 1, "note": "switches on"},
+      {"cmd": "cheapown_force", "args": {}, "waitS": 2, "timeoutS": 60, "mustMatch": "\\(switch on\\).*verdict: FIXED", "note": "on"}
+    ],
+    "cleanup": [
+      {"cmd": "patches", "args": {"watchdogactors": true, "horseshoeactors": true}}
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

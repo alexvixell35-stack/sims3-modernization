@@ -1,4 +1,5 @@
 command,handler,states,player_action,realism,preconditions,source,gate
+cheapown_force,ForceCheapOwnHandlers,Live,"a horseshoe court where nobody plays; the selected Sim's queue is cleared, one Join order is queued and cancelled",stress,,handler,live
 dish_census,DishCensusHandlers,Live,none (read: serving containers counted per lot; docs/652),harness,,handler,live
 pet_repro,PetReproHandlers,Live,"none: NPC pets teleported to a start spot and EA's GoHome / StrayPets / long-visit interactions pushed (docs/656 repro)",stress,"owned NPC pets of a known non-active household, not selectable or selected",handler,live
 ping,SystemHandlers,Any,none (agent plumbing),harness,,handler,none

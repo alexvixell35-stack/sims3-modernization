@@ -572,7 +572,7 @@ reachmemofirehh
 # docs/960 hotcallcensus (post/hotcall-1204): read-only caller census of World_FindGoodLocation / Query_GetObjects, default off, diagnostics only:
 #   hotcallcensus
 # docs/960 (post/hotcall-1204): perf cuts of our own world queries, default off, off/on storm s1401 (perf, not EA gameplay fixes):
-#   safespotnonestop watchdogactors horseshoeactors carpetfailmemo carpetfailmemohh paparazziradius
+#   carpetfailmemo carpetfailmemohh paparazziradius
 # autonomyfailcooldownhh (fix/plan-loops-1204, 2026-12-04): household variant of autonomyfailcooldown, default off, NOT RUN (queue plan-loops-1204):
 #   autonomyfailcooldownhh
 # autonomyfailcooldownimm (fix/plan-loops-1204, 2026-12-05): NPC mop and pet puddle follow-ups count on the offer, default off, NOT RUN (queue plan-loops-1204b):
@@ -669,3 +669,4 @@ reachmemofirehh
 # agingscan / startdup / activeactornull (docs/746), default off, built 2026-12-09 from code, NOT RUN in game:
 #   agingscan
 # townmatch, townjobs (docs/12385), built 2026-12-23: default ON (better choice for NPCs), so not listed.
+# safespotnonestop, watchdogactors, horseshoeactors (docs/960): default ON, so not listed.

@@ -90,7 +90,7 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[2194]++; }
         }
 
-        // horseshoeactors (docs/960 §4.3, off): the courts this pass reads, without the native walk over every object of the
+        // horseshoeactors (docs/960 §4.3, on): the courts this pass reads, without the native walk over every object of the
         // world that Queries.GetObjects<HorseshoeCourt>() is (~3 ms a pass on Isla Paradiso, s1400): every court a Sim's running
         // or queued interaction targets (LotManager.Actors: players, waiters, Sims on their way), plus the courts that still had
         // a queue at the last pass. A court whose queue holds only Sims that left before any pass saw them, with nobody coming,

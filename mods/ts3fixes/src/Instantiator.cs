@@ -888,16 +888,16 @@ namespace Ts3Fixes
         [Tunable] public static bool kReactOverlayHh = false;  // reactoverlayhh: household and selected Sims too
         [Tunable] public static bool kReactOverlayLog = false;  // reactoverlaylog: one ts3native.log line per case
         [Tunable] public static bool kHotCallCensus = false;
-        [Tunable] public static bool kSafeSpotNoneStop = false;
+        [Tunable] public static bool kSafeSpotNoneStop = true;
         [Tunable] public static bool kSafeSpotRadiusOn = true;  // ON in the v0.3.4 RC (fixed-by-us contributor fix, Rodney 2026-12-10); safespotradius (docs/960 §4.5): SafeSpot's placement searches stop kSafeSpotRadius m from their start (else the caller runs the game's trip)
         [Tunable] public static float kSafeSpotRadius = 12f;  // safespotradius: metres (4-64)  // safespotnonestop (docs/960 §4.1): SafeSpot's fresh tries stop after a search that found nothing (exact: the retries repeat it)
-        [Tunable] public static bool kWatchdogActors = false;  // watchdogactors (docs/960 §4.2): the stuck watchdog's pass walks LotManager.Actors, not a world GetObjects<Sim> query
+        [Tunable] public static bool kWatchdogActors = true;  // watchdogactors (docs/960 §4.2): the stuck watchdog's pass walks LotManager.Actors, not a world GetObjects<Sim> query
         [Tunable] public static bool kDesignerCookMetric = true;  // ON (EA intent, 2026-12-21); designercookmetric (docs/2226): an Architect's Natural Cook client scores non-cheap cooking appliances with EA's cooking-appliance tunable, not the food-prep one
         [Tunable] public static bool kPaparazziRadius = false;  // paparazziradius (docs/960 §4.6): FollowCelebrity's spot search bounded to kRefollowCelebrityRange; NPC actors only
         [Tunable] public static bool kCarpetFailMemo = false;  // carpetfailmemo (docs/960 §4.4): a pet's failed carpet search in a rugless room is answered false for 10 sim-minutes
         [Tunable] public static bool kCarpetFailMemoHh = false;  // carpetfailmemohh: household and selected pets too
         [Tunable] public static bool kMusicBoxReset = true;    // ON (EA intent, 2026-12-21): musicboxreset (docs//241): a music box reset while in use no longer leaves its users on the lot's autonomous-disable count
-        [Tunable] public static bool kHorseshoeActors = false;  // horseshoeactors (docs/960 §4.3): horseshoesolo's pass finds courts from the Sims' interactions, not a world GetObjects<HorseshoeCourt> query  // hotcallcensus (docs/960): read-only, times World_FindGoodLocation / Query_GetObjects per managed caller (swaps only when True)
+        [Tunable] public static bool kHorseshoeActors = true;  // horseshoeactors (docs/960 §4.3): horseshoesolo's pass finds courts from the Sims' interactions, not a world GetObjects<HorseshoeCourt> query  // hotcallcensus (docs/960): read-only, times World_FindGoodLocation / Query_GetObjects per managed caller (swaps only when True)
         [Tunable] public static bool kPetIdleRearm = true;  // ON in the v0.3.5 import (#1024, in-game proof by the contributor);  // petidlerearm (docs/891): a pet whose standing idle machine holds the graph defaults (human a_idle_neutral_loop_1 or a version other than EP5) gets EA's SetDefaultIdleAnim; off = log only
         [Tunable] public static bool kPetIdleTrace = false;  // petidletrace (docs/891 §7): one ts3native.log line per standing idle a pet picks (Sim.ChooseStandingIdle, swapped only when True at load), diagnostic
         [Tunable] public static bool kPetIdleVersion = true;  // ON in the v0.3.5 import (#1024, in-game proof by the contributor);  // petidleversion (docs/891 §8): pet idles EA's tuning tags BaseGame (ac_idle_stand_perkUpHappy_x: clip only in Pets) are tagged EP5 at world load; off puts EA's tags back
