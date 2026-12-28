@@ -28,11 +28,10 @@ namespace Ts3Fixes
         static void ApplyAbsentQuery()
         {
             if (Instantiator.kHotCallCensus) { AppliedLog().Add("absentquery: the caller census holds the search, not patched"); return; }
-            Type q = typeof(ScriptCore.Queries), h = typeof(AbqHook);
-            bool a = Patch(q, "CountObjects", new Type[] { typeof(Type) }, h, "CountHook", "CountOrig");
-            bool b = Patch(q, "CountObjects", new Type[] { typeof(Type), typeof(ulong), typeof(int) }, h, "CountLotHook", "CountLotOrig");
-            bool c = Patch(q, "GetObjects", new Type[] { typeof(Type) }, h, "GetHook", "GetOrig");
-            bool d = Patch(q, "GetObjects", new Type[] { typeof(Type), typeof(ulong), typeof(int) }, h, "GetLotHook", "GetLotOrig");
+            bool a = Patch(typeof(ScriptCore.Queries), "CountObjects", new Type[] { typeof(Type) }, typeof(AbqHook), "CountHook", "CountOrig");
+            bool b = Patch(typeof(ScriptCore.Queries), "CountObjects", new Type[] { typeof(Type), typeof(ulong), typeof(int) }, typeof(AbqHook), "CountLotHook", "CountLotOrig");
+            bool c = Patch(typeof(ScriptCore.Queries), "GetObjects", new Type[] { typeof(Type) }, typeof(AbqHook), "GetHook", "GetOrig");
+            bool d = Patch(typeof(ScriptCore.Queries), "GetObjects", new Type[] { typeof(Type), typeof(ulong), typeof(int) }, typeof(AbqHook), "GetLotHook", "GetLotOrig");
             sAbqReady = a && b && c && d;
             World.OnWorldLoadStartedEventHandler += delegate { sAbqHold = true; AbqForget(); };
             World.OnWorldLoadFinishedEventHandler += delegate { AbqForget(); sAbqHold = false; };

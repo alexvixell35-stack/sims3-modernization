@@ -10,6 +10,7 @@ namespace Ts3Fixes
         {
             switch (sw)
             {
+                case "absentquery": return EpLive(typeof(AbqHook), 0);
                 case "aclothome": return EpLive(typeof(AlhHook), 0);
                 case "actdelay": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AdFglHook), 1), EpLive(typeof(AdInstHook), 2)), EpLive(typeof(AdOutfitHook), 1)), EpLive(typeof(AdQueueHook), 2)), EpLive(typeof(AdRouteHook), 1)), EpLive(typeof(AdSmcHook), 1)), EpLive(typeof(AdStartSyncHook), 1));
                 case "activeactornull": return EpJoin(EpJoin(EpLive(typeof(AanFishHook), 0, "sAanFeed", sAanFeed, 1), EpLive(typeof(AanHook), 0)), EpLive(typeof(AanProHook), 0));
