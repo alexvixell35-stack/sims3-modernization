@@ -330063,7 +330063,8 @@
         },
         "mustMatch": "\"lotboard\":false",
         "waitS": 1,
-        "note": "arm off"
+        "note": "arm off",
+        "timeoutS": 60
       },
       {
         "cmd": "reflect_call",
@@ -330104,7 +330105,8 @@
         },
         "mustMatch": "\"lotboard\":true",
         "waitS": 1,
-        "note": "arm on"
+        "note": "arm on",
+        "timeoutS": 60
       },
       {
         "cmd": "reflect_call",
