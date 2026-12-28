@@ -330150,34 +330150,34 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"memoryfirst force (switch off): Sims; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+          "{\"line\": \"wishwins force (switch off): sweet move ok, told 1; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"memoryfirst force (switch on): Sims; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+          "{\"line\": \"wishwins force (switch on): sweet move ok, told 1; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): wishsweetmove would [1-9]": {
+        "match": [
+          "wishwins result (switch off): wishsweetmove would 1 fixed 0 errors 0, memoryfairygift would 2 fixed 0 errors 0, memorywarnplayed would 1 fixed 0 errors 0"
+        ],
+        "noMatch": [
+          "wishwins result (switch on): wishsweetmove would 1 fixed 1 errors 0, memoryfairygift would 2 fixed 2 errors 0, memorywarnplayed would 1 fixed 2 errors 0"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"memoryfirst force (switch on): Sims; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+          "{\"line\": \"wishwins force (switch on): sweet move ok, told 1; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"memoryfirst force (switch off): Sims; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+          "{\"line\": \"wishwins force (switch off): sweet move ok, told 1; verdict: BROKEN\"}"
         ]
       },
-      "\\(switch off\\): would \\d+=[1-9]": {
+      "\\(switch on\\): wishsweetmove would \\d+ fixed [1-9]\\d* errors 0, memoryfairygift would \\d+ fixed [1-9]\\d* errors 0, memorywarnplayed would \\d+ fixed [1-9]\\d* errors 0": {
         "match": [
-          "memoryfirst result (switch off): would 120655=1, fixed 120656=0, errors 120657=0"
+          "wishwins result (switch on): wishsweetmove would 1 fixed 1 errors 0, memoryfairygift would 2 fixed 2 errors 0, memorywarnplayed would 1 fixed 2 errors 0"
         ],
         "noMatch": [
-          "memoryfirst result (switch off): would 120655=0, fixed 120656=0, errors 120657=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "memoryfirst result (switch on): would 120655=0, fixed 120656=1, errors 120657=0"
-        ],
-        "noMatch": [
-          "memoryfirst result (switch on): would 120655=0, fixed 120656=1, errors 120657=1"
+          "wishwins result (switch off): wishsweetmove would 1 fixed 0 errors 0, memoryfairygift would 2 fixed 0 errors 0, memorywarnplayed would 1 fixed 0 errors 0"
         ]
       }
     }
