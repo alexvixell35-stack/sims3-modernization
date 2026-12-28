@@ -12,7 +12,7 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // Harness check of MockDegree.cs (docs/12594). force: another adult of the selected Sim's household gets a degree the selected Sim knows of; the options on that
-    // Sim are asked, and when the talk is offered it is ordered. good: the same, and the other Sim must have the Good trait (from make_household), so is insulted; force takes that trait away. result: what became of it.
+    // Sim are asked, and when the talk is offered it is ordered. good: the same, and the other Sim has only the Good trait, so is insulted; force takes that trait away. result: what became of it.
     public static partial class Fixes
     {
         static Sim sMkdTarget;
@@ -67,6 +67,7 @@ namespace Ts3Fixes
                 m.AddNewDegree(name, AcademicDegreeManager.GetRequiredNumberOfCredits(name));
             }
             TraitManager tm = sMkdTarget.TraitManager;
+            if (good) { tm.RemoveAllElements(); tm.AddElement(TraitNames.Good); }  // the active household is not always the one the test made
             if (good && !tm.HasElement(TraitNames.Good)) return head + "the other Sim is not Good; verdict: UNKNOWN";
             if (!good && on) { tm.RemoveElement(TraitNames.Good); tm.RemoveElement(TraitNames.Friendly); }
             Relationship r = a.GetRelationship(sMkdTarget, true);
