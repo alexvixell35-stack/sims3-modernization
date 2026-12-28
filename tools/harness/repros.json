@@ -330011,6 +330011,76 @@
     "cleanup": []
   },
   {
+    "id": "finslice-force",
+    "bug": "The game lets go of all dead animation state machines, effects and event queues in one step (docs/2982)",
+    "fix": "ts3fixes FinSlice.cs: finslice (default on), docs/2982",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "finslice"
+    ],
+    "note": "400 test objects of 50 us each for the game's finalizer task.",
+    "expect": "off: 'verdict: BROKEN' (one step). on: 'verdict: FIXED' (several steps).",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "finslice": false
+        },
+        "note": "the switch off",
+        "waitS": 1
+      },
+      {
+        "cmd": "finslice_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 3
+      },
+      {
+        "cmd": "finslice_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "retryS": 60,
+        "max": 2000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "finslice": true
+        },
+        "note": "the switch on",
+        "waitS": 1
+      },
+      {
+        "cmd": "finslice_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 3
+      },
+      {
+        "cmd": "finslice_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "retryS": 60,
+        "max": 2000
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
