@@ -330037,6 +330037,17 @@
                   "Artistic",
                   "Virtuoso"
                 ]
+              },
+              {
+                "key": "b",
+                "first": "Ben",
+                "last": "Vale",
+                "age": "YoungAdult",
+                "gender": "Male",
+                "traits": [
+                  "Artistic",
+                  "Virtuoso"
+                ]
               }
             ]
           },
@@ -330389,6 +330400,17 @@
                 "last": "Vale",
                 "age": "YoungAdult",
                 "gender": "Female",
+                "traits": [
+                  "Artistic",
+                  "Virtuoso"
+                ]
+              },
+              {
+                "key": "b",
+                "first": "Ben",
+                "last": "Vale",
+                "age": "YoungAdult",
+                "gender": "Male",
                 "traits": [
                   "Artistic",
                   "Virtuoso"
