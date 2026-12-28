@@ -330011,6 +330011,76 @@
     "cleanup": []
   },
   {
+    "id": "householdpickeep-force",
+    "bug": "Every save takes the picture of the played household again and waits for it, seconds with a big household (docs/2981)",
+    "fix": "ts3fixes HouseholdPicKeep.cs: householdpickeep (default on), docs/2981",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "householdpickeep"
+    ],
+    "note": "Asks three times for the picture as a save does: first, unchanged, and after the game threw it away. No game is saved.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "householdpickeep": false
+        },
+        "note": "the switch off",
+        "waitS": 1
+      },
+      {
+        "cmd": "householdpickeep_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 5
+      },
+      {
+        "cmd": "householdpickeep_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "retryS": 90,
+        "max": 3000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "householdpickeep": true
+        },
+        "note": "the switch on",
+        "waitS": 1
+      },
+      {
+        "cmd": "householdpickeep_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 5
+      },
+      {
+        "cmd": "householdpickeep_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "retryS": 90,
+        "max": 3000
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
