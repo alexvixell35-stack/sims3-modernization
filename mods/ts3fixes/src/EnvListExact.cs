@@ -46,6 +46,8 @@ namespace Ts3Fixes
         const int cEx = 1241, cEc = 1255, cExWorker = 1261, cExStand = 1262, kExLog = 20;
         static FieldInfo fExCaches;
         static ElCache sExG, sExA;
+        const int kElrSlot = 120747;  // envlistreuse (docs/12589): would (off) / lists served / listed by the game and kept / verified / membership differences / errors
+        static bool sElrOn;           // this scan runs under envlistreuse: any order of the same objects is good enough
         static bool sExOff, sExDiffSeen, sExInstalled, sExIcTried;
         static int sExRoom, sExServed, sExCaptured, sExVerifyN, sExLogged, sExWk;  // sExWk: 0 untried, 1 a script worker mode is on, -1 none
         static ulong sExSig;
@@ -211,7 +213,7 @@ namespace Ts3Fixes
 
         static bool ExVerify(Lot lot, int room, int kind, object[] memo, IList live)
         {
-            if (ListMemo.Same(memo, live)) return true;
+            if (sElrOn ? ListMemo.SameSet(memo, live) : ListMemo.Same(memo, live)) return true;
             if (sExLogged < kExLog)
             {
                 sExLogged++;
@@ -229,6 +231,7 @@ namespace Ts3Fixes
             {
                 if (sExOff || sExInstalled) return false;  // a re-entered scan (no such path known) takes the game's call
                 c[cEx]++;
+                sElrOn = ShortcutOn("envlistreuse");
                 Sim s = fUpdSim.GetValue(u) as Sim;
                 if (s == null) { c[cEx + 3]++; return false; }
                 if (sExDiffSeen)  // household / selected / unknown scope: the game's call once any verify difference was seen
@@ -250,18 +253,20 @@ namespace Ts3Fixes
                 if (ExStandDown(d)) return false;
                 if (d.Contains(sExG.Key) || d.Contains(sExA.Key)) { c[cEx + 5]++; return false; }  // EA's own cache of these types (none known): theirs
                 if (ExWorkerBusy()) { c[cExWorker]++; return false; }
-                ulong sig = ExPrint(lot.LotId);
+                ulong sig = sElrOn ? 1UL : ExPrint(lot.LotId);  // envlistreuse: no order print; the lot and room events alone decide
                 if (sig == 0) { c[cEx + 6]++; return false; }
                 long tick = Simulator.TicksElapsed();
                 object[] m0 = sEl.GetExact(lot, room, 0, tick, sig), m2 = sEl.GetExact(lot, room, 2, tick, sig);
-                if (m0 != null && m2 != null && (++sExVerifyN & 3) == 0)  // always with the exact path: household Sims rely on it (docs/274 §11.4)
+                if (m0 != null && m2 != null && (++sExVerifyN & (sElrOn ? 63 : 3)) == 0)  // always with the exact path: household Sims rely on it (docs/274 §11.4)
                 {
                     c[cEx + 8]++;
+                    if (sElrOn) c[kElrSlot + 3]++;
                     bool ok0 = ExVerify(lot, room, 0, m0, lot.GetObjectsInRoom<GameObject>(room));
                     bool ok2 = ExVerify(lot, room, 2, m2, lot.GetObjectsInRoom<IAromainator>(room));
                     if (!ok0 || !ok2)
                     {
                         c[cEx + 9]++; c[cEx + 11]++;
+                        if (sElrOn) c[kElrSlot + 4]++;
                         sExDiffSeen = true;
                         sExLotOff[lot.LotId] = true;
                         return false;
@@ -275,12 +280,13 @@ namespace Ts3Fixes
                 sExInstalled = true;
                 return true;
             }
-            catch (Exception) { c[cEx + 7]++; ExUninstall(); return false; }
+            catch (Exception) { c[cEx + 7]++; if (sElrOn) c[kElrSlot + 5]++; ExUninstall(); return false; }
         }
 
         static void EnvListExactEnd()
         {
             int[] c = PatchCounters();
+            if (sElrOn && sExServed + sExCaptured == 2) c[sExServed == 2 ? kElrSlot + 1 : kElrSlot + 2]++;
             if (sExServed == 2) c[cEx + 1]++;
             else if (sExServed + sExCaptured == 2) c[cEx + 2]++;
             else c[cEx + 12]++;  // the scan did not make both list calls with our cache in place (an exception, or another caller came first)

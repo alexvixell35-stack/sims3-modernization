@@ -1418,7 +1418,9 @@ namespace Ts3Fixes
                 }
                 if (!ShortcutOn("autoffenv"))
                 {
-                    if (ShortcutOn("envlistmemoexact"))  // docs/274 §11 R1 exact: every Sim, the game's own method, its room lists from the memo
+                    bool again = ShortcutOn("envlistreuse");  // docs/12589: as the exact path, any order of the same objects
+                    if (!again) PatchCounters()[kElrSlot]++;
+                    if (again || ShortcutOn("envlistmemoexact"))  // docs/274 §11 R1 exact: every Sim, the game's own method, its room lists from the memo
                     {
                         bool armed = EnvListExactBegin((SimUpdate)(object)this);
                         try { EnvOrig(); } finally { if (armed) EnvListExactEnd(); }
