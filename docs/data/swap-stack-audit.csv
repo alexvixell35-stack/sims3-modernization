@@ -2152,4 +2152,10 @@ TwmHook.AnyHook,StoryAction,SelectRandomSimDescription,TownMatch.cs,AnyOrig,no,"
 TwmHook.KnownHook,StoryAction,SelectRandomSimDescriptionWithRelationship,TownMatch.cs,KnownOrig,no,"hand: as AnyHook, over the known Sims",townmatch (docs/12385),keep
 TjbHook.ChooseHook,sTjbType,ChooseRandomCareer,TownMatch.cs,ChooseOrig,no,"hand: one EA draw, no call that yields",townjobs (docs/12385): marks the Sim while the job is drawn,keep
 TjbWeightHook.WeightHook,sTjbCand,get_Weight,TownMatch.cs,WeightOrig,no,"hand: skill, degree and trait lookups",townjobs (docs/12385): EA's weight times the fit of the career,keep
+ComboVisitHook.CheckHook,FakeMetaAutonomySituation,HasMetaAutonomyCheck,ComboTown.cs,CheckOrig,no,hand: a loop over the interactions of a building,"combovisitors (docs/12571)",keep
+ComboTopicHook.UpdateHook,Lot,UpdateActiveTopics,ComboTown.cs,UpdateOrig,no,hand: lot queries and new topics,"combotopics (docs/12571)",keep
+ComboRecitalHook.WaitHook,recital,get_TimeToWaitBeforeStartingStages,ComboTown.cs,WaitOrig,no,hand: one constant; the hook reads queues and postures,"comborecital (docs/12571)",keep
+ComboRecitalHook.DoneHook,recital,OnCompletion,ComboTown.cs,DoneOrig,yes,hand: EventTracker.SendEvent; a listener may wait,"comborecital (docs/12571)","keep, stub remap (SavedStacks.cs)"
+ComboPlaceHook.PushHook,RabbitHole.GetCaught,ShouldPushOnSim,ComboTown.cs,PushOrig,no,hand: clock; job and queue lookups,"comboplace (docs/12571)",keep
+ComboPlaceHook.LotHook,OpportunityManager,CheckTargetLotRequirement,ComboTown.cs,LotOrig,no,hand: lot queries,"comboplace (docs/12571)",keep
 CgbHook.DisposeHook,InventoryComponent,Dispose,ContainerGiveBack.cs,DisposeOrig,no,"hand: InventoryComponent.Dispose > Inventory.Dispose > DestroyItems, no yield; the hook adds Inventory.MoveObjectsTo (TryToAdd / Destroy), no yield","containergiveback (docs/2185): buy-mode sell of a treasure chest, nectar rack, insect cabinet or toy box gives the stored items back to the family inventory; swapped only when on at load",keep

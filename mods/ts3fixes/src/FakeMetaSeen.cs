@@ -178,7 +178,7 @@ namespace Ts3Fixes
 
         static void FmsWorldLoad() { sFmbLive.Clear(); sFmbHold.Clear(); }
 
-        // EA's lot test in FakeMetaAutonomy.FindAssignment, same order
+        // EA's lot test in FakeMetaAutonomy.FindAssignment, same order, plus the parts of combined buildings (combovisitors)
         static bool FmsEaLot(Lot lot)
         {
             if (lot.IsWorldLot || !lot.IsCommunityLot) return false;
@@ -187,6 +187,7 @@ namespace Ts3Fixes
                 if (rh == null || rh.Interactions == null) continue;
                 foreach (InteractionObjectPair p in rh.Interactions)
                     if (p != null && p.InteractionDefinition is IMetaRabbitHoleInteraction) return true;
+                if (CtVisit(rh)) return true;  // combovisitors (ComboTown.cs, docs/12571)
             }
             return lot.IsParkVenueType;
         }

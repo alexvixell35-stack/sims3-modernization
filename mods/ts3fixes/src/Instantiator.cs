@@ -1693,6 +1693,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kFairyAuraTimer = true;    // fairyauratimer (docs/572 §2): a fairy Creative or Mind aura gets its full time back on every load
         [Tunable] public static bool kNpcSeasonalParty = true;    // npcseasonalparty (docs/572 §3): after a holiday reload the player's party no longer cancels the NPC holiday party
         [Tunable] public static bool kProfessorTerm = true;    // professorterm (docs/572 §4): university professors are fired at every term end and never replaced
+        [Tunable] public static bool kCombovisitors = true;  // ON by default (EA bug fix); combovisitors (docs/12571): visitors are also sent to combined buildings
+        [Tunable] public static bool kCombotopics = true;  // ON by default (EA bug fix); combotopics (docs/12571): the places in a combined building give Sims there something to talk about
+        [Tunable] public static bool kComborecital = true;  // ON by default (EA bug fix); comborecital (docs/12571): a recital in a combined building starts when the family is there, and counts them
+        [Tunable] public static bool kComboplace = true;  // ON by default (EA bug fix); comboplace (docs/12571): opportunities know who works in, and what is in, a combined building
         [Tunable] public static bool kProtestLastDay = true;    // protestlastday (docs/572 §5): the NPC protest cooldown static survives a world quit
         [Tunable] public static bool kSeasickPaused = true;    // seasickpaused (docs/572 §6): Seasick stays paused forever after leaving a sailing houseboat or boarding a parked one
         [Tunable] public static bool kResortWeddingAlarm = true;    // resortweddingalarm (docs/572 §7): a resort never schedules another NPC wedding after one fails late in the day
