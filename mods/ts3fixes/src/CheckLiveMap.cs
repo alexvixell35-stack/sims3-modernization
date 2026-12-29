@@ -966,6 +966,7 @@ namespace Ts3Fixes
                 case "savedstacks": return EpLive(typeof(SavedStackHook), 1);
                 case "savestackdump": return EpLive(typeof(SmReadHook), 3);
                 case "savestackmap": return EpLive(typeof(SmWriteHook), 1);
+                case "saveunlock": return EpLive(typeof(SaveUnlockHook), 1);
                 case "scarepriority": return EpJoin(EpJoin(EpLive(typeof(SpMegaHook), 0), EpLive(typeof(SpScareHook), 0)), EpLive(typeof(SpShockHook), 0));
                 case "scavengernolot": return EpLive(typeof(BScHook), 1);
                 case "schoolbusskip": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CprHorseHook), 0), EpLive(typeof(CprSchoolHook), 0)), EpLive(typeof(CprSkipHook), 0)), EpLive(typeof(CprTeenHook), 0, "sCprPickUp", sCprPickUp, null)), EpLive(typeof(CprWorkHook), 0));

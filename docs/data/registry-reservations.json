@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12611",
+      "kind": "doc",
+      "from": 12611,
+      "to": 12611,
+      "by": "saveunlock",
+      "what": "saveunlock",
+      "at": "2026-12-29T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-120948",
+      "kind": "fixes",
+      "from": 120948,
+      "to": 120950,
+      "by": "saveunlock",
+      "what": "saveunlock 120948-120950",
+      "at": "2026-12-29T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

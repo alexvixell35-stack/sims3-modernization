@@ -316926,6 +316926,200 @@
     }
   },
   {
+    "id": "saveunlock-force",
+    "bug": "a deleted Sim made every later save fail (docs/12611)",
+    "fix": "ts3fixes SaveUnlock.cs: saveunlock (default on), docs/12611",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "expect": "a townsperson blocks saving and is deleted, then the game is asked if it can save. off: the question crashes, BROKEN. on: saving is free, FIXED. In both arms a lock of an action that runs still blocks.",
+    "switches": [
+      "saveunlock"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "saveunlock": false
+        },
+        "mustMatch": "\"saveunlock\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaveUnlockCheck",
+          "args": [
+            "order"
+          ]
+        },
+        "waitS": 5,
+        "note": "a townsperson blocks saving and is deleted"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaveUnlockCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaveUnlockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "saveunlock": true
+        },
+        "mustMatch": "\"saveunlock\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaveUnlockCheck",
+          "args": [
+            "order"
+          ]
+        },
+        "waitS": 5,
+        "note": "a townsperson blocks saving and is deleted"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaveUnlockCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaveUnlockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "saveunlock": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "saveunlock force (switch off): after the Sim is deleted the save check says crash, again crash; while another Sim's action runs blocked, without locks free; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "saveunlock force (switch on): after the Sim is deleted the save check says free, again free; while another Sim's action runs blocked, without locks free; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "saveunlock result (switch off): would 120948=1, done 120949=0, errors 120950=0"
+        ],
+        "noMatch": [
+          "saveunlock result (switch off): would 120948=0, done 120949=0, errors 120950=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "saveunlock force (switch on): after the Sim is deleted the save check says free, again free; while another Sim's action runs blocked, without locks free; verdict: FIXED"
+        ],
+        "noMatch": [
+          "saveunlock force (switch on): after the Sim is deleted the save check says free, again free; while another Sim's action runs blocked, without locks free; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "saveunlock result (switch on): would 120948=1, done 120949=1, errors 120950=0"
+        ],
+        "noMatch": [
+          "saveunlock result (switch on): would 120948=1, done 120949=1, errors 120950=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
