@@ -316930,7 +316930,7 @@
     "bug": "each customer's trait bonus is added into the tuned makeover odds and stays there (docs/12602)",
     "fix": "ts3fixes SixSlips.cs: makeoverodds (default on), docs/12602",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2260b).",
     "expect": "an artistic Sim judges five good makeovers. off: the tuned table is 100 higher afterwards, BROKEN. on: as tuned, FIXED.",
     "switches": [
       "makeoverodds"
@@ -317102,7 +317102,7 @@
     "bug": "the plant journal shows the last quality as the best (docs/12602)",
     "fix": "ts3fixes SixSlips.cs: harvestbest (default on), docs/12602",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2260b).",
     "expect": "three apples: nice, perfect, bad. off: the journal says bad, BROKEN. on: perfect, FIXED.",
     "switches": [
       "harvestbest"
@@ -317274,7 +317274,7 @@
     "bug": "the whole time since the start is taken off a half pipe turn again and again (docs/12602)",
     "fix": "ts3fixes SixSlips.cs: halfpipeturn (default on), docs/12602",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2260b).",
     "expect": "five minutes on the board, four rounds. off: 20 minutes gone, BROKEN. on: 5, FIXED.",
     "switches": [
       "halfpipeturn"
@@ -317446,7 +317446,7 @@
     "bug": "gnomes try to gather again after the chance (1.0) in days instead of the cooldown (3) (docs/12602)",
     "fix": "ts3fixes SixSlips.cs: gnomeposse (default on), docs/12602",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2260b).",
     "expect": "40 tries without a gathering. off: the time follows the chance, BROKEN. on: the tuned cooldown, FIXED.",
     "switches": [
       "gnomeposse"
@@ -317618,7 +317618,7 @@
     "bug": "a jukebox on a community lot goes off when anybody leaves (docs/12602)",
     "fix": "ts3fixes SixSlips.cs: jukeboxstay (default on), docs/12602",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2260b).",
     "expect": "two Sims at a jukebox, one leaves. off: silence, BROKEN. on: it plays on; when the last one leaves it goes off, FIXED.",
     "switches": [
       "jukeboxstay"
@@ -317812,7 +317812,7 @@
     "bug": "the better romantic socials are lost on the step from Player to Don Juan (docs/12602)",
     "fix": "ts3fixes SixSlips.cs: romanceperk (default on), docs/12602",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2260b).",
     "expect": "one Sim gets the reputation Player, then Don Juan, then none. off: the better socials are gone as Don Juan, BROKEN. on: kept, and gone without a reputation, FIXED.",
     "switches": [
       "romanceperk"

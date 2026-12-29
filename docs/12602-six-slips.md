@@ -1,6 +1,6 @@
 # 12602. Six slips (2026-12-29)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/SixSlips.cs`, checks in `SixSlipsChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-29 (forced run solo-2260b). Source `mods/ts3fixes/src/SixSlips.cs`, checks in `SixSlipsChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped. The method names came from the list in `docs/data/ilpatch-convert.csv`; the causes were read in EA's code and the fixes are our own.
 
 | Switch | Default | Counters (would / done / errors) |
@@ -37,3 +37,19 @@ Fix: the six tables are kept beside EA's method and put back after it. The metho
 ## romanceperk
 
 `ReputationStatistics.SetReputation` (:69) adds the list of the new reputation, then removes the list of the old one. Player and Don Juan share a list, so do Manipulator and Casanova: `AddIncreasedEffectiveness` skips what is there, the removal takes it away. Fix: after EA's method the new reputation's list is added when it is missing. A Sim who lost it earlier gets it back at the next change of reputation.
+
+## Result (solo-2260b, Bridgeport, simler90's core)
+
+| | off | on |
+|---|---|---|
+| `makeoverodds`: odds after five artistic customers | 100 more for the best answer | as tuned |
+| `harvestbest`: picked nice, perfect, bad; best in the journal | bad | perfect |
+| `halfpipeturn`: five minutes on the board, four rounds | 20 minutes taken off | 5 |
+| `gnomeposse`: time to the next gathering (40 tries) | the chance in days (1.0) | the cooldown in days (3) |
+| `jukeboxstay`: one of two leaves | silence | music plays on |
+| `romanceperk`: better socials as Player / Don Juan / none | 1 / 0 / 0 | 1 / 1 / 0 |
+| errors | 0 | 0 |
+
+The checks call EA's own methods directly; the jukebox was placed by the test, because the town had none outside of homes. Not tested: that the music still ends when the last Sim leaves (others were on that lot), whole makeovers, half pipe rides and gnome gatherings played out, and the game without simler90's core.
+
+solo-2260a: a seventh switch, `desirealarm`, was dropped: `TraitManager.AddDesireAlarm` does take its alarm off at every second trait change, but no trait in EA's table has `ItemsWanted`, so the alarm never does anything. Three test set-ups were wrong and were put right before solo-2260b.
