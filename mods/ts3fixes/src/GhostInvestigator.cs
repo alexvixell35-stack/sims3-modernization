@@ -275,10 +275,13 @@ namespace Ts3Fixes
 
         static bool GpiPlaceInside(ISpirit spirit, Lot lot)
         {
-            for (int n = 0; n < 20; n++)  // EA's own number of tries, for the same test
+            // Not GetRandomPosition(true, false): EA tests the neighbours of such a spot at ground height, so it finds nothing in a house on a
+            // foundation. Spots of all kinds, and the ones outdoors are passed over.
+            for (int n = 0, tries = 0; n < 20 && tries < 80; tries++)  // 20 placings are EA's own number
             {
-                Vector3 at = lot.GetRandomPosition(true, false);
-                if (at == Vector3.Invalid) continue;
+                Vector3 at = lot.GetRandomPosition(true, true);
+                if (at == Vector3.Invalid || World.GetRoomId(at, eRoomDefinition.LightBlocking) <= 0) continue;
+                n++;
                 if (lot.HasVirtualResidentialSlots)
                 {
                     LotLocation where = LotLocation.Invalid;

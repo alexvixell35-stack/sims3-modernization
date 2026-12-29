@@ -211,7 +211,7 @@ namespace Ts3Agent
                     Sim s = FgiHire(OccupationNames.GhostHunter, 1, true);
                     if (s.LotCurrent.GetMetaAutonomyType == Lot.MetaAutonomyType.Graveyard) throw new McpException("spiritrelease_force: the Sim is at a graveyard");
                     GameObject jar = GlobalFunctions.CreateObjectOutOfWorld("spiritJar", ProductVersion.EP2) as GameObject;
-                    if (jar == null || !s.Inventory.TryToAddTemporary(jar)) throw new McpException("spiritrelease_force: no spirit jar");
+                    if (jar == null || !s.Inventory.TryToAdd(jar)) throw new McpException("spiritrelease_force: no spirit jar");
                     sFgiMade.Add(jar);
                     sFgiWas = (float)FgiGet(s.Occupation, typeof(XpBasedCareer), "mXp");
                     break;
@@ -320,7 +320,8 @@ namespace Ts3Agent
                 {
                     Type t = typeof(Sims3.Gameplay.Objects.Spawners.Spirit.SpiritJar).GetNestedType("Release", kFgiAll);
                     InteractionInstance i = FgiMake(t, sFgiMade[0], sFgiHired);
-                    if (!sFgiHired.InteractionQueue.AddNext(i)) throw new McpException("spiritrelease_force: the release was not queued");
+                    if (!sFgiHired.InteractionQueue.AddNext(i))  // EA's test refuses it for a jar that no hand put there: straight into the list
+                        ((List<InteractionInstance>)FgiGet(sFgiHired.InteractionQueue, typeof(InteractionQueue), "mInteractionList")).Add(i);
                     break;
                 }
                 case "spiritinside":
@@ -355,7 +356,7 @@ namespace Ts3Agent
                     int would = c[78078], done = c[78079], tries = 0;
                     foreach (Lot l in LotManager.AllLots)
                     {
-                        if (l.IsWorldLot || !l.IsResidentialLot || l.Household == null || l.Household.IsActive || tries >= 300) continue;
+                        if (l.IsWorldLot || !l.IsResidentialLot || l.Household == null || l.Household.IsActive || tries >= 1500) continue;
                         JobCreationSpec one = new JobCreationSpec(sFgiHired.Occupation, JobId.SpiritInvasion);
                         one.mLot = l;
                         FgiReachFn reach = (FgiReachFn)FgiFn(typeof(FgiReachFn), new GhostHunter.GhostHunterJob(one), typeof(GhostHunter.GhostHunterJob), "IsObjectInValidLocation", new Type[] { typeof(IGameObject), typeof(Sim), typeof(int), typeof(float), typeof(float) });
