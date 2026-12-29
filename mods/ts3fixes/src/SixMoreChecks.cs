@@ -60,14 +60,29 @@ namespace Ts3Fixes
             return sSmCat == null ? "no cat" : "a cat came";
         }
 
+        static string sSmWhy = "";
+
+        static bool SmOrder(Sim s, InteractionDefinition d)
+        {
+            InteractionInstance i = d.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            if (s.InteractionQueue.Add(i)) return true;
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            GreyedOutTooltipCallback why = null;
+            InteractionTestResult r = d.Test(ref p, ref why);
+            string young = "";
+            foreach (Sim o in s.LotCurrent.GetSims()) if (o.SimDescription.TeenOrBelow) young += " " + o.SimDescription.Species + "/" + o.SimDescription.Age;
+            sSmWhy = " [" + d.GetType().Name + " " + r + (why == null ? "" : " (" + why() + ")") + ", world lot " + s.LotCurrent.IsWorldLot + ", young there" + young + ", police " + s.LotCurrent.IsPoliceOnLot() + ", dead " + s.SimDescription.IsDead + "]";
+            return false;
+        }
+
         static string SmPetOrder()
         {
             sSmPlayed = 0; sSmWalked = 0;
             if (sSmCat == null) return "no cat";
             sSmCat.InteractionQueue.CancelAllInteractions();
             InteractionDefinition d = (InteractionDefinition)sSmLook.GetField("Singleton", kSmStat).GetValue(null);
-            for (int i = 0; i < 4; i++) sSmCat.InteractionQueue.Add(d.CreateInstance(sSmCat, sSmCat, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
-            return "four things to look at, " + sSmCat.InteractionQueue.Count + " in the queue";
+            for (int i = 0; i < 4; i++) SmOrder(sSmCat, d);
+            return "four things to look at, " + sSmCat.InteractionQueue.Count + " in the queue" + sSmWhy;
         }
 
         static string SmPetForce(Sim a, Sim b, bool on)
@@ -121,8 +136,8 @@ namespace Ts3Fixes
             police.SetValue(null, 100000f);  // no fine in this check
             sSmRound = 0f;
             b.InteractionQueue.CancelAllInteractions();
-            bool ok = b.InteractionQueue.Add(Sim.Streak.Singleton.CreateInstance(b, b, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
-            return "streaking " + (ok ? "ordered" : "refused");
+            bool ok = SmOrder(b, Sim.Streak.Singleton);
+            return "streaking " + (ok ? "ordered" : "refused" + sSmWhy);
         }
 
         static string SmStreakForce(Sim a, Sim b, bool on)
@@ -160,7 +175,9 @@ namespace Ts3Fixes
             Career police = null;
             foreach (Career k in CareerManager.CareerList) if (k is LawEnforcement) { police = k; break; }
             if (police == null || police.Locations.Count == 0) return line + ", no police station; verdict: UNKNOWN";
-            b.AcquireOccupation(new AcquireOccupationParameters(police.Guid, police.Locations[0], false, false));
+            AcquireOccupationParameters ask = new AcquireOccupationParameters(police.Guid, police.Locations[0], false, false);
+            ask.ForceAutomaticChange = true;  // no question window in a check
+            b.AcquireOccupation(ask);
             LawEnforcement job = b.Occupation as LawEnforcement;
             if (job == null) return line + ", no police job; verdict: UNKNOWN";
             Skill logic = b.SkillManager.AddElement(SkillNames.Logic);
