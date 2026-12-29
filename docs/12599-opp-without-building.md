@@ -1,6 +1,6 @@
 # 12599. An opportunity without its building (2026-12-29)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/OppGone.cs`, check in `OppGoneChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-29 (forced run solo-2256a). Source `mods/ts3fixes/src/OppGone.cs`, check in `OppGoneChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 | Switch | Default | Counter |
@@ -24,3 +24,17 @@ After a trip `OpportunityManager.AddOpportunityFromTravel` puts an opportunity w
 ## Fix
 
 `OnTargetDeleted` and `OnCanceled`: with no building there is nothing to take off it, so EA's clean-up runs with the target type "none" and skips that step only; the type is put back afterwards. In `OnTargetDeleted` any other error is counted and no longer keeps the entry on the list. With a building everything runs as before.
+
+## Result (solo-2256a, Bridgeport, simler90's core)
+
+One of EA's opportunities with a hand-in building was put on EA's list without its building.
+
+| | off | on |
+|---|---|---|
+| `UpdateOpportunities` called 3 times: threw | 3 | 0 |
+| entries left on the list | 1 | 0 |
+| cancelled without a building | threw | ok |
+| with a real building, hand-in choices before / added / after cancel | 0 / 1 / 0 | 0 / 1 / 0 |
+| errors | 0 | 0 |
+
+Not tested: a real trip.

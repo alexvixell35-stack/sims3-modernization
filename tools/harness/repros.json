@@ -316930,7 +316930,7 @@
     "bug": "an opportunity whose building is missing after a trip throws at every update of that Sim and never ends (docs/12599)",
     "fix": "ts3fixes OppGone.cs: oppgone (default on), docs/12599",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-28 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-28 from code, proven in game 2026-12-29 (solo-2256a).",
     "expect": "EA's list of missing opportunities with one that has no building, 3 updates. off: threw 3, 1 entry left, cancel threw, 'verdict: BROKEN'. on: threw 0, 0 left, cancel ok, 'verdict: FIXED'. With a real building the hand-in choice goes in both arms. errors 120819 = 0.",
     "switches": [
       "oppgone"
