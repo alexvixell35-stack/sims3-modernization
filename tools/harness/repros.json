@@ -330011,6 +330011,98 @@
     "cleanup": []
   },
   {
+    "id": "chipkeep-force",
+    "bug": "docs/2988: TraitChip.NukeZombieTraitChips destroys at every load the trait chips in the family inventory and the chips that a register has for sale.",
+    "fix": "ts3fixes ChipKeep.cs: chipkeep (default on), docs/2988",
+    "save": "Baseline-BP-Spring",
+    "note": "Four new chips: one in the family inventory, one consigned at each of the two registers, one that nobody holds. Then the game's own load clean-up runs. Needs Into the Future.",
+    "expect": "off: all four are destroyed; on: only the chip that nobody holds is destroyed",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 25
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chipkeep": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChipKeepCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChipKeepCheck",
+          "args": [
+            "load"
+          ]
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChipKeepCheck",
+          "args": [
+            "after"
+          ]
+        },
+        "mustMatch": "verdict: BROKEN",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chipkeep": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChipKeepCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChipKeepCheck",
+          "args": [
+            "load"
+          ]
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChipKeepCheck",
+          "args": [
+            "after"
+          ]
+        },
+        "mustMatch": "verdict: FIXED"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
