@@ -77,7 +77,7 @@ namespace Ts3Agent
                 house.SetValue(pool, home.LotId);
                 if (!WaitReady(delegate { return pool.Car != null; }, 900)) throw new McpException("setup: no limousine");
                 Ticks(30);
-                date.SetPosition(home.GetRandomPosition(false, true, TerrainType.LotTerrain, (sbyte)0));  // the date comes after the list of riders was made
+                date.SetPosition(teen.Position);  // the date comes after the list of riders was made; a random place can lie behind a locked door
                 Ticks(5);
                 if (date.LotCurrent != home || teen.LotCurrent != home) throw new McpException("setup: the two are not at home");
                 if (!WaitReady(delegate { return teen.InteractionQueue.HasInteractionOfType(CarpoolManager.GetInCarpool.Singleton) || Array.IndexOf(pool.Car.Passengers, teen) >= 0; }, 3000)) throw new McpException("setup: the limousine did not come");
