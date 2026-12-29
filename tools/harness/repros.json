@@ -316930,7 +316930,7 @@
     "bug": "glow bug counts are read as rubbish after a trip (docs/12606)",
     "fix": "ts3fixes TravelKeep.cs: glowbugpack (default on), docs/12606",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2266a).",
     "expect": "three kinds of glow bug and of beetle are packed and unpacked in memory. off: the glow bugs come out wrong, the beetles right, BROKEN. on: both right, FIXED.",
     "switches": [
       "glowbugpack"
@@ -317102,7 +317102,7 @@
     "bug": "collection records and seashells are not packed (docs/12606)",
     "fix": "ts3fixes TravelKeep.cs: collectionpack (default on), docs/12606",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2266a).",
     "expect": "a collection with records and seashells is packed, unpacked and taken over at home. off: counts stay, records 0, no seashells, BROKEN. on: everything there, FIXED.",
     "switches": [
       "collectionpack"
@@ -317274,7 +317274,7 @@
     "bug": "a need stands still under a reward moodlet after a trip (docs/12606)",
     "fix": "ts3fixes TravelKeep.cs: needpacepack (default on), docs/12606",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2266a).",
     "expect": "a moodlet with half the pace for fun and five times the pace for energy is packed and unpacked. off: fun 0, BROKEN. on: 50 percent, FIXED. Energy is right in both arms.",
     "switches": [
       "needpacepack"
@@ -317446,7 +317446,7 @@
     "bug": "racing challenges are new again after a move (docs/12606)",
     "fix": "ts3fixes TravelKeep.cs: racingnewpack (default on), docs/12606",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2266a).",
     "expect": "one racing challenge was shown already, another not; both are packed and unpacked. off: both new, BROKEN. on: only the one not shown yet, FIXED.",
     "switches": [
       "racingnewpack"

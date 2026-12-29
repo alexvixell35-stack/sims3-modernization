@@ -1,6 +1,6 @@
 # 12606. What a Sim loses when packed for a trip or a move (2026-12-29)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/TravelKeep.cs`, checks in `TravelKeepChecks.cs`. No tuning file changes.
+Status: proven in game 2026-12-29 (forced run solo-2266a). Source `mods/ts3fixes/src/TravelKeep.cs`, checks in `TravelKeepChecks.cs`. No tuning file changes.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 | Switch | Default | Counters (would / done / errors) |
@@ -33,3 +33,14 @@ Fix: these values are packed beside EA's data under a key of our own and put bac
 ## With and without the mod
 
 EA's keys and layout stay as they are. A Sim packed with the mod can be unpacked without it, and the other way round; then he loses what he lost before.
+
+## Result (solo-2266a, Sunset Valley, simler90's core)
+
+| Switch | Off | On |
+|---|---|---|
+| `glowbugpack` | glow bugs 1, -, - (three kinds went in with 1, 2, 3) | 1, 2, 3 |
+| `collectionpack` | best finds 0, no seashells, there and back home | 100, 200, 300 and all 6 seashells, there and back home |
+| `needpacepack` | fun falls at 0 percent instead of 50 | 50 percent |
+| `racingnewpack` | a challenge shown before is new again | it is not; one not shown yet stays new |
+
+The packing and unpacking is the game's own code and data stream, in memory; what the Sim holds was given by the test. Errors 0. In the off run of `collectionpack` its "done" counter already stood at 1, left by the `glowbugpack` test before it in the same game, where the switch was on.
