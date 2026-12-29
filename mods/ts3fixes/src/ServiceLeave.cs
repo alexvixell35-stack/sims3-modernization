@@ -170,6 +170,12 @@ namespace Ts3Fixes
         {
             public void ResetHook()
             {
+                ResetHook_v037();
+                SrBackToRole((object)this as SituationComponent);  // resetworker (ServiceReset.cs)
+            }
+
+            public void ResetHook_v037()
+            {
                 ResetOrig();
                 if (!ShortcutOn("serviceleave")) return;  // fast path: switch off
                 try

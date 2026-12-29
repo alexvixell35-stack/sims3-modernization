@@ -129,6 +129,15 @@ namespace Ts3Fixes
             public void RecreateHook(Sim sim)
             {
                 Motives m = (Motives)(object)this;
+                CommodityKind[] job = SrJobBefore(m, sim);  // resetjobdrive (ServiceReset.cs)
+                float[] frozen = SrFrozenBefore(m, job);
+                RecreateHook_v037(sim);
+                SrAfter(m, sim, job, frozen);
+            }
+
+            public void RecreateHook_v037(Sim sim)
+            {
+                Motives m = (Motives)(object)this;
                 EventListener l = null; int n0 = 0;
                 try { l = SllGet(m); n0 = SllCount(l); } catch (Exception) { l = null; }
                 RecreateOrig(sim);

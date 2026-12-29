@@ -316926,6 +316926,433 @@
     }
   },
   {
+    "id": "resetjobdrive-force",
+    "bug": "a worker loses the wish to work when her motives are made again (docs/12610)",
+    "fix": "ts3fixes ServiceReset.cs: resetjobdrive (default on), docs/12610",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "expect": "a bartender or bouncer on shift, and a real maid put into her cleaning state, have all their motives made again. off: the work motives are gone, BROKEN. on: they are there, FIXED.",
+    "switches": [
+      "resetjobdrive"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 22
+        },
+        "setup": true,
+        "waitS": 5,
+        "note": "the bars are open"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 40,
+        "note": "bartenders and bouncers come to work"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResetJobDriveCheck",
+          "args": [
+            "order"
+          ]
+        },
+        "waitS": 30,
+        "note": "a maid is called"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "slow again"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resetjobdrive": false
+        },
+        "mustMatch": "\"resetjobdrive\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResetJobDriveCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResetJobDriveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resetjobdrive": true
+        },
+        "mustMatch": "\"resetjobdrive\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResetJobDriveCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResetJobDriveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resetjobdrive": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "resetjobdrive force (switch off): Bartender: 1 work motives, after it 0, hunger frozen True, after it False; maid: wants to clean True, after it False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "resetjobdrive force (switch on): Bartender: 1 work motives, after it 1, hunger frozen True, after it True; maid: wants to clean True, after it True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resetjobdrive result (switch off): would 120940=1, done 120941=0, errors 120942=0"
+        ],
+        "noMatch": [
+          "resetjobdrive result (switch off): would 120940=0, done 120941=0, errors 120942=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "resetjobdrive force (switch on): Bartender: 1 work motives, after it 1, hunger frozen True, after it True; maid: wants to clean True, after it True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "resetjobdrive force (switch on): Bartender: 1 work motives, after it 1, hunger frozen True, after it True; maid: wants to clean True, after it True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "resetjobdrive result (switch on): would 120940=1, done 120941=1, errors 120942=0"
+        ],
+        "noMatch": [
+          "resetjobdrive result (switch on): would 120940=1, done 120941=1, errors 120942=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "resetworker-force",
+    "bug": "the resetSim command deletes or sends away a Sim at work (docs/12610)",
+    "fix": "ts3fixes ServiceReset.cs: resetworker (default on), docs/12610",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "expect": "the resetSim command is run on a bartender or bouncer on shift. off: gone or away from work, BROKEN. on: at her place and at work again, FIXED.",
+    "switches": [
+      "resetworker"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 22
+        },
+        "setup": true,
+        "waitS": 5,
+        "note": "the bars are open"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 40,
+        "note": "bartenders and bouncers come to work"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "slow again"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resetworker": false
+        },
+        "mustMatch": "\"resetworker\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResetWorkerCheck",
+          "args": [
+            "order"
+          ]
+        },
+        "waitS": 10,
+        "note": "the resetSim command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResetWorkerCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResetWorkerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resetworker": true
+        },
+        "mustMatch": "\"resetworker\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResetWorkerCheck",
+          "args": [
+            "order"
+          ]
+        },
+        "waitS": 10,
+        "note": "the resetSim command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResetWorkerCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResetWorkerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resetworker": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "resetworker force (switch off): Bartender without a home: still in the world False, at the place of work False, work motives False, back at work False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "resetworker force (switch on): Bartender without a home: still in the world True, at the place of work True, work motives True, back at work True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resetworker result (switch off): would 120944=1, done 120945=0, errors 120946=0"
+        ],
+        "noMatch": [
+          "resetworker result (switch off): would 120944=0, done 120945=0, errors 120946=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "resetworker force (switch on): Bartender without a home: still in the world True, at the place of work True, work motives True, back at work True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "resetworker force (switch on): Bartender without a home: still in the world True, at the place of work True, work motives True, back at work True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "resetworker result (switch on): would 120944=1, done 120945=1, errors 120946=0"
+        ],
+        "noMatch": [
+          "resetworker result (switch on): would 120944=1, done 120945=1, errors 120946=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
