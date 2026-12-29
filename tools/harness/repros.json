@@ -316930,7 +316930,7 @@
     "bug": "a deleted Sim made every later save fail (docs/12611)",
     "fix": "ts3fixes SaveUnlock.cs: saveunlock (default on), docs/12611",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2281a).",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2281a).",
     "expect": "a townsperson blocks saving and is deleted, then the game is asked if it can save. off: the question crashes, BROKEN. on: saving is free, FIXED. In both arms a lock of an action that runs still blocks.",
     "switches": [
       "saveunlock"
