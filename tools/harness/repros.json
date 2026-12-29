@@ -316926,6 +316926,866 @@
     }
   },
   {
+    "id": "energypaint-force",
+    "bug": "after the moodlet Boundless Creative Energy the painting bonus stays and Athletic loses it (docs/12601)",
+    "fix": "ts3fixes FiveSlips.cs: energypaint (default on), docs/12601",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "expect": "the moodlet is given and taken away. off: painting keeps the bonus, athletic is down by it, BROKEN. on: both as before, FIXED.",
+    "switches": [
+      "energypaint"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "energypaint": false
+        },
+        "mustMatch": "\"energypaint\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EnergyPaintCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EnergyPaintCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "energypaint": true
+        },
+        "mustMatch": "\"energypaint\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EnergyPaintCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EnergyPaintCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "energypaint": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "energypaint force (switch off): moodlet True, painting with it +1.5; after it: painting 1.5, athletic -1.5; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "energypaint force (switch on): moodlet True, painting with it +1.5; after it: painting 0, athletic 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "energypaint result (switch off): would 120837=1, done 120838=0, errors 120839=0"
+        ],
+        "noMatch": [
+          "energypaint result (switch off): would 120837=0, done 120838=0, errors 120839=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "energypaint force (switch on): moodlet True, painting with it +1.5; after it: painting 0, athletic 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "energypaint force (switch on): moodlet True, painting with it +1.5; after it: painting 0, athletic 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "energypaint result (switch on): would 120837=1, done 120838=1, errors 120839=0"
+        ],
+        "noMatch": [
+          "energypaint result (switch on): would 120837=1, done 120838=1, errors 120839=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "petdoorlock-force",
+    "bug": "a pet that scratches at a locked door takes the owner off its lock; a household lock then throws (docs/12601)",
+    "fix": "ts3fixes FiveSlips.cs: petdoorlock (default on), docs/12601",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "expect": "a door is locked for the household and scratched at (the slot does not exist on purpose, so nobody walks). off: the lock has no owner, asking whether a household member may pass throws, BROKEN. on: owner kept, may pass, FIXED.",
+    "switches": [
+      "petdoorlock"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petdoorlock": false
+        },
+        "mustMatch": "\"petdoorlock\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetDoorLockCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetDoorLockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petdoorlock": true
+        },
+        "mustMatch": "\"petdoorlock\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetDoorLockCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetDoorLockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petdoorlock": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "petdoorlock force (switch off): door locked for the household, scratch route False; lock still has its owner False, household member may pass threw; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "petdoorlock force (switch on): door locked for the household, scratch route False; lock still has its owner True, household member may pass True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petdoorlock result (switch off): would 120840=1, done 120841=0, errors 120842=0"
+        ],
+        "noMatch": [
+          "petdoorlock result (switch off): would 120840=0, done 120841=0, errors 120842=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "petdoorlock force (switch on): door locked for the household, scratch route False; lock still has its owner True, household member may pass True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "petdoorlock force (switch on): door locked for the household, scratch route False; lock still has its owner True, household member may pass True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "petdoorlock result (switch on): would 120840=1, done 120841=1, errors 120842=0"
+        ],
+        "noMatch": [
+          "petdoorlock result (switch on): would 120840=1, done 120841=1, errors 120842=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "thankyougone-force",
+    "bug": "a thank-you note for a guest who does not exist any more throws, and the Sim never stops writing (docs/12601)",
+    "fix": "ts3fixes FiveSlips.cs: thankyougone (default on), docs/12601",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "expect": "one note for nobody, then one for a real Sim. off: throws, writing does not end, BROKEN. on: no error, writing ends, FIXED. The real note is written in both arms.",
+    "switches": [
+      "thankyougone"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "thankyougone": false
+        },
+        "mustMatch": "\"thankyougone\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ThankYouGoneCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ThankYouGoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "thankyougone": true
+        },
+        "mustMatch": "\"thankyougone\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ThankYouGoneCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ThankYouGoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "thankyougone": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "thankyougone force (switch off): note for a guest who is gone threw, writing ends False; note for a real guest written; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "thankyougone force (switch on): note for a guest who is gone ok, writing ends True; note for a real guest written; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "thankyougone result (switch off): would 120843=1, done 120844=0, errors 120845=0"
+        ],
+        "noMatch": [
+          "thankyougone result (switch off): would 120843=0, done 120844=0, errors 120845=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "thankyougone force (switch on): note for a guest who is gone ok, writing ends True; note for a real guest written; verdict: FIXED"
+        ],
+        "noMatch": [
+          "thankyougone force (switch on): note for a guest who is gone ok, writing ends True; note for a real guest written; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "thankyougone result (switch on): would 120843=1, done 120844=1, errors 120845=0"
+        ],
+        "noMatch": [
+          "thankyougone result (switch on): would 120843=1, done 120844=1, errors 120845=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ponderbuff-force",
+    "bug": "Ponder Meaning of Self gives its moodlet when the roll fails: 75 % instead of 25 % (docs/12601)",
+    "fix": "ts3fixes FiveSlips.cs: ponderbuff (default on), docs/12601",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "expect": "4000 rolls of EA's expression. off: 75 %, BROKEN. on: 25 %, FIXED.",
+    "switches": [
+      "ponderbuff"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ponderbuff": false
+        },
+        "mustMatch": "\"ponderbuff\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PonderBuffCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PonderBuffCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ponderbuff": true
+        },
+        "mustMatch": "\"ponderbuff\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PonderBuffCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PonderBuffCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ponderbuff": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "ponderbuff force (switch off): tuned chance 0.25, moodlet in 75 % of 4000 rolls; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "ponderbuff force (switch on): tuned chance 0.25, moodlet in 25 % of 4000 rolls; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ponderbuff result (switch off): would 120846=1, done 120847=0, errors 120848=0"
+        ],
+        "noMatch": [
+          "ponderbuff result (switch off): would 120846=0, done 120847=0, errors 120848=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "ponderbuff force (switch on): tuned chance 0.25, moodlet in 25 % of 4000 rolls; verdict: FIXED"
+        ],
+        "noMatch": [
+          "ponderbuff force (switch on): tuned chance 0.25, moodlet in 25 % of 4000 rolls; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "ponderbuff result (switch on): would 120846=1, done 120847=1, errors 120848=0"
+        ],
+        "noMatch": [
+          "ponderbuff result (switch on): would 120846=1, done 120847=1, errors 120848=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "triviabooks-force",
+    "bug": "the trivia challenge counts the asker's books for the Sim who is asked (docs/12601)",
+    "fix": "ts3fixes FiveSlips.cs: triviabooks (default on), docs/12601",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "expect": "a Sim gets 150 read books. off: whoever they ask knows everything, BROKEN. on: they know everything themselves when asked, the other does not, FIXED.",
+    "switches": [
+      "triviabooks"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "triviabooks": false
+        },
+        "mustMatch": "\"triviabooks\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TriviaBooksCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TriviaBooksCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "triviabooks": true
+        },
+        "mustMatch": "\"triviabooks\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TriviaBooksCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TriviaBooksCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "triviabooks": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "triviabooks force (switch off): a Sim with 150 read books asks: right answers of 100 100; is asked: 24; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "triviabooks force (switch on): a Sim with 150 read books asks: right answers of 100 24; is asked: 100; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "triviabooks result (switch off): would 120849=1, done 120850=0, errors 120851=0"
+        ],
+        "noMatch": [
+          "triviabooks result (switch off): would 120849=0, done 120850=0, errors 120851=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "triviabooks force (switch on): a Sim with 150 read books asks: right answers of 100 24; is asked: 100; verdict: FIXED"
+        ],
+        "noMatch": [
+          "triviabooks force (switch on): a Sim with 150 read books asks: right answers of 100 24; is asked: 100; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "triviabooks result (switch on): would 120849=1, done 120850=1, errors 120851=0"
+        ],
+        "noMatch": [
+          "triviabooks result (switch on): would 120849=1, done 120850=1, errors 120851=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

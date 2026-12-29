@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12601",
+      "kind": "doc",
+      "from": 12601,
+      "to": 12601,
+      "by": "fiveslips1229",
+      "what": "energypaint, petdoorlock, thankyougone, ponderbuff, triviabooks",
+      "at": "2026-12-29T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-120837",
+      "kind": "fixes",
+      "from": 120837,
+      "to": 120856,
+      "by": "fiveslips1229",
+      "what": "energypaint 120837-120839, petdoorlock 120840-120842, thankyougone 120843-120845, ponderbuff 120846-120848, triviabooks 120849-120851",
+      "at": "2026-12-29T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
