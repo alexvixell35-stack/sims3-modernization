@@ -316930,7 +316930,7 @@
     "bug": "a fish roasted at the fire pit stays in the world after it was eaten (docs/12604)",
     "fix": "ts3fixes RoastTrash.cs: roastfish (default on), docs/12604",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2263a).",
     "expect": "two fish on a skewer, one goes back into the bag, the roast ends. off: the other fish is still in the world, BROKEN. on: gone, FIXED.",
     "switches": [
       "roastfish"
@@ -317124,7 +317124,7 @@
     "bug": "a neat Sim loses the trait Neat when Traumatized by Trash ends (docs/12604)",
     "fix": "ts3fixes RoastTrash.cs: trashtrauma (default on), docs/12604",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2263a).",
     "expect": "a neat Sim and another one get and lose the moodlet ten times. off: the neat one loses a trait, BROKEN. on: all kept, FIXED.",
     "switches": [
       "trashtrauma"

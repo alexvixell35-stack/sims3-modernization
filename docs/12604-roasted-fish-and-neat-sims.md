@@ -1,6 +1,6 @@
 # 12604. Roasted fish and neat Sims (2026-12-29)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/RoastTrash.cs`, checks in `RoastTrashChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-29 (forced run solo-2263a). Source `mods/ts3fixes/src/RoastTrash.cs`, checks in `RoastTrashChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped. The method names came from the list in `docs/data/ilpatch-convert.csv`; the causes were read in EA's code and the fixes are our own.
 
 | Switch | Default | Counters (would / done / errors) |
@@ -21,3 +21,15 @@ The moodlet Traumatized by Trash (a failed time travel, Into the Future) makes t
 Fix: for a Sim who is neat already the noted trait is Neat itself, so EA's own `OnRemoval` gives it back. When travel adds the moodlet again, nothing is noted anew: Neat may be the moodlet's own then, and the first note is kept.
 
 The moodlet draws the replaced trait with `TraitManager.GetRandomElement`, which can take a hidden one: `wildtraits` (docs/12603) repairs that.
+
+## Result (solo-2263a, Sunset Valley, simler90's core)
+
+| | off | on |
+|---|---|---|
+| `roastfish`: the roasted fish after the meal | still in the world | gone |
+| `roastfish`: a fish given back by a cancelled roast | in the bag | in the bag |
+| `trashtrauma`: a neat Sim after the moodlet, ten times | loses a trait | keeps all five |
+| `trashtrauma`: another Sim after the moodlet, ten times | keeps all five | keeps all five |
+| errors | 0 | 0 |
+
+The checks set up the skewer as EA's code does and call its `Cleanup`, and give and take the moodlet through the game's `BuffManager`. Not tested: a whole roast at a fire pit, a real failed time travel, travel while the moodlet runs, and the game without simler90's core.
