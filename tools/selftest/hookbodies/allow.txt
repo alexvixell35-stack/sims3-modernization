@@ -62,3 +62,7 @@ RouteBackoffHook.UfGhostCut  as UfPre
 RouteBackoffHook.UfPre#locals  as UfPre: the ghost-line local becomes a long token; a v0.3.5 frame (UfGhostLine local) is the fault being fixed and restarts once
 RouteBackoffHook.UfArrive#locals  as UfPre#locals
 RouteBackoffHook.UfGhostCut#locals  as UfPre#locals
+RouteBackoffHook.AsyncEligible  saveplanwait (docs/2992): one more test in the condition; the method never sleeps, so no saved frame can stand in it
+RouteBackoffHook.ForeignEligible  as RouteBackoffHook.AsyncEligible
+RouteBackoffHook.StepAside  saveplanwait (docs/2992): the wait is noted in a list for the save; a Sim asleep in the old body restarts once on load
+RouteBackoffHook.StepAside#locals  as RouteBackoffHook.StepAside: a ulong local for the task id

@@ -55,8 +55,10 @@ This also covers frames of the game and of other mods, which cannot be rewritten
 
 ## Effect on saves
 
-None on old saves, and nothing new is written. A save with open plans happens 11 to 37 ticks later (at most one minute of game
-time) and took 0.03 to 0.6 seconds longer. That happens behind the "Saving" window, also when the player had paused the game.
+A Sim whom an older version saved asleep in `StepAside` starts over once, because that method changed. Nothing new is written.
+
+A save with open plans happens 11 to 37 ticks later (at most one minute of game time) and took 0.03 to 0.6 seconds longer. That happens
+behind the "Saving" window, also when the player had paused the game.
 
 ## Not covered
 
