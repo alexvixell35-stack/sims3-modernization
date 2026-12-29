@@ -330288,6 +330288,43 @@
               "equals": "University"
             },
             {
+              "path": "travel_phase",
+              "equals": "StartVacation"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "the university is loaded"
+      },
+      {
+        "cmd": "uni_move_in",
+        "args": {},
+        "waitS": 5,
+        "until": {
+          "cmd": "uni_move_in",
+          "args": {},
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "the arrival waits for a home: a dorm"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "world_type",
+              "equals": "University"
+            },
+            {
               "path": "in_travel",
               "equals": false
             },
@@ -330472,6 +330509,43 @@
         },
         "waitS": 1,
         "note": "on arm: starts a real term with both; then one leaves early"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "world_type",
+              "equals": "University"
+            },
+            {
+              "path": "travel_phase",
+              "equals": "StartVacation"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "the university is loaded"
+      },
+      {
+        "cmd": "uni_move_in",
+        "args": {},
+        "waitS": 5,
+        "until": {
+          "cmd": "uni_move_in",
+          "args": {},
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "the arrival waits for a home: a dorm"
       },
       {
         "cmd": "travel_state",
