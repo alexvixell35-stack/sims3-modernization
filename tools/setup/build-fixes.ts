@@ -560,7 +560,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPoolNoLane value="True" />
     <kAutonomyFailCooldown value="True" />
     <kAutonomyFailCooldownHh value="False" />
-    <kAutonomyFailCooldownImm value="False" />
+    <kAutonomyFailCooldownImm value="True" />
     <kRouteFailFlagFix value="False" />
     <kVenuePickTime value="True" />
     <kVenuePickFast value="False" />

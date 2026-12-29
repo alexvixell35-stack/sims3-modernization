@@ -67,7 +67,7 @@ namespace Ts3Fixes
     //   learns each tile, so SV's 494 MopBurnt lines were three passes over the same 80 tiles, 168-176 sim-hours apart
     //   (its 7 sim-day memo).
     //   Switches (AfcRow.ImmGate): a head of any Sim (household too, docs/1024) is taken only with autonomyfailcooldownimm (tuning
-    //   kAutonomyFailCooldownImm, off; needs autonomyfailcooldown): autonomyfailcooldown has shipped on without these heads
+    //   kAutonomyFailCooldownImm, on since docs/1024 section 5; needs autonomyfailcooldown): autonomyfailcooldown has shipped on without these heads
     //   since 2026-11-20, so off, an NPC head runs none of this and ends as before (self-test: gate table, source guard).
     // - All targets (2026-11-18): route failures of one Sim's runs of one definition type on kDistinct (3) different targets
     //   within kAfcWinMin also refuse that definition's offers on every target for kAfcLenMin (AfcDefRow). The per-target rows

@@ -165,7 +165,7 @@ static class AutonomyFailCooldownTest
         r = new AfcRow();
         r.Fail(0, W, L);
         Check(!r.Fail(W + 1, W, L), "two failed mop runs further apart than the window: no cooldown");
-        // autonomyfailcooldownimm off (default): no NPC head enters the immediate-offer rule, so NPCs end as before 2026-12-05
+        // autonomyfailcooldownimm off: no NPC head enters the immediate-offer rule, so NPCs end as before 2026-12-05
         // (run.ts checks that this gate is the rule's only entry in AutonomyFailCooldown.cs)
         for (int m = 0; m < 4; m++)
             Check(!AfcRow.ImmGate((m & 1) != 0, (m & 2) != 0, false), "any head (household too), autonomyfailcooldownimm off: never taken (autonomous " + (m & 1) + ", hidden " + (m >> 1) + ")");

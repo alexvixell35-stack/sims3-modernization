@@ -60,7 +60,7 @@ namespace Ts3Fixes
         }
 
         // does the immediate-offer rule (AutonomyFailCooldown.cs header, "Immediate offers") take this head? Autonomous and not
-        // Hidden; any Sim's (household too, docs/1024) only with autonomyfailcooldownimm (default off).
+        // Hidden; any Sim's (household too, docs/1024) only with autonomyfailcooldownimm (default on).
         // mutant: ["npc ignored","!hidden && npcOn","!hidden"]
         // mutant: ["hidden ignored","autonomous && !hidden","autonomous"]
         // mutant: ["autonomous ignored","autonomous && !hidden","!hidden"]

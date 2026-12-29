@@ -185,3 +185,28 @@ Static review: diff vs `da18840e91` is PLAN.md plus those two comment lines; no 
 | `AgeUpAbort.cs` `AgeUpAbortHook.PreHook` | `ageupabort` (ON) | a caught abort clears `SimBuilderTaskDeferred`, so the Sim does not age twice | Rodney 2026-12-23 |
 | `EaFixes.cs` `AgeUpOutfitHook.SwapHook` | `ageupkeepoutfits` (ON) | partial next-age outfits of a failed build are dropped, so the age is not set with old outfits | Rodney 2026-12-23 |
 | `AgeUpAbort.cs` `AgeUpAbortHook.PreHook` (leftover alarm) | `ageupabort` (ON) | the leftover aging alarm after a deferred age-up is cancelled, so it is not saved; all Sims, household included (EA bug fix) | Rodney 2026-12-25, on condition that EA code arms the next valid aging alarm after the cancel: met (static reading of EA code, 1.67 and 1.69; not run in game) |
+
+## 5. `autonomyfailcooldownimm` on (2026-12-29)
+
+EA's `Sim.DrinkPuddle` and `Sim.PlayInPuddle` offers push the first valid puddle of the lot and never ask whether the pet can get
+there. Autonomy keeps no memory of the failed route, so the pet goes for the same puddle again. `Sim.MopPuddles` and
+`Sim.MopBurntTiles` work the same way.
+
+Seen in natural play on Bridgeport (household dog, one puddle at 1253.4,69.6,1729.5 on the upper floor, 300 s at ultra speed): 58
+failed `DrinkPuddle` routes of 89 failed routes in all, about 50 ms of planning each.
+
+The switch was built on 2026-12-05 and stayed off because it was not tested in game. It counts the follow-up's failed route on the
+Sim's own offer: two within 60 sim-minutes, and autonomy does not offer it again for 120. Player orders are never refused. Since
+section 2 the household has no exemption. A locked door still never starts a cooldown (the only toilet may be behind it).
+
+Forced: `petpuddlecooldown-force` puts a puddle at that point, sends the household's dog there twice as its own pick, then asks EA's
+`InteractionObjectPair.TestAndCalculateScore` for the next offer. EA's own test must still pass, so a zero can only be the cooldown.
+
+| Run (2026-12-29, simler90's core loaded) | Off | On |
+|---|---|---|
+| Forced, two game loads | offer still scores after two failed routes | offer scores 0 |
+| Forced, 10 more times in one game (cooldown cut to 10 sim-minutes) | not run | 10 of 10 score 0, two failures counted each time |
+| Natural, Bridgeport, 300 s at ultra speed | 58 failed puddle routes | 0 and 5 (two runs), the cooldown started after the second failure |
+
+The natural runs are separate runs, not a paired comparison: the dog does not meet such a puddle in every run. Sunset Valley, 300 s:
+2 failed `MopPuddle` routes, no loop to stop. Not seen in game: the `PlayInPuddle` offer.

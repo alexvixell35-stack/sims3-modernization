@@ -330011,6 +330011,81 @@
     "cleanup": []
   },
   {
+    "id": "petpuddlecooldown-force",
+    "bug": "EA's Sim.DrinkPuddle and PlayInPuddle offers push the first valid puddle of the lot without a look at whether the pet can get there, and autonomy keeps no memory of the failed route (docs/1024 section 5)",
+    "fix": "ts3fixes AutonomyFailCooldown.cs, switch autonomyfailcooldownimm: two failed routes within 60 sim-minutes, and autonomy does not offer that action again for 120",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "autonomyfailcooldownimm"
+    ],
+    "note": "Forced. A real puddle on the upper floor of the home lot where no route goes, two autonomous tries of the household's dog, then EA's own scoring call for the next offer",
+    "expect": "off: verdict: BROKEN (the offer still scores), on: verdict: FIXED (it scores 0)",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autonomyfailcooldownimm": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "petpuddlecooldown_force",
+        "args": {
+          "op": "run",
+          "at": "1253.4,69.6,1729.5"
+        }
+      },
+      {
+        "cmd": "petpuddlecooldown_force",
+        "args": {
+          "op": "read"
+        },
+        "retryS": 150,
+        "max": 3000,
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autonomyfailcooldownimm": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "petpuddlecooldown_force",
+        "args": {
+          "op": "run",
+          "at": "1253.4,69.6,1729.5"
+        }
+      },
+      {
+        "cmd": "petpuddlecooldown_force",
+        "args": {
+          "op": "read"
+        },
+        "retryS": 150,
+        "max": 3000,
+        "mustMatch": "verdict: FIXED"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autonomyfailcooldownimm": true
+        },
+        "note": "back to the default (on)"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
