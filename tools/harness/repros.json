@@ -330011,6 +330011,83 @@
     "cleanup": []
   },
   {
+    "id": "walkstylepace-force",
+    "bug": "The walk style of a Sim nobody sees is worked out two to five times for each part of each route (docs/2998)",
+    "fix": "ts3fixes WalkStylePace.cs: walkstylepace (default on), docs/2998",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "walkstylepace"
+    ],
+    "note": "EA's own method for 12 Sims far away and one household Sim: time per answer, and whether a style that a Sim is told to use is the answer at once.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 60
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "walkstylepace": false
+        },
+        "note": "the switch off",
+        "waitS": 1
+      },
+      {
+        "cmd": "walkstylepace_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 5
+      },
+      {
+        "cmd": "walkstylepace_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "retryS": 90,
+        "max": 2000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "walkstylepace": true
+        },
+        "note": "the switch on",
+        "waitS": 1
+      },
+      {
+        "cmd": "walkstylepace_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 5
+      },
+      {
+        "cmd": "walkstylepace_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "retryS": 90,
+        "max": 2000
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
