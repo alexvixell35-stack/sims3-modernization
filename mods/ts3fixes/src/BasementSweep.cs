@@ -54,6 +54,11 @@ namespace Ts3Fixes
             {
                 Vector3 inside;
                 if (insideValid && !outsideValid && IfPick((Lot)(object)this, validTypes, corners, validFloors, out inside)) return inside;  // insidefloor (InsideFloor.cs)
+                return RandHook_v037(insideValid, outsideValid, validTypes, corners, validFloors);
+            }
+
+            public Vector3 RandHook_v037(bool insideValid, bool outsideValid, TerrainType validTypes, Corners corners, sbyte[] validFloors)
+            {
                 if (!insideValid || (validFloors != null && validFloors.Length > 0))
                     return RandOrig(insideValid, outsideValid, validTypes, corners, validFloors);  // EA's case: no lookup
                 Lot lot = (Lot)(object)this;
