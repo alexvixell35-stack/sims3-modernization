@@ -330011,6 +330011,87 @@
     "cleanup": []
   },
   {
+    "id": "simlerextras-force",
+    "save": "Baseline-SV-Spring",
+    "bug": "the 3 AM lot clean-up calls simler90's aging fix through MethodInfo.Invoke, where it cannot wait for the new outfits: it throws at the first Sim and nobody ages (docs/2990)",
+    "fix": "ts3fixes EaSpread.cs SimlerRun: the two repairs that sleep are called through a delegate, docs/2990",
+    "expect": "called as before: 'verdict: BROKEN' (0 aged). called as now: 'verdict: FIXED' (all aged)",
+    "note": "Needs simler90's core mod. Up to three townie children or pets without an object are made due for an age-up.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 60
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimlerExtrasCheck",
+          "args": [
+            "mark"
+          ]
+        },
+        "mustMatch": "[1-3] Sims due"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimlerExtrasCheck",
+          "args": [
+            "invoke"
+          ]
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimlerExtrasCheck",
+          "args": [
+            "after"
+          ]
+        },
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimlerExtrasCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 40
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimlerExtrasCheck",
+          "args": [
+            "after"
+          ]
+        },
+        "mustMatch": "verdict: FIXED"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

@@ -19,6 +19,7 @@ using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
 
 namespace Ts3Fixes
 {
@@ -46,7 +47,8 @@ namespace Ts3Fixes
         static StopWatch sEaWatch;
         // simler90's Gameplay Systems Core Mod adds four simler90Extras.WorldMaintenance calls to the 3 AM cleanup our patch
         // replaces; we call them at its places (private static, by reflection). Its TuningExtras flags are read inside them.
-        static MethodInfo sSimElectronics, sSimYoungster, sSimAging, sSimMissing;
+        static MethodInfo sSimElectronics, sSimYoungster;
+        static Function sSimAging, sSimMissing;  // both sleep: a MethodInfo.Invoke call cannot (docs/2990)
         static bool sSimLooked, sSimFailLogged;
 
         static void ApplyEaSpread()
@@ -190,8 +192,8 @@ namespace Ts3Fixes
                 const BindingFlags st = BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
                 sSimElectronics = t.GetMethod("TurnOffDisturbingElectronicsOnLot", st, null, new Type[] { typeof(Lot) }, null);
                 sSimYoungster = t.GetMethod("SendInactiveYoungsterHome", st, null, new Type[] { typeof(Sim) }, null);
-                sSimAging = t.GetMethod("AgingFixHomelessPetsAndYoungsters", st, null, Type.EmptyTypes, null);
-                sSimMissing = t.GetMethod("FixMissingSims", st, null, Type.EmptyTypes, null);
+                sSimAging = SimlerSleeper(t.GetMethod("AgingFixHomelessPetsAndYoungsters", st, null, Type.EmptyTypes, null));
+                sSimMissing = SimlerSleeper(t.GetMethod("FixMissingSims", st, null, Type.EmptyTypes, null));
                 EaLog("venue cleanup: simler90 extras found: electronics " + (sSimElectronics != null) + ", youngsters home " + (sSimYoungster != null)
                     + ", aging fix " + (sSimAging != null) + ", missing Sims " + (sSimMissing != null));
             }
@@ -202,15 +204,77 @@ namespace Ts3Fixes
         static void SimlerCall(MethodInfo m, object arg, int[] n, int slot)
         {
             if (m == null) return;
-            try { m.Invoke(null, arg == null ? null : new object[] { arg }); n[slot]++; }
-            catch (Exception e)
+            try { m.Invoke(null, new object[] { arg }); n[slot]++; }
+            catch (Exception e) { SimlerFailed(m.Name, e.InnerException != null ? e.InnerException : e, n); }
+        }
+
+        static Function SimlerSleeper(MethodInfo m) { return m == null ? null : (Function)Delegate.CreateDelegate(typeof(Function), m); }
+
+        // The aging fix waits for each Sim's new outfits, the missing-Sims fix sleeps after each Sim. Through MethodInfo.Invoke
+        // the first sleep threw (NotSupportedException, "Attempting to yield in a non-yielding context!") and ended the pass.
+        static void SimlerRun(Function f, int[] n, int slot)
+        {
+            if (f == null) return;
+            try { f(); n[slot]++; }
+            catch (ResetException) { throw; }
+            catch (Exception e) { SimlerFailed(f.Method.Name, e, n); }
+        }
+
+        static void SimlerFailed(string name, Exception e, int[] n)
+        {
+            n[6]++;
+            if (sSimFailLogged) return;
+            sSimFailLogged = true;
+            EaLog("venue cleanup: simler90 " + name + " threw " + e.GetType().Name + ": " + e.Message);
+        }
+
+        // Check (tools/harness/repros.json simlerextras-force; needs simler90's core). "mark": up to three townie children or
+        // pets without an object become due for an age-up. "invoke": the aging fix as it was called before. "run": as it is
+        // called now. "after": how many of them aged.
+        static readonly List<ulong> sSxIds = new List<ulong>();
+        static readonly List<CASAgeGenderFlags> sSxAges = new List<CASAgeGenderFlags>();
+        static string sSxLast = "nothing run";
+        public static string SimlerExtrasCheck(string what)
+        {
+            FindSimlerExtras();
+            if (sSimAging == null) throw new InvalidOperationException("simlerextras: simler90's core is not loaded");
+            if (what == "mark")
             {
-                n[6]++;
-                if (sSimFailLogged) return;
-                sSimFailLogged = true;
-                Exception inner = e.InnerException != null ? e.InnerException : e;
-                EaLog("venue cleanup: simler90 " + m.Name + " threw " + inner.GetType().Name + ": " + inner.Message);
+                sSxIds.Clear(); sSxAges.Clear();
+                MethodInfo due = typeof(AgingState).GetMethod("AgeTransitionWhileUninstantiated", kInstAll, null, Type.EmptyTypes, null);
+                foreach (SimDescription d in Household.AllTownieSimDescriptions())
+                {
+                    if (sSxIds.Count == 3) break;
+                    if (d.CreatedSim != null || d.WillAgeUpOnInstantiation || d.IsAwayForPassport || d.IsTravelingForPassport || d.IsDead || d.ChildOrBelow == d.IsPet) continue;
+                    if (d.IsPet && d.Elder) continue;
+                    AgingState a = d.AgingState != null ? d.AgingState : AgingManager.Singleton.AddSimDescription(d);
+                    due.Invoke(a, null);
+                    sSxIds.Add(d.SimDescriptionId); sSxAges.Add(d.Age);
+                }
+                return sSxIds.Count + " Sims due for an age-up";
             }
+            if (what == "invoke" || what == "run")
+            {
+                sSxLast = "still running";
+                bool old = what == "invoke";
+                Simulator.AddObject(new LoopTask(delegate
+                {
+                    int[] n = new int[11];
+                    try { if (old) sSimAging.Method.Invoke(null, null); else SimlerRun(sSimAging, n, 9); sSxLast = n[6] > 0 ? "failed" : "returned"; }
+                    catch (TargetInvocationException e) { sSxLast = "threw " + e.InnerException.GetType().Name; }
+                }));
+                return "started";
+            }
+            int aged = 0;
+            string s = "";
+            for (int i = 0; i < sSxIds.Count; i++)
+            {
+                SimDescription d = SimDescription.Find(sSxIds[i]);
+                bool up = d != null && d.Age != sSxAges[i];
+                if (up) aged++;
+                s += (d == null ? "gone" : d.FullName + (d.IsPet ? " (pet)" : "")) + " " + sSxAges[i] + " -> " + (d == null ? "?" : d.Age.ToString()) + "; ";
+            }
+            return "aging fix " + sSxLast + ", aged " + aged + " of " + sSxIds.Count + ": " + s + "verdict: " + (aged > 0 && aged == sSxIds.Count ? "FIXED" : "BROKEN");
         }
 
         // Lot.MagicallyCleanUp(repair) as units, the same steps in the same order: the objects to clean are found (one unit
@@ -391,7 +455,7 @@ namespace Ts3Fixes
                 {
                     StopWatch aw = EaWatch();
                     aw.Restart();
-                    SimlerCall(sSimAging, null, n, 9);
+                    SimlerRun(sSimAging, n, 9);
                     if (aw.GetElapsedTime() > maxUs) maxUs = aw.GetElapsedTime();
                 }
             }
@@ -400,7 +464,7 @@ namespace Ts3Fixes
                 Simulator.Sleep(0);
                 ticks++;
                 whole = WaitWhileFrozen(1728, WorldGone) >= 0;
-                if (whole) SimlerCall(sSimMissing, null, n, 10); // sleeps between households itself
+                if (whole) SimlerRun(sSimMissing, n, 10); // sleeps after each Sim itself
             }
             if (whole)
             {
