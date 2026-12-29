@@ -22,7 +22,7 @@ A maid cleans because `MaidSituation.Cleaning.Init` creates the motive `BeMaid`.
 
 `resetworker`: a Sim at work is reset where she stands, with `RecreateMotives` and `SetObjectToReset`, as the command does for a Sim with a home. All other Sims of the same command go EA's way, homeless ones who are not at work included.
 
-After any reset of a role Sim at work her queue is empty. EA gives a bartender the start of her role again only when she is on another lot (`Bartending.Bartender.SimulateRole`). With `resetworker` she gets `PushRoleStartingInteraction` at once, the call EA makes at the start of the shift.
+After any reset of a role Sim at work her queue is empty. EA gives a bartender the start of her role again only when she is on another lot (`Bartending.Bartender.SimulateRole`). With `resetworker` she gets `PushRoleStartingInteraction` a Sim minute later, the call EA makes at the start of the shift. At once does not work: during the reset the bar still names her as its bartender, and `Tend` refuses anybody while it has one (seen in the first game run).
 
 The timers of service jobs that a reset on the street deletes are `serviceleave` (docs/564).
 

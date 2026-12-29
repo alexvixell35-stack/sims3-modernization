@@ -162,16 +162,36 @@ namespace Ts3Fixes
             return meant.Count;
         }
 
-        // after a reset (ServiceLeave.cs): the queue is empty, so a role Sim gets what EA pushes at the start of the shift
+        // a minute after a reset at work a role Sim gets what EA pushes at the start of the shift. Not at once: the bar still names her
+        // as its bartender then, and refuses her (BarAdvanced.Tend's test).
+        class SrAgain
+        {
+            readonly Sim mSim;
+            public SrAgain(Sim s) { mSim = s; }
+            public void Go()
+            {
+                try
+                {
+                    Role r = SrAtWork(mSim) ? SrRole(mSim) : null;
+                    if (r == null || r.RoleGivingObject == null || mSim.InteractionQueue == null) return;
+                    foreach (Sims3.Gameplay.Interactions.InteractionInstance i in mSim.InteractionQueue.InteractionList)
+                        if (i != null && i.Target == r.RoleGivingObject) return;  // she is at it already
+                    r.RoleGivingObject.PushRoleStartingInteraction(mSim);
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kSrWorker + 2]++; }
+            }
+        }
+
+        // called by the reset hook (ServiceLeave.cs)
         internal static void SrBackToRole(SituationComponent comp)
         {
             try
             {
                 if (comp == null || sSlActor == null || !ShortcutOn("resetworker")) return;
                 Sim s = sSlActor.GetValue(comp) as Sim;
-                Role r = SrRole(s);
-                if (r == null || !SrAtWork(s) || r.RoleGivingObject == null || s.InteractionQueue == null || s.InteractionQueue.Count > 0) return;
-                r.RoleGivingObject.PushRoleStartingInteraction(s);
+                if (SrRole(s) == null || !SrAtWork(s)) return;
+                Sims3.Gameplay.Utilities.AlarmManager.Global.AddAlarm(1f, Sims3.Gameplay.Utilities.TimeUnit.Minutes, new SrAgain(s).Go, "Back to work after a reset", Sims3.Gameplay.Utilities.AlarmType.NeverPersisted, s);
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kSrWorker + 2]++; }

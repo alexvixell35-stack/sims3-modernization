@@ -316931,7 +316931,7 @@
     "fix": "ts3fixes ServiceReset.cs: resetjobdrive (default on), docs/12610",
     "save": "Baseline-SV-Spring",
     "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
-    "expect": "a bartender or bouncer on shift, and a real maid put into her cleaning state, have all their motives made again. off: the work motives are gone, BROKEN. on: they are there, FIXED.",
+    "expect": "a bartender or bouncer on shift, and a townsperson put into the cleaning state of a maid, have all their motives made again. off: the work motives are gone, BROKEN. on: they are there, FIXED.",
     "switches": [
       "resetjobdrive"
     ],
@@ -316985,19 +316985,8 @@
         "args": {
           "speed": "faster"
         },
-        "waitS": 40,
+        "waitS": 25,
         "note": "bartenders and bouncers come to work"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ResetJobDriveCheck",
-          "args": [
-            "order"
-          ]
-        },
-        "waitS": 30,
-        "note": "a maid is called"
       },
       {
         "cmd": "set_speed",
@@ -317193,7 +317182,7 @@
         "args": {
           "speed": "faster"
         },
-        "waitS": 40,
+        "waitS": 25,
         "note": "bartenders and bouncers come to work"
       },
       {
@@ -317222,7 +317211,7 @@
             "order"
           ]
         },
-        "waitS": 10,
+        "waitS": 25,
         "note": "the resetSim command"
       },
       {
@@ -317269,7 +317258,7 @@
             "order"
           ]
         },
-        "waitS": 10,
+        "waitS": 25,
         "note": "the resetSim command"
       },
       {
@@ -317320,10 +317309,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "resetworker force (switch off): Bartender without a home: still in the world False, at the place of work False, work motives False, back at work False; verdict: BROKEN"
+          "resetworker force (switch off): Bartender without a home: still in the world False, at the place of work False, work motives False, back at work False (nothing); verdict: BROKEN"
         ],
         "noMatch": [
-          "resetworker force (switch on): Bartender without a home: still in the world True, at the place of work True, work motives True, back at work True; verdict: FIXED"
+          "resetworker force (switch on): Bartender without a home: still in the world True, at the place of work True, work motives True, back at work True (Tend); verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317336,10 +317325,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "resetworker force (switch on): Bartender without a home: still in the world True, at the place of work True, work motives True, back at work True; verdict: FIXED"
+          "resetworker force (switch on): Bartender without a home: still in the world True, at the place of work True, work motives True, back at work True (Tend); verdict: FIXED"
         ],
         "noMatch": [
-          "resetworker force (switch on): Bartender without a home: still in the world True, at the place of work True, work motives True, back at work True; verdict: WRONG"
+          "resetworker force (switch on): Bartender without a home: still in the world True, at the place of work True, work motives True, back at work True (Tend); verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*errors \\d+=0\\b": {

@@ -10,8 +10,8 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Harness checks of ServiceReset.cs (docs/12610). Real: bartenders, bouncers and merchants of the town on their shift, a real maid,
-    // EA's RecreateMotives and the resetSim command through EA's command system. SIMULATED: the maid is put straight into her cleaning state.
+    // Harness checks of ServiceReset.cs (docs/12610). Real: bartenders, bouncers and merchants of the town on their shift,
+    // EA's RecreateMotives and the resetSim command through EA's command system. SIMULATED: the maid is a townsperson put straight into the cleaning state of a maid's job.
     public static partial class Fixes
     {
         static readonly List<ulong> sSrUsed = new List<ulong>();
@@ -28,7 +28,7 @@ namespace Ts3Fixes
             try
             {
                 if (what == "result") line += "would " + slot + "=" + (c[slot] > 0 ? 1 : 0) + ", done " + (slot + 1) + "=" + (c[slot + 1] > 0 ? 1 : 0) + ", errors " + (slot + 2) + "=" + c[slot + 2];
-                else if (sw == "resetjobdrive") line += what == "order" ? SrOrderMaid() : SrDriveForce(on);
+                else if (sw == "resetjobdrive") line += SrDriveForce(on);
                 else line += what == "order" ? SrWorkerOrder(on) : SrWorkerRead(on);
             }
             catch (Exception ex) { line += "failed: " + ex.GetType().Name + " " + ex.Message + " " + (ex.StackTrace ?? "").Replace("\n", " ").Trim(); }
@@ -58,19 +58,22 @@ namespace Ts3Fixes
             return n;
         }
 
-        static string SrOrderMaid()
+        // an ordinary townsperson gets a real maid's job at the player's home
+        static MaidSituation SrMakeMaid()
         {
             Lot lot = Household.ActiveHousehold == null ? null : Household.ActiveHousehold.LotHome;
-            if (lot == null || Maid.Instance == null) return "no home or no maid service";
-            foreach (Sim s in LotManager.Actors) { MaidSituation m = SrService(s) as MaidSituation; if (m != null) return "a maid is on the way already"; }
-            Maid.Instance.MakeServiceRequest(lot, true, ObjectGuid.InvalidObjectGuid, true);
-            return "a maid is called";
+            if (lot == null || Maid.Instance == null) return null;
+            foreach (Sim s in LotManager.Actors)
+                if (s != null && !s.HasBeenDestroyed && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && s.Service == null && s.SimDescription.AssignedRole == null && !SrAtWork(s))
+                    return new MaidSituation(Maid.Instance, lot, s, 0);
+            return null;
         }
 
         static string SrDriveForce(bool on)
         {
-            Sim role = SrPick(true), maid = null;
-            foreach (Sim s in LotManager.Actors) if (SrService(s) is MaidSituation) { maid = s; break; }
+            Sim role = SrPick(true);
+            MaidSituation m = SrMakeMaid();
+            Sim maid = m == null ? null : m.Worker;
             string t = ""; int lost = 0, kept = 0;
             if (role != null)
             {
@@ -87,17 +90,16 @@ namespace Ts3Fixes
             else t += "no role Sim at work; ";
             if (maid != null)
             {
-                MaidSituation m = (MaidSituation)SrService(maid);
-                if (!(m.Child is MaidSituation.Cleaning)) m.SetState(new MaidSituation.Cleaning(m));
+                m.SetState(new MaidSituation.Cleaning(m));
                 bool had = maid.Autonomy.Motives.HasMotive(CommodityKind.BeMaid);
                 maid.Autonomy.Motives.RecreateMotives(maid);
                 bool has = maid.Autonomy.Motives.HasMotive(CommodityKind.BeMaid);
                 if (had && !has) lost++; else if (had) kept++;
                 t += "maid: wants to clean " + had + ", after it " + has;
-                maid.Autonomy.Motives.CreateMotive(CommodityKind.BeMaid);
+                m.Exit();
             }
             else t += "no maid";
-            return t + "; verdict: " + (lost + kept == 0 ? "SETUP" : on && lost == 0 ? "FIXED" : !on && kept == 0 ? "BROKEN" : "WRONG");
+            return t + "; verdict: " + (lost + kept < 2 ? "SETUP" : on && lost == 0 ? "FIXED" : !on && kept == 0 ? "BROKEN" : "WRONG");
         }
 
         static string SrWorkerOrder(bool on)
@@ -127,7 +129,8 @@ namespace Ts3Fixes
             if (r != null && s.InteractionQueue != null)
                 foreach (Sims3.Gameplay.Interactions.InteractionInstance i in s.InteractionQueue.InteractionList) if (i != null && i.Target == r.RoleGivingObject) busy = true;
             int has = there && r != null ? SrHas(s, r) : 0;
-            return sSrWas + ": still in the world " + there + ", at the place of work " + at + ", work motives " + (has > 0) + ", back at work " + busy
+            string doing = there && s.CurrentInteraction != null ? s.CurrentInteraction.GetType().Name : "nothing";
+            return sSrWas + ": still in the world " + there + ", at the place of work " + at + ", work motives " + (has > 0) + ", back at work " + busy + " (" + doing + ")"
                 + "; verdict: " + (there && at && has > 0 && busy ? "FIXED" : "BROKEN");
         }
     }
