@@ -330011,6 +330011,76 @@
     "cleanup": []
   },
   {
+    "id": "promlimo-force",
+    "bug": "The date of a played teen is left at home when the limousine for the prom comes, and after a move it comes to the old house (docs/2995)",
+    "fix": "ts3fixes PromLimo.cs: promlimo (default on), docs/2995",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "promlimo"
+    ],
+    "note": "A prom of today with a new teen of the household and a teen of the town as the date. The real limousine comes; the date is on the lot only after it has set out.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "promlimo": false
+        },
+        "note": "the switch off",
+        "waitS": 1
+      },
+      {
+        "cmd": "promlimo_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 20
+      },
+      {
+        "cmd": "promlimo_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "retryS": 240,
+        "max": 2000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "promlimo": true
+        },
+        "note": "the switch on",
+        "waitS": 1
+      },
+      {
+        "cmd": "promlimo_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 20
+      },
+      {
+        "cmd": "promlimo_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "retryS": 240,
+        "max": 2000
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
