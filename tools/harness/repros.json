@@ -316926,6 +316926,458 @@
     }
   },
   {
+    "id": "willback-force",
+    "bug": "a Sim whose own decisions were switched off and never on again (docs/12613)",
+    "fix": "ts3fixes WillBack.cs: willback (default on), docs/12613",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "expect": "one resident gets the unpaid count a rescue leaves, another the very large one of a player who switched a Sim off with a mod. Hours later: off: the first still does nothing, BROKEN. on: the first decides alone again, the second not, FIXED.",
+    "switches": [
+      "willback"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "willback": false
+        },
+        "mustMatch": "\"willback\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WillBackCheck",
+          "args": [
+            "order"
+          ]
+        },
+        "waitS": 1,
+        "note": "the lock is left closed"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 50,
+        "note": "time passes"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "slow again"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WillBackCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WillBackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "willback": true
+        },
+        "mustMatch": "\"willback\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WillBackCheck",
+          "args": [
+            "order"
+          ]
+        },
+        "waitS": 1,
+        "note": "the lock is left closed"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 50,
+        "note": "time passes"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "slow again"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WillBackCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WillBackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "willback": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "willback force (switch off): hours later the forgotten resident decides alone False, the one switched off by the player False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "willback force (switch on): hours later the forgotten resident decides alone True, the one switched off by the player False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "willback result (switch off): would 120956=1, done 120957=0, errors 120958=0"
+        ],
+        "noMatch": [
+          "willback result (switch off): would 120956=0, done 120957=0, errors 120958=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "willback force (switch on): hours later the forgotten resident decides alone True, the one switched off by the player False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "willback force (switch on): hours later the forgotten resident decides alone True, the one switched off by the player False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "willback result (switch on): would 120956=1, done 120957=1, errors 120958=0"
+        ],
+        "noMatch": [
+          "willback result (switch on): would 120956=1, done 120957=1, errors 120958=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "caslockfree-force",
+    "bug": "the shared Create a Sim lock stayed closed after an interrupted action (docs/12613)",
+    "fix": "ts3fixes WillBack.cs: caslockfree (default on), docs/12613",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "expect": "a busy townsperson takes the lock and is reset, then the selected Sim asks for it. off: waits for good, BROKEN. on: gets it after a few minutes, FIXED. In both arms the lock counts as closed while the taker is busy.",
+    "switches": [
+      "caslockfree"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caslockfree": false
+        },
+        "mustMatch": "\"caslockfree\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasLockFreeCheck",
+          "args": [
+            "order"
+          ]
+        },
+        "waitS": 1,
+        "note": "the lock is left closed"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 25,
+        "note": "time passes"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "slow again"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasLockFreeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasLockFreeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caslockfree": true
+        },
+        "mustMatch": "\"caslockfree\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasLockFreeCheck",
+          "args": [
+            "order"
+          ]
+        },
+        "waitS": 1,
+        "note": "the lock is left closed"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 25,
+        "note": "time passes"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "slow again"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasLockFreeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasLockFreeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "caslockfree": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "caslockfree force (switch off): while the taker is busy the lock counts as closed, after a reset the next Sim gets it False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "caslockfree force (switch on): while the taker is busy the lock counts as closed, after a reset the next Sim gets it True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "caslockfree result (switch off): would 120960=1, done 120961=0, errors 120962=0"
+        ],
+        "noMatch": [
+          "caslockfree result (switch off): would 120960=0, done 120961=0, errors 120962=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "caslockfree force (switch on): while the taker is busy the lock counts as closed, after a reset the next Sim gets it True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "caslockfree force (switch on): while the taker is busy the lock counts as closed, after a reset the next Sim gets it True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "caslockfree result (switch on): would 120960=1, done 120961=1, errors 120962=0"
+        ],
+        "noMatch": [
+          "caslockfree result (switch on): would 120960=1, done 120961=1, errors 120962=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

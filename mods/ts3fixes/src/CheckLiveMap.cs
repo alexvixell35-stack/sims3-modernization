@@ -168,6 +168,7 @@ namespace Ts3Fixes
                 case "casdefaultskin": return EpLive(typeof(CasSkinHook), 1);
                 case "casfiltergrid": return EpLive(typeof(CesHook), 0, "sBilDict", sBilDict, null, "sBilDict", sBilDict, "static", "sCfgSingleton", sCfgSingleton, null, "sCfgSingleton", sCfgSingleton, "static");
                 case "casgrid": return EpJoin(EpLive(typeof(CasHairHook), 1), EpLive(typeof(CasMakeupHook), 1, "sMakeupVisible", sMakeupVisible, 1));
+                case "caslockfree": return EpLive(typeof(CasLockHook), 2);
                 case "casoccultlog": return EpJoin(EpLive(typeof(CasOccHook), 3), EpLive(typeof(CasWwHook), 1));
                 case "caspropagateextra": return EpLive(typeof(CasPropHook), 1);
                 case "caspropagateoutfits": return EpLive(typeof(CasPropHook), 1);
@@ -1315,6 +1316,7 @@ namespace Ts3Fixes
                 case "wildherdmother": return EpLive(typeof(WildHerdMotherHook), 0, "sWhMother", sWhMother, typeof(ulong), "sWhMother", sWhMother, null);
                 case "wildhorsegender": return EpLive(typeof(WildHorseGenderHook), 0);
                 case "wildlotskip": return EpJoin(EpLive(typeof(WlsAnimalHook), 2), EpLive(typeof(WlsHerdHook), 1));
+                case "willback": return EpLive(typeof(CasLockHook), 2);
                 case "windowreachmemo": return EpLive(typeof(WrmHook), 0);
                 case "wingshapeinherit": return EpLive(typeof(WsiHook), 0, "sWsiMutate", sWsiMutate, typeof(float), "sWsiMutate", sWsiMutate, "static");
                 case "wingswhilehidden": return EpLive(typeof(WwhHook), 0);

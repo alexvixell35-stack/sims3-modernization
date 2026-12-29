@@ -35,12 +35,14 @@ namespace Ts3Agent
                 for (int i = 0; i < kTstgNeeds.Length; i++) if (s.Motives.HasMotive(kTstgNeeds[i])) t.Needs[i] = s.Motives.GetValue(kTstgNeeds[i]);
                 sTstg.Add(t);
             }
-            if (!t.Still) { t.Still = true; s.Autonomy.IncrementAutonomyDisabled(); }
+            if (!t.Still) { t.Still = true; for (int i = 0; i < kTstgHold; i++) s.Autonomy.IncrementAutonomyDisabled(); }
             foreach (CommodityKind k in kTstgNeeds) if (s.Motives.HasMotive(k)) s.Motives.SetMax(k);
             bool busy = s.CurrentInteraction != null;
             s.InteractionQueue.CancelAllInteractions();
             if (reset && busy) s.SetObjectToReset();
         }
+
+        const int kTstgHold = 9;   // more than the fix willback (docs/12613) takes for a forgotten count
 
         // Autonomy back for a test that asks EA's autonomy itself; TstgBack does the rest.
         static void TstgWake(Sim s)
@@ -48,7 +50,7 @@ namespace Ts3Agent
             TstgSim t = TstgOf(s);
             if (t == null || !t.Still) return;
             t.Still = false;
-            if (!s.HasBeenDestroyed) s.Autonomy.DecrementAutonomyDisabled();
+            for (int i = 0; i < kTstgHold && !s.HasBeenDestroyed; i++) s.Autonomy.DecrementAutonomyDisabled();
         }
 
         static bool TstgTry(GameObject o, Vector3 at, Lot lot, float within)
