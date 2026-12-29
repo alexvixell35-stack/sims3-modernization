@@ -1,6 +1,6 @@
 # 12610. Workers after a reset (2026-12-29)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/ServiceReset.cs`, checks in `ServiceResetChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-29 (forced run solo-2280b). Source `mods/ts3fixes/src/ServiceReset.cs`, checks in `ServiceResetChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped. Reported by a player: "resetting service Sims makes them stop working", bouncers and bartenders too.
 
 | Switch | Default | Counters (would / done / errors) |
@@ -29,3 +29,15 @@ The timers of service jobs that a reset on the street deletes are `serviceleave`
 Hooks: `Commands.ResetSim` is new. `RecreateMotives` and `SituationComponent.OnReset` are shared with `seasonlistener` and `serviceleave`; their released bodies are kept as `RecreateHook_v037` and `ResetHook_v037`.
 
 Left open: a service Sim who is reset while still on the way to the house ends the visit (`RouteToLot.OnRouteFailed` exits when it may not wait). She can be called again.
+
+## Result (2026-12-29, run solo-2280b)
+
+Bridgeport after 22:00, simler90's core in the game, switches off then on, no error.
+
+| Case | Off | On |
+|---|---|---|
+| all motives of a bouncer on shift made again | work motives 1, then 0; hunger no longer frozen | 1, then 1 |
+| the same for a Sim in a maid's cleaning state | wants to clean True, then False | True, then True |
+| `resetSim` on a bartender without a home | deleted | at the bar, `IdleTend` 25 s later |
+
+Simulated: the maid is a townsperson put straight into the cleaning state. Not shown: that frozen needs are frozen again with the switch on (the off arm had already ended the freeze on that bouncer), a bouncer or merchant going back to the place of work, a worker who has a home. In the first run (solo-2280a) the bartender stayed at the bar but did not tend, because the start of the role was pushed during the reset; it now comes a Sim minute later.

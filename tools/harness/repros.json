@@ -316930,7 +316930,7 @@
     "bug": "a worker loses the wish to work when her motives are made again (docs/12610)",
     "fix": "ts3fixes ServiceReset.cs: resetjobdrive (default on), docs/12610",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2280b).",
     "expect": "a bartender or bouncer on shift, and a townsperson put into the cleaning state of a maid, have all their motives made again. off: the work motives are gone, BROKEN. on: they are there, FIXED.",
     "switches": [
       "resetjobdrive"
@@ -317127,7 +317127,7 @@
     "bug": "the resetSim command deletes or sends away a Sim at work (docs/12610)",
     "fix": "ts3fixes ServiceReset.cs: resetworker (default on), docs/12610",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2280b).",
     "expect": "the resetSim command is run on a bartender or bouncer on shift. off: gone or away from work, BROKEN. on: at her place and at work again, FIXED.",
     "switches": [
       "resetworker"
