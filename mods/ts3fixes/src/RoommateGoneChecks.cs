@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
 using Sims3.SimIFace;
@@ -16,7 +17,7 @@ namespace Ts3Fixes
             string line;
             int[] c = PatchCounters();
             try { line = what == "result" ? "roommategone result (switch " + RgSw() + "): would " + kRgSlot + "=" + c[kRgSlot] + ", dropped " + (kRgSlot + 1) + "=" + c[kRgSlot + 1] + ", errors " + (kRgSlot + 2) + "=" + c[kRgSlot + 2] : what == "force" ? RgForce() : "roommategone <force|result>"; }
-            catch (Exception ex) { line = "roommategone " + what + " failed: " + ex.GetType().Name + " " + ex.Message; }
+            catch (Exception ex) { line = "roommategone " + what + " failed: " + ex.GetType().Name + " " + ex.Message + " " + (ex.StackTrace ?? "").Replace("\n", " ").Trim(); }
             DiagLine(line);
             return line;
         }
@@ -52,8 +53,12 @@ namespace Ts3Fixes
                 bool dismissed = added && ids.Count == 0 && real.Household != h;
 
                 SimDescription lost = RgMake();
-                bool joined = m.AddRoommate(lost, h);
                 ulong id = lost.SimDescriptionId;
+                lost.Household.Remove(lost);
+                h.Add(lost);
+                ids.Add(id);
+                typeof(RoommateManager).GetMethod("SetupCallbacks", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(m, new object[] { h });
+                bool joined = lost.Household == h && lost.CreatedSim == null;
                 lost.Dispose();
                 bool stale = joined && ids.Contains(id) && SimDescription.Find(id) == null;
                 sRgHold = true;
