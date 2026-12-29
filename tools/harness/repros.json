@@ -316930,7 +316930,7 @@
     "bug": "dismissing all roommates never ends (the game hangs) when a listed roommate does not exist any more (docs/12600)",
     "fix": "ts3fixes RoommateGone.cs: roommategone (default on), docs/12600",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2257b).",
     "expect": "a real roommate is dismissed in both arms. Then a roommate without a body is disposed and all are dismissed. off: the id is still listed, 'loop would never end True', 'verdict: BROKEN' (EA's loop itself is not run, it would hang the game). on: EA's code runs, 0 ids left, 'verdict: FIXED'. errors 120829 = 0.",
     "switches": [
       "roommategone"

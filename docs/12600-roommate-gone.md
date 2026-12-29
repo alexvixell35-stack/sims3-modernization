@@ -1,6 +1,6 @@
 # 12600. Dismissing roommates when one of them no longer exists (2026-12-29)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/RoommateGone.cs`, check in `RoommateGoneChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-29 (forced run solo-2257b). Source `mods/ts3fixes/src/RoommateGone.cs`, check in `RoommateGoneChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 | Switch | Default | Counter |
@@ -28,3 +28,15 @@ simler90's core (public build 242) has the same loop **[verified]**. The convert
 `StopAcceptingRoommates`: before EA's code dismisses everybody, ids that belong to nobody are taken off the list. Existing roommates are dismissed by EA's own code as before.
 
 `roommateswitch` (docs/2131) hooks the loop itself and leaves lists with only missing roommates to EA. This hook is one step earlier, so the two do not touch each other.
+
+## Result (solo-2257b, Bridgeport, simler90's core)
+
+| | off | on |
+|---|---|---|
+| a real roommate with a body is dismissed | yes | yes |
+| a roommate without a body is disposed: id still listed | yes | yes |
+| after dismissing all: ids left | 1 | 0 |
+| the loop's condition would never end | yes | no |
+| errors | 0 | 0 |
+
+With the switch off EA's loop was not run, because it would hang the game: the check read its condition instead. The roommate without a body was put on the list by the test. Not tested: the phone, moving house, or coming home from university.
