@@ -316930,7 +316930,7 @@
     "bug": "an object stays taken after its action was broken off (docs/12609)",
     "fix": "ts3fixes MarkerLeft.cs: markerleft (default on), docs/12609",
     "save": "Baseline-SV-Spring",
-    "note": "Sunset Valley, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2279b).",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2279d).",
     "expect": "eight kinds of objects get the mark of their action, then the action is broken off through EA's own clean-up. off: they stay taken, BROKEN. on: they are free, FIXED. In both arms an object at which another Sim is busy stays taken.",
     "switches": [
       "markerleft"

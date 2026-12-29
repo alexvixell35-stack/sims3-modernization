@@ -1,6 +1,6 @@
 # 12609. Objects that stay taken after a broken-off action (2026-12-29)
 
-Status: proven in game 2026-12-29 (forced run solo-2279b). Source `mods/ts3fixes/src/MarkerLeft.cs`, check in `MarkerLeftChecks.cs`. No tuning file changes.
+Status: proven in game 2026-12-29 (forced run solo-2279d). Source `mods/ts3fixes/src/MarkerLeft.cs`, check in `MarkerLeftChecks.cs`. No tuning file changes.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 | Switch | Default | Counters (would / done / errors) |
@@ -26,7 +26,7 @@ Fix: `InteractionQueue.CleanupInteraction` is what EA calls when an action ends,
 
 Looked at and left alone: `Gameflow.DisableSave` (EA drops a lock whose action is gone by itself), `TrainSet`, `SwingSet`, `JuiceKeg`, `Miner`, `MoodLamp`, `AcademicBusinessPlanner` (set while in use, and their reset clears it), `InventionWorkbench.mIsMakingFrankensim` (means an unfinished work, on purpose), `Sink.mSimUsingSink` (overwritten by the next user).
 
-## Result (2026-12-29, run solo-2279b)
+## Result (2026-12-29, run solo-2279d)
 
 Sunset Valley, simler90's core in the game, switch off then on in one load, no error.
 
@@ -34,5 +34,6 @@ Sunset Valley, simler90's core in the game, switch off then on in one load, no e
 |---|---|---|
 | mark still on after the broken-off action | 8 of 8 objects | 0 of 8 |
 | mark still on while another Sim is at the object | 8 of 8 | 8 of 8 |
+| old marks left after the pass at world load | 6 of 6 | 0 of 6 |
 
-Real: EA's `CleanupInteraction` and EA's own actions. Set by hand: the mark, and the end of the action; no Sim walked. Not run: the pass at world load that clears old marks from a save.
+Real: EA's `CleanupInteraction` and EA's own actions, a placed door, photo booth, skee ball machine, picnic basket, fire pit and sprinkler. The snack bowl and perhaps the whiteboard were new objects outside the world. Set by hand: the mark, and the end of the action; no Sim walked. The pass at world load was called directly on the six placed objects; no save with an old mark was loaded.
