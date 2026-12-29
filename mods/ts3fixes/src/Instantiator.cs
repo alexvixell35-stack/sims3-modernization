@@ -1457,6 +1457,13 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpOccultPick = true;    // spoccultpick (docs/588 B10 §9): story occult removals pick a random occult Sim, not always the first
         [Tunable] public static bool kTownMatch = true;    // ON by default (better choice for NPCs); townmatch (docs/12385): befriend, antagonize and romance actions choose among up to 4 valid Sims by EA's own random + trait + star sign score
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
+        [Tunable] public static bool kMakeoverOdds = true;  // ON by default (Seven slips); makeoverodds (docs/12602): makeover odds do not drift with the customers' traits
+        [Tunable] public static bool kDesireAlarm = true;  // ON by default (Seven slips); desirealarm (docs/12602): a trait change no longer ends a Sim's thoughts about things their traits want
+        [Tunable] public static bool kHarvestBest = true;  // ON by default (Seven slips); harvestbest (docs/12602): the plant journal keeps the best quality
+        [Tunable] public static bool kHalfPipeTurn = true;  // ON by default (Seven slips); halfpipeturn (docs/12602): a half pipe turn lasts as long as tuned
+        [Tunable] public static bool kGnomePosse = true;  // ON by default (Seven slips); gnomeposse (docs/12602): gnomes gather once a day at most, as tuned
+        [Tunable] public static bool kJukeboxStay = true;  // ON by default (Seven slips); jukeboxstay (docs/12602): a jukebox plays on while somebody is there
+        [Tunable] public static bool kRomancePerk = true;  // ON by default (Seven slips); romanceperk (docs/12602): Don Juan and Casanova keep the better romantic socials
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)

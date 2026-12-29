@@ -265,6 +265,7 @@ namespace Ts3Fixes
                 case "decorroomsize": return EpLive(typeof(DrsHook), 1);
                 case "designercookmetric": return EpLive(typeof(DcmHook), 1, "sDcmPrep", sDcmPrep, typeof(float), "sDcmPrep", sDcmPrep, "static", "sDcmCook", sDcmCook, typeof(float), "sDcmCook", sDcmCook, "static", "sDcmCalc", sDcmCalc, 2);
                 case "designerfunds": return EpLive(typeof(MnyRenoHook), 3, "sMnyOver", sMnyOver, typeof(bool), "sMnyOver", sMnyOver, "static", "sMnyBalance", sMnyBalance, typeof(int), "sMnyDebit", sMnyDebit, typeof(int));
+                case "desirealarm": return EpLive(typeof(SvWishHook), 0, "sSvWishSim", sSvWishSim, null, "sSvWishAlarm", sSvWishAlarm, null);
                 case "desireslope": return EpLive(typeof(DsHook), 1);
                 case "detailprio": return EpLive(typeof(DetailPriorityHook), 0);
                 case "detailprioexact": return EpLive(typeof(DetailPriorityHook), 0);
@@ -460,6 +461,7 @@ namespace Ts3Fixes
                 case "gigpullaudience": return EpLive(typeof(GigPullHook), 0);
                 case "gigwaitleave": return EpJoin(EpLive(typeof(GwSingerHook), 0), EpLive(typeof(GwStylistHook), 0));
                 case "gm6trace": return EpJoin(EpLive(typeof(AutB14Hook), 0), EpLive(typeof(AutChooseHook), 0));
+                case "gnomeposse": return EpLive(typeof(SvGnomeHook), 0, "sSvPosse", sSvPosse, null, "sSvPosse", sSvPosse, "static", "sSvPosseDays", sSvPosseDays, typeof(float), "sSvPosseDays", sSvPosseDays, "static");
                 case "goalhhexempt": return EpLive(typeof(RouteBackoffHook), 4);
                 case "gohereboatlist": return EpLive(typeof(B12GbHook), 2, "sGbBoat", sGbBoat, null, "sGbTrain", sGbTrain, null);
                 case "goodbyepure": return EpLive(typeof(BGbHook), 1);
@@ -475,8 +477,10 @@ namespace Ts3Fixes
                 case "grouptalkstale": return EpLive(typeof(GtHook), 2, "sGtField", sGtField, null, "sGtMembers", sGtMembers, "get");
                 case "guitargnomeboost": return EpLive(typeof(BGgHook), 1);
                 case "gypsyfishpick": return EpJoin(EpJoin(EpLive(typeof(S3CrowdHook), 0), EpLive(typeof(S3FishHook), 0, "sS3Fish", sS3Fish, null, "sS3Fish", sS3Fish, "static")), EpLive(typeof(S3RelicHook), 0));
+                case "halfpipeturn": return EpLive(typeof(SvBoardHook), 0, "sSvStart", sSvStart, null, "sSvTurn", sSvTurn, null, "sSvTurn", sSvTurn, typeof(float));
                 case "handsetreset": return EpLive(typeof(HandsetResetHook), 1, "sOuSetState", sOuSetState, 1);
                 case "harpcomp": return EpLive(typeof(HcHook1493), 1);
+                case "harvestbest": return EpLive(typeof(SvPlantHook), 0, "sSvPlants", sSvPlants, null, "sSvQuality", sSvQuality, typeof(int), "sSvQuality", sSvQuality, null);
                 case "harvestextras": return EpLive(typeof(B13HeHook), 2, "sHeHarvest", sHeHarvest, 3, "sHeManip", sHeManip, 2);
                 case "harvestregion": return EpLive(typeof(B13HrHook), 1);
                 case "haswandfast": return EpLive(typeof(HwfHook), 0);
@@ -569,6 +573,7 @@ namespace Ts3Fixes
                 case "joyridecostume": return EpJoin(EpJoin(EpLive(typeof(JcHelperHook), 1), EpLive(typeof(JcJoyrideHook), 1)), EpLive(typeof(JcRouteHook), 1));
                 case "juicedromance": return EpJoin(EpLive(typeof(SavGetHook), 1), EpLive(typeof(SavJuicedHook), 2));
                 case "juicedromancehh": return EpJoin(EpLive(typeof(SavGetHook), 1), EpLive(typeof(SavJuicedHook), 2));
+                case "jukeboxstay": return EpLive(typeof(SvMusicHook), 1);
                 case "kegbreakage": return EpLive(typeof(B12KbHook), 1, "sKbChance", sKbChance, 0, "sKbDorm", sKbDorm, typeof(float), "sKbDorm", sKbDorm, "static");
                 case "kickoutofflot": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
                 case "kickoutofflothh": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
@@ -634,6 +639,7 @@ namespace Ts3Fixes
                 case "maidactiveonly": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SvfBurglarHook), 0), EpLive(typeof(SvfCleanHook), 0)), EpLive(typeof(SvfLectureHook), 1)), EpLive(typeof(SvfMaidHook), 1)), EpLive(typeof(SvfQuitHook), 1)), EpLive(typeof(SvfRepoHook), 0));
                 case "maidbonehildaquit": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SvfBurglarHook), 0), EpLive(typeof(SvfCleanHook), 0)), EpLive(typeof(SvfLectureHook), 1)), EpLive(typeof(SvfMaidHook), 1)), EpLive(typeof(SvfQuitHook), 1)), EpLive(typeof(SvfRepoHook), 0));
                 case "maildogchaser": return EpLive(typeof(BMdHook), 1, "sMdDog", sMdDog, null);
+                case "makeoverodds": return EpLive(typeof(SvLookHook), 1);
                 case "maptagtaskalive": return EpJoin(EpLive(typeof(MtkCtlHook), 1), EpLive(typeof(MtkVisHook), 0));
                 case "mapviewkeep": return EpLive(typeof(MapViewKeepHook), 0);
                 case "marrymovefunds": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
@@ -946,6 +952,7 @@ namespace Ts3Fixes
                 case "rolenullpurge": return EpLive(typeof(RoleNullPurgeHook), 1);
                 case "roleunprotect": return EpLive(typeof(B12RuHook), 1, "sRuSim", sRuSim, null, "sRuFlag", sRuFlag, typeof(bool), "sRuFlag", sRuFlag, null);
                 case "romancecooldown": return EpLive(typeof(B12RcHook), 1, "sRcStc", sRcStc, null, "sRcStc", sRcStc, "static");
+                case "romanceperk": return EpLive(typeof(SvPerkHook), 0);
                 case "roundupgone": return EpLive(typeof(B13RuHook), 1);
                 case "roundupreturn": return EpLive(typeof(B13RuHook), 1);
                 case "routableasync": return EpLive(typeof(RouteBackoffHook), 4);

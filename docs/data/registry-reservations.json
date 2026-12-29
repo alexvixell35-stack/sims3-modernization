@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12602",
+      "kind": "doc",
+      "from": 12602,
+      "to": 12602,
+      "by": "sevenslips1229",
+      "what": "makeoverodds, desirealarm, harvestbest, halfpipeturn, gnomeposse, jukeboxstay, romanceperk",
+      "at": "2026-12-29T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-120857",
+      "kind": "fixes",
+      "from": 120857,
+      "to": 120881,
+      "by": "sevenslips1229",
+      "what": "makeoverodds 120857-120859, desirealarm 120860-120862, harvestbest 120863-120865, halfpipeturn 120866-120868, gnomeposse 120869-120871, jukeboxstay 120872-120874, romanceperk 120875-120877",
+      "at": "2026-12-29T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

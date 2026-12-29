@@ -2152,4 +2152,11 @@ TwmHook.AnyHook,StoryAction,SelectRandomSimDescription,TownMatch.cs,AnyOrig,no,"
 TwmHook.KnownHook,StoryAction,SelectRandomSimDescriptionWithRelationship,TownMatch.cs,KnownOrig,no,"hand: as AnyHook, over the known Sims",townmatch (docs/12385),keep
 TjbHook.ChooseHook,sTjbType,ChooseRandomCareer,TownMatch.cs,ChooseOrig,no,"hand: one EA draw, no call that yields",townjobs (docs/12385): marks the Sim while the job is drawn,keep
 TjbWeightHook.WeightHook,sTjbCand,get_Weight,TownMatch.cs,WeightOrig,no,"hand: skill, degree and trait lookups",townjobs (docs/12385): EA's weight times the fit of the career,keep
+SvLookHook.JudgeHook,Styling,GetCustomerReactionType,SevenSlips.cs,JudgeOrig,no,"","makeoverodds (docs/12602)","keep, stub remap (SavedStacks.cs)"
+SvWishHook.AlarmHook,TraitManager,AddDesireAlarm,SevenSlips.cs,AlarmOrig,no,"","desirealarm (docs/12602)","keep, stub remap (SavedStacks.cs)"
+SvPlantHook.PickHook,Collecting,CollectedFromHarvest,SevenSlips.cs,PickOrig,no,"","harvestbest (docs/12602)","keep, stub remap (SavedStacks.cs)"
+SvBoardHook.RideHook,sSvRide,LoopCallback,SevenSlips.cs,RideOrig,no,"","halfpipeturn (docs/12602)","keep, stub remap (SavedStacks.cs)"
+SvGnomeHook.PosseHook,MagicGnome,PosseUp,SevenSlips.cs,PosseOrig,no,"","gnomeposse (docs/12602)","keep, stub remap (SavedStacks.cs)"
+SvMusicHook.LeaveHook,Jukebox,OnLotChanged,SevenSlips.cs,LeaveOrig,no,"","jukeboxstay (docs/12602)","keep, stub remap (SavedStacks.cs)"
+SvPerkHook.RepHook,ReputationStatistics,SetReputation,SevenSlips.cs,RepOrig,no,"","romanceperk (docs/12602)","keep, stub remap (SavedStacks.cs)"
 CgbHook.DisposeHook,InventoryComponent,Dispose,ContainerGiveBack.cs,DisposeOrig,no,"hand: InventoryComponent.Dispose > Inventory.Dispose > DestroyItems, no yield; the hook adds Inventory.MoveObjectsTo (TryToAdd / Destroy), no yield","containergiveback (docs/2185): buy-mode sell of a treasure chest, nectar rack, insect cabinet or toy box gives the stored items back to the family inventory; swapped only when on at load",keep
