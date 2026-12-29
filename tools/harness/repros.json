@@ -316930,7 +316930,7 @@
     "bug": "a window put out goes on setting others on fire (docs/12607)",
     "fix": "ts3fixes ThreeAlarms.cs: windowspread (default on), docs/12607",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2268a).",
     "expect": "two windows of a house burn, one is put out after its alarm rang once, then the alarm rings again. off: it goes on and lights another, BROKEN. on: it is gone and nothing is lit, FIXED. A burning window lights one in both arms.",
     "switches": [
       "windowspread"
@@ -317102,7 +317102,7 @@
     "bug": "the alarm of an enchanted house never ends (docs/12607)",
     "fix": "ts3fixes ThreeAlarms.cs: enchantend (default on), docs/12607",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2268a).",
     "expect": "a house is enchanted, then the beginning is set three days back. off: the enchantment ends, its alarm goes on, BROKEN. on: both end, FIXED.",
     "switches": [
       "enchantend"
@@ -317274,7 +317274,7 @@
     "bug": "the police retry an arrest for ever (docs/12607)",
     "fix": "ts3fixes ThreeAlarms.cs: arrestretry (default on), docs/12607",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2268a).",
     "expect": "an arrest fails three times. off: each time it is counted as the first, BROKEN. on: 1, 2, 3, so EA gives up at the next, FIXED.",
     "switches": [
       "arrestretry"

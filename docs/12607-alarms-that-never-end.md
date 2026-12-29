@@ -1,6 +1,6 @@
 # 12607. Three alarms that never end (2026-12-29)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/ThreeAlarms.cs`, checks in `ThreeAlarmsChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-29 (forced run solo-2268a). Source `mods/ts3fixes/src/ThreeAlarms.cs`, checks in `ThreeAlarmsChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 | Switch | Default | Counters (would / done / errors) |
@@ -26,3 +26,13 @@ An alarm left over from before the fix does nothing visible and stays.
 ## arrestretry
 
 `ArrestBurglar.OnArrestFailed` allows three more tries (`++mNumTries <= 3`) and then treats the burglar as arrested. But the next try is a new `ArrestBurglar`, which counts from 0. An officer who cannot reach the burglar tries again every minute without end. Fix: the count goes along to the next try.
+
+## Result (solo-2268a, Sunset Valley, simler90's core)
+
+| Switch | Off | On |
+|---|---|---|
+| `windowspread` | the window is put out, its alarm goes on and sets another on fire | the alarm is gone, nothing is lit |
+| `enchantend` | the enchantment ends, its alarm goes on | both end |
+| `arrestretry` | three failed tries are counted as 1, 1, 1 | 1, 2, 3 |
+
+Errors 0. With the fix a window that burns still sets another on fire, as before.
