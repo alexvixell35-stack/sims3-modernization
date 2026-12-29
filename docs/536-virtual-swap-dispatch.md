@@ -136,3 +136,18 @@ Not tested:
 - a long run with the fix: the Destroy overrides that now run again may surface their own bugs, which the base-only
   destroy had hidden;
 - the reaper, door and listener effects in play.
+
+## 5. The three hooks that never came back (2026-12-29)
+
+The v0.2.6 hotfix (docs/67 §33) took four hooks out. `KeepVirtual` made them safe again, but only memalive's was meant to
+stay out (a debug counter). The other three were never installed again, while their switches stayed on by default.
+A search over all 1,662 hook classes of ts3fixes found no other hook without a `Patch` call [verified].
+
+| Hook | Switch | What a player had from v0.2.6 to v0.3.7 |
+|---|---|---|
+| `RabbitHole.AnimateDoorOpen` / `Close` | `rabbitholedoor` | The first Sim at a door without an opening animation did not get in (docs/505). 63 such errors in 49 of our own runs since 2026-12-25, 62 of them at Bridgeport's Public School 67. |
+| `Service.FindSimForAssignment` | `preferredservice` | A household whose usual maid left the service got a random one on each visit: EA never replaces the saved name. |
+| `EventListener.RestoreState` (base) | `vaclistenernull` | An opportunity with a plain listener and no stored state threw on the way home from a trip. The four subclass hooks did not help: a plain listener does not reach them. |
+
+All three are installed again. Checks: `rabbit-hole-door-check` and `lost-virtual-hooks-check` (each switch off, then on). The
+second one also calls a `CountListener` through its base type and expects its own `RestoreState` to run.

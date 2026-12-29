@@ -67,8 +67,9 @@ namespace Ts3Fixes
         static void ApplyEaFixes()
         {
             Patch(typeof(Service), "RemovePreferredSim", typeof(PreferredServiceHook), "RemoveHook", "RemoveOrig");
-            // v0.2.6: not patched. The swap drops the virtual flag, so a callvirt naming Service.FindSimForAssignment skips every override (docs/67 §33).
+            Patch(typeof(Service), "FindSimForAssignment", typeof(PreferredServiceHook), "FindHook", "FindOrig");   // virtual: overrides keep running (docs/536)
             ApplySocialWorkerOnLot();
+            ApplyRabbitHoleDoor();   // docs/505 (RabbitHoleDoor.cs)
             Patch(typeof(VelvetRopes), "ChargeSimForBribe", typeof(BribeHook), "ChargeHook", "ChargeOrig");
             Patch(typeof(ActiveTopic), "AddToSim", new Type[] { typeof(Sim), typeof(string) }, typeof(TopicHook), "Add2Hook", "Add2Orig");
             Patch(typeof(ActiveTopic), "AddToSim", new Type[] { typeof(Sim), typeof(string), typeof(SimDescription) }, typeof(TopicHook), "Add3Hook", "Add3Orig");
@@ -269,6 +270,46 @@ namespace Ts3Fixes
             foreach (OutfitCategories c in Enum.GetValues(typeof(OutfitCategories)))
                 if ((c & OutfitCategories.CategoryMask) != 0) n += d.GetOutfitCount(c);
             return n;
+        }
+
+        // EaFixCheck "prefstale": a household's saved service Sim who left the pool. One occupied lot without an entry gets one
+        // naming a Sim outside the pool, then the service picks a Sim twice. EA keeps the dead entry and picks at random each
+        // time; with the switch the first pick replaces it and the second pick is the same Sim. The entry is removed again.
+        delegate SimDescription PrefFindFn(Lot lot);
+        static string PrefStaleCheck()
+        {
+            MethodInfo find = typeof(Service).GetMethod("FindSimForAssignment", kInstAll);
+            Sim active = Sim.ActiveActor;
+            if (sPrefNpc == null || sSvcPool == null || find == null || active == null) throw new InvalidOperationException("prefstale: fields or active Sim not found");
+            Lot lot = null;
+            foreach (Lot l in LotManager.AllLots) if (l.Household != null && !l.Household.IsSpecialHousehold && l.Household != active.Household) { lot = l; break; }
+            foreach (Service s in Services.AllServices)
+            {
+                List<SimDescription> pool = sSvcPool.GetValue(s) as List<SimDescription>;
+                Dictionary<ulong, SimDescription> d = sPrefNpc.GetValue(s) as Dictionary<ulong, SimDescription>;
+                if (lot == null || pool == null || d == null || s is GrimReaper || s is ResortMaintenance || s is TimeTraveler) continue;  // own versions
+                ulong hh = lot.Household.HouseholdId;
+                bool free = false;
+                foreach (SimDescription p in pool) if (p != null && p.CreatedSim == null && !p.IsEP11Bot) free = true;
+                if (!free || d.ContainsKey(hh)) continue;
+                int c0 = PatchCounters()[381];
+                bool replaced, same;
+                try
+                {
+                    PrefFindFn pick = (PrefFindFn)Fixes.Bind(typeof(PrefFindFn), s, find);
+                    SimDescription first = pick(lot);  // no entry: EA records the Sim it picks when this service keeps one
+                    if (first == null || !pool.Contains(first) || !d.ContainsKey(hh)) continue;
+                    d[hh] = active.SimDescription;
+                    first = pick(lot);
+                    SimDescription now;
+                    replaced = d.TryGetValue(hh, out now) && now == first;
+                    same = replaced && pick(lot) == first;
+                }
+                finally { d.Remove(hh); }
+                return "prefstale: " + s.GetType().Name + ", pool " + pool.Count + ": entry replaced " + replaced + ", next pick the same Sim " + same
+                    + ", dropped " + (PatchCounters()[381] - c0) + " (switch " + (ShortcutOn("preferredservice") ? "on" : "off") + ") verdict: " + (replaced && same ? "FIXED" : "BROKEN");
+            }
+            throw new InvalidOperationException("prefstale: no service with a free pool Sim");
         }
 
         // ---- preferredservice (#86) ----
@@ -555,6 +596,7 @@ namespace Ts3Fixes
                             l.Add(s.GetType().Name + "/" + s.Child.GetType().Name);
                     return "swstate: " + string.Join(", ", l.ToArray());
                 }
+                case "prefstale": return PrefStaleCheck();
                 case "chairs": return "chairs: " + FirePitChairSweep();
                 case "orphans":
                 {

@@ -1,7 +1,8 @@
 # 505. A rabbit hole door the animation cannot open ends the Sim's entry (`rabbitholedoor`)
 
-Contributor doc (range 500-599). Switch `rabbitholedoor` (ts3fixes, off by default), counter 2015, ledger §904. Status: verified in
-game 2026-11-01 on BP (§4).
+Contributor doc (range 500-599). Switch `rabbitholedoor` (ts3fixes, on by default since v0.2.5), counter 2015, ledger §904. Status:
+verified in game 2026-11-01 on BP (§4). The two hooks were not installed from v0.2.6 to v0.3.7, so the switch did
+nothing in those releases (docs/536 §5); installed again and verified 2026-12-29.
 
 ## 1. The bug
 
@@ -39,8 +40,8 @@ and door). The door stays as it is, and the caller goes on as if the animation h
 
 - The count changed exactly as in EA's code, so open and close stay paired: the Sim that went in opens, and later closes.
 - Every other exception passes through, and so does a `SacsErrorException` with the switch off.
-- Only `RabbitHole` defines these two methods in the gameplay assemblies, so the hook covers every rabbit hole that uses
-  them. `CityHallEP11` has its own door methods and is not covered.
+- Nine rabbit holes have their own `AnimateDoorOpen` (`CityHallEP11`, `Hideout`, `PirateDiner` and others, docs/67 §33).
+  They keep running their own version and are not covered.
 - Cost: none when no request fails. A failing door costs one caught exception per open or close.
 
 ## 3. Checks

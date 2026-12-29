@@ -330011,6 +330011,68 @@
     "cleanup": []
   },
   {
+    "id": "lost-virtual-hooks-check",
+    "bug": "docs/536 \u00a76: the v0.2.6 hotfix took three hooks on slot-introducing virtual methods out, and nothing put them back once SwapMethod kept the virtual flag. preferredservice: a household whose saved maid (or other service Sim) left the pool got a random one on every visit. vaclistenernull: an opportunity with a plain listener and no stored state threw on the way home from a trip.",
+    "fix": "ts3fixes EaFixes.cs / EaVacation.cs: Service.FindSimForAssignment and EventListener.RestoreState hooked again (docs/536 \u00a76)",
+    "save": "Baseline-BP-Spring",
+    "note": "Rule checks on real services and listeners. The switches are off, then on. The third hook, RabbitHole.AnimateDoorOpen/Close, has its own repro rabbit-hole-door-check. simler90's core does not hold these fixes.",
+    "expect": "off: both checks answer verdict: BROKEN; on: verdict: FIXED; the count listener runs its own RestoreState both times",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "preferredservice": false,
+          "vaclistenernull": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EaFixCheck",
+          "args": [
+            "prefstale"
+          ]
+        },
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VacListenerCheck",
+          "args": []
+        },
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "preferredservice": true,
+          "vaclistenernull": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EaFixCheck",
+          "args": [
+            "prefstale"
+          ]
+        },
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VacListenerCheck",
+          "args": []
+        },
+        "mustMatch": "verdict: FIXED"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

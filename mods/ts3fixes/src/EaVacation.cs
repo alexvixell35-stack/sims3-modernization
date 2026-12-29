@@ -72,7 +72,7 @@ namespace Ts3Fixes
             else AppliedLog().Add("ParentsAreBack: nested type not found");
             Patch(typeof(ParentsLeavingTownSituation), "OnParticipantDeleted", typeof(VacTripHook), "DeletedHook", "DeletedOrig");
             Patch(typeof(ParentsLeavingTownSituation), "CleanUp", typeof(VacTripHook), "CleanUpHook", "CleanUpOrig");
-            // v0.2.6: not patched. The swap drops the virtual flag, so a callvirt naming EventListener.RestoreState skips every override (docs/67 §33).
+            Patch(typeof(EventListener), "RestoreState", typeof(VacListenerHook), "BaseHook", "BaseOrig");   // virtual: overrides keep running (docs/536)
             Patch(typeof(CountListener), "RestoreState", typeof(VacListenerHook), "CountHook", "CountOrig");
             Patch(typeof(CountListenerDistinct), "RestoreState", typeof(VacListenerHook), "DistinctHook", "DistinctOrig");
             Patch(typeof(CountListenerExclusive), "RestoreState", typeof(VacListenerHook), "ExclusiveHook", "ExclusiveOrig");
@@ -362,6 +362,24 @@ namespace Ts3Fixes
                 }
                 catch (Exception e) { ShortcutLog("vacexitreturn: " + d.FullName + " " + e.GetType().Name + " " + e.Message); }
             }
+        }
+
+        // Repro check. A plain listener gets a null state (EA throws; with vaclistenernull it starts fresh), and a count
+        // listener called through its base type still runs its own RestoreState (3 of 5 left to count).
+        public static string VacListenerCheck()
+        {
+            ProcessEventDelegate keep = delegate(Event e) { return ListenerAction.Keep; };
+            EventListener plain = new DelegateListener(EventTypeId.kCleanedOrThrewAwayObject, keep);
+            CountListener five = new CountListener(EventTypeId.kCleanedOrThrewAwayObject, keep, null, null, 5, false);
+            EventListener asBase = five;
+            EventListenerExportInfo info = new EventListenerExportInfo();
+            info.Guid = 3;
+            asBase.RestoreState(info);
+            if (five.Count != 2) throw new InvalidOperationException("listener: CountListener.RestoreState did not run, count " + five.Count + ", want 2");
+            string r;
+            try { r = "returned " + plain.RestoreState(null); }
+            catch (NullReferenceException) { r = "threw NullReferenceException"; }
+            return "listener: null state " + r + "; count listener ran its own version (switch " + (ShortcutOn("vaclistenernull") ? "on" : "off") + ") verdict: " + (r == "returned False" ? "FIXED" : "BROKEN");
         }
 
         // ---- vaclistenernull (row 6) ----

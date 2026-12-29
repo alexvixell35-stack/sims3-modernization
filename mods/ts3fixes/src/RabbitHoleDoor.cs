@@ -15,9 +15,16 @@ namespace Ts3Fixes
     // Careers' GoToSchoolInRabbitHoleEx). AnimateDoorClose makes the same request at 1 -> 0 ("Closed").
     // Fix, switch on: a SacsErrorException from either method is caught after EA's code ran. The door stays as it is and the
     // caller goes on; the count changed exactly as in EA's code, so open and close stay paired. Other exceptions pass.
+    // Not installed from v0.2.6 to v0.3.7: the hook then replaced the overrides of nine rabbit holes (docs/536). SwapMethod keeps them now.
     // [2015] door requests that threw SacsErrorException and were skipped.
     public static partial class Fixes
     {
+        static void ApplyRabbitHoleDoor()
+        {
+            Patch(typeof(RabbitHole), "AnimateDoorOpen", typeof(RabbitHoleDoorHook), "OpenHook", "OpenOrig");
+            Patch(typeof(RabbitHole), "AnimateDoorClose", typeof(RabbitHoleDoorHook), "CloseHook", "CloseOrig");
+        }
+
         public class RabbitHoleDoorHook
         {
             public void OpenHook(int doorNumber)
