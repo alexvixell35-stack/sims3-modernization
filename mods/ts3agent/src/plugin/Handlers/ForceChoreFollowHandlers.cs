@@ -166,6 +166,13 @@ namespace Ts3Agent
             foreach (Sim s in Household.ActiveHousehold.LotHome.GetSims())
                 foreach (CommodityKind k in new CommodityKind[] { CommodityKind.Hunger, CommodityKind.Hygiene, CommodityKind.Social, CommodityKind.Energy, CommodityKind.Fun, CommodityKind.Bladder }) if (s.Motives.HasMotive(k)) s.Motives.SetMax(k);
             sFchwSims[0] = FchwGrown(near, false);
+            foreach (Sim s in Household.ActiveHousehold.LotHome.GetSims())  // nobody else cleans, eats or uses the potty meanwhile
+            {
+                if (s == sFchwSims[0] || s.HasBeenDestroyed || s.InteractionQueue == null) continue;
+                s.InteractionQueue.CancelAllInteractions();
+                s.BuffManager.RemoveElement(BuffNames.Hungry); s.BuffManager.RemoveElement(BuffNames.VeryHungry); s.BuffManager.RemoveElement(BuffNames.Starving);
+                s.Autonomy.IncrementAutonomyDisabled(); sFchwHeld.Add(s);
+            }
             sFchwSims[0].BuffManager.RemoveAllElements();  // he may come from outside, cold or hungry
             foreach (CommodityKind k in new CommodityKind[] { CommodityKind.Hunger, CommodityKind.Hygiene, CommodityKind.Social, CommodityKind.Energy, CommodityKind.Fun, CommodityKind.Bladder }) if (sFchwSims[0].Motives.HasMotive(k)) sFchwSims[0].Motives.SetMax(k);
             if (sFchwSims[0].Motives.HasMotive(CommodityKind.Temperature)) sFchwSims[0].Motives.SetValue(CommodityKind.Temperature, 0f);
@@ -339,6 +346,7 @@ namespace Ts3Agent
                     Type t = sFchwA is Toilet ? typeof(Toilet.Clean) : sFchwA is Sink ? typeof(Sink.CleanSink) : sFchwA is Shower ? typeof(Shower.CleanShower) : typeof(Bathtub.CleanBathtub);
                     InteractionInstance order = FchwMake(t, sFchwA, sFchwSims[0]);
                     sFchwA.Cleanable.ForceClean();
+                    sFchwB.Cleanable.ForceDirty();  // still, a few seconds after the setup
 
                     int before = sFchwSims[0].InteractionQueue.Count;
                     FchwEndOf(order);  // the order has just ended well
