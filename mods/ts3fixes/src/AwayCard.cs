@@ -12,7 +12,7 @@ namespace Ts3Fixes
     // [verified, decompiled] Before a trip EA writes a travel record (MiniSimDescription) for every Sim in town; the tooltip of a Sim who is in
     // another world is made from it. A record that exists is refreshed by SetMemberFields. That adds the Sim's degrees to the list the record
     // already has (GetMiniDegrees only adds), and writes the job and the school only when there is one. So each trip gives every degree once
-    // more, and a Sim who left the job or grew up keeps the old job and the old school.
+    // more (simler90's core has its own fix for this one), and a Sim who left the job or grew up keeps the old job and the old school.
     // Fix: in the Sim's own world, where EA writes these fields, they are emptied right before EA fills them. The partner is not touched: a
     // partner in another world is only known by the old entry.
     // Counters: [120952] would, [120953] records emptied first, [120954] errors. Checks: AwayCardChecks.cs.

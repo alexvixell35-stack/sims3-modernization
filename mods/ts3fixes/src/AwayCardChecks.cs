@@ -13,7 +13,7 @@ using Sims3.UI.Hud;
 namespace Ts3Fixes
 {
     // Harness check of AwayCard.cs (docs/12612). Real: EA's refresh of the travel record (what it does for every Sim at a trip) and EA's rows
-    // for the tooltip. SIMULATED: the degree is given, the job is taken out and the teenager is made older only while the check runs.
+    // for the tooltip. SIMULATED: the degree is given and noted twice more (what earlier trips leave without simler90's core), the job is taken out and the teenager is made older only while the check runs.
     // Nothing is saved.
     public static partial class Fixes
     {
@@ -64,9 +64,11 @@ namespace Ts3Fixes
             List<MiniDegree> one = new List<MiniDegree>();
             one.Add(degree);
             worker.CareerManager.DegreeManager.AddMiniDegrees(one);
-            AwRefresh(worker);
-            AwRefresh(worker);
             MiniSimDescription m = AwRefresh(worker);
+            List<MiniDegree> noted = (List<MiniDegree>)sAwDegrees.GetValue(m);
+            noted.Add(degree);
+            noted.Add(degree);
+            m = AwRefresh(worker);
             int icons = AwIcons(m);
             bool jobNoted = !string.IsNullOrEmpty(m.JobOrServiceName);
             object job = jobField.GetValue(worker.CareerManager);
@@ -90,8 +92,8 @@ namespace Ts3Fixes
             }
             finally { teen.Age = CASAgeGenderFlags.Teen; teen.AgingYearsSinceLastAgeTransition = years; }
 
-            string v = !jobNoted || !jobBack || !schoolNoted ? "WRONG" : icons == 3 && jobStays && schoolStays ? "BROKEN" : icons == 1 && !jobStays && !schoolStays ? "FIXED" : "WRONG";
-            return "one degree after three trips is shown " + icons + " times; the old job " + (jobStays ? "stays" : "goes") + ", the old school " + (schoolStays ? "stays" : "goes") + "; a job and a school that are current are " + (jobNoted && jobBack && schoolNoted ? "noted" : "missing") + "; verdict: " + v;
+            string v = !jobNoted || !jobBack || !schoolNoted ? "WRONG" : icons >= 3 && jobStays && schoolStays ? "BROKEN" : icons == 1 && !jobStays && !schoolStays ? "FIXED" : "WRONG";
+            return "a degree the record holds three times is shown after the next trip " + icons + " times; the old job " + (jobStays ? "stays" : "goes") + ", the old school " + (schoolStays ? "stays" : "goes") + "; a job and a school that are current are " + (jobNoted && jobBack && schoolNoted ? "noted" : "missing") + "; verdict: " + v;
         }
     }
 }

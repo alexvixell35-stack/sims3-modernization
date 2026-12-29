@@ -316931,7 +316931,7 @@
     "fix": "ts3fixes AwayCard.cs: awaycard (default on), docs/12612",
     "save": "Baseline-SV-Spring",
     "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
-    "expect": "the travel record of a townsperson with one degree is refreshed three times, then without the job; that of a teenager once more as a young adult. off: three icons for one degree, old job and school stay, BROKEN. on: one icon, both gone, FIXED. In both arms a current job and school are written.",
+    "expect": "the travel record of a townsperson with one degree is refreshed with a degree that it holds three times already, then without the job; that of a teenager once more as a young adult. off: three icons for one degree, old job and school stay, BROKEN. on: one icon, both gone, FIXED. In both arms a current job and school are written.",
     "switches": [
       "awaycard"
     ],
@@ -317065,10 +317065,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "awaycard force (switch off): one degree after three trips is shown 3 times; the old job stays, the old school stays; a job and a school that are current are noted; verdict: BROKEN"
+          "awaycard force (switch off): a degree the record holds three times is shown after the next trip 3 times; the old job stays, the old school stays; a job and a school that are current are noted; verdict: BROKEN"
         ],
         "noMatch": [
-          "awaycard force (switch on): one degree after three trips is shown 1 times; the old job goes, the old school goes; a job and a school that are current are noted; verdict: FIXED"
+          "awaycard force (switch on): a degree the record holds three times is shown after the next trip 1 times; the old job goes, the old school goes; a job and a school that are current are noted; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317081,10 +317081,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "awaycard force (switch on): one degree after three trips is shown 1 times; the old job goes, the old school goes; a job and a school that are current are noted; verdict: FIXED"
+          "awaycard force (switch on): a degree the record holds three times is shown after the next trip 1 times; the old job goes, the old school goes; a job and a school that are current are noted; verdict: FIXED"
         ],
         "noMatch": [
-          "awaycard force (switch on): one degree after three trips is shown 1 times; the old job goes, the old school goes; a job and a school that are current are noted; verdict: WRONG"
+          "awaycard force (switch on): a degree the record holds three times is shown after the next trip 1 times; the old job goes, the old school goes; a job and a school that are current are noted; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*errors \\d+=0\\b": {
