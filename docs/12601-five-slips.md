@@ -19,7 +19,7 @@ Fix: after EA's method the painting bonus is taken off Painting and given back t
 
 ## petdoorlock
 
-`CommonDoor.RouteSimToSlotWithoutPassingThroughDoor` (:1430) sets the lock to "pets" while a pet's route to the door is planned, then puts it back with `SetLockType(kind)`. That is `SetLockTypeAndOwner(kind, null)`: the owner and the one-way side are gone. With a household lock `IsAllowedThrough` (:1189) then reads the household of no owner and throws; with a lock for one Sim that Sim is locked out too. For a lock with a list of Sims EA also drops the listener that takes Sims who left off the list.
+`CommonDoor.RouteSimToSlotWithoutPassingThroughDoor` (:1430) sets the lock to "pets" while a pet's route to the door is planned, then puts it back with `SetLockType(kind)`. That is `SetLockTypeAndOwner(kind, null)`: the owner and the one-way side are gone. With a household lock `IsAllowedThrough` (:1189) then reads the household of no owner and throws; simler90's core (UPDATE242) checks for that and lets **everybody** through instead; with a lock for one Sim that Sim is locked out too. For a lock with a list of Sims EA also drops the listener that takes Sims who left off the list.
 
 Callers: scratching at the front door, visiting a lot, staying over at a descendant's home, and the scratch interaction in `Sim`.
 

@@ -17,7 +17,7 @@ namespace Ts3Fixes
     // Five slips in EA's code (docs/12601), each with its own switch, all on. [verified, decompiled]
     //   energypaint: BoundlessCreativeEnergy.OnRemoval takes the painting bonus off Athletic. Painting keeps it for good, Athletic loses it, again after every such moodlet.
     //   petdoorlock: a pet that scratches at a door sets its lock to "pets" for the route and puts back only the lock's kind: owner and one-way side are lost. With a household lock the
-    //     next question "may this Sim pass" throws (no owner), with a lock for one Sim that Sim is locked out too.
+    //     next question "may this Sim pass" throws (no owner; with simler90's core everybody may pass), with a lock for one Sim that Sim is locked out too.
     //   thankyougone: a thank-you note for a guest who does not exist any more throws in the middle of writing; when it was the last one, the Sim never stops writing.
     //   ponderbuff: PonderMeaningOfSelf gives its moodlet when the roll FAILS: 75 % instead of the tuned 25 %. The tuned value is turned round in memory, not in a file.
     //   triviabooks: whether the challenged Sim knows the answer is made of THEIR skills, but of the asker's books.
@@ -131,13 +131,13 @@ namespace Ts3Fixes
             // EA's method uses the asker for one thing only, the books. While it runs (no waiting in it) the challenged Sim stands in for the asker.
             public bool KnowsHook()
             {
-                InteractionInstance quiz = (InteractionInstance)(object)this;
-                Sim asker = quiz.InstanceActor, asked = quiz.Target as Sim;
+                InteractionInstance<Sim, Sim> quiz = (InteractionInstance<Sim, Sim>)(object)this;
+                Sim asker = quiz.Actor, asked = quiz.Target;
                 if (asked == null || !ShortcutOn("triviabooks")) { PatchCounters()[kFsTrivia]++; return KnowsOrig(); }
                 PatchCounters()[kFsTrivia + 1]++;
-                quiz.InstanceActor = asked;
+                quiz.Actor = asked;
                 try { return KnowsOrig(); }
-                finally { quiz.InstanceActor = asker; }
+                finally { quiz.Actor = asker; }
             }
 
             public bool KnowsOrig() { return false; } // receives Sim.TriviaChallenge.IsAnswerCorrect

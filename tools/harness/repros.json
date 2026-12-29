@@ -317099,11 +317099,11 @@
   },
   {
     "id": "petdoorlock-force",
-    "bug": "a pet that scratches at a locked door takes the owner off its lock; a household lock then throws (docs/12601)",
+    "bug": "a pet that scratches at a locked door takes the owner off its lock; a household lock then lets everybody in or throws (docs/12601)",
     "fix": "ts3fixes FiveSlips.cs: petdoorlock (default on), docs/12601",
     "save": "Baseline-SV-Spring",
     "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
-    "expect": "a door is locked for the household and scratched at (the slot does not exist on purpose, so nobody walks). off: the lock has no owner, asking whether a household member may pass throws, BROKEN. on: owner kept, may pass, FIXED.",
+    "expect": "a door is locked for the household and scratched at (the slot does not exist on purpose, so nobody walks). off: the lock has no owner, a stranger may pass (simler90's core) or the question throws (EA), BROKEN. on: owner kept, the household may pass, a stranger may not, FIXED.",
     "switches": [
       "petdoorlock"
     ],
@@ -317237,10 +317237,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "petdoorlock force (switch off): door locked for the household, scratch route False; lock still has its owner False, household member may pass threw; verdict: BROKEN"
+          "petdoorlock force (switch off): door locked for the household, scratch route False; owner kept False, household member may pass True, stranger may pass True; verdict: BROKEN"
         ],
         "noMatch": [
-          "petdoorlock force (switch on): door locked for the household, scratch route False; lock still has its owner True, household member may pass True; verdict: FIXED"
+          "petdoorlock force (switch on): door locked for the household, scratch route False; owner kept True, household member may pass True, stranger may pass False; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317253,10 +317253,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "petdoorlock force (switch on): door locked for the household, scratch route False; lock still has its owner True, household member may pass True; verdict: FIXED"
+          "petdoorlock force (switch on): door locked for the household, scratch route False; owner kept True, household member may pass True, stranger may pass False; verdict: FIXED"
         ],
         "noMatch": [
-          "petdoorlock force (switch on): door locked for the household, scratch route False; lock still has its owner True, household member may pass True; verdict: WRONG"
+          "petdoorlock force (switch on): door locked for the household, scratch route False; owner kept True, household member may pass True, stranger may pass False; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*errors \\d+=0\\b": {

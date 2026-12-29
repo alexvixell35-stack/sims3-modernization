@@ -74,19 +74,35 @@ namespace Ts3Fixes
             CommonDoor.tLock kind = door.LockType;
             SimDescription owner = door.LockOwner;
             int side = door.OneWayRoomDestinationId;
-            string route = "", pass;
-            bool kept, may = false;
+            Sim c = FsStranger(a);
+            if (c == null) return "no stranger; verdict: UNKNOWN";
+            string route = "", member, stranger;
+            bool kept;
             try
             {
                 door.SetLockTypeAndOwner(CommonDoor.tLock.SelectedHousehold, a.SimDescription);
+                bool set = door.IsAllowedThrough(b) && !door.IsAllowedThrough(c);
+                if (!set) return "the lock does not work before the scratch; verdict: UNKNOWN";
                 try { route = door.RouteSimToSlotWithoutPassingThroughDoor(b, Slot.None).ToString(); }
                 catch (Exception ex) { route = ex.GetType().Name; }  // the slot does not exist on purpose: nobody walks in this check
                 kept = door.LockOwner == a.SimDescription && door.LockType == CommonDoor.tLock.SelectedHousehold;
-                try { may = door.IsAllowedThrough(b); pass = may.ToString(); }
-                catch (NullReferenceException) { pass = "threw"; }
+                member = FsPass(door, b);
+                stranger = FsPass(door, c);
             }
             finally { door.SetLockTypeAndOwner(kind, owner, side); }
-            return "door locked for the household, scratch route " + route + "; lock still has its owner " + kept + ", household member may pass " + pass + FsVerdict(kept && may, !kept && pass == "threw", on);
+            return "door locked for the household, scratch route " + route + "; owner kept " + kept + ", household member may pass " + member + ", stranger may pass " + stranger + FsVerdict(kept && member == "True" && stranger == "False", !kept && stranger != "False", on);
+        }
+
+        static Sim FsStranger(Sim a)
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (s.IsHuman && s.Household != null && s.Household != a.Household && s.Service == null && s.SimDescription.IsValidDescription) return s;
+            return null;
+        }
+
+        static string FsPass(CommonDoor door, Sim s)
+        {
+            try { return door.IsAllowedThrough(s).ToString(); }
+            catch (NullReferenceException) { return "threw"; }
         }
 
         static string FsNoteForce(Sim a, Sim b, bool on)
@@ -94,13 +110,13 @@ namespace Ts3Fixes
             if (sFsCouple == null) return "field not found; verdict: UNKNOWN";
             Relationship couple = Relationship.Get(a, b, true);
             List<ulong> before = couple.SimsNeedingThankyouLetters;
-            InteractionInstance write = (InteractionInstance)Activator.CreateInstance(sFsNotes, true);
+            InteractionInstance<Sim, Mailbox> write = (InteractionInstance<Sim, Mailbox>)Activator.CreateInstance(sFsNotes, true);
             write.InstanceActor = a;
+            write.Actor = a;
             sFsCouple.SetValue(write, couple);
             FsCard card = (FsCard)Bind(typeof(FsCard), write, sFsNotes.GetMethod("OnCardComplete", kFsInst));
             const ulong nobody = 1234567890123UL;
-            Sim guest = null;
-            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (s.IsHuman && s.Household != a.Household && s.SimDescription.IsValidDescription) { guest = s; break; }
+            Sim guest = FsStranger(a);
             if (guest == null || SimDescription.Find(nobody) != null) return "no guest; verdict: UNKNOWN";
             string last, real;
             bool ended;
@@ -131,13 +147,13 @@ namespace Ts3Fixes
 
         static int FsKnown(Sim asker, Sim asked)
         {
-            InteractionInstance quiz = new Sim.TriviaChallenge();
-            quiz.InstanceActor = asker;
-            quiz.InteractionObjectPair = new InteractionObjectPair(new SocialInteractionA.Definition("Trivia Challenge", new string[0], null, false), asked);
+            InteractionInstance<Sim, Sim> quiz = new Sim.TriviaChallenge();
+            quiz.Actor = asker;
+            quiz.Target = asked;
             FsKnows knows = (FsKnows)Bind(typeof(FsKnows), quiz, typeof(Sim.TriviaChallenge).GetMethod("IsAnswerCorrect", kFsInst));
             int n = 0;
             for (int i = 0; i < 100; i++) if (knows()) n++;
-            return quiz.InstanceActor == asker ? n : -1;
+            return quiz.Actor == asker ? n : -1;
         }
 
         static string FsTriviaForce(Sim a, Sim b, bool on)
