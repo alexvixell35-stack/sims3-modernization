@@ -316930,7 +316930,7 @@
     "bug": "cats and dogs walk to a thing to look at it and turn away (docs/12603)",
     "fix": "ts3fixes SixMore.cs: petinvestigate (default on), docs/12603",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2262a to d).",
     "expect": "a cat gets four orders to look at something. off: it walks there and turns away, BROKEN. on: it looks, FIXED.",
     "switches": [
       "petinvestigate"
@@ -317146,7 +317146,7 @@
     "bug": "going wild takes hidden traits (vampire, fairy ...) and cannot give them back (docs/12603)",
     "fix": "ts3fixes SixMore.cs: wildtraits (default on), docs/12603",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2262a to d).",
     "expect": "a Sim with five visible and some hidden traits goes wild up to 12 times. off: a hidden trait is gone, BROKEN. on: all kept, FIXED.",
     "switches": [
       "wildtraits"
@@ -317318,7 +317318,7 @@
     "bug": "the longest tattoo time does not fall with the skill (docs/12603)",
     "fix": "ts3fixes SixMore.cs: tattootime (default on), docs/12603",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2262a to d).",
     "expect": "400 tattoo times of a master. off: some over the tuned limit, BROKEN. on: none, FIXED.",
     "switches": [
       "tattootime"
@@ -317490,7 +317490,7 @@
     "bug": "streaking ends after the time of a dance (docs/12603)",
     "fix": "ts3fixes SixMore.cs: streaktime (default on), docs/12603",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2262a to d).",
     "expect": "one round of the streaking loop at minutes 29, 45 and 61. off: told to end at 45, BROKEN. on: only at 61, FIXED.",
     "switches": [
       "streaktime"
@@ -317662,7 +317662,7 @@
     "bug": "a raw gem overwrites the most expensive cut in the journal (docs/12603)",
     "fix": "ts3fixes SixMore.cs: gemrecord (default on), docs/12603",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2262a to d).",
     "expect": "a cut worth 5000, then a raw gem. off: the journal says less, BROKEN. on: 5000, FIXED.",
     "switches": [
       "gemrecord"
@@ -317834,7 +317834,7 @@
     "bug": "the odds of an independent case jump to 100 % at Logic 4, and a won case shows the text of a lost one (docs/12603)",
     "fix": "ts3fixes SixMore.cs: buildcase (default on), docs/12603",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2262a to d).",
     "expect": "the odds at Logic 0, 1, 4, 7 and one won case. off: 100 % at Logic 4, BROKEN. on: 57 %, praise, better performance, FIXED.",
     "switches": [
       "buildcase"

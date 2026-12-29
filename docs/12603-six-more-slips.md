@@ -1,6 +1,6 @@
 # 12603. Six more slips (2026-12-29)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/SixMore.cs`, checks in `SixMoreChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-29 (forced run solo-2262a to d). Source `mods/ts3fixes/src/SixMore.cs`, checks in `SixMoreChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked; the tuned numbers are from the shipped XML. Mutation run: skipped. The method names came from the list in `docs/data/ilpatch-convert.csv`; the causes were read in EA's code and the fixes are our own.
 
 | Switch | Default | Counters (would / done / errors) |
@@ -48,3 +48,18 @@ Fix: our own loop with the first test only; a cancel during the dance ends the s
 **The odds get worse for Logic 2 to 6.** Nothing else in the game's code calls this method.
 
 A won case and a lost one also show the same text, and it is the one of a failure ("You are the laughing stock of your department!"). EA's string tables have no text for a won case. Fix: a won case shows EA's praise for undercover work on a case (string `0xb0efddbf370c3aa8`, translated in every language of the game); without that string nothing is shown.
+
+## Result (solo-2262a to solo-2262d, Sunset Valley, simler90's core)
+
+| | off | on |
+|---|---|---|
+| `petinvestigate`: a cat, four things to look at | went there and turned away | went there and looked |
+| `wildtraits`: hidden traits after going wild (up to 12 times) | lost | all kept |
+| `tattootime`: longest of 400 tattoos by a master | over the tuned limit | within it |
+| `streaktime`: told to end at minute 29 / 45 / 61 | no / yes / yes | no / no / yes |
+| `gemrecord`: a cut worth 5000, then a raw gem | the journal says less | 5000 |
+| `buildcase`: chance at Logic 0 / 1 / 4 / 7 | 0 / 14 / 100 / 100 | 0 / 14 / 57 / 100 |
+| `buildcase`: a case won | not checked | praise, better performance |
+| errors | 0 | 0 |
+
+The cat played its orders out over time; the other checks call EA's own methods directly. Not tested: a whole streaking run (a Sim sent streaking in an empty house stopped at once without the fix, the reason was not found) and a cancel during its dance, a whole tattoo or working day, death by the mummy's curse, a new simbot, and the game without simler90's core. The first runs failed for reasons in the checks: refused orders and a question window.
