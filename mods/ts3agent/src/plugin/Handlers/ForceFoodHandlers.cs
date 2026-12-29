@@ -181,7 +181,7 @@ namespace Ts3Agent
                     if (s.SkillManager.GetSkill<Cooking>(SkillNames.Cooking) != null) continue;
                     Cooking k = FfCooking(s, true);
                     if (k == null) continue;
-                    foreach (Recipe r in Recipe.Recipes) if (FfMeal(r) && !k.KnownRecipes.Contains(r.Key)) k.KnownRecipes.Add(r.Key);
+                    foreach (Recipe r in Recipe.Recipes) if (r != null && r.Key != null && !r.IsSnack && !k.KnownRecipes.Contains(r.Key)) k.KnownRecipes.Add(r.Key); // Ambrosia too: menumaven (docs/501) asks for every learnable meal
                     if (!k.IsMenuMaven() || k.IsStarChef()) { FfUndoAll(); continue; }
                     foreach (Recipe r in Recipe.Recipes) if (FfMeal(r) && r.CookingSkillLevelRequired == 0) { sFfRecipe = r; break; }
                     if (sFfRecipe == null) throw new McpException(sw + "_force: no level 0 meal recipe");
