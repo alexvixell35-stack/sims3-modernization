@@ -215,6 +215,13 @@ namespace Ts3Agent
                 }
                 case "latejobcurfew":
                 {
+                    foreach (Lot l in LotManager.AllLots)  // the family may have come to the park since
+                    {
+                        if (sFsdqSim.LotCurrent != null && !sFsdqSim.LotCurrent.IsWorldLot && !sFsdqSim.IsSupervised()) break;
+                        if (l == null || l.IsWorldLot || l.IsResidentialLot || l.IsHouseboatLot()) continue;
+                        Vector3 other = l.GetRandomPosition(false, true, TerrainType.LotTerrain, 0);
+                        if (other != Vector3.Invalid) sFsdqSim.SetPosition(other);
+                    }
                     if (sFsdqSim.LotCurrent == null || sFsdqSim.LotCurrent.IsWorldLot || sFsdqSim.IsSupervised()) throw new McpException("latejobcurfew_force: EA counts the teen as supervised without a job (a friend, a parent or home); run setup again");
                     // a job that ended at 23:00 last night, only for this one question
                     Career job = (Career)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(Sims3.Gameplay.Careers.Business));
