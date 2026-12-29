@@ -316926,6 +316926,522 @@
     }
   },
   {
+    "id": "windowspread-force",
+    "bug": "a window put out goes on setting others on fire (docs/12607)",
+    "fix": "ts3fixes ThreeAlarms.cs: windowspread (default on), docs/12607",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "expect": "two windows of a house burn, one is put out after its alarm rang once, then the alarm rings again. off: it goes on and lights another, BROKEN. on: it is gone and nothing is lit, FIXED. A burning window lights one in both arms.",
+    "switches": [
+      "windowspread"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "windowspread": false
+        },
+        "mustMatch": "\"windowspread\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WindowSpreadCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WindowSpreadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "windowspread": true
+        },
+        "mustMatch": "\"windowspread\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WindowSpreadCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WindowSpreadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "windowspread": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "windowspread force (switch off): alarm set True, a burning window lit 1; put out: alarm goes on True, it lit 1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "windowspread force (switch on): alarm set True, a burning window lit 1; put out: alarm goes on False, it lit 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "windowspread result (switch off): would 120924=1, done 120925=0, errors 120926=0"
+        ],
+        "noMatch": [
+          "windowspread result (switch off): would 120924=0, done 120925=0, errors 120926=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "windowspread force (switch on): alarm set True, a burning window lit 1; put out: alarm goes on False, it lit 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "windowspread force (switch on): alarm set True, a burning window lit 1; put out: alarm goes on False, it lit 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "windowspread result (switch on): would 120924=1, done 120925=1, errors 120926=0"
+        ],
+        "noMatch": [
+          "windowspread result (switch on): would 120924=1, done 120925=1, errors 120926=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "enchantend-force",
+    "bug": "the alarm of an enchanted house never ends (docs/12607)",
+    "fix": "ts3fixes ThreeAlarms.cs: enchantend (default on), docs/12607",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "expect": "a house is enchanted, then the beginning is set three days back. off: the enchantment ends, its alarm goes on, BROKEN. on: both end, FIXED.",
+    "switches": [
+      "enchantend"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "enchantend": false
+        },
+        "mustMatch": "\"enchantend\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EnchantEndCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EnchantEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "enchantend": true
+        },
+        "mustMatch": "\"enchantend\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EnchantEndCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EnchantEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "enchantend": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "enchantend force (switch off): enchanted at first, with alarm True; days later: enchanted False, alarm goes on True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "enchantend force (switch on): enchanted at first, with alarm True; days later: enchanted False, alarm goes on False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "enchantend result (switch off): would 120927=1, done 120928=0, errors 120929=0"
+        ],
+        "noMatch": [
+          "enchantend result (switch off): would 120927=0, done 120928=0, errors 120929=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "enchantend force (switch on): enchanted at first, with alarm True; days later: enchanted False, alarm goes on False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "enchantend force (switch on): enchanted at first, with alarm True; days later: enchanted False, alarm goes on False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "enchantend result (switch on): would 120927=1, done 120928=1, errors 120929=0"
+        ],
+        "noMatch": [
+          "enchantend result (switch on): would 120927=1, done 120928=1, errors 120929=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "arrestretry-force",
+    "bug": "the police retry an arrest for ever (docs/12607)",
+    "fix": "ts3fixes ThreeAlarms.cs: arrestretry (default on), docs/12607",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "expect": "an arrest fails three times. off: each time it is counted as the first, BROKEN. on: 1, 2, 3, so EA gives up at the next, FIXED.",
+    "switches": [
+      "arrestretry"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arrestretry": false
+        },
+        "mustMatch": "\"arrestretry\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArrestRetryCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArrestRetryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arrestretry": true
+        },
+        "mustMatch": "\"arrestretry\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArrestRetryCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArrestRetryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "arrestretry": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "arrestretry force (switch off): failed tries counted 1, 1, 1 (after three EA gives up); verdict: BROKEN"
+        ],
+        "noMatch": [
+          "arrestretry force (switch on): failed tries counted 1, 2, 3 (after three EA gives up); verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "arrestretry result (switch off): would 120930=1, done 120931=0, errors 120932=0"
+        ],
+        "noMatch": [
+          "arrestretry result (switch off): would 120930=0, done 120931=0, errors 120932=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "arrestretry force (switch on): failed tries counted 1, 2, 3 (after three EA gives up); verdict: FIXED"
+        ],
+        "noMatch": [
+          "arrestretry force (switch on): failed tries counted 1, 2, 3 (after three EA gives up); verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "arrestretry result (switch on): would 120930=1, done 120931=1, errors 120932=0"
+        ],
+        "noMatch": [
+          "arrestretry result (switch on): would 120930=1, done 120931=1, errors 120932=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

@@ -30,6 +30,7 @@ namespace Ts3Fixes
                 case "antitvorder": return EpLive(typeof(AtvHook), 1);
                 case "aptleave": return EpJoin(EpLive(typeof(AlLeaveHook), 1), EpLive(typeof(AlRoomHook), 1));
                 case "aptpossess": return EpLive(typeof(AppHook), 1, "sAppList", sAppList, null, "sAppRange", sAppRange, typeof(float), "sAppRange", sAppRange, "static");
+                case "arrestretry": return EpJoin(EpLive(typeof(TaPoliceHook), 0, "sTaTries", sTaTries, typeof(int)), EpLive(typeof(TaWindowHook), 0, "sTaSpread", sTaSpread, null));
                 case "artsellnoartist": return EpLive(typeof(ArtSellHook), 1);
                 case "artsoldnull": return EpLive(typeof(AsnHook), 0);
                 case "asyncreplan": return EpLive(typeof(RouteBackoffHook), 4);
@@ -320,6 +321,7 @@ namespace Ts3Fixes
                 case "embezzleclamphh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CrxCloneHook), 2), EpLive(typeof(CrxEmbezzleHook), 0)), EpLive(typeof(CrxGoalHook), 1)), EpLive(typeof(CrxJnAlarmHook), 0)), EpLive(typeof(CrxLeAlarmHook), 0)), EpLive(typeof(CrxLeaveHook), 0)), EpLive(typeof(CrxLoadHook), 0)), EpLive(typeof(CrxSelectHook), 0)), EpLive(typeof(CrxXpHook), 0));
                 case "emptypick2": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(Ep2CaveHook), 0), EpLive(typeof(Ep2ConvictHook), 1)), EpLive(typeof(Ep2PingPongHook), 0)), EpLive(typeof(Ep2SerenadeHook), 0)), EpLive(typeof(Ep2SnuggleHook), 0));
                 case "emptypick2hh": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(Ep2CaveHook), 0), EpLive(typeof(Ep2ConvictHook), 1)), EpLive(typeof(Ep2PingPongHook), 0)), EpLive(typeof(Ep2SerenadeHook), 0)), EpLive(typeof(Ep2SnuggleHook), 0));
+                case "enchantend": return EpJoin(EpJoin(EpLive(typeof(TaHouseHook), 0, "sTaEnchant", sTaEnchant, null), EpLive(typeof(TaPoliceHook), 0, "sTaTries", sTaTries, typeof(int))), EpLive(typeof(TaWindowHook), 0, "sTaSpread", sTaSpread, null));
                 case "errfirstlog": return EpLive(typeof(ErrorTrapLoopHook), 1);
                 case "errortraploop": return EpLive(typeof(ErrorTrapLoopHook), 1);
                 case "etderefdiag": return EpLive(typeof(EtdHook), 1);
@@ -1316,6 +1318,7 @@ namespace Ts3Fixes
                 case "wildhorsegender": return EpLive(typeof(WildHorseGenderHook), 0);
                 case "wildlotskip": return EpJoin(EpLive(typeof(WlsAnimalHook), 2), EpLive(typeof(WlsHerdHook), 1));
                 case "windowreachmemo": return EpLive(typeof(WrmHook), 0);
+                case "windowspread": return EpJoin(EpLive(typeof(TaPoliceHook), 0, "sTaTries", sTaTries, typeof(int)), EpLive(typeof(TaWindowHook), 0, "sTaSpread", sTaSpread, null));
                 case "wingshapeinherit": return EpLive(typeof(WsiHook), 0, "sWsiMutate", sWsiMutate, typeof(float), "sWsiMutate", sWsiMutate, "static");
                 case "wingswhilehidden": return EpLive(typeof(WwhHook), 0);
                 case "wishcaninelittle": return EpLive(typeof(WcCanineHook), 1);
