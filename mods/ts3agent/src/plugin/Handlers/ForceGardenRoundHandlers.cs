@@ -254,14 +254,19 @@ namespace Ts3Agent
                 case "tendorder":
                 {
                     Sim other = FgnPick(sFgnSim);
+                    // the Sim stands at the plant in use, so that it is the nearest one whatever else grows here
+                    Vector3 at = sFgnB.Position, to = Vector3.UnitZ;
+                    if (!GlobalFunctions.FindGoodLocationNearby(sFgnSim, ref at, ref to)) throw new McpException("tendorder_force: no room at the plant");
+                    sFgnSim.SetPosition(at);
+                    foreach (Plant p in sFgnSim.LotHome.GetObjects<Plant>()) if (p != sFgnB && p.InWorld && p.GetDistanceToObject(sFgnSim) <= sFgnB.GetDistanceToObject(sFgnSim)) throw new McpException("tendorder_force: another plant is nearer; run setup again");
                     sFgnB.AddToUseList(other);
                     bool near = false, far = false;
                     try
                     {
-                        FgnWhile(sFgnSim, FgnOrder(Plant.TendGarden<HarvestPlant>.Singleton, sFgnA, sFgnSim), delegate { near = Plant.TendTest(sFgnB, sFgnSim); far = Plant.TendTest(sFgnC, sFgnSim); return near; });
+                        FgnWhile(sFgnSim, FgnOrder(Plant.TendGarden<HarvestPlant>.Singleton, sFgnA, sFgnSim), delegate { near = Plant.TendTest(sFgnB, sFgnSim); foreach (Plant p in sFgnSim.LotHome.GetObjects<Plant>()) if (p != sFgnA && p != sFgnB && p.InWorld && !p.InUse && Plant.TendTest(p, sFgnSim)) far = true; return near; });
                     }
                     finally { sFgnB.RemoveFromUseList(other); }
-                    if (!far) throw new McpException("tendorder_force: the second dry plant does not pass the test");
+                    if (!far) throw new McpException("tendorder_force: no free plant passes the test");
                     sFgnBug = near;
                     sFgnWhat = "the next plant is one somebody else is at " + near;
                     break;
