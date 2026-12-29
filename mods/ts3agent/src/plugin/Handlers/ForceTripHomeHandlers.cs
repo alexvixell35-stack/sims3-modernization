@@ -39,6 +39,7 @@ namespace Ts3Agent
         static bool sFthBug;
         static string sFthWhat;
         static SimDescription sFthWho;
+        static ulong sFthFirst;  // the other one of the two: the game may select somebody else on arrival
 
         static Sim FthMe()
         {
@@ -50,8 +51,9 @@ namespace Ts3Agent
         static Relationship FthRel(Sim me)
         {
             SimDescription other = sFthWho != null ? SimDescription.Find(sFthWho.SimDescriptionId) : null;  // another object in every world
-            if (other == null) throw new McpException("the second traveller is not here");
-            return Relationship.Get(me.SimDescription, other, true);
+            SimDescription first = sFthFirst != 0 ? SimDescription.Find(sFthFirst) : me.SimDescription;
+            if (other == null || first == null) throw new McpException("one of the two travellers is not here");
+            return Relationship.Get(first, other, true);
         }
 
         static FieldInfo FthDate(Sim me) { return typeof(LongTermRelationship).GetField("mWhenStateStarted", kFthAll); }
@@ -63,7 +65,9 @@ namespace Ts3Agent
             if (what == "change")  // the two become something else to each other during the trip
             {
                 if (!GameUtils.IsOnVacation()) throw new McpException("not on a trip");
+                r["days_before"] = FthAge(me);
                 FthDate(me).SetValue(FthRel(me).LTR, SimClock.CurrentTime());
+                r["days_after"] = FthAge(me);
                 return r;
             }
             SimDescription who = SimDescription.Find(sFthWho.SimDescriptionId);
@@ -134,6 +138,7 @@ namespace Ts3Agent
                     sFthWho = null;
                     foreach (Sim s in me.Household.Sims) if (s != me && !s.SimDescription.ToddlerOrBelow) sFthWho = s.SimDescription;
                     if (sFthWho == null) throw new McpException("the family needs a second traveller");
+                    sFthFirst = me.SimDescription.SimDescriptionId;
                     FthDate(me).SetValue(FthRel(me).LTR, SimClock.Subtract(SimClock.CurrentTime(), TimeUnit.Days, 10f));
                     break;
                 }
