@@ -330011,6 +330011,61 @@
     "cleanup": []
   },
   {
+    "id": "lanelookup-force",
+    "bug": "A Sim who crosses the edge of a big platform makes EA build and hash the names of all lanes for every lane (docs/2997)",
+    "fix": "ts3fixes LaneLookup.cs: lanelookup (default on), docs/2997",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "lanelookup"
+    ],
+    "note": "Needs a town with a platform of 20 lanes or more. Icopolis has one with 168 lanes, where the effect is far bigger.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 60
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lanelookup": false
+        },
+        "note": "the switch off",
+        "waitS": 1
+      },
+      {
+        "cmd": "lanelookup_force",
+        "args": {},
+        "timeoutS": 60,
+        "max": 2000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lanelookup": true
+        },
+        "note": "the switch on",
+        "waitS": 1
+      },
+      {
+        "cmd": "lanelookup_force",
+        "args": {},
+        "timeoutS": 60,
+        "max": 2000
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
