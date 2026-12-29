@@ -316930,7 +316930,7 @@
     "bug": "a random spot inside a house is only ever at ground level (docs/12608)",
     "fix": "ts3fixes InsideFloor.cs: insidefloor (default on), docs/12608",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2272a).",
     "expect": "twelve random inside spots are drawn in every lived-in house of the town, nothing is placed. off: none above the ground, BROKEN. on: some are, each in a room and at the height of its floor, FIXED.",
     "switches": [
       "insidefloor"
