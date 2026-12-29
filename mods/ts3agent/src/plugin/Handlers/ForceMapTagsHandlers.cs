@@ -153,7 +153,9 @@ namespace Ts3Agent
                     if (me == null || me.MapTagManager == null) throw new McpException("no played Sim");
                     sFmtSim = FmtPick();
                     MapTag tag = new VampirePreyMapTag(sFmtSim, me, MapTagType.SimFest);
-                    me.MapTagManager.AddTag(tag);
+                    MapTag old = me.MapTagManager.GetTag(sFmtSim);  // the Sim has a tag of another type already: EA would keep that one
+                    if (old != null) me.MapTagManager.RemoveTag(old);
+                    if (me.MapTagManager.AddTag(tag) != tag) throw new McpException("maptagtypegone_force: the tag was not taken");
                     int gone = 0;
                     MapTagChangedDelegate count = delegate (IMapTag t) { if (t == tag) gone++; };
                     MapTagsModel.Singleton.MapTagRemoved += count;
