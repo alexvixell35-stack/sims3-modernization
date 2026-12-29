@@ -28,7 +28,7 @@ namespace Ts3Agent
     //   boardwatch_force:    an NPC walks over to watch a board breaker who then leaves; BROKEN = script error in the watcher's interaction.
     //   dummytrainers_force: a trainer whose trainee is gone; BROKEN = the coaching loop goes on.
     //   dummycancel_force:   a practice that ended with a fall and was cancelled, with EA's follow-up queued; BROKEN = it stays queued.
-    //   zenfocuskeep_force:  the landing step of a Zeniport to a spot outside the world; BROKEN = Meditative Focus is gone.
+    //   zenfocuskeep_force:  the landing step of a Zeniport to a spot an object blocks; BROKEN = Meditative Focus is gone.
     //   giage_force:         EA's uniform list for an elder, asked for an adult; BROKEN = the adult's own list comes back.
     //   catacombsafe_force:  the bear in the catacombs for an NPC with martial arts level 6; BROKEN = horrified.
     //   toyplayrate_force:   an adult gives up before playing with a toddler; BROKEN = the learning rate drops.
@@ -261,7 +261,17 @@ namespace Ts3Agent
                     GameObject jig = GlobalFunctions.CreateObjectOutOfWorld("SimSittingOnFloorJig") as GameObject;
                     if (jig == null) throw new McpException("zenfocuskeep_force: no meditation jig (World Adventures is not installed)");
                     WmfqSet(i, med, "mSitOnFloorJig", jig);
-                    WmfqSet(i, med, "mTeleportationDestination", new Vector3(-5000f, 0f, -5000f));
+                    // a spot outside the world counts as free (29 Dec run, NOBUG), so the landing goes to a spot an object of the town blocks
+                    Vector3 taken = Vector3.Invalid;
+                    foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>())
+                    {
+                        if (o == null || o.HasBeenDestroyed || !o.InWorld || o is Sim || o.LotCurrent == null || o.LotCurrent.IsWorldLot) continue;
+                        if (World.TestObjectPlacement(jig.ObjectId, TestObjectPlacementBooleans.Routable, o.Position)) continue;
+                        taken = o.Position;
+                        break;
+                    }
+                    if (taken == Vector3.Invalid) throw new McpException("zenfocuskeep_force: no blocked spot found in this town");
+                    WmfqSet(i, med, "mTeleportationDestination", taken);
                     // EA's data gives this moodlet a delay of 10 sim-minutes: AddElement only puts it on the waiting list (12-22 load)
                     s.BuffManager.AddElementIgnoreDelay(BuffNames.MeditativeFocus, int.MaxValue, Origin.FromMeditation);
                     if (!s.BuffManager.HasElement(BuffNames.MeditativeFocus)) throw new McpException("zenfocuskeep_force: the NPC did not get Meditative Focus");
