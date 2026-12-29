@@ -128,9 +128,18 @@ namespace Ts3Agent
             {
                 case "dropoutclean":
                 {
-                    sFthWho = null;
-                    foreach (Sim s in me.Household.Sims) if (s != me && s.SimDescription.YoungAdultOrAdult && s.SimDescription.CareerManager != null && s.SimDescription.CareerManager.DegreeManager != null) sFthWho = s.SimDescription;
-                    if (sFthWho == null || !me.SimDescription.YoungAdultOrAdult) throw new McpException("the family needs two young adults or adults who can study");
+                    // two who can study; one of them is selected, for the trip takes the selected Sim
+                    sFthWho = null; sFthFirst = 0;
+                    Sim one = null;
+                    string family = "";
+                    foreach (Sim s in me.Household.Sims)
+                    {
+                        family += " " + s.SimDescription.Age;
+                        if (!s.IsHuman || !s.SimDescription.YoungAdultOrAdult || s.SimDescription.CareerManager == null || s.SimDescription.CareerManager.DegreeManager == null) continue;
+                        if (one == null) one = s; else sFthWho = s.SimDescription;
+                    }
+                    if (sFthWho == null) throw new McpException("the family needs two young adults or adults who can study; it has" + family);
+                    if (one != me && !PlumbBob.SelectActor(one)) throw new McpException("the adult could not be selected");
                     break;
                 }
                 case "tripclockstamp":
