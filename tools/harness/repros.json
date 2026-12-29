@@ -330011,6 +330011,90 @@
     "cleanup": []
   },
   {
+    "id": "saveplanwait-force",
+    "save": "Baseline-BP-Spring",
+    "bug": "a Sim that is asleep in an off-thread route plan when the game saves cannot be written: the Sim starts over after the load (docs/2992)",
+    "fix": "ts3fixes SavePlanWait.cs: saveplanwait, the save first lets the open plans finish, docs/2992",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'",
+    "note": "Asks the game's own test save (TestTaskSave) for each Sim that waits for a plan, before and after the wait. Writes no save.",
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 17
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 60
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "saveplanwait": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SavePlanWaitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 30,
+        "timeoutS": 30
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SavePlanWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "timeoutS": 30,
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "saveplanwait": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SavePlanWaitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 30,
+        "timeoutS": 30
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SavePlanWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "timeoutS": 30,
+        "mustMatch": "verdict: FIXED"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

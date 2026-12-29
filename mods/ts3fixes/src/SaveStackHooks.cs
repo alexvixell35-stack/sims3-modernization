@@ -188,6 +188,7 @@ namespace Ts3Fixes
         // is classed ours (a hook method or a value of this assembly is on its stack) or the game's own, and logged with its
         // frames. One line per save, also with 0 and 0, so a test can prove the detector ran. Counters: static, no registry slot.
         const int kSfLines = 50, kSfFrames = 12, kSfName = 80, kSfScan = 64, kSfLine = 700;  // task lines per session, frames / name / values scanned / line length
+        static bool sSfQuiet;  // a test asks the test save: counted, not logged (SavePlanWait.cs)
         static int sSfLines, sSfOursAll, sSfGameAll, sSfUnkAll;
 
         sealed class SfWatch
@@ -202,13 +203,14 @@ namespace Ts3Fixes
                     bool unk;
                     bool ours = SfClassify(id, out line, out unk);
                     if (ours) { Ours++; sSfOursAll++; } else if (unk) { Unk++; sSfUnkAll++; } else { Game++; sSfGameAll++; }
-                    if (sSfLines < kSfLines) { sSfLines++; DiagLine(line); }
+                    if (!sSfQuiet && sSfLines < kSfLines) { sSfLines++; DiagLine(line); }
                 }
                 catch (Exception) { Unk++; sSfUnkAll++; }
             }
 
             public void Log()
             {
+                if (sSfQuiet) return;
                 try { DiagLine("savefail: savefail_ours " + Ours + " savefail_game " + Game + " savefail_unknown " + Unk + " (session: ours " + sSfOursAll + " game " + sSfGameAll + " unknown " + sSfUnkAll + ")"); }
                 catch (Exception) { }  // the save itself is done
             }
@@ -708,5 +710,5 @@ namespace Ts3Fixes
 // mutant: ["handler error reaches the save","catch (Exception) { Game++; }","catch (ArithmeticException) { Game++; }"]
 // mutant: ["hook method not ours","if (m != null && SmOursMethod(m)) return \"method\";",""]
 // mutant: ["value of ours not looked at","if (SmOurs(SmReadHook.ValueOrig(id, r))) return \"field\";",""]
-// mutant: ["line cap ignored","if (sSfLines < kSfLines) {","if (true) {"]
+// mutant: ["line cap ignored","if (!sSfQuiet && sSfLines < kSfLines) {","if (true) {"]
 // mutant: ["swap refused not checked","SaveStackMap.Refused == 0 && SmReadHook.ContextOrig","SmReadHook.ContextOrig"]

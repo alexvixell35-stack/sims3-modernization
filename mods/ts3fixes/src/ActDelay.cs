@@ -226,6 +226,7 @@ namespace Ts3Fixes
         // RouteBackoffHook.AsyncWait: the running task slept from t0 (SrcNowUs) until its route job was ready
         internal static void ActJobWaited(uint t0)
         {
+            sSpwWaiting.Remove(Simulator.CurrentTask.Value);  // SavePlanWait.cs
             sActIn[ActDelayCore.kInJobWait]++;
             if (!sActOn) return;
             try { sAct.JobWaited(Simulator.CurrentTask.Value, unchecked(SrcNowUs() - t0)); }

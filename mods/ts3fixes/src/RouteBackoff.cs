@@ -231,7 +231,7 @@ namespace Ts3Fixes
             // Counters: [758] own plans kept sync, [759] of those with the jig only in the linked interaction.
             bool AsyncEligible(Sims3.Gameplay.Actors.Sim sim, string shortcut)
             {
-                if (!(sim != null && ShortcutOn(shortcut) && Simulator.CurrentTask == sim.ObjectId
+                if (!(sim != null && !sSpwSaving && ShortcutOn(shortcut) && Simulator.CurrentTask == sim.ObjectId
                     && GameStates.IsLiveState && !GameStates.IsTravelling && !GameStates.IsWorldShuttingDown
                     && Simulator.CheckYieldingContext(false))) return false;
                 int jig = JigPending(sim);
@@ -292,7 +292,7 @@ namespace Ts3Fixes
             // route being followed (Active)
             internal static bool ForeignEligible()
             {
-                if (!(ShortcutOn("asyncroute") && GameStates.IsLiveState && !GameStates.IsTravelling && !GameStates.IsWorldShuttingDown
+                if (!(!sSpwSaving && ShortcutOn("asyncroute") && GameStates.IsLiveState && !GameStates.IsTravelling && !GameStates.IsWorldShuttingDown
                     && Simulator.CheckYieldingContext(false))) return false;
                 IScriptProxy task = Simulator.GetProxy(Simulator.CurrentTask);
                 return JigPending(task != null ? task.Target as Sims3.Gameplay.Actors.Sim : null) == 0; // asyncjigsync (AsyncJigSync.cs), uncounted here
@@ -681,6 +681,8 @@ namespace Ts3Fixes
                 int t0 = System.Environment.TickCount;
                 StepAsideLoop l = default(StepAsideLoop);
                 l.Begin(t0, kStepAsideMaxMs);
+                ulong task = Simulator.CurrentTask.Value;
+                sSpwWaiting[task] = false;  // SavePlanWait.cs
                 try
                 {
                     for (;;)
@@ -694,6 +696,7 @@ namespace Ts3Fixes
                 }
                 finally
                 {
+                    sSpwWaiting.Remove(task);
                     int op = l.FinalOp();
                     if (op == StepAsideLoop.kOpDrop) sJyReset++;
                     if (op != StepAsideLoop.kOpNone) GetOption2(kJobBusy | (Sims3.SimIFace.Route.RouteOption2)(ulong)op);
@@ -709,13 +712,19 @@ namespace Ts3Fixes
                 int[] c = PatchCounters();
                 c[248]++;
                 int t0 = System.Environment.TickCount;
-                do
+                ulong task = Simulator.CurrentTask.Value;
+                sSpwWaiting[task] = false;  // SavePlanWait.cs
+                try
                 {
-                    c[249]++;
-                    Simulator.Sleep(0);
-                    // shortcut: a fixed real-time cap; a job queue that stays busy longer than this gets the old native wait
-                    if (unchecked(System.Environment.TickCount - t0) >= kStepAsideMaxMs) { c[250]++; return; }
-                } while (sYieldProbe.GetOption2(kJobBusy));
+                    do
+                    {
+                        c[249]++;
+                        Simulator.Sleep(0);
+                        // shortcut: a fixed real-time cap; a job queue that stays busy longer than this gets the old native wait
+                        if (unchecked(System.Environment.TickCount - t0) >= kStepAsideMaxMs) { c[250]++; return; }
+                    } while (sYieldProbe.GetOption2(kJobBusy));
+                }
+                finally { sSpwWaiting.Remove(task); }
             }
             static int sJyJig, sJyReset, sJyLogMinute, sJyLogged;
             const int kJyLinesPerMin = 30;
@@ -950,7 +959,7 @@ namespace Ts3Fixes
         // handle 0. Without ts3native the game answers false (handle 0 has no route), so the old rule applies.
         static bool MayYield()
         {
-            return Simulator.CheckYieldingContext(false) && !sYieldProbe.GetOption2(kNoYield);
+            return !sSpwSaving && Simulator.CheckYieldingContext(false) && !sYieldProbe.GetOption2(kNoYield);  // SavePlanWait.cs: no waits while a save lets the open ones end
         }
         static readonly ScriptCore.Route sYieldProbe = new ScriptCore.Route();
         const Sims3.SimIFace.Route.RouteOption2 kNoYield = (Sims3.SimIFace.Route.RouteOption2)0x2400000000000000L;

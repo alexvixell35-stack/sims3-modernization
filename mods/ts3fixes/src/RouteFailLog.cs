@@ -331,7 +331,9 @@ namespace Ts3Fixes
         // AsyncWait (RouteBackoff.cs): this task's plan waits on a ts3native job. Read and cleared by RflPlan.
         static void RflAsyncMark()
         {
-            try { sRflAsync[Simulator.CurrentTask.Value] = true; } catch (Exception) { }
+            ulong task = Simulator.CurrentTask.Value;
+            sSpwWaiting[task] = true;  // SavePlanWait.cs
+            try { sRflAsync[task] = true; } catch (Exception) { }
         }
 
         static bool InShowOff(Sim sim)
