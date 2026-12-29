@@ -134,8 +134,12 @@ namespace Ts3Agent
         static T FsxHere<T>(float dx) where T : GameObject
         {
             T t = FsxCls<T>();
-            t.SetPosition(sFsxSim.Position + new Vector3(dx, 0f, 0f));
-            t.AddToWorld();
+            foreach (Vector3 d in new Vector3[] { new Vector3(dx, 0f, 0f), new Vector3(-dx, 0f, 0f), new Vector3(0f, 0f, dx), new Vector3(0f, 0f, -dx), new Vector3(0f, 0f, 0f) })
+            {
+                t.SetPosition(sFsxSim.Position + d);
+                t.AddToWorld();
+                if (t.LotCurrent == sFsxSim.LotCurrent) break;  // the Sim may stand at the edge of the lot
+            }
             if (t.LotCurrent != sFsxSim.LotCurrent) throw new McpException(typeof(T).Name + " is not on the lot of the NPC");
             return t;
         }
