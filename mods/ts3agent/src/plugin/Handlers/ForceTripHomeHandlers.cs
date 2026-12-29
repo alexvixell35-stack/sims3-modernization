@@ -139,6 +139,7 @@ namespace Ts3Agent
                         if (one == null) one = s; else sFthWho = s.SimDescription;
                     }
                     if (sFthWho == null) throw new McpException("the family needs two young adults or adults who can study; it has" + family);
+                    Util.SelectGuard(one, new Args(new Dictionary<string, object>()));
                     if (one != me && !PlumbBob.SelectActor(one)) throw new McpException("the adult could not be selected");
                     break;
                 }
