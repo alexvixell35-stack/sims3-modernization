@@ -3,6 +3,7 @@ using Sims3.Gameplay;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 
 namespace Ts3Fixes
@@ -12,7 +13,7 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         static Sim sWbA, sWbB;
-        static int sCslGot;
+        static int sCslGot, sWbRan0;
         static string sCslBusy;
 
         static Sim WbResident(Sim not)
@@ -36,6 +37,7 @@ namespace Ts3Fixes
                     if (sWbA == null || sWbB == null) line += "not enough residents outdoors or standing";
                     else
                     {
+                        sWbRan0 = sWbRan;
                         sWbA.Autonomy.IncrementAutonomyDisabled();
                         sWbCount.SetValue(sWbB.Autonomy, int.MaxValue / 2);
                         sWbA.InteractionQueue.CancelAllInteractions(); sWbB.InteractionQueue.CancelAllInteractions();
@@ -46,6 +48,10 @@ namespace Ts3Fixes
                 else
                 {
                     bool a = !sWbA.Autonomy.AutonomyDisabled, b = !sWbB.Autonomy.AutonomyDisabled;
+                    int seen;
+                    sWbSeen.TryGetValue(sWbA.SimDescription.SimDescriptionId, out seen);
+                    InteractionInstance act = sWbA.InteractionQueue.GetHeadInteraction();
+                    DiagLine("willback state: passes " + (sWbRan - sWbRan0) + ", seen " + seen + ", alarm " + (sWbAlarm != AlarmHandle.kInvalidHandle) + ", held by " + (WbHeld(sWbA) ?? "nothing") + ", action " + (act == null ? "none" : act.GetType().FullName) + ", posture " + (sWbA.Posture == null ? "none" : sWbA.Posture.GetType().Name));
                     sWbCount.SetValue(sWbA.Autonomy, 0); sWbCount.SetValue(sWbB.Autonomy, 0);
                     sWbA = sWbB = null;
                     line += "hours later the forgotten resident decides alone " + a + ", the one switched off by the player " + b + "; verdict: " + (b ? "WRONG" : a ? "FIXED" : "BROKEN");
@@ -65,6 +71,7 @@ namespace Ts3Fixes
         static void CslWaiter()
         {
             sCslGot = GameStates.WaitForInteractionStateChangeSemaphore(PlumbBob.SelectedActor, (ExitReason)0u) ? 1 : -1;
+            if (sCslGot == 1) GameStates.ReleaseInteractionStateChangeSemaphore();
         }
 
         public static object CasLockFreeCheck(string what)

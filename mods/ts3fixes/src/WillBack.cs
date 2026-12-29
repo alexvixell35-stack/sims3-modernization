@@ -37,6 +37,7 @@ namespace Ts3Fixes
         static readonly Dictionary<ulong, int> sWbSeen = new Dictionary<ulong, int>();
         static AlarmHandle sWbAlarm = AlarmHandle.kInvalidHandle;
         static bool sWbHandlers;
+        static int sWbRan;
         static Sim sCslSim;
         static InteractionInstance sCslAct;
         static long sCslSince = -1L;
@@ -74,22 +75,25 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[kWbWould + 2]++; }
         }
 
-        // nothing that switches decisions off on purpose holds this Sim
-        static bool WbIdle(Sim s)
+        // null: nothing that switches decisions off on purpose holds this Sim; else what does
+        static string WbHeld(Sim s)
         {
             SimDescription d = s.SimDescription;
-            if (d == null || d.Household == null || d.Household.IsSpecialHousehold || s.LotHome == null || !s.InWorld) return false;
-            if (s.InteractionQueue == null || s.InteractionQueue.Count > 0 || s.Posture == null || s.Posture != s.Standing) return false;
-            if (s.Autonomy.SituationComponent == null || s.Autonomy.SituationComponent.Situations.Count > 0 || d.AssignedRole != null) return false;
-            if (d.IsNeverSelectable || d.PassportInfo != null || d.IsTravelingForPassport) return false;
-            if (d.DeathStyle != SimDescription.DeathType.None && !d.IsPlayableGhost) return false;
-            if (s.OccupationAsPerformanceCareer != null && s.OccupationAsPerformanceCareer.GetTodaysGig() != null) return false;
-            return s.BuffManager != null && !s.BuffManager.HasAnyElement(BuffNames.Dazed, BuffNames.Ensorcelled, BuffNames.FrozenSolid);
+            if (d == null || d.Household == null || d.Household.IsSpecialHousehold || s.LotHome == null || !s.InWorld) return "no resident in town";
+            if (s.InteractionQueue == null || s.InteractionQueue.Count > 0) return "busy";
+            if (s.Posture == null || s.Posture != s.Standing) return "not standing";
+            if (s.Autonomy.SituationComponent == null || s.Autonomy.SituationComponent.Situations.Count > 0) return "in a situation";
+            if (d.AssignedRole != null) return "has a role";
+            if (d.IsNeverSelectable || d.PassportInfo != null || d.IsTravelingForPassport) return "not selectable";
+            if (d.DeathStyle != SimDescription.DeathType.None && !d.IsPlayableGhost) return "dying";
+            if (s.OccupationAsPerformanceCareer != null && s.OccupationAsPerformanceCareer.GetTodaysGig() != null) return "has a show";
+            return s.BuffManager == null || s.BuffManager.HasAnyElement(BuffNames.Dazed, BuffNames.Ensorcelled, BuffNames.FrozenSolid) ? "moodlet" : null;
         }
 
         static void WbPass()
         {
             bool on = ShortcutOn("willback");
+            sWbRan++;
             if (IntroTutorial.IsRunning) return;
             Dictionary<ulong, int> held = AppDomain.CurrentDomain.GetData("ts3agent.autonomy_off") as Dictionary<ulong, int>;   // the test tool's own
             for (int i = 0; i < LotManager.Actors.Count; i++)
@@ -98,7 +102,7 @@ namespace Ts3Fixes
                 if (s == null || s.HasBeenDestroyed || s.SimDescription == null || s.Autonomy == null) continue;
                 ulong id = s.SimDescription.SimDescriptionId;
                 int n = (int)sWbCount.GetValue(s.Autonomy), seen;
-                if (n <= 0 || n > kWbMost || (held != null && held.ContainsKey(id)) || !WbIdle(s)) { sWbSeen.Remove(id); continue; }
+                if (n <= 0 || n > kWbMost || (held != null && held.ContainsKey(id)) || WbHeld(s) != null) { sWbSeen.Remove(id); continue; }
                 sWbSeen.TryGetValue(id, out seen);
                 sWbSeen[id] = ++seen;
                 if (seen < kWbPasses) continue;
