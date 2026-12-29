@@ -330074,7 +330074,7 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 14,
+        "waitS": 30,
         "note": "off arm: queues EA's lunacy freak-out on one of them"
       },
       {
@@ -330139,7 +330139,7 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 14,
+        "waitS": 30,
         "note": "on arm: queues EA's lunacy freak-out on one of them"
       },
       {

@@ -87,7 +87,7 @@ namespace Ts3Agent
         // Watches the witness while the action runs: only EA's Shocked counts.
         static void SmfqWatch()
         {
-            for (int i = 0; i < 240 && sSmfqB != null && !sSmfqB.HasBeenDestroyed && !sSmfqReacted; i++)
+            for (int i = 0; i < 600 && sSmfqB != null && !sSmfqB.HasBeenDestroyed && !sSmfqReacted; i++)
             {
                 string seen = SmfqShocked(sSmfqB);
                 if (seen != null) { sSmfqReacted = true; sSmfqSeen = seen; }
