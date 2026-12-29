@@ -40,6 +40,8 @@ namespace Ts3Agent
             Dispatcher.Register("tonepartners_force", delegate (Args a) { return FgiRun(a, 9); });
         }
 
+        static ulong sFgiStayLot;     // spiritstay: the lot and the place that the first arm found
+        static Vector3 sFgiStayAt;
         static readonly string[] kFgiSwitch = { "pitoolsback", "pistationpay", "spiritrelease", "spiritinside", "ghostretry", "ghostdrive", "spiritstay", "investigatebar", "pifamily", "tonepartners" };
         static readonly int[] kFgiWould = { 78060, 78063, 78066, 78069, 78072, 78075, 78078, 78081, 78084, 78087 };
         const BindingFlags kFgiAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -354,8 +356,10 @@ namespace Ts3Agent
                 {
                     int[] c = (int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters");
                     int would = c[78078], done = c[78079], tries = 0;
+                    ulong known = sFgiStayLot;  // such places are rare (1 in some 200 to 350): the second arm uses the one that the first arm found
                     foreach (Lot l in LotManager.AllLots)
                     {
+                        if (known != 0 && l.LotId != known) continue;
                         if (l.IsWorldLot || !l.IsResidentialLot || l.Household == null || l.Household.IsActive || tries >= 1500) continue;
                         JobCreationSpec one = new JobCreationSpec(sFgiHired.Occupation, JobId.SpiritInvasion);
                         one.mLot = l;
@@ -363,9 +367,11 @@ namespace Ts3Agent
                         if (!Sims3.Gameplay.Objects.SpiritMaker.MakeSpirit(l, true, out sFgiSpirit)) continue;
                         for (int n = 0; n < 30 && c[78078] == would && c[78079] == done; n++, tries++)
                         {
-                            ((Sims3.Gameplay.Objects.Spawners.Spirit)sFgiSpirit).MoveToNewLocation();
+                            if (known != 0) sFgiSpirit.SetPosition(sFgiStayAt);
+                            else ((Sims3.Gameplay.Objects.Spawners.Spirit)sFgiSpirit).MoveToNewLocation();
                             sFgiBug = !reach(sFgiSpirit, sFgiHired, 0, 3f, 3f);
                         }
+                        if (c[78078] != would || c[78079] != done) { sFgiStayLot = l.LotId; sFgiStayAt = sFgiSpirit.Position; }
                         sFgiSpirit.Destroy();
                         sFgiSpirit = null;
                         if (c[78078] != would || c[78079] != done) break;
