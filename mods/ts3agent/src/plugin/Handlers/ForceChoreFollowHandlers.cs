@@ -394,6 +394,7 @@ namespace Ts3Agent
                     InteractionInstance order = d.CreateInstance(sFchwKids[0], sFchwSims[0], new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
 
                     int before = sFchwSims[0].InteractionQueue.Count;
+                    sFchwSims[0].SetPosition(sFchwA.Position);  // next to it there may be another room or the street
                     FchwEndOf(order);  // the order has just ended well
                     InteractionInstance next = sFchwSims[0].InteractionQueue.GetHeadInteraction();
                     sFchwBug = next == null || !(next.Target == sFchwA);
