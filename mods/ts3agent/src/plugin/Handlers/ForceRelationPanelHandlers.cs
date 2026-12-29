@@ -79,7 +79,8 @@ namespace Ts3Agent
         delegate void FrpSimFn(ObjectGuid id);
         delegate void FrpUpFn(WindowBase sender, UIMouseEventArgs args);
         static bool sFrpBug;
-        static string sFrpWhat, sFrpTitles;
+        static string sFrpWhat;
+        static Dictionary<ulong, string> sFrpTitles;  // of the off arm; townies come and go between the arms, so only Sims seen by both are compared
         static Sim sFrpSim;
 
         static WindowBase FrpPanel()
@@ -238,18 +239,28 @@ namespace Ts3Agent
                     foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (known.Count < 80 && s.SimDescription != me && !known.Contains(s.SimDescription)) known.Add(s.SimDescription);
                     int[] c = (int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters");
                     int skipped = c[92070];
-                    System.Text.StringBuilder b = new System.Text.StringBuilder();
+                    Dictionary<ulong, string> titles = new Dictionary<ulong, string>();
                     StopWatch w = StopWatch.Create(StopWatch.TickStyles.Microseconds);
                     w.Start();
-                    foreach (SimDescription d in known) b.Append(d.SimDescriptionId).Append(me.GetMyFamilialDescriptionFor(d)).Append(';');
+                    foreach (SimDescription d in known) titles[d.SimDescriptionId] = me.GetMyFamilialDescriptionFor(d);
                     long us = w.GetElapsedTime();
                     w.Dispose();
                     skipped = c[92070] - skipped;
-                    string titles = b.ToString();
-                    if (sFrpTitles != null && ModOn("familytitleskip") == true && titles != sFrpTitles) throw new McpException("the titles differ from EA's: " + titles + " / " + sFrpTitles);
+                    int same = 0;
+                    if (sFrpTitles != null && ModOn("familytitleskip") == true)
+                    {
+                        foreach (KeyValuePair<ulong, string> t in titles)
+                        {
+                            string ea;
+                            if (!sFrpTitles.TryGetValue(t.Key, out ea)) continue;
+                            if (ea != t.Value) throw new McpException("a title differs from EA's: " + t.Value + " / " + ea);
+                            same++;
+                        }
+                        if (same < 20) throw new McpException("too few Sims seen by both arms: " + same);
+                    }
                     if (ModOn("familytitleskip") != true) sFrpTitles = titles;  // the off arm runs first
                     sFrpBug = skipped == 0;
-                    sFrpWhat = "every stranger was asked all family questions " + sFrpBug + ", Sims " + known.Count + ", skipped " + skipped + ", microseconds " + us;
+                    sFrpWhat = "every stranger was asked all family questions " + sFrpBug + ", Sims " + known.Count + ", skipped " + skipped + ", titles equal to EA's " + same + ", microseconds " + us;
                     break;
                 }
             }
