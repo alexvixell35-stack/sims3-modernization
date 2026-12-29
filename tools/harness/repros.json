@@ -330011,6 +330011,57 @@
     "cleanup": []
   },
   {
+    "id": "unseenservicepay-play",
+    "save": "Baseline-BP-Spring",
+    "bug": "unseenservice (docs/628, default on) runs the order's own RunBehavior through MethodInfo.Invoke, below which nothing can sleep: every unseen drink is paid, then the pick-up animation throws, and EA's hand-off serves and charges it again (docs/2991)",
+    "fix": "ts3fixes UnseenService88.cs: RunBehavior runs through a delegate, docs/2991",
+    "expect": "before the fix: unseenservice_errors above 0. After it: drinks above 0 and errors 0",
+    "note": "Two evenings in Bridgeport at ultra speed; the bars serve the residents off camera.",
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 18
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 150
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 150
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 100
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "max": 90000,
+        "mustMatch": "^(?=[\\s\\S]*\"unseenservice_drinks_unseen\":\\s*[1-9])(?=[\\s\\S]*\"unseenservice_errors\":\\s*0\\b)"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

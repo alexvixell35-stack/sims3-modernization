@@ -26,13 +26,14 @@ namespace Ts3Fixes
             Type[] sig = new Type[ps.Length];
             for (int i = 0; i < ps.Length; i++) sig[i] = ps[i].ParameterType;
             bool iface = m.DeclaringType.IsInterface;
-            MethodInfo root = iface ? m : m.GetBaseDefinition();
             for (Type c = t; c != null; c = c.BaseType)
             {
                 MethodInfo o = c.GetMethod(m.Name, inst, null, sig, null);
                 if (o == null && iface) o = c.GetMethod(m.DeclaringType.FullName.Replace('+', '.') + "." + m.Name, inst, null, sig, null);  // explicit implementation
                 if (o == null || o.IsAbstract) continue;
-                if (iface || o.GetBaseDefinition() == root) return o;  // same vtable slot, not a `new` method that hides it
+                // An override takes the slot over (no NewSlot flag); a `new` method of the same name has its own. Not GetBaseDefinition:
+                // in the game's Mono it never named the same method for an override, and every call threw below (docs/2991).
+                if (iface || c == m.DeclaringType || (o.Attributes & MethodAttributes.NewSlot) == 0) return o;
             }
             throw new InvalidOperationException("no body for " + m.DeclaringType.Name + "." + m.Name + " on " + t.Name);
         }

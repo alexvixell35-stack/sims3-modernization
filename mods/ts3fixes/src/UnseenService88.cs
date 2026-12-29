@@ -63,20 +63,10 @@ namespace Ts3Fixes
         static readonly FieldInfo sSvcDest = typeof(BarAdvanced.BarInteraction).GetField("mDestination", kInstAll);
         static readonly MethodInfo sSvcRunBehavior = typeof(BarAdvanced.BarInteraction).GetMethod("RunBehavior", kInstAll, null, Type.EmptyTypes, null);
         static readonly MethodInfo sSvcRunOrder = typeof(BarAdvanced.BarInteraction).GetMethod("RunOrderBehavior", kInstAll, null, Type.EmptyTypes, null);
-        delegate bool SvcRunOrderFn();  // RunOrderBehavior through a delegate: MethodInfo.Invoke throws on a swapped method
         // BarInteraction.RunOrderBehavior is abstract. A delegate made from the abstract MethodInfo is not dispatched to the
         // override by the game's interpreter: it transforms the abstract method itself, which has no IL header, and the game
-        // dies at 0xE6463F (2026-11-18, 3 of 3 BP runs ~2 min after load). So: the override declared on the instance's own
-        // class chain, null when there is none.
-        static MethodInfo SvcRunOrderOf(Type t)
-        {
-            for (; t != null; t = t.BaseType)
-            {
-                MethodInfo m = t.GetMethod("RunOrderBehavior", kInstAll | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null);
-                if (m != null) return m.IsAbstract ? null : m;
-            }
-            return null;
-        }
+        // dies at 0xE6463F (2026-11-18, 3 of 3 BP runs ~2 min after load). BodyOn takes the override on the
+        // instance's own class chain instead, and throws when there is none.
         static readonly MethodInfo sSvcUseIngr = typeof(BarAdvanced).GetMethod("UseIngredients", kInstAll);
         static readonly MethodInfo sSvcCreateDrink = typeof(BarAdvanced).GetMethod("CreateDrink", kInstAll);
         static readonly Type sSvcOrderFood = typeof(BarAdvanced).GetNestedType("OrderFood", BindingFlags.Public | BindingFlags.NonPublic);
@@ -228,9 +218,12 @@ namespace Ts3Fixes
             PatchCounters()[3794]++;
         }
 
-        static bool SvcRunBehavior(BarAdvanced.BarInteraction ia)
+        // The order's own body, through a delegate. MethodInfo.Invoke throws on a swapped method, and nothing below it can sleep:
+        // RunBehavior pays, then picks the drink up with an animation, so every unseen drink threw after the payment and EA's
+        // hand-off served and charged it a second time (docs/2991). EA's delegate type: a save can meet this frame asleep.
+        static bool SvcRunBody(BarAdvanced.BarInteraction ia, MethodInfo body)
         {
-            return (bool)sSvcRunBehavior.Invoke(ia, null);   // virtual: the order's own RunBehavior
+            return ((SyncLoopCallbackFunction)Bind(typeof(SyncLoopCallbackFunction), ia, BodyOn(ia.GetType(), body)))();
         }
 
         // EA's end steps for one order, no animation, no sync wait. True when served (sSvcDone holds RunBehavior's answer);
@@ -291,9 +284,7 @@ namespace Ts3Fixes
                 else
                 {
                     step = OwnBugsCore.kSvcStepOrder;
-                    MethodInfo runOrder = SvcRunOrderOf(ia.GetType());
-                    if (runOrder == null) throw new InvalidOperationException("no RunOrderBehavior body on " + ia.GetType().Name);
-                    ((SvcRunOrderFn)Fixes.Bind(typeof(SvcRunOrderFn), ia, runOrder))();   // EA: hands description / recipe to the server's instance (a delegate: barorderlog swaps RunOrderBehavior, see PrefRemoveFn)
+                    SvcRunBody(ia, sSvcRunOrder);   // EA: hands description / recipe to the server's instance
                     step = OwnBugsCore.kSvcStepCommodity;
                     mk.BeginCommodityUpdates(); mkBegun = true;
                     TransformParentingReturnCode rc = TransformParentingReturnCode.Unknown;
@@ -353,7 +344,7 @@ namespace Ts3Fixes
                     }
                 }
                 step = OwnBugsCore.kSvcStepBehavior;
-                res = SvcRunBehavior(ia);
+                res = SvcRunBody(ia, sSvcRunBehavior);
                 step = OwnBugsCore.kSvcStepDone;
             }
             catch (ResetException) { throw; }
