@@ -316930,7 +316930,7 @@
     "bug": "an object stays taken after its action was broken off (docs/12609)",
     "fix": "ts3fixes MarkerLeft.cs: markerleft (default on), docs/12609",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
     "expect": "eight kinds of objects get the mark of their action, then the action is broken off through EA's own clean-up. off: they stay taken, BROKEN. on: they are free, FIXED. In both arms an object at which another Sim is busy stays taken.",
     "switches": [
       "markerleft"
@@ -316970,6 +316970,19 @@
         "timeoutS": 300,
         "waitS": 8,
         "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Sprinkler",
+          "must_place": true,
+          "name": "sprinkler",
+          "max_tries": 20000
+        },
+        "setup": true,
+        "timeoutS": 120,
+        "waitS": 2,
+        "note": "a real sprinkler; the upgrade is a part of a placed one"
       },
       {
         "cmd": "patches",
