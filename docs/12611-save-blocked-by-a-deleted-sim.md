@@ -1,6 +1,6 @@
 # 12611. Saving blocked by a deleted Sim (2026-12-29)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/SaveUnlock.cs`, check in `SaveUnlockChecks.cs`. No tuning file changes.
+Status: proven in game 2026-12-29 (forced run solo-2281a). Source `mods/ts3fixes/src/SaveUnlock.cs`, check in `SaveUnlockChecks.cs`. No tuning file changes.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 | Switch | Default | Counters (would / done / errors) |
@@ -14,3 +14,14 @@ It asks `instanceActor.InteractionQueue` for that without a check. `Sim.Dispose`
 Fix: before EA's method runs, locks whose Sim has no queue any more are dropped with EA's `EnableSave`. All other locks are EA's business as before.
 
 How often a Sim is deleted in such a moment is not known; no player report was looked for. The `resetSim` command does it to every Sim without a home (docs/12610).
+
+## Result (2026-12-29, run solo-2281a)
+
+Sunset Valley, simler90's core in the game, switch off then on in one load, no error of the fix.
+
+| | Off | On |
+|---|---|---|
+| save check after the Sim was deleted, asked twice | NullReferenceException both times | free both times |
+| save check while the action of a Sim in the world holds a lock | blocked | blocked |
+
+Real: EA's lock, EA's deletion of a townsperson, EA's `IsSaveDisabled`. Simulated: the locked action was made but did not run. No game was saved, and the save button was not pressed.
