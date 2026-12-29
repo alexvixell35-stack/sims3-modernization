@@ -316926,6 +316926,178 @@
     }
   },
   {
+    "id": "awaycard-force",
+    "bug": "a travel record kept the old job and school and repeated each degree (docs/12612)",
+    "fix": "ts3fixes AwayCard.cs: awaycard (default on), docs/12612",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "expect": "the travel record of a townsperson with one degree is refreshed three times, then without the job; that of a teenager once more as a young adult. off: three icons for one degree, old job and school stay, BROKEN. on: one icon, both gone, FIXED. In both arms a current job and school are written.",
+    "switches": [
+      "awaycard"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "awaycard": false
+        },
+        "mustMatch": "\"awaycard\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AwayCardCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AwayCardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "awaycard": true
+        },
+        "mustMatch": "\"awaycard\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AwayCardCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AwayCardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "awaycard": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "awaycard force (switch off): one degree after three trips is shown 3 times; the old job stays, the old school stays; a job and a school that are current are noted; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "awaycard force (switch on): one degree after three trips is shown 1 times; the old job goes, the old school goes; a job and a school that are current are noted; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "awaycard result (switch off): would 120952=1, done 120953=0, errors 120954=0"
+        ],
+        "noMatch": [
+          "awaycard result (switch off): would 120952=0, done 120953=0, errors 120954=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "awaycard force (switch on): one degree after three trips is shown 1 times; the old job goes, the old school goes; a job and a school that are current are noted; verdict: FIXED"
+        ],
+        "noMatch": [
+          "awaycard force (switch on): one degree after three trips is shown 1 times; the old job goes, the old school goes; a job and a school that are current are noted; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "awaycard result (switch on): would 120952=1, done 120953=1, errors 120954=0"
+        ],
+        "noMatch": [
+          "awaycard result (switch on): would 120952=1, done 120953=1, errors 120954=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
