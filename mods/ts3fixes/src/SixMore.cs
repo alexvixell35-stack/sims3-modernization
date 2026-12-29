@@ -151,14 +151,10 @@ namespace Ts3Fixes
             public static float InkOrig(Sim actor) { return 0f; } // receives Tattooing.GetTimeToTattoo
         }
 
-        // the last round of the last streaker (harness only)
-        static float sSmRound;
-
         public abstract class SmStreakHook : Interaction<Sim, Sim>
         {
             public void RunHook(StateMachineClient smc, LoopData ld)
             {
-                sSmRound = ld.mLifeTime;
                 if (!ShortcutOn("streaktime")) { PatchCounters()[kSmStreak]++; RunOrig(smc, ld); return; }
                 Type t = typeof(Sim.Streak);
                 bool over = ld.mLifeTime > (float)SmNum(t, "kTimeToStreak");

@@ -317491,7 +317491,7 @@
     "fix": "ts3fixes SixMore.cs: streaktime (default on), docs/12603",
     "save": "Baseline-SV-Spring",
     "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
-    "expect": "a Sim streaks at home, without police checks. off: over after the dance time, BROKEN. on: after the streaking time, FIXED.",
+    "expect": "one round of the streaking loop at minutes 29, 45 and 61. off: told to end at 45, BROKEN. on: only at 61, FIXED.",
     "switches": [
       "streaktime"
     ],
@@ -317546,17 +317546,6 @@
         "args": {
           "path": "Ts3Fixes.Fixes.StreakTimeCheck",
           "args": [
-            "order"
-          ]
-        },
-        "waitS": 120,
-        "note": "played out over time"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StreakTimeCheck",
-          "args": [
             "force"
           ]
         },
@@ -317587,17 +317576,6 @@
         "waitS": 1,
         "timeoutS": 60,
         "note": "arm on"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StreakTimeCheck",
-          "args": [
-            "order"
-          ]
-        },
-        "waitS": 120,
-        "note": "played out over time"
       },
       {
         "cmd": "reflect_call",
@@ -317647,10 +317625,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "streaktime force (switch off): a streaker ran only the time of a dance; verdict: BROKEN"
+          "streaktime force (switch off): streaking is over before the dance time False, between dance and streaking time True, after the streaking time True; verdict: BROKEN"
         ],
         "noMatch": [
-          "streaktime force (switch on): a streaker ran the whole time; verdict: FIXED"
+          "streaktime force (switch on): streaking is over before the dance time False, between dance and streaking time False, after the streaking time True; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317663,10 +317641,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "streaktime force (switch on): a streaker ran the whole time; verdict: FIXED"
+          "streaktime force (switch on): streaking is over before the dance time False, between dance and streaking time False, after the streaking time True; verdict: FIXED"
         ],
         "noMatch": [
-          "streaktime force (switch on): a streaker ran the whole time; verdict: WRONG"
+          "streaktime force (switch on): streaking is over before the dance time False, between dance and streaking time False, after the streaking time True; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*errors \\d+=0\\b": {

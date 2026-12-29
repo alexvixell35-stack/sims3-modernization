@@ -18,7 +18,7 @@ using Sims3.SimIFace.CAS;
 
 namespace Ts3Fixes
 {
-    // Harness checks of SixMore.cs (docs/12603), one per switch. "place" and "order" prepare the two that play out over time.
+    // Harness checks of SixMore.cs (docs/12603), one per switch. "place" and "order" prepare the one that plays out over time.
     public static partial class Fixes
     {
         delegate string SmForce(Sim a, Sim b, bool on);
@@ -42,7 +42,7 @@ namespace Ts3Fixes
                 if (what == "result") line += "would " + slot + "=" + c[slot] + ", done " + (slot + 1) + "=" + c[slot + 1] + ", errors " + (slot + 2) + "=" + c[slot + 2];
                 else if (b == null) line += "two Sims needed; verdict: UNKNOWN";
                 else if (what == "place") line += SmPlace(a);
-                else if (what == "order") line += sw == "petinvestigate" ? SmPetOrder() : SmStreakOrder(b);
+                else if (what == "order") line += SmPetOrder();
                 else line += force(a, b, on);
             }
             catch (Exception ex) { line += "failed: " + ex.GetType().Name + " " + ex.Message + " " + (ex.StackTrace ?? "").Replace("\n", " ").Trim(); }
@@ -127,15 +127,21 @@ namespace Ts3Fixes
             return "400 tattoos by a master, the longest " + (most <= limit ? "within" : "over") + " the tuned limit" + SmVerdict(most <= limit, most > limit, on);
         }
 
-        static float sSmTimer;
-
-        static string SmStreakOrder(Sim b)
+        // one round of the loop at a given minute: is it told to end? The run that follows needs a yielding task and is cut off here
+        static bool SmRound(Sim b, InteractionInstance i, InteractionInstance.InsideLoopFunction loop, float minute)
         {
-            FieldInfo police = typeof(Sim.Streak).GetField("kPoliceCheckTimer", kSmStat);
-            sSmTimer = (float)police.GetValue(null);
-            police.SetValue(null, 100000f);  // no fine in this check
-            sSmRound = 0f;
-            b.InteractionQueue.CancelAllInteractions();
+            sSmChecked.SetValue(i, minute);  // no police check
+            b.ClearExitReasons();
+            InteractionInstance.LoopData ld = new InteractionInstance.LoopData();
+            ld.mLifeTime = minute;
+            try { loop(null, ld); } catch (NotSupportedException) { }
+            bool end = b.HasExitReason(ExitReason.Finished);
+            b.ClearExitReasons();
+            return end;
+        }
+
+        static string SmStreakForce(Sim a, Sim b, bool on)
+        {
             // an empty house: nobody young and no police there, or EA ends it at once
             foreach (Lot l in LotManager.AllLots)
                 if (b.LotCurrent.IsTeenOrYoungerOnLot() && l.IsResidentialLot && !l.IsWorldLot && l.Household == null && !l.HasVirtualResidentialSlots && l.GetFrontDoor(eFrontDoorType.kFrontDoorTypeDefault) != null && !l.IsTeenOrYoungerOnLot() && !l.IsPoliceOnLot())
@@ -144,18 +150,22 @@ namespace Ts3Fixes
                     b.Posture = b.Standing;
                     break;
                 }
-            bool ok = SmOrder(b, Sim.Streak.Singleton);
-            return "streaking " + (ok ? "ordered" : "refused" + sSmWhy);
-        }
-
-        static string SmStreakForce(Sim a, Sim b, bool on)
-        {
-            if (sSmTimer > 0f) typeof(Sim.Streak).GetField("kPoliceCheckTimer", kSmStat).SetValue(null, sSmTimer);
-            float full = (float)SmNum(typeof(Sim.Streak), "kTimeToStreak"), dance = (int)SmNum(typeof(Sim.Streak), "kTimeToDance");
-            bool running = b.InteractionQueue.HasInteractionOfType(Sim.Streak.Singleton);
-            DiagLine("streaktime rounds: last at minute " + sSmRound + " of " + full + ", dance " + dance + ", still running " + running);
-            bool early = sSmRound > dance && sSmRound <= full, whole = sSmRound > full;
-            return "a streaker ran " + (running ? "and still runs" : whole ? "the whole time" : early ? "only the time of a dance" : "not at all") + SmVerdict(!running && whole, !running && early, on);
+            if (b.LotCurrent.IsTeenOrYoungerOnLot() || b.LotCurrent.IsPoliceOnLot()) return "no quiet lot; verdict: UNKNOWN";
+            FieldInfo dance = typeof(Sim.Streak).GetField("kChanceToTryToDance", kSmStat);
+            object kept = dance.GetValue(null);
+            float full = (float)SmNum(typeof(Sim.Streak), "kTimeToStreak"), half = (int)SmNum(typeof(Sim.Streak), "kTimeToDance");
+            InteractionInstance i = Sim.Streak.Singleton.CreateInstance(b, b, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            InteractionInstance.InsideLoopFunction loop = (InteractionInstance.InsideLoopFunction)Bind(typeof(InteractionInstance.InsideLoopFunction), i, typeof(Sim.Streak).GetMethod("StreakLoop", kSmInst));
+            bool early, mid, late;
+            try
+            {
+                dance.SetValue(null, 0f);
+                early = SmRound(b, i, loop, half - 1f);
+                mid = SmRound(b, i, loop, (half + full) / 2f);
+                late = SmRound(b, i, loop, full + 1f);
+            }
+            finally { dance.SetValue(null, kept); b.SetObjectToReset(); }
+            return "streaking is over before the dance time " + early + ", between dance and streaking time " + mid + ", after the streaking time " + late + SmVerdict(!early && !mid && late, !early && mid && late, on);
         }
 
         static string SmGemForce(Sim a, Sim b, bool on)
