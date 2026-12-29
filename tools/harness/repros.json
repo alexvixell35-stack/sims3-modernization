@@ -316926,6 +316926,178 @@
     }
   },
   {
+    "id": "markerleft-force",
+    "bug": "an object stays taken after its action was broken off (docs/12609)",
+    "fix": "ts3fixes MarkerLeft.cs: markerleft (default on), docs/12609",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "expect": "eight kinds of objects get the mark of their action, then the action is broken off through EA's own clean-up. off: they stay taken, BROKEN. on: they are free, FIXED. In both arms an object at which another Sim is busy stays taken.",
+    "switches": [
+      "markerleft"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "markerleft": false
+        },
+        "mustMatch": "\"markerleft\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MarkerLeftCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MarkerLeftCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "markerleft": true
+        },
+        "mustMatch": "\"markerleft\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MarkerLeftCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MarkerLeftCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "markerleft": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "markerleft force (switch off): after the broken-off action still taken 7 (Door PhotoBooth SkeeBall PicnicBasket SnackBowl Sprinkler Whiteboard), free 0; another Sim is at it: stays taken 7, lost 0; not in this town FirePit; script errors -; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "markerleft force (switch on): after the broken-off action still taken 0, free 7; another Sim is at it: stays taken 7, lost 0; not in this town FirePit; script errors -; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "markerleft result (switch off): would 120936=1, done 120937=0, errors 120938=0"
+        ],
+        "noMatch": [
+          "markerleft result (switch off): would 120936=0, done 120937=0, errors 120938=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "markerleft force (switch on): after the broken-off action still taken 0, free 7; another Sim is at it: stays taken 7, lost 0; not in this town FirePit; script errors -; verdict: FIXED"
+        ],
+        "noMatch": [
+          "markerleft force (switch on): after the broken-off action still taken 0, free 7; another Sim is at it: stays taken 7, lost 0; not in this town FirePit; script errors -; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "markerleft result (switch on): would 120936=1, done 120937=1, errors 120938=0"
+        ],
+        "noMatch": [
+          "markerleft result (switch on): would 120936=1, done 120937=1, errors 120938=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
