@@ -26,7 +26,7 @@ namespace Ts3Agent
     // keeps the counters; loadread, after it, tells what the pass of that load found; overwatch runs NRaas Overwatch's own pass.
     public static partial class Handlers
     {
-        static void RegisterForceMoneyTree()
+        static void RegisterForceMoneyTreeSeed()
         {
             Dispatcher.Register("moneytree_saveload", FmtqSaveLoad);
             Dispatcher.Register("moneytreeseed_force", delegate (Args a) { return FmtqRun(a, 0); });
