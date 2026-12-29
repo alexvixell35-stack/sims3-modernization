@@ -66,6 +66,7 @@ const NEXT: Record<string, (a: any) => string> = {
   load_world: a => (a?.state === 'PlayFlow' ? 'Map' : a?.state === 'EditTown' ? 'EditTown' : 'Live'), enter_play_flow: () => 'Map',
   picker_play: () => 'Live', picker_nav: a => ((a?.nav ?? 'Play') === 'Play' ? 'Live' : 'Map'), picker_cas: () => 'CAS',
   et_move_lot: () => 'EditTown',
+  dropoutclean_force: a => (a?.op === 'trigger' || a?.op === 'do' ? 'Travel' : 'Live'), // its trigger starts a term at university
 };
 export function modeViolations(steps: { cmd: string; args?: any }[], t = table(), start = 'Live'): string[] {
   const out: string[] = [];
