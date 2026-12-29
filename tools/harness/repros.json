@@ -330031,6 +330031,15 @@
         "note": "daytime, Sims instantiated"
       },
       {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "normal speed: the two Sims have less time to walk off"
+      },
+      {
         "cmd": "patches",
         "args": {
           "lunacywitness": false

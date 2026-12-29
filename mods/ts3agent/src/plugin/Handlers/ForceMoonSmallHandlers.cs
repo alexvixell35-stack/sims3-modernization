@@ -49,6 +49,7 @@ namespace Ts3Agent
         static ulong sSmfqKeepA, sSmfqKeepB;               // the pair of the last arm, its two spots, and where the witness came from
         static Vector3 sSmfqAtA, sSmfqAtB, sSmfqFromB;
         static string sSmfqSeen;
+        static string sSmfqLeft;
 
         const float kSmfqNear = 2.5f;  // our number: inside the 3 m of EA's broadcaster
 
@@ -73,6 +74,16 @@ namespace Ts3Agent
             return sSmfqB.CanReact(AutonomyLevel.One) ? null : "the witness cannot react";
         }
 
+        static void SmfqStay(Sim s, Vector3 at)
+        {
+            if ((s.Position - at).Length() < 1f) return;
+            InteractionInstance now = s.InteractionQueue.GetHeadInteraction();
+            if (now is Sim.LunacyFreakOut) return;
+            sSmfqLeft = (s == sSmfqB ? "the witness" : "the other Sim") + " was leaving with " + (now == null ? "no order" : now.GetType().Name) + " and is put back";
+            if (now != null) s.InteractionQueue.CancelInteraction(now.Id, ExitReason.CanceledByScript);
+            s.SetPosition(at);
+        }
+
         // Watches the witness while the action runs: only EA's Shocked counts.
         static void SmfqWatch()
         {
@@ -80,6 +91,12 @@ namespace Ts3Agent
             {
                 string seen = SmfqShocked(sSmfqB);
                 if (seen != null) { sSmfqReacted = true; sSmfqSeen = seen; }
+                else if (sSmfqA != null && !sSmfqA.HasBeenDestroyed)
+                {
+                    // 29 Dec run: a Sim walked home before the freak-out, 400 m between the two; both stay where they were put
+                    SmfqStay(sSmfqA, sSmfqAtA);
+                    SmfqStay(sSmfqB, sSmfqAtB);
+                }
                 Simulator.Sleep(3u);
             }
         }
@@ -189,6 +206,7 @@ namespace Ts3Agent
             string far = SmfqFar();
             if (far != null) throw new McpException("lunacywitness_force: " + far);
             ForceHelp.Push("lunacywitness", sSmfqA, SmfqFreakOut(sSmfqA));
+            sSmfqLeft = null;
             Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(SmfqWatch));
         }
 
@@ -197,7 +215,7 @@ namespace Ts3Agent
             if (part == 0)
             {
                 bug = !sSmfqReacted;
-                return "nobody reacted to the freak-out " + bug + " (" + (sSmfqReacted ? sSmfqSeen + ", " : "") + (sSmfqA.Position - sSmfqB.Position).Length().ToString("0.0") + " m)";
+                return "nobody reacted to the freak-out " + bug + " (" + (sSmfqReacted ? sSmfqSeen + ", " : "") + (sSmfqA.Position - sSmfqB.Position).Length().ToString("0.0") + " m" + (sSmfqLeft == null ? "" : ", " + sSmfqLeft) + ")";
             }
             if (part == 1)
             {
