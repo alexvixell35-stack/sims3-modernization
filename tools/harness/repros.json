@@ -316930,7 +316930,7 @@
     "bug": "random music at the DJ booth can be the kind that is playing already (docs/12605)",
     "fix": "ts3fixes DjColleague.cs: djrandom (default on), docs/12605",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2265a).",
     "expect": "300 draws for each kind playing, as a beginner and as a master. off: a beginner gets the first kind again, BROKEN. on: never the same, all others drawn, FIXED.",
     "switches": [
       "djrandom"
@@ -317102,7 +317102,7 @@
     "bug": "a coworker noted on one side only is no coworker (docs/12605)",
     "fix": "ts3fixes DjColleague.cs: colleagueknown (default on), docs/12605",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2265a).",
     "expect": "two Sims get jobs at the police, one is put on the list of the other. off: asked from the other side no, BROKEN. on: yes, FIXED. On nobody's list: no, in both arms.",
     "switches": [
       "colleagueknown"
