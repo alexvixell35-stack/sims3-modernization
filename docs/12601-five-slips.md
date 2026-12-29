@@ -1,6 +1,6 @@
 # 12601. Five slips (2026-12-29)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/FiveSlips.cs`, checks in `FiveSlipsChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-29 (forced run solo-2259b). Source `mods/ts3fixes/src/FiveSlips.cs`, checks in `FiveSlipsChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped. The method names came from the list in `docs/data/ilpatch-convert.csv`; the causes were read in EA's code and the fixes are our own.
 
 | Switch | Default | Counters (would / done / errors) |
@@ -42,3 +42,18 @@ Fix: the value in memory is turned round (1 - chance) at each world load, so EA'
 `Sim.TriviaChallenge.IsAnswerCorrect` (:18316) adds up the skills of the Sim who is asked, and the read books of the Sim who asks.
 
 Fix: while EA's method runs, the asked Sim stands in for the asker. It uses the asker for the books only and does not wait.
+
+## Result (solo-2259b, Bridgeport, simler90's core)
+
+| | off | on |
+|---|---|---|
+| `energypaint`: painting / athletic bonus left after the moodlet | +1.5 / -1.5 | 0 / 0 |
+| `petdoorlock`: household lock after the pet scratched | owner gone, a stranger may pass | owner kept, a stranger may not pass |
+| `thankyougone`: a note for a guest who is gone | throws, the writing never ends | skipped, the writing ends |
+| `thankyougone`: a note for a real guest | written | written |
+| `ponderbuff`: moodlet, tuned 25 % (4000 rolls) | 75 % | 24 % |
+| `triviabooks`: asker has read 150 books, right answers of 100 by the asked Sim | 100 | 25 |
+| `triviabooks`: the reader is asked | 21 | 100 |
+| errors | 0 | 0 |
+
+The checks call EA's own methods directly. Not tested: whole interactions played out in the game (a pet walking up to the door, a Sim writing at the mailbox, a robot pondering, the trivia talk), and the game without simler90's core. solo-2259a failed: two test set-ups were wrong, and `triviabooks` swapped the Sim in the wrong field; both put right before this run.

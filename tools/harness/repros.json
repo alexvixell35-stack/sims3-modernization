@@ -316930,7 +316930,7 @@
     "bug": "after the moodlet Boundless Creative Energy the painting bonus stays and Athletic loses it (docs/12601)",
     "fix": "ts3fixes FiveSlips.cs: energypaint (default on), docs/12601",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2259b).",
     "expect": "the moodlet is given and taken away. off: painting keeps the bonus, athletic is down by it, BROKEN. on: both as before, FIXED.",
     "switches": [
       "energypaint"
@@ -317102,7 +317102,7 @@
     "bug": "a pet that scratches at a locked door takes the owner off its lock; a household lock then lets everybody in or throws (docs/12601)",
     "fix": "ts3fixes FiveSlips.cs: petdoorlock (default on), docs/12601",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2259b).",
     "expect": "a door is locked for the household and scratched at (the slot does not exist on purpose, so nobody walks). off: the lock has no owner, a stranger may pass (simler90's core) or the question throws (EA), BROKEN. on: owner kept, the household may pass, a stranger may not, FIXED.",
     "switches": [
       "petdoorlock"
@@ -317274,7 +317274,7 @@
     "bug": "a thank-you note for a guest who does not exist any more throws, and the Sim never stops writing (docs/12601)",
     "fix": "ts3fixes FiveSlips.cs: thankyougone (default on), docs/12601",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2259b).",
     "expect": "one note for nobody, then one for a real Sim. off: throws, writing does not end, BROKEN. on: no error, writing ends, FIXED. The real note is written in both arms.",
     "switches": [
       "thankyougone"
@@ -317446,7 +317446,7 @@
     "bug": "Ponder Meaning of Self gives its moodlet when the roll fails: 75 % instead of 25 % (docs/12601)",
     "fix": "ts3fixes FiveSlips.cs: ponderbuff (default on), docs/12601",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2259b).",
     "expect": "4000 rolls of EA's expression. off: 75 %, BROKEN. on: 25 %, FIXED.",
     "switches": [
       "ponderbuff"
@@ -317618,7 +317618,7 @@
     "bug": "the trivia challenge counts the asker's books for the Sim who is asked (docs/12601)",
     "fix": "ts3fixes FiveSlips.cs: triviabooks (default on), docs/12601",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2259b).",
     "expect": "a Sim gets 150 read books. off: whoever they ask knows everything, BROKEN. on: they know everything themselves when asked, the other does not, FIXED.",
     "switches": [
       "triviabooks"
