@@ -33,7 +33,6 @@ namespace Ts3Fixes
 
         static void ApplyMarkerLeft()
         {
-            if (!ShortcutOn("markerleft")) return;
             if (sMlSnack == null || sMlSprinkler == null || sMlPlayer == null || sMlJig == null) { AppliedLog().Add("markerleft: a field was not found, not installed"); return; }
             Patch(typeof(InteractionQueue), "CleanupInteraction", new Type[] { typeof(InteractionInstance), typeof(bool), typeof(bool) }, typeof(MarkerLeftHook), "CleanHook", "CleanOrig");
             World.OnWorldLoadFinishedEventHandler -= MlWorldLoaded;

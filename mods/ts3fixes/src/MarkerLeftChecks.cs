@@ -104,9 +104,15 @@ namespace Ts3Fixes
                 catch (Exception ex) { bad += " " + n + " " + ex.GetType().Name; }
                 finally { MlUnmark(o); }
             }
-            string v = bad != "" || lost > 0 ? "WRONG" : on && left == 0 && free >= 6 ? "FIXED" : !on && free == 0 && left >= 6 ? "BROKEN" : "WRONG";
+            // old marks: set on objects of the town, then the pass that runs at every world load
+            int old = 0, stay = 0;
+            foreach (object[] k in all) { GameObject g = k[2] as GameObject; if (g != null && g.InWorld && !(g is Whiteboard)) { MlMark(g, null); if (g is SkeeBall) sMlPlayer.SetValue(g, a); old++; } }
+            MlWorldLoaded(null, null);
+            foreach (object[] k in all) { GameObject g = k[2] as GameObject; if (g != null && g.InWorld && !(g is Whiteboard)) { if (MlMarked(g)) stay++; MlUnmark(g); } }
+            bool oldOk = old > 0 && stay == (on ? 0 : old);
+            string v = bad != "" || lost > 0 || !oldOk ? "WRONG" : on && left == 0 && free >= 6 ? "FIXED" : !on && free == 0 && left >= 6 ? "BROKEN" : "WRONG";
             return "after the broken-off action still taken " + left + (which == "" ? "" : " (" + which.Trim() + ")") + ", free " + free + "; another Sim is at it: stays taken " + taken + ", lost " + lost
-                + "; not in this town" + (none == "" ? " -" : none) + "; script errors" + (bad == "" ? " -" : bad) + "; verdict: " + v;
+                + "; old marks " + old + ", after the world load " + stay + "; not in this town" + (none == "" ? " -" : none) + "; script errors" + (bad == "" ? " -" : bad) + "; verdict: " + v;
         }
     }
 }
