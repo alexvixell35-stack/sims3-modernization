@@ -471,6 +471,7 @@ namespace Ts3Fixes
             ApplyWishSubjectGone();   // docs/623 §3 (Wishes86.cs)
             ApplyWishUpdateLost();   // docs/623 §4 (Wishes86.cs)
             ApplySocialWorkerPromise();   // docs/623 §5 (Wishes86.cs)
+            ApplyPortKeepsBoat();   // docs/2985 (PortKeepsBoat.cs)
             ApplyWishLikingEmpty();   // docs/923 §1 (WishContent.cs)
             ApplyWishFortuneBranch();   // docs/923 §2 (WishContent.cs)
             ApplyWishFightWinner();   // docs/923 §3 (WishContent.cs)
@@ -3787,6 +3788,8 @@ namespace Ts3Fixes
                 case "townjobs": return Instantiator.kTownJobs;  // TownMatch.cs (docs/12385): story progression's job draw also weighs how the career suits the Sim, ON (better choice)
                 case "spjobatwork": return Instantiator.kSpJobAtWork;
                 case "sprecheck": return Instantiator.kSpRecheck;
+                case "portkeepsboat": return Instantiator.kPortKeepsBoat;  // PortKeepsBoat.cs, docs/2985: Edit Town keeps the houseboats of a port that it turns, moves, replaces or bulldozes
+                case "placelottype": return Instantiator.kPlaceLotType;  // PortKeepsBoat.cs, docs/2985: a port, beach, diving lot, horse ranch or equestrian center from the Library keeps its type
                 case "sppensionprompt": return Instantiator.kSpPensionPrompt;
                 case "hhcleanupdup": return Instantiator.kHhCleanupDup;
                 case "virtualhomeshare": return Instantiator.kVirtualHomeShare;

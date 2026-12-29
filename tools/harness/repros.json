@@ -330011,6 +330011,205 @@
     "cleanup": []
   },
   {
+    "id": "portkeepsboat-force",
+    "bug": "Turning, moving, replacing or bulldozing a port in Edit Town destroys houseboats with the homes on them, also boats that are docked at another port, and a port from the Library loses its type (docs/2985)",
+    "fix": "ts3fixes PortKeepsBoat.cs: portkeepsboat, placelottype (default on), docs/2985",
+    "save": "Baseline-IP-Spring",
+    "switches": [
+      "portkeepsboat",
+      "placelottype"
+    ],
+    "note": "Edit Town changes ports of Isla Paradiso with the calls of EA's own tools, off and on. Each step takes the ports that still have a boat, so the boats that the off arm destroys are not used again. The save is not written.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "portkeepsboat": false,
+          "placelottype": false
+        },
+        "note": "the switches off",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "portboat_force",
+        "args": {
+          "op": "run",
+          "way": "turn"
+        },
+        "timeoutS": 60,
+        "waitS": 20
+      },
+      {
+        "cmd": "portboat_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 240,
+        "retryS": 240
+      },
+      {
+        "cmd": "portboat_force",
+        "args": {
+          "op": "run",
+          "way": "library"
+        },
+        "timeoutS": 60,
+        "waitS": 20
+      },
+      {
+        "cmd": "portboat_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 240,
+        "retryS": 240
+      },
+      {
+        "cmd": "portboat_force",
+        "args": {
+          "op": "run",
+          "way": "list"
+        },
+        "timeoutS": 60,
+        "waitS": 20
+      },
+      {
+        "cmd": "portboat_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 240,
+        "retryS": 240
+      },
+      {
+        "cmd": "portboat_force",
+        "args": {
+          "op": "run",
+          "way": "bulldoze"
+        },
+        "timeoutS": 60,
+        "waitS": 20
+      },
+      {
+        "cmd": "portboat_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 240,
+        "retryS": 240
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "portkeepsboat": true,
+          "placelottype": true
+        },
+        "note": "the switches on",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "portboat_force",
+        "args": {
+          "op": "run",
+          "way": "turn"
+        },
+        "timeoutS": 60,
+        "waitS": 20
+      },
+      {
+        "cmd": "portboat_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 240,
+        "retryS": 240
+      },
+      {
+        "cmd": "portboat_force",
+        "args": {
+          "op": "run",
+          "way": "list"
+        },
+        "timeoutS": 60,
+        "waitS": 20
+      },
+      {
+        "cmd": "portboat_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 240,
+        "retryS": 240
+      },
+      {
+        "cmd": "portboat_force",
+        "args": {
+          "op": "run",
+          "way": "move"
+        },
+        "timeoutS": 60,
+        "waitS": 20
+      },
+      {
+        "cmd": "portboat_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 240,
+        "retryS": 240
+      },
+      {
+        "cmd": "portboat_force",
+        "args": {
+          "op": "run",
+          "way": "library"
+        },
+        "timeoutS": 60,
+        "waitS": 20
+      },
+      {
+        "cmd": "portboat_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 240,
+        "retryS": 240
+      },
+      {
+        "cmd": "portboat_force",
+        "args": {
+          "op": "run",
+          "way": "bulldoze"
+        },
+        "timeoutS": 60,
+        "waitS": 20
+      },
+      {
+        "cmd": "portboat_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 240,
+        "retryS": 240
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
