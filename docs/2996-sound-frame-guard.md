@@ -59,3 +59,9 @@ the fix off).
   not say where the next good frame starts.
 - Retail 1.67: the addresses are entered as 0, so the fix stays off there.
 - Saves are not touched.
+
+## Looked at and not done
+
+[verified, capstone] Other damaged fields of a frame stay inside EA's buffers. `big_values` above 288 makes `0x00EEBE00` write up to sample
+1021 of 576, but the three buffers lie one behind the other in the frame of `0x00EEC640` (`+2440h`, `+2D40h`, `+3640h`), and the overflow
+ends in the next one: a wrong sound, no crash. The region counts read at most the second half of the same row of the band table.
