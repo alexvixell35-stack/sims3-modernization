@@ -316928,7 +316928,7 @@
   {
     "id": "makeoverodds-force",
     "bug": "each customer's trait bonus is added into the tuned makeover odds and stays there (docs/12602)",
-    "fix": "ts3fixes SevenSlips.cs: makeoverodds (default on), docs/12602",
+    "fix": "ts3fixes SixSlips.cs: makeoverodds (default on), docs/12602",
     "save": "Baseline-SV-Spring",
     "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
     "expect": "an artistic Sim judges five good makeovers. off: the tuned table is 100 higher afterwards, BROKEN. on: as tuned, FIXED.",
@@ -317098,181 +317098,9 @@
     }
   },
   {
-    "id": "desirealarm-force",
-    "bug": "every second trait change ends a Sim's thoughts about things their traits want (docs/12602)",
-    "fix": "ts3fixes SevenSlips.cs: desirealarm (default on), docs/12602",
-    "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
-    "expect": "EA's method runs four times for a Sim with such a trait. off: alarm set, gone, set, gone, BROKEN. on: set each time, and none without such a trait, FIXED.",
-    "switches": [
-      "desirealarm"
-    ],
-    "steps": [
-      {
-        "cmd": "make_household",
-        "args": {
-          "name": "Vale",
-          "funds": 32000,
-          "sims": [
-            {
-              "key": "a",
-              "first": "Ada",
-              "last": "Vale",
-              "age": "YoungAdult",
-              "gender": "Female",
-              "traits": [
-                "Artistic",
-                "Virtuoso"
-              ]
-            },
-            {
-              "key": "b",
-              "first": "Ben",
-              "last": "Vale",
-              "age": "YoungAdult",
-              "gender": "Male",
-              "traits": [
-                "Artistic",
-                "Virtuoso"
-              ]
-            }
-          ]
-        },
-        "setup": true,
-        "timeoutS": 300,
-        "waitS": 8,
-        "note": "a selected Sim; a fresh town has none"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "desirealarm": false
-        },
-        "mustMatch": "\"desirealarm\":false",
-        "waitS": 1,
-        "timeoutS": 60,
-        "note": "arm off"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DesireAlarmCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "off arm"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DesireAlarmCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "off arm counters"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "desirealarm": true
-        },
-        "mustMatch": "\"desirealarm\":true",
-        "waitS": 1,
-        "timeoutS": 60,
-        "note": "arm on"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DesireAlarmCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "on arm"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "note": "time for it to happen"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DesireAlarmCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "on arm counters"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "desirealarm": true
-        },
-        "waitS": 1,
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "desirealarm force (switch off): alarm after four trait changes: set gone set gone; without such a trait none True; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "desirealarm force (switch on): alarm after four trait changes: set set set set; without such a trait none True; verdict: FIXED"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "desirealarm result (switch off): would 120860=1, done 120861=0, errors 120862=0"
-        ],
-        "noMatch": [
-          "desirealarm result (switch off): would 120860=0, done 120861=0, errors 120862=0"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "desirealarm force (switch on): alarm after four trait changes: set set set set; without such a trait none True; verdict: FIXED"
-        ],
-        "noMatch": [
-          "desirealarm force (switch on): alarm after four trait changes: set set set set; without such a trait none True; verdict: WRONG"
-        ]
-      },
-      "\\(switch on\\): .*errors \\d+=0\\b": {
-        "match": [
-          "desirealarm result (switch on): would 120860=1, done 120861=1, errors 120862=0"
-        ],
-        "noMatch": [
-          "desirealarm result (switch on): would 120860=1, done 120861=1, errors 120862=2"
-        ]
-      }
-    }
-  },
-  {
     "id": "harvestbest-force",
     "bug": "the plant journal shows the last quality as the best (docs/12602)",
-    "fix": "ts3fixes SevenSlips.cs: harvestbest (default on), docs/12602",
+    "fix": "ts3fixes SixSlips.cs: harvestbest (default on), docs/12602",
     "save": "Baseline-SV-Spring",
     "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
     "expect": "three apples: nice, perfect, bad. off: the journal says bad, BROKEN. on: perfect, FIXED.",
@@ -317444,7 +317272,7 @@
   {
     "id": "halfpipeturn-force",
     "bug": "the whole time since the start is taken off a half pipe turn again and again (docs/12602)",
-    "fix": "ts3fixes SevenSlips.cs: halfpipeturn (default on), docs/12602",
+    "fix": "ts3fixes SixSlips.cs: halfpipeturn (default on), docs/12602",
     "save": "Baseline-SV-Spring",
     "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
     "expect": "five minutes on the board, four rounds. off: 20 minutes gone, BROKEN. on: 5, FIXED.",
@@ -317615,11 +317443,11 @@
   },
   {
     "id": "gnomeposse-force",
-    "bug": "gnomes try to gather again after the chance (0.1) in days instead of the cooldown (1) (docs/12602)",
-    "fix": "ts3fixes SevenSlips.cs: gnomeposse (default on), docs/12602",
+    "bug": "gnomes try to gather again after the chance (1.0) in days instead of the cooldown (3) (docs/12602)",
+    "fix": "ts3fixes SixSlips.cs: gnomeposse (default on), docs/12602",
     "save": "Baseline-SV-Spring",
     "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
-    "expect": "40 tries without a gathering. off: the next one within half a day, BROKEN. on: half to one and a half days, FIXED.",
+    "expect": "40 tries without a gathering. off: the time follows the chance, BROKEN. on: the tuned cooldown, FIXED.",
     "switches": [
       "gnomeposse"
     ],
@@ -317753,10 +317581,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "gnomeposse force (switch off): next try of the gnomes, 40 times: within half a day; verdict: BROKEN"
+          "gnomeposse force (switch off): next try of the gnomes, 40 times: the chance in days; verdict: BROKEN"
         ],
         "noMatch": [
-          "gnomeposse force (switch on): next try of the gnomes, 40 times: in half to one and a half days; verdict: FIXED"
+          "gnomeposse force (switch on): next try of the gnomes, 40 times: the cooldown in days; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317769,10 +317597,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "gnomeposse force (switch on): next try of the gnomes, 40 times: in half to one and a half days; verdict: FIXED"
+          "gnomeposse force (switch on): next try of the gnomes, 40 times: the cooldown in days; verdict: FIXED"
         ],
         "noMatch": [
-          "gnomeposse force (switch on): next try of the gnomes, 40 times: in half to one and a half days; verdict: WRONG"
+          "gnomeposse force (switch on): next try of the gnomes, 40 times: the cooldown in days; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*errors \\d+=0\\b": {
@@ -317788,7 +317616,7 @@
   {
     "id": "jukeboxstay-force",
     "bug": "a jukebox on a community lot goes off when anybody leaves (docs/12602)",
-    "fix": "ts3fixes SevenSlips.cs: jukeboxstay (default on), docs/12602",
+    "fix": "ts3fixes SixSlips.cs: jukeboxstay (default on), docs/12602",
     "save": "Baseline-SV-Spring",
     "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
     "expect": "two Sims at a jukebox, one leaves. off: silence, BROKEN. on: it plays on; when the last one leaves it goes off, FIXED.",
@@ -317846,6 +317674,17 @@
         "args": {
           "path": "Ts3Fixes.Fixes.JukeboxStayCheck",
           "args": [
+            "place"
+          ]
+        },
+        "waitS": 6,
+        "note": "a jukebox on a community lot, if the town has none"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukeboxStayCheck",
+          "args": [
             "force"
           ]
         },
@@ -317876,6 +317715,17 @@
         "waitS": 1,
         "timeoutS": 60,
         "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukeboxStayCheck",
+          "args": [
+            "place"
+          ]
+        },
+        "waitS": 6,
+        "note": "a jukebox on a community lot, if the town has none"
       },
       {
         "cmd": "reflect_call",
@@ -317960,7 +317810,7 @@
   {
     "id": "romanceperk-force",
     "bug": "the better romantic socials are lost on the step from Player to Don Juan (docs/12602)",
-    "fix": "ts3fixes SevenSlips.cs: romanceperk (default on), docs/12602",
+    "fix": "ts3fixes SixSlips.cs: romanceperk (default on), docs/12602",
     "save": "Baseline-SV-Spring",
     "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
     "expect": "one Sim gets the reputation Player, then Don Juan, then none. off: the better socials are gone as Don Juan, BROKEN. on: kept, and gone without a reputation, FIXED.",

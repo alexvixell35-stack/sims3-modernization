@@ -1,12 +1,11 @@
-# 12602. Seven slips (2026-12-29)
+# 12602. Six slips (2026-12-29)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/SevenSlips.cs`, checks in `SevenSlipsChecks.cs`. No tuning file changes, nothing new in a save.
+Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/SixSlips.cs`, checks in `SixSlipsChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped. The method names came from the list in `docs/data/ilpatch-convert.csv`; the causes were read in EA's code and the fixes are our own.
 
 | Switch | Default | Counters (would / done / errors) |
 |---|---|---|
 | `makeoverodds` | on | 120857-120859 |
-| `desirealarm` | on | 120860-120862 |
 | `harvestbest` | on | 120863-120865 |
 | `halfpipeturn` | on | 120866-120868 |
 | `gnomeposse` | on | 120869-120871 |
@@ -19,12 +18,6 @@ Code claims are [verified, decompiled] unless marked. Mutation run: skipped. The
 
 Fix: the six tables are kept beside EA's method and put back after it. The method does not wait.
 
-## desirealarm
-
-`TraitManager.AddDesireAlarm` (:380) sets the repeating alarm "Think about Desired Objects" when there is none, and **removes** it when there is one. It runs after every added and removed trait. With an even number of changes a selectable Sim no longer looks for things their traits want (every 3 hours at home).
-
-Fix: an alarm that is there is removed first, so EA's code always reaches the part that sets one when a trait wants something.
-
 ## harvestbest
 
 `Collecting.CollectedFromHarvest` (:1778) raises the stored quality only when the new one is better, then writes the new one over it without a condition (:1803). The journal line "best quality" shows the last plant picked. Fix: the better one is put back. What was lost earlier is not repaired.
@@ -35,7 +28,7 @@ Fix: an alarm that is there is removed first, so EA's code always reaches the pa
 
 ## gnomeposse
 
-`MagicGnome.PosseUp` (:488) sets its next alarm to `kChancePosseUp` (0.1) days plus or minus half a day; the first alarm (:326) uses `kPosseUpCooldown` (1 day), whose comment says "Number of days until we should try to posse up again". Fix: the alarm is set again with the cooldown. Gnomes gather less often than before.
+`MagicGnome.PosseUp` (:488) sets its next alarm to `kChancePosseUp` days plus or minus half a day; the first alarm (:326) uses `kPosseUpCooldown`, whose comment says "Number of days until we should try to posse up again". The shipped tuning has a chance of 1.0 and a cooldown of 3, so the gnomes of a home gather every day instead of every third day. Fix: the alarm is set again with the cooldown. **Gnomes gather less often than before.**
 
 ## jukeboxstay
 

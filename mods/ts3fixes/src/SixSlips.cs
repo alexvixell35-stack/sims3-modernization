@@ -19,22 +19,19 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Seven slips in EA's code (docs/12602), each with its own switch, all on. [verified, decompiled]
+    // Six slips in EA's code (docs/12602), each with its own switch, all on. [verified, decompiled]
     //   makeoverodds: Styling.GetCustomerReactionType adds the customer's trait bonus INTO the tuned tables: every later makeover of the session is judged with the odds of all customers before.
-    //   desirealarm: TraitManager.AddDesireAlarm runs at every trait change and takes the alarm OFF when it is on: after every second change the Sim never thinks of things their traits want.
     //   harvestbest: Collecting.CollectedFromHarvest keeps the best quality of a plant and then overwrites it with the last one.
     //   halfpipeturn: UseHalfPipe takes the whole time since the start off the turn again and again, so a turn with others in line ends far too early.
-    //   gnomeposse: MagicGnome.PosseUp sets its next alarm to the CHANCE (0.1) in days instead of the cooldown (1).
+    //   gnomeposse: MagicGnome.PosseUp sets its next alarm to the CHANCE (tuned 1.0) in days instead of the cooldown (tuned 3): they gather every day.
     //   jukeboxstay: a jukebox on a community lot goes off as soon as anybody leaves, whoever is still there.
     //   romanceperk: Player -> Don Juan (and Manipulator <-> Casanova) use the same list of better romantic socials: it is taken away again right after it was given.
-    // Counters: makeoverodds [120857] would / [120858] put right / [120859] errors, then three each for desirealarm, harvestbest, halfpipeturn, gnomeposse, jukeboxstay, romanceperk [120875-120877].
+    // Counters: makeoverodds [120857] would / [120858] put right / [120859] errors, [120860-120862] free, then three each from 120863 for harvestbest, halfpipeturn, gnomeposse, jukeboxstay, romanceperk [120875-120877].
     public static partial class Fixes
     {
-        const int kSvLook = 120857, kSvWish = 120860, kSvPlant = 120863, kSvBoard = 120866, kSvGnome = 120869, kSvMusic = 120872, kSvPerk = 120875;
+        const int kSvLook = 120857, kSvPlant = 120863, kSvBoard = 120866, kSvGnome = 120869, kSvMusic = 120872, kSvPerk = 120875;
         const BindingFlags kSvInst = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, kSvStat = BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
         static readonly string[] sSvTables = { "GoodMakeover", "NormalFailureMakeover", "EpicFailureMakeover", "GoodMakeoverNPC", "NormalFailureMakeoverNPC", "EpicFailureMakeoverNPC" };
-        static readonly FieldInfo sSvWishAlarm = typeof(TraitManager).GetField("mTraitDesiredItemsAlarm", kSvInst);
-        static readonly FieldInfo sSvWishSim = typeof(TraitManager).GetField("mSimDescription", kSvInst);
         static readonly FieldInfo sSvPerks = typeof(SocialComponent).GetField("IncreasedEffectiveness", kSvInst);
         static readonly FieldInfo sSvPlants = typeof(Collecting).GetField("mHarvestData", kSvInst);
         static readonly Type sSvStats = typeof(Collecting).GetNestedType("HarvestStats", BindingFlags.NonPublic | BindingFlags.Public);
@@ -45,14 +42,12 @@ namespace Ts3Fixes
         static readonly FieldInfo sSvPosse = typeof(MagicGnome).GetField("sPosseUpAlarm", kSvStat);
         static readonly FieldInfo sSvPosseDays = typeof(MagicGnome).GetField("kPosseUpCooldown", kSvStat);
 
-        static void ApplySevenSlips()
+        static void ApplySixSlips()
         {
             Patch(typeof(Styling), "GetCustomerReactionType", new Type[] { typeof(Sim), typeof(Sim), typeof(Styling.MakeoverOutcome), typeof(bool), typeof(float[]) }, typeof(SvLookHook), "JudgeHook", "JudgeOrig");
             Patch(typeof(Jukebox), "OnLotChanged", new Type[] { typeof(Sim), typeof(Lot), typeof(Lot) }, typeof(SvMusicHook), "LeaveHook", "LeaveOrig");
             if (sSvPerks != null) Patch(typeof(ReputationStatistics), "SetReputation", new Type[] { typeof(SimDescription), typeof(Reputation) }, typeof(SvPerkHook), "RepHook", "RepOrig");
             else AppliedLog().Add("romanceperk: SocialComponent.IncreasedEffectiveness not found, not patched");
-            if (sSvWishAlarm != null && sSvWishSim != null) Patch(typeof(TraitManager), "AddDesireAlarm", Type.EmptyTypes, typeof(SvWishHook), "AlarmHook", "AlarmOrig");
-            else AppliedLog().Add("desirealarm: TraitManager.mTraitDesiredItemsAlarm not found, not patched");
             if (sSvPlants != null && sSvQuality != null) Patch(typeof(Collecting), "CollectedFromHarvest", new Type[] { typeof(Ingredient) }, typeof(SvPlantHook), "PickHook", "PickOrig");
             else AppliedLog().Add("harvestbest: Collecting.mHarvestData not found, not patched");
             if (sSvStart != null && sSvTurn != null) Patch(sSvRide, "LoopCallback", new Type[] { typeof(StateMachineClient), typeof(InteractionInstance.LoopData) }, typeof(SvBoardHook), "RideHook", "RideOrig");
@@ -85,31 +80,6 @@ namespace Ts3Fixes
             }
 
             public static SkillLevel JudgeOrig(Sim stylee, Sim styler, Styling.MakeoverOutcome outcome, bool forceNonNegative, float[] bonus) { return SkillLevel.normal; } // receives Styling.GetCustomerReactionType
-        }
-
-        public class SvWishHook
-        {
-            // on: the old alarm goes first, so EA's own code always comes to the part that sets one when a trait wants something
-            public void AlarmHook()
-            {
-                TraitManager m = (TraitManager)(object)this;
-                SimDescription who = (SimDescription)sSvWishSim.GetValue(m);
-                Sim sim = who == null ? null : who.CreatedSim;
-                AlarmHandle old = (AlarmHandle)sSvWishAlarm.GetValue(m);
-                if (sim != null && old != AlarmHandle.kInvalidHandle)
-                {
-                    if (ShortcutOn("desirealarm"))
-                    {
-                        sim.RemoveAlarm(old);
-                        sSvWishAlarm.SetValue(m, AlarmHandle.kInvalidHandle);
-                        PatchCounters()[kSvWish + 1]++;
-                    }
-                    else PatchCounters()[kSvWish]++;
-                }
-                AlarmOrig();
-            }
-
-            public void AlarmOrig() { } // receives TraitManager.AddDesireAlarm
         }
 
         public class SvPlantHook

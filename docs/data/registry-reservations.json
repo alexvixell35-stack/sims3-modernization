@@ -17520,7 +17520,7 @@
       "from": 12602,
       "to": 12602,
       "by": "sevenslips1229",
-      "what": "makeoverodds, desirealarm, harvestbest, halfpipeturn, gnomeposse, jukeboxstay, romanceperk",
+      "what": "makeoverodds, harvestbest, halfpipeturn, gnomeposse, jukeboxstay, romanceperk",
       "at": "2026-12-29T12:00:00.000Z",
       "worktree": "<worktree>"
     },
@@ -17530,7 +17530,7 @@
       "from": 120857,
       "to": 120881,
       "by": "sevenslips1229",
-      "what": "makeoverodds 120857-120859, desirealarm 120860-120862, harvestbest 120863-120865, halfpipeturn 120866-120868, gnomeposse 120869-120871, jukeboxstay 120872-120874, romanceperk 120875-120877",
+      "what": "makeoverodds 120857-120859, harvestbest 120863-120865, halfpipeturn 120866-120868, gnomeposse 120869-120871, jukeboxstay 120872-120874, romanceperk 120875-120877",
       "at": "2026-12-29T12:00:00.000Z",
       "worktree": "<worktree>"
     }

@@ -1155,7 +1155,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSpOccultPick value="True" />
     <kTownMatch value="True" />
     <kMakeoverOdds value="True" />
-    <kDesireAlarm value="True" />
     <kHarvestBest value="True" />
     <kHalfPipeTurn value="True" />
     <kGnomePosse value="True" />

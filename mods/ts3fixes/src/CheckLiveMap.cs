@@ -265,7 +265,6 @@ namespace Ts3Fixes
                 case "decorroomsize": return EpLive(typeof(DrsHook), 1);
                 case "designercookmetric": return EpLive(typeof(DcmHook), 1, "sDcmPrep", sDcmPrep, typeof(float), "sDcmPrep", sDcmPrep, "static", "sDcmCook", sDcmCook, typeof(float), "sDcmCook", sDcmCook, "static", "sDcmCalc", sDcmCalc, 2);
                 case "designerfunds": return EpLive(typeof(MnyRenoHook), 3, "sMnyOver", sMnyOver, typeof(bool), "sMnyOver", sMnyOver, "static", "sMnyBalance", sMnyBalance, typeof(int), "sMnyDebit", sMnyDebit, typeof(int));
-                case "desirealarm": return EpLive(typeof(SvWishHook), 0, "sSvWishSim", sSvWishSim, null, "sSvWishAlarm", sSvWishAlarm, null);
                 case "desireslope": return EpLive(typeof(DsHook), 1);
                 case "detailprio": return EpLive(typeof(DetailPriorityHook), 0);
                 case "detailprioexact": return EpLive(typeof(DetailPriorityHook), 0);

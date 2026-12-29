@@ -15,16 +15,16 @@ using Sims3.Gameplay.Utilities;
 using Sims3.Gameplay.Objects.FoodObjects;
 using Sims3.SimIFace.Enums;
 using Sims3.SimIFace;
+using Sims3.SimIFace.BuildBuy;
 
 namespace Ts3Fixes
 {
-    // Harness checks of SevenSlips.cs (docs/12602), one per switch. They call EA's own methods and put everything back but the traits of the test Sim.
+    // Harness checks of SixSlips.cs (docs/12602), one per switch. They call EA's own methods and put everything back but the traits of the test Sim.
     public static partial class Fixes
     {
         delegate string SvForce(Sim a, Sim b, bool on);
 
         public static object MakeoverOddsCheck(string what) { return SvCheck("makeoverodds", kSvLook, what, SvLookForce); }
-        public static object DesireAlarmCheck(string what) { return SvCheck("desirealarm", kSvWish, what, SvWishForce); }
         public static object HarvestBestCheck(string what) { return SvCheck("harvestbest", kSvPlant, what, SvPlantForce); }
         public static object HalfPipeTurnCheck(string what) { return SvCheck("halfpipeturn", kSvBoard, what, SvBoardForce); }
         public static object GnomePosseCheck(string what) { return SvCheck("gnomeposse", kSvGnome, what, SvGnomeForce); }
@@ -39,6 +39,7 @@ namespace Ts3Fixes
             try
             {
                 if (what == "result") line += "would " + slot + "=" + c[slot] + ", done " + (slot + 1) + "=" + c[slot + 1] + ", errors " + (slot + 2) + "=" + c[slot + 2];
+                else if (what == "place") line += SvPlaceJukebox();
                 else
                 {
                     Sim a = PlumbBob.SelectedActor, b = null;
@@ -68,25 +69,6 @@ namespace Ts3Fixes
             return "odds of a good makeover after five artistic customers: " + (same ? "as tuned" : drift ? "100 more for the best answer" : SvRow(kept) + " to " + after) + SvVerdict(same, drift, on);
         }
 
-        static bool SvAlarmSet(Sim s) { return (AlarmHandle)sSvWishAlarm.GetValue(s.TraitManager) != AlarmHandle.kInvalidHandle; }
-
-        static string SvWishForce(Sim a, Sim b, bool on)
-        {
-            TraitManager m = b.TraitManager;
-            m.RemoveAllElements();
-            TraitNames wants = TraitNames.Unknown;
-            foreach (Trait t in TraitManager.GetDictionaryTraits) if (t.ItemsWanted != null && t.ItemsWanted.Count > 0 && t.IsVisible && m.AddElement(t.Guid)) { wants = t.Guid; break; }
-            if (wants == TraitNames.Unknown) return "no trait that wants something; verdict: UNKNOWN";
-            b.RemoveAlarm((AlarmHandle)sSvWishAlarm.GetValue(m));
-            sSvWishAlarm.SetValue(m, AlarmHandle.kInvalidHandle);
-            string seen = "";
-            for (int i = 0; i < 4; i++) { m.AddDesireAlarm(); seen += SvAlarmSet(b) ? " set" : " gone"; }
-            m.RemoveElement(wants);
-            m.AddDesireAlarm();
-            bool idle = !SvAlarmSet(b);
-            return "alarm after four trait changes:" + seen + "; without such a trait none " + idle + SvVerdict(idle && seen == " set set set set", seen == " set gone set gone", on);
-        }
-
         static string SvPlantForce(Sim a, Sim b, bool on)
         {
             Collecting c = b.SkillManager.AddElement(SkillNames.Collecting) as Collecting;
@@ -98,7 +80,8 @@ namespace Ts3Fixes
             foreach (Sims3.Gameplay.Objects.Quality q in picked)
             {
                 Ingredient item = Ingredient.Create(IngredientData.NameToDataMap["Apple"]);
-                item.SetQuality(q);
+                if (item.Plantable != null) item.Plantable.QualityLevel = Sims3.Gameplay.Objects.Gardening.Plant.GetQualityLevelMedian(q);
+                else item.SetQuality(q);
                 key = item.Data.mStringKey;
                 if (q == picked[0]) ((System.Collections.IDictionary)sSvPlants.GetValue(c)).Remove(key);
                 c.CollectedFromHarvest(item);
@@ -137,7 +120,7 @@ namespace Ts3Fixes
             Lot home = Household.ActiveHousehold.LotHome;
             AlarmTimerCallback run = (AlarmTimerCallback)Delegate.CreateDelegate(typeof(AlarmTimerCallback), posse); // bind-ok
             home.RemoveAlarm((AlarmHandle)sSvPosse.GetValue(null));
-            chance.SetValue(null, 0f);  // no gnome moves in this check; EA's own time is then 0 instead of 0.1 day, plus or minus half a day
+            chance.SetValue(null, 0f);  // no gnome moves in this check; EA's own time is then 0 instead of 1 day, plus or minus half a day
             try
             {
                 for (int i = 0; i < 40; i++)
@@ -151,7 +134,29 @@ namespace Ts3Fixes
                 }
             }
             finally { chance.SetValue(null, kept); }
-            return "next try of the gnomes, 40 times: " + (high < 0.55f ? "within half a day" : low > 0.45f && high < 1.55f ? "in half to one and a half days" : low + " to " + high) + SvVerdict(low > 0.45f && high > 1f && high < 1.55f, high < 0.55f, on);
+            float tuned = (float)sSvPosseDays.GetValue(null);
+            bool right = low > tuned - 0.55f && high > tuned && high < tuned + 0.55f, chanceTime = high < 0.55f;
+            return "next try of the gnomes, 40 times: " + (chanceTime ? "the chance in days" : right ? "the cooldown in days" : low + " to " + high) + SvVerdict(right, chanceTime && tuned > 1f, on);
+        }
+
+        // a town may have no jukebox outside of homes; what is made here is found by searches only later, so this is a step of its own
+        static string SvPlaceJukebox()
+        {
+            foreach (Jukebox j in Sims3.Gameplay.Queries.GetObjects<Jukebox>()) if (j.LotCurrent != null && j.LotCurrent.IsCommunityLot) return "there is one";
+            Lot lot = null;
+            foreach (Lot l in LotManager.AllLots) if (l.IsCommunityLot && !l.IsWorldLot && (lot == null || l.CountObjects<Sims3.Gameplay.Interfaces.IGameObject>() > lot.CountObjects<Sims3.Gameplay.Interfaces.IGameObject>())) lot = l;
+            if (lot == null) return "no community lot";
+            foreach (object o in UserToolUtils.GetObjectProductListFiltered(3221225471u, 4026531839u, ulong.MaxValue, ulong.MaxValue, ulong.MaxValue, 0, uint.MaxValue, 0, 0))
+            {
+                BuildBuyProduct p = o as BuildBuyProduct;
+                if (p == null || ((p.ObjectInstanceName ?? "") + (p.CatalogName ?? "")).ToLowerInvariant().IndexOf("jukebox", StringComparison.Ordinal) < 0) continue;
+                Jukebox box = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as Jukebox;
+                if (box == null) continue;
+                box.SetPosition(lot.GetRandomPosition(false, true));
+                box.AddToWorld();
+                return "placed, on a community lot " + (box.LotCurrent == lot);
+            }
+            return "no jukebox in the catalog";
         }
 
         delegate void SvLeave(Sim sim, Lot oldLot, Lot newLot);
