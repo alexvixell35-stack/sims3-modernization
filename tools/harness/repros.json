@@ -316930,7 +316930,7 @@
     "bug": "a travel record kept the old job and school and repeated each degree (docs/12612)",
     "fix": "ts3fixes AwayCard.cs: awaycard (default on), docs/12612",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2283c).",
     "expect": "the travel record of a townsperson with one degree is refreshed with a degree that it holds three times already, then without the job; that of a teenager once more as a young adult. off: three icons for one degree, old job and school stay, BROKEN. on: one icon, both gone, FIXED. In both arms a current job and school are written.",
     "switches": [
       "awaycard"
