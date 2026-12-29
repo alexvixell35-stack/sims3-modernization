@@ -313419,6 +313419,17 @@
         "args": {
           "path": "Ts3Fixes.Fixes.BurntTileCheck",
           "args": [
+            "level"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*still offered 0; verdict: FIXED",
+        "note": "one failed mop is enough: no burnt tile of the level without stairs is offered again"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BurntTileCheck",
+          "args": [
             "expire"
           ]
         },
@@ -313465,7 +313476,7 @@
             "result"
           ]
         },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+        "mustMatch": "result, switch on: .*fixed \\d+=[1-9].*errors \\d+=0\\b"
       }
     ],
     "cleanup": [
@@ -313478,6 +313489,14 @@
       }
     ],
     "regexCases": {
+      "\\(switch on\\).*still offered 0; verdict: FIXED": {
+        "match": [
+          "burnttilefloor level (switch on): burnt tiles on levels without a link 80, still offered 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "burnttilefloor level (switch on): burnt tiles on levels without a link 80, still offered 73; verdict: BROKEN"
+        ]
+      },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
           "burnttilefloor force (switch on): after expiry, renewed together 3, learned again one by one 0, errors 0; verdict: FIXED"
@@ -313486,13 +313505,13 @@
           "burnttilefloor force (switch on): after expiry, renewed together 0, learned again one by one 2, errors 0; verdict: BROKEN"
         ]
       },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+      "result, switch on: .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
-          "burnttilefloor result (switch on): learned 1139=3, fixed 97945=3, repeat 1140=0, tiles left out 1135=5, lists 1136=2, left empty 1137=1, errors 1138=0"
+          "burnttilefloor result, switch on: learned 1139=3, fixed 97945=3, repeat 1140=0, tiles left out 1135=5, lists 1136=2, left empty 1137=1, errors 1138=0"
         ],
         "noMatch": [
-          "burnttilefloor result (switch on): learned 1139=3, fixed 97945=0, repeat 1140=0, tiles left out 1135=5, lists 1136=2, left empty 1137=1, errors 1138=0",
-          "burnttilefloor result (switch on): learned 1139=3, fixed 97945=3, repeat 1140=0, tiles left out 1135=5, lists 1136=2, left empty 1137=1, errors 1138=2"
+          "burnttilefloor result, switch on: learned 1139=3, fixed 97945=0, repeat 1140=0, tiles left out 1135=5, lists 1136=2, left empty 1137=1, errors 1138=0",
+          "burnttilefloor result, switch on: learned 1139=3, fixed 97945=3, repeat 1140=0, tiles left out 1135=5, lists 1136=2, left empty 1137=1, errors 1138=2"
         ]
       },
       "aged by": {

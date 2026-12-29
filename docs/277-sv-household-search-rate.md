@@ -374,4 +374,18 @@ with the switch on: the Sims' own autonomy, no push.
 - Default ON since the PR #837 import (2026-12-03): contributor harness evidence, EA bug fix (household Sims included,
   outcome as vanilla), consistent cut of ~5x in every run, 0 script errors (`docs/data/results/2026-12-03-burnttilefloor-natural-dalexlol.md`).
 
-**Renewal proof (PR #850, 2026-12-21):** forced repro `burnttilefloor-force` (queue `tools/harness/queues/force-pr850-1221.json`) learns the Keaton tile, ages it past kBtMemoHours with `BurntTileCheck expire`, pushes again; `read` gives `verdict: FIXED` when the expired tiles were renewed together (counter 97945). `result` logs one `burnttilefloor result (switch on|off)` line. Built from code, not yet run in game.
+**Renewal proof (PR #850, 2026-12-21):** forced repro `burnttilefloor-force` (queue `tools/harness/queues/force-pr850-1221.json`) learns the Keaton tile, ages it past kBtMemoHours with `BurntTileCheck expire`, pushes again; `read` gives `verdict: FIXED` when the expired tiles were renewed together (counter 97945). `result` logs one `burnttilefloor result, switch on|off` line. First run in game 2026-12-29 (§8.5).
+
+### 8.5 A whole level at once (2026-12-29)
+
+- The memo is not saved, so after every load the 80 tiles were learned again, one failed mop at a time. In natural play on SV-Spring
+  that was 170 of the 171 failed plans of a run of 8 minutes, all by the two played Sims [measured, 2026-12-28].
+- All 80 tiles lie on level 2 of the lot, and its only level links are three stairs from level 0 to 1 (`routefail strand links`).
+- When a tile is learned and no level link of the lot (`LevelLink.cs`) touches its level, every burnt tile of that level is learned
+  with it. A link with both ends on one level (elevators) may go anywhere: then tiles are still learned one by one.
+- Nothing else changes: only autonomous mop targets, forgotten when an object is added or removed on the lot in build/buy (new stairs),
+  and at world quit.
+- Natural play with the change, same save, seed and length: 2 failed mop plans instead of 170, 10 failed plans in all instead of 171.
+- Forced (`burnttilefloor-force`, step `level`): after one failed mop no burnt tile of the level is offered any more. This repro had
+  never been run: the lines of `list` and `result` held "(switch on)" without a verdict, which ends a job. They are written without
+  brackets now.

@@ -29,6 +29,9 @@ namespace Ts3Fixes
     // (2026-12-03), every expired tile of that lot is renewed at once. Natural run 1202n (SV, speed 3: about 6 sim-days per
     // 10 real minutes, so the memo lasted about 12 minutes): 80 distinct goals were learned 405 times in 60 min, and the lot's
     // failed mop plans stayed at about 270 per 15 minutes all hour; renewal makes that one failed try per expiry.
+    // Whole level (2026-12-29, docs/277 §8.5): on that lot all 80 burnt tiles lie on level 2 and no stairs reach it, so the tiles
+    // were learned one failed mop at a time (170 failed plans of the two played Sims after every load). When the planner says no
+    // destination and no level link (LevelLink.cs) touches the tile's level, every burnt tile of that level is learned at once.
     // Household rule: only autonomous mop targets go. MopBurntTiles is only ever autonomous in EA code (solo ad, imaginary
     // friend push, both isAutonomous true [verified]); a player-ordered Terrain.MopBurnt (click on a tile) is never learned
     // from and never filtered. A plan with no Sim or no lot (unknown scope) learns nothing. The visible outcome equals
@@ -109,9 +112,27 @@ namespace Ts3Fixes
                 if (m.Count >= 256) return;  // a lot with more unreachable tiles than that keeps EA's behaviour for the rest
                 m[BtKey(l)] = now;
                 c[kCBtLearned]++;
+                if (!BtLevelCut(lot, l.mLevel)) return;
+                foreach (LotLocation t in World.GetBurntTiles(lot, LotLocation.Invalid))
+                {
+                    if (t.mLevel != l.mLevel || m.Count >= 256 || m.ContainsKey(BtKey(t))) continue;
+                    m[BtKey(t)] = now;
+                    c[kCBtLearned]++;
+                }
             }
             catch (ResetException) { throw; }
             catch (Exception) { c[kCBtErr]++; }
+        }
+
+        // No stairs, ladder or pole touches this level. A link with both ends on one level (elevators) may go anywhere: not cut.
+        static bool BtLevelCut(ulong lotId, int level)
+        {
+            Lot lot = level != 0 ? LotManager.GetLot(lotId) : null;
+            if (lot == null) return false;
+            int portals;
+            foreach (LevelLink k in LevelLinks(lot, out portals))
+                if (!k.TwoLevels || k.Al.mLevel == level || k.Zl.mLevel == level) return false;
+            return true;
         }
 
         // RouteFailLog.RflObjectEvent in build/buy, and world quit (lot null = all)
@@ -148,6 +169,7 @@ namespace Ts3Fixes
 
         // Harness check (test only, agent reflect_call), on the active Sim's lot:
         //   list    burnt tiles: count, levels, solid floor, learned unreachable; the first 12 with world position and room
+        //   level   burnt tiles on levels no stairs reach, and how many of them are still offered
         //   push    queues EA's MopBurntTiles (autonomous, as EA pushes it) on every household Sim on that lot, with why not
         //   result  counters 1135-1140
         public static object BurntTileCheck(string what)
@@ -155,7 +177,7 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             if (what == "result")
             {
-                string line = "burnttilefloor result (switch " + (ShortcutOn("burnttilefloor") ? "on" : "off") + "): learned 1139=" + c[kCBtLearned]
+                string line = "burnttilefloor result, switch " + (ShortcutOn("burnttilefloor") ? "on" : "off") + ": learned 1139=" + c[kCBtLearned]
                     + ", fixed 97945=" + c[kCBtRenewed] + ", repeat 1140=" + c[kCBtRepeat] + ", tiles left out 1135=" + c[kCBtDropped] + ", lists 1136=" + c[kCBtLists]
                     + ", left empty 1137=" + c[kCBtEmpty] + ", errors 1138=" + c[kCBtErr];
                 DiagLine(line);
@@ -187,6 +209,19 @@ namespace Ts3Fixes
             Sim sim = Sim.ActiveActor;
             Lot lot = sim != null ? sim.LotCurrent : null;
             if (lot == null || lot.IsWorldLot) return "burnttilefloor check: no active Sim on a lot";
+            if (what == "level")
+            {
+                // repro burnttilefloor-force: after a failed mop no burnt tile may be left to try on a level without a link
+                int cut = 0, left = 0;
+                foreach (LotLocation t in World.GetBurntTiles(lot.LotId, LotLocation.Invalid))
+                {
+                    if (!BtLevelCut(lot.LotId, t.mLevel)) continue;
+                    cut++;
+                    if (!BtLearned(lot.LotId, t)) left++;
+                }
+                return "burnttilefloor level (switch " + (ShortcutOn("burnttilefloor") ? "on" : "off") + "): burnt tiles on levels without a link " + cut
+                    + ", still offered " + left + "; verdict: " + (cut == 0 || left == cut ? "NOBUG" : left > 0 ? "BROKEN" : "FIXED");
+            }
             if (what == "list")
             {
                 LotLocation[] t = World.GetBurntTiles(lot.LotId, LotLocation.Invalid);
@@ -211,7 +246,7 @@ namespace Ts3Fixes
                 StringBuilder lvs = new StringBuilder();
                 for (int i = 0; i < lv.Length; i++) if (lv[i] > 0) lvs.Append(" L").Append(i).Append('=').Append(lv[i]);
                 return "burnttilefloor: lot " + lot.LotId.ToString("X") + " burnt tiles " + t.Length + ", levels" + lvs + ", no floor " + nf
-                    + ", learned unreachable " + learned + " (switch " + (ShortcutOn("burnttilefloor") ? "on" : "off") + "):" + b;
+                    + ", learned unreachable " + learned + ", switch " + (ShortcutOn("burnttilefloor") ? "on" : "off") + ":" + b;
             }
             if (what == "push")
             {
@@ -228,7 +263,7 @@ namespace Ts3Fixes
                 return "burnttilefloor: MopBurntTiles queued for " + n + " household Sims on lot " + lot.LotId.ToString("X") + " (not household " + other + ", pets " + pet
                     + ", no instance " + noIa + ", queue refused " + refused + "; switch " + (ShortcutOn("burnttilefloor") ? "on" : "off") + ")";
             }
-            return "burnttilefloor <list|push|expire|read|result>";
+            return "burnttilefloor <list|level|push|expire|read|result>";
         }
     }
 }
