@@ -1,6 +1,6 @@
 # 12613. Locks that stay closed (2026-12-29)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/WillBack.cs`, checks in `WillBackChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-29 (forced run solo-2284b, solo-2284c). Source `mods/ts3fixes/src/WillBack.cs`, checks in `WillBackChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 | Switch | Default | Counters (would / done / errors) |
@@ -35,3 +35,18 @@ Planning outfits at a dresser or mirror, tattoos, makeovers, plastic surgery and
 `caslockfree` notes the Sim and the action that took the lock. When someone waits and the Sim has not been doing that action for 5 minutes in live mode, the lock is opened. A taker that is not known counts as busy. Leaving the world opens the lock too.
 
 Test stage: `TstgHold` of the test agent counts 9 times, so that `willback` leaves its Sims alone.
+
+## Result (2026-12-29, runs solo-2284b and solo-2284c)
+
+Sunset Valley, simler90's core in the game, switch off then on in one load, no error of the fix.
+
+| | Off | On |
+|---|---|---|
+| `willback`: resident with a forgotten count of 1, about 7 game hours later | still off | decides alone again |
+| `willback`: resident with the very large count of a player's own choice | still off | still off |
+| `caslockfree`: the taker of the lock is reset, the selected Sim asks for the lock, about 20 game minutes later | still waiting | got it |
+| `caslockfree`: while the taker is busy | counts as closed | counts as closed |
+
+Real: EA's counter, the hourly pass, EA's lock, EA's wait, EA's reset. Simulated: the test sets the count and takes the lock itself. Not tested: a Box of Danger rescue, a real tattoo or makeover that is interrupted, leaving the world with the lock closed.
+
+Earlier runs: in solo-2284a the pass had not found the resident idle three hours in a row after 6.6 game hours, so nothing was counted. The time depends on how long the Sim is left in peace. The lock test did not give the lock back after its first half (2284a) and found nobody busy at 5 in the morning (2284b). Only the tests were changed; `willback` got the same checks in a form that names the reason.

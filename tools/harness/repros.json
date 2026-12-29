@@ -316930,7 +316930,7 @@
     "bug": "a Sim whose own decisions were switched off and never on again (docs/12613)",
     "fix": "ts3fixes WillBack.cs: willback (default on), docs/12613",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2284b, solo-2284c).",
     "expect": "one resident gets the unpaid count a rescue leaves, another the very large one of a player who switched a Sim off with a mod. Hours later: off: the first still does nothing, BROKEN. on: the first decides alone again, the second not, FIXED.",
     "switches": [
       "willback"
@@ -317156,7 +317156,7 @@
     "bug": "the shared Create a Sim lock stayed closed after an interrupted action (docs/12613)",
     "fix": "ts3fixes WillBack.cs: caslockfree (default on), docs/12613",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, proven in game 2026-12-29 (solo-2284b, solo-2284c).",
     "expect": "a busy townsperson takes the lock and is reset, then the selected Sim asks for it. off: waits for good, BROKEN. on: gets it after a few minutes, FIXED. In both arms the lock counts as closed while the taker is busy.",
     "switches": [
       "caslockfree"
