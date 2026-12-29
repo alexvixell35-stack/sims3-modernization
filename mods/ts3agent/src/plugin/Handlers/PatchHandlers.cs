@@ -186,9 +186,9 @@ namespace Ts3Agent
             r["virtualhome_runs"] = c[27]; r["virtualhome_shortcuts"] = c[28];
             r["failreplan_off"] = c[29]; r["failreplan_shortcuts"] = c[30]; // route-fail walks skipped
             r["watchdog_shortcuts"] = c[31]; // stuck Sims reset or faded
-            if (c.Length > 120543) { r["ownchildreact_would"] = c[120541]; r["ownchildreact_fixed"] = c[120542]; r["ownchildreact_errors"] = c[120543]; } // SmallFinds.cs
-            if (c.Length > 120546) { r["fanwow_would"] = c[120544]; r["fanwow_fixed"] = c[120545]; r["fanwow_errors"] = c[120546]; } // SmallFinds.cs
-            if (c.Length > 120549) { r["shotmove_would"] = c[120547]; r["shotmove_fixed"] = c[120548]; r["shotmove_errors"] = c[120549]; } // SmallFinds.cs
+            if (c.Length > 120543) { r["ownchildreact_would"] = c[120541]; r["ownchildreact_fixed"] = c[120542]; r["ownchildreact_errors"] = c[120543]; } // OwnChildFan.cs
+            if (c.Length > 120546) { r["fanwow_would"] = c[120544]; r["fanwow_fixed"] = c[120545]; r["fanwow_errors"] = c[120546]; } // OwnChildFan.cs
+            if (c.Length > 120549) { r["shotmove_would"] = c[120547]; r["shotmove_fixed"] = c[120548]; r["shotmove_errors"] = c[120549]; } // OwnChildFan.cs
             if (c.Length > 5834) { r["modsubclass_stray_trips"] = c[5820]; r["modsubclass_woohoosnap"] = c[5821]; r["modsubclass_woohoosnap_would"] = c[5822]; r["modsubclass_facilityplan"] = c[5823]; r["modsubclass_facilityplan_would"] = c[5824]; r["modsubclass_deny_sub"] = c[5825]; r["modsubclass_conservative"] = c[5826]; r["modsubclass_sharelanes"] = c[5827]; r["modsubclass_sharelanes_would"] = c[5828]; r["modsubclass_stairflow"] = c[5829]; r["modsubclass_stairflow_would"] = c[5830]; r["modsubclass_service88"] = c[5831]; r["modsubclass_service88_would"] = c[5832]; r["modsubclass_fridgeshare"] = c[5833]; r["modsubclass_fridgeshare_would"] = c[5834]; } // docs/948
             if (c.Length > 32) r["stations_shortcuts"] = c[32]; // station detours skipped
             if (c.Length > 1381) { r["houseboatlegmemo_recorded"] = c[1378]; r["houseboatlegmemo_answered"] = c[1379]; r["houseboatlegmemo_answered_ms"] = c[1380]; r["houseboatlegmemo_exempt"] = c[1381]; } // docs/853 §2

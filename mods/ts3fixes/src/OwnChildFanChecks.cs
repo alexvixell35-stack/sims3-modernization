@@ -1,6 +1,6 @@
 namespace Ts3Fixes
 {
-    // Harness checks of SmallFinds.cs (docs/12560-12562). Read-only. run: hooks and pure rows; result: one line "<switch> result (switch on|off):
+    // Harness checks of OwnChildFan.cs (docs/12560-12562). Read-only. run: hooks and pure rows; result: one line "<switch> result (switch on|off):
     // would N=, fixed N=, errors N=" (also to ts3native.log for the queue's logRequire).
     public static partial class Fixes
     {

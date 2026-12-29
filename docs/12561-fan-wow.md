@@ -1,6 +1,6 @@
 # 12561. The Supernatural Fan does not notice aliens and zombies (2026-12-27)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/SmallFinds.cs`, check in `SmallFindsChecks.cs`. No tuning value changes.
+Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/OwnChildFan.cs`, check in `OwnChildFanChecks.cs`. No tuning value changes.
 Code claims are [verified, decompiled] (`TraitListener`, `BuffWowAnOccult`). Mutation run: skipped (small fix).
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |

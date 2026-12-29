@@ -16,21 +16,21 @@ using Sims3.UI.Hud;
 
 namespace Ts3Fixes
 {
-    // Three small EA bugs, all ON. Counters: would (switch off) / fixed (switch on) / errors. Checks: SmallFindsChecks.cs.
+    // Three small EA bugs, all ON. Counters: would (switch off) / fixed (switch on) / errors. Checks: OwnChildFanChecks.cs.
     //   ownchildreact [120541-120543] docs/12560: a parent does not show his own baby or toddler a reaction EA marks DisallowedForOwnChild
     //   fanwow        [120544-120546] docs/12561: the Supernatural Fan's "Wow" moodlet for aliens and zombies too
     //   shotmove      [120547-120549] docs/12562: flu shot, allergy shot, last sickness and last allergy haze go along to another town and the library
     public static partial class Fixes
     {
         const int kOcrWould = 120541, kFwoWould = 120544, kShmWould = 120547;
-        const BindingFlags kSmfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        const BindingFlags kOcfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         static void SmfError(string sw, int would, Exception e)
         {
             if (PatchCounters()[would + 2]++ < 5) DiagLine(sw + ": error " + e.GetType().Name + ": " + e.Message);
         }
 
-        static void ApplySmallFinds()
+        static void ApplyOwnChildFan()
         {
             // after reactoverlay, so this hook is around that one: its own test then sees the right answer too
             if (Patch(typeof(IdleManager), "TestReactionAnimation", new Type[] { typeof(ReactionTypes), typeof(bool), typeof(bool) }, typeof(OcrTestHook), "TestHook", "TestOrig"))
@@ -130,8 +130,8 @@ namespace Ts3Fixes
         // ---- fanwow. EA asks for an occult type or a ghost; aliens and zombies have neither.
 
         delegate void FwoAddFn(BuffNames name, BuffWowAnOccult.BuffInstanceWowAnOccult old);
-        static readonly FieldInfo sFwoSim = typeof(TraitListener).GetField("mSim", kSmfAll);
-        static readonly MethodInfo sFwoAdd = typeof(TraitListener).GetMethod("AddNewWowBuff", kSmfAll);
+        static readonly FieldInfo sFwoSim = typeof(TraitListener).GetField("mSim", kOcfAll);
+        static readonly MethodInfo sFwoAdd = typeof(TraitListener).GetMethod("AddNewWowBuff", kOcfAll);
 
         static void FwoAfter(TraitListener l, Event e)
         {
@@ -169,8 +169,8 @@ namespace Ts3Fixes
 
         // ---- shotmove. One key of ours beside EA's: how many ticks ago each of the four was, -1 = never. The clock of the new town may start anywhere.
 
-        static readonly FieldInfo[] sShmDates = { typeof(HealthManager).GetField("mVaccinationDate", kSmfAll), typeof(HealthManager).GetField("mAllergyShotDate", kSmfAll),
-            typeof(HealthManager).GetField("mSickDate", kSmfAll), typeof(HealthManager).GetField("mAllergyDate", kSmfAll) };
+        static readonly FieldInfo[] sShmDates = { typeof(HealthManager).GetField("mVaccinationDate", kOcfAll), typeof(HealthManager).GetField("mAllergyShotDate", kOcfAll),
+            typeof(HealthManager).GetField("mSickDate", kOcfAll), typeof(HealthManager).GetField("mAllergyDate", kOcfAll) };
         static uint sShmKey;
 
         // EA reads 0 ticks as "never"

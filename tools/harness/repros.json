@@ -330013,7 +330013,7 @@
   {
     "id": "ownchildreact-force",
     "bug": "EA marks about 23 reactions (LaughAt, Boo, Yawn, Retch ...) as not allowed towards a Sim's own small child, but asks the family question the wrong way round, so a parent shows them to his own baby or toddler (docs/12560)",
-    "fix": "ts3fixes SmallFinds.cs: ownchildreact (default on, EA bug fix), docs/12560",
+    "fix": "ts3fixes OwnChildFan.cs: ownchildreact (default on, EA bug fix), docs/12560",
     "save": "any world",
     "note": "Case trace: EA refuses a marked reaction only in TestIdleInfo with the own-child mark, which PlayReaction and the queued ReactionInteraction get from the reversed question; no later path of EA asks again. Giggle is the control: it plays in both arms. Test() also refuses a selected Sim in a conversation or in an odd posture, so select an idle standing Sim, teen or older. make_sim adds a toddler; when the household is full, a baby or toddler of the town is used. The family tie is put back in the same command; the animation itself is not watched. Built 2026-12-27 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 120541 up). on: 'verdict: FIXED' (fixed 120542 up). errors 120543 = 0.",
@@ -330099,7 +330099,7 @@
   {
     "id": "fanwow-force",
     "bug": "A Sim with the Supernatural Fan trait gets no Wow moodlet from talking to an alien or a zombie; EA asks for an occult type or a ghost, and those two have neither (docs/12561)",
-    "fix": "ts3fixes SmallFinds.cs: fanwow (default on, EA bug fix), docs/12561",
+    "fix": "ts3fixes OwnChildFan.cs: fanwow (default on, EA bug fix), docs/12561",
     "save": "any world",
     "note": "Case trace: the listener's only two tests are the occult type and IsGhost, both are false for aliens and zombies, and no other path of EA gives WowOther for them. The ordinary Sim is the control: no moodlet in both arms. The event goes straight to a listener of EA's class, so the trait is not needed. Aliens need Seasons. The alien share and the zombie mark are set by hand and put back in the same command; the zombie moodlet itself is not used. Built 2026-12-27 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 120544 up). on: 'verdict: FIXED' (fixed 120545 up). errors 120546 = 0.",
@@ -330185,7 +330185,7 @@
   {
     "id": "shotmove-force",
     "bug": "Flu shot, allergy shot and last sickness are not written when a Sim moves to another town or goes into the library, so a vaccinated Sim can fall ill again and a new shot is needed (docs/12562)",
-    "fix": "ts3fixes SmallFinds.cs: shotmove (default on, EA bug fix), docs/12562",
+    "fix": "ts3fixes OwnChildFan.cs: shotmove (default on, EA bug fix), docs/12562",
     "save": "any world",
     "note": "Case trace: ExportContent and ImportContent are the only way of the health data to another town, and neither knows the four dates; the import target is empty, so nothing else can fill them. The fourth date is left at never and must stay so. Two scratch HealthManagers, the Sim's own is not touched. A real move between towns or a library copy is NOT tested here. Built 2026-12-27 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 120547 up). on: 'verdict: FIXED' (fixed 120548 up). errors 120549 = 0.",
@@ -330261,7 +330261,7 @@
   {
     "id": "shotmove-house",
     "bug": "Flu shot, allergy shot and last sickness are lost when a household goes through EA's export and import, as on a move to another town or a library copy (docs/12562)",
-    "fix": "ts3fixes SmallFinds.cs: shotmove (default on, EA bug fix), docs/12562",
+    "fix": "ts3fixes OwnChildFan.cs: shotmove (default on, EA bug fix), docs/12562",
     "save": "any world where a household with two human Sims lives",
     "note": "Case trace: Household.ExportContent > SimDescription.ExportContent > HealthManager.ExportContent, and back with ImportContent and PostImport; SimDescription gives a copy its health data only from this key, so nothing else can fill the dates. All in memory: no library file, no lot, no Sim objects. A copy of a household of the town gets the known state (one Sim with three dates, one with none); that copy is exported and placed. The town's own household is only read. Then each arm reads the export of the other. Built 2026-12-27 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 120547 up). on: 'verdict: FIXED' (fixed 120548 up). cross in both arms: 'verdict: LOADS'. copies left 0, errors 120549 = 0.",

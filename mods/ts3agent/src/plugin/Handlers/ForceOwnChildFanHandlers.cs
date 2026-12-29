@@ -23,7 +23,7 @@ namespace Ts3Agent
     {
         const BindingFlags kSffAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
-        static void RegisterForceSmallFinds()
+        static void RegisterForceOwnChildFan()
         {
             Dispatcher.Register("ownchildreact_force", OwnChildReactForce);
             Dispatcher.Register("fanwow_force", FanWowForce);
