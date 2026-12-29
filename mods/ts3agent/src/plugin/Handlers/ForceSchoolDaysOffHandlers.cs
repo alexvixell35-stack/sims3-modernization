@@ -215,12 +215,21 @@ namespace Ts3Agent
                 }
                 case "latejobcurfew":
                 {
-                    foreach (Lot l in LotManager.AllLots)  // the family may have come to the park since
+                    // The first teen on the first community lot where EA counts nobody as with him: an action of the teen or a relative there can be in the way
+                    foreach (Sim t in new List<Sim>(Sims3.Gameplay.Queries.GetObjects<Sim>()))
                     {
                         if (sFsdqSim.LotCurrent != null && !sFsdqSim.LotCurrent.IsWorldLot && !sFsdqSim.IsSupervised()) break;
-                        if (l == null || l.IsWorldLot || l.IsResidentialLot || l.IsHouseboatLot()) continue;
-                        Vector3 other = l.GetRandomPosition(false, true, TerrainType.LotTerrain, 0);
-                        if (other != Vector3.Invalid) sFsdqSim.SetPosition(other);
+                        if (t == null || t.HasBeenDestroyed || !t.InWorld || !t.IsHuman || !t.IsNPC || !t.SimDescription.Teen || t.LotHome == null || t.CareerManager == null || t.CareerManager.Occupation != null || t.Parent != null) continue;
+                        sFsdqSim.SetPosition(sFsdqAt);
+                        sFsdqSim = t; sFsdqAt = t.Position;
+                        foreach (Lot l in LotManager.AllLots)
+                        {
+                            if (l == null || l.IsWorldLot || l.IsResidentialLot || l.IsHouseboatLot()) continue;
+                            Vector3 other = l.GetRandomPosition(false, true, TerrainType.LotTerrain, 0);
+                            if (other == Vector3.Invalid) continue;
+                            t.SetPosition(other);
+                            if (t.LotCurrent != null && !t.LotCurrent.IsWorldLot && !t.IsSupervised()) break;
+                        }
                     }
                     if (sFsdqSim.LotCurrent == null || sFsdqSim.LotCurrent.IsWorldLot || sFsdqSim.IsSupervised()) throw new McpException("latejobcurfew_force: EA counts the teen as supervised without a job (a friend, a parent or home); run setup again");
                     // a job that ended at 23:00 last night, only for this one question
