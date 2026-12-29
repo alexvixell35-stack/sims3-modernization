@@ -3787,6 +3787,7 @@ namespace Ts3Fixes
                 case "townjobs": return Instantiator.kTownJobs;  // TownMatch.cs (docs/12385): story progression's job draw also weighs how the career suits the Sim, ON (better choice)
                 case "spjobatwork": return Instantiator.kSpJobAtWork;
                 case "sprecheck": return Instantiator.kSpRecheck;
+                case "owelevride": return Instantiator.kOwElevRide;  // OwElevIdle.cs, docs/2999: NRaas Overwatch's nightly elevator cleanup leaves riders and doors in use alone
                 case "sppensionprompt": return Instantiator.kSpPensionPrompt;
                 case "hhcleanupdup": return Instantiator.kHhCleanupDup;
                 case "virtualhomeshare": return Instantiator.kVirtualHomeShare;

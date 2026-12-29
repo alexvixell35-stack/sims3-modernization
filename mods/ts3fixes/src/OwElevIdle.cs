@@ -127,9 +127,76 @@ namespace Ts3Fixes
             return "owelevidle run done, " + OwElevIdleCheck("result");
         }
 
+        // owelevride (tuning kOwElevRide, docs/2999). Overwatch then sends the Sims who do ride home in the middle of their trip, and resets every
+        // elevator door in town. The reset of a door resets each Sim who uses it, waits at it or has it on the way. A stuck rider is freed by the ride
+        // itself after 30 minutes (elevatorridertimeout), so a rider is stuck only when the pass of the night before saw the same ride: then
+        // Overwatch cleans as it always did. If not, riders ride on, and a door somebody is at is left alone, unless the same Sim was at it the
+        // night before. A pass the player asked for is Overwatch's own.
+        static readonly int kSl_owelevride = SwSlot("owelevride");
+        static List<WeakReference> sOeiRides = new List<WeakReference>();  // the rides the last pass saw
+        static Dictionary<ulong, List<ulong>> sOeiAt = new Dictionary<ulong, List<ulong>>();  // the Sims who were at each door then
+
+        // The Sims whom the reset of this door resets as well (GameObject.DoReset).
+        static List<ulong> OeiAt(ElevatorDoors doors)
+        {
+            List<ulong> at = new List<ulong>();
+            foreach (List<Sim> l in new List<Sim>[] { doors.ActorsUsingMe, doors.ReferenceList, doors.RoutingReferenceList })
+                if (l != null) foreach (Sim s in l) if (s != null && !s.HasBeenDestroyed) at.Add(s.ObjectId.Value);
+            return at;
+        }
+
+        // true = nobody is stuck in an elevator, and the doors nobody is at are reset
+        static bool OeiRides()
+        {
+            List<WeakReference> now = new List<WeakReference>();
+            Dictionary<ulong, List<ulong>> nowAt = new Dictionary<ulong, List<ulong>>();
+            List<ElevatorDoors> clean = new List<ElevatorDoors>();
+            int stuck = 0, busy = 0;
+            foreach (ElevatorDoors doors in Sims3.Gameplay.Queries.GetObjects<ElevatorDoors>())
+            {
+                ElevatorInterior ei = doors.InteriorObj;
+                IDictionary d = ei == null || ei.ElevatorPortal == null ? null : sErAssigned.GetValue(ei.ElevatorPortal) as IDictionary;
+                bool ride = false, still = false;
+                if (d != null)
+                    foreach (DictionaryEntry e in d)
+                    {
+                        if (((SimDescription)e.Key).CreatedSim == null) continue;
+                        ride = true;
+                        now.Add(new WeakReference(e.Value));
+                        foreach (WeakReference w in sOeiRides) if (w.Target == e.Value) { stuck++; break; }
+                    }
+                List<ulong> at = OeiAt(doors), was;
+                if (at.Count > 0)
+                {
+                    nowAt[doors.ObjectId.Value] = at;
+                    if (sOeiAt.TryGetValue(doors.ObjectId.Value, out was)) foreach (ulong id in at) still |= was.Contains(id);
+                }
+                if (!ride && (at.Count == 0 || still)) clean.Add(doors);
+                else busy++;
+            }
+            sOeiRides = now;
+            sOeiAt = nowAt;
+            DiagLine("owelevride: riders " + now.Count + ", stuck since the last pass " + stuck + ", doors left alone " + busy + ", doors reset "
+                + (stuck > 0 ? "all, by Overwatch" : clean.Count.ToString()));
+            if (stuck > 0) return false;
+            foreach (ElevatorDoors doors in clean) doors.SetObjectToReset();
+            return true;
+        }
+
         public class OeiHook
         {
             public void PerformHook(bool prompt)
+            {
+                try
+                {
+                    OeiPass(false);
+                    if (!prompt && SwOn(kSl_owelevride) && OeiRides()) return;
+                }
+                catch (Exception) { PatchCounters()[4154]++; }
+                PerformOrig(prompt);
+            }
+            // PerformHook as released in v0.3.5, kept unused: a task saved asleep in it lands here by its IL checksum (SsRemap, docs/1021)
+            public void PerformHook_v035(bool prompt)
             {
                 try { OeiPass(false); } catch (Exception) { PatchCounters()[4154]++; }
                 PerformOrig(prompt);

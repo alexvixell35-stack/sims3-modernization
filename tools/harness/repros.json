@@ -330011,6 +330011,83 @@
     "cleanup": []
   },
   {
+    "id": "owelevride-force",
+    "bug": "NRaas Overwatch's nightly elevator cleanup resets every Sim who uses, waits at or is on the way to an elevator (docs/2999)",
+    "fix": "ts3fixes OwElevIdle.cs: owelevride (default on), docs/2999",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "owelevride"
+    ],
+    "note": "Needs NRaas Overwatch and two buildings with an elevator.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 60
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "owelevride": false
+        },
+        "note": "the switch off",
+        "waitS": 1
+      },
+      {
+        "cmd": "owelevride_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 10
+      },
+      {
+        "cmd": "owelevride_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "retryS": 120,
+        "max": 2000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "owelevride": true
+        },
+        "note": "the switch on",
+        "waitS": 1
+      },
+      {
+        "cmd": "owelevride_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 10
+      },
+      {
+        "cmd": "owelevride_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "retryS": 120,
+        "max": 2000
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
