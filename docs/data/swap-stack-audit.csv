@@ -2152,4 +2152,12 @@ TwmHook.AnyHook,StoryAction,SelectRandomSimDescription,TownMatch.cs,AnyOrig,no,"
 TwmHook.KnownHook,StoryAction,SelectRandomSimDescriptionWithRelationship,TownMatch.cs,KnownOrig,no,"hand: as AnyHook, over the known Sims",townmatch (docs/12385),keep
 TjbHook.ChooseHook,sTjbType,ChooseRandomCareer,TownMatch.cs,ChooseOrig,no,"hand: one EA draw, no call that yields",townjobs (docs/12385): marks the Sim while the job is drawn,keep
 TjbWeightHook.WeightHook,sTjbCand,get_Weight,TownMatch.cs,WeightOrig,no,"hand: skill, degree and trait lookups",townjobs (docs/12385): EA's weight times the fit of the career,keep
+SmLookHook.LookHook,sSmLook,Run,SixMore.cs,LookOrig,yes,"the whole interaction: route and animation","petinvestigate (docs/12603)","keep, stub remap (SavedStacks.cs)"
+SmTraitHook.DrawHook,TraitManager,GetRandomElement,SixMore.cs,DrawOrig,no,"","wildtraits (docs/12603)","keep, stub remap (SavedStacks.cs)"
+SmWildHook.OverHook,BuffGoingWild,OnRemoval,SixMore.cs,OverOrig,no,"","wildtraits (docs/12603)","keep, stub remap (SavedStacks.cs)"
+SmInkHook.InkHook,Tattooing,GetTimeToTattoo,SixMore.cs,InkOrig,no,"","tattootime (docs/12603)","keep, stub remap (SavedStacks.cs)"
+SmStreakHook.RunHook,Sim.Streak,StreakLoop,SixMore.cs,RunOrig,yes,"routes and the dance loop","streaktime (docs/12603)","keep, stub remap (SavedStacks.cs)"
+SmGemHook.GemHook,Collecting,Collected,SixMore.cs,GemOrig,no,"","gemrecord (docs/12603)","keep, stub remap (SavedStacks.cs)"
+SmChanceHook.ChanceHook,Skill,GetSuccessChance,SixMore.cs,ChanceOrig,no,"","buildcase (docs/12603)","keep, stub remap (SavedStacks.cs)"
+SmCaseHook.CaseHook,LawEnforcement.BuildCaseTone,OnTimePassed,SixMore.cs,CaseOrig,no,"","buildcase (docs/12603)","keep, stub remap (SavedStacks.cs)"
 CgbHook.DisposeHook,InventoryComponent,Dispose,ContainerGiveBack.cs,DisposeOrig,no,"hand: InventoryComponent.Dispose > Inventory.Dispose > DestroyItems, no yield; the hook adds Inventory.MoveObjectsTo (TryToAdd / Destroy), no yield","containergiveback (docs/2185): buy-mode sell of a treasure chest, nectar rack, insect cabinet or toy box gives the stored items back to the family inventory; swapped only when on at load",keep
