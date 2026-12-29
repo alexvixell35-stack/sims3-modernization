@@ -64,7 +64,7 @@ namespace Ts3Fixes
 
         static bool SmOrder(Sim s, InteractionDefinition d)
         {
-            InteractionInstance i = d.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            InteractionInstance i = d.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), s.IsPet, true);  // pets do this only on their own
             if (s.InteractionQueue.Add(i)) return true;
             InteractionInstanceParameters p = i.GetInteractionParameters();
             GreyedOutTooltipCallback why = null;
@@ -136,6 +136,14 @@ namespace Ts3Fixes
             police.SetValue(null, 100000f);  // no fine in this check
             sSmRound = 0f;
             b.InteractionQueue.CancelAllInteractions();
+            // an empty house: nobody young and no police there, or EA ends it at once
+            foreach (Lot l in LotManager.AllLots)
+                if (b.LotCurrent.IsTeenOrYoungerOnLot() && l.IsResidentialLot && !l.IsWorldLot && l.Household == null && !l.HasVirtualResidentialSlots && l.GetFrontDoor(eFrontDoorType.kFrontDoorTypeDefault) != null && !l.IsTeenOrYoungerOnLot() && !l.IsPoliceOnLot())
+                {
+                    b.SetPosition(l.EntryPoint());
+                    b.Posture = b.Standing;
+                    break;
+                }
             bool ok = SmOrder(b, Sim.Streak.Singleton);
             return "streaking " + (ok ? "ordered" : "refused" + sSmWhy);
         }
