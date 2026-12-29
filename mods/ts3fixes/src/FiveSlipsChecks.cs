@@ -119,6 +119,7 @@ namespace Ts3Fixes
             Sim guest = FsStranger(a);
             if (guest == null || SimDescription.Find(nobody) != null) return "no guest; verdict: UNKNOWN";
             string last, real;
+            bool done = false;
             bool ended;
             try
             {
@@ -127,11 +128,11 @@ namespace Ts3Fixes
                 ended = couple.SimsNeedingThankyouLetters == null && a.HasExitReason(ExitReason.Finished);
                 a.RemoveExitReason(ExitReason.Finished);
                 couple.SimsNeedingThankyouLetters = new List<ulong>(new ulong[] { guest.SimDescription.SimDescriptionId });
-                try { card(null, null); real = couple.SimsNeedingThankyouLetters == null ? "written" : "not written"; } catch (Exception ex) { real = ex.GetType().Name; }
+                try { card(null, null); done = couple.SimsNeedingThankyouLetters == null; real = done ? "note for a real guest written" : "note for a real guest not written"; } catch (Exception ex) { real = "note for a real guest " + ex.GetType().Name; }
                 a.RemoveExitReason(ExitReason.Finished);
             }
             finally { couple.SimsNeedingThankyouLetters = before; }
-            return "note for a guest who is gone " + last + ", writing ends " + ended + "; note for a real guest " + real + FsVerdict(last == "ok" && ended && real == "written", last == "threw" && !ended && real == "written", on);
+            return "note for a guest who is gone " + last + ", writing ends " + ended + "; " + real + FsVerdict(last == "ok" && ended && done, last == "threw" && !ended && done, on);
         }
 
         static string FsPonderForce(Sim a, Sim b, bool on)
