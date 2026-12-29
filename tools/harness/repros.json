@@ -316926,6 +316926,178 @@
     }
   },
   {
+    "id": "roommategone-force",
+    "bug": "dismissing all roommates never ends (the game hangs) when a listed roommate does not exist any more (docs/12600)",
+    "fix": "ts3fixes RoommateGone.cs: roommategone (default on), docs/12600",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "expect": "a real roommate is dismissed in both arms. Then a roommate without a body is disposed and all are dismissed. off: the id is still listed, 'loop would never end True', 'verdict: BROKEN' (EA's loop itself is not run, it would hang the game). on: EA's code runs, 0 ids left, 'verdict: FIXED'. errors 120829 = 0.",
+    "switches": [
+      "roommategone"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommategone": false
+        },
+        "mustMatch": "\"roommategone\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommateGoneCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommateGoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommategone": true
+        },
+        "mustMatch": "\"roommategone\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommateGoneCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommateGoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "roommategone": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "roommategone force (switch off): real roommate dismissed True; roommate disposed without a body, id still listed True; after dismissing all: ids left 1, loop would never end True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "roommategone force (switch on): real roommate dismissed True; roommate disposed without a body, id still listed True; after dismissing all: ids left 0, loop would never end False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "roommategone result (switch off): would 120827=1, dropped 120828=0, errors 120829=0"
+        ],
+        "noMatch": [
+          "roommategone result (switch off): would 120827=0, dropped 120828=0, errors 120829=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "roommategone force (switch on): real roommate dismissed True; roommate disposed without a body, id still listed True; after dismissing all: ids left 0, loop would never end False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "roommategone force (switch on): real roommate dismissed True; roommate disposed without a body, id still listed True; after dismissing all: ids left 0, loop would never end False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "roommategone result (switch on): would 120827=1, dropped 120828=1, errors 120829=0"
+        ],
+        "noMatch": [
+          "roommategone result (switch on): would 120827=1, dropped 120828=1, errors 120829=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
