@@ -316926,6 +316926,178 @@
     }
   },
   {
+    "id": "insidefloor-force",
+    "bug": "a random spot inside a house is only ever at ground level (docs/12608)",
+    "fix": "ts3fixes InsideFloor.cs: insidefloor (default on), docs/12608",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "expect": "twelve random inside spots are drawn in every lived-in house of the town, nothing is placed. off: none above the ground, BROKEN. on: some are, each in a room and at the height of its floor, FIXED.",
+    "switches": [
+      "insidefloor"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "insidefloor": false
+        },
+        "mustMatch": "\"insidefloor\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InsideFloorCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InsideFloorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "insidefloor": true
+        },
+        "mustMatch": "\"insidefloor\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InsideFloorCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InsideFloorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "insidefloor": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "insidefloor force (switch off): ground 700, above 0, none 200, houses without any 15, not in a room 0, height off 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "insidefloor force (switch on): ground 500, above 400, none 0, houses without any 0, not in a room 0, height off 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "insidefloor result (switch off): would 120933=1, done 120934=0, errors 120935=0"
+        ],
+        "noMatch": [
+          "insidefloor result (switch off): would 120933=0, done 120934=0, errors 120935=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "insidefloor force (switch on): ground 500, above 400, none 0, houses without any 0, not in a room 0, height off 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "insidefloor force (switch on): ground 500, above 400, none 0, houses without any 0, not in a room 0, height off 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "insidefloor result (switch on): would 120933=1, done 120934=1, errors 120935=0"
+        ],
+        "noMatch": [
+          "insidefloor result (switch on): would 120933=1, done 120934=1, errors 120935=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
