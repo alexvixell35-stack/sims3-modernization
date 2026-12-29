@@ -316985,6 +316985,66 @@
         "note": "a real sprinkler; the upgrade is a part of a placed one"
       },
       {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PhotoBooth",
+          "must_place": true,
+          "name": "photobooth",
+          "max_tries": 20000,
+          "free": true
+        },
+        "setup": true,
+        "timeoutS": 120,
+        "waitS": 2,
+        "note": "a real one for the world load part",
+        "optional": true
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "SkeeBall",
+          "must_place": true,
+          "name": "skeeball",
+          "max_tries": 20000,
+          "free": true
+        },
+        "setup": true,
+        "timeoutS": 120,
+        "waitS": 2,
+        "note": "a real one for the world load part",
+        "optional": true
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PicnicBasket",
+          "must_place": true,
+          "name": "picnicbasket",
+          "max_tries": 20000,
+          "free": true
+        },
+        "setup": true,
+        "timeoutS": 120,
+        "waitS": 2,
+        "note": "a real one for the world load part",
+        "optional": true
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "SnackBowl",
+          "must_place": true,
+          "name": "snackbowl",
+          "max_tries": 20000,
+          "free": true
+        },
+        "setup": true,
+        "timeoutS": 120,
+        "waitS": 2,
+        "note": "a real one for the world load part",
+        "optional": true
+      },
+      {
         "cmd": "patches",
         "args": {
           "markerleft": false

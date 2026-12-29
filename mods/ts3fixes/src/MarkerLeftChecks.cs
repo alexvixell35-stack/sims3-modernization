@@ -105,14 +105,14 @@ namespace Ts3Fixes
                 finally { MlUnmark(o); }
             }
             // old marks: set on objects of the town, then the pass that runs at every world load
-            int old = 0, stay = 0;
-            foreach (object[] k in all) { GameObject g = k[2] as GameObject; if (g != null && g.InWorld && !(g is Whiteboard)) { MlMark(g, null); if (g is SkeeBall) sMlPlayer.SetValue(g, a); old++; } }
+            int old = 0, stay = 0; string oldNames = "", stayNames = "";
+            foreach (object[] k in all) { GameObject g = k[2] as GameObject; if (g != null && Sims3.SimIFace.Objects.IsValid(g.ObjectId) && !(g is Whiteboard)) { MlMark(g, null); if (g is SkeeBall) sMlPlayer.SetValue(g, a); old++; oldNames += " " + ((Type)k[0]).Name; } }
             MlWorldLoaded(null, null);
-            foreach (object[] k in all) { GameObject g = k[2] as GameObject; if (g != null && g.InWorld && !(g is Whiteboard)) { if (MlMarked(g)) stay++; MlUnmark(g); } }
+            foreach (object[] k in all) { GameObject g = k[2] as GameObject; if (g != null && Sims3.SimIFace.Objects.IsValid(g.ObjectId) && !(g is Whiteboard)) { if (MlMarked(g)) { stay++; stayNames += " " + ((Type)k[0]).Name; } MlUnmark(g); } }
             bool oldOk = old > 0 && stay == (on ? 0 : old);
             string v = bad != "" || lost > 0 || !oldOk ? "WRONG" : on && left == 0 && free >= 6 ? "FIXED" : !on && free == 0 && left >= 6 ? "BROKEN" : "WRONG";
             return "after the broken-off action still taken " + left + (which == "" ? "" : " (" + which.Trim() + ")") + ", free " + free + "; another Sim is at it: stays taken " + taken + ", lost " + lost
-                + "; old marks " + old + ", after the world load " + stay + "; not in this town" + (none == "" ? " -" : none) + "; script errors" + (bad == "" ? " -" : bad) + "; verdict: " + v;
+                + "; old marks " + old + " (" + oldNames.Trim() + "), after the world load " + stay + " (" + stayNames.Trim() + ")" + "; not in this town" + (none == "" ? " -" : none) + "; script errors" + (bad == "" ? " -" : bad) + "; verdict: " + v;
         }
     }
 }
