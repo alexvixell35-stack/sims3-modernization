@@ -316926,6 +316926,694 @@
     }
   },
   {
+    "id": "glowbugpack-force",
+    "bug": "glow bug counts are read as rubbish after a trip (docs/12606)",
+    "fix": "ts3fixes TravelKeep.cs: glowbugpack (default on), docs/12606",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "expect": "three kinds of glow bug and of beetle are packed and unpacked in memory. off: the glow bugs come out wrong, the beetles right, BROKEN. on: both right, FIXED.",
+    "switches": [
+      "glowbugpack"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "glowbugpack": false
+        },
+        "mustMatch": "\"glowbugpack\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GlowBugPackCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GlowBugPackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "glowbugpack": true
+        },
+        "mustMatch": "\"glowbugpack\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GlowBugPackCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GlowBugPackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "glowbugpack": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "glowbugpack force (switch off): glow bugs 1/-/- of 3, beetles 1/2/3 of 3; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "glowbugpack force (switch on): glow bugs 1/2/3 of 3, beetles 1/2/3 of 3; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "glowbugpack result (switch off): would 120912=1, done 120913=0, errors 120914=0"
+        ],
+        "noMatch": [
+          "glowbugpack result (switch off): would 120912=0, done 120913=0, errors 120914=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "glowbugpack force (switch on): glow bugs 1/2/3 of 3, beetles 1/2/3 of 3; verdict: FIXED"
+        ],
+        "noMatch": [
+          "glowbugpack force (switch on): glow bugs 1/2/3 of 3, beetles 1/2/3 of 3; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "glowbugpack result (switch on): would 120912=1, done 120913=1, errors 120914=0"
+        ],
+        "noMatch": [
+          "glowbugpack result (switch on): would 120912=1, done 120913=1, errors 120914=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "collectionpack-force",
+    "bug": "collection records and seashells are not packed (docs/12606)",
+    "fix": "ts3fixes TravelKeep.cs: collectionpack (default on), docs/12606",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "expect": "a collection with records and seashells is packed, unpacked and taken over at home. off: counts stay, records 0, no seashells, BROKEN. on: everything there, FIXED.",
+    "switches": [
+      "collectionpack"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "collectionpack": false
+        },
+        "mustMatch": "\"collectionpack\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CollectionPackCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CollectionPackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "collectionpack": true
+        },
+        "mustMatch": "\"collectionpack\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CollectionPackCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CollectionPackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "collectionpack": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "collectionpack force (switch off): there: butterflies 1/2/3 of 3 best 0/0/0 of 3, metals best 0/0/0 of 3, shells -/-/- of 0 best -/-/- of 0 all 0; home: butterflies 1/2/3 of 3 best 0/0/0 of 3, metals best 0/0/0 of 3, shells -/-/- of 0 best -/-/- of 0 all 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "collectionpack force (switch on): there: butterflies 1/2/3 of 3 best 100/200/300 of 3, metals best 100/200/300 of 3, shells 1/2/3 of 3 best 100/200/300 of 3 all 6; home: butterflies 1/2/3 of 3 best 100/200/300 of 3, metals best 100/200/300 of 3, shells 1/2/3 of 3 best 100/200/300 of 3 all 6; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "collectionpack result (switch off): would 120915=1, done 120916=0, errors 120917=0"
+        ],
+        "noMatch": [
+          "collectionpack result (switch off): would 120915=0, done 120916=0, errors 120917=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "collectionpack force (switch on): there: butterflies 1/2/3 of 3 best 100/200/300 of 3, metals best 100/200/300 of 3, shells 1/2/3 of 3 best 100/200/300 of 3 all 6; home: butterflies 1/2/3 of 3 best 100/200/300 of 3, metals best 100/200/300 of 3, shells 1/2/3 of 3 best 100/200/300 of 3 all 6; verdict: FIXED"
+        ],
+        "noMatch": [
+          "collectionpack force (switch on): there: butterflies 1/2/3 of 3 best 100/200/300 of 3, metals best 100/200/300 of 3, shells 1/2/3 of 3 best 100/200/300 of 3 all 6; home: butterflies 1/2/3 of 3 best 100/200/300 of 3, metals best 100/200/300 of 3, shells 1/2/3 of 3 best 100/200/300 of 3 all 6; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "collectionpack result (switch on): would 120915=1, done 120916=1, errors 120917=0"
+        ],
+        "noMatch": [
+          "collectionpack result (switch on): would 120915=1, done 120916=1, errors 120917=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "needpacepack-force",
+    "bug": "a need stands still under a reward moodlet after a trip (docs/12606)",
+    "fix": "ts3fixes TravelKeep.cs: needpacepack (default on), docs/12606",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "expect": "a moodlet with half the pace for fun and five times the pace for energy is packed and unpacked. off: fun 0, BROKEN. on: 50 percent, FIXED. Energy is right in both arms.",
+    "switches": [
+      "needpacepack"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "needpacepack": false
+        },
+        "mustMatch": "\"needpacepack\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeedPacePackCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeedPacePackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "needpacepack": true
+        },
+        "mustMatch": "\"needpacepack\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeedPacePackCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NeedPacePackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "needpacepack": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "needpacepack force (switch off): fun falls at 0 percent of 50, energy at 500 of 500; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "needpacepack force (switch on): fun falls at 50 percent of 50, energy at 500 of 500; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "needpacepack result (switch off): would 120918=1, done 120919=0, errors 120920=0"
+        ],
+        "noMatch": [
+          "needpacepack result (switch off): would 120918=0, done 120919=0, errors 120920=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "needpacepack force (switch on): fun falls at 50 percent of 50, energy at 500 of 500; verdict: FIXED"
+        ],
+        "noMatch": [
+          "needpacepack force (switch on): fun falls at 50 percent of 50, energy at 500 of 500; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "needpacepack result (switch on): would 120918=1, done 120919=1, errors 120920=0"
+        ],
+        "noMatch": [
+          "needpacepack result (switch on): would 120918=1, done 120919=1, errors 120920=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "racingnewpack-force",
+    "bug": "racing challenges are new again after a move (docs/12606)",
+    "fix": "ts3fixes TravelKeep.cs: racingnewpack (default on), docs/12606",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-29 from code, not yet run in game.",
+    "expect": "one racing challenge was shown already, another not; both are packed and unpacked. off: both new, BROKEN. on: only the one not shown yet, FIXED.",
+    "switches": [
+      "racingnewpack"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "racingnewpack": false
+        },
+        "mustMatch": "\"racingnewpack\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RacingNewPackCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RacingNewPackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "racingnewpack": true
+        },
+        "mustMatch": "\"racingnewpack\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RacingNewPackCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RacingNewPackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "racingnewpack": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "racingnewpack force (switch off): a challenge shown before is new True, one not shown yet is new True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "racingnewpack force (switch on): a challenge shown before is new False, one not shown yet is new True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "racingnewpack result (switch off): would 120921=1, done 120922=0, errors 120923=0"
+        ],
+        "noMatch": [
+          "racingnewpack result (switch off): would 120921=0, done 120922=0, errors 120923=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "racingnewpack force (switch on): a challenge shown before is new False, one not shown yet is new True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "racingnewpack force (switch on): a challenge shown before is new False, one not shown yet is new True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "racingnewpack result (switch on): would 120921=1, done 120922=1, errors 120923=0"
+        ],
+        "noMatch": [
+          "racingnewpack result (switch on): would 120921=1, done 120922=1, errors 120923=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
