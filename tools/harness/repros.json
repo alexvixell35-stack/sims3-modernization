@@ -330244,6 +330244,241 @@
     }
   },
   {
+    "id": "cleansinkdone-force",
+    "bug": "Sims3.Gameplay: Toilet.Clean and Sink.CleanSink send \"cleaned a toilet / sink\" at every end of the action, also after a cancel (docs/12293)",
+    "fix": "ts3fixes DoneOnly.cs: cleanwishdone (default on, EA bug fix), docs/12293",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: the same for a sink, which stands in a counter and has its own way there. Then a whole clean, which must end with a clean sink and the event sent once. Before 2026-12-29 every clean of a sink failed at once with the switch on (docs/12293).",
+    "expect": "off: 'verdict: BROKEN' (would 116323 up). on: 'verdict: FIXED' (fixed 116324 up; whole clean: over, sink clean, sent 1 times). errors 116325 = 0.",
+    "switches": [
+      "cleanwishdone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanwishdone": false
+        },
+        "mustMatch": "\"cleanwishdone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cleanwishdone_force",
+        "args": {
+          "op": "setup",
+          "sink": true
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC at home and a sink there (a kitchen sink first)"
+      },
+      {
+        "cmd": "cleanwishdone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a real clean cancelled a Sim minute after it began, then a whole one",
+        "until": {
+          "cmd": "cleanwishdone_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "cleanwishdone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CleanwishdoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cleanwishdone_force",
+        "args": {
+          "op": "undo",
+          "keep": true
+        },
+        "waitS": 1,
+        "note": "off arm: end what the arm began; Sims, object and place stay for the other arm"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanwishdone": true
+        },
+        "mustMatch": "\"cleanwishdone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cleanwishdone_force",
+        "args": {
+          "op": "setup",
+          "sink": true
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC at home and a sink there (a kitchen sink first)"
+      },
+      {
+        "cmd": "cleanwishdone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a real clean cancelled a Sim minute after it began, then a whole one",
+        "until": {
+          "cmd": "cleanwishdone_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        }
+      },
+      {
+        "cmd": "cleanwishdone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CleanwishdoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cleanwishdone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanwishdone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanwishdone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cleanwishdone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cleanwishdone force (switch off): clean cancelled, toilet still dirty, \"cleaned a toilet\" sent 1 times; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cleanwishdone force (switch on): clean cancelled, toilet still dirty, \"cleaned a toilet\" sent 0 times; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"cleanwishdone force (switch off): clean cancelled, toilet still dirty, \"cleaned a toilet\" sent 1 times; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cleanwishdone force (switch on): clean cancelled, toilet still dirty, \"cleaned a toilet\" sent 0 times; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cleanwishdone force (switch off): clean cancelled, toilet still dirty, \"cleaned a toilet\" sent 1 times; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"cleanwishdone force (switch on): clean cancelled, toilet still dirty, \"cleaned a toilet\" sent 0 times; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"cleanwishdone\":false": {
+        "match": [
+          "{\"cleanwishdone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cleanwishdone\":true}"
+        ]
+      },
+      "\"cleanwishdone\":true": {
+        "match": [
+          "{\"cleanwishdone\":true}"
+        ],
+        "noMatch": [
+          "{\"cleanwishdone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cleanwishdone result (switch off): would 116323=1, fixed 116324=0, errors 116325=0"
+        ],
+        "noMatch": [
+          "cleanwishdone result (switch on): would 116323=1, fixed 116324=1, errors 116325=0",
+          "cleanwishdone result (switch off): would 116323=0, fixed 116324=0, errors 116325=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cleanwishdone result (switch on): would 116323=1, fixed 116324=1, errors 116325=0"
+        ],
+        "noMatch": [
+          "cleanwishdone result (switch off): would 116323=1, fixed 116324=0, errors 116325=0",
+          "cleanwishdone result (switch on): would 116323=1, fixed 116324=1, errors 116325=2",
+          "cleanwishdone result (switch on): would 116323=1, fixed 116324=0, errors 116325=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "rabbitwoohoofx-force",
     "bug": "the Cleanup of every visit switches off the WooHoo effect of the building, also while a couple is still inside (docs/12293)",
     "fix": "ts3fixes DoneOnly.cs: rabbitwoohoofx (default on, EA bug fix), docs/12293",

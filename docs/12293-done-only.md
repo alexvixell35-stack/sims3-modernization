@@ -1,6 +1,6 @@
 # 12293: a cancelled clean, a visitor who leaves, a cancelled scratch
 
-**Status:** built 2026-12-23 from code, NOT RUN in game. Source `mods/ts3fixes/src/DoneOnly.cs`, checks `DoneOnlyChecks.cs`,
+**Status:** built 2026-12-23; the three switches passed their forced tests in game on 2026-12-24, the sink on 2026-12-29. Source `mods/ts3fixes/src/DoneOnly.cs`, checks `DoneOnlyChecks.cs`,
 repros `ForceDoneOnlyHandlers.cs`. No tuning value changes, no numbers of our own in the fixes except the one-tick look in `rabbitwoohoofx`
 (below). Counters are would / fixed / errors. The hooks always go in at load and read their switch on each
 call; with a switch off they run EA's own body and only count.
@@ -20,6 +20,10 @@ call; with a switch off they run EA's own body and only count.
 - Fix: each of the two `Run` methods is a copy of EA's body with only the line of the event changed. The event is sent when the clean
   finished (stage complete) or the object is clean after the loop (read right after EA's own stop of the cleaning). A time-out with the
   object still dirty sends nothing. Off: EA's body runs and a would-have-sent is counted.
+- **Repaired 2026-12-29: with the switch on every clean of a sink failed at once** ("no body for Sink.RouteToSink", found in a long run with
+  all open PRs together). Our copy looks up the sink's own `RouteToSink` with `Fixes.BodyOn`, which compared method objects. The game does not
+  give the same object for a method kept since its start and for one looked up later, so the walk never found it. `BodyOn` now compares the
+  method behind the object. In v0.3.7 only `wildlotskip` (off) used `BodyOn` that way.
 - Order with `cleandefer`: our copy goes in before `cleandefer`'s hook on `Toilet.Clean.Run`, so that hook calls our body.
 - **Lead, not built: the general wishes.** `CleanableComponent.CleanStop` sends `kCleanedObject` for every end of a clean, also a broken-off
   one. Shipped data listens to it: the wishes "Clean something" and "Clean $object", and a challenge of the set "Medical" ("Clean
@@ -69,8 +73,11 @@ setup did not give the case (for example the order never began). Both arms use t
 arms and a plain undo at the end put everything back. A trigger starts a task and the repro polls `read` until it says done (at most 240 s).
 
 - `cleanwishdone-force`: an NPC at home, a free toilet there made dirty, a real Clean order cancelled one Sim minute after it began, a
-  listener on the toilet event for that Sim. Put back: the dirt level and the Sim's place; the Sim's needs are not. **The sink has no
-  repro**: it is the same rule in its own body copy.
+  listener on the toilet event for that Sim. Put back: the dirt level and the Sim's place; the Sim's needs are not. The sink has
+  its own repro, below.
+- `cleansinkdone-force`: the same with a sink (a kitchen sink first), and then a whole clean that is not cancelled: the sink must end
+  clean and the event must be sent once, or neither arm gets a verdict.
+  Ran 2026-12-29 (job solo-1984t): off BROKEN, on FIXED, errors 0; the whole clean ended with a clean sink, sent once, in both arms.
 - `rabbitwoohoofx-force`: the first building with an effect (not the hotel tower, not the Eiffel tower). **The couple is staged, no
   real WooHoo**: a real visit is the current action of one NPC, the test sets "WooHooing" on it and puts him in the use list, and
   the cleanup of another NPC's visit that never ran is called. The off arm counts in the later look, so the repro waits a moment.

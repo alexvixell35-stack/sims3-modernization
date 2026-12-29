@@ -41,7 +41,7 @@ namespace Ts3Agent
 
         static int[] sFdwBase;
         static int sFdwPart = -1, sFdwEvents, sFdwRound;
-        static bool sFdwDone, sFdwBug, sFdwInList;
+        static bool sFdwDone, sFdwBug, sFdwInList, sFdwSink, sFdwBad;
         static string sFdwWhat;
         static Sim sFdwSim, sFdwOther;
         static GameObject sFdwObj;
@@ -60,6 +60,8 @@ namespace Ts3Agent
             if (op == "setup")
             {
                 FdwStop();
+                bool sink = part == 0 && a.Bool("sink", false);
+                if (sink != sFdwSink) { FdwUndo(); sFdwPart = -1; sFdwSink = sink; }
                 if (sFdwPart != part || !FdwAlive()) { FdwUndo(); sFdwPart = part; FdwSetup(part); }
                 r["object"] = Util.ObjectName(sFdwObj);
                 r["id"] = Util.Id(sFdwObj.ObjectId);
@@ -72,7 +74,7 @@ namespace Ts3Agent
             if (op == "trigger")
             {
                 if (!FdwAlive()) throw new McpException(sw + "_force: the Sim or the object is gone");
-                sFdwBase = (int[])c.Clone(); sFdwDone = false; sFdwBug = false; sFdwWhat = "not done yet";
+                sFdwBase = (int[])c.Clone(); sFdwDone = false; sFdwBug = false; sFdwBad = false; sFdwWhat = "not done yet";
                 int round = ++sFdwRound;
                 Simulator.AddObject(new OneShotFunctionTask(delegate
                 {
@@ -87,7 +89,7 @@ namespace Ts3Agent
             if (sFdwBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kFdwWould[part];
             int would = c[ws] - sFdwBase[ws], fixd = c[ws + 1] - sFdwBase[ws + 1], err = c[ws + 2] - sFdwBase[ws + 2];
-            string verdict = !sFdwDone || err > 0 ? "NOBUG" : would > 0 && fixd == 0 && sFdwBug ? "BROKEN" : fixd > 0 && would == 0 && !sFdwBug ? "FIXED" : "NOBUG";
+            string verdict = !sFdwDone || sFdwBad || err > 0 ? "NOBUG" : would > 0 && fixd == 0 && sFdwBug ? "BROKEN" : fixd > 0 && would == 0 && !sFdwBug ? "FIXED" : "NOBUG";
             r["done"] = sFdwDone;
             r["line"] = sw + " force (switch " + (ModOn(sw) == true ? "on" : "off") + "): " + sFdwWhat + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
@@ -113,14 +115,20 @@ namespace Ts3Agent
                 if (part == 0)
                 {
                     if (s.LotCurrent != s.LotHome) continue;  // at home: allowed to clean there
-                    foreach (Toilet t in s.LotCurrent.GetObjects<Toilet>())
+                    if (sFdwSink)
+                    {
+                        // a kitchen sink first: it stands in a counter and has its own way there
+                        foreach (Sink k in s.LotCurrent.GetObjects<Sink>())
+                            if (!k.HasBeenDestroyed && k.InWorld && !k.InUse && k.Cleanable != null && (k.Repairable == null || !k.Repairable.Broken) && (sFdwObj == null || k is SinkCounter && !(sFdwObj is SinkCounter))) sFdwObj = k;
+                    }
+                    else foreach (Toilet t in s.LotCurrent.GetObjects<Toilet>())
                         if (!t.HasBeenDestroyed && t.InWorld && !t.InUse && t.Cleanable != null && (t.Repairable == null || !t.Repairable.Broken)) { sFdwObj = t; break; }
                     if (sFdwObj == null) continue;
                 }
                 if (sFdwSim == null) { sFdwSim = s; if (part != 1) break; }
                 else { sFdwOther = s; break; }
             }
-            if (sFdwSim == null || part == 1 && sFdwOther == null) throw new McpException(part == 0 ? "no NPC at home with a free toilet" : "not enough idle adult NPCs on a lot");
+            if (sFdwSim == null || part == 1 && sFdwOther == null) throw new McpException(part == 0 ? "no NPC at home with a free " + (sFdwSink ? "sink" : "toilet") : "not enough idle adult NPCs on a lot");
             if (part == 0)
             {
                 sFdwPos = sFdwSim.Position; sFdwFwd = sFdwSim.ForwardVector;
@@ -190,15 +198,36 @@ namespace Ts3Agent
         static void FdwClean()
         {
             CleanableComponent c = sFdwObj.Cleanable;
+            string name = sFdwSink ? "sink" : "toilet";
+            InteractionDefinition d = sFdwSink ? Sink.CleanSink.Singleton : Toilet.Clean.Singleton;
             c.ForceDirty();
-            sFdwSim.SetPosition(sFdwObj.GetPositionOfSlot(Slot.RoutingSlot_0));
+            if (!sFdwSink) sFdwSim.SetPosition(sFdwObj.GetPositionOfSlot(Slot.RoutingSlot_0));
             sFdwEvents = 0;
-            sFdwEar = EventTracker.AddListener(EventTypeId.kCleanedToilet, delegate (Event e) { sFdwEvents++; return ListenerAction.Keep; }, sFdwSim);
-            if (!FdwCut(Toilet.Clean.Singleton)) return;
+            sFdwEar = EventTracker.AddListener(sFdwSink ? EventTypeId.kCleanedSink : EventTypeId.kCleanedToilet, delegate (Event e) { sFdwEvents++; return ListenerAction.Keep; }, sFdwSim);
+            if (!FdwCut(d)) { sFdwBad = true; return; }
             bool dirty = c.NeedsToBeCleaned;
             sFdwBug = dirty && sFdwEvents > 0;
-            sFdwWhat = "clean cancelled, toilet " + (dirty ? "still dirty" : "clean") + ", \"cleaned a toilet\" sent " + sFdwEvents + " times";
+            sFdwWhat = "clean cancelled, " + name + " " + (dirty ? "still dirty" : "clean") + ", \"cleaned a " + name + "\" sent " + sFdwEvents + " times";
             if (!dirty) sFdwBug = true;  // the cancel came too late: neither arm may pass
+            if (!sFdwSink) return;
+            // and one that is not cancelled: the sink must end clean, with the event sent once
+            sFdwEvents = 0;
+            bool over = false;
+            string how = "";
+            for (int n = 0; n < 4 && !over; n++)  // the Sim may have taken up something of his own, or may still be leaving the sink
+            {
+                sFdwSim.InteractionQueue.CancelAllInteractions();
+                FdwWait(delegate { return sFdwSim.CurrentInteraction == null && !((Sink)sFdwObj).InUse; }, 30f);
+                InteractionInstance i = d.CreateInstance(sFdwObj, sFdwSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                sFdwOrder = i;
+                bool added = sFdwSim.InteractionQueue.Add(i);
+                bool ended = added && FdwWait(delegate { return !sFdwSim.InteractionQueue.HasInteraction(i); }, 180f);
+                over = ended && i.StandardEntryCalled;
+                how += (n > 0 ? ", " : "") + (!added ? "refused" : !ended ? "not over" : !over ? "never began (" + sFdwSim.ExitReason + ")" : "over");
+            }
+            Simulator.Sleep(2u);
+            sFdwBad = !over || c.NeedsToBeCleaned || sFdwEvents != 1;
+            sFdwWhat += "; whole clean: " + how + ", sink " + (c.NeedsToBeCleaned ? "still dirty" : "clean") + ", sent " + sFdwEvents + " times";
         }
 
         static void FdwScratch()
