@@ -330011,6 +330011,176 @@
     "cleanup": []
   },
   {
+    "id": "loadfixupkeep-force",
+    "bug": "docs/2987: SimDescription.PostLoadFixUp deletes a Sim whose Fixup throws while a save loads, without a message. A relationship to a car that did not load is enough.",
+    "fix": "ts3fixes LoadFixupKeep.cs: loadfixupkeep (default on), docs/2987",
+    "save": "Baseline-BP-Spring",
+    "note": "Rule checks on one resident, then the whole chain: two residents get a relationship to a car that is gone, a third a quit career that did not load, and the game's own PostLoadFixUp runs for the town, with the switch on and then off. Run it without a core mod that guards Fixup itself.",
+    "expect": "off: Fixup throws in both checks and the three residents are gone after PostLoadFixUp; on: Fixup returns and all three are there",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 25
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loadfixupkeep": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadFixupCheck",
+          "args": [
+            "car"
+          ]
+        },
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadFixupCheck",
+          "args": [
+            "gone"
+          ]
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadFixupCheck",
+          "args": [
+            "body"
+          ]
+        },
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadFixupCheck",
+          "args": [
+            "plant"
+          ]
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadFixupCheck",
+          "args": [
+            "load"
+          ]
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadFixupCheck",
+          "args": [
+            "after"
+          ]
+        },
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loadfixupkeep": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadFixupCheck",
+          "args": [
+            "car"
+          ]
+        },
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadFixupCheck",
+          "args": [
+            "gone"
+          ]
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadFixupCheck",
+          "args": [
+            "body"
+          ]
+        },
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadFixupCheck",
+          "args": [
+            "plant"
+          ]
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadFixupCheck",
+          "args": [
+            "load"
+          ]
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadFixupCheck",
+          "args": [
+            "after"
+          ]
+        },
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loadfixupkeep": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadFixupCounts",
+          "args": []
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
