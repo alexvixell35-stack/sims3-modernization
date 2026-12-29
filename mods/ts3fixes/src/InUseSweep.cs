@@ -39,6 +39,9 @@ namespace Ts3Fixes
     // refer to the object (IusBusy) is marked; at a later pass, still orphaned, the mark at
     // least kInUseSweepMinutes old and the Sim with no interaction at all (IusActing), it is released through EA's own calls
     // (RemoveFromUseList: also the SimLine and science component).
+    // A Sim on another lot and more than kIusAwayM from the object cannot use it: that hold goes although the Sim is busy
+    // and although other Sims changed the list since the mark (2026-12-29, docs/961 section 8). A played Sim nearly always does
+    // something, so its holds stayed for days.
     // Scope (HhSharedCore.Scope): inusesweep = Sims the player does not control, inusesweephh = household and selected
     // Sims; toddlers and babies are never touched (a carer's interaction holds them); a Sim of unknown scope counts as
     // household. No player order is redirected: only a hold nothing uses any more is dropped.
@@ -168,7 +171,6 @@ namespace Ts3Fixes
             ulong oid = o.ObjectId.Value, sid = s.ObjectId.Value;
             bool busy = IusBusy(s, o);
             InteractionInstance head = s.InteractionQueue == null ? null : s.InteractionQueue.GetHeadInteraction();
-            bool acting = !forced && IusActing(s);  // the forced check steps a busy selected Sim too
             int ver = IusVersion(o);
             float now = SimClock.ElapsedTime(TimeUnit.Minutes);
             InUseSweepCore.Marks.Mark old = default(InUseSweepCore.Marks.Mark);
@@ -176,10 +178,12 @@ namespace Ts3Fixes
             if (busy) sIusMarks.Forget(oid, sid, kind);
             else marked = sIusMarks.Seen(oid, sid, kind, now, out old, ver);
             if (!busy && !marked) c[kIusMarked]++;
+            bool away = marked && !forced && IusAway(s, o);
+            bool acting = !forced && !away && IusActing(s);  // the forced check steps a busy selected Sim too
             bool young = s.SimDescription == null || s.SimDescription.ToddlerOrBelow;
             bool player = IsPlayerSim(s);
             int scope = HhSharedCore.Scope(true, !young, player, ShortcutOn("inusesweep"), ShortcutOn("inusesweephh"));
-            int v = InUseSweepCore.Decide(busy, marked, acting, marked ? now - old.At : float.NaN, minMin, scope, marked && InUseSweepCore.Retaken(old.Ver, ver));
+            int v = InUseSweepCore.Decide(busy, marked, acting, marked ? now - old.At : float.NaN, minMin, scope, marked && !away && InUseSweepCore.Retaken(old.Ver, ver));
             if (marked && v == InUseSweepCore.kMark)  // retaken: the mark starts over
             {
                 InUseSweepCore.Marks.Mark gone;
@@ -204,6 +208,15 @@ namespace Ts3Fixes
                 if (DiagLine(line)) c[kIusLines]++;
             }
             return v;
+        }
+
+        const float kIusAwayM = 20f;  // a lot border can run between a Sim and what it uses (mailbox, car at the curb)
+
+        static bool IusAway(Sim s, GameObject o)
+        {
+            Lot at = o.LotCurrent;
+            return o.InWorld && at != null && !at.IsWorldLot && s.LotCurrent != null && !object.ReferenceEquals(s.LotCurrent, at)
+                && (s.Position - o.Position).LengthSqr() > kIusAwayM * kIusAwayM;
         }
 
         // Any interaction at all: queued, transition or running. Any doubt counts as acting.
@@ -267,6 +280,8 @@ namespace Ts3Fixes
         //   force   a forced stale hold: the selected Sim is put on the use list of an object on its lot it does not use,
         //           marked as orphaned since before, and the hold is stepped once. On (with inusesweephh for the selected
         //           Sim): released; off: kept ("would" / "exempt"). Any hold left is removed again.
+        //   away    the same with an object on another lot while the selected Sim is busy, and the list changed after the mark
+        //           (section 8): not forced, so the rules of a real pass decide.
         //   pass    one whole pass now, not spread (harness).
         //   result  the counters.
         public static object InUseSweepCheck(string what)
@@ -305,34 +320,45 @@ namespace Ts3Fixes
                         c[kIusPasses]++;
                         return "pass done; " + counters;
                     }
-                    case "force": return IusForce(on, hh, c) + "; " + counters;
+                    case "force": return IusForce(on, hh, c, false) + "; " + counters;
+                    case "away": return IusForce(on, hh, c, true) + "; " + counters;
                 }
-                return "InUseSweepCheck <run|force|pass|result>";
+                return "InUseSweepCheck <run|force|away|pass|result>";
             }
             catch (ResetException) { throw; }
             catch (Exception e) { c[kIusCheckErrors]++; return "error: " + e.Message + "; " + counters; }
         }
 
-        static string IusForce(bool on, bool hh, int[] c)
+        static string IusForce(bool on, bool hh, int[] c, bool away)
         {
             Sim s = PlumbBob.SelectedActor;
             if (s == null || s.LotCurrent == null) return "no selected Sim on a lot";
             GameObject pick = null;
-            foreach (GameObject o in s.LotCurrent.GetObjects<GameObject>())
-                if (o != null && !(o is Sim) && !o.InInventory && o.ActorsUsingMe.Count == 0 && !IusBusy(s, o)) { pick = o; break; }
-            if (pick == null) return "no free object on the lot";
+            foreach (Lot lot in LotManager.AllLots)
+            {
+                if (pick != null) break;
+                if (lot.IsWorldLot || away == object.ReferenceEquals(lot, s.LotCurrent)) continue;
+                foreach (GameObject o in lot.GetObjects<GameObject>())
+                    if (o != null && !(o is Sim) && !(o is Lot) && !o.InInventory && o.ActorsUsingMe.Count == 0 && !IusBusy(s, o) && (!away || IusAway(s, o))) { pick = o; break; }
+            }
+            if (pick == null) return "no free object";
+            if (away && !IusActing(s))
+                s.InteractionQueue.Add(s.SimRoutingComponent.CreateRouteAway(1f, 3f, false, new InteractionPriority(InteractionPriorityLevel.UserDirected), true, true, false, RouteDistancePreference.PreferNearestToRouteOrigin));
+            bool acting = IusActing(s);
             float minMin = InUseSweepCore.MinMinutes(Instantiator.kInUseSweepMinutes);
             pick.AddToUseList(s);
             InUseSweepCore.Marks.Mark old;
             sIusMarks.Forget(pick.ObjectId.Value, s.ObjectId.Value, InUseSweepCore.kUseList);
             sIusMarks.Seen(pick.ObjectId.Value, s.ObjectId.Value, InUseSweepCore.kUseList, SimClock.ElapsedTime(TimeUnit.Minutes) - minMin - 1f, out old, IusVersion(pick));
-            int v = IusHold(pick, s, InUseSweepCore.kUseList, minMin, c, true);
+            if (away) { pick.RemoveFromUseList(s); pick.AddToUseList(s); }
+            int v = IusHold(pick, s, InUseSweepCore.kUseList, minMin, c, !away);
             bool held = pick.IsActorUsingMe(s);
             if (held) pick.RemoveFromUseList(s);
             sIusMarks.Forget(pick.ObjectId.Value, s.ObjectId.Value, InUseSweepCore.kUseList);
             bool wantFix = hh;  // the selected Sim is in the household scope
             string verdict = wantFix ? (!held && v == InUseSweepCore.kRelease ? "FIXED" : "UNEXPECTED") : (held ? "BROKEN" : "UNEXPECTED");
-            return "force: " + pick.GetType().Name + " held by selected " + s.FullName + ": " + InUseSweepCore.kNames[v] + ", still held " + held + " (undone); verdict: " + verdict
+            if (away && !acting) verdict = "NOBUG";  // an idle Sim's hold was released before too
+            return (away ? "away: " : "force: ") + pick.GetType().Name + " held by selected " + s.FullName + (acting ? " (busy): " : " (idle): ") + InUseSweepCore.kNames[v] + ", still held " + held + " (undone); verdict: " + verdict
                 + " (inusesweep " + (on ? "on" : "off") + ", hh " + (hh ? "on" : "off") + ")";
         }
     }

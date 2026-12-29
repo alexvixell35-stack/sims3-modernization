@@ -129,3 +129,22 @@ While a guarded method runs, `GlobalFunctions.CreateAtGoodLocation("ReservedTile
   postures and build-mode exit, which the posture-chain busy test covers [inferred: each posture's `Container` is the held object].
 - `BonehildaCoffin` is skipped: it lists Bonehilda on purpose while she works, with no interaction on the coffin.
 - Cost: a stale hold of a Sim that is always doing something stays until a pass finds it idle. How often that is: not measured.
+
+## 8. A Sim on another lot (2026-12-29)
+
+- Seen in the Bridgeport test save: a `Plate` in the played house was in use by Lala Angelista, a played Sim who was at work, 730 m
+  away. A scan of all objects found the same hold after the load, after 200 s and after 300 s at ultra speed: `inusesweep` never met
+  that Sim idle. The same scan in Isla Paradiso and Sunset Valley (10,400 to 10,900 objects each) found no other hold across lots,
+  apart from walking canes, which are out of the world and stay on their Sim's account on purpose.
+- EA: `ServingContainer.CanCleanUpOrRecycleTest` is false for every Sim who is not on the list, so nobody else clears that plate.
+- Two rules kept the hold. "No interaction at all": Lala always had one. "The list did not change since the mark": the list changed
+  several times a day (its version went from 1 to 19 in a little more than one sim-day; who did it was not traced), and each change
+  started the 30 minutes again. Both guard against a Sim who took the object again for real, which a Sim on another lot cannot do.
+- So when the object stands on a lot and its Sim is on another lot, more than 20 m away (`IusAway`), both rules are skipped. The rest
+  stays: marked at an earlier pass, at least `kInUseSweepMinutes` old, nothing of the Sim refers to the object.
+- Not covered: a Sim on the same lot that is always busy. That hold still waits for an idle moment.
+- Forced (`inuse-sweep`, step `away`, selected Sim busy, object on another lot, list changed after the mark): off `BROKEN`, on
+  `FIXED`, 2026-12-29.
+- Natural play, same save: in a hand-run session the plate stayed in use for more than one sim-day; with the Sim at work a pass
+  released it (orphaned 216 sim-minutes). That build skipped only the first rule; the second was found in this session. Final build,
+  300 s at ultra speed in Bridgeport and Sunset Valley: one release, a restaurant combo held for 949 sim-minutes by an idle Sim.

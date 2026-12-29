@@ -230867,7 +230867,7 @@
     "bug": "Objects, seats and bed sides stay 'in use' by a live Sim that stopped using them: an AddToUseList on a second object (or without StandardEntry) is released only on the normal path, a part's ContainedSim only by the interaction that set it, so a cancel, exception or reset leaves the hold; other Sims wait for or skip the object for good (docs/961)",
     "fix": "ts3fixes InUseSweep.cs: inusesweep / inusesweephh / inusesweeplog (default off), docs/961",
     "save": "any world with the selected Sim on a lot with free objects",
-    "note": "InUseSweepCheck 'run' evaluates the decision table with controls (read-only); 'force' puts the selected Sim on the use list of a free object, marks it orphaned, steps it once and undoes it; 'pass' runs one whole pass (count-only with the fix off).",
+    "note": "InUseSweepCheck 'run' evaluates the decision table with controls (read-only); 'force' puts the selected Sim on the use list of a free object, marks it orphaned, steps it once and undoes it; 'pass' runs one whole pass (count-only with the fix off). 'away' does the same as 'force' with an object on another lot while the selected Sim is busy (docs/961 section 8).",
     "expect": "off: run 'verdict: BROKEN', force 'verdict: BROKEN'. on (+hh): run 'verdict: FIXED', force 'verdict: FIXED'; errors 0",
     "steps": [
       {
@@ -230898,6 +230898,17 @@
             "force"
           ]
         }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseSweepCheck",
+          "args": [
+            "away"
+          ]
+        },
+        "note": "off: the hold stays",
+        "mustMatch": "away: .*\\(busy\\): .*still held True.*verdict: BROKEN"
       },
       {
         "cmd": "reflect_call",
@@ -230952,6 +230963,17 @@
         "args": {
           "path": "Ts3Fixes.Fixes.InUseSweepCheck",
           "args": [
+            "away"
+          ]
+        },
+        "note": "on: an object on another lot, the selected Sim is busy",
+        "mustMatch": "away: .*\\(busy\\): .*still held False.*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseSweepCheck",
+          "args": [
             "pass"
           ]
         }
@@ -230968,8 +230990,8 @@
       {
         "cmd": "patches",
         "args": {
-          "inusesweep": false,
-          "inusesweephh": false,
+          "inusesweep": true,
+          "inusesweephh": true,
           "inusesweeplog": false
         },
         "note": "back to the default"
@@ -230979,12 +231001,30 @@
       {
         "cmd": "patches",
         "args": {
-          "inusesweep": false,
-          "inusesweephh": false,
+          "inusesweep": true,
+          "inusesweephh": true,
           "inusesweeplog": false
         }
       }
-    ]
+    ],
+    "regexCases": {
+      "away: .*\\(busy\\): .*still held True.*verdict: BROKEN": {
+        "match": [
+          "away: Plate held by selected A B (busy): would, still held True (undone); verdict: BROKEN (inusesweep off, hh off)"
+        ],
+        "noMatch": [
+          "away: Plate held by selected A B (busy): release, still held False (undone); verdict: FIXED (inusesweep on, hh on)"
+        ]
+      },
+      "away: .*\\(busy\\): .*still held False.*verdict: FIXED": {
+        "match": [
+          "away: Plate held by selected A B (busy): release, still held False (undone); verdict: FIXED (inusesweep on, hh on)"
+        ],
+        "noMatch": [
+          "away: Plate held by selected A B (busy): wait, still held True (undone); verdict: UNEXPECTED (inusesweep on, hh on)"
+        ]
+      }
+    }
   },
   {
     "id": "inuse-direct",
