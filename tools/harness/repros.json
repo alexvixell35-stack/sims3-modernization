@@ -330034,10 +330034,12 @@
         "cmd": "buy_object",
         "args": {
           "type": "HobbyShopRegister",
+          "max_tries": 20000,
           "must_place": true,
           "name": "register",
           "max_tries": 20000
         },
+        "timeoutS": 120,
         "setup": true,
         "waitS": 2,
         "note": "a comic register on the home lot"
