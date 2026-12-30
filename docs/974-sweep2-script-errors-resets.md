@@ -33,7 +33,11 @@ Runs: 846 fixes-on / 345 default / 26 player (known-script-errors' split); count
 
 No ts3fixes catch-site line (`<switch>: error ...`, `pass threw ...`) outside buckets 1-6 and 10 in any log.
 
-## 2. boatgone / boatgonehh (default off, counters 6500-6504)
+## 2. boatgone / boatgonehh (default on since 2026-12-30, counters 6500-6504)
+
+Default on after the forced test passed (2026-12-25) and a natural run showed what happens without it. Icopolis, 26 minutes at ultra
+speed, with `boatroutenull` switched on and `boatgone` off: one townie sat in a water scooter that was gone. EA's way out failed 199 times
+in about two minutes, and all 11 script errors of the run came from that Sim (`SittingInBoat.GetAutonomyScoreMultiplierForInteraction`).
 
 [verified, ErrorTrap + logs] Two natural hits, both NPC drivers of an NPC-generated `BoatSpeedBoat`:
 - 2026-12-04 player game (Isla Paradiso, Lora La Rosa, GoHome queued): ErrorTrap `NullReferenceException` at

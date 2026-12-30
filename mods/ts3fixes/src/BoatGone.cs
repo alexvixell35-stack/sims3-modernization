@@ -5,7 +5,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // boatgone / boatgonehh (tuning kBoatGone / kBoatGoneHh, default off; docs/974 §2). A Sim left seated in a destroyed boat.
+    // boatgone / boatgonehh (tuning kBoatGone / kBoatGoneHh, default on; docs/974 §2). A Sim left seated in a destroyed boat.
     //
     // [verified, ErrorTrap + logs] two natural hits, both NPC drivers of an NPC-generated BoatSpeedBoat: 2026-12-02 (phase run,
     // Bella Bachelor) and 2026-12-04 (player game, Isla Paradiso, Lora La Rosa, GoHome queued): NullReferenceException at
