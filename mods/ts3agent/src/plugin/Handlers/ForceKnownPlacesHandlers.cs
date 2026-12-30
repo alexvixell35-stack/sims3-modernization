@@ -21,22 +21,22 @@ namespace Ts3Agent
     // dish is asked directly; nobody is sent anywhere. Every run takes its changes back itself.
     public static partial class Handlers
     {
-        static bool sFkpBug, sFkpGood, sFkpCtl;
-        static string sFkpWhat;
-        static Dictionary<ulong, ulong[]> sFkpLists;  // knownhomes_save: the lists before the save
-        delegate void FkpBody();
+        static bool sFkpddeBug, sFkpddeGood, sFkpddeCtl;
+        static string sFkpddeWhat;
+        static Dictionary<ulong, ulong[]> sFkpddeLists;  // knownhomes_save: the lists before the save
+        delegate void FkpddeBody();
 
         static void RegisterForceKnownPlaces()
         {
-            Dispatcher.Register("knownhomes_force", delegate (Args a) { return FkpRun(a, "knownhomes", 119741, FkpHomes); });
-            Dispatcher.Register("newneighbours_force", delegate (Args a) { return FkpRun(a, "newneighbours", 119746, FkpNext); });
-            Dispatcher.Register("regularplace_force", delegate (Args a) { return FkpRun(a, "regularplace", 119749, FkpRegular); });
-            Dispatcher.Register("friendsthere_force", delegate (Args a) { return FkpRun(a, "friendsthere", 119752, FkpFriends); });
-            Dispatcher.Register("favfoodpick_force", delegate (Args a) { return FkpRun(a, "favfoodpick", 119755, FkpFood); });
-            Dispatcher.Register("knownhomes_save", FkpSave);
+            Dispatcher.Register("knownhomes_force", delegate (Args a) { return FkpddeRun(a, "knownhomes", 119741, FkpddeHomes); });
+            Dispatcher.Register("newneighbours_force", delegate (Args a) { return FkpddeRun(a, "newneighbours", 119746, FkpddeNext); });
+            Dispatcher.Register("regularplace_force", delegate (Args a) { return FkpddeRun(a, "regularplace", 119749, FkpddeRegular); });
+            Dispatcher.Register("friendsthere_force", delegate (Args a) { return FkpddeRun(a, "friendsthere", 119752, FkpddeFriends); });
+            Dispatcher.Register("favfoodpick_force", delegate (Args a) { return FkpddeRun(a, "favfoodpick", 119755, FkpddeFood); });
+            Dispatcher.Register("knownhomes_save", FkpddeSave);
         }
 
-        static object FkpRun(Args a, string sw, int w, FkpBody body)
+        static object FkpddeRun(Args a, string sw, int w, FkpddeBody body)
         {
             RequireLive();
             Dictionary<string, object> r = Util.Obj();
@@ -44,27 +44,27 @@ namespace Ts3Agent
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= w + 2) throw new McpException("setup: ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             int would = c[w], fix = c[w + 1], err = c[w + 2];
-            sFkpBug = sFkpGood = sFkpCtl = false; sFkpWhat = null;
+            sFkpddeBug = sFkpddeGood = sFkpddeCtl = false; sFkpddeWhat = null;
             body();
             would = c[w] - would; fix = c[w + 1] - fix; err = c[w + 2] - err;
-            string verdict = err > 0 || !sFkpCtl ? "NOBUG" : sFkpGood && fix > 0 ? "FIXED" : sFkpBug && fix == 0 ? "BROKEN" : "NOBUG";
-            r["line"] = sw + " force (switch " + (FkpOn(sw) ? "on" : "off") + "): " + sFkpWhat + "; control " + (sFkpCtl ? "ok" : "FAILED") + "; would " + would + ", fixed " + fix + ", errors " + err + "; verdict: " + verdict;
+            string verdict = err > 0 || !sFkpddeCtl ? "NOBUG" : sFkpddeGood && fix > 0 ? "FIXED" : sFkpddeBug && fix == 0 ? "BROKEN" : "NOBUG";
+            r["line"] = sw + " force (switch " + (FkpddeOn(sw) ? "on" : "off") + "): " + sFkpddeWhat + "; control " + (sFkpddeCtl ? "ok" : "FAILED") + "; would " + would + ", fixed " + fix + ", errors " + err + "; verdict: " + verdict;
             return r;
         }
 
-        static Dictionary<string, bool> FkpSwitches()
+        static Dictionary<string, bool> FkpddeSwitches()
         {
             Dictionary<string, bool> sw = AppDomain.CurrentDomain.GetData("ts3fixes.switches") as Dictionary<string, bool>;
             if (sw == null) throw new McpException("setup: no switch table (set the switch with patches first)");
             return sw;
         }
 
-        static bool FkpOn(string sw) { bool v; return !FkpSwitches().TryGetValue(sw, out v) || v; }
+        static bool FkpddeOn(string sw) { bool v; return !FkpddeSwitches().TryGetValue(sw, out v) || v; }
 
         // Another switch of the same method off for the length of a call; returns what was there (null: nothing).
-        static object FkpSet(string sw, object v)
+        static object FkpddeSet(string sw, object v)
         {
-            Dictionary<string, bool> t = FkpSwitches();
+            Dictionary<string, bool> t = FkpddeSwitches();
             bool old;
             object was = t.TryGetValue(sw, out old) ? (object)old : null;
             if (v == null) t.Remove(sw); else t[sw] = (bool)v;
@@ -72,7 +72,7 @@ namespace Ts3Agent
             return was;
         }
 
-        static MethodInfo FkpFixes(string name)
+        static MethodInfo FkpddeFixes(string name)
         {
             foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
             {
@@ -83,11 +83,11 @@ namespace Ts3Agent
             throw new McpException("setup: ts3fixes has no " + name + " (older package)");
         }
 
-        static void FkpAgain(Sim s) { FkpFixes("KnownPlacesAgain").Invoke(null, new object[] { s }); }  // our own method, not a hooked one
+        static void FkpddeAgain(Sim s) { FkpddeFixes("KnownPlacesAgain").Invoke(null, new object[] { s }); }  // our own method, not a hooked one
 
-        static bool FkpNear(float a, float b) { return Math.Abs(a - b) <= 0.001f * Math.Max(1f, Math.Abs(b)); }
+        static bool FkpddeNear(float a, float b) { return Math.Abs(a - b) <= 0.001f * Math.Max(1f, Math.Abs(b)); }
 
-        static List<Sim> FkpTownies(bool adults)
+        static List<Sim> FkpddeTownies(bool adults)
         {
             List<Sim> l = new List<Sim>();
             foreach (Sim s in LotManager.Actors)
@@ -97,12 +97,12 @@ namespace Ts3Agent
             return l;
         }
 
-        static List<IMetaObject> FkpLots(Sim s) { return (List<IMetaObject>)typeof(Autonomy).GetField("mLotsKnownAbout", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(s.Autonomy); }
-        static List<ulong> FkpIds(Sim s) { return (List<ulong>)typeof(Autonomy).GetField("mLotIDsKnownAbout", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(s.Autonomy); }
-        static void FkpBack<T>(List<T> l, List<T> was) { l.Clear(); l.AddRange(was); }
+        static List<IMetaObject> FkpddeLots(Sim s) { return (List<IMetaObject>)typeof(Autonomy).GetField("mLotsKnownAbout", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(s.Autonomy); }
+        static List<ulong> FkpddeIds(Sim s) { return (List<ulong>)typeof(Autonomy).GetField("mLotIDsKnownAbout", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(s.Autonomy); }
+        static void FkpddeBack<T>(List<T> l, List<T> was) { l.Clear(); l.AddRange(was); }
 
         // Does he know anybody of this home? host = a grown-up there whom he doesn't know.
-        static bool FkpKnows(Sim s, Lot l, out Sim host)
+        static bool FkpddeKnows(Sim s, Lot l, out Sim host)
         {
             host = null;
             foreach (Relationship rel in Relationship.Get(s.SimDescription))
@@ -117,18 +117,18 @@ namespace Ts3Agent
 
         // Three homes where a townie knows nobody. A friendship in the first one stands for a friend who has just moved there, the second one is put
         // on his list like the home a friend has moved out of, the third one is the control: a stranger's home stays off.
-        static void FkpHomes()
+        static void FkpddeHomes()
         {
-            foreach (Sim s in FkpTownies(true))
+            foreach (Sim s in FkpddeTownies(true))
             {
-                List<ulong> ids = FkpIds(s), idsWas = new List<ulong>(ids);
-                List<IMetaObject> lots = FkpLots(s), lotsWas = new List<IMetaObject>(lots);
+                List<ulong> ids = FkpddeIds(s), idsWas = new List<ulong>(ids);
+                List<IMetaObject> lots = FkpddeLots(s), lotsWas = new List<IMetaObject>(lots);
                 List<Lot> homes = new List<Lot>();
                 Sim friend = null, host;
                 foreach (Lot l in LotManager.AllLots)
                 {
                     if (homes.Count == 3) break;
-                    if (l == null || !l.IsResidentialLot || l.Household == null || l.Household.IsActive || l == s.LotHome || ids.Contains(l.LotId) || lots.Contains(l) || Lot.PlayerNeighbors.Contains(l.LotId) || FkpKnows(s, l, out host)) continue;
+                    if (l == null || !l.IsResidentialLot || l.Household == null || l.Household.IsActive || l == s.LotHome || ids.Contains(l.LotId) || lots.Contains(l) || Lot.PlayerNeighbors.Contains(l.LotId) || FkpddeKnows(s, l, out host)) continue;
                     if (friend == null) { if (host == null) continue; friend = host; }
                     homes.Add(l);
                 }
@@ -143,7 +143,7 @@ namespace Ts3Agent
                     rel.LTR.AddInteractionBit(LongTermRelationship.InteractionBits.HasMet);
                     rel.LTR.ForceChangeState(LongTermRelationshipTypes.Friend);
                     rel.LTR.SetLiking(60f);
-                    FkpAgain(s);
+                    FkpddeAgain(s);
                     now = ids.Contains(homes[0].LotId) && lots.Contains(homes[0]);
                     old = ids.Contains(homes[1].LotId) || lots.Contains(homes[1]);
                     stranger = ids.Contains(homes[2].LotId) || lots.Contains(homes[2]);
@@ -151,33 +151,33 @@ namespace Ts3Agent
                 }
                 finally
                 {
-                    FkpBack(ids, idsWas); FkpBack(lots, lotsWas);
+                    FkpddeBack(ids, idsWas); FkpddeBack(lots, lotsWas);
                     if (rel != null) Relationship.RemoveRelationship(rel);
                 }
-                sFkpBug = !now && old;
-                sFkpGood = now && !old;
-                sFkpCtl = !stranger && own;
-                sFkpWhat = "SIMULATED: the friend's present home on the list " + now + ", the home where he knows nobody any more " + old + "; a stranger's home " + stranger + ", his own home kept " + own;
+                sFkpddeBug = !now && old;
+                sFkpddeGood = now && !old;
+                sFkpddeCtl = !stranger && own;
+                sFkpddeWhat = "SIMULATED: the friend's present home on the list " + now + ", the home where he knows nobody any more " + old + "; a stranger's home " + stranger + ", his own home kept " + own;
                 return;
             }
             throw new McpException("setup: no townie with three homes in town where he knows nobody");
         }
 
         // EA's own UpdatePlayerNeighbors, then the step before a townie's search. He knows nobody at the neighbours', and they are taken off his list first.
-        static void FkpNext()
+        static void FkpddeNext()
         {
             if (Sim.ActiveActor == null || Sim.ActiveActor.LotHome == null) throw new McpException("setup: the played Sim has no home");
             Lot.UpdatePlayerNeighbors();
             List<Lot> next = new List<Lot>();
             foreach (ulong id in Lot.PlayerNeighbors) { Lot l = LotManager.GetLot(id); if (l != null) next.Add(l); }
             if (next.Count == 0) throw new McpException("setup: the played home has no neighbours");
-            foreach (Sim s in FkpTownies(false))
+            foreach (Sim s in FkpddeTownies(false))
             {
-                List<ulong> ids = FkpIds(s);
-                List<IMetaObject> lots = FkpLots(s);
+                List<ulong> ids = FkpddeIds(s);
+                List<IMetaObject> lots = FkpddeLots(s);
                 bool fits = true;
                 Sim host;
-                foreach (Lot l in next) if (l == s.LotHome || ids.Contains(l.LotId) || l.Household == null || FkpKnows(s, l, out host)) fits = false;
+                foreach (Lot l in next) if (l == s.LotHome || ids.Contains(l.LotId) || l.Household == null || FkpddeKnows(s, l, out host)) fits = false;
                 if (!fits) continue;
                 List<ulong> idsWas = new List<ulong>(ids);
                 List<IMetaObject> lotsWas = new List<IMetaObject>(lots);
@@ -186,8 +186,8 @@ namespace Ts3Agent
                 try
                 {
                     foreach (Lot l in next) while (lots.Remove(l)) before++;
-                    FkpAgain(s);
-                    FkpAgain(s);
+                    FkpddeAgain(s);
+                    FkpddeAgain(s);
                     foreach (Lot l in next)
                     {
                         int n = 0;
@@ -197,37 +197,37 @@ namespace Ts3Agent
                         saved |= ids.Contains(l.LotId);
                     }
                 }
-                finally { FkpBack(ids, idsWas); FkpBack(lots, lotsWas); }
-                sFkpBug = after == 0;
-                sFkpGood = after == next.Count;
-                sFkpCtl = twice == 0 && !saved;
-                sFkpWhat = "SIMULATED: of " + next.Count + " neighbours of the played home " + after + " on the list of a townie who knows nobody there (" + before + " when the test began), twice " + twice + ", in the saved list " + saved;
+                finally { FkpddeBack(ids, idsWas); FkpddeBack(lots, lotsWas); }
+                sFkpddeBug = after == 0;
+                sFkpddeGood = after == next.Count;
+                sFkpddeCtl = twice == 0 && !saved;
+                sFkpddeWhat = "SIMULATED: of " + next.Count + " neighbours of the played home " + after + " on the list of a townie who knows nobody there (" + before + " when the test began), twice " + twice + ", in the saved list " + saved;
                 return;
             }
             throw new McpException("setup: no townie who knows nobody at the neighbours'");
         }
 
-        static bool FkpPlace(IMetaObject m)
+        static bool FkpddePlace(IMetaObject m)
         {
             return m != null && !m.HasBeenDestroyed && (Sim.ActiveActor == null || !m.IsActorHereOrComingHere(Sim.ActiveActor)) && MetaAutonomyManager.GetTuning(m.GetMetaAutonomyVenueType()) != null;
         }
 
-        static float FkpPull(IMetaObject m, Sim s) { return MetaAutonomyManager.GetTuning(m.GetMetaAutonomyVenueType()).GetIntensity(m, s); }
+        static float FkpddePull(IMetaObject m, Sim s) { return MetaAutonomyManager.GetTuning(m.GetMetaAutonomyVenueType()).GetIntensity(m, s); }
 
         // The pull of every public place for the townies, with the switch as set and with it off; friendsthere off for the call.
-        static void FkpRegular()
+        static void FkpddeRegular()
         {
-            bool on = FkpOn("regularplace");
-            object friends = FkpSet("friendsthere", false), was = FkpSet("regularplace", on);
+            bool on = FkpddeOn("regularplace");
+            object friends = FkpddeSet("friendsthere", false), was = FkpddeSet("regularplace", on);
             int sims = 0, places = 0, same = 0, raised = 0, others = 0, moved = 0, changed = 0;
             Dictionary<string, bool> sets = new Dictionary<string, bool>();
             try
             {
-                MethodInfo pick = FkpFixes("RegularPlace");
-                foreach (Sim s in FkpTownies(false))
+                MethodInfo pick = FkpddeFixes("RegularPlace");
+                foreach (Sim s in FkpddeTownies(false))
                 {
                     if (sims == 30) break;
-                    FkpAgain(s);  // what was worked out before the test may be from before he learned a skill today
+                    FkpddeAgain(s);  // what was worked out before the test may be from before he learned a skill today
                     IMetaObject[] his = new IMetaObject[3];
                     string set = "";
                     int count = 0;
@@ -243,43 +243,43 @@ namespace Ts3Agent
                         MetaAutonomyManager.sDeadZones = new PairedListDictionary<IMetaObject, HotSpotNotification>();
                         for (int i = 0; i < 3; i++) if (his[i] != null && !MetaAutonomyManager.sDeadZones.ContainsKey(his[i])) MetaAutonomyManager.sDeadZones.Add(his[i], HotSpotNotification.None);
                         s.Autonomy.PreferredVenues = new Dictionary<IMetaObject, bool>();
-                        FkpAgain(s);
+                        FkpddeAgain(s);
                         for (int i = 0; i < 3; i++) if ((IMetaObject)pick.Invoke(null, new object[] { s, i }) != his[i]) changed++;
                     }
                     finally { MetaAutonomyManager.sDeadZones = dead; s.Autonomy.PreferredVenues = liked; }
                     foreach (IMetaObject m in Autonomy.PublicMetaObjects)
                     {
-                        if (!FkpPlace(m)) continue;
-                        FkpSet("regularplace", on);
-                        float x = FkpPull(m, s);
-                        FkpSet("regularplace", false);
-                        float plain = FkpPull(m, s);
+                        if (!FkpddePlace(m)) continue;
+                        FkpddeSet("regularplace", on);
+                        float x = FkpddePull(m, s);
+                        FkpddeSet("regularplace", false);
+                        float plain = FkpddePull(m, s);
                         if (!(plain > 0f) || plain >= 950f) continue;  // from 950 on the limit of 1900 counts
-                        if (m == his[0] || m == his[1] || m == his[2]) { places++; if (FkpNear(x, plain)) same++; else if (FkpNear(x, plain * 2f)) raised++; }
-                        else { others++; if (!FkpNear(x, plain)) moved++; }
+                        if (m == his[0] || m == his[1] || m == his[2]) { places++; if (FkpddeNear(x, plain)) same++; else if (FkpddeNear(x, plain * 2f)) raised++; }
+                        else { others++; if (!FkpddeNear(x, plain)) moved++; }
                     }
                 }
             }
-            finally { FkpSet("regularplace", was); FkpSet("friendsthere", friends); }
+            finally { FkpddeSet("regularplace", was); FkpddeSet("friendsthere", friends); }
             if (places == 0) throw new McpException("setup: no townie with a place of his own that pulls now");
-            sFkpBug = same == places;
-            sFkpGood = raised == places;
-            sFkpCtl = moved == 0 && others > 0 && changed == 0 && (sims < 5 || sets.Count > sims / 2);
-            sFkpWhat = "SIMULATED: " + sims + " townies, " + places + " places of their own: " + same + " pull like before, " + raised + " twice as hard; " + moved + " of " + others + " other places changed; "
+            sFkpddeBug = same == places;
+            sFkpddeGood = raised == places;
+            sFkpddeCtl = moved == 0 && others > 0 && changed == 0 && (sims < 5 || sets.Count > sims / 2);
+            sFkpddeWhat = "SIMULATED: " + sims + " townies, " + places + " places of their own: " + same + " pull like before, " + raised + " twice as hard; " + moved + " of " + others + " other places changed; "
                 + sets.Count + " different choices, " + changed + " changed when asked again with his places as dead zones";
         }
 
         // Somebody at a public place is a stranger, a friend, disliked: the pull of that place for a townie. regularplace off for the call.
-        static void FkpFriends()
+        static void FkpddeFriends()
         {
-            object regular = FkpSet("regularplace", false);
+            object regular = FkpddeSet("regularplace", false);
             try
             {
-                List<Sim> all = FkpTownies(true);
+                List<Sim> all = FkpddeTownies(true);
                 foreach (IMetaObject m in Autonomy.PublicMetaObjects)
                 {
                     Lot l = m as Lot;
-                    if (l == null || !l.IsCommunityLot || !FkpPlace(m) || !FkpKind(m)) continue;
+                    if (l == null || !l.IsCommunityLot || !FkpddePlace(m) || !FkpddeKind(m)) continue;
                     foreach (Sim f in LotManager.Actors)
                     {
                         if (f == null || f.HasBeenDestroyed || f.LotCurrent != l || !f.IsHuman || f.SimDescription == null || !f.SimDescription.YoungAdultOrAbove || f.IsSelectable) continue;
@@ -293,23 +293,23 @@ namespace Ts3Agent
                             float stranger, friend, disliked;
                             try
                             {
-                                FkpAgain(s);  // a fresh look at who is where
-                                stranger = FkpPull(m, s);
+                                FkpddeAgain(s);  // a fresh look at who is where
+                                stranger = FkpddePull(m, s);
                                 if (!(stranger > 0f) || stranger > 1200f) continue;
                                 rel = Relationship.Get(s, f, true);
                                 if (rel == null) continue;
                                 rel.LTR.ForceChangeState(LongTermRelationshipTypes.Friend);
                                 rel.LTR.SetLiking(60f);
-                                friend = FkpPull(m, s);
+                                friend = FkpddePull(m, s);
                                 rel.LTR.ForceChangeState(LongTermRelationshipTypes.Disliked);
                                 rel.LTR.SetLiking(-30f);
-                                disliked = FkpPull(m, s);
+                                disliked = FkpddePull(m, s);
                             }
                             finally { if (rel != null) Relationship.RemoveRelationship(rel); }
-                            sFkpBug = FkpNear(friend, stranger);
-                            sFkpGood = FkpNear(friend, stranger * 1.5f);
-                            sFkpCtl = FkpNear(disliked, stranger) && FkpNear(Autonomy.ScoreMetaObject(0f, 4f, 4f, friend), 0f);
-                            sFkpWhat = "SIMULATED: pull of " + m.GetMetaAutonomyVenueType() + " with a stranger there " + stranger + ", a friend " + friend + ", somebody he dislikes " + disliked + "; full place scores "
+                            sFkpddeBug = FkpddeNear(friend, stranger);
+                            sFkpddeGood = FkpddeNear(friend, stranger * 1.5f);
+                            sFkpddeCtl = FkpddeNear(disliked, stranger) && FkpddeNear(Autonomy.ScoreMetaObject(0f, 4f, 4f, friend), 0f);
+                            sFkpddeWhat = "SIMULATED: pull of " + m.GetMetaAutonomyVenueType() + " with a stranger there " + stranger + ", a friend " + friend + ", somebody he dislikes " + disliked + "; full place scores "
                                 + Autonomy.ScoreMetaObject(0f, 4f, 4f, friend);
                             return;
                         }
@@ -317,11 +317,11 @@ namespace Ts3Agent
                 }
                 throw new McpException("setup: nobody at a public place whom some townie doesn't know (try by day)");
             }
-            finally { FkpSet("regularplace", regular); }
+            finally { FkpddeSet("regularplace", regular); }
         }
 
         // Is this a kind of place the two pulls are for? Asked in our own table.
-        static bool FkpKind(IMetaObject m)
+        static bool FkpddeKind(IMetaObject m)
         {
             foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
             {
@@ -333,10 +333,10 @@ namespace Ts3Agent
         }
 
         // One finished dish that never enters the world, scored by EA's method for a townie whose favourite it is not, is, and is but spoiled.
-        static void FkpFood()
+        static void FkpddeFood()
         {
             Sim s = null;
-            foreach (Sim x in FkpTownies(true))
+            foreach (Sim x in FkpddeTownies(true))
                 if (!x.SimDescription.IsGhost && !x.HasTrait(Sims3.Gameplay.ActorSystems.TraitNames.Vegetarian) && !x.HasTrait(Sims3.Gameplay.ActorSystems.TraitNames.Slob)
                     && !x.Motives.HasMotive(CommodityKind.DaredevilOnDare)) { s = x; break; }
             if (s == null) throw new McpException("setup: no townie who eats everything");
@@ -365,17 +365,17 @@ namespace Ts3Agent
             }
             finally { s.SimDescription.FavoriteFood = was; dish.Destroy(); }
             if (!(plain > 0f)) throw new McpException("setup: EA gives the test dish " + plain);
-            sFkpBug = FkpNear(favourite, plain);
-            sFkpGood = FkpNear(favourite, plain * 1.5f);
-            sFkpCtl = FkpNear(spoiled, 0f);
-            sFkpWhat = "SIMULATED: " + recipe.Key + ": interest " + plain + ", as his favourite " + favourite + ", the favourite spoiled " + spoiled;
+            sFkpddeBug = FkpddeNear(favourite, plain);
+            sFkpddeGood = FkpddeNear(favourite, plain * 1.5f);
+            sFkpddeCtl = FkpddeNear(spoiled, 0f);
+            sFkpddeWhat = "SIMULATED: " + recipe.Key + ": interest " + plain + ", as his favourite " + favourite + ", the favourite spoiled " + spoiled;
         }
 
         // A home on his list that the daily step puts back when it is missing (a friend, partner or relative lives there); any other home goes back as it was.
-        static bool FkpHomeAgain(Sim s)
+        static bool FkpddeHomeAgain(Sim s)
         {
-            List<ulong> ids = FkpIds(s);
-            List<IMetaObject> lots = FkpLots(s);
+            List<ulong> ids = FkpddeIds(s);
+            List<IMetaObject> lots = FkpddeLots(s);
             foreach (ulong id in ids.ToArray())
             {
                 Lot l = LotManager.GetLot(id);
@@ -383,15 +383,15 @@ namespace Ts3Agent
                 List<ulong> idsWas = new List<ulong>(ids);
                 List<IMetaObject> lotsWas = new List<IMetaObject>(lots);
                 ids.Remove(id); lots.Remove(l);
-                FkpAgain(s);
+                FkpddeAgain(s);
                 if (ids.Contains(id) && lots.Contains(l)) return true;
-                FkpBack(ids, idsWas); FkpBack(lots, lotsWas);
+                FkpddeBack(ids, idsWas); FkpddeBack(lots, lotsWas);
             }
             return false;
         }
 
         // op prepare: every townie's list brought up to date, then remembered; op compare (after save and load): are EA's saved lists the same and usable?
-        static object FkpSave(Args a)
+        static object FkpddeSave(Args a)
         {
             RequireLive();
             Dictionary<string, object> r = Util.Obj();
@@ -400,26 +400,26 @@ namespace Ts3Agent
                 int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
                 if (c == null || c.Length <= 119745) throw new McpException("setup: ts3fixes counters missing or too short");
                 int added = c[119744], taken = c[119745], err = c[119743];
-                sFkpLists = new Dictionary<ulong, ulong[]>();
+                sFkpddeLists = new Dictionary<ulong, ulong[]>();
                 int back = 0;
-                foreach (Sim s in FkpTownies(false))
+                foreach (Sim s in FkpddeTownies(false))
                 {
-                    FkpAgain(s);
-                    if (back < 5 && FkpHomeAgain(s)) back++;  // the lists may be right already: the daily step has run since the load, or the save was made with it
-                    sFkpLists[s.SimDescription.SimDescriptionId] = FkpIds(s).ToArray();
+                    FkpddeAgain(s);
+                    if (back < 5 && FkpddeHomeAgain(s)) back++;  // the lists may be right already: the daily step has run since the load, or the save was made with it
+                    sFkpddeLists[s.SimDescription.SimDescriptionId] = FkpddeIds(s).ToArray();
                 }
-                r["line"] = "knownhomes save prepare: " + sFkpLists.Count + " townies, SIMULATED: a friend's home taken off the list of " + back + " of them and put back by the step; homes added " + (c[119744] - added) + ", taken off " + (c[119745] - taken) + ", errors " + (c[119743] - err) + "; verdict: "
+                r["line"] = "knownhomes save prepare: " + sFkpddeLists.Count + " townies, SIMULATED: a friend's home taken off the list of " + back + " of them and put back by the step; homes added " + (c[119744] - added) + ", taken off " + (c[119745] - taken) + ", errors " + (c[119743] - err) + "; verdict: "
                     + (c[119743] == err && back > 0 && c[119744] - added >= back ? "READY" : "NOTHING CHANGED");
                 return r;
             }
-            if (sFkpLists == null) throw new McpException("setup: op prepare first, in the same session");
+            if (sFkpddeLists == null) throw new McpException("setup: op prepare first, in the same session");
             int same = 0, other = 0, noLot = 0;
-            foreach (Sim s in FkpTownies(false))
+            foreach (Sim s in FkpddeTownies(false))
             {
                 ulong[] was;
-                if (!sFkpLists.TryGetValue(s.SimDescription.SimDescriptionId, out was)) continue;
-                List<ulong> ids = FkpIds(s);
-                List<IMetaObject> lots = FkpLots(s);
+                if (!sFkpddeLists.TryGetValue(s.SimDescription.SimDescriptionId, out was)) continue;
+                List<ulong> ids = FkpddeIds(s);
+                List<IMetaObject> lots = FkpddeLots(s);
                 bool eq = ids.Count == was.Length;
                 for (int i = 0; eq && i < was.Length; i++) eq = ids[i] == was[i];
                 if (eq) same++; else other++;
