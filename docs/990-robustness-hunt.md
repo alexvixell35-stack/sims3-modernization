@@ -249,7 +249,7 @@ spool verdicts land.
 Queue `tools/harness/queues/force-pr912-1221.json` runs `placeleak-force`, `trampolineleak-force` and `scraptestnull-force`. Each sets the switch off, then on, in one load.
 The off arm must say `verdict: BROKEN` and raise `<sw>_would` (26120, 26121, 26122). The on arm must say `verdict: FIXED` and raise `<sw>_fixed` (5842, 5844, 5846), with errors 0.
 The log line is `ts3fixes: <sw> result (switch on|off): would ..., fixed ..., errors ...`. Built from code, not yet run in game.
-The listener fixes of §5c and §5d stay exempt (they need a re-instantiated occult, an EP doctor or an hourly pass). occultlistendup, occtasklistenhh and medicallotlisten now count `_would` (26123-26125) in normal play.
+The listener fixes of §5c and §5d stay exempt (they need a re-instantiated occult, an EP doctor or an hourly pass). `occtasklistenhh` has a forced test since 2026-12-30: `occtasklistenhh-force`. occultlistendup, occtasklistenhh and medicallotlisten now count `_would` (26123-26125) in normal play.
 
 ## 7. Leads (not built)
 
