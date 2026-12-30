@@ -26,8 +26,8 @@ namespace Ts3Agent
     {
         static void RegisterForceMermaidWash()
         {
-            Dispatcher.Register("mermaidwash_force", delegate (Args a) { return MwfRun(a, 0); });
-            Dispatcher.Register("mermaidseaplay_force", delegate (Args a) { return MwfRun(a, 1); });
+            Dispatcher.Register("mermaidwash_force", delegate (Args a) { return MwafRun(a, 0); });
+            Dispatcher.Register("mermaidseaplay_force", delegate (Args a) { return MwafRun(a, 1); });
         }
 
         static readonly string[] kMwfSwitch = { "mermaidwash", "mermaidseaplay" };
@@ -36,7 +36,7 @@ namespace Ts3Agent
         static int[] sMwfBase;
         static bool sMwfSet;
         // An adult NPC on a lot without an occult; made a mermaid for the test (as a reward, so EA rolls no Evil trait; no outfits are made).
-        static Sim MwfPick(bool mermaid, Dictionary<string, object> r)
+        static Sim MwafPick(bool mermaid, Dictionary<string, object> r)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant
@@ -52,37 +52,37 @@ namespace Ts3Agent
             throw new McpException("no adult NPC without an occult on a lot (or Island Paradise is not installed)");
         }
 
-        static void MwfDrop(Sim s)
+        static void MwafDrop(Sim s)
         {
             if (s == null || s.HasBeenDestroyed) return;
             s.InteractionQueue.CancelAllInteractions();
             if (s.OccultManager.HasOccultType(OccultTypes.Mermaid)) s.OccultManager.RemoveOccultType(OccultTypes.Mermaid);
         }
 
-        delegate bool MwfTest(Sim a, IShowerable target, bool isAutonomous, ref GreyedOutTooltipCallback cb);
-        delegate void MwfLoop(StateMachineClient smc, InteractionInstance.LoopData ld);
+        delegate bool MwafTest(Sim a, IShowerable target, bool isAutonomous, ref GreyedOutTooltipCallback cb);
+        delegate void MwafLoop(StateMachineClient smc, InteractionInstance.LoopData ld);
         static Sim sMwfSim;
         static Shower sMwfShower;
         static bool sMwfBug;
         static float sMwfFrom, sMwfTo;
 
-        static object MwfRun(Args a, int part)
+        static object MwafRun(Args a, int part)
         {
             RequireLive();
             string sw = kMwfSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { MwfUndo(); sMwfSet = true; MwfSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sMwfSet; MwfUndo(); return r; }
+            if (op == "setup") { MwafUndo(); sMwfSet = true; MwafSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sMwfSet; MwafUndo(); return r; }
             if (!sMwfSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 59005) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sMwfBase = (int[])c.Clone(); MwfTrigger(part, r); return r; }
+            if (op == "trigger") { sMwfBase = (int[])c.Clone(); MwafTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sMwfBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kMwfWould[part];
             int would = c[ws] - sMwfBase[ws], fixd = c[ws + 1] - sMwfBase[ws + 1], err = c[ws + 2] - sMwfBase[ws + 2];
             bool bug;
-            string detail = MwfRead(part, out bug);
+            string detail = MwafRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -90,15 +90,15 @@ namespace Ts3Agent
             return r;
         }
 
-        static void MwfSetup(int part, Dictionary<string, object> r)
+        static void MwafSetup(int part, Dictionary<string, object> r)
         {
-            sMwfSim = MwfPick(true, r);
+            sMwfSim = MwafPick(true, r);
             if (part != 0) return;
             foreach (Shower s in Sims3.Gameplay.Queries.GetObjects<Shower>()) if (s != null && !s.HasBeenDestroyed && s.InWorld && !s.Repairable.Broken) { sMwfShower = s; break; }
             if (sMwfShower == null) throw new McpException("mermaidwash_force: no working shower in this world");
         }
 
-        static void MwfTrigger(int part, Dictionary<string, object> r)
+        static void MwafTrigger(int part, Dictionary<string, object> r)
         {
             Motives m = sMwfSim.Motives;
             if (part == 0)
@@ -108,7 +108,7 @@ namespace Ts3Agent
                 System.Reflection.MethodInfo t = def.GetType().GetMethod("Test", kMwfAll, null, new Type[] { typeof(Sim), typeof(IShowerable), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null);
                 if (t == null) throw new McpException("mermaidwash_force: TakeShower.Definition.Test not found");
                 GreyedOutTooltipCallback cb = null;
-                sMwfBug = !((MwfTest)Delegate.CreateDelegate(typeof(MwfTest), def, t))(sMwfSim, sMwfShower, true, ref cb);  // bind-ok: EA's concrete method
+                sMwfBug = !((MwafTest)Delegate.CreateDelegate(typeof(MwafTest), def, t))(sMwfSim, sMwfShower, true, ref cb);  // bind-ok: EA's concrete method
                 return;
             }
             m.SetValue(CommodityKind.MermaidDermalHydration, -50f);
@@ -116,21 +116,21 @@ namespace Ts3Agent
             InteractionInstance i = Terrain.PlayInOcean.Singleton.CreateInstance(Terrain.Singleton, sMwfSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             InteractionInstance.LoopData ld = new InteractionInstance.LoopData();
             ld.mDeltaTime = 30f;
-            ((MwfLoop)Delegate.CreateDelegate(typeof(MwfLoop), i, typeof(Terrain.PlayInOcean).GetMethod("PlaySoloDelegate", kMwfAll)))(null, ld);  // bind-ok: EA's concrete method
+            ((MwafLoop)Delegate.CreateDelegate(typeof(MwafLoop), i, typeof(Terrain.PlayInOcean).GetMethod("PlaySoloDelegate", kMwfAll)))(null, ld);  // bind-ok: EA's concrete method
             sMwfTo = m.GetValue(CommodityKind.MermaidDermalHydration);
             sMwfBug = sMwfTo <= sMwfFrom;
         }
 
-        static string MwfRead(int part, out bool bug)
+        static string MwafRead(int part, out bool bug)
         {
             bug = sMwfBug;
             if (part == 0) return "dry mermaid refused by the shower's own free-will test " + bug;
             return "hydration " + sMwfFrom + ", after half an hour of playing in the sea " + sMwfTo;
         }
 
-        static void MwfUndo()
+        static void MwafUndo()
         {
-            MwfDrop(sMwfSim);
+            MwafDrop(sMwfSim);
             sMwfSim = null; sMwfShower = null; sMwfBug = false;
             sMwfSet = false; sMwfBase = null;
         }
