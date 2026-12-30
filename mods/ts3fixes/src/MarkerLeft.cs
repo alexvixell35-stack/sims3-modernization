@@ -25,7 +25,7 @@ namespace Ts3Fixes
     // Checks: MarkerLeftChecks.cs.
     public static partial class Fixes
     {
-        const int kMlWould = 120936;
+        const int kMrlWould = 120936;
         static readonly FieldInfo sMlSnack = typeof(SnackBowl).GetField("mIsRemoving", kIuAll);
         static readonly FieldInfo sMlSprinkler = typeof(Sprinkler).GetField("IsBeingUpgraded", kIuAll);
         static readonly FieldInfo sMlPlayer = typeof(SkeeBall).GetField("mSimPlayingSkeeBall", kIuAll);
@@ -104,9 +104,9 @@ namespace Ts3Fixes
         {
             if (o == null || !MlMarked(o) || MlHeld(o, ended)) return;
             int[] c = PatchCounters();
-            if (!ShortcutOn("markerleft")) { c[kMlWould]++; return; }
+            if (!ShortcutOn("markerleft")) { c[kMrlWould]++; return; }
             MlUnmark(o);
-            if (!MlMarked(o)) c[kMlWould + 1]++;
+            if (!MlMarked(o)) c[kMrlWould + 1]++;
         }
 
         public class MarkerLeftHook
@@ -116,12 +116,12 @@ namespace Ts3Fixes
                 IGameObject o = null;
                 try { if (i != null && i.InteractionObjectPair != null && MlMarks(i.GetType())) o = i.Target; }  // read first: the cleanup may let go of the object
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kMlWould + 2]++; }
+                catch (Exception) { PatchCounters()[kMrlWould + 2]++; }
                 CleanOrig(i, stopImmediately, succeeded);
                 if (o == null) return;
                 try { MlFree(o, i); }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kMlWould + 2]++; }
+                catch (Exception) { PatchCounters()[kMrlWould + 2]++; }
             }
             public void CleanOrig(InteractionInstance i, bool stopImmediately, bool succeeded) { }
         }
@@ -139,7 +139,7 @@ namespace Ts3Fixes
                 foreach (SnackBowl o in Sims3.Gameplay.Queries.GetObjects<SnackBowl>()) MlFree(o, null);
                 foreach (Sprinkler o in Sims3.Gameplay.Queries.GetObjects<Sprinkler>()) MlFree(o, null);
             }
-            catch (Exception) { PatchCounters()[kMlWould + 2]++; }
+            catch (Exception) { PatchCounters()[kMrlWould + 2]++; }
         }
     }
 }

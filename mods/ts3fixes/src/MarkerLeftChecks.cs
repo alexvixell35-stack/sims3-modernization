@@ -31,7 +31,7 @@ namespace Ts3Fixes
             string line = "markerleft " + what + " (switch " + (on ? "on" : "off") + "): ";
             try
             {
-                if (what == "result") line += "would " + kMlWould + "=" + (c[kMlWould] > 0 ? 1 : 0) + ", done " + (kMlWould + 1) + "=" + (c[kMlWould + 1] > 0 ? 1 : 0) + ", errors " + (kMlWould + 2) + "=" + c[kMlWould + 2];
+                if (what == "result") line += "would " + kMrlWould + "=" + (c[kMrlWould] > 0 ? 1 : 0) + ", done " + (kMrlWould + 1) + "=" + (c[kMrlWould + 1] > 0 ? 1 : 0) + ", errors " + (kMrlWould + 2) + "=" + c[kMrlWould + 2];
                 else line += MlForce(on);
             }
             catch (Exception ex) { line += "failed: " + ex.GetType().Name + " " + ex.Message + " " + (ex.StackTrace ?? "").Replace("\n", " ").Trim(); }
