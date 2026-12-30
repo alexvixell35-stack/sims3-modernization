@@ -316926,6 +316926,232 @@
     }
   },
   {
+    "id": "viewsmall-force",
+    "bug": "no Sim found a place to look at a stone, gem or wildflower from (docs/12616)",
+    "fix": "ts3fixes ViewSmall.cs: viewsmall (default on), docs/12616",
+    "save": "Baseline-SV-Spring",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-30 from code, not yet run in game.",
+    "expect": "the played Sim is put near stones, gems, wildflowers and statues, and EA's route for looking at each is planned. off: no place for the small ones, BROKEN. on: a place for all, FIXED",
+    "switches": [
+      "viewsmall"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "viewsmall": false
+        },
+        "mustMatch": "\"viewsmall\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ViewSmallCheck",
+          "args": [
+            "order"
+          ]
+        },
+        "waitS": 1,
+        "note": "a place is looked for near each thing"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 25,
+        "note": "time passes"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "slow again"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ViewSmallCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ViewSmallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "viewsmall": true
+        },
+        "mustMatch": "\"viewsmall\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ViewSmallCheck",
+          "args": [
+            "order"
+          ]
+        },
+        "waitS": 1,
+        "note": "a place is looked for near each thing"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 25,
+        "note": "time passes"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "slow again"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ViewSmallCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ViewSmallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "viewsmall": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "viewsmall force (switch off): a place to look at stones and gems from false, at wildflowers false, at a statue or fountain true; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "viewsmall force (switch on): a place to look at stones and gems from true, at wildflowers true, at a statue or fountain true; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "viewsmall result (switch off): would 120976=1, done 120977=0, errors 120978=0"
+        ],
+        "noMatch": [
+          "viewsmall result (switch off): would 120976=0, done 120977=0, errors 120978=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "viewsmall force (switch on): a place to look at stones and gems from true, at wildflowers true, at a statue or fountain true; verdict: FIXED"
+        ],
+        "noMatch": [
+          "viewsmall force (switch on): a place to look at stones and gems from true, at wildflowers true, at a statue or fountain true; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "viewsmall result (switch on): would 120976=1, done 120977=1, errors 120978=0"
+        ],
+        "noMatch": [
+          "viewsmall result (switch on): would 120976=1, done 120977=1, errors 120978=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
