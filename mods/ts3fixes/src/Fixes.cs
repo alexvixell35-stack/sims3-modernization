@@ -5630,7 +5630,9 @@ namespace Ts3Fixes
         static void PlaceSim(Sims3.Gameplay.Actors.Sim sim, Sims3.SimIFace.Vector3 pos, Sims3.SimIFace.Vector3 fwd, string what)
         {
             pos = SpfSpot(sim, pos, what);  // spotfree (SpotFree.cs)
+            bool mark = SpfMarked(sim, what);
             PlaceSim(sim, pos, fwd);
+            if (mark) SpfMark(sim);
             MovedSims()[sim.FullName] = what + " @" + Math.Round(pos.x, 1) + "," + Math.Round(pos.z, 1) + " " + Sims3.Gameplay.Utilities.SimClock.CurrentTime().ToString();
         }
 

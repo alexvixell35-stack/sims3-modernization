@@ -45,15 +45,21 @@ namespace Ts3Fixes
                     {
                         Sim a = who[0], b = who[1];
                         Vector3 a0 = a.Position, b0 = b.Position, af = a.ForwardVector, bf = b.ForwardVector;
+                        bool am = a.SimRoutingComponent.IsDynamicFootprintEnabled(), bm = b.SimRoutingComponent.IsDynamicFootprintEnabled();
+                        a.SimRoutingComponent.EnableDynamicFootprint();
+                        b.SimRoutingComponent.EnableDynamicFootprint();
                         PlaceSim(a, pos, fwd, "visit check");
                         PlaceSim(b, pos, fwd, "visit check");
                         Vector3 pa = a.Position, pb = b.Position;
                         bool first = (pa - pos).Length() < 0.1f, inside = SpfTouch(pa.x - pb.x, pa.y - pb.y, pa.z - pb.z);
                         bool good = LotManager.GetLotAtPoint(pb) == LotManager.GetLotAtPoint(pos) && b.CreateRoute().IsPointRoutable(pb);
+                        bool seen = a.SimRoutingComponent.IsDynamicFootprintEnabled() && b.SimRoutingComponent.IsDynamicFootprintEnabled();
                         PlaceSim(a, a0, af);
                         PlaceSim(b, b0, bf);
-                        line += "first Sim on the spot " + first + ", second inside the first " + inside + ", second can walk on from there " + good
-                            + "; verdict: " + (!first || !good ? "WRONG" : inside ? "BROKEN" : "FIXED");
+                        if (am) a.SimRoutingComponent.EnableDynamicFootprint();
+                        if (bm) b.SimRoutingComponent.EnableDynamicFootprint();
+                        line += "first Sim on the spot " + first + ", second inside the first " + inside + ", others see them when they plan " + seen + ", second can walk on from there " + good
+                            + "; verdict: " + (!first || !good || inside == seen ? "WRONG" : inside ? "BROKEN" : "FIXED");
                     }
                 }
             }

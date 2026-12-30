@@ -12,6 +12,8 @@ namespace Ts3Fixes
     // dynamic footprint off, so no later search saw it either: two Sims ended inside each other.
     // Fix: when a Sim is within kSpfNear m of the spot, the nearest free routable point 0.9 / 1.5 / 2.1 m around it in the same room and on
     // the same lot is used. None: the spot stays as it was. Only arrivals (SpfKind); slots, route goals and undo moves need their exact point.
+    // The second half: EA moves a Sim with its footprint off and gives it back afterwards (Pre/PostUpdateDynamicFootprint); PlaceSim did not, so
+    // other Sims planned straight through the one who had arrived until its next walk ended. A footprint that was on is on again at the new place.
     // Counters: [120972] would, [120973] done, [120974] errors, [120975] taken and no free point. Checks: SpotFreeChecks.cs.
     public static partial class Fixes
     {
@@ -84,6 +86,19 @@ namespace Ts3Fixes
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kSpfWould + 2]++; }
             return pos;
+        }
+
+        // was the footprint on before the move (a walking Sim's is off, and stays off)
+        static bool SpfMarked(Sim sim, string what)
+        {
+            return SpfKind(what) && ShortcutOn("spotfree") && sim.SimRoutingComponent != null && sim.SimRoutingComponent.IsDynamicFootprintEnabled();
+        }
+
+        static void SpfMark(Sim sim)
+        {
+            try { sim.SimRoutingComponent.EnableDynamicFootprint(); }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kSpfWould + 2]++; }
         }
 
         static void ApplySpotFree() { AppliedLog().Add("spotfree: off-screen arrivals look for a free spot (docs/12615)"); }

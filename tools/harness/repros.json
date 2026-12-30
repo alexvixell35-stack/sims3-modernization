@@ -316931,7 +316931,7 @@
     "fix": "ts3fixes SpotFree.cs: spotfree (default on), docs/12615",
     "save": "Baseline-SV-Spring",
     "note": "Sunset Valley, simler90's core installed. Built 2026-12-30 from code, not yet run in game.",
-    "expect": "two townspeople are moved to the same arrival spot of a lot. off: the second stands inside the first, BROKEN. on: the second stands beside the first on a point that can be walked from, FIXED",
+    "expect": "two townspeople are moved to the same arrival spot of a lot. off: the second stands inside the first and others plan through both, BROKEN. on: the second stands beside the first on a point that can be walked from, and others plan around both, FIXED",
     "switches": [
       "spotfree"
     ],
@@ -317065,10 +317065,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "spotfree force (switch off): first Sim on the spot true, second inside the first true, second can walk on from there true; verdict: BROKEN"
+          "spotfree force (switch off): first Sim on the spot true, second inside the first true, others see them when they plan false, second can walk on from there true; verdict: BROKEN"
         ],
         "noMatch": [
-          "spotfree force (switch on): first Sim on the spot true, second inside the first false, second can walk on from there true; verdict: FIXED"
+          "spotfree force (switch on): first Sim on the spot true, second inside the first false, others see them when they plan true, second can walk on from there true; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317081,10 +317081,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "spotfree force (switch on): first Sim on the spot true, second inside the first false, second can walk on from there true; verdict: FIXED"
+          "spotfree force (switch on): first Sim on the spot true, second inside the first false, others see them when they plan true, second can walk on from there true; verdict: FIXED"
         ],
         "noMatch": [
-          "spotfree force (switch on): first Sim on the spot true, second inside the first false, second can walk on from there true; verdict: WRONG"
+          "spotfree force (switch on): first Sim on the spot true, second inside the first false, others see them when they plan true, second can walk on from there true; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*errors \\d+=0\\b": {
