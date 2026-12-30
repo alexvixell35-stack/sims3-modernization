@@ -23,7 +23,7 @@ import { recloudFree } from './recloud-free.ts';
 import { cameraAway } from './camera-pose.ts';
 import { pidOf } from './rewind-smoke.ts';
 import { readSwitches } from './session-reuse.ts';
-import { logMatchAnswer, mustMatchFail, mustMatchOnPoll, mustMatchRetry, valueWindowStep, verdictFail, stepFailText } from './fixes-require.ts';
+import { farRetry, logMatchAnswer, mustMatchFail, mustMatchOnPoll, mustMatchRetry, valueWindowStep, verdictFail, stepFailText } from './fixes-require.ts';
 import { armWait, menuReload, classifyRefusal, hollowTag, ignoredKeys, showKeys as show, MENU_LOCKED, MODAL_MAX_S, menuDrop, modalStuck, progressBad, progressSignal, progressStuck, sameStuck, softGate, loadNotSent, softVerdict, untilAll, untilMenuSettled, untilUnlocked } from './repro-loop.ts';
 import { runTiers, TIER_HOLLOW } from './tiers.ts';
 import { deleteScratch, keepSave, stageSave } from './scratch-files.ts';
@@ -227,6 +227,7 @@ let prev: any = null, stepNo = stepFrom - 1;
 const vars: Record<string, string> = {}, keepFile = (name: string) => join(ROOT, 'probe-out', 'repro-keep', `${name}.json`);
 if (r.keepTo && !stepFrom) keepOpen(keepFile(r.keepTo));
 if (r.keepFrom) try { Object.assign(vars, keepLoad(keepFile(r.keepFrom))); console.log(`${stamp()} kept values from ${r.keepFrom}: ${JSON.stringify(vars)}`); } catch (e: any) { await fail(`FAIL: ${e.message}`); }
+let picked: any; // the last pick_lot answer (farRetry)
 for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
   stepNo++;
   let s: any = s0;
@@ -345,7 +346,10 @@ for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
   // "mustMatch": the answer must match (as profile-world.ts), e.g. a read-back of a value
   const onPoll = mustMatchOnPoll(s, args); // the until re-sends this step: mustMatch is checked on the answer that met it
   // otherwise the `left 0` race: re-read while the fill drains (mustMatchRetry, master 5d1037613)
-  const { r: resF, fail: mm } = onPoll ? { r: res, fail: null as string | null } : await mustMatchRetry(s, res, () => ag(s.cmd, args, s.timeoutS), sleep).then(x => rereadVerdict(s, x, () => ag(s.cmd, args, s.timeoutS), sleep));
+  let { r: resF, fail: mm } = onPoll ? { r: res, fail: null as string | null } : await mustMatchRetry(s, res, () => ag(s.cmd, args, s.timeoutS), sleep).then(x => rereadVerdict(s, x, () => ag(s.cmd, args, s.timeoutS), sleep));
+  const far = mm && s.farFrom ? await farRetry(s, s0.args?.lot, mm, picked, vars, (c, a) => ag(c, a, s.timeoutS)) : null;
+  if (far) { console.log(`${stamp()}   ${mm!.replace(/^hollow repro: /, '')}; tried one more lot: ${JSON.stringify(far.res.result).slice(0, 160)}`); ({ res: resF, fail: mm } = far); }
+  if (s.cmd === 'pick_lot' && resF.ok) picked = resF.result;
   // "preNeed": "<need>" (precheck.ts, docs/400): this mustMatch states a fact about the world, not the fix under test (the picked lot is still
   // clouded): a miss is "FAIL: HOLLOW-PRE <need>: ..." (hollow, harness), never a clouding FAIL
   if (mm) await bad(s, stepNo, 'FAIL: ' + (s.preNeed ? `HOLLOW-PRE ${s.preNeed}: ` : '') + mm);

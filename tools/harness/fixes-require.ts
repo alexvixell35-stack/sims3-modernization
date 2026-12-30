@@ -168,8 +168,29 @@ export async function valueWindowStep(s: { cmd: string; args?: any; hollow?: str
 // without a mustMatch (review-fixes-1203 rf-br-owreset-hh 2026-12-03 passed on "hiddensafespot owreset: N/A (no hidden room
 // with an FGL spot)"). "naOk": true on a step where N/A is a fine answer (a read-only scan).
 export const NA_ANSWER = /^(?:[\w./'-]+(?: [\w./'-]+){0,3}: )?N\/A\b/;
-export function mustMatchFail(s: { cmd: string; mustMatch?: string; hollow?: string; naOk?: boolean }, r: { ok?: boolean; result?: unknown }): string | null {
+// One second lot on a farFrom miss (repro.ts). pick_lot again, at least m farther from the Sim than the lot that missed
+// (camera {lot: "far"} reports no id, so {{name}} could not follow it); the kept value then names the lot the camera is on.
+// null = no retry, the first miss stands: a NaN distance, a lot not taken from the last pick_lot, no second lot, a failed camera.
+// shortcut: m farther from the Sim does not promise more than m from the point; the second check decides.
+export async function farRetry(s: { cmd: string; args?: any; farFrom?: { from: string; m: number } }, lotArg: unknown, fail: string, picked: any, vars: Record<string, string>,
+  ag: (cmd: string, args: object) => Promise<{ ok?: boolean; result?: any }>): Promise<{ res: any; fail: string | null } | null> {
+  const name = /^lot:\{\{(\w+)\}\}$/.exec(String(lotArg))?.[1];
+  if (!s.farFrom || !/^hollow repro: camera lot is \d+ m /.test(fail) || !name || !picked || String(picked.id) !== vars[name]) return null;
+  const next = await ag('pick_lot', { role: picked.role, minDistance: Number(picked.distance) + s.farFrom.m });
+  if (!next?.ok || next.result?.id == null) return null;
+  const res = await ag(s.cmd, { ...s.args, lot: `lot:${next.result.id}` });
+  if (!res?.ok) return null;
+  vars[name] = String(next.result.id);
+  return { res, fail: mustMatchFail(s, res) };
+}
+// "farFrom": {"from": "<x>,<z>", "m": N} on a camera {lot} step: the answer's lot_centre must be more than N m from that point, else HOLLOW
+export function mustMatchFail(s: { cmd: string; mustMatch?: string; hollow?: string; naOk?: boolean; farFrom?: { from: string; m: number } }, r: { ok?: boolean; result?: unknown }): string | null {
   if (!r?.ok) return null;
+  if (s.farFrom) {
+    const [x, z] = s.farFrom.from.split(',').map(Number), c = (r.result as { lot_centre?: { x?: number; z?: number } })?.lot_centre;
+    const d = Math.hypot(Number(c?.x) - x, Number(c?.z) - z);
+    if (!(d > s.farFrom.m)) return `hollow repro: camera lot is ${Math.round(d)} m from ${s.farFrom.from}, want more than ${s.farFrom.m} m`;
+  }
   const na = s.cmd === 'reflect_call' && !s.naOk && typeof r.result === 'string' && NA_ANSWER.test(r.result);
   if (!s.mustMatch) return na ? `hollow repro: ${s.hollow ? `${s.hollow}; ` : ''}repro step reflect_call answered N/A: ${String(r.result).slice(0, 300)}` : null;
   const text = typeof r.result === 'string' ? r.result : JSON.stringify(r.result);
@@ -434,6 +455,9 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
   assert.equal(na('hiddensafespot owresult: Ann Kerr lot Eugi\'s room 0 hidden=False bad=False doing nothing; owresethidden on; FIXED (the Sim stands outside the hidden room)'), null);
   assert.equal(na('goal: lot A\n  entry point outside: teleport ok\nN/A (no closed room on this lot): closed 0'), null);  // N/A not at the start
   assert.equal(na('hiddensafespot owreset: N/A (no hidden room with an FGL spot)', { naOk: true }), null);
+  const far = (x: number) => mustMatchFail({ cmd: 'camera', farFrom: { from: '100,100', m: 700 } }, { ok: true, result: { lot_centre: { x, y: 0, z: 100 } } });
+  assert.equal(far(801), null); assert.match(far(800)!, /^hollow repro: camera lot is 700 m/);
+  assert.match(mustMatchFail({ cmd: 'camera', farFrom: { from: '1,1', m: 700 } }, { ok: true, result: {} })!, /^hollow repro/);
   assert.equal(mustMatchFail({ cmd: 'game_state' }, { ok: true, result: 'N/A' }), null);  // only reflect_call answers
   assert.match(mm('FIXED', 'trap: N/A (lot Air Spray has no hidden room)') ?? '', /^hollow repro: answered N\/A; repro step reflect_call answer does not match/);
   assert.equal(mustMatchFail({ cmd: 'c', mustMatch: 'x' }, { ok: false }), null);

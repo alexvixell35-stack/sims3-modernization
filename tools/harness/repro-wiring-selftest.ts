@@ -20,11 +20,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { menuReload } from './repro-loop.ts';
+import { HOLLOW_LINE } from './verdict.ts';
 
 // t = virtual seconds since the start. val: the polled value (undefined = no answer); sig: the agent signal; tick: host signals
 // steps replaces the poll fixture, run = another script with its args; save: the answers while a save runs (no `result`: an older agent without save_result)
 type SaveAns = { result?: object; dialog?: boolean; inProgress?: boolean };
-type Case = { until?: any; steps?: any[]; run?: string[]; reply?: object; save?: (s: number, write: () => void) => SaveAns; soft?: boolean; val?: (t: number) => number | undefined; ans?: (t: number) => unknown; sig?: (t: number) => number; tick?: (t: number) => void; log?: string; exit: number; out: RegExp; not?: RegExp };
+type Case = { until?: any; steps?: any[]; run?: string[]; reply?: object; save?: (s: number, write: () => void) => SaveAns; soft?: boolean; hollow?: boolean; agent?: (cmd: string, query: string) => object | undefined; val?: (t: number) => number | undefined; ans?: (t: number) => unknown; sig?: (t: number) => number; tick?: (t: number) => void; log?: string; exit: number; out: RegExp; not?: RegExp };
 const SIG = { cmd: 'sig', path: 'n', maxS: 60 }, DONE = [{ path: 'v', atLeast: 1 }];
 const at = (s: number) => (t: number) => t >= s ? 1 : 0, quiet = (s: number) => (t: number) => t >= 40 && t < 140 ? undefined : at(s)(t);
 const MET = (s: number) => new RegExp(`until met after ${s} s[^]*: PASS`);
@@ -82,6 +83,15 @@ Object.assign(CASES, {
   newNever: { run: ['new-save.ts', '--world', 'X.world', '--save', 'Foo'], save: NEVER, exit: 1, out: /NOT OK: Foo was not written/, not: /created Foo/ },
   quitOk: { run: ['quit-cycle.ts', '--minutes', '0', '--save-name', 'Foo', '--exit-s', '3'], save: WRITES, exit: 1, out: / saved Foo[^]*quit_game/ }, // the fake game never exits
   quitNever: { run: ['quit-cycle.ts', '--minutes', '0', '--save-name', 'Foo', '--exit-s', '3'], save: NEVER, exit: 1, out: /FAIL: save_game Foo: Foo was not written/, not: /saved Foo|quit_game/ },
+} satisfies Record<string, Case>);
+
+// farFrom (fixes-require.ts farRetry): lot 1 is 100 m from the point, lot 2 is 100 m or 2000 m
+const FAR_STEPS = [{ cmd: 'pick_lot', args: { role: 'community', minDistance: 1000 }, keep: { FAR: 'id' } }, { cmd: 'camera', args: { lot: 'lot:{{FAR}}' }, farFrom: { from: '0,0', m: 700 } }, { cmd: 'after', args: { at: '{{FAR}}' } }];
+const farAgent = (x2: number) => (cmd: string, q: string) => cmd === 'pick_lot' ? { id: q.includes('1700') ? '2' : '1', role: 'community', distance: 1000 }
+  : cmd === 'camera' ? { lot_centre: { x: /lot:2/.test(q) ? x2 : 100, z: 0 } } : undefined;
+Object.assign(CASES, {
+  farMissHit: { steps: FAR_STEPS, agent: farAgent(2000), hollow: false, exit: 0, out: /tried one more lot[^]*step after \{"at":"2"\}[^]*: PASS/ },
+  farMissTwice: { steps: FAR_STEPS, agent: farAgent(100), hollow: true, exit: 1, out: /tried one more lot[^]*FAIL: hollow repro: camera lot is 100 m/, not: /step after|: PASS/ },
 } satisfies Record<string, Case>);
 
 // scripts that send the two commands without the check; save-matrix.ts has its own disk check, the others are open (docs/handoff/save-step-1213.md)
@@ -179,6 +189,7 @@ function preload(c: Case): void {
     const json = (x: unknown) => ({ json: async () => x });
     if (u.pathname !== '/agent') return json({ heartbeat: now, worldLoaded: true });
     if (cmd === 'poll' && c.ans) { c.tick?.(t()); return json({ ok: true, result: c.ans(t()) }); }
+    const own = c.agent?.(cmd!, decodeURIComponent(u.search)); if (own) return json({ ok: true, result: own });
     if (cmd === 'poll') { c.tick?.(t()); const v = c.val!(t()); if (v === undefined) throw new Error('no answer'); return json({ ok: true, result: { v } }); }
     if (cmd === 'save_game') { sentAt = now; return json(c.reply ?? { ok: true, result: { saving: 'Foo' } }); }
     if (cmd === 'load_world' || cmd === 'load_save') inWorld = true;
@@ -219,7 +230,7 @@ else {
       cp.execFile(process.execPath, ['--import', pathToFileURL(me).href, join(import.meta.dirname, c.run?.[0] ?? 'repro.ts'), ...c.run?.slice(1) ?? ['run', 'fixture', '--no-load']],
         { env: { ...process.env, REPRO_WIRE: name, TS3_BIN: d, TS3_USER: d, TS3_EXE: 'TS3W.exe', TS3_HANG_DIR: d, TS3_DUMP_DIR: d }, timeout: 45000, windowsHide: true }, (e, out, err) => {
           const all = `${name}: exit ${e?.code ?? 0}\n${out}${err}`.slice(0, 3000);
-          try { assert.equal(Number(e?.code ?? 0), c.exit, all); assert.match(out, c.out, all); if (c.not) assert.doesNotMatch(out, c.not, all); done(); } catch (x) { bad(x); }
+          try { assert.equal(Number(e?.code ?? 0), c.exit, all); assert.match(out, c.out, all); if (c.not) assert.doesNotMatch(out, c.not, all); if (c.hollow !== undefined) assert.equal(out.split(/\r?\n/).some(l => HOLLOW_LINE.test(l)), c.hollow, all); done(); } catch (x) { bad(x); }
         });
     })));
   } finally { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); }

@@ -161,10 +161,10 @@ export function keepLoad(file: string): Record<string, string> {
   try { return JSON.parse(readFileSync(file, 'utf8')); } catch { throw new Error(`hollow repro: no kept values at ${file} (the repro with this keepTo has to run first)`); }
 }
 // a step: only args, until and mustMatch are filled (a note may name {{name}} in its text)
-// mutant: ["the note is filled too", "for (const k of ['args', 'until', 'mustMatch', 'cameraFarFrom'])", "for (const k of Object.keys(s))"]
+// mutant: ["the note is filled too", "for (const k of ['args', 'until', 'mustMatch', 'cameraFarFrom', 'farFrom'])", "for (const k of Object.keys(s))"]
 export function fillStep<T extends Record<string, any>>(s: T, vars: Record<string, string>): T {
   const out: Record<string, any> = { ...s };
-  for (const k of ['args', 'until', 'mustMatch', 'cameraFarFrom']) if (k in s) out[k] = fillVars(s[k], vars);
+  for (const k of ['args', 'until', 'mustMatch', 'cameraFarFrom', 'farFrom']) if (k in s) out[k] = fillVars(s[k], vars);
   return out as T;
 }
 export function fillVars<T>(o: T, vars: Record<string, string>): T {
