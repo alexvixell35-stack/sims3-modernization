@@ -316930,7 +316930,7 @@
     "bug": "townspeople who had finished something waited behind those who had just found nothing to do (docs/12617)",
     "fix": "ts3fixes FreshFirst.cs: freshfirst (default on), docs/12617",
     "save": "Baseline-SV-Spring",
-    "note": "Sunset Valley, simler90's core installed. Built 2026-12-30 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-30 from code, proven in game 2026-12-30 (solo-2296a).",
     "expect": "three idle townspeople are put in the game's own queue: two whose last search found nothing, then one who has finished something. off: the first of the two is next, BROKEN. on: the one who has finished something is next, and after a long run one of the others, FIXED",
     "switches": [
       "freshfirst"
@@ -317102,7 +317102,7 @@
     "bug": "a townsperson who had just found nothing to do asked again at once (docs/12617)",
     "fix": "ts3fixes FreshFirst.cs: emptyrest (default on), docs/12617",
     "save": "Baseline-SV-Spring",
-    "note": "Sunset Valley, simler90's core installed. Built 2026-12-30 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-30 from code, proven in game 2026-12-30 (solo-2296a).",
     "expect": "two unseen idle townspeople ask to be queued: one whose last search a minute ago found nothing, one who has finished something. off: both are queued, BROKEN. on: only the second, FIXED",
     "switches": [
       "emptyrest"

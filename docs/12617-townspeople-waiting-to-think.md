@@ -1,6 +1,6 @@
 # 12617. Townspeople waiting to think (2026-12-30)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/FreshFirst.cs`, `AutQueue.cs`, `AutQueueCore.cs`, checks in `FreshFirstChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-30 (forced run solo-2296a). Source `mods/ts3fixes/src/FreshFirst.cs`, `AutQueue.cs`, `AutQueueCore.cs`, checks in `FreshFirstChecks.cs`. No tuning file changes, nothing new in a save.
 Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -33,3 +33,16 @@ A Sim who has just finished something waits as long as everybody else, behind th
 - `autqueuehh` (docs/983) puts the played household before the town. It was built and measured before (household wait down by 64 %) but was never switched on. In the run above it cut the household's wait from 0.33 to 0.01 sim-minutes.
 
 A push, a player's order and a reaction never go through this queue and are not affected.
+
+## Result (2026-12-30, run solo-2296a)
+
+Sunset Valley, simler90's core in the game, switch off then on in one load, no error of the fix.
+
+| | Off | On |
+|---|---|---|
+| `freshfirst`: a Sim who finished something waits behind Sims who just found nothing | yes | no, is next |
+| `freshfirst`: a Sim who found nothing still gets a turn after a long run of others | not guaranteed by the order | yes |
+| `emptyrest`: an unseen Sim who just found nothing asks again at once | yes | no |
+| `emptyrest`: a Sim who finished something asks at once | yes | yes |
+
+Real: the town's own queue, its lists and our hooks on them. Simulated: the test sets which Sims just found nothing. Not measured yet: how much shorter the waits get in a whole town.
