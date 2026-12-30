@@ -94,7 +94,7 @@ namespace Ts3Fixes
 
         // one re-clouded lot of this session
         sealed class RcKept { public ulong Container; public GameObject Item; public int Kind; public uint Slot; }
-        sealed class RcLot { public ulong Id; public List<ulong> Dropped; public long PendT0; public int PendN; public bool PendTold; public List<string> Census; public List<RcKept> Kept; public List<string> KeptLayout; public bool Same; public List<string> Pose; public Dictionary<string, string> Refs, State; public long OutT; public Dictionary<ulong, RecloudCore.FxSlot> FxSlots; public bool RhKept; public Dictionary<ulong, bool> KeepIds; }
+        sealed class RcLot { public ulong Id; public Dictionary<ulong, bool> RhIds; public List<ulong> Dropped; public long PendT0; public int PendN; public bool PendTold; public List<string> Census; public List<RcKept> Kept; public List<string> KeptLayout; public bool Same; public List<string> Pose; public Dictionary<string, string> Refs, State; public long OutT; public Dictionary<ulong, RecloudCore.FxSlot> FxSlots; public bool RhKept; public Dictionary<ulong, bool> KeepIds; }
         static readonly Dictionary<ulong, RcLot> sRcLots = new Dictionary<ulong, RcLot>();
         // D3 baseline: census lines when the lot's born page-in check passed this session
         static readonly Dictionary<ulong, List<string>> sRcBorn = new Dictionary<ulong, List<string>>();
@@ -871,6 +871,7 @@ namespace Ts3Fixes
             List<ulong> now = new List<ulong>();
             int nn = CloudedIc.LotCount(Lo(id), Hi(id));
             for (int k = 0; k < nn; k++) now.Add(CloudedIc.LotObject(Lo(id), Hi(id), k));
+            RkTrim(id, now);   // docs/1003: the census was trimmed by RkBegin; the kept rabbit holes are no change
             g = RcGen(id);
             if (id == sWsLot && !sWsHold && sWsRawEnd == RecloudTriggerCore.kEndFar) sWsFar++;   // test only: sWsLot is set by walk-hold alone
             if (g == 0 || g != gen) RcStaleLog(id, gen, g);
@@ -1773,7 +1774,7 @@ namespace Ts3Fixes
             }
             if (stepped) yield return true;
             sRcStageCur = "capture";   // docs/1056 step 1: step label only (pose, refs, Global hold), no line
-            List<string> pose = RcPose(id);
+            List<string> pose = RcPose(id, RkOn(id) ? sRkKeep : null);
             Dictionary<string, string> fieldRefs = RcRefs(vector);
             if (stepped) { FpoGlobalHold(vector); yield return true; }   // F step 3: the census is known, the Global timers of its objects are held
             if (stepped)
@@ -1783,7 +1784,7 @@ namespace Ts3Fixes
                 sRcStageCur = "reset";   // docs/1056 step 1: step label only, no line
                 IEnumerator<bool> rs = FpoResetIter(lot, vector, rw, rn);
                 while (rs.MoveNext()) yield return true;
-                if (rn[0] > 0) { vector.Clear(); before = RcCensus(id, vector); RkTrim(id, vector); pose = RcPose(id); fieldRefs = RcRefs(vector); FpoGlobalHold(vector); }   // a reset may destroy: the census is read again, new timers held
+                if (rn[0] > 0) { vector.Clear(); before = RcCensus(id, vector); RkTrim(id, vector); pose = RcPose(id, RkOn(id) ? sRkKeep : null); fieldRefs = RcRefs(vector); FpoGlobalHold(vector); }   // a reset may destroy: the census is read again, new timers held
                 if (rw[0] != null)
                 {
                     c[kRcRefused]++;
@@ -1804,7 +1805,7 @@ namespace Ts3Fixes
                 rkKinds = "sail";
                 rkWhy = HsKeepPlan(id, vector, out rkKept);
                 if (rkWhy != null) { c[kRcRefused]++; string hl = "recloud refused lot=0x" + id.ToString("X16") + ": " + rkWhy; DiagLine(hl); ans[0] = "recloud: " + hl; yield break; }
-                pose = RcPose(id, rkKept);
+                pose = RcPose(id, CloudedRhCloudCore.Join(rkKept, RkOn(id) ? sRkKeep : null));   // docs/1003 sec. 11: a port may keep rabbit holes too
             }
             List<ulong> rkDrop = rkKept == null ? vector : CloudedCore.RecloudKeepDrop(vector, rkKept);
             string why = null;
@@ -2050,7 +2051,7 @@ namespace Ts3Fixes
                 CbDiag(CloudedCore.KeepKindLine(id, rkKinds, rkKept.Count, rkDrop.Count) + " recloud");   // docs/370 §217.5 (a): once per keep re-cloud
             }
             sl.RkKept = rkKept;
-            sl.Id = id; sl.Lot = lot; sl.RhKept = RkOn(id); sl.Vector = ShortcutOn("cloudedrecloudmarkerlast") ? RecloudCore.MoveLast(rkDrop, RcIsMarker) : rkDrop; sl.NativeOnly = nativeOnly; sl.OrphanFx = orphanFx; sl.Kept = kept; sl.KeptLayout = keptLayout;
+            sl.Id = id; sl.Lot = lot; sl.RhKept = RkOn(id); if (sl.RhKept) sl.RhIds = new Dictionary<ulong, bool>(sRkKeep); sl.Vector = ShortcutOn("cloudedrecloudmarkerlast") ? RecloudCore.MoveLast(rkDrop, RcIsMarker) : rkDrop; sl.NativeOnly = nativeOnly; sl.OrphanFx = orphanFx; sl.Kept = kept; sl.KeptLayout = keptLayout;
             sl.Before = before; sl.Pose = pose; sl.Refs = fieldRefs; sl.Census = census; sl.Same = same; sl.Seeded = seeded; sl.State = rsState;
             sl.FxSlots = fxSlots;   // docs/370 §217.7
             try { sSgDue[id] = !SgOn() ? null : CloudedSpawnGateCore.Owed(vector, CbSpawned(), delegate(ulong o) { GameObject og = RcObj(o); return og != null && SgSpaceRock(og); }); }   // docs/370 sec. 106: gated spawns go only once the attempt is certain, after the page-in of this row
@@ -2104,6 +2105,7 @@ namespace Ts3Fixes
         // ---- sliced drop (docs/370 §114) ----
         class RcSlice
         {
+            public Dictionary<ulong, bool> RhIds;   // docs/1003: its keep set, ids as CloudedRhCloudCore.Content
             public bool RhKept;   // docs/1003: a partial page-out (RabbitHoleCloud), its kept rabbit holes stay on the lot
             public ulong Id; public Lot Lot; public List<ulong> Vector, NativeOnly, OrphanFx; public List<RcKept> Kept; public List<string> KeptLayout, Before, Pose; public Dictionary<ulong, RecloudCore.FxSlot> FxSlots;
             public Dictionary<string, string> Refs, State; public Dictionary<object, bool> OutsideDead; public uint Census; public bool Same; public string Seeded;
@@ -2323,7 +2325,7 @@ namespace Ts3Fixes
 
         static RcLot RcLotOf(RcSlice s)
         {
-            RcLot r = new RcLot(); r.Id = s.Id; r.Census = s.Before; r.Kept = s.Kept; r.KeptLayout = s.KeptLayout; r.Same = s.Same; r.Pose = s.Pose; r.Refs = s.Refs; r.State = s.State; r.FxSlots = s.FxSlots; r.RhKept = s.RhKept; r.KeepIds = s.RkKept;
+            RcLot r = new RcLot(); r.Id = s.Id; r.Census = s.Before; r.Kept = s.Kept; r.KeptLayout = s.KeptLayout; r.Same = s.Same; r.Pose = s.Pose; r.Refs = s.Refs; r.State = s.State; r.FxSlots = s.FxSlots; r.RhKept = s.RhKept; r.RhIds = s.RhIds; r.KeepIds = s.RkKept;
             r.Dropped = new List<ulong>(s.Vector); r.Dropped.AddRange(s.NativeOnly);   // RcDropPending
             return r;
         }
@@ -2378,7 +2380,7 @@ namespace Ts3Fixes
             long e0 = CbNowUs();
             if (s.Seq >= 0 && !RcRingRead(s)) { s.Seq = -1; s.RingLost++; }   // docs/384 §4.1 r2k: the last slice's records
             long m1 = CbNowUs();
-            RcDropBorn(id, s.RkKept == null ? vector : RkWith(vector, s.RkKept));   // docs/370 §112: owner-less effects the drop itself makes (EA teardown) go with the lot
+            RcDropBorn(id, s.RkKept != null || s.RhIds != null ? RkWith(vector, CloudedRhCloudCore.Join(s.RkKept, s.RhIds)) : vector);   // docs/370 §112: owner-less effects the drop itself makes (EA teardown) go with the lot
             int left = CloudedRhCloudCore.Left(CloudedIc.LotCount(lo, hi), s.RhKept ? CloudedIc.KeptOn(id) : 0);   // docs/1003: kept rabbit holes stay live (merge 1212: then §217.6 keep set below)
             if (s.RkKept != null)   // §217.6: the kept objects stay in the lot vector; one that died is a kept loss
             {
@@ -2559,6 +2561,7 @@ namespace Ts3Fixes
                 r.Census = RecloudCore.WithoutIds(r.Census, sail);
                 if (r.Refs != null) foreach (string rk in new List<string>(r.Refs.Keys)) if (sail.ContainsKey(Convert.ToUInt64(rk.Substring(0, 16), 16))) r.Refs.Remove(rk);
             }
+            r.Census = CloudedRhCloudCore.Compared(r.Census, r.RhIds);   // docs/1003: before the save guard and the fx restore read it (null: as it was)
             SgJudge(k, r.Census, null, 0);   // save guard: before anything else changes the lot
             int[] c = PatchCounters();
             string why = null;
@@ -2578,6 +2581,7 @@ namespace Ts3Fixes
             // docs/389 S3 row 16: nothing lost = RcRestoreFx changed nothing, its census is the census now (one walk, not two)
             List<string> nowRaw = fxCensus ?? RcCensus(k.Id, null), was, now;
             if (sail != null) nowRaw = RecloudCore.WithoutIds(nowRaw, sail);
+            nowRaw = CloudedRhCloudCore.Compared(nowRaw, r.RhIds);
             // an effect of a kept owner never paged out; one that ended between out and in is a census gap, not a loss (compare only)
             List<string> wasRaw = r.Census;
             if (r.KeepIds != null) { wasRaw = RecloudCore.WithoutFxOf(wasRaw, r.KeepIds); nowRaw = RecloudCore.WithoutFxOf(nowRaw, r.KeepIds); }
@@ -2599,7 +2603,7 @@ namespace Ts3Fixes
                 sRcGrew.Add(g);
                 DiagLine("recloud: FAIL page-in created objects lot=" + g);
             }
-            List<string> poseNow = RcPose(k.Id, sail);
+            List<string> poseNow = RcPose(k.Id, sail ?? r.RhIds);
             bool poseEq = r.Pose == null || RecloudCore.SameLines(r.Pose, poseNow);
             int nulled, repaired;
             int changed;

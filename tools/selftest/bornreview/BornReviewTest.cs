@@ -38,6 +38,7 @@ namespace Ts3Fixes
     static class CloudedIc
     {
         public static void Clock(uint a, uint b, uint c, uint d) { }
+        public static bool IsKept(ulong id, ulong o) { return false; }   // nothing kept here: rhcloud covers the keep set
         public static List<ulong> Lots = new List<ulong>(); public static List<ulong[]> Pairs = new List<ulong[]>();
         public static int Count() { return Lots.Count; } public static ulong Id(int i) { return Lots[i]; }
         public static uint Expect(uint lo, uint hi, int op) { return 0; }

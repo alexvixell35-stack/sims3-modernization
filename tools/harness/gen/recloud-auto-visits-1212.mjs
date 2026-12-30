@@ -47,7 +47,7 @@ const visits = on => [...start, readBack('RtOn', on), readBack('RtHomesOn', fals
   ...reload(on ? 'Rtvisits-on' : 'Rtvisits-ctl'), mark('rcauto-reload')];
 const JAMIE = 'Jamie Jolina', jAt = (name, hollow) => ({ cmd: 'sim_where', args: { sim: JAMIE }, all: [{ path: 'lot', equals: name }], everyS: 5, maxS: 420, hollow, progress: { cmd: 'sim_where', args: { sim: JAMIE }, path: 'x', maxS: 180 } });
 // docs/416 sec. 6: Sim and object counts of the home before and after (test-only ops), and zero homes out = HOLLOW
-const HSTAT = 'home-outs=[1-9]', SNAP = '^recloud-auto: counts snap objects=[1-9][0-9]* sims=[1-9][0-9]* residents=[1-9]', SAME = '^recloud-auto: counts objects=[0-9]+/[0-9]+ classes=[a-z]+ lost=0 sims=[0-9]+/[0-9]+ gone=0 new=[0-9]+ moved=0$';
+const HSTAT = 'home-outs=[1-9]', SNAP = '^recloud-auto: counts snap objects=[1-9][0-9]* sims=[1-9][0-9]* residents=[1-9]', SAME = '^recloud-auto: counts objects=[0-9]+/[0-9]+ classes=[a-z]+ lost=0( jigs=0)? sims=[0-9]+/[0-9]+ gone=0 new=[0-9]+ moved=0$';
 const rt = op => call('CloudedBornCheck', [`recloud-auto:${op}`]);
 const same = note => ({ ...rt(`counts-diff:${JHOME.id}`), mustMatch: SAME, note: `no object lost, no Sim gone, residents in the same household and home: ${note}` });
 const out0 = goesOut(JHOME, true, LEFT), homeOut = { ...out0, until: { ...out0.until, hollow: 'no home was paged out: nothing tested' } };

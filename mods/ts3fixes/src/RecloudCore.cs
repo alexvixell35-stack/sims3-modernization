@@ -235,6 +235,49 @@ namespace Ts3Fixes
             return "recloud: FAIL refs-lost lot=0x" + lot.ToString("X16") + " lost=" + keys.Count + " [" + string.Join(", ", keys.GetRange(0, Math.Min(8, keys.Count)).ToArray()) + (keys.Count > 8 ? ", +" + (keys.Count - 8) : "") + "]";
         }
 
+        // docs/1003: EA remakes a rabbit hole's door jigs with new ids at every load (docs/370 §56.6), so their lost lines are a number of their own
+        public static string LossText(List<string> was, List<string> now)
+        {
+            List<string> miss = Missing(was, now);
+            int jigs = 0;
+            foreach (string s in miss) if (ClassOf(s) == "Sims3.Gameplay.Abstracts.RabbitHoleDoorJig") jigs++;
+            return "lost=" + (miss.Count - jigs) + " jigs=" + jigs;
+        }
+
+        // docs/1003: which lines a counts compare lost or gained, door jigs last so they never push a real loss past the bound
+        public static List<string> CountLines(ulong lot, List<string> was, List<string> now)
+        {
+            List<string> r = new List<string>();
+            CountSide(r, "recloud counts-line lot=0x" + lot.ToString("X16") + " missing ", Missing(was, now));
+            CountSide(r, "recloud counts-line lot=0x" + lot.ToString("X16") + " extra ", Missing(now, was));
+            return r;
+        }
+
+        static void CountSide(List<string> r, string head, List<string> side)
+        {
+            List<string> ordered = new List<string>(), jigs = new List<string>();
+            foreach (string s in side) (ClassOf(s) == "Sims3.Gameplay.Abstracts.RabbitHoleDoorJig" ? jigs : ordered).Add(s);
+            ordered.AddRange(jigs);
+            for (int i = 0; i < ordered.Count && i < 8; i++) { string l = head + ordered[i]; r.Add(l.Length < 470 ? l : l.Substring(0, 469)); }
+            if (ordered.Count > 8) r.Add(head + "+" + (ordered.Count - 8) + " more");
+        }
+
+        // docs/1003: the lot-vector lines of a counts compare without Sims, anything under a Sim (parent 0 = none), effects
+        // (product key type; they start and stop on their own) and `skip` objects
+        public static List<string> PlacedLines(List<ulong> ids, Predicate<ulong> sim, Converter<ulong, ulong> parent, Converter<ulong, uint> type, Predicate<ulong> skip, Converter<ulong, string> line)
+        {
+            List<string> lines = new List<string>();
+            foreach (ulong o in ids)
+            {
+                bool held = false;
+                ulong at = o;
+                for (int depth = 0; !held && at != 0 && depth < 8; depth++, at = parent(at)) held = sim(at);   // slot chains are short
+                if (!held && type(o) != kEffectType && !skip(o)) lines.Add(line(o));
+            }
+            lines.Sort(string.CompareOrdinal);
+            return lines;
+        }
+
         public static bool SameLines(List<string> a, List<string> b)
         {
             return a != null && b != null && a.Count == b.Count && Missing(a, b).Count == 0;

@@ -1,0 +1,219 @@
+{
+  "note": "EA 1.69. NOT RUN. Town rabbit hole lot (City Hall, Sunset Valley) clouds in play and comes back with every object; control with RabbitHoleCloud=0. Correctness only.",
+  "gateBranch": "test/rabbithole-cloud-1230",
+  "edition": "ea",
+  "agentPackage": "game-copy/ts3agent.package.rabbithole-cloud-1231d-ea169",
+  "rewind": "off",
+  "rewindReason": "each job starts a new game",
+  "stopQueueOnFail": false,
+  "jobs": [
+    {
+      "id": "rhcloud-cityhall-on",
+      "note": "[est 40 min] RabbitHoleCloud=1: repro rhcloud-cityhall-sv-1231 (new game twice, fill, snap, cloud, page in, compare, cloud again, save with the lot out, compare, reload, compare).",
+      "asi": "game-copy/ts3native.asi.rabbithole-cloud-1231d-ea169",
+      "iniBase": "game-copy/ts3native.ini.rabbithole-cloud-1231d-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.rabbithole-cloud-1231d-ea169",
+      "pinReason": "set rabbithole-cloud-1231d-ea169 (docs/data/builds.json)",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "rewind": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 200,
+      "ini": {
+        "Clouded.Born": 1,
+        "Clouded.KeepObjects": 1,
+        "Clouded.RabbitHoleCloud": 1,
+        "UserDiag.LinesPerPrefix": 8000
+      },
+      "run": {
+        "repro": "rhcloud-cityhall-sv-1231"
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.379-rcm1230 ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedKeepObjects(, |$)": 1,
+        "clouded: born version [0-9]+ Born=1 SaveLoad=[0-9]+ Verbose=[0-9]+ KeepObjects=1 RabbitHoleCloud=1: ": 1,
+        "recloud rh-keep lot=0x[0-9A-F]{16} kept=[1-9][0-9]* ": 1,
+        "recloud out lot=0x[0-9A-F]{16} objects=[1-9][0-9]* ": 1,
+        "recloud in lot=0x[0-9A-F]{16} census=equal ": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "census=differs": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "[/]Users[/][^<]": 0
+      }
+    },
+    {
+      "id": "rhcloud-cityhall-off",
+      "note": "[est 35 min] Control, RabbitHoleCloud=0: same lot and steps; the page-out must be refused by the rabbit hole rule, no rh-keep line.",
+      "asi": "game-copy/ts3native.asi.rabbithole-cloud-1231d-ea169",
+      "iniBase": "game-copy/ts3native.ini.rabbithole-cloud-1231d-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.rabbithole-cloud-1231d-ea169",
+      "pinReason": "set rabbithole-cloud-1231d-ea169 (docs/data/builds.json)",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "rewind": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 170,
+      "ini": {
+        "Clouded.Born": 1,
+        "Clouded.KeepObjects": 1,
+        "Clouded.RabbitHoleCloud": 0,
+        "UserDiag.LinesPerPrefix": 8000
+      },
+      "run": {
+        "repro": "rhcloud-cityhall-sv-1231-off"
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.379-rcm1230 ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedKeepObjects(, |$)": 1,
+        "clouded: born version [0-9]+ Born=1 SaveLoad=[0-9]+ Verbose=[0-9]+ KeepObjects=1 RabbitHoleCloud=0: ": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "census=differs": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "[/]Users[/][^<]": 0,
+        "recloud rh-keep lot=": 0
+      }
+    }
+  ],
+  "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kA, kCloudedRecloud, kZ"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedRecloudX",
+        "ts3fixes: settings off: kCloudedRecloud"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedKeepObjects(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kA, kCloudedKeepObjects, kZ"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedKeepObjectsX",
+        "ts3fixes: settings off: kCloudedKeepObjects"
+      ]
+    },
+    "^ts3native 0\\.36\\.379-rcm1230 ": {
+      "match": [
+        "ts3native 0.36.379-rcm1230 loaded"
+      ],
+      "noMatch": [
+        "ts3native 0.36.362-int1212e loaded"
+      ]
+    },
+    "recloud rh-keep lot=0x[0-9A-F]{16} kept=[1-9][0-9]* ": {
+      "match": [
+        "ts3fixes: recloud rh-keep lot=0x6C11001B182E9ED0 kept=3 inside-npc=0"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud rh-keep lot=0x6C11001B182E9ED0 kept=0 inside-npc=0"
+      ]
+    },
+    "recloud rh-keep lot=": {
+      "match": [
+        "ts3fixes: recloud rh-keep lot=0x6C11001B182E9ED0 kept=3 inside-npc=0"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud refused lot=0x6C11001B182E9ED0: pinned: rabbit hole"
+      ]
+    },
+    "recloud out lot=0x[0-9A-F]{16} objects=[1-9][0-9]* ": {
+      "match": [
+        "ts3fixes: recloud out lot=0x6C11001B182E9ED0 objects=40 census=0x1"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud out lot=0x6C11001B182E9ED0 objects=0 census=0x1"
+      ]
+    },
+    "recloud in lot=0x[0-9A-F]{16} census=equal ": {
+      "match": [
+        "ts3fixes: recloud in lot=0x6C11001B182E9ED0 census=equal objects=40/40"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x6C11001B182E9ED0 census=differs objects=39/40"
+      ]
+    },
+    "^FAIL\\b": {
+      "match": [
+        "FAIL: x"
+      ],
+      "noMatch": [
+        "ok FAILED"
+      ]
+    },
+    "census=differs": {
+      "match": [
+        "a census=differs"
+      ],
+      "noMatch": [
+        "a census=equal"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 1"
+      ],
+      "noMatch": [
+        "clouded: born"
+      ]
+    },
+    "clouded: fault in": {
+      "match": [
+        "clouded: fault in x"
+      ],
+      "noMatch": [
+        "clouded: born"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "cloudedborn: x threw"
+      ],
+      "noMatch": [
+        "cloudedborn: status"
+      ]
+    },
+    "[/]Users[/][^<]": {
+      "match": [
+        "C:/Users/x"
+      ],
+      "noMatch": [
+        "C:/Users/<user>"
+      ]
+    },
+    "clouded: born version [0-9]+ Born=1 SaveLoad=[0-9]+ Verbose=[0-9]+ KeepObjects=1 RabbitHoleCloud=1: ": {
+      "match": [
+        "OK   clouded: born version 7 Born=1 SaveLoad=1 Verbose=0 KeepObjects=1 RabbitHoleCloud=1: live"
+      ],
+      "noMatch": [
+        "OK   clouded: born version 7 Born=1 SaveLoad=1 Verbose=0 KeepObjects=1 RabbitHoleCloud=0: live"
+      ]
+    },
+    "clouded: born version [0-9]+ Born=1 SaveLoad=[0-9]+ Verbose=[0-9]+ KeepObjects=1 RabbitHoleCloud=0: ": {
+      "match": [
+        "OK   clouded: born version 7 Born=1 SaveLoad=1 Verbose=0 KeepObjects=1 RabbitHoleCloud=0: live"
+      ],
+      "noMatch": [
+        "OK   clouded: born version 7 Born=1 SaveLoad=1 Verbose=0 KeepObjects=1 RabbitHoleCloud=1: live"
+      ]
+    }
+  }
+}

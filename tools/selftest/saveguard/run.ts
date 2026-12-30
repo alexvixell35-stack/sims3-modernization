@@ -10,7 +10,7 @@ const SRC = join(ROOT, 'mods', 'ts3fixes', 'src');
 const out = join(ROOT, 'build', 'selftest');
 mkdirSync(out, { recursive: true });
 const exe = join(out, 'saveguard-test.exe');
-const files = ['CloudedSaveGuard.cs', 'CloudedSaveManifest.cs', 'CloudedSaveGuardCore.cs', 'CloudedCore.cs', 'UnloadDesimCore.cs', 'CloudedSpawnGateCore.cs', 'RecloudCore.cs', 'CloudedIdentityCore.cs', 'CloudedSaveAll.cs'];
+const files = ['CloudedSaveGuard.cs', 'CloudedSaveManifest.cs', 'CloudedSaveGuardCore.cs', 'CloudedRhCloudCore.cs', 'CloudedCore.cs', 'UnloadDesimCore.cs', 'CloudedSpawnGateCore.cs', 'RecloudCore.cs', 'CloudedIdentityCore.cs', 'CloudedSaveAll.cs'];
 // the real judging of a write (SgWriteJudge, CslSaveRefuse) for the release-settings cases; urns are not modelled
 const fn = (f: string, name: string) => { const m = readFileSync(join(SRC, f), 'utf8').replace(/\r\n/g, '\n').match(new RegExp(`^ *static \\w+ ${name}\\([^]*?^ {8}\\}$`, 'm')); if (!m) throw new Error(`saveguard: ${name} not found`); return m[0]; };
 // the two calls into the guard from CloudedBorn.cs (not compiled here)

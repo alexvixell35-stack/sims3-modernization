@@ -31,7 +31,7 @@ function run(code: string, tag: string): 'pass' | 'fail' | 'no-compile' {
   const f = join(out, `bornreview${tag}.cs`), exe = join(out, `bornreview-test${tag}.exe`);
   writeFileSync(f, pre + code + '\n}\n}\n');
   try {
-    execFileSync(CSC, ['/nologo', '/nowarn:0649,0169,0414', '/platform:x86', '/langversion:5', `/out:${exe}`, join(import.meta.dirname, 'BornReviewTest.cs'), f], { stdio: tag ? 'ignore' : 'inherit' });
+    execFileSync(CSC, ['/nologo', '/nowarn:0649,0169,0414', '/platform:x86', '/langversion:5', `/out:${exe}`, join(import.meta.dirname, 'BornReviewTest.cs'), join(import.meta.dirname, '..', '..', '..', 'mods', 'ts3fixes', 'src', 'CloudedRhCloudCore.cs'), f], { stdio: tag ? 'ignore' : 'inherit' });
   } catch { return 'no-compile'; }
   try { execFileSync(exe, [], { stdio: tag ? 'ignore' : 'inherit', timeout: 300000 }); return 'pass'; } catch { return 'fail'; }
 }

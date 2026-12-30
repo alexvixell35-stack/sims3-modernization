@@ -109,6 +109,7 @@ function pins(s: Record<string, string>, xml: string): string[] {
   need(rc.includes('FpoReset(); sRcLots.Clear();'), 'world reset ends the freeze');
   need(fp.slice(fp.indexOf('static void FpoRelease(ulong id, bool dropped)'), fp.indexOf('static void FpoCancel(')).includes('lot.AlarmManager.UpdateAlarmTime((AlarmHandle)h, SimClock.ConvertFromTicks(hd, TimeUnit.Minutes), TimeUnit.Minutes)') && /static void FpoRelease\(ulong id, bool dropped\)\s*\{\s*if \(!FpoFrozen\(id\)\) return;/.test(fp), 'release shifts the lot timers by the frozen time');
   need(/FpoEnd\(RcSlice s, int left\)[\s\S]*?EndCheck\(id, census, remain, game\)[\s\S]*?FpoRelease\(id, true\)/.test(fp), 'FpoEnd: end check then release');
+  need(/i < n; i\+\+\) remain\.Add[\s\S]*?Spare\(remain, o => o, keep\.ContainsKey\)[\s\S]*?EndCheck\(/.test(fp) && fp.includes('Join(s.RkKept, s.RhIds)'), 'FpoEnd: kept objects are not extras');
   // counters stay inside the reserved block 6513-6549 (was 6125-6161)
   const offs = [...fp.matchAll(/\[kFpo \+ ([^\]]*)\]/g)].flatMap((m) => [...m[1].matchAll(/\d+/g)].map((d) => +d[0]));
   need(fp.includes('const int kFpo = 6513;') && offs.length >= 8 && offs.every((n) => n <= 36), 'counters inside 6513-6549');
@@ -139,7 +140,7 @@ function pins(s: Record<string, string>, xml: string): string[] {
   const ar = s['CloudedArrive.cs'], tg = s['CloudedTeleportGate.cs'];
   const rsAt = iter.indexOf('FpoResetIter(lot, vector, rw, rn)');
   need(rsAt > iter.indexOf('FpoGlobalHold(vector)') && rsAt < iter.indexOf('RcStage("facts') && /if \(stepped\)\s*\{\s*\/\/ F step 6[\s\S]*?FpoResetIter\(lot, vector, rw, rn\)[\s\S]*?while \(rs\.MoveNext\(\)\) yield return true;/.test(iter), 'S3: the reset step sits between the census / Global hold and the facts, stepped only, one yield per MoveNext');
-  need(/if \(rn\[0\] > 0\) \{ vector\.Clear\(\); before = RcCensus\(id, vector\); RkTrim\(id, vector\); pose = RcPose\(id\); fieldRefs = RcRefs\(vector\); FpoGlobalHold\(vector\); \}/.test(iter) && /if \(rw\[0\] != null\)[\s\S]*?yield break;/.test(iter), 'S3: a reset reads the census again, a refusal ends the op');
+  need(/if \(rn\[0\] > 0\) \{ vector\.Clear\(\); before = RcCensus\(id, vector\); RkTrim\(id, vector\); pose = RcPose\(id, RkOn\(id\) \? sRkKeep : null\); fieldRefs = RcRefs\(vector\); FpoGlobalHold\(vector\); \}/.test(iter) && /if \(rw\[0\] != null\)[\s\S]*?yield break;/.test(iter), 'S3: a reset reads the census again, a refusal ends the op');
   need(iter.includes('if (stepped) FpoGlobalRehold(id);') && iter.indexOf('FpoGlobalRehold(id)') > iter.indexOf('AcCapture(lot, id, rkDrop)') && iter.indexOf('FpoGlobalRehold(id)') < iter.indexOf('MrpMark(lot, id, true)'), 'S3: the Global hold goes on right after AcCapture (stepped only)');
   need(/FpoGlobalEnd[\s\S]*?else if \(sFpoHeldState == 1\) FpoGlobalShift\(FrozenPageOutCore\.GlobalRelease\(dt, FrozenPageOutCore\.kGlobalHoldTicks, false\), dtPart\);/.test(fp), 'S3: the drop end gives a survivor hold plus the frozen time back');
   need(/static void FpoGlobalRehold\(ulong id\)\s*\{\s*if \(sFpoHeldState != 2 \|\| !FpoFrozen\(id\)\) return;/.test(fp), 'S3: rehold only after the release, only for the frozen lot');

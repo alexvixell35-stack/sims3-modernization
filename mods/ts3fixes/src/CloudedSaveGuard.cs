@@ -861,6 +861,7 @@ namespace Ts3Fixes
             if (sSgFromOlder.ContainsKey(k.Id)) return rc;   // an older page holds less than the newest census: SgJudge names it
             if (k.Defer && (rc == 0 || rc == -21)) k.RowLost = SgRowLost(k.Id);
             if (!(rc == 0 || rc == -21) || !sRcLots.TryGetValue(k.Id, out r)) return rc;
+            r.Census = CloudedRhCloudCore.Compared(r.Census, r.RhIds);   // docs/1003: this check runs before RcFinish; a kept NPC that is gone by now is no lost page content
             SgHalve(k.Id, r.Census);
             SgEntry e = new SgEntry(); e.K = k; e.Id = k.Id; e.Source = r.Census;
             try { if (!SgPageShort(e, null, 0)) return rc; }

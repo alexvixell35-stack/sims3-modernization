@@ -51,7 +51,7 @@ const SHAPES: [string, string, string][] = [
   ['quiet: no distance noted or logged', T, 'if (sRvQuiet) return m;'],
   ['quiet: no lod latch', N, 'catch (Exception) { if (!sRvQuiet) sCldNoLod = true; }'],
   ['quiet: no lod noted or logged', N, 'if (!sRvQuiet && lod != sCldLodSeen)'],
-  ['quiet: no sail keep set written', H, 'if (!sRvQuiet) k.Kept = kept;'],
+  ['quiet: no sail keep set written', H, 'if (!sRvQuiet) { k.Kept = kept; k.Rh = RkOn(port) ? sRkKeep : null; }'],
   ['quiet resort: no throw log line', Z, 'catch (Exception x) { if (!sRvQuiet) DiagLine('],
   ['quiet: no deed log latch', D, '!known && !sRvQuiet &&'],
   ['quiet: no household record load', M, 'if (sRvQuiet && !sHmLoaded) return true;'],

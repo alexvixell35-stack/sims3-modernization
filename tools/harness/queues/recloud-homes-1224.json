@@ -1,15 +1,16 @@
 {
  "note": "docs/416 sec. 6: NPC homes go out by default. Not armed, not run. Run after the household-leftovers-1224 object count is added.",
  "gateBranch": "feature/recloud-homes-1224",
+ "edition": "ea",
  "rewind": "off",
  "rewindReason": "each job starts a new game",
  "independentJobs": true,
  "stopQueueOnFail": false,
- "agentPackage": "game-copy/ts3agent.package.follow-up-fold-1224",
+ "agentPackage": "game-copy/ts3agent.package.rabbithole-cloud-1231d-ea169",
  "regexCases": {
-  "^ts3native 0[.]36[.]376-followfold1224b ": {
+  "^ts3native 0[.]36[.]379-rcm1230 ": {
    "match": [
-    "ts3native 0.36.376-followfold1224b 2026-12-24 00:00:00"
+    "ts3native 0.36.379-rcm1230 2026-12-24 00:00:00"
    ],
    "noMatch": [
     "ts3native 0.0.0 2026-12-24 00:00:00"
@@ -112,9 +113,9 @@
   {
    "id": "sv-rcauto-homes-1224",
    "note": "CORRECTNESS (~30 min, not measured): occupied home of Jamie Jolina goes out and comes back (release defaults); Sims and objects counted before, after and after save+reload; no home paged out = HOLLOW.",
-   "asi": "game-copy/ts3native.asi.follow-up-fold-1224",
-   "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224",
-   "fixesPackage": "game-copy/ts3fixes.package.follow-up-fold-1224",
+   "asi": "game-copy/ts3native.asi.rabbithole-cloud-1231d-ea169",
+   "iniBase": "game-copy/ts3native.ini.rabbithole-cloud-1231d-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.rabbithole-cloud-1231d-ea169",
    "releaseDefaults": true,
    "noiseCheck": false,
    "rewind": false,
@@ -142,7 +143,7 @@
     "^ts3fixes: recloud-auto: start lot=0x[0-9A-F]{16} ": 1,
     "^ts3fixes: recloud-auto: lot=0x6C11001CBF267060 out ": 1,
     "^ts3fixes: recloud in lot=0x6C11001CBF267060 census=equal ": 1,
-    "^ts3native 0[.]36[.]376-followfold1224b ": 1
+    "^ts3native 0[.]36[.]379-rcm1230 ": 1
    },
    "logForbid": {
     "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=differs": 0,
@@ -158,9 +159,9 @@
   {
    "id": "sv-rcauto-homesave-1224",
    "note": "CORRECTNESS (~30 min, not measured): the home of Jamie Jolina and the suburban park are out at a save; after reload no object lost and no Sim gone; no home paged out = HOLLOW.",
-   "asi": "game-copy/ts3native.asi.follow-up-fold-1224",
-   "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224",
-   "fixesPackage": "game-copy/ts3fixes.package.follow-up-fold-1224",
+   "asi": "game-copy/ts3native.asi.rabbithole-cloud-1231d-ea169",
+   "iniBase": "game-copy/ts3native.ini.rabbithole-cloud-1231d-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.rabbithole-cloud-1231d-ea169",
    "releaseDefaults": true,
    "noiseCheck": false,
    "rewind": false,
@@ -187,7 +188,7 @@
    "logRequire": {
     "^ts3fixes: recloud-auto: start lot=0x[0-9A-F]{16} ": 1,
     "^ts3fixes: recloud-auto: lot=0x6C11001CBF267060 out ": 1,
-    "^ts3native 0[.]36[.]376-followfold1224b ": 1
+    "^ts3native 0[.]36[.]379-rcm1230 ": 1
    },
    "logForbid": {
     "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=differs": 0,

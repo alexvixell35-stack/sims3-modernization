@@ -1444,6 +1444,13 @@ namespace Ts3Fixes
             return l;
         }
 
+        // stays live through this lot's page-in: native's keep identity, or the boat set of a houseboat port (docs/1003 sec. 12)
+        static Predicate<ulong> CbKeptLive(ulong id)
+        {
+            Dictionary<ulong, bool> sail = HsSkip(id);
+            return delegate (ulong o) { return CloudedIc.IsKept(id, o) || (sail != null && sail.ContainsKey(o)); };
+        }
+
         // native -7 (objects already on the born lot): when they are only EnsureLotObjects' placeholders on a lot with no household
         // and nobody uses them, destroy them and page in (the world file brings its own; EnsureLotObjects runs after). Terrain
         // ponds (LotPond) are lot content made outside the object layer: kept, and native told to load next to them (Mark 5). A destroy
@@ -1471,6 +1478,7 @@ namespace Ts3Fixes
             int n = CloudedIc.LotCount(Lo(id), Hi(id)), tries;
             sCbFails.TryGetValue(id, out tries);
             List<GameObject> e = CbEnsureObjects(lot), p = CbPonds(lot), sp = SgSpawns(id, CbSpawns(lot));
+            CloudedRhCloudCore.Spare(e, g => g.ObjectId.Value, CbKeptLive(id));   // a kept mailbox or front desk is no placeholder: never destroyed below
             if (half) e.RemoveAll(g => hhLot || SgOnPage(id, g.ObjectId.Value));   // the page's own (native skips them), and nothing of the household's lot is destroyed
             bool any = sSgLastTry == id;   // save guard's last try: a placeholder in use stays, and a destroyed one still listed is no reason to wait
             if (any) e.RemoveAll(g => CbInUse(g, anySim));
@@ -1664,7 +1672,8 @@ namespace Ts3Fixes
             }
             if (w.Count == 0) return;
             List<ulong> lotIds = new List<ulong>();
-            foreach (GameObject g in lot.GetObjects<GameObject>()) if (g != null && !g.HasBeenDestroyed) lotIds.Add(g.ObjectId.Value);
+            foreach (GameObject g in lot.GetObjects<GameObject>()) if (g != null && !(g is Sim) && !g.HasBeenDestroyed) lotIds.Add(g.ObjectId.Value);
+            CloudedRhCloudCore.Spare(lotIds, o => o, o => !live.ContainsKey(o) && CloudedIc.IsKept(id, o));   // kept without a page record: an original, no twin
             ulong[] pair = new ulong[w.Count];
             if (CbSpotPair(w, lotIds, pair) == 0) return;
             for (int i = 0; i < w.Count; i++)

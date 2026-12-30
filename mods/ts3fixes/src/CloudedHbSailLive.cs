@@ -14,7 +14,7 @@ namespace Ts3Fixes
     // Household, selected-Sim and unknown-scope boats, ports and passengers: refused by RcUnitGate (the re-cloud) and HsStandIn (the trip).
     public static partial class Fixes
     {
-        sealed class HsKeep { public ulong Hull, Gangway, PortNow; public Dictionary<ulong, bool> Kept; public Vector3 Pos; }
+        sealed class HsKeep { public ulong Hull, Gangway, PortNow; public Dictionary<ulong, bool> Kept, Rh; public Vector3 Pos; }   // Rh: the kept rabbit-hole set of the port (docs/1003 sec. 11), null = none
         static readonly Dictionary<ulong, HsKeep> sHsKeepPort = new Dictionary<ulong, HsKeep>();   // port lot -> its live hull (memory only)
 
         static bool HsLiveOn() { return HsOn() && Instantiator.kCloudedHbSailLive && RkNativeOn(); }
@@ -41,7 +41,7 @@ namespace Ts3Fixes
                 kept[o] = true;
             }
             if (kept.Count == 0 || kept.Count >= vector.Count) return "sail keep set empty or the whole lot";
-            if (!sRvQuiet) k.Kept = kept;   // docs/12387: the visitor counter only asks
+            if (!sRvQuiet) { k.Kept = kept; k.Rh = RkOn(port) ? sRkKeep : null; }   // docs/12387: the visitor counter only asks
             return null;
         }
 
@@ -74,10 +74,9 @@ namespace Ts3Fixes
             int n = CloudedIc.LotCount(Lo(port), Hi(port));
             for (int i = 0; i < n; i++)
             {
-                ulong o = CloudedIc.LotObject(Lo(port), Hi(port), i);
-                if ((k.Kept != null && k.Kept.ContainsKey(o)) || HsSlotUnder(o, k)) r.Add(o);
+                r.Add(CloudedIc.LotObject(Lo(port), Hi(port), i));
             }
-            return r;
+            return CloudedRhCloudCore.KeptNow(r, delegate (ulong o) { return (k.Kept != null && k.Kept.ContainsKey(o)) || HsSlotUnder(o, k); }, k.Rh);
         }
 
         // RcBeforePageIn: the boat may have sailed (or another one docked), so native's kept count is read again (else it answers -7)
@@ -100,6 +99,7 @@ namespace Ts3Fixes
             if (!sHsKeepPort.TryGetValue(port, out k)) return null;
             Dictionary<ulong, bool> r = new Dictionary<ulong, bool>();
             if (k.Kept != null) foreach (ulong o in k.Kept.Keys) r[o] = true;
+            if (k.Rh != null) foreach (ulong o in k.Rh.Keys) r[o] = true;
             foreach (ulong o in HsLotKept(port, k)) r[o] = true;
             return r;
         }

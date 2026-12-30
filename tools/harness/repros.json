@@ -336587,7 +336587,7 @@
           "{\"sim\":\"Jamie Jolina\",\"lot\":\"Papyrus Memorial Library\"}"
         ]
       },
-      "^recloud-auto: counts objects=[0-9]+/[0-9]+ classes=[a-z]+ lost=0 sims=[0-9]+/[0-9]+ gone=0 new=[0-9]+ moved=0$": {
+      "^recloud-auto: counts objects=[0-9]+/[0-9]+ classes=[a-z]+ lost=0( jigs=0)? sims=[0-9]+/[0-9]+ gone=0 new=[0-9]+ moved=0$": {
         "match": [
           "recloud-auto: counts objects=57/57 classes=same lost=0 sims=260/260 gone=0 new=0 moved=0",
           "recloud-auto: counts objects=58/57 classes=differ lost=0 sims=264/260 gone=0 new=4 moved=0"
@@ -336994,7 +336994,7 @@
             "recloud-auto:counts-diff:7787005354166349920"
           ]
         },
-        "mustMatch": "^recloud-auto: counts objects=[0-9]+/[0-9]+ classes=[a-z]+ lost=0 sims=[0-9]+/[0-9]+ gone=0 new=[0-9]+ moved=0$",
+        "mustMatch": "^recloud-auto: counts objects=[0-9]+/[0-9]+ classes=[a-z]+ lost=0( jigs=0)? sims=[0-9]+/[0-9]+ gone=0 new=[0-9]+ moved=0$",
         "note": "no object lost, no Sim gone, residents in the same household and home: after she is back"
       },
       {
@@ -337077,7 +337077,7 @@
             "recloud-auto:counts-diff:7787005354166349920"
           ]
         },
-        "mustMatch": "^recloud-auto: counts objects=[0-9]+/[0-9]+ classes=[a-z]+ lost=0 sims=[0-9]+/[0-9]+ gone=0 new=[0-9]+ moved=0$",
+        "mustMatch": "^recloud-auto: counts objects=[0-9]+/[0-9]+ classes=[a-z]+ lost=0( jigs=0)? sims=[0-9]+/[0-9]+ gone=0 new=[0-9]+ moved=0$",
         "note": "no object lost, no Sim gone, residents in the same household and home: after save and reload"
       }
     ]
@@ -337159,7 +337159,7 @@
           "10"
         ]
       },
-      "^recloud-auto: counts objects=[0-9]+/[0-9]+ classes=[a-z]+ lost=0 sims=[0-9]+/[0-9]+ gone=0 new=[0-9]+ moved=0$": {
+      "^recloud-auto: counts objects=[0-9]+/[0-9]+ classes=[a-z]+ lost=0( jigs=0)? sims=[0-9]+/[0-9]+ gone=0 new=[0-9]+ moved=0$": {
         "match": [
           "recloud-auto: counts objects=57/57 classes=same lost=0 sims=260/260 gone=0 new=0 moved=0",
           "recloud-auto: counts objects=58/57 classes=differ lost=0 sims=264/260 gone=0 new=4 moved=0"
@@ -337681,7 +337681,7 @@
             "recloud-auto:counts-diff:7787005354166349920"
           ]
         },
-        "mustMatch": "^recloud-auto: counts objects=[0-9]+/[0-9]+ classes=[a-z]+ lost=0 sims=[0-9]+/[0-9]+ gone=0 new=[0-9]+ moved=0$",
+        "mustMatch": "^recloud-auto: counts objects=[0-9]+/[0-9]+ classes=[a-z]+ lost=0( jigs=0)? sims=[0-9]+/[0-9]+ gone=0 new=[0-9]+ moved=0$",
         "note": "no object lost, no Sim gone, residents in the same household and home: after a save made with the home out, and reload"
       }
     ]
@@ -548318,6 +548318,1380 @@
         ]
       }
     }
+  },
+  {
+    "id": "rhcloud-cityhall-sv-1231",
+    "bug": "docs/1003: a town rabbit hole lot (City Hall) clouds in play and comes back with every object",
+    "fix": "ts3native clouded.cpp keep arm + ts3fixes CloudedRabbitHoleLive.cs RkBegin",
+    "save": "menu",
+    "note": "NOT RUN (2026-12-31). RabbitHoleCloud=1: snap, cloud, page in, compare; cloud again, save with the lot out, compare; compare again after reload.",
+    "expect": "recloud out for City Hall, rh-keep kept>=1, census=equal, counts objects=N/N classes=same lost=0 after each page-in and after reload",
+    "regexCases": {
+      "ts3fixes: recloud rh-keep lot={{hex16:LOT}} kept=[1-9][0-9]* ": {
+        "match": [
+          "ts3fixes: recloud rh-keep lot={{hex16:LOT}} kept=3 inside-npc=0"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud rh-keep lot={{hex16:LOT}} kept=0 inside-npc=0"
+        ]
+      },
+      "^recloud-auto: off$": {
+        "match": [
+          "recloud-auto: off"
+        ],
+        "noMatch": [
+          "recloud-auto: on"
+        ]
+      },
+      "^recloud-auto: counts snap objects=[1-9][0-9]* ": {
+        "match": [
+          "recloud-auto: counts snap objects=212 sims=90 residents=0"
+        ],
+        "noMatch": [
+          "recloud-auto: counts snap objects=0 sims=90 residents=0",
+          "recloud-auto: REFUSED counts, lot not loaded 5"
+        ]
+      },
+      "^recloud-auto: counts objects=([1-9][0-9]*)/\\1 classes=same lost=0 jigs=0 ": {
+        "match": [
+          "recloud-auto: counts objects=212/212 classes=same lost=0 jigs=0 sims=90/90 gone=0 new=0 moved=0"
+        ],
+        "noMatch": [
+          "recloud-auto: counts objects=211/212 classes=same lost=0 jigs=0 sims=90/90",
+          "recloud-auto: counts objects=212/212 classes=differ lost=0 jigs=0 sims=90/90",
+          "recloud-auto: counts objects=212/212 classes=same lost=1 jigs=0 sims=90/90",
+          "recloud-auto: REFUSED counts, no snapshot 5",
+          "recloud-auto: counts objects=212/212 classes=same lost=0 jigs=2 sims=90/90 gone=0 new=0 moved=0"
+        ]
+      },
+      "^recloud-auto: counts objects=([1-9][0-9]*)/\\1 classes=same lost=0 jigs=[0-9]+ ": {
+        "match": [
+          "recloud-auto: counts objects=212/212 classes=same lost=0 jigs=0 sims=90/90 gone=0 new=0 moved=0",
+          "recloud-auto: counts objects=212/212 classes=same lost=0 jigs=2 sims=90/90 gone=0 new=0 moved=0"
+        ],
+        "noMatch": [
+          "recloud-auto: counts objects=211/212 classes=same lost=0 jigs=0 sims=90/90",
+          "recloud-auto: counts objects=212/212 classes=differ lost=0 jigs=0 sims=90/90",
+          "recloud-auto: counts objects=212/212 classes=same lost=1 jigs=0 sims=90/90",
+          "recloud-auto: REFUSED counts, no snapshot 5"
+        ]
+      },
+      "^log_match: ts3fixes: recloud rh-keep lot={{hex16:LOT}} kept=[1-9][0-9]* ": {
+        "match": [
+          "log_match: ts3fixes: recloud rh-keep lot={{hex16:LOT}} kept=3 inside-npc=0"
+        ],
+        "noMatch": [
+          "log_match: ts3fixes: recloud rh-keep lot=0x08F300536B484CF0 kept=3 inside-npc=0",
+          "log_match: ts3fixes: recloud rh-keep lot={{hex16:LOT}} kept=0 inside-npc=0",
+          "log_match: none"
+        ]
+      },
+      "^recloud: recloud out lot={{hex16:LOT}} objects=[1-9][0-9]* ": {
+        "match": [
+          "recloud: recloud out lot={{hex16:LOT}} objects=40 census=0x1A2B3C4D same=0 kept=3"
+        ],
+        "noMatch": [
+          "recloud: recloud out lot=0x08F300536B484CF0 objects=40 census=0x1",
+          "recloud: recloud refused lot=0x6C11001B182E9ED0: map tag",
+          "recloud: recloud out lot=0x6C11001B182E9ED0 objects=0 census=0x1"
+        ]
+      },
+      "^recloud: in asked [1-9][0-9]* started [0-9]+ ": {
+        "match": [
+          "recloud: in asked 1 started 1 pending 0 deferred 0"
+        ],
+        "noMatch": [
+          "recloud: in asked 0 started 0 pending 0 deferred 0",
+          "recloud: REFUSED"
+        ]
+      },
+      "^\\[\\{[^{}]*\\}\\]$": {
+        "match": [
+          "[{\"id\":\"5\",\"name\":\"City Hall\",\"type\":\"community:None\"}]"
+        ],
+        "noMatch": [
+          "[]",
+          "[{\"id\":\"5\",\"name\":\"City Hall\"},{\"id\":\"6\",\"name\":\"City Hall Park\"}]"
+        ]
+      },
+      "\\(retry\\)|in use|interaction targets|REFUSED busy|a Sim|near a household Sim|near the camera|sliced-loading": {
+        "match": [
+          "recloud: recloud refused lot=0x0000000000000005: near a household Sim",
+          "recloud: recloud refused lot=0x0000000000000005: near the camera",
+          "recloud: recloud refused lot=0x0000000000000005: sliced-loading"
+        ],
+        "noMatch": [
+          "recloud: recloud refused lot=0x0000000000000005: pinned: rabbit hole"
+        ]
+      },
+      "^recloud-auto: REFUSED counts, lot not loaded ": {
+        "match": [
+          "recloud-auto: REFUSED counts, lot not loaded 5"
+        ],
+        "noMatch": [
+          "recloud-auto: counts objects=212/212 classes=same lost=0 jigs=0 sims=90/90",
+          "recloud-auto: REFUSED counts, no snapshot 5"
+        ]
+      },
+      "clouded-savecomplete: status on=1 out=0 lots=[1-9][0-9]* ": {
+        "match": [
+          "clouded-savecomplete: status on=1 out=0 lots=1 queued=1 running=0 reclouded=0 refused=0 hold=1 recloud-pending=0"
+        ],
+        "noMatch": [
+          "clouded-savecomplete: status on=1 out=1 lots=1 queued=0 running=0 reclouded=0 refused=0 hold=1 recloud-pending=0",
+          "clouded-savecomplete: status on=1 out=0 lots=0 queued=0 running=0 reclouded=0 refused=0 hold=1 recloud-pending=0",
+          "clouded-savecomplete: status on=0 out=0 lots=1 queued=0 running=0 reclouded=0 refused=0 hold=1 recloud-pending=0"
+        ]
+      },
+      " queued=0 running=0 ": {
+        "match": [
+          "clouded-savecomplete: status on=1 out=0 lots=1 queued=0 running=0 reclouded=0 refused=0 hold=1 recloud-pending=0"
+        ],
+        "noMatch": [
+          "clouded-savecomplete: status on=1 out=0 lots=1 queued=1 running=0 reclouded=0 refused=0 hold=1 recloud-pending=0",
+          "clouded-savecomplete: status on=1 out=0 lots=1 queued=0 running=1 reclouded=0 refused=0 hold=1 recloud-pending=0"
+        ]
+      },
+      "^clouded-savecomplete: hold$": {
+        "match": [
+          "clouded-savecomplete: hold"
+        ],
+        "noMatch": [
+          "clouded-savecomplete: go queued 1"
+        ]
+      },
+      "^clouded-savecomplete: go queued [0-9]+$": {
+        "match": [
+          "clouded-savecomplete: go queued 1"
+        ],
+        "noMatch": [
+          "clouded-savecomplete: hold"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "auto_dialog",
+          "args": {
+            "accept": true
+          },
+          "all": [
+            {
+              "path": "title"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 330,
+          "progress": {
+            "cmd": "game_state",
+            "path": "sub_state",
+            "maxS": 150
+          }
+        },
+        "note": "accept Mod Scripts Found at the main menu"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 1800,
+          "accept_all": true,
+          "all_seconds": 1800
+        },
+        "note": "the autopilot accepts new-game dialogs"
+      },
+      {
+        "cmd": "load_world",
+        "timeoutS": 900,
+        "args": {
+          "file": "Sunset Valley.world",
+          "state": "PlayFlow"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "controller",
+              "equals": true
+            },
+            {
+              "path": "model_ready",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "new game 1 (first visit): every lot loads, cloudedborn writes the skip list (mark)"
+      },
+      {
+        "cmd": "picker_play",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            },
+            {
+              "path": "target_active",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "after the mark: no born lots in this game (game 1 runs after the clean step)",
+        "mustMatch": "cloudedborn: status left [0-9]+ marks [1-9]",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+            "args": [
+              "status"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "cloudedborn: status left [0-9]+ marks [1-9]"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "main_menu",
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "quit to the main menu"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 900,
+          "accept_all": true,
+          "all_seconds": 900
+        },
+        "note": "the first window ended after 900 s (agent cap); covers new game 2"
+      },
+      {
+        "cmd": "load_world",
+        "timeoutS": 900,
+        "args": {
+          "file": "Sunset Valley.world",
+          "state": "PlayFlow"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "controller",
+              "equals": true
+            },
+            {
+              "path": "model_ready",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "new game 2: the marked lots are skipped at load (born), must-load lots load as vanilla"
+      },
+      {
+        "cmd": "picker_play",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            },
+            {
+              "path": "target_active",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "mustMatch": "cloudedborn: status left [0-9]+ marks [1-9]",
+        "note": "born lots right after load (game 2 is a born game). left may already be 0: rc1i-rerun1 filled all lots before the check, the fill must finish anyway for the re-cloud baselines, so marks [1-9] proves the born game",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+            "args": [
+              "status"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "cloudedborn: status left [0-9]+ marks [1-9]"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "no hold: the fill pages every born lot in; each passed check records the re-cloud baseline (D3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornLeft"
+        },
+        "note": "every born lot paged in (bare int answer: path \"\")",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornLeft"
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": 0
+            }
+          ],
+          "everyS": 20,
+          "maxS": 1200,
+          "sameMaxS": 660
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-auto:off"
+          ]
+        },
+        "mustMatch": "^recloud-auto: off$",
+        "note": "no game-started re-cloud: only this repro moves the lot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "secondpass"
+          ]
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+            "args": [
+              "secondpass"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "done=True"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900,
+          "sameMaxS": 300
+        },
+        "note": "the born second pass holds the re-cloud slot until it is done"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 2
+        },
+        "waitS": 60,
+        "note": "night: nobody at work in City Hall"
+      },
+      {
+        "cmd": "list_lots",
+        "args": {
+          "query": "city hall"
+        },
+        "keep": {
+          "LOT": "0.id"
+        },
+        "note": "the town rabbit hole lot; the id is decimal, recloud: reads hex ({{hex:LOT}})",
+        "mustMatch": "^\\[\\{[^{}]*\\}\\]$",
+        "hollow": "\"city hall\" did not match exactly one lot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-auto:counts-snap:{{LOT}}"
+          ]
+        },
+        "mustMatch": "^recloud-auto: counts snap objects=[1-9][0-9]* ",
+        "note": "id:class lines of the lot before clouding (kept in a ts3fixes static)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud:{{hex:LOT}}"
+          ]
+        },
+        "note": "cloud the lot; retried on transient refusals",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+            "args": [
+              "recloud-poll"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^recloud: recloud out lot={{hex16:LOT}} objects=[1-9][0-9]* "
+            }
+          ],
+          "retryOn": {
+            "path": "",
+            "matches": "\\(retry\\)|in use|interaction targets|REFUSED busy|a Sim|near a household Sim|near the camera|sliced-loading",
+            "maxS": 420,
+            "cmd": "reflect_call",
+            "args": {
+              "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+              "args": [
+                "recloud:{{hex:LOT}}"
+              ]
+            }
+          },
+          "everyS": 5,
+          "maxS": 480,
+          "progress": {
+            "cmd": "native_log",
+            "args": {
+              "match": "^ts3fixes: recloud"
+            },
+            "maxS": 240
+          },
+          "hollow": "City Hall never went out (see the last recloud-poll answer for the rule)"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-poll"
+          ]
+        },
+        "mustMatch": "^recloud: recloud out lot={{hex16:LOT}} objects=[1-9][0-9]* ",
+        "note": "the lot id in the answer is City Hall"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "ts3fixes: recloud rh-keep lot={{hex16:LOT}} kept=[1-9][0-9]* "
+        },
+        "mustMatch": "^log_match: ts3fixes: recloud rh-keep lot={{hex16:LOT}} kept=[1-9][0-9]* ",
+        "note": "the rabbit hole was kept on this lot, not on another one (the queue pattern is not bound to the lot)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-in"
+          ]
+        },
+        "mustMatch": "^recloud: in asked [1-9][0-9]* started [0-9]+ ",
+        "note": "bring it back; log: recloud in ... census=equal (queue logRequire)"
+      },
+      {
+        "soft": true,
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RecloudPending"
+        },
+        "note": "page-in check done",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RecloudPending"
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": 0
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "sameMaxS": 150
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-auto:counts-diff:{{LOT}}"
+          ]
+        },
+        "mustMatch": "^recloud-auto: counts objects=([1-9][0-9]*)/\\1 classes=same lost=0 jigs=0 ",
+        "note": "after the page-in: every object back by id and class"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 900,
+          "accept_all": true,
+          "all_seconds": 900
+        },
+        "note": "the window from step 7 lasts 900 s and may end during this walk"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 2
+        },
+        "waitS": 60,
+        "note": "night again before the second page-out: nobody at work in City Hall"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-auto:counts-snap:{{LOT}}"
+          ]
+        },
+        "mustMatch": "^recloud-auto: counts snap objects=[1-9][0-9]* ",
+        "note": "fresh id:class lines after the walk (step 23 already compared the first page-in with the old ones); the later diffs use these, not day-old lines"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud:{{hex:LOT}}"
+          ]
+        },
+        "note": "cloud the lot again: it must be out during the save; same retries",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+            "args": [
+              "recloud-poll"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^recloud: recloud out lot={{hex16:LOT}} objects=[1-9][0-9]* "
+            }
+          ],
+          "retryOn": {
+            "path": "",
+            "matches": "\\(retry\\)|in use|interaction targets|REFUSED busy|a Sim|near a household Sim|near the camera|sliced-loading",
+            "maxS": 420,
+            "cmd": "reflect_call",
+            "args": {
+              "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+              "args": [
+                "recloud:{{hex:LOT}}"
+              ]
+            }
+          },
+          "everyS": 5,
+          "maxS": 480,
+          "progress": {
+            "cmd": "native_log",
+            "args": {
+              "match": "^ts3fixes: recloud"
+            },
+            "maxS": 240
+          },
+          "hollow": "City Hall never went out (see the last recloud-poll answer for the rule)"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-poll"
+          ]
+        },
+        "mustMatch": "^recloud: recloud out lot={{hex16:LOT}} objects=[1-9][0-9]* ",
+        "note": "the lot id in the answer is City Hall"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-auto:counts-diff:{{LOT}}"
+          ]
+        },
+        "mustMatch": "^recloud-auto: REFUSED counts, lot not loaded ",
+        "note": "proof the lot is out before the save"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "savecomplete-hold"
+          ]
+        },
+        "mustMatch": "^clouded-savecomplete: hold$",
+        "note": "no re-cloud after the save until savecomplete-go"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "RhCloud-1231-on"
+        },
+        "waitS": 60,
+        "note": "new save name"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "savecomplete-status"
+          ]
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+            "args": [
+              "savecomplete-status"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "clouded-savecomplete: status on=1 out=0 lots=[1-9][0-9]* "
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60
+        },
+        "note": "the save paged the lot in and nothing is left out"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-auto:counts-diff:{{LOT}}"
+          ]
+        },
+        "mustMatch": "^recloud-auto: counts objects=([1-9][0-9]*)/\\1 classes=same lost=0 jigs=0 ",
+        "note": "the save-time page-in gave every object back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "savecomplete-go"
+          ]
+        },
+        "mustMatch": "^clouded-savecomplete: go queued [0-9]+$",
+        "note": "release the re-cloud queue"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "savecomplete-status"
+          ]
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+            "args": [
+              "savecomplete-status"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": " queued=0 running=0 "
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900,
+          "progress": {
+            "cmd": "native_log",
+            "args": {
+              "match": "^ts3fixes: recloud"
+            },
+            "maxS": 300
+          }
+        },
+        "note": "the released re-cloud finished before the reload"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 900,
+          "accept_all": true
+        },
+        "note": "the first window ends after 900 s (agent cap); covers the reload"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "RhCloud-1231-on.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600,
+          "sameMaxS": 600
+        },
+        "note": "load_save reload through the main menu, same process"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornLeft"
+        },
+        "note": "every born lot paged in (bare int answer: path \"\")",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornLeft"
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": 0
+            }
+          ],
+          "everyS": 20,
+          "maxS": 1200,
+          "sameMaxS": 660
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-auto:counts-diff:{{LOT}}"
+          ]
+        },
+        "mustMatch": "^recloud-auto: counts objects=([1-9][0-9]*)/\\1 classes=same lost=0 jigs=[0-9]+ ",
+        "note": "after save and reload. \"REFUSED counts, no snapshot\": the static did not survive the reload; compare by hand with the snap line in the log"
+      }
+    ]
+  },
+  {
+    "id": "rhcloud-cityhall-sv-1231-off",
+    "bug": "docs/1003: a town rabbit hole lot (City Hall) clouds in play and comes back with every object",
+    "fix": "ts3native clouded.cpp keep arm + ts3fixes CloudedRabbitHoleLive.cs RkBegin",
+    "save": "menu",
+    "note": "NOT RUN (2026-12-31). Control, RabbitHoleCloud=0: same lot and steps, the page-out is refused by the rabbit hole rule, no page-in step.",
+    "expect": "refused by the rabbit hole rule, no rh-keep, counts N/N twice",
+    "regexCases": {
+      "^recloud-auto: off$": {
+        "match": [
+          "recloud-auto: off"
+        ],
+        "noMatch": [
+          "recloud-auto: on"
+        ]
+      },
+      "^recloud-auto: counts snap objects=[1-9][0-9]* ": {
+        "match": [
+          "recloud-auto: counts snap objects=212 sims=90 residents=0"
+        ],
+        "noMatch": [
+          "recloud-auto: counts snap objects=0 sims=90 residents=0",
+          "recloud-auto: REFUSED counts, lot not loaded 5"
+        ]
+      },
+      "^recloud-auto: counts objects=([1-9][0-9]*)/\\1 classes=same lost=0 jigs=0 ": {
+        "match": [
+          "recloud-auto: counts objects=212/212 classes=same lost=0 jigs=0 sims=90/90 gone=0 new=0 moved=0"
+        ],
+        "noMatch": [
+          "recloud-auto: counts objects=211/212 classes=same lost=0 jigs=0 sims=90/90",
+          "recloud-auto: counts objects=212/212 classes=differ lost=0 jigs=0 sims=90/90",
+          "recloud-auto: counts objects=212/212 classes=same lost=1 jigs=0 sims=90/90",
+          "recloud-auto: REFUSED counts, no snapshot 5",
+          "recloud-auto: counts objects=212/212 classes=same lost=0 jigs=2 sims=90/90 gone=0 new=0 moved=0"
+        ]
+      },
+      "^recloud-auto: counts objects=([1-9][0-9]*)/\\1 classes=same lost=0 jigs=[0-9]+ ": {
+        "match": [
+          "recloud-auto: counts objects=212/212 classes=same lost=0 jigs=0 sims=90/90 gone=0 new=0 moved=0",
+          "recloud-auto: counts objects=212/212 classes=same lost=0 jigs=2 sims=90/90 gone=0 new=0 moved=0"
+        ],
+        "noMatch": [
+          "recloud-auto: counts objects=211/212 classes=same lost=0 jigs=0 sims=90/90",
+          "recloud-auto: counts objects=212/212 classes=differ lost=0 jigs=0 sims=90/90",
+          "recloud-auto: counts objects=212/212 classes=same lost=1 jigs=0 sims=90/90",
+          "recloud-auto: REFUSED counts, no snapshot 5"
+        ]
+      },
+      "^recloud: recloud refused lot={{hex16:LOT}}: (pinned: rabbit hole|rabbit hole \\(never out, docs/370 sec\\. 201\\))": {
+        "match": [
+          "recloud: recloud refused lot={{hex16:LOT}}: pinned: rabbit hole",
+          "recloud: recloud refused lot={{hex16:LOT}}: rabbit hole (never out, docs/370 sec. 201)"
+        ],
+        "noMatch": [
+          "recloud: recloud refused lot=0x08F300536B484CF0: pinned: rabbit hole",
+          "recloud: recloud refused lot=0x6C11001B182E9ED0: object 0000000000000001: a Sim",
+          "recloud: recloud refused lot=0x6C11001B182E9ED0: lot on fire (retry)",
+          "recloud: recloud out lot=0x6C11001B182E9ED0 objects=40 census=0x1"
+        ]
+      },
+      "^\\[\\{[^{}]*\\}\\]$": {
+        "match": [
+          "[{\"id\":\"5\",\"name\":\"City Hall\",\"type\":\"community:None\"}]"
+        ],
+        "noMatch": [
+          "[]",
+          "[{\"id\":\"5\",\"name\":\"City Hall\"},{\"id\":\"6\",\"name\":\"City Hall Park\"}]"
+        ]
+      },
+      "\\(retry\\)|in use|interaction targets|REFUSED busy|a Sim|near a household Sim|near the camera|sliced-loading": {
+        "match": [
+          "recloud: recloud refused lot=0x0000000000000005: near a household Sim",
+          "recloud: recloud refused lot=0x0000000000000005: near the camera",
+          "recloud: recloud refused lot=0x0000000000000005: sliced-loading"
+        ],
+        "noMatch": [
+          "recloud: recloud refused lot=0x0000000000000005: pinned: rabbit hole"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "auto_dialog",
+          "args": {
+            "accept": true
+          },
+          "all": [
+            {
+              "path": "title"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 330,
+          "progress": {
+            "cmd": "game_state",
+            "path": "sub_state",
+            "maxS": 150
+          }
+        },
+        "note": "accept Mod Scripts Found at the main menu"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 1800,
+          "accept_all": true,
+          "all_seconds": 1800
+        },
+        "note": "the autopilot accepts new-game dialogs"
+      },
+      {
+        "cmd": "load_world",
+        "timeoutS": 900,
+        "args": {
+          "file": "Sunset Valley.world",
+          "state": "PlayFlow"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "controller",
+              "equals": true
+            },
+            {
+              "path": "model_ready",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "new game 1 (first visit): every lot loads, cloudedborn writes the skip list (mark)"
+      },
+      {
+        "cmd": "picker_play",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            },
+            {
+              "path": "target_active",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "note": "after the mark: no born lots in this game (game 1 runs after the clean step)",
+        "mustMatch": "cloudedborn: status left [0-9]+ marks [1-9]",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+            "args": [
+              "status"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "cloudedborn: status left [0-9]+ marks [1-9]"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "main_menu",
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "quit to the main menu"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 900,
+          "accept_all": true,
+          "all_seconds": 900
+        },
+        "note": "the first window ended after 900 s (agent cap); covers new game 2"
+      },
+      {
+        "cmd": "load_world",
+        "timeoutS": 900,
+        "args": {
+          "file": "Sunset Valley.world",
+          "state": "PlayFlow"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "controller",
+              "equals": true
+            },
+            {
+              "path": "model_ready",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "new game 2: the marked lots are skipped at load (born), must-load lots load as vanilla"
+      },
+      {
+        "cmd": "picker_play",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            },
+            {
+              "path": "target_active",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "mustMatch": "cloudedborn: status left [0-9]+ marks [1-9]",
+        "note": "born lots right after load (game 2 is a born game). left may already be 0: rc1i-rerun1 filled all lots before the check, the fill must finish anyway for the re-cloud baselines, so marks [1-9] proves the born game",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+            "args": [
+              "status"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "cloudedborn: status left [0-9]+ marks [1-9]"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "no hold: the fill pages every born lot in; each passed check records the re-cloud baseline (D3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornLeft"
+        },
+        "note": "every born lot paged in (bare int answer: path \"\")",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornLeft"
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": 0
+            }
+          ],
+          "everyS": 20,
+          "maxS": 1200,
+          "sameMaxS": 660
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-auto:off"
+          ]
+        },
+        "mustMatch": "^recloud-auto: off$",
+        "note": "no game-started re-cloud: only this repro moves the lot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "secondpass"
+          ]
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+            "args": [
+              "secondpass"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "done=True"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900,
+          "sameMaxS": 300
+        },
+        "note": "the born second pass holds the re-cloud slot until it is done"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 2
+        },
+        "waitS": 60,
+        "note": "night: nobody at work in City Hall"
+      },
+      {
+        "cmd": "list_lots",
+        "args": {
+          "query": "city hall"
+        },
+        "keep": {
+          "LOT": "0.id"
+        },
+        "note": "the town rabbit hole lot; the id is decimal, recloud: reads hex ({{hex:LOT}})",
+        "mustMatch": "^\\[\\{[^{}]*\\}\\]$",
+        "hollow": "\"city hall\" did not match exactly one lot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-auto:counts-snap:{{LOT}}"
+          ]
+        },
+        "mustMatch": "^recloud-auto: counts snap objects=[1-9][0-9]* ",
+        "note": "id:class lines of the lot before clouding (kept in a ts3fixes static)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud:{{hex:LOT}}"
+          ]
+        },
+        "note": "RabbitHoleCloud=0: the same request must be refused by the rabbit hole rule",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+            "args": [
+              "recloud-poll"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^recloud: recloud refused lot={{hex16:LOT}}: (pinned: rabbit hole|rabbit hole \\(never out, docs/370 sec\\. 201\\))"
+            }
+          ],
+          "retryOn": {
+            "path": "",
+            "matches": "\\(retry\\)|in use|interaction targets|REFUSED busy|a Sim|near a household Sim|near the camera|sliced-loading",
+            "maxS": 420,
+            "cmd": "reflect_call",
+            "args": {
+              "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+              "args": [
+                "recloud:{{hex:LOT}}"
+              ]
+            }
+          },
+          "everyS": 5,
+          "maxS": 480,
+          "progress": {
+            "cmd": "native_log",
+            "args": {
+              "match": "^ts3fixes: recloud"
+            },
+            "maxS": 240
+          },
+          "hollow": "City Hall was not refused by the rabbit hole rule (see the last recloud-poll answer)"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-poll"
+          ]
+        },
+        "mustMatch": "^recloud: recloud refused lot={{hex16:LOT}}: (pinned: rabbit hole|rabbit hole \\(never out, docs/370 sec\\. 201\\))",
+        "note": "the lot id in the answer is City Hall"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-auto:counts-diff:{{LOT}}"
+          ]
+        },
+        "mustMatch": "^recloud-auto: counts objects=([1-9][0-9]*)/\\1 classes=same lost=0 jigs=0 ",
+        "note": "control: the lot never went out, same compare"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "RhCloud-1231-off"
+        },
+        "waitS": 60,
+        "note": "new save name"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 900,
+          "accept_all": true
+        },
+        "note": "the first window ends after 900 s (agent cap); covers the reload"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "RhCloud-1231-off.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600,
+          "sameMaxS": 600
+        },
+        "note": "load_save reload through the main menu, same process"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornLeft"
+        },
+        "note": "every born lot paged in (bare int answer: path \"\")",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornLeft"
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": 0
+            }
+          ],
+          "everyS": 20,
+          "maxS": 1200,
+          "sameMaxS": 660
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-auto:counts-diff:{{LOT}}"
+          ]
+        },
+        "mustMatch": "^recloud-auto: counts objects=([1-9][0-9]*)/\\1 classes=same lost=0 jigs=[0-9]+ ",
+        "note": "after save and reload. \"REFUSED counts, no snapshot\": the static did not survive the reload; compare by hand with the snap line in the log"
+      }
+    ]
   },
   {
     "id": "sweep-ep1",

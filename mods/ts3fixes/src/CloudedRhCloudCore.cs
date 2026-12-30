@@ -14,12 +14,12 @@ namespace Ts3Fixes
         public const int kOff = 0, kKeep = 1, kCloud = 2;
 
         // off: the docs/370 sec. 201 refusal stays. A household / selected / unknown-scope Sim inside any rabbit hole of the lot, a
-        // carry blocker (map tag), an empty keep set, a Sim at the door (on the users list but not hidden: entering or leaving) or any
+        // carry blocker (map tag), a City Hall award ceremony (its AwardJig), an empty keep set, a Sim at the door (on the users list but not hidden: entering or leaving) or any
         // unknown fact keeps the whole lot. NPCs inside never block.
-        public static int Decide(bool on, bool known, int playerInside, int carryBlockers, int kept, int atDoor)
+        public static int Decide(bool on, bool known, int playerInside, int carryBlockers, int kept, int atDoor, bool ceremony)
         {
             if (!on) return kOff;
-            if (!known || playerInside > 0 || carryBlockers > 0 || kept <= 0 || atDoor > 0) return kKeep;
+            if (!known || playerInside > 0 || carryBlockers > 0 || kept <= 0 || atDoor > 0 || ceremony) return kKeep;
             return kCloud;
         }
 
@@ -50,6 +50,70 @@ namespace Ts3Fixes
         {
             if (vector == null || keep == null || keep.Count == 0) return 0;
             return vector.RemoveAll(delegate (ulong v) { return keep.ContainsKey(v); });
+        }
+
+        // a list of objects something is about to destroy (placeholders, twins), without the kept live ones; returns how many left it
+        public static int Spare<T>(List<T> list, Converter<T, ulong> idOf, Predicate<ulong> kept)
+        {
+            return list.RemoveAll(delegate (T o) { return kept(idOf(o)); });
+        }
+
+        // objects made on a kept one after the keep set was read (an effect the live rabbit hole starts while the lot freezes): they join
+        // it, else the drop destroys them on the live hole. parentOf: 0 = none. A child is counted like its parent (keep's value).
+        public static int Grow(List<ulong> vector, Dictionary<ulong, bool> keep, Converter<ulong, ulong> parentOf)
+        {
+            if (vector == null || keep == null) return 0;
+            int n = keep.Count;
+            for (bool grew = true; grew;)
+            {
+                grew = false;
+                foreach (ulong v in vector)
+                {
+                    bool own;
+                    if (keep.ContainsKey(v) || !keep.TryGetValue(parentOf(v), out own)) continue;
+                    keep[v] = own; grew = true;
+                }
+            }
+            return keep.Count - n;
+        }
+
+        // a houseboat port with a rabbit hole has two keep sets (hull and gangway, rabbit holes). The merged set for a compare or the drop:
+        // union by id; either may be null, neither is changed.
+        public static Dictionary<ulong, bool> Join(Dictionary<ulong, bool> a, Dictionary<ulong, bool> b)
+        {
+            if (a == null || b == null) return a ?? b;
+            Dictionary<ulong, bool> r = new Dictionary<ulong, bool>(a);
+            foreach (KeyValuePair<ulong, bool> e in b) r[e.Key] = e.Value;
+            return r;
+        }
+
+        // the kept ids of such a port that are on it now, each once: native gets their number right before the page-in, so an effect that
+        // ended or an NPC that left is not counted (a count from the page-out would be too high: -7)
+        public static List<ulong> KeptNow(List<ulong> onLot, Predicate<ulong> sail, Dictionary<ulong, bool> rh)
+        {
+            return onLot.FindAll(delegate (ulong o) { return sail(o) || (rh != null && rh.ContainsKey(o)); });
+        }
+
+        // keep's value for object i of the plan: false = a Sim or on / carried by one (it leaves by itself), true = lot content
+        public static bool Content(int[] parent, bool[] sim, int i)
+        {
+            for (int hops = 0; i >= 0 && hops <= parent.Length; i = parent[i], hops++) if (sim[i]) return false;
+            return true;
+        }
+
+        // census lines ("<id16>:class", "FX<owner16>...") to compare around a partial page-out: no effect on a kept object and no kept NPC
+        // or carried thing (keep's value false), they come and go on the live lot. Kept content stays in: a rabbit hole that died shows.
+        public static List<string> Compared(List<string> lines, Dictionary<ulong, bool> keep)
+        {
+            if (lines == null || keep == null) return lines;
+            return lines.FindAll(delegate (string s)
+            {
+                bool fx = s.StartsWith("FX", StringComparison.Ordinal), content;
+                int at = fx ? 2 : 0;
+                ulong id;
+                if (s.Length < at + 16 || !ulong.TryParse(s.Substring(at, 16), System.Globalization.NumberStyles.HexNumber, null, out id)) return true;
+                return !keep.TryGetValue(id, out content) || (content && !fx);
+            });
         }
 
         // objects left on the lot after the drop that the drop did not explain: kept objects still live are expected

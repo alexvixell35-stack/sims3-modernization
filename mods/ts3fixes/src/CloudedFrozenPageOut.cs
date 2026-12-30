@@ -438,7 +438,10 @@ namespace Ts3Fixes
             List<ulong> census = new List<ulong>(s.Vector); census.AddRange(s.NativeOnly);
             List<ulong> remain = new List<ulong>();
             uint lo = Lo(id), hi = Hi(id);
-            for (int i = 0; i < left; i++) remain.Add(CloudedIc.LotObject(lo, hi, i));
+            // docs/1003: kept objects stay on the lot (no extras); walk the whole list, `left` is a count and not the leftovers' positions
+            Dictionary<ulong, bool> keep = CloudedRhCloudCore.Join(s.RkKept, s.RhIds);
+            for (int i = 0, n = CloudedIc.LotCount(lo, hi); i < n; i++) remain.Add(CloudedIc.LotObject(lo, hi, i));
+            if (keep != null) CloudedRhCloudCore.Spare(remain, o => o, keep.ContainsKey);
             List<ulong> kill = new List<ulong>();
             List<ulong> game = FpoGameDestroyed(id, census, s.RingOn ? s.Seq0 : int.MaxValue, kill);   // S4: null = ring off or overran (said in the log), not checked
             if (game != null && kill.Count > 0)   // sec. 10.3 O3-b: destroyed again after the page-in, not a FAIL

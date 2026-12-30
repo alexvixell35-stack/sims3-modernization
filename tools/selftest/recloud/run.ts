@@ -57,6 +57,7 @@ const MUTATIONS: [string, string, string][] = [
   ['stereo: a replay wipes every mark', 'else map.Remove(id);', 'else map.Clear();'],
   ['stereo: a tolerated ref on any stereo', '&& switchedOff(id);', '&& (switchedOff(id) || id != 0);'],
   ['stereo: alarm at the page-out counts again', 'if (gap <= 0) gap += 24;', 'if (gap < 0) gap += 24;'],
+  ['counts: a visitor is counted', 'if (!held && type(o) != kEffectType && !skip(o)) lines.Add(line(o));', 'if (type(o) != kEffectType && !skip(o)) lines.Add(line(o));'],
   ['marker-purge: null values not skipped', 'if (l != null) n += l.RemoveAll(dropped);', 'n += l.RemoveAll(dropped);'],
   ['marker-purge: null dictionary not skipped', 'if (d == null) continue;', ''],
   ['marker-purge: only dictionaries of the first field kind', 'if (d == null) continue;', 'if (d == null) break;'],

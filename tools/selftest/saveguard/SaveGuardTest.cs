@@ -131,7 +131,7 @@ namespace Ts3Fixes
         static Dictionary<ulong, string> sRcDropEnd = new Dictionary<ulong, string>();
         static long RcSinceFlushUs(ulong id) { return sRcDropEnd.ContainsKey(id) ? 7000 : long.MaxValue; }
         class CbLotState { public int Count; public uint Census; }
-        class RcLot { public List<string> Census; }
+        class RcLot { public List<string> Census; public Dictionary<ulong, bool> RhIds; }
         static bool sSaveBarrier, sCarryRedo;
         // model stand-ins for the lot in flight (CloudedSliced.cs / CloudedRecloud.cs are not compiled here)
         class RcSlice { public ulong Id; }
@@ -802,6 +802,13 @@ namespace Ts3Fixes
             List<string> page = new List<string>(); int[] all = new int[22];
             for (int i = 0; i < 22; i++) { page.Add(L((ulong)(100 + i), "C" + i)); all[i] = i; }
             Action open = delegate { Reset(); sSaveBarrier = false; CloudedIc.Skip = true; sCbBackoff.Clear(); sRcDropEnd.Clear(); Rows.Add(10); Paged.Add(10); sRcLots[10] = new RcLot { Census = page }; };
+            // docs/1003: object 0 stayed live with a kept rabbit hole (false = NPC or carried, true = the hole) and is gone at the page-in
+            int[] rest = new int[21]; for (int i = 0; i < 21; i++) rest[i] = i + 1;
+            foreach (bool hole in new bool[] { false, true })
+            {
+                open(); int s6 = sC[9336]; sRcLots[10].RhIds = new Dictionary<ulong, bool>(); sRcLots[10].RhIds[100] = hole;
+                Ok(PageIn(page, rest) == (hole ? S : -21) && Rows.Contains(10) == hole, hole ? "kept rabbit hole gone: short" : "kept NPC gone: the lot is in"); sC[9336] = s6;
+            }
             // 1 of 22: not in, retried after the wait, complete, nothing twice
             open(); sRcDropEnd[10] = "re-cloud drop end"; int c6 = sC[9336], c7 = sC[9337], c8 = sC[9338];
             Ok(PageIn(page, 0) == S && Rows.Contains(10) && sSgPartial.ContainsKey(10) && SgOut().Count == 1, "short: the row and its page stay");
