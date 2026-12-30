@@ -69,6 +69,7 @@ namespace Ts3Fixes
             bool RoutableCheck(Lot lot, Vector3 pos)
             {
                 Sim sim = (Sim)(object)this;
+                if (sRspSim == sim && lot != null && !lot.IsWorldLot) return RspTake(sim, lot, pos);  // resetspot (ResetSpot.cs, docs/2284)
                 if (sInOwnCheck || lot == null || lot.IsWorldLot || !ShortcutOn("routablecache")) return SemRoutable(this, lot, pos);
                 RouteProfile p = ProfileOf(sim);
                 if (!p.Ok) return SemRoutable(this, lot, pos);

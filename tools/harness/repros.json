@@ -330011,6 +330011,108 @@
     "cleanup": []
   },
   {
+    "id": "resetspot-force",
+    "bug": "Each reset of a Sim plans routes at once, so the whole town waits (docs/2284)",
+    "fix": "ts3fixes ResetSpot.cs: resetspot (default on), docs/2284",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "resetspot"
+    ],
+    "note": "routablecache is on in both parts for its counter.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 60
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "routablecache": true
+        },
+        "note": "its counter 66 counts the planned routes",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resetspot": false
+        },
+        "note": "the switch off",
+        "waitS": 1
+      },
+      {
+        "cmd": "resetspot_force",
+        "args": {
+          "op": "put"
+        },
+        "max": 1500,
+        "waitS": 3
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "resetspot_force",
+        "args": {
+          "op": "check"
+        },
+        "max": 1500
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resetspot": true
+        },
+        "note": "the switch on",
+        "waitS": 1
+      },
+      {
+        "cmd": "resetspot_force",
+        "args": {
+          "op": "put"
+        },
+        "max": 1500,
+        "waitS": 3
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "resetspot_force",
+        "args": {
+          "op": "check"
+        },
+        "max": 1500
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

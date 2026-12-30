@@ -73,7 +73,10 @@ namespace Ts3Fixes
         {
             // EA: if AttemptToFindSafeLocation finds a spot, place there (SetPosition, SetForward, out of and back into the
             // world, unhide, opaque, footprint); else Lot.Position of home lot / virtual home / current lot (non-world).
-            public bool PutHook(bool sendHome)
+            public bool PutHook(bool sendHome) { return RspPut(this, (Sim)(object)this, sendHome); }  // resetspot (ResetSpot.cs, docs/2284)
+
+            // The body as released in v0.3.7. A Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021)
+            public bool PutHook_v037(bool sendHome)
             {
                 Sim s = (Sim)(object)this;
                 bool hr = ShortcutOn("hiddenroomspawn");  // every Sim, household too (docs/289, Rodney 2026-11-18): acts only when the spot is bad (HrSpotBad)
