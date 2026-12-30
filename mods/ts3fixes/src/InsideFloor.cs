@@ -12,7 +12,7 @@ namespace Ts3Fixes
     // Counters: insidefloor [120933] would / [120934] spots above or below the ground / [120935] errors.
     public static partial class Fixes
     {
-        const int kIfWould = 120933;
+        const int kInsfWould = 120933;
 
         // True: the spot is ours (Invalid when 20 draws found none, as EA's).
         static bool IfPick(Lot lot, TerrainType types, Corners corners, sbyte[] floors, out Vector3 spot)
@@ -21,7 +21,7 @@ namespace Ts3Fixes
             try
             {
                 if (lot.IsWorldLot || lot.HasVirtualResidentialSlots) return false;
-                if (!ShortcutOn("insidefloor")) { PatchCounters()[kIfWould]++; return false; }
+                if (!ShortcutOn("insidefloor")) { PatchCounters()[kInsfWould]++; return false; }
                 List<sbyte> levels = new List<sbyte>(floors != null && floors.Length > 0 ? floors : RpbLevels(lot) ?? sIfLevels);
                 RandomUtil.RandomizeListOfObjects(levels);
                 Vector3 x = corners[1] - corners[0], z = corners[3] - corners[0];
@@ -37,7 +37,7 @@ namespace Ts3Fixes
                         if ((World.GetTerrainType(p) & types) == 0) continue;  // asked at the ground, as EA does
                         if (IfRoom(lot, p + new Vector3(0.5f, 0f, 0f), level) != room || IfRoom(lot, p - new Vector3(0.5f, 0f, 0f), level) != room
                             || IfRoom(lot, p + new Vector3(0f, 0f, 0.5f), level) != room || IfRoom(lot, p - new Vector3(0f, 0f, 0.5f), level) != room) continue;
-                        if (level != 0) PatchCounters()[kIfWould + 1]++;
+                        if (level != 0) PatchCounters()[kInsfWould + 1]++;
                         spot = q;
                         return true;
                     }
@@ -45,7 +45,7 @@ namespace Ts3Fixes
                 return true;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kIfWould + 2]++; }
+            catch (Exception) { PatchCounters()[kInsfWould + 2]++; }
             return false;
         }
 

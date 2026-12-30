@@ -15,7 +15,7 @@ namespace Ts3Fixes
             string line = "insidefloor " + what + " (switch " + (on ? "on" : "off") + "): ";
             try
             {
-                if (what == "result") line += "would " + kIfWould + "=" + (c[kIfWould] > 0 ? 1 : 0) + ", done " + (kIfWould + 1) + "=" + (c[kIfWould + 1] > 0 ? 1 : 0) + ", errors " + (kIfWould + 2) + "=" + c[kIfWould + 2];
+                if (what == "result") line += "would " + kInsfWould + "=" + (c[kInsfWould] > 0 ? 1 : 0) + ", done " + (kInsfWould + 1) + "=" + (c[kInsfWould + 1] > 0 ? 1 : 0) + ", errors " + (kInsfWould + 2) + "=" + c[kInsfWould + 2];
                 else line += IfForce(on);
             }
             catch (Exception ex) { line += "failed: " + ex.GetType().Name + " " + ex.Message + " " + (ex.StackTrace ?? "").Replace("\n", " ").Trim(); }
