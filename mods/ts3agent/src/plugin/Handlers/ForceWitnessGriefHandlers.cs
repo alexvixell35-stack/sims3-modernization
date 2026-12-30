@@ -21,13 +21,13 @@ namespace Ts3Agent
     // body counts as failed (Fixes.WitnessgriefNoWay). undo puts the friendship and the death mark back.
     public static partial class Handlers
     {
-        static void RegisterForceWitnessGrief() { Dispatcher.Register("witnessgrief_force", FwgRun); Dispatcher.Register("widowgrave_force", FwvRun); }
+        static void RegisterForceWitnessGrief() { Dispatcher.Register("witnessgrief_force", FwgcvwRun); Dispatcher.Register("widowgrave_force", FwvRun); }
 
-        static Sim sFwgSim, sFwgFriend;
-        static float sFwgLiking;
-        static object sFwgDeath;
-        static int[] sFwgBase;
-        static FieldInfo FwgDeathField()
+        static Sim sFwgcvwSim, sFwgcvwFriend;
+        static float sFwgcvwLiking;
+        static object sFwgcvwDeath;
+        static int[] sFwgcvwBase;
+        static FieldInfo FwgcvwDeathField()
         {
             const BindingFlags all = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
             FieldInfo f = typeof(SimDescription).GetField("mDeathStyle", all);
@@ -36,7 +36,7 @@ namespace Ts3Agent
             return f;
         }
 
-        static void FwgNoWay(ulong sim)
+        static void FwgcvwNoWay(ulong sim)
         {
             Type t = Type.GetType("Ts3Fixes.Fixes, Ts3Fixes");
             MethodInfo m = t == null ? null : t.GetMethod("WitnessgriefNoWay");
@@ -44,49 +44,49 @@ namespace Ts3Agent
             m.Invoke(null, new object[] { sim });
         }
 
-        static bool FwgGrieves()
+        static bool FwgcvwGrieves()
         {
-            BuffMourning.BuffInstanceMourning m = sFwgSim.BuffManager.GetElement(BuffNames.Mourning) as BuffMourning.BuffInstanceMourning;
-            return m != null && m.MissedSim == sFwgFriend.SimDescription;
+            BuffMourning.BuffInstanceMourning m = sFwgcvwSim.BuffManager.GetElement(BuffNames.Mourning) as BuffMourning.BuffInstanceMourning;
+            return m != null && m.MissedSim == sFwgcvwFriend.SimDescription;
         }
 
-        static void FwgEnd()
+        static void FwgcvwEnd()
         {
-            if (sFwgFriend == null || sFwgFriend.DeathReactionBroadcast == null) return;
-            sFwgFriend.DeathReactionBroadcast.Dispose();
-            sFwgFriend.DeathReactionBroadcast = null;
+            if (sFwgcvwFriend == null || sFwgcvwFriend.DeathReactionBroadcast == null) return;
+            sFwgcvwFriend.DeathReactionBroadcast.Dispose();
+            sFwgcvwFriend.DeathReactionBroadcast = null;
         }
 
-        static void FwgUndo()
+        static void FwgcvwUndo()
         {
-            FwgNoWay(0);
-            FwgEnd();
-            if (sFwgFriend != null && sFwgDeath != null) FwgDeathField().SetValue(sFwgFriend.SimDescription, sFwgDeath);
-            if (sFwgSim != null && sFwgFriend != null)
+            FwgcvwNoWay(0);
+            FwgcvwEnd();
+            if (sFwgcvwFriend != null && sFwgcvwDeath != null) FwgcvwDeathField().SetValue(sFwgcvwFriend.SimDescription, sFwgcvwDeath);
+            if (sFwgcvwSim != null && sFwgcvwFriend != null)
             {
-                sFwgSim.BuffManager.RemoveElement(BuffNames.Mourning);
-                Relationship.Get(sFwgSim, sFwgFriend, true).LTR.SetLiking(sFwgLiking);
+                sFwgcvwSim.BuffManager.RemoveElement(BuffNames.Mourning);
+                Relationship.Get(sFwgcvwSim, sFwgcvwFriend, true).LTR.SetLiking(sFwgcvwLiking);
             }
-            sFwgSim = sFwgFriend = null; sFwgDeath = null; sFwgBase = null;
+            sFwgcvwSim = sFwgcvwFriend = null; sFwgcvwDeath = null; sFwgcvwBase = null;
         }
 
-        static object FwgRun(Args a)
+        static object FwgcvwRun(Args a)
         {
             RequireLive();
             Dictionary<string, object> r = Util.Obj();
             string op = a.Str("op", "read");
-            if (op == "undo") { FwgUndo(); r["undone"] = true; return r; }
+            if (op == "undo") { FwgcvwUndo(); r["undone"] = true; return r; }
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 120452) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "setup")
             {
-                FwgUndo();
+                FwgcvwUndo();
                 Sim sim = Sim.ActiveActor;
                 if (sim == null) throw new McpException("no active Sim");
                 Sim npc = FkmPick(sim);
                 Relationship rel = Relationship.Get(sim, npc, true);
-                sFwgLiking = rel.LTR.Liking;
-                sFwgSim = sim; sFwgFriend = npc;
+                sFwgcvwLiking = rel.LTR.Liking;
+                sFwgcvwSim = sim; sFwgcvwFriend = npc;
                 sim.InteractionQueue.CancelAllInteractions();
                 sim.BuffManager.RemoveElement(BuffNames.Mourning);
                 rel.LTR.SetLiking(100f);
@@ -97,27 +97,27 @@ namespace Ts3Agent
                     + ", BestFriend friendly " + LTRData.Get(LongTermRelationshipTypes.BestFriend).IsFriendly;
                 return r;
             }
-            if (sFwgSim == null) throw new McpException("witnessgrief_force: run op setup first");
+            if (sFwgcvwSim == null) throw new McpException("witnessgrief_force: run op setup first");
             if (op == "trigger")
             {
                 // Both may have walked on since setup: stop them and put the friend in front of the witness in the same command.
-                sFwgSim.InteractionQueue.CancelAllInteractions();
-                sFwgFriend.InteractionQueue.CancelAllInteractions();
-                sFwgFriend.SetPosition(sFwgSim.Position + sFwgSim.ForwardVector * 0.8f);
-                sFwgBase = (int[])c.Clone();
-                FieldInfo f = FwgDeathField();
-                sFwgDeath = f.GetValue(sFwgFriend.SimDescription);
-                f.SetValue(sFwgFriend.SimDescription, SimDescription.DeathType.Burn);
-                FwgNoWay(sFwgSim.SimDescription.SimDescriptionId);
-                Urnstone.CreateDeathReactionBroadcaster(sFwgFriend);
+                sFwgcvwSim.InteractionQueue.CancelAllInteractions();
+                sFwgcvwFriend.InteractionQueue.CancelAllInteractions();
+                sFwgcvwFriend.SetPosition(sFwgcvwSim.Position + sFwgcvwSim.ForwardVector * 0.8f);
+                sFwgcvwBase = (int[])c.Clone();
+                FieldInfo f = FwgcvwDeathField();
+                sFwgcvwDeath = f.GetValue(sFwgcvwFriend.SimDescription);
+                f.SetValue(sFwgcvwFriend.SimDescription, SimDescription.DeathType.Burn);
+                FwgcvwNoWay(sFwgcvwSim.SimDescription.SimDescriptionId);
+                Urnstone.CreateDeathReactionBroadcaster(sFwgcvwFriend);
                 r["started"] = true;
-                r["rooms"] = "same lot " + (sFwgSim.LotCurrent == sFwgFriend.LotCurrent) + ", witness in room " + sFwgSim.RoomId + ", dead in room " + sFwgFriend.RoomId;
+                r["rooms"] = "same lot " + (sFwgcvwSim.LotCurrent == sFwgcvwFriend.LotCurrent) + ", witness in room " + sFwgcvwSim.RoomId + ", dead in room " + sFwgcvwFriend.RoomId;
                 return r;
             }
-            if (op == "end") { r["reacting"] = sFwgSim.CurrentInteraction is Sim.DeathReaction; r["rooms"] = "witness in room " + sFwgSim.RoomId + ", dead in room " + sFwgFriend.RoomId; FwgEnd(); return r; }
-            if (op != "read" || sFwgBase == null) throw new McpException("witnessgrief_force: op setup|trigger|end|read|undo, read after trigger");
-            int would = c[120450] - sFwgBase[120450], fixd = c[120451] - sFwgBase[120451], err = c[120452] - sFwgBase[120452];
-            bool grieves = FwgGrieves();
+            if (op == "end") { r["reacting"] = sFwgcvwSim.CurrentInteraction is Sim.DeathReaction; r["rooms"] = "witness in room " + sFwgcvwSim.RoomId + ", dead in room " + sFwgcvwFriend.RoomId; FwgcvwEnd(); return r; }
+            if (op != "read" || sFwgcvwBase == null) throw new McpException("witnessgrief_force: op setup|trigger|end|read|undo, read after trigger");
+            int would = c[120450] - sFwgcvwBase[120450], fixd = c[120451] - sFwgcvwBase[120451], err = c[120452] - sFwgcvwBase[120452];
+            bool grieves = FwgcvwGrieves();
             string verdict = err > 0 ? "NOBUG" : would > 0 && !grieves ? "BROKEN" : fixd > 0 && grieves ? "FIXED" : "NOBUG";
             r["line"] = "witnessgrief force (switch " + (ModOn("witnessgrief") == true ? "on" : "off") + "), simulated: the best friend sees the death, his walk to the body fails, mourns "
                 + grieves + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
