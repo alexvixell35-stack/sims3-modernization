@@ -330011,6 +330011,84 @@
     "cleanup": []
   },
   {
+    "id": "tuningtypos-force",
+    "bug": "Slips in the shipped tuning: Plumbots shut out of repairs, a wedding cake nobody cleans up (docs/2285)",
+    "fix": "ts3fixes TuningTypos.cs: tuningtypos (default on), docs/2285",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "tuningtypos"
+    ],
+    "note": "Each question goes to EA's own code: its availability test, its free-will score, its curve. Needs Into the Future.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 60
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "WeddingCake",
+          "name": "wedding cake",
+          "max_tries": 4000,
+          "near": "home",
+          "free": true,
+          "must_place": true
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "tuningtypos_force",
+        "args": {
+          "op": "make"
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tuningtypos": false
+        },
+        "note": "the switch off",
+        "waitS": 1
+      },
+      {
+        "cmd": "tuningtypos_force",
+        "args": {
+          "op": "ask"
+        },
+        "max": 2500,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tuningtypos": true
+        },
+        "note": "the switch on",
+        "waitS": 1
+      },
+      {
+        "cmd": "tuningtypos_force",
+        "args": {
+          "op": "ask"
+        },
+        "max": 2500,
+        "waitS": 1
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
