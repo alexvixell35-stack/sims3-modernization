@@ -316930,7 +316930,7 @@
     "bug": "townspeople were sent to a garden that needed nothing again and again (docs/12614)",
     "fix": "ts3fixes GardenRest.cs: gardenrest (default on), docs/12614",
     "save": "Baseline-SV-Spring",
-    "note": "Sunset Valley, simler90's core installed. Built 2026-12-30 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-30 from code, proven in game 2026-12-30 (solo-2292a).",
     "expect": "two townspeople at home with plants get EA's action; one garden is wet, the other dry. off: the one who found nothing to do may be sent again at once, BROKEN. on: only after a rest, while the one who watered may go, FIXED",
     "switches": [
       "gardenrest"

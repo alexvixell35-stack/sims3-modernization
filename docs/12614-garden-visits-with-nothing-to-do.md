@@ -1,6 +1,6 @@
 # 12614. Garden visits with nothing to do (2026-12-30)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/GardenRest.cs`, checks in `GardenRestChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-30 (forced run solo-2292a). Source `mods/ts3fixes/src/GardenRest.cs`, checks in `GardenRestChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -20,3 +20,14 @@ Measured in two runs of about a week in Sunset Valley [verified, game logs]: 721
 After `Run`, a visit without work is one that left no other action in the Sim's queue. That Sim is not sent again for `MaxLength` hours of EA's own Garden row in the "Venues" table (4 hours, the longest a garden visit lasts). A visit that found work changes nothing. The rest is kept in memory only and is forgotten when the world is left.
 
 Limit: a plant that dries out during the rest waits up to 4 hours.
+
+## Result (2026-12-30, run solo-2292a)
+
+Sunset Valley, simler90's core in the game, switch off then on in one load, no error of the fix.
+
+| | Off | On |
+|---|---|---|
+| Visit to a garden where every plant is wet | ends at once, the same Sim may be sent again at once | ends at once, not sent again during the rest |
+| Visit to a dry garden | the Sim waters and may be sent again | the Sim waters and may be sent again |
+
+Real: EA's action in the Sims' queues, the walk home, the watering, EA's own test afterwards. Simulated: the test sets the water in the plants and gives the order to go home. Not tested: the end of the 4 hours, and how much a whole town gains.
