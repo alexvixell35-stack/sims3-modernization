@@ -34,17 +34,17 @@ namespace Ts3Agent
     //   feelingbluemusic  EA's moodlet; Skill.ComputeSkillGainMod of Guitar and Painting before, with and after it.
     public static partial class Handlers
     {
-        static readonly string[] kFtsNames = { "conjureapplecrit", "botshopprice", "surftopskill", "gradgnomestudy", "feelingbluemusic" };
-        static readonly int[] kFtsSlots = { 118051, 118054, 118057, 118060, 118063 };
-        const BindingFlags kFtsAll = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-        delegate bool FtsRun();
-        delegate void FtsVoid();
-        static Sim sFtsSim;
-        static int[] sFtsBase = new int[3];
-        static string sFtsText, sFtsVerdict;
-        static SkillNames[] sFtsSkills = new SkillNames[0];   // skills the test added
-        static GameObject sFtsThing;
-        static float sFtsGuitar, sFtsPaint, sFtsSum;
+        static readonly string[] kFtsdamNames = { "conjureapplecrit", "botshopprice", "surftopskill", "gradgnomestudy", "feelingbluemusic" };
+        static readonly int[] kFtsdamSlots = { 118051, 118054, 118057, 118060, 118063 };
+        const BindingFlags kFtsdamAll = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        delegate bool FtsdamRun();
+        delegate void FtsdamVoid();
+        static Sim sFtsdamSim;
+        static int[] sFtsdamBase = new int[3];
+        static string sFtsdamText, sFtsdamVerdict;
+        static SkillNames[] sFtsdamSkills = new SkillNames[0];   // skills the test added
+        static GameObject sFtsdamThing;
+        static float sFtsdamGuitar, sFtsdamPaint, sFtsdamSum;
 
         static void RegisterForceTuneSlips()
         {
@@ -55,47 +55,47 @@ namespace Ts3Agent
             Dispatcher.Register("feelingbluemusic_force", delegate(Args a) { return ForceTuneSlips(4, a); });
         }
 
-        static int FtsCount(int slot)
+        static int FtsdamCount(int slot)
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             return c != null && c.Length > slot ? c[slot] : 0;
         }
 
-        static string Fts(float f) { return f.ToString("0.0###", CultureInfo.InvariantCulture); }
-        static bool FtsNear(float a, float b) { return Math.Abs(a - b) < 0.002f; }
+        static string Ftsdam(float f) { return f.ToString("0.0###", CultureInfo.InvariantCulture); }
+        static bool FtsdamNear(float a, float b) { return Math.Abs(a - b) < 0.002f; }
 
-        static FieldInfo FtsField(Type t, string name)
+        static FieldInfo FtsdamField(Type t, string name)
         {
-            for (; t != null; t = t.BaseType) { FieldInfo f = t.GetField(name, kFtsAll | BindingFlags.DeclaredOnly); if (f != null) return f; }
+            for (; t != null; t = t.BaseType) { FieldInfo f = t.GetField(name, kFtsdamAll | BindingFlags.DeclaredOnly); if (f != null) return f; }
             throw new McpException("setup: field " + name + " not found");
         }
 
-        static Skill FtsSkill(SkillNames n)
+        static Skill FtsdamSkill(SkillNames n)
         {
-            if (sFtsSim.SkillManager.GetElement(n) == null)
+            if (sFtsdamSim.SkillManager.GetElement(n) == null)
             {
-                if (sFtsSim.SkillManager.AddElement(n) == null) throw new McpException("setup: EA gave no skill " + n + " (pack missing?)");
-                SkillNames[] more = new SkillNames[sFtsSkills.Length + 1];
-                sFtsSkills.CopyTo(more, 0); more[sFtsSkills.Length] = n; sFtsSkills = more;
+                if (sFtsdamSim.SkillManager.AddElement(n) == null) throw new McpException("setup: EA gave no skill " + n + " (pack missing?)");
+                SkillNames[] more = new SkillNames[sFtsdamSkills.Length + 1];
+                sFtsdamSkills.CopyTo(more, 0); more[sFtsdamSkills.Length] = n; sFtsdamSkills = more;
             }
-            return sFtsSim.SkillManager.GetElement(n);
+            return sFtsdamSim.SkillManager.GetElement(n);
         }
 
-        static void FtsUndo()
+        static void FtsdamUndo()
         {
-            Sim s = sFtsSim;
-            sFtsSim = null; sFtsText = null; sFtsVerdict = null;
-            try { if (sFtsThing != null && !sFtsThing.HasBeenDestroyed) { if (s != null && s.Inventory != null && s.Inventory.Contains(sFtsThing)) s.Inventory.TryToRemove(sFtsThing); sFtsThing.Destroy(); } } finally { sFtsThing = null; }
+            Sim s = sFtsdamSim;
+            sFtsdamSim = null; sFtsdamText = null; sFtsdamVerdict = null;
+            try { if (sFtsdamThing != null && !sFtsdamThing.HasBeenDestroyed) { if (s != null && s.Inventory != null && s.Inventory.Contains(sFtsdamThing)) s.Inventory.TryToRemove(sFtsdamThing); sFtsdamThing.Destroy(); } } finally { sFtsdamThing = null; }
             if (s != null && !s.HasBeenDestroyed)
             {
                 if (s.BuffManager != null && s.BuffManager.HasElement(BuffNames.FeelingBlue)) s.BuffManager.RemoveElement(BuffNames.FeelingBlue);
-                if (s.SkillManager != null) foreach (SkillNames n in sFtsSkills) s.SkillManager.RemoveElement(n);
+                if (s.SkillManager != null) foreach (SkillNames n in sFtsdamSkills) s.SkillManager.RemoveElement(n);
             }
-            sFtsSkills = new SkillNames[0];
+            sFtsdamSkills = new SkillNames[0];
         }
 
         // a Sim nobody plays when there is one, awake to EA's tests, without what the test brings along
-        static Sim FtsPick(int which)
+        static Sim FtsdamPick(int which)
         {
             Sim pick = null;
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
@@ -112,13 +112,13 @@ namespace Ts3Agent
             return pick;
         }
 
-        static void FtsApple()
+        static void FtsdamApple()
         {
             Type t = typeof(TraitFunctions.ConjureApple);
-            FieldInfo fail = FtsField(t, "kChanceToFailConjuring"), crit = FtsField(t, "kChanceToCriticalFailConjuring"), quality = FtsField(t, "kAppleQuality"), isFail = FtsField(t, "mConjureFailure"), isCrit = FtsField(t, "mCriticalFailure");
-            MethodInfo run = t.GetMethod("Run", kFtsAll, null, Type.EmptyTypes, null);
+            FieldInfo fail = FtsdamField(t, "kChanceToFailConjuring"), crit = FtsdamField(t, "kChanceToCriticalFailConjuring"), quality = FtsdamField(t, "kAppleQuality"), isFail = FtsdamField(t, "mConjureFailure"), isCrit = FtsdamField(t, "mCriticalFailure");
+            MethodInfo run = t.GetMethod("Run", kFtsdamAll, null, Type.EmptyTypes, null);
             InteractionDefinition def = (InteractionDefinition)TraitFunctions.ConjureApple.Singleton;
-            Skill sk = FtsSkill(SkillNames.Spellcasting);
+            Skill sk = FtsdamSkill(SkillNames.Spellcasting);
             object keepFail = fail.GetValue(null), keepQuality = quality.GetValue(null);
             int level = sk.SkillLevel;
             int[] n = new int[3];
@@ -135,8 +135,8 @@ namespace Ts3Agent
                     sk.SkillLevel = l;
                     for (int i = 0; i < kRuns; i++)
                     {
-                        InteractionInstance order = def.CreateInstance(sFtsSim, sFtsSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                        FtsRun go = (FtsRun)Delegate.CreateDelegate(typeof(FtsRun), order, run);  // bind-ok: instance target given
+                        InteractionInstance order = def.CreateInstance(sFtsdamSim, sFtsdamSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                        FtsdamRun go = (FtsdamRun)Delegate.CreateDelegate(typeof(FtsdamRun), order, run);  // bind-ok: instance target given
                         bool stopped = false;
                         try { go(); } catch (NullReferenceException) { stopped = true; }
                         if (!stopped || !(bool)isFail.GetValue(order)) throw new McpException("setup: EA's Run did not stop after its rolls");
@@ -146,152 +146,152 @@ namespace Ts3Agent
                 }
             }
             finally { fail.SetValue(null, keepFail); quality.SetValue(null, keepQuality); sk.SkillLevel = level; }
-            bool control = FtsNear(chance[1], 0.1f) && n[1] < 40;
-            sFtsText = "level 1: chance " + Fts(chance[1]) + ", " + n[1] + " of " + kRuns + " failures critical; level 2: chance " + Fts(chance[2]) + ", " + n[2] + " of " + kRuns + "; control " + (control ? "ok" : "failed");
-            sFtsVerdict = !control ? "NOBUG" : FtsNear(chance[2], 0.9f) && n[2] > 60 ? "BROKEN" : FtsNear(chance[2], 0.09f) && n[2] < 40 ? "FIXED" : "NOBUG";
+            bool control = FtsdamNear(chance[1], 0.1f) && n[1] < 40;
+            sFtsdamText = "level 1: chance " + Ftsdam(chance[1]) + ", " + n[1] + " of " + kRuns + " failures critical; level 2: chance " + Ftsdam(chance[2]) + ", " + n[2] + " of " + kRuns + "; control " + (control ? "ok" : "failed");
+            sFtsdamVerdict = !control ? "NOBUG" : FtsdamNear(chance[2], 0.9f) && n[2] > 60 ? "BROKEN" : FtsdamNear(chance[2], 0.09f) && n[2] < 40 ? "FIXED" : "NOBUG";
         }
 
-        static void FtsBot()
+        static void FtsdamBot()
         {
             Type t = typeof(BotShopRegister);
-            FieldInfo goods = FtsField(t, "sConsignedObjects"), tries = FtsField(t, "sConsignAttempts");
-            MethodInfo alarm = t.GetMethod("OnDailyAlarm", kFtsAll, null, Type.EmptyTypes, null), chance = t.GetMethod("GetChanceOfSale", kFtsAll);
+            FieldInfo goods = FtsdamField(t, "sConsignedObjects"), tries = FtsdamField(t, "sConsignAttempts");
+            MethodInfo alarm = t.GetMethod("OnDailyAlarm", kFtsdamAll, null, Type.EmptyTypes, null), chance = t.GetMethod("GetChanceOfSale", kFtsdamAll);
             Type item = t.GetNestedType("ConsignedObject", BindingFlags.NonPublic);
             if (alarm == null || chance == null || item == null) throw new McpException("setup: BotShopRegister members not found");
-            FtsSkill(SkillNames.Consignment);
-            sFtsThing = GlobalFunctions.CreateObjectOutOfWorld("Bowl") as GameObject;
+            FtsdamSkill(SkillNames.Consignment);
+            sFtsdamThing = GlobalFunctions.CreateObjectOutOfWorld("Bowl") as GameObject;
             object keepGoods = goods.GetValue(null), keepTries = tries.GetValue(null);
             try
             {
                 goods.SetValue(null, Activator.CreateInstance(goods.FieldType));
                 tries.SetValue(null, Activator.CreateInstance(tries.FieldType));
-                ((FtsVoid)Delegate.CreateDelegate(typeof(FtsVoid), alarm))();  // bind-ok: static method
-                if (sFtsThing == null) throw new McpException("setup: no test object");
-                object entry = item.GetConstructor(kFtsAll, null, new Type[] { typeof(IGameObject) }, null).Invoke(new object[] { sFtsThing });
-                FtsField(item, "mAge").SetValue(entry, 1);
+                ((FtsdamVoid)Delegate.CreateDelegate(typeof(FtsdamVoid), alarm))();  // bind-ok: static method
+                if (sFtsdamThing == null) throw new McpException("setup: no test object");
+                object entry = item.GetConstructor(kFtsdamAll, null, new Type[] { typeof(IGameObject) }, null).Invoke(new object[] { sFtsdamThing });
+                FtsdamField(item, "mAge").SetValue(entry, 1);
                 int[] price = { 400, 1250, 2000 };
                 float[] c = new float[3];
                 for (int i = 0; i < 3; i++)
                 {
-                    FtsField(typeof(GameObject), "mPurchasedPrice").SetValue(sFtsThing, price[i]);
-                    FtsField(typeof(GameObject), "mValueModifier").SetValue(sFtsThing, -1);   // -1: no designer discount on the price
-                    if (Math.Abs(sFtsThing.Value - price[i]) > 1) throw new McpException("setup: the test object is worth " + sFtsThing.Value + ", not " + price[i]);
-                    c[i] = (float)chance.Invoke(null, new object[] { sFtsSim, entry });   // not hooked
+                    FtsdamField(typeof(GameObject), "mPurchasedPrice").SetValue(sFtsdamThing, price[i]);
+                    FtsdamField(typeof(GameObject), "mValueModifier").SetValue(sFtsdamThing, -1);   // -1: no designer discount on the price
+                    if (Math.Abs(sFtsdamThing.Value - price[i]) > 1) throw new McpException("setup: the test object is worth " + sFtsdamThing.Value + ", not " + price[i]);
+                    c[i] = (float)chance.Invoke(null, new object[] { sFtsdamSim, entry });   // not hooked
                 }
                 // EA's Curve sorts its points, so EA's last one (400) gives cheap goods the best value part and 1,250 a worse one.
                 // From 1,250 to 2,000 both arms are the same (control); the rest of the chance is the same for all three.
                 float b = c[1] - c[0], d = c[2] - c[1];
-                sFtsText = "chance of sale per day at 400: " + Fts(c[0]) + ", 1,250: " + Fts(c[1]) + ", 2,000: " + Fts(c[2]) + "; dearer changes it by " + Fts(b) + " and " + Fts(d);
-                sFtsVerdict = d <= 0f ? "NOBUG" : b < 0f ? "BROKEN" : b > 0f ? "FIXED" : "NOBUG";
+                sFtsdamText = "chance of sale per day at 400: " + Ftsdam(c[0]) + ", 1,250: " + Ftsdam(c[1]) + ", 2,000: " + Ftsdam(c[2]) + "; dearer changes it by " + Ftsdam(b) + " and " + Ftsdam(d);
+                sFtsdamVerdict = d <= 0f ? "NOBUG" : b < 0f ? "BROKEN" : b > 0f ? "FIXED" : "NOBUG";
             }
             finally { goods.SetValue(null, keepGoods); tries.SetValue(null, keepTries); }
         }
 
-        static void FtsSurf()
+        static void FtsdamSurf()
         {
             Type t = typeof(SurfArea).GetNestedType("Surf", BindingFlags.NonPublic | BindingFlags.Public);
             if (t == null) throw new McpException("setup: SurfArea.Surf not found");
             object order = Activator.CreateInstance(t, true);
-            FtsRun go = (FtsRun)Delegate.CreateDelegate(typeof(FtsRun), order, t.GetMethod("Run", kFtsAll, null, Type.EmptyTypes, null));  // bind-ok: instance target given
+            FtsdamRun go = (FtsdamRun)Delegate.CreateDelegate(typeof(FtsdamRun), order, t.GetMethod("Run", kFtsdamAll, null, Type.EmptyTypes, null));  // bind-ok: instance target given
             bool stopped = false;
             try { go(); } catch (NullReferenceException) { stopped = true; }
             if (!stopped) throw new McpException("setup: EA's Run did not stop at the missing surf area");
-            float[] v = (float[])FtsField(typeof(SurfArea), "kChanceToFail").GetValue(null);
-            bool control = FtsNear(v[9], 0.1f) && FtsNear(v[8], 0.15f);
-            sFtsText = "fall chance per loop in percent, level 8: " + Fts(v[8]) + ", 9: " + Fts(v[9]) + ", 10: " + Fts(v[10]) + "; control " + (control ? "ok" : "failed") + " (numbers only, nobody surfed)";
-            sFtsVerdict = !control ? "NOBUG" : FtsNear(v[10], 0.5f) ? "BROKEN" : FtsNear(v[10], v[9]) ? "FIXED" : "NOBUG";
+            float[] v = (float[])FtsdamField(typeof(SurfArea), "kChanceToFail").GetValue(null);
+            bool control = FtsdamNear(v[9], 0.1f) && FtsdamNear(v[8], 0.15f);
+            sFtsdamText = "fall chance per loop in percent, level 8: " + Ftsdam(v[8]) + ", 9: " + Ftsdam(v[9]) + ", 10: " + Ftsdam(v[10]) + "; control " + (control ? "ok" : "failed") + " (numbers only, nobody surfed)";
+            sFtsdamVerdict = !control ? "NOBUG" : FtsdamNear(v[10], 0.5f) ? "BROKEN" : FtsdamNear(v[10], v[9]) ? "FIXED" : "NOBUG";
         }
 
         // the three study tones of a phone study order: light, normal, hard; null = no smart phone in the world
-        static float[] FtsTones()
+        static float[] FtsdamTones()
         {
             PhoneSmart phone = null;
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && s.Inventory != null && (phone = s.Inventory.Find<PhoneSmart>()) != null) break;
             if (phone == null) return null;
-            InteractionDefinition def = (InteractionDefinition)FtsField(typeof(PhoneSmart).GetNestedType("StudyWithPhone", kFtsAll) ?? typeof(Phone).GetNestedType("StudyWithPhone", kFtsAll), "Singleton").GetValue(null);
-            InteractionInstance order = def.CreateInstance(phone, sFtsSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            FieldInfo m = FtsField(typeof(AcademicStudyTone), "mMotiveMultiplier");
+            InteractionDefinition def = (InteractionDefinition)FtsdamField(typeof(PhoneSmart).GetNestedType("StudyWithPhone", kFtsdamAll) ?? typeof(Phone).GetNestedType("StudyWithPhone", kFtsdamAll), "Singleton").GetValue(null);
+            InteractionInstance order = def.CreateInstance(phone, sFtsdamSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            FieldInfo m = FtsdamField(typeof(AcademicStudyTone), "mMotiveMultiplier");
             float[] r = new float[3];
-            r[0] = (float)m.GetValue(FtsField(order.GetType(), "mDefaultTone").GetValue(order));
+            r[0] = (float)m.GetValue(FtsdamField(order.GetType(), "mDefaultTone").GetValue(order));
             int i = 1;
-            foreach (object tone in (IEnumerable)FtsField(order.GetType(), "mAvailableTones").GetValue(order)) if (i < 3 && tone is AcademicStudyTone) r[i++] = (float)m.GetValue(tone);
+            foreach (object tone in (IEnumerable)FtsdamField(order.GetType(), "mAvailableTones").GetValue(order)) if (i < 3 && tone is AcademicStudyTone) r[i++] = (float)m.GetValue(tone);
             return r;
         }
 
-        static void FtsGnome()
+        static void FtsdamGnome()
         {
-            float none = GraduationGnome.GetGraduationGnomeStudyMultiplier(sFtsSim);
-            float[] before = FtsTones();
-            sFtsThing = GlobalFunctions.CreateObjectOutOfWorld("magicGnomeGraduate", ProductVersion.EP9) as GraduationGnome;
-            if (sFtsThing == null) throw new McpException("setup: no graduation gnome (University Life missing?)");
-            if (!sFtsSim.Inventory.TryToAddTemporary(sFtsThing) || sFtsThing.HasBeenDestroyed || !sFtsSim.Inventory.ContainsType(typeof(GraduationGnome), 1)) throw new McpException("setup: the gnome is not in the inventory");
-            float with = GraduationGnome.GetGraduationGnomeStudyMultiplier(sFtsSim), inClass = AcademicCourse.GetGraduationGnomeStudyModifier(sFtsSim);
-            float[] after = FtsTones();
+            float none = GraduationGnome.GetGraduationGnomeStudyMultiplier(sFtsdamSim);
+            float[] before = FtsdamTones();
+            sFtsdamThing = GlobalFunctions.CreateObjectOutOfWorld("magicGnomeGraduate", ProductVersion.EP9) as GraduationGnome;
+            if (sFtsdamThing == null) throw new McpException("setup: no graduation gnome (University Life missing?)");
+            if (!sFtsdamSim.Inventory.TryToAddTemporary(sFtsdamThing) || sFtsdamThing.HasBeenDestroyed || !sFtsdamSim.Inventory.ContainsType(typeof(GraduationGnome), 1)) throw new McpException("setup: the gnome is not in the inventory");
+            float with = GraduationGnome.GetGraduationGnomeStudyMultiplier(sFtsdamSim), inClass = AcademicCourse.GetGraduationGnomeStudyModifier(sFtsdamSim);
+            float[] after = FtsdamTones();
             bool control = none == 0f && inClass > 0f && inClass <= 1f, tones = true;
-            sFtsText = "gnome in the pocket adds " + Fts(with) + " to studying, " + Fts(inClass) + " in class; without a gnome " + Fts(none);
+            sFtsdamText = "gnome in the pocket adds " + Ftsdam(with) + " to studying, " + Ftsdam(inClass) + " in class; without a gnome " + Ftsdam(none);
             if (before != null && after != null)
             {
-                for (int i = 0; i < 3; i++) if (!FtsNear(after[i] - before[i], with)) tones = false;
-                sFtsText += "; phone study light / normal / hard " + Fts(before[0]) + " / " + Fts(before[1]) + " / " + Fts(before[2]) + " -> " + Fts(after[0]) + " / " + Fts(after[1]) + " / " + Fts(after[2]);
+                for (int i = 0; i < 3; i++) if (!FtsdamNear(after[i] - before[i], with)) tones = false;
+                sFtsdamText += "; phone study light / normal / hard " + Ftsdam(before[0]) + " / " + Ftsdam(before[1]) + " / " + Ftsdam(before[2]) + " -> " + Ftsdam(after[0]) + " / " + Ftsdam(after[1]) + " / " + Ftsdam(after[2]);
             }
-            else sFtsText += "; no smart phone here, tones not read";
-            sFtsText += "; control " + (control && tones ? "ok" : "failed");
-            sFtsVerdict = !control || !tones ? "NOBUG" : with > 1f ? "BROKEN" : FtsNear(with, inClass) ? "FIXED" : "NOBUG";
+            else sFtsdamText += "; no smart phone here, tones not read";
+            sFtsdamText += "; control " + (control && tones ? "ok" : "failed");
+            sFtsdamVerdict = !control || !tones ? "NOBUG" : with > 1f ? "BROKEN" : FtsdamNear(with, inClass) ? "FIXED" : "NOBUG";
         }
 
-        static void FtsBlueStart()
+        static void FtsdamBlueStart()
         {
-            sFtsGuitar = FtsSkill(SkillNames.Guitar).ComputeSkillGainMod();
-            sFtsPaint = FtsSkill(SkillNames.Painting).ComputeSkillGainMod();
-            sFtsSum = sFtsSim.SkillManager.GetSkillGainModifier(SkillNames.Guitar);
-            if (!sFtsSim.BuffManager.AddElement(BuffNames.FeelingBlue, Origin.None)) throw new McpException("setup: EA refused the Feeling Blue moodlet (pack missing or the Sim can't change)");
+            sFtsdamGuitar = FtsdamSkill(SkillNames.Guitar).ComputeSkillGainMod();
+            sFtsdamPaint = FtsdamSkill(SkillNames.Painting).ComputeSkillGainMod();
+            sFtsdamSum = sFtsdamSim.SkillManager.GetSkillGainModifier(SkillNames.Guitar);
+            if (!sFtsdamSim.BuffManager.AddElement(BuffNames.FeelingBlue, Origin.None)) throw new McpException("setup: EA refused the Feeling Blue moodlet (pack missing or the Sim can't change)");
         }
 
-        static void FtsBlueRead()
+        static void FtsdamBlueRead()
         {
-            BuffTransformation.BuffTransformationInstance bi = sFtsSim.BuffManager.GetElement(BuffNames.FeelingBlue) as BuffTransformation.BuffTransformationInstance;
+            BuffTransformation.BuffTransformationInstance bi = sFtsdamSim.BuffManager.GetElement(BuffNames.FeelingBlue) as BuffTransformation.BuffTransformationInstance;
             if (bi == null || !bi.EffectsApplied) throw new McpException("setup: Feeling Blue has not started yet (the change of clothes is still open)");
-            Skill guitar = sFtsSim.SkillManager.GetElement(SkillNames.Guitar), paint = sFtsSim.SkillManager.GetElement(SkillNames.Painting);
-            float g = guitar.ComputeSkillGainMod(), p = paint.ComputeSkillGainMod(), added = sFtsSim.SkillManager.GetSkillGainModifier(SkillNames.Guitar) - sFtsSum;
-            sFtsSim.BuffManager.RemoveElement(BuffNames.FeelingBlue);
-            float g2 = guitar.ComputeSkillGainMod(), sum2 = sFtsSim.SkillManager.GetSkillGainModifier(SkillNames.Guitar);
-            bool control = FtsNear(p, sFtsPaint) && FtsNear(added, 1.25f) && FtsNear(g2, sFtsGuitar) && FtsNear(sum2, sFtsSum);
-            sFtsText = "Guitar learning speed " + Fts(sFtsGuitar) + ", with Feeling Blue " + Fts(g) + ", afterwards " + Fts(g2) + "; EA stored " + Fts(added) + ", afterwards " + Fts(sum2 - sFtsSum) + "; Painting " + Fts(sFtsPaint) + " -> " + Fts(p) + "; control " + (control ? "ok" : "failed");
-            float rise = g - sFtsGuitar;
-            sFtsVerdict = !control ? "NOBUG" : FtsNear(rise, 1.25f) ? "BROKEN" : FtsNear(rise, 0.25f) ? "FIXED" : "NOBUG";
+            Skill guitar = sFtsdamSim.SkillManager.GetElement(SkillNames.Guitar), paint = sFtsdamSim.SkillManager.GetElement(SkillNames.Painting);
+            float g = guitar.ComputeSkillGainMod(), p = paint.ComputeSkillGainMod(), added = sFtsdamSim.SkillManager.GetSkillGainModifier(SkillNames.Guitar) - sFtsdamSum;
+            sFtsdamSim.BuffManager.RemoveElement(BuffNames.FeelingBlue);
+            float g2 = guitar.ComputeSkillGainMod(), sum2 = sFtsdamSim.SkillManager.GetSkillGainModifier(SkillNames.Guitar);
+            bool control = FtsdamNear(p, sFtsdamPaint) && FtsdamNear(added, 1.25f) && FtsdamNear(g2, sFtsdamGuitar) && FtsdamNear(sum2, sFtsdamSum);
+            sFtsdamText = "Guitar learning speed " + Ftsdam(sFtsdamGuitar) + ", with Feeling Blue " + Ftsdam(g) + ", afterwards " + Ftsdam(g2) + "; EA stored " + Ftsdam(added) + ", afterwards " + Ftsdam(sum2 - sFtsdamSum) + "; Painting " + Ftsdam(sFtsdamPaint) + " -> " + Ftsdam(p) + "; control " + (control ? "ok" : "failed");
+            float rise = g - sFtsdamGuitar;
+            sFtsdamVerdict = !control ? "NOBUG" : FtsdamNear(rise, 1.25f) ? "BROKEN" : FtsdamNear(rise, 0.25f) ? "FIXED" : "NOBUG";
         }
 
         static object ForceTuneSlips(int which, Args a)
         {
             string op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "undo") { r["undone"] = sFtsSim != null; FtsUndo(); return r; }
+            if (op == "undo") { r["undone"] = sFtsdamSim != null; FtsdamUndo(); return r; }
             if (op == "setup")
             {
                 RequireLive();
-                FtsUndo();
-                sFtsSim = FtsPick(which);
-                for (int i = 0; i < 3; i++) sFtsBase[i] = FtsCount(kFtsSlots[which] + i);
-                r["sim"] = sFtsSim.FullName;
+                FtsdamUndo();
+                sFtsdamSim = FtsdamPick(which);
+                for (int i = 0; i < 3; i++) sFtsdamBase[i] = FtsdamCount(kFtsdamSlots[which] + i);
+                r["sim"] = sFtsdamSim.FullName;
                 return r;
             }
-            if (sFtsSim == null || sFtsSim.HasBeenDestroyed) throw new McpException("setup: run op setup first");
+            if (sFtsdamSim == null || sFtsdamSim.HasBeenDestroyed) throw new McpException("setup: run op setup first");
             if (op == "trigger")
             {
-                if (which == 0) FtsApple();
-                else if (which == 1) FtsBot();
-                else if (which == 2) FtsSurf();
-                else if (which == 3) FtsGnome();
-                else FtsBlueStart();
-                r["detail"] = sFtsText ?? "moodlet given";
+                if (which == 0) FtsdamApple();
+                else if (which == 1) FtsdamBot();
+                else if (which == 2) FtsdamSurf();
+                else if (which == 3) FtsdamGnome();
+                else FtsdamBlueStart();
+                r["detail"] = sFtsdamText ?? "moodlet given";
                 return r;
             }
-            if (op != "read") throw new McpException(kFtsNames[which] + "_force: op setup|trigger|read|undo");
-            if (which == 4 && sFtsVerdict == null) FtsBlueRead();
-            int s0 = kFtsSlots[which], would = FtsCount(s0) - sFtsBase[0], fix = FtsCount(s0 + 1) - sFtsBase[1], err = FtsCount(s0 + 2) - sFtsBase[2];
-            bool? on = ModOn(kFtsNames[which]);
-            r["line"] = kFtsNames[which] + " force (switch " + (on == true ? "on" : "off") + "): " + (sFtsText ?? "not triggered") + "; would " + would + ", fixed " + fix + ", errors " + err + "; verdict: " + (sFtsVerdict ?? "NOBUG");
+            if (op != "read") throw new McpException(kFtsdamNames[which] + "_force: op setup|trigger|read|undo");
+            if (which == 4 && sFtsdamVerdict == null) FtsdamBlueRead();
+            int s0 = kFtsdamSlots[which], would = FtsdamCount(s0) - sFtsdamBase[0], fix = FtsdamCount(s0 + 1) - sFtsdamBase[1], err = FtsdamCount(s0 + 2) - sFtsdamBase[2];
+            bool? on = ModOn(kFtsdamNames[which]);
+            r["line"] = kFtsdamNames[which] + " force (switch " + (on == true ? "on" : "off") + "): " + (sFtsdamText ?? "not triggered") + "; would " + would + ", fixed " + fix + ", errors " + err + "; verdict: " + (sFtsdamVerdict ?? "NOBUG");
             return r;
         }
     }
