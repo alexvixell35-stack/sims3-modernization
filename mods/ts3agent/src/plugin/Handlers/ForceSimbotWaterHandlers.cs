@@ -50,29 +50,29 @@ namespace Ts3Agent
             Dispatcher.Register("mermaidhydrophobic_force", ForceSbwMermaid);
         }
 
-        const BindingFlags kSbfAll = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sSbfB, sSbfA;
-        static SimDescription sSbfSd;
-        static List<KeyValuePair<TraitNames, bool>> sSbfSnap;
-        static GameObject sSbfObj;
-        static string sSbfFacts;
-        static bool sSbfBroken, sSbfFixed, sSbfMermaid;
+        const BindingFlags kSbfbpxAll = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sSbfbpxB, sSbfbpxA;
+        static SimDescription sSbfbpxSd;
+        static List<KeyValuePair<TraitNames, bool>> sSbfbpxSnap;
+        static GameObject sSbfbpxObj;
+        static string sSbfbpxFacts;
+        static bool sSbfbpxBroken, sSbfbpxFixed, sSbfbpxMermaid;
 
-        static int[] SbfC()
+        static int[] SbfbpxC()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 21980) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
-        static bool SbfNpc(Sim s)
+        static bool SbfbpxNpc(Sim s)
         {
             return s != null && !s.HasBeenDestroyed && s.InWorld && !s.IsSelectable && s.SimDescription != null && s.SimDescription.IsHuman
                 && s.SimDescription.YoungAdultOrAbove && s.SimDescription.TraitManager != null && s.BuffManager != null
                 && (s.Household == null || s.Household != Household.ActiveHousehold);
         }
 
-        static List<KeyValuePair<TraitNames, bool>> SbfSnapshot(SimDescription sd)
+        static List<KeyValuePair<TraitNames, bool>> SbfbpxSnapshot(SimDescription sd)
         {
             List<KeyValuePair<TraitNames, bool>> l = new List<KeyValuePair<TraitNames, bool>>();
             foreach (Trait t in sd.TraitManager.List) l.Add(new KeyValuePair<TraitNames, bool>(t.Guid, t.IsHidden));
@@ -80,23 +80,23 @@ namespace Ts3Agent
         }
 
         // the Sim's traits back to the snapshot
-        static void SbfRestoreTraits()
+        static void SbfbpxRestoreTraits()
         {
-            if (sSbfSd == null || sSbfSnap == null || sSbfSd.TraitManager == null) return;
-            TraitManager tm = sSbfSd.TraitManager;
+            if (sSbfbpxSd == null || sSbfbpxSnap == null || sSbfbpxSd.TraitManager == null) return;
+            TraitManager tm = sSbfbpxSd.TraitManager;
             List<TraitNames> now = new List<TraitNames>();
             foreach (Trait t in tm.List) now.Add(t.Guid);
             foreach (TraitNames g in now)
             {
                 bool keep = false;
-                foreach (KeyValuePair<TraitNames, bool> kv in sSbfSnap) if (kv.Key == g) { keep = true; break; }
+                foreach (KeyValuePair<TraitNames, bool> kv in sSbfbpxSnap) if (kv.Key == g) { keep = true; break; }
                 if (!keep) tm.RemoveElement(g);
             }
-            foreach (KeyValuePair<TraitNames, bool> kv in sSbfSnap) if (!tm.HasElement(kv.Key)) tm.AddElement(kv.Key, kv.Value);
+            foreach (KeyValuePair<TraitNames, bool> kv in sSbfbpxSnap) if (!tm.HasElement(kv.Key)) tm.AddElement(kv.Key, kv.Value);
         }
 
         // remove one visible, non-reward trait that is not in keep; false = none
-        static bool SbfDropOne(TraitManager tm, TraitNames[] keep)
+        static bool SbfbpxDropOne(TraitManager tm, TraitNames[] keep)
         {
             foreach (Trait t in new List<Trait>(tm.List))
             {
@@ -108,75 +108,75 @@ namespace Ts3Agent
         }
 
         // gives the Sim the trait with EA's own TraitManager calls (conflicts out, one visible trait out at the cap)
-        static bool SbfGive(SimDescription sd, TraitNames g)
+        static bool SbfbpxGive(SimDescription sd, TraitNames g)
         {
             TraitManager tm = sd.TraitManager;
             if (tm.HasElement(g)) return true;
             foreach (Trait t in new List<Trait>(tm.List))
                 if (t.Guid != g && TraitManager.DoTraitsConflict(t.Guid, g)) tm.RemoveElement(t.Guid);
-            if (tm.TraitsMaxed()) SbfDropOne(tm, new TraitNames[] { g });
+            if (tm.TraitsMaxed()) SbfbpxDropOne(tm, new TraitNames[] { g });
             return tm.AddElement(g) && tm.HasElement(g);
         }
 
-        static void SbfBegin(SimDescription sd)
+        static void SbfbpxBegin(SimDescription sd)
         {
-            sSbfSd = sd;
-            sSbfSnap = SbfSnapshot(sd);
-            sSbfA = null; sSbfB = null; sSbfFacts = null; sSbfBroken = false; sSbfFixed = false; sSbfMermaid = false;
+            sSbfbpxSd = sd;
+            sSbfbpxSnap = SbfbpxSnapshot(sd);
+            sSbfbpxA = null; sSbfbpxB = null; sSbfbpxFacts = null; sSbfbpxBroken = false; sSbfbpxFixed = false; sSbfbpxMermaid = false;
         }
 
-        static void SbfUndo()
+        static void SbfbpxUndo()
         {
             try
             {
-                if (sSbfObj != null && !sSbfObj.HasBeenDestroyed) sSbfObj.Destroy();
+                if (sSbfbpxObj != null && !sSbfbpxObj.HasBeenDestroyed) sSbfbpxObj.Destroy();
             }
             catch (Exception) { }
-            sSbfObj = null;
+            sSbfbpxObj = null;
             try
             {
-                if (sSbfMermaid && sSbfSd != null && sSbfSd.OccultManager != null) sSbfSd.OccultManager.RemoveOccultType(OccultTypes.Mermaid);
+                if (sSbfbpxMermaid && sSbfbpxSd != null && sSbfbpxSd.OccultManager != null) sSbfbpxSd.OccultManager.RemoveOccultType(OccultTypes.Mermaid);
             }
             catch (Exception) { }
-            sSbfMermaid = false;
+            sSbfbpxMermaid = false;
             try
             {
-                Sim s = sSbfSd == null ? null : sSbfSd.CreatedSim;
+                Sim s = sSbfbpxSd == null ? null : sSbfbpxSd.CreatedSim;
                 if (s != null && s.BuffManager != null && s.BuffManager.HasElement(BuffNames.TraumatizedByTrash)) s.BuffManager.RemoveElement(BuffNames.TraumatizedByTrash);
             }
             catch (Exception) { }
-            try { SbfRestoreTraits(); } catch (Exception) { }
-            sSbfSnap = null;
+            try { SbfbpxRestoreTraits(); } catch (Exception) { }
+            sSbfbpxSnap = null;
         }
 
-        static Dictionary<string, object> SbfRead(string sw, int w)
+        static Dictionary<string, object> SbfbpxRead(string sw, int w)
         {
-            if (sSbfA == null || sSbfB == null) throw new McpException(sw + "_force: run op setup and trigger before read");
-            int would = sSbfA[w] - sSbfB[w], fx = sSbfA[w + 1] - sSbfB[w + 1] + sSbfA[w + 2] - sSbfB[w + 2], err = sSbfA[w + 3] - sSbfB[w + 3];
+            if (sSbfbpxA == null || sSbfbpxB == null) throw new McpException(sw + "_force: run op setup and trigger before read");
+            int would = sSbfbpxA[w] - sSbfbpxB[w], fx = sSbfbpxA[w + 1] - sSbfbpxB[w + 1] + sSbfbpxA[w + 2] - sSbfbpxB[w + 2], err = sSbfbpxA[w + 3] - sSbfbpxB[w + 3];
             bool? on = ModOn(sw);
-            string verdict = err > 0 ? "NOBUG" : sSbfBroken && would > 0 && fx == 0 ? "BROKEN" : sSbfFixed && fx > 0 && would == 0 ? "FIXED" : "NOBUG";
+            string verdict = err > 0 ? "NOBUG" : sSbfbpxBroken && would > 0 && fx == 0 ? "BROKEN" : sSbfbpxFixed && fx > 0 && would == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> r = Util.Obj();
-            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + sSbfFacts + "; would " + would + ", fixed " + fx + ", errors " + err + "; verdict: " + verdict;
+            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + sSbfbpxFacts + "; would " + would + ", fixed " + fx + ", errors " + err + "; verdict: " + verdict;
             r["would_" + w] = would; r["fixed_" + (w + 1)] = fx; r["errors_" + (w + 3)] = err;
-            SbfUndo();
-            sSbfSd = null; sSbfA = null; sSbfB = null;
+            SbfbpxUndo();
+            sSbfbpxSd = null; sSbfbpxA = null; sSbfbpxB = null;
             return r;
         }
 
         // the first NPC the filter accepts; setup failures throw
-        delegate bool SbfTry(Sim s);
-        static Sim SbfPick(string who, SbfTry ok)
+        delegate bool SbfbpxTry(Sim s);
+        static Sim SbfbpxPick(string who, SbfbpxTry ok)
         {
-            if (sSbfSd != null) SbfUndo();
+            if (sSbfbpxSd != null) SbfbpxUndo();
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
-                if (!SbfNpc(s)) continue;
-                SbfBegin(s.SimDescription);
+                if (!SbfbpxNpc(s)) continue;
+                SbfbpxBegin(s.SimDescription);
                 bool good = false;
                 try { good = ok(s); } catch (Exception) { good = false; }
                 if (good) return s;
-                SbfUndo();
-                sSbfSd = null;
+                SbfbpxUndo();
+                sSbfbpxSd = null;
             }
             throw new McpException(who + ": no adult human NPC Sim in the world that the setup could prepare");
         }
@@ -189,72 +189,72 @@ namespace Ts3Agent
             {
                 if (TraitManager.GetTraitFromDictionary(TraitNames.Neat) == null || TraitManager.GetTraitFromDictionary(TraitNames.Slob) == null)
                     throw new McpException("forcedtraitroom_force: Neat or Slob trait missing");
-                Sim s = SbfPick("forcedtraitroom_force", delegate(Sim x)
+                Sim s = SbfbpxPick("forcedtraitroom_force", delegate(Sim x)
                 {
                     TraitManager tm = x.SimDescription.TraitManager;
                     if (x.SimDescription.IsFrankenstein || x.BuffManager.HasElement(BuffNames.TraumatizedByTrash)) return false;
                     if (tm.HasElement(TraitNames.Neat)) tm.RemoveElement(TraitNames.Neat);
-                    if (!SbfGive(x.SimDescription, TraitNames.Slob)) return false;
-                    for (int i = 0; i < 6 && tm.TraitsMaxed(); i++) if (!SbfDropOne(tm, new TraitNames[] { TraitNames.Slob })) break;
+                    if (!SbfbpxGive(x.SimDescription, TraitNames.Slob)) return false;
+                    for (int i = 0; i < 6 && tm.TraitsMaxed(); i++) if (!SbfbpxDropOne(tm, new TraitNames[] { TraitNames.Slob })) break;
                     return !tm.TraitsMaxed() && tm.HasElement(TraitNames.Slob) && !tm.HasElement(TraitNames.Neat);
                 });
                 Dictionary<string, object> r = Util.Obj();
                 r["sim"] = s.FullName; r["traits"] = s.SimDescription.TraitManager.CountVisibleTraits(); r["cap"] = s.SimDescription.TraitManager.NumTraitsForAge();
                 return r;
             }
-            if (sSbfSd == null || sSbfSd.CreatedSim == null) throw new McpException("forcedtraitroom_force: run op setup first");
+            if (sSbfbpxSd == null || sSbfbpxSd.CreatedSim == null) throw new McpException("forcedtraitroom_force: run op setup first");
             if (op == "trigger")
             {
-                Sim s = sSbfSd.CreatedSim;
-                sSbfB = (int[])SbfC().Clone();
+                Sim s = sSbfbpxSd.CreatedSim;
+                sSbfbpxB = (int[])SbfbpxC().Clone();
                 bool added = s.BuffManager.AddElement(BuffNames.TraumatizedByTrash, Origin.None);
-                sSbfA = (int[])SbfC().Clone();
-                TraitManager tm = sSbfSd.TraitManager;
+                sSbfbpxA = (int[])SbfbpxC().Clone();
+                TraitManager tm = sSbfbpxSd.TraitManager;
                 bool neat = tm.HasElement(TraitNames.Neat), slob = tm.HasElement(TraitNames.Slob);
                 BuffTraumatizedByTrash.BuffInstanceTraumatizedByTrash bi = s.BuffManager.GetElement(BuffNames.TraumatizedByTrash) as BuffTraumatizedByTrash.BuffInstanceTraumatizedByTrash;
                 string removed = bi == null ? "-" : bi.TraitRemoved.ToString();
-                sSbfFacts = s.FullName + " (Slob, under the cap) got Traumatized by Trash (added " + added + "): Neat " + neat + ", Slob " + slob + ", buff's TraitRemoved " + removed;
-                sSbfBroken = added && !neat;
-                sSbfFixed = added && neat && !slob;
+                sSbfbpxFacts = s.FullName + " (Slob, under the cap) got Traumatized by Trash (added " + added + "): Neat " + neat + ", Slob " + slob + ", buff's TraitRemoved " + removed;
+                sSbfbpxBroken = added && !neat;
+                sSbfbpxFixed = added && neat && !slob;
                 Dictionary<string, object> t = Util.Obj();
                 t["neat"] = neat; t["slob"] = slob; t["traitRemoved"] = removed;
                 return t;
             }
             if (op != "read") throw new McpException("forcedtraitroom_force: op setup|trigger|read");
-            return SbfRead("forcedtraitroom", 21960);
+            return SbfbpxRead("forcedtraitroom", 21960);
         }
 
-        static Sink sSbfSink;
+        static Sink sSbfbpxSink;
 
         // EA's protected Definition.Test overrides (the methods the fixes hook), called through a bound delegate so the swapped
         // body runs: MethodInfo.Invoke on a swapped method throws TargetException, and a swapped method's DeclaringType is not
         // a safe filter, so the lookup names the exact signature on the Definition itself (DeclaredOnly).
-        delegate bool SbfSinkTestFn(Sim a, Sink target, bool isAutonomous, ref GreyedOutTooltipCallback cb);
-        delegate bool SbfSprinklerTestFn(Sim a, Sprinkler target, bool isAutonomous, ref GreyedOutTooltipCallback cb);
+        delegate bool SbfbpxSinkTestFn(Sim a, Sink target, bool isAutonomous, ref GreyedOutTooltipCallback cb);
+        delegate bool SbfbpxSprinklerTestFn(Sim a, Sprinkler target, bool isAutonomous, ref GreyedOutTooltipCallback cb);
 
-        static void SbfDef(Type outer, string nested, Type targetType, out object inst, out MethodInfo test)
+        static void SbfbpxDef(Type outer, string nested, Type targetType, out object inst, out MethodInfo test)
         {
-            Type it = outer.GetNestedType(nested, kSbfAll);
-            Type def = it == null ? null : it.GetNestedType("Definition", kSbfAll);
-            FieldInfo single = it == null ? null : it.GetField("Singleton", kSbfAll);
+            Type it = outer.GetNestedType(nested, kSbfbpxAll);
+            Type def = it == null ? null : it.GetNestedType("Definition", kSbfbpxAll);
+            FieldInfo single = it == null ? null : it.GetField("Singleton", kSbfbpxAll);
             inst = single == null ? null : single.GetValue(null);
             test = def == null ? null : def.GetMethod("Test", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly, null,
                 new Type[] { typeof(Sim), targetType, typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null);
             if (inst == null || test == null) throw new McpException(outer.Name + "." + nested + ".Definition.Test or its Singleton not found");
         }
 
-        static bool SbfTest(Sim actor, Sink target)
+        static bool SbfbpxTest(Sim actor, Sink target)
         {
             object inst; MethodInfo test; GreyedOutTooltipCallback cb = null;
-            SbfDef(typeof(Sink), "WashHands", typeof(Sink), out inst, out test);
-            return ((SbfSinkTestFn)Delegate.CreateDelegate(typeof(SbfSinkTestFn), inst, test))(actor, target, true, ref cb);  // bind-ok: the Definition's own (DeclaredOnly) concrete override; Invoke on the swapped body throws TargetException
+            SbfbpxDef(typeof(Sink), "WashHands", typeof(Sink), out inst, out test);
+            return ((SbfbpxSinkTestFn)Delegate.CreateDelegate(typeof(SbfbpxSinkTestFn), inst, test))(actor, target, true, ref cb);  // bind-ok: the Definition's own (DeclaredOnly) concrete override; Invoke on the swapped body throws TargetException
         }
 
-        static bool SbfTest(Sim actor, Sprinkler target)
+        static bool SbfbpxTest(Sim actor, Sprinkler target)
         {
             object inst; MethodInfo test; GreyedOutTooltipCallback cb = null;
-            SbfDef(typeof(Sprinkler), "PlayWithSprinkler", typeof(Sprinkler), out inst, out test);
-            return ((SbfSprinklerTestFn)Delegate.CreateDelegate(typeof(SbfSprinklerTestFn), inst, test))(actor, target, true, ref cb);  // bind-ok: the Definition's own (DeclaredOnly) concrete override; Invoke on the swapped body throws TargetException
+            SbfbpxDef(typeof(Sprinkler), "PlayWithSprinkler", typeof(Sprinkler), out inst, out test);
+            return ((SbfbpxSprinklerTestFn)Delegate.CreateDelegate(typeof(SbfbpxSprinklerTestFn), inst, test))(actor, target, true, ref cb);  // bind-ok: the Definition's own (DeclaredOnly) concrete override; Invoke on the swapped body throws TargetException
         }
 
         static object ForceSbwGate(Args a)
@@ -263,48 +263,48 @@ namespace Ts3Agent
             string op = a.Str("op", "read");
             if (op == "setup")
             {
-                sSbfSink = null;
+                sSbfbpxSink = null;
                 foreach (Sink k in Sims3.Gameplay.Queries.GetObjects<Sink>())
-                    if (k != null && !k.HasBeenDestroyed && k.InWorld && k.Repairable != null && !k.Repairable.Broken) { sSbfSink = k; break; }
-                if (sSbfSink == null) throw new McpException("simbotwatergate_force: no sink that is not broken in the world");
-                Sim s = SbfPick("simbotwatergate_force", delegate(Sim x)
+                    if (k != null && !k.HasBeenDestroyed && k.InWorld && k.Repairable != null && !k.Repairable.Broken) { sSbfbpxSink = k; break; }
+                if (sSbfbpxSink == null) throw new McpException("simbotwatergate_force: no sink that is not broken in the world");
+                Sim s = SbfbpxPick("simbotwatergate_force", delegate(Sim x)
                 {
                     SimDescription d = x.SimDescription;
                     return d.OccultManager != null && !d.IsFrankenstein && !x.HasTrait(TraitNames.Hydrophobic);
                 });
                 Dictionary<string, object> r = Util.Obj();
-                r["sim"] = s.FullName; r["sink"] = sSbfSink.ObjectId.Value;
+                r["sim"] = s.FullName; r["sink"] = sSbfbpxSink.ObjectId.Value;
                 return r;
             }
-            if (sSbfSd == null || sSbfSd.CreatedSim == null || sSbfSink == null) throw new McpException("simbotwatergate_force: run op setup first");
+            if (sSbfbpxSd == null || sSbfbpxSd.CreatedSim == null || sSbfbpxSink == null) throw new McpException("simbotwatergate_force: run op setup first");
             if (op == "trigger")
             {
-                Sim s = sSbfSd.CreatedSim;
-                FieldInfo bits = typeof(OccultManager).GetField("mCurrentOccultTypes", kSbfAll);
+                Sim s = sSbfbpxSd.CreatedSim;
+                FieldInfo bits = typeof(OccultManager).GetField("mCurrentOccultTypes", kSbfbpxAll);
                 if (bits == null) throw new McpException("simbotwatergate_force: OccultManager.mCurrentOccultTypes not found");
-                OccultTypes old = (OccultTypes)bits.GetValue(sSbfSd.OccultManager);
+                OccultTypes old = (OccultTypes)bits.GetValue(sSbfbpxSd.OccultManager);
                 bool pass, bot;
-                sSbfB = (int[])SbfC().Clone();
+                sSbfbpxB = (int[])SbfbpxC().Clone();
                 try
                 {
-                    bits.SetValue(sSbfSd.OccultManager, old | OccultTypes.Frankenstein);
-                    bot = sSbfSd.IsFrankenstein;
-                    pass = SbfTest(s, sSbfSink);
+                    bits.SetValue(sSbfbpxSd.OccultManager, old | OccultTypes.Frankenstein);
+                    bot = sSbfbpxSd.IsFrankenstein;
+                    pass = SbfbpxTest(s, sSbfbpxSink);
                 }
-                finally { bits.SetValue(sSbfSd.OccultManager, old); }
-                sSbfA = (int[])SbfC().Clone();
-                sSbfFacts = s.FullName + " as a SimBot (IsFrankenstein " + bot + "), EA's autonomous Sink.WashHands test: " + (pass ? "passed" : "refused");
-                sSbfBroken = bot && pass;
-                sSbfFixed = bot && !pass;
+                finally { bits.SetValue(sSbfbpxSd.OccultManager, old); }
+                sSbfbpxA = (int[])SbfbpxC().Clone();
+                sSbfbpxFacts = s.FullName + " as a SimBot (IsFrankenstein " + bot + "), EA's autonomous Sink.WashHands test: " + (pass ? "passed" : "refused");
+                sSbfbpxBroken = bot && pass;
+                sSbfbpxFixed = bot && !pass;
                 Dictionary<string, object> t = Util.Obj();
                 t["passed"] = pass; t["simbot"] = bot;
                 return t;
             }
             if (op != "read") throw new McpException("simbotwatergate_force: op setup|trigger|read");
-            return SbfRead("simbotwatergate", 21964);
+            return SbfbpxRead("simbotwatergate", 21964);
         }
 
-        static Sprinkler SbfSprinkler()
+        static Sprinkler SbfbpxSprinkler()
         {
             foreach (object o in UserToolUtils.GetObjectProductListFiltered(3221225471u, 4026531839u, ulong.MaxValue, ulong.MaxValue, ulong.MaxValue, 0, uint.MaxValue, 0, 0))
             {
@@ -326,34 +326,34 @@ namespace Ts3Agent
             string op = a.Str("op", "read");
             if (op == "setup")
             {
-                Sim s = SbfPick("hydrophobicwaterplay_force", delegate(Sim x)
+                Sim s = SbfbpxPick("hydrophobicwaterplay_force", delegate(Sim x)
                 {
-                    return !x.SimDescription.IsFrankenstein && SbfGive(x.SimDescription, TraitNames.Hydrophobic);
+                    return !x.SimDescription.IsFrankenstein && SbfbpxGive(x.SimDescription, TraitNames.Hydrophobic);
                 });
-                sSbfObj = SbfSprinkler();
-                if (sSbfObj == null) { SbfUndo(); sSbfSd = null; throw new McpException("hydrophobicwaterplay_force: no catalog sprinkler could be made"); }
+                sSbfbpxObj = SbfbpxSprinkler();
+                if (sSbfbpxObj == null) { SbfbpxUndo(); sSbfbpxSd = null; throw new McpException("hydrophobicwaterplay_force: no catalog sprinkler could be made"); }
                 Dictionary<string, object> r = Util.Obj();
-                r["sim"] = s.FullName; r["sprinkler"] = sSbfObj.ObjectId.Value;
+                r["sim"] = s.FullName; r["sprinkler"] = sSbfbpxObj.ObjectId.Value;
                 return r;
             }
-            Sprinkler sp = sSbfObj as Sprinkler;
-            if (sSbfSd == null || sSbfSd.CreatedSim == null || sp == null) throw new McpException("hydrophobicwaterplay_force: run op setup first");
+            Sprinkler sp = sSbfbpxObj as Sprinkler;
+            if (sSbfbpxSd == null || sSbfbpxSd.CreatedSim == null || sp == null) throw new McpException("hydrophobicwaterplay_force: run op setup first");
             if (op == "trigger")
             {
-                Sim s = sSbfSd.CreatedSim;
+                Sim s = sSbfbpxSd.CreatedSim;
                 bool hydro = s.HasTrait(TraitNames.Hydrophobic);
-                sSbfB = (int[])SbfC().Clone();
-                bool pass = SbfTest(s, sp);
-                sSbfA = (int[])SbfC().Clone();
-                sSbfFacts = s.FullName + " (Hydrophobic " + hydro + "), EA's autonomous Sprinkler.PlayWithSprinkler test: " + (pass ? "passed" : "refused");
-                sSbfBroken = hydro && pass;
-                sSbfFixed = hydro && !pass;
+                sSbfbpxB = (int[])SbfbpxC().Clone();
+                bool pass = SbfbpxTest(s, sp);
+                sSbfbpxA = (int[])SbfbpxC().Clone();
+                sSbfbpxFacts = s.FullName + " (Hydrophobic " + hydro + "), EA's autonomous Sprinkler.PlayWithSprinkler test: " + (pass ? "passed" : "refused");
+                sSbfbpxBroken = hydro && pass;
+                sSbfbpxFixed = hydro && !pass;
                 Dictionary<string, object> t = Util.Obj();
                 t["passed"] = pass; t["hydrophobic"] = hydro;
                 return t;
             }
             if (op != "read") throw new McpException("hydrophobicwaterplay_force: op setup|trigger|read");
-            return SbfRead("hydrophobicwaterplay", 21968);
+            return SbfbpxRead("hydrophobicwaterplay", 21968);
         }
 
         static object ForceSbwMermaid(Args a)
@@ -363,35 +363,35 @@ namespace Ts3Agent
             if (op == "setup")
             {
                 if (!GameUtils.IsInstalled(ProductVersion.EP10)) throw new McpException("mermaidhydrophobic_force: Island Paradise (EP10) not installed");
-                Sim s = SbfPick("mermaidhydrophobic_force", delegate(Sim x)
+                Sim s = SbfbpxPick("mermaidhydrophobic_force", delegate(Sim x)
                 {
                     SimDescription d = x.SimDescription;
                     if (d.OccultManager == null || d.OccultManager.HasAnyOccultType() || d.TraitManager.HasElement(TraitNames.MermaidHiddenTrait)) return false;
-                    return SbfGive(d, TraitNames.Hydrophobic);
+                    return SbfbpxGive(d, TraitNames.Hydrophobic);
                 });
                 Dictionary<string, object> r = Util.Obj();
                 r["sim"] = s.FullName;
                 return r;
             }
-            if (sSbfSd == null || (op != "read" && sSbfSd.CreatedSim == null)) throw new McpException("mermaidhydrophobic_force: run op setup first");  // read needs the description only: run p1221e lost CreatedSim after AddOccultType
+            if (sSbfbpxSd == null || (op != "read" && sSbfbpxSd.CreatedSim == null)) throw new McpException("mermaidhydrophobic_force: run op setup first");  // read needs the description only: run p1221e lost CreatedSim after AddOccultType
             if (op == "trigger")
             {
-                bool hydroBefore = sSbfSd.TraitManager.HasElement(TraitNames.Hydrophobic);
-                sSbfB = (int[])SbfC().Clone();
-                bool added = sSbfSd.OccultManager.AddOccultType(OccultTypes.Mermaid, false, false, false);
-                sSbfA = (int[])SbfC().Clone();
-                sSbfMermaid = added;
-                bool mermaid = sSbfSd.TraitManager.HasElement(TraitNames.MermaidHiddenTrait);
-                bool hydro = sSbfSd.TraitManager.HasElement(TraitNames.Hydrophobic);
-                sSbfFacts = sSbfSd.FullName + " (Hydrophobic " + hydroBefore + ") became a mermaid with EA's AddOccultType (added " + added + ", mermaid trait " + mermaid + "): Hydrophobic now " + hydro;
-                sSbfBroken = hydroBefore && mermaid && hydro;
-                sSbfFixed = hydroBefore && mermaid && !hydro;
+                bool hydroBefore = sSbfbpxSd.TraitManager.HasElement(TraitNames.Hydrophobic);
+                sSbfbpxB = (int[])SbfbpxC().Clone();
+                bool added = sSbfbpxSd.OccultManager.AddOccultType(OccultTypes.Mermaid, false, false, false);
+                sSbfbpxA = (int[])SbfbpxC().Clone();
+                sSbfbpxMermaid = added;
+                bool mermaid = sSbfbpxSd.TraitManager.HasElement(TraitNames.MermaidHiddenTrait);
+                bool hydro = sSbfbpxSd.TraitManager.HasElement(TraitNames.Hydrophobic);
+                sSbfbpxFacts = sSbfbpxSd.FullName + " (Hydrophobic " + hydroBefore + ") became a mermaid with EA's AddOccultType (added " + added + ", mermaid trait " + mermaid + "): Hydrophobic now " + hydro;
+                sSbfbpxBroken = hydroBefore && mermaid && hydro;
+                sSbfbpxFixed = hydroBefore && mermaid && !hydro;
                 Dictionary<string, object> t = Util.Obj();
                 t["mermaid"] = mermaid; t["hydrophobic"] = hydro;
                 return t;
             }
             if (op != "read") throw new McpException("mermaidhydrophobic_force: op setup|trigger|read");
-            return SbfRead("mermaidhydrophobic", 21972);
+            return SbfbpxRead("mermaidhydrophobic", 21972);
         }
     }
 }
