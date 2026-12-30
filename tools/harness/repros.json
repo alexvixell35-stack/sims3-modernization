@@ -316930,7 +316930,7 @@
     "bug": "townspeople who arrive off-screen were put on a spot where somebody already stood (docs/12615)",
     "fix": "ts3fixes SpotFree.cs: spotfree (default on), docs/12615",
     "save": "Baseline-SV-Spring",
-    "note": "Sunset Valley, simler90's core installed. Built 2026-12-30 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-30 from code, proven in game 2026-12-30 (solo-2293a).",
     "expect": "two townspeople are moved to the same arrival spot of a lot. off: the second stands inside the first and others plan through both, BROKEN. on: the second stands beside the first on a point that can be walked from, and others plan around both, FIXED",
     "switches": [
       "spotfree"
