@@ -330011,6 +330011,98 @@
     "cleanup": []
   },
   {
+    "id": "strangerindoors-force",
+    "bug": "Uninvited Sims walk into a private home to use a karaoke machine and other pastimes (docs/2282)",
+    "fix": "ts3fixes StrangerIndoors.cs: strangerindoors (default on), docs/2282",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "strangerindoors"
+    ],
+    "note": "The guest is greeted for the question only; the machine is destroyed again.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 60
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "strangerindoors": false
+        },
+        "note": "the switch off",
+        "waitS": 1
+      },
+      {
+        "cmd": "strangerindoors_force",
+        "args": {
+          "op": "make"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "strangerindoors_force",
+        "args": {
+          "op": "room"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "strangerindoors_force",
+        "args": {
+          "op": "garden"
+        },
+        "max": 1500
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "strangerindoors": true
+        },
+        "note": "the switch on",
+        "waitS": 1
+      },
+      {
+        "cmd": "strangerindoors_force",
+        "args": {
+          "op": "make"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "strangerindoors_force",
+        "args": {
+          "op": "room"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "strangerindoors_force",
+        "args": {
+          "op": "garden"
+        },
+        "max": 1500
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
