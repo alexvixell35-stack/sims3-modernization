@@ -11,7 +11,7 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // Harness check of ViewSmall.cs (docs/12616). Real: stones, gems, metals, wildflowers and statues of the town, EA's own route for looking at them.
-    // SIMULATED: four stones are laid next to wildflowers (a new town has none out on its first morning) and taken away again; the played Sim is put a few metres from each and put back afterwards. Nothing is saved.
+    // SIMULATED: four stones are laid near statues (a new town has none out on its first morning) and taken away again; the played Sim is put a few metres from each and put back afterwards. Nothing is saved.
     public static partial class Fixes
     {
         static string sVwsLine = "";
@@ -43,20 +43,17 @@ namespace Ts3Fixes
             return Vector3.Invalid;
         }
 
-        // four stones, each a step beside a wildflower that can be walked up to
+        // four stones, each on a spot a few metres from a statue, fountain or wildflower that can be walked up to
         static List<GameObject> VwsStones(Sim s)
         {
-            RockGemMetal[] kinds = new RockGemMetal[] { RockGemMetal.Iron, RockGemMetal.Emerald, RockGemMetal.Gold, RockGemMetal.SpaceRockSmall };
             List<GameObject> made = new List<GameObject>();
-            Route q = s.CreateRoute();
-            foreach (Wildflower f in Sims3.Gameplay.Queries.GetObjects<Wildflower>())
+            foreach (GameObject f in Sims3.Gameplay.Queries.GetObjects<GameObject>())
             {
-                if (made.Count == kinds.Length) break;
-                if (f == null || !f.InWorld || f.RoomId != 0 || f.Level != 0 || VwsBeside(s, f) == Vector3.Invalid) continue;
-                Vector3 p = new Vector3(f.Position.x + 1.5f, 0f, f.Position.z);
-                p.y = World.GetTerrainHeight(p.x, p.z);
-                if (!q.IsPointRoutable(p)) continue;
-                GameObject o = RockGemMetalBase.Make(kinds[made.Count], false) as GameObject;
+                if (made.Count == 4) break;
+                if (f == null || f.HasBeenDestroyed || !f.InWorld || f.RoomId != 0 || f.Level != 0 || VwsKind(f) < 1) continue;
+                Vector3 p = VwsBeside(s, f);
+                if (p == Vector3.Invalid) continue;
+                GameObject o = RockGemMetalBase.Make(made.Count % 2 == 0 ? RockGemMetal.Iron : RockGemMetal.Emerald, false) as GameObject;
                 if (o == null) continue;
                 o.SetPosition(p);
                 o.AddToWorld();
@@ -71,7 +68,9 @@ namespace Ts3Fixes
             Simulator.Sleep(30u);
             int[] tried = new int[3], ok = new int[3];
             Vector3 home = s.Position, fwd = s.ForwardVector;
-            foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>())
+            List<GameObject> all = new List<GameObject>(made);
+            all.AddRange(Sims3.Gameplay.Queries.GetObjects<GameObject>());
+            foreach (GameObject o in all)
             {
                 if (o == null || o.HasBeenDestroyed || !o.InWorld || o.RoomId != 0 || o.Level != 0) continue;
                 int kind = VwsKind(o);
