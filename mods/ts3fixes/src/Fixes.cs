@@ -471,6 +471,7 @@ namespace Ts3Fixes
             ApplyWishSubjectGone();   // docs/623 §3 (Wishes86.cs)
             ApplyWishUpdateLost();   // docs/623 §4 (Wishes86.cs)
             ApplySocialWorkerPromise();   // docs/623 §5 (Wishes86.cs)
+            ApplyOutfitDrop();   // docs/2281 (OutfitDrop.cs)
             ApplyWishLikingEmpty();   // docs/923 §1 (WishContent.cs)
             ApplyWishFortuneBranch();   // docs/923 §2 (WishContent.cs)
             ApplyWishFightWinner();   // docs/923 §3 (WishContent.cs)
@@ -3787,6 +3788,7 @@ namespace Ts3Fixes
                 case "townjobs": return Instantiator.kTownJobs;  // TownMatch.cs (docs/12385): story progression's job draw also weighs how the career suits the Sim, ON (better choice)
                 case "spjobatwork": return Instantiator.kSpJobAtWork;
                 case "sprecheck": return Instantiator.kSpRecheck;
+                case "outfitdrop": return Instantiator.kOutfitDrop;  // OutfitDrop.cs, docs/2281: a Sim who leaves for good lets go of all outfits after one walk through the town
                 case "sppensionprompt": return Instantiator.kSpPensionPrompt;
                 case "hhcleanupdup": return Instantiator.kHhCleanupDup;
                 case "virtualhomeshare": return Instantiator.kVirtualHomeShare;

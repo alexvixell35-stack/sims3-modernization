@@ -330011,6 +330011,61 @@
     "cleanup": []
   },
   {
+    "id": "outfitdrop-force",
+    "bug": "A Sim who leaves the game for good makes EA walk through all outfits of the town once per outfit (docs/2281)",
+    "fix": "ts3fixes OutfitDrop.cs: outfitdrop (default on), docs/2281",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "outfitdrop"
+    ],
+    "note": "The release of an outfit is recorded and not done.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 60
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "outfitdrop": false
+        },
+        "note": "the switch off",
+        "waitS": 1
+      },
+      {
+        "cmd": "outfitdrop_force",
+        "args": {},
+        "timeoutS": 60,
+        "max": 2000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "outfitdrop": true
+        },
+        "note": "the switch on",
+        "waitS": 1
+      },
+      {
+        "cmd": "outfitdrop_force",
+        "args": {},
+        "timeoutS": 60,
+        "max": 2000
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
