@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
@@ -10,7 +11,7 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // Harness check of ViewSmall.cs (docs/12616). Real: stones, gems, metals, wildflowers and statues of the town, EA's own route for looking at them.
-    // SIMULATED: the played Sim is put a few metres from each and put back afterwards. Nothing is saved.
+    // SIMULATED: four stones are laid next to wildflowers (a new town has none out on its first morning) and taken away again; the played Sim is put a few metres from each and put back afterwards. Nothing is saved.
     public static partial class Fixes
     {
         static string sVwsLine = "";
@@ -42,8 +43,32 @@ namespace Ts3Fixes
             return Vector3.Invalid;
         }
 
+        // four stones, each a step beside a wildflower that can be walked up to
+        static List<GameObject> VwsStones(Sim s)
+        {
+            RockGemMetal[] kinds = new RockGemMetal[] { RockGemMetal.Iron, RockGemMetal.Emerald, RockGemMetal.Gold, RockGemMetal.SpaceRockSmall };
+            List<GameObject> made = new List<GameObject>();
+            Route q = s.CreateRoute();
+            foreach (Wildflower f in Sims3.Gameplay.Queries.GetObjects<Wildflower>())
+            {
+                if (made.Count == kinds.Length) break;
+                if (f == null || !f.InWorld || f.RoomId != 0 || f.Level != 0 || VwsBeside(s, f) == Vector3.Invalid) continue;
+                Vector3 p = new Vector3(f.Position.x + 1.5f, 0f, f.Position.z);
+                p.y = World.GetTerrainHeight(p.x, p.z);
+                if (!q.IsPointRoutable(p)) continue;
+                GameObject o = RockGemMetalBase.Make(kinds[made.Count], false) as GameObject;
+                if (o == null) continue;
+                o.SetPosition(p);
+                o.AddToWorld();
+                made.Add(o);
+            }
+            return made;
+        }
+
         static void VwsRun(Sim s)
         {
+            List<GameObject> made = VwsStones(s);
+            Simulator.Sleep(30u);
             int[] tried = new int[3], ok = new int[3];
             Vector3 home = s.Position, fwd = s.ForwardVector;
             foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>())
@@ -62,6 +87,7 @@ namespace Ts3Fixes
             }
             s.SetPosition(home);
             s.SetForward(fwd);
+            foreach (GameObject o in made) if (!o.HasBeenDestroyed) o.Destroy();
             if (tried[0] < 2 || tried[1] < 2 || tried[2] < 1) { sVwsLine = "too few things to look at (" + tried[0] + ", " + tried[1] + ", " + tried[2] + "); verdict: SETUP"; return; }
             bool none = ok[0] == 0 && ok[1] == 0, most = ok[0] * 2 > tried[0] && ok[1] * 2 > tried[1], statue = ok[2] > 0;
             sVwsLine = "a place to look at stones and gems from " + (ok[0] * 2 > tried[0]) + ", at wildflowers " + (ok[1] * 2 > tried[1]) + ", at a statue or fountain " + statue
