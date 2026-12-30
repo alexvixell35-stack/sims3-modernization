@@ -184,6 +184,7 @@ namespace Ts3Fixes
             static int sParkBurstN;
             public static void AddHook(Autonomy a)
             {
+                if (ErqHold(a)) return;  // emptyrest (FreshFirst.cs, docs/12617)
                 // IsRunningLocalAutonomy picks the high-LOD queue in Enqueue; DoInteraction has just refreshed it
                 if (a.IsRunningLocalAutonomy || !ShortcutOn("unseenpark")) { AddOrig(a); return; }
                 Sim s = a.Actor;
@@ -215,7 +216,7 @@ namespace Ts3Fixes
 
             // Service Sims and role Sims skip EA's own idle delay, so they stay on it. A situation (party, visit, date, group,
             // wedding) drives its Sims partly by autonomy. Pregnancy is alarm-driven; exempt so no pregnant Sim idles for us.
-            static bool ParkExempt(Autonomy a, Sim s)
+            internal static bool ParkExempt(Autonomy a, Sim s)
             {
                 SimDescription d = s.SimDescription;
                 return s.Service != null || d.HasActiveRole || d.IsPregnant || a.SituationComponent == null || a.SituationComponent.Situations.Count > 0;

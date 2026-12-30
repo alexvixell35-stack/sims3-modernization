@@ -1,4 +1,6 @@
-# 983: Autonomy manager queue: household Sims first (`autqueuehh`, default off)
+# 983: Autonomy manager queue: household Sims first (`autqueuehh`)
+
+**ON by default since 2026-12-30 (docs/12617).**
 
 2026-12-04, branch `post/autq-1204`. Goal (user): household Sims wait too long for their next autonomous pick.
 docs/935 §8 (run s1610, 8-Sim Sunset Valley house, ultra speed) measured 97 sim-seconds per Sim-hour with an empty queue

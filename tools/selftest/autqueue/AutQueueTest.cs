@@ -131,6 +131,23 @@ static class AutQueueTest
         Check(AutQueueCore.Pick<Ent>(null, a, kind, true, 2, ref run, out what, out moved) == null && !moved, "EA's null (both empty) stays null");
         Check(AutQueueCore.Pick(b, a, kind, true, 2, ref run, out what, out moved) == b && !moved, "empty list stays");
 
+        // freshfirst (docs/12617): fresh before repeat, one repeat after the run, household entries untouched, compare mode moves nothing
+        Ent r1 = new Ent { Id = 21, Kind = AutQueueCore.kRepeat }, hx = new Ent { Id = 22, Kind = 1 }, r2 = new Ent { Id = 23, Kind = AutQueueCore.kRepeat }, f1 = new Ent { Id = 24, Kind = AutQueueCore.kFresh }, f2 = new Ent { Id = 25, Kind = AutQueueCore.kFresh };
+        LinkedList<Ent> fl = new LinkedList<Ent>(new[] { r1, hx, r2, f1, f2 });
+        int fr = 0;
+        AutQueueCore.FreshFirst(fl, kind, false, 1, ref fr, out moved);
+        Check(moved && fl.First.Value == r1, "freshfirst compare mode");
+        fr = 0;
+        AutQueueCore.FreshFirst(fl, kind, true, 1, ref fr, out moved);
+        Check(moved && fl.First.Value == f1 && fl.First.Next.Value == r1 && fl.Count == 5 && fr == 1, "fresh entry first");
+        fl.RemoveFirst();
+        AutQueueCore.FreshFirst(fl, kind, true, 1, ref fr, out moved);
+        Check(!moved && fl.First.Value == r1 && fr == 0, "repeat turn after the run");
+        fl = new LinkedList<Ent>(new[] { r1, r2 });
+        AutQueueCore.FreshFirst(fl, kind, true, 1, ref fr, out moved);
+        Check(!moved && fl.First.Value == r1, "one class keeps the order");
+        Check(AutQueueCore.FoundNothing(1f, 3f, true) && !AutQueueCore.FoundNothing(3f, 1f, true) && !AutQueueCore.FoundNothing(1f, 3f, false) && !AutQueueCore.FoundNothing(-1f, 3f, true), "found nothing");
+
         // model runs: light, balanced and saturated load, several run caps
         // arrivals per pass = 3 x (NPC + household) / 100: 0.54, 0.78, 0.93 (stable), then 1.92 and 1.95 (overloaded)
         int[][] loads = { new[] { 15, 3 }, new[] { 22, 4 }, new[] { 28, 3 }, new[] { 34, 30 }, new[] { 5, 60 } };

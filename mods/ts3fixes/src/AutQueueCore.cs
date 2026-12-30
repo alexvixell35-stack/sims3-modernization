@@ -64,6 +64,26 @@ namespace Ts3Fixes
             return list;
         }
 
+        public const int kFresh = 2, kRepeat = 3;  // freshfirst (docs/12617): an NPC with something new / one whose last search found nothing
+        public const int kFreshRun = 4;            // fresh picks in a row while a repeat waits, then one repeat
+
+        // The last search (minutes ago) came after the queue ran empty: it found nothing.
+        public static bool FoundNothing(float sinceSearch, float sinceEmpty, bool searched) { return searched && sinceSearch >= 0f && sinceSearch < sinceEmpty; }
+
+        // list: searched next, its head is an NPC entry. A fresh NPC entry goes before the repeats, at most maxRun in a row while a
+        // repeat waits. Within a class EA's order stays. act false: nothing moves, moved tells what would.
+        public static void FreshFirst<T>(LinkedList<T> list, AutQueueKind<T> kind, bool act, int maxRun, ref int run, out bool moved)
+        {
+            moved = false;
+            if (list == null || list.Count < 2) { run = 0; return; }
+            LinkedListNode<T> fresh = FirstOf(list, kind, kFresh), again = FirstOf(list, kind, kRepeat);
+            if (fresh == null || again == null) { run = 0; return; }
+            LinkedListNode<T> pick = run >= maxRun ? again : fresh;
+            run = pick == fresh ? run + 1 : 0;
+            moved = pick != list.First;
+            if (act && moved) { list.Remove(pick); list.AddFirst(pick); }
+        }
+
         // a + b without wrapping (counter slots are ints)
         public static int SatAdd(int a, long b) { long s = a + b; return s > int.MaxValue ? int.MaxValue : s < 0 ? 0 : (int)s; }
     }

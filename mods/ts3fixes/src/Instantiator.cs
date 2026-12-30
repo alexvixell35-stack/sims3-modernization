@@ -1175,7 +1175,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kSlotRetry = true;   // slotretry (docs/686 §24): a failed walk to an object's slot list or seats is retried quietly (next free slot or seat, at most 2 tries), every human Sim
         [Tunable] public static bool kSlotRetryLog = false;  // slotretrylog: one ts3native.log line per case
         [Tunable] public static bool kQueueWake = true;  // queuewake (docs/686 §23): the first action added to an idle household or selected Sim wakes its loop at once instead of after its 10 or 20 tick sleep
-        [Tunable] public static bool kAutQueueHh = false;  // autqueuehh: a waiting household or selected Sim is searched before the NPCs in EA's autonomy queue; order only (AutQueue.cs, docs/983); also installs the hook
+        [Tunable] public static bool kAutQueueHh = true;  // ON by default (docs/12617); autqueuehh: a waiting household or selected Sim is searched before the NPCs in EA's autonomy queue; order only (AutQueue.cs, docs/983); also installs the hook
         [Tunable] public static bool kAutQueueLog = false;  // autqueuelog: queue wait census per kind, nothing moves; also installs the hook
         [Tunable] public static int kAutQueueHhRun = 2;  // autqueuehh: household picks in a row while an NPC waits, then one NPC pick (1-16)
         [Tunable] public static bool kQueueWakeLog = false;  // queuewakelog: one ts3native.log line per wake
@@ -1457,6 +1457,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpOccultPick = true;    // spoccultpick (docs/588 B10 §9): story occult removals pick a random occult Sim, not always the first
         [Tunable] public static bool kTownMatch = true;    // ON by default (better choice for NPCs); townmatch (docs/12385): befriend, antagonize and romance actions choose among up to 4 valid Sims by EA's own random + trait + star sign score
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
+        [Tunable] public static bool kEmptyRest = true;  // ON by default (EA's own delay); emptyrest (docs/12617): an unseen townsperson who found nothing asks again after 5 sim-minutes, not at once
+        [Tunable] public static bool kFreshFirst = true;  // ON by default (badly ordered queue); freshfirst (docs/12617): a townsperson who finished something is searched before those who found nothing
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)

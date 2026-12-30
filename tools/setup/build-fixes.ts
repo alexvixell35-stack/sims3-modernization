@@ -312,7 +312,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSlotRetry value="True" />
     <kSlotRetryLog value="False" />
     <kQueueWake value="True" />
-    <kAutQueueHh value="False" />
+    <kAutQueueHh value="True" />
     <kAutQueueLog value="False" />
     <kAutQueueHhRun value="2" />
     <kQueueWakeLog value="False" />
@@ -1154,6 +1154,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSpRoommateJob value="True" />
     <kSpOccultPick value="True" />
     <kTownMatch value="True" />
+    <kEmptyRest value="True" />
+    <kFreshFirst value="True" />
     <kTownJobs value="True" />
     <kSpJobAtWork value="True" />
     <kSpRecheck value="True" />

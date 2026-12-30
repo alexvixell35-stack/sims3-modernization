@@ -7,7 +7,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // autqueuehh / autqueuelog (docs/983, default off). Household Sims wait in EA's autonomy queue behind the whole town.
+    // autqueuehh (docs/983, ON since docs/12617) / autqueuelog (default off). Household Sims wait in EA's autonomy queue behind the whole town.
     //
     // [verified, decompiled AutonomyManager] One threaded task. Each pass: GetNextAutonomyQueue() (alternates between the
     // high-LOD and the low-LOD list, the other one when its turn's list is empty), the list's First is removed and searched
@@ -26,8 +26,8 @@ namespace Ts3Fixes
     // Works with: AutShadow's AutQueueHook and unseenpark (both on AutonomyManager.Add, untouched: no third swap there),
     // AutLive's own Add-to-search wait (counters 785-798, 867-868: an independent read of the same wait), repickhh (its
     // early AutonomyManager.Add lands in this queue and gets the same turn rule).
-    // Swap: AutonomyManager.GetNextAutonomyQueue (never yields; installed only when the package has kAutQueueHh or
-    // kAutQueueLog True). Counters 7120-7137. Check: AutQueueCheck.
+    // Swap: AutonomyManager.GetNextAutonomyQueue (never yields; installed only when the package has kAutQueueHh,
+    // kFreshFirst or kAutQueueLog True). Counters 7120-7137. Check: AutQueueCheck.
     // Sibling census: the same task serves its reaction queue (mReactions) one entry a pass; depth is counted, nothing moved.
     public static partial class Fixes
     {
@@ -46,7 +46,7 @@ namespace Ts3Fixes
 
         static void ApplyAutQueue()
         {
-            if (!Instantiator.kAutQueueHh && !Instantiator.kAutQueueLog) return;
+            if (!Instantiator.kAutQueueHh && !Instantiator.kAutQueueLog && !Instantiator.kFreshFirst) return;
             const BindingFlags inst = BindingFlags.Instance | BindingFlags.NonPublic;
             sAqMaxRun = AutQueueCore.MaxRun(Instantiator.kAutQueueHhRun);
             sAqHigh = typeof(AutonomyManager).GetField("mAutonomyQueueHighLOD", inst);
@@ -66,7 +66,7 @@ namespace Ts3Fixes
         }
 
         // world load: the old world's manager and Sims are gone
-        static void AutQueueWorldLoad() { sAqStamp.Clear(); sAqHhStamped = 0; sAqRun = 0; }
+        static void AutQueueWorldLoad() { sAqStamp.Clear(); sAqHhStamped = 0; sAqRun = 0; sFsqRepeat.Clear(); sFsqRun = 0; }
 
         public class AqMgrHook
         {
@@ -109,6 +109,7 @@ namespace Ts3Fixes
                 int kind = AqKindNow(n.Value);
                 sAqStamp[id] = (now << 1) | (long)kind;
                 if (kind == AutQueueCore.kKindHousehold) sAqHhStamped++;
+                else FsqStamp(id, n.Value);
             }
         }
 
@@ -128,6 +129,7 @@ namespace Ts3Fixes
             sAqStamp.Clear();
             foreach (KeyValuePair<ulong, long> kv in keep) sAqStamp[kv.Key] = kv.Value;
             sAqHhStamped = hh;
+            FsqPurge();
         }
 
         static LinkedList<Autonomy> AqNext(object mgr, LinkedList<Autonomy> q)
@@ -165,6 +167,7 @@ namespace Ts3Fixes
                 }
             }
             else sAqRun = 0;
+            FsqOrder(pickList, c);  // freshfirst (FreshFirst.cs)
 
             Autonomy a = pickList.First.Value;
             ulong id = AqId(a);
@@ -183,6 +186,7 @@ namespace Ts3Fixes
                 }
                 else
                 {
+                    FsqPicked(id, wait, c);
                     c[kAqNpc]++; sAqNpcTicks += wait; c[kAqNpcTicks] = AutQueueCore.SatAdd(c[kAqNpcTicks], wait);
                     if (wait > c[kAqNpcMax]) c[kAqNpcMax] = AutQueueCore.SatAdd(0, wait);
                 }
