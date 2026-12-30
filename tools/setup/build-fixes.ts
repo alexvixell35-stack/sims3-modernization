@@ -2006,11 +2006,14 @@ const refPath = (r: string) => {
   writeFileSync(pub, publicize(readFileSync(join(REF_DIR, `${r}.dll`)), PUB_REF[r]));
   return pub;
 };
-const compile = (srcDir: string, out: string, extraRefs: string[] = []) => (lintStatics(srcDir),
+const compile = (srcDir: string, out: string, extraRefs: string[] = []) => {
+  lintStatics(srcDir);
+  // the sources go through a response file, as in build-agent.ts: on the command line they pass Windows' 32 K limit at about 1700 files
+  writeFileSync(`${out}.rsp`, readdirSync(srcDir).filter(f => f.endsWith('.cs')).map(f => `"${f}"`).join('\n'));
   execFileSync(CSC, ['/nologo', '/nostdlib+', '/noconfig', '/target:library', '/optimize+', '/langversion:5', '/warn:4',
     '/nowarn:414,169,649', `/out:${out}`, ...REFS.map(r => `/reference:${refPath(r)}`), ...extraRefs.map(r => `/reference:${r}`),
-    // file names relative to cwd: absolute paths from a worktree overflow Windows' 32 K command line
-    ...readdirSync(srcDir).filter(f => f.endsWith('.cs'))], { windowsHide: true, stdio: 'inherit', cwd: srcDir }));
+    `@${out}.rsp`], { windowsHide: true, stdio: 'inherit', cwd: srcDir });
+};
 // builds.json tuning (and queue.ts tuningPinMiss) reads this XML only: a default-ON tunable missing here reads as off
 // (far-rh-l1-1210 12-10: kFarCareer / kFarRhL1 absent, repin dry-run refused, pins hand-edited)
 for (const f of readdirSync(src).filter(f => f.endsWith('.cs')))
