@@ -245,7 +245,7 @@ namespace Ts3Fixes
 
         // ---- boardonce: EA changes a new board to the model for the ground and back to the one for the ride, and copies the whole design each time.
         static readonly int kSwBoardOnce = SwSlot("boardonce");
-        static bool sSbMake;
+        static bool sFpBoardMake;
         static FieldInfo sSbBoard;
         static MethodInfo sSbBase;
 
@@ -266,9 +266,9 @@ namespace Ts3Fixes
             {
                 if (!SwOn(kSwBoardOnce)) return GetOrig();
                 bool got;
-                sSbMake = true;
+                sFpBoardMake = true;
                 try { got = GetOrig(); }
-                finally { sSbMake = false; }
+                finally { sFpBoardMake = false; }
                 object ride = this;
                 Snowboard b = sSbBoard.GetValue(ride) as Snowboard;
                 if (!got || b == null || b.IsOwned) return got;
@@ -280,7 +280,7 @@ namespace Ts3Fixes
 
         public class SbModelHook
         {
-            public void ModelHook(Snowboard.SnowboardModelState state) { if (!sSbMake) ModelOrig(state); }
+            public void ModelHook(Snowboard.SnowboardModelState state) { if (!sFpBoardMake) ModelOrig(state); }
             public void ModelOrig(Snowboard.SnowboardModelState state) { }  // receives Snowboard.SetModelAndSlurp
         }
     }
