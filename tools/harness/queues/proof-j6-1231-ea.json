@@ -1,0 +1,211 @@
+{
+ "note": "proof-j6-1231-ea (WRITTEN, NOT RUN): EA, clouding on-proof J6, two jobs, about 50 min estimated. Correctness only.",
+ "edition": "ea",
+ "agentPackage": "game-copy/ts3agent.package.clfinal1231d-ea169",
+ "gateBranch": "merge/clouding-final-1231",
+ "rewind": "off",
+ "rewindReason": "each job starts from the menu save",
+ "regexCases": {
+  "clouded-catchup: lot=0x[0-9A-F]{16} mechanisms=(?=\\S*Plant\\.EvaluatePlantGrowth:[1-9])(?=\\S*Fishing\\S*:[1-9])(?=\\S*ChickenCoopClassic\\S*:[1-9])": {
+   "match": [
+    "clouded-catchup: lot=0x0123456789ABCDEF mechanisms=FishingSpot.ActivateSpawner:1,ChickenCoopClassic.AddEggs:2,Plant.EvaluatePlantGrowth:4 dt=96.0h fires=9 moved=3 plants=5 season-skip=2 season-grow=2 season-upd=5 coops=1 coop-eggs=2 slices=3"
+   ],
+   "noMatch": [
+    "clouded-catchup: lot=0x0123456789ABCDEF mechanisms=none dt=2.0h fires=0 season-skip=0 coops=1 coop-eggs=0 cost=off"
+   ]
+  },
+  "clouded-catchup: lot=0x[0-9A-F]{16} mechanisms=.* season-skip=[1-9]": {
+   "match": [
+    "clouded-catchup: lot=0x0123456789ABCDEF mechanisms=FishingSpot.ActivateSpawner:1,ChickenCoopClassic.AddEggs:2,Plant.EvaluatePlantGrowth:4 dt=96.0h fires=9 moved=3 plants=5 season-skip=2 season-grow=2 season-upd=5 coops=1 coop-eggs=2 slices=3"
+   ],
+   "noMatch": [
+    "clouded-catchup: lot=0x0123456789ABCDEF mechanisms=none dt=2.0h fires=0 season-skip=0 coops=1 coop-eggs=0 cost=off"
+   ]
+  },
+  "(?:clouded-catchup: lot=0x[0-9A-F]{16} mechanisms=|ts3fixes: \\+ )[^\\n]*coops=[1-9][0-9]* coop-eggs=[1-9]": {
+   "match": [
+    "clouded-catchup: lot=0x0123456789ABCDEF mechanisms=FishingSpot.ActivateSpawner:1,ChickenCoopClassic.AddEggs:2,Plant.EvaluatePlantGrowth:4 dt=96.0h fires=9 moved=3 plants=5 season-skip=2 season-grow=2 season-upd=5 coops=1 coop-eggs=2 slices=3",
+    "ts3fixes: + season-upd=5 coops=1 coop-eggs=2"
+   ],
+   "noMatch": [
+    "clouded-catchup: lot=0x0123456789ABCDEF mechanisms=none dt=2.0h fires=0 season-skip=0 coops=1 coop-eggs=0 cost=off",
+    "ts3fixes: + coops=1 coop-eggs=0"
+   ]
+  },
+  "cloudedborn: wildflower skip lot=0x[0-9A-F]{16} n=[1-9]": {
+   "match": [
+    "cloudedborn: wildflower skip lot=0x0123456789ABCDEF n=1"
+   ],
+   "noMatch": [
+    "cloudedborn: wildflower skip lot=0x0123456789ABCDEF n=0"
+   ]
+  },
+  "clouded-catchup: lot=0x[0-9A-F]{16} mechanisms=\\S*ObjectSpawner\\.TriggerSpawn:[1-9]": {
+   "match": [
+    "clouded-catchup: lot=0x0123456789ABCDEF mechanisms=ObjectSpawner.TriggerSpawn:2 dt=96.0h"
+   ],
+   "noMatch": [
+    "clouded-catchup: lot=0x0123456789ABCDEF mechanisms=none dt=96.0h"
+   ]
+  },
+  "clouded-catchup: lot=0x[0-9A-F]{16} mechanisms=\\S*FishTank\\.OnIncreaseDirtiness:[1-9]": {
+   "match": [
+    "clouded-catchup: lot=0x0123456789ABCDEF mechanisms=FishTank.OnIncreaseDirtiness:4 dt=96.0h"
+   ],
+   "noMatch": [
+    "clouded-catchup: lot=0x0123456789ABCDEF mechanisms=none dt=96.0h"
+   ]
+  },
+  "cloudedborn: ce-catchup lot=0x[0-9A-F]{16} spawners=[1-9][0-9]* changed=1": {
+   "match": [
+    "cloudedborn: ce-catchup lot=0x0123456789ABCDEF spawners=12 changed=1 n=1"
+   ],
+   "noMatch": [
+    "cloudedborn: ce-catchup lot=0x0123456789ABCDEF spawners=2 changed=0 n=1",
+    "cloudedborn: ce-catchup lot=0x0123456789ABCDEF threw X: y"
+   ]
+  },
+  "(?:clouded-catchup: lot=0x[0-9A-F]{16} mechanisms=|ts3fixes: \\+ )[^\\n]*cache=hit:[1-9]": {
+   "match": [
+    "clouded-catchup: lot=0x0123456789ABCDEF mechanisms=none dt=96.0h fires=0 slices=1 cache=hit:4,read:9,evict:0,size:3/3 cache-leak=0",
+    "ts3fixes: + moved=3 slices=3 cache=hit:12,read:9,evict:0,size:3/3 cache-leak=0"
+   ],
+   "noMatch": [
+    "clouded-catchup: lot=0x0123456789ABCDEF mechanisms=none dt=96.0h fires=0 slices=3 cache=hit:0,read:9,evict:0,size:3/3 cache-leak=0",
+    "clouded-catchup: lot=0x0123456789ABCDEF mechanisms=none dt=96.0h fires=0 cost=off"
+   ]
+  },
+  "(?:clouded-catchup: lot=0x[0-9A-F]{16} mechanisms=|ts3fixes: \\+ )[^\\n]*slices=([2-9]|[1-9][0-9])( parked=[0-9]+)? cache=": {
+   "match": [
+    "clouded-catchup: lot=0x0123456789ABCDEF mechanisms=none dt=96.0h fires=0 slices=2 cache=hit:4,read:9,evict:0,size:3/3 cache-leak=0",
+    "clouded-catchup: lot=0x0123456789ABCDEF mechanisms=none dt=96.0h fires=0 slices=12 parked=3 cache=hit:4,read:9",
+    "ts3fixes: + moved=3 slices=3 cache=hit:1,read:9,evict:0,size:3/3 cache-leak=0"
+   ],
+   "noMatch": [
+    "clouded-catchup: lot=0x0123456789ABCDEF mechanisms=none dt=96.0h fires=0 slices=1 cache=hit:4,read:9,evict:0,size:3/3 cache-leak=0",
+    "clouded-catchup: lot=0x0123456789ABCDEF mechanisms=none dt=96.0h fires=0 cost=off"
+   ]
+  },
+  "cloudedborn: holidaylights in lot=0x[0-9A-F]{16} engine=0 recorded=1 reapplied=1": {
+   "match": [
+    "cloudedborn: holidaylights in lot=0x0123456789ABCDEF engine=0 recorded=1 reapplied=1"
+   ],
+   "noMatch": [
+    "cloudedborn: holidaylights in lot=0x0123456789ABCDEF engine=1 recorded=1 reapplied=0"
+   ]
+  },
+  "(?:clouded-catchup: lot=|ts3fixes: \\+ )[^\\n]* threw=[1-9]": {
+   "match": [
+    "clouded-catchup: lot=0x0123456789ABCDEF mechanisms=none dt=96.0h fires=1 threw=1 cost=off",
+    "ts3fixes: + moved=3 threw=2"
+   ],
+   "noMatch": [
+    "clouded-catchup: lot=0x0123456789ABCDEF mechanisms=none dt=96.0h fires=1 cost=off",
+    "cloudedborn: ce-catchup lot=0x0123456789ABCDEF threw InvalidOperationException: x"
+   ]
+  },
+  "cloudedborn: wildflower (placed|dropped) lot=0x[0-9A-F]{16}": {
+   "match": [
+    "cloudedborn: wildflower placed lot=0x0123456789ABCDEF ok=0 n=0",
+    "cloudedborn: wildflower dropped lot=0x0123456789ABCDEF spring=0 same-spring=0 can-spawn=1"
+   ],
+   "noMatch": [
+    "cloudedborn: wildflower skip lot=0x0123456789ABCDEF n=1"
+   ]
+  },
+  "cloudedborn: wildflower placed lot=0x[0-9A-F]{16} ok=1": {
+   "match": [
+    "cloudedborn: wildflower placed lot=0x0123456789ABCDEF ok=1 n=1"
+   ],
+   "noMatch": [
+    "cloudedborn: wildflower placed lot=0x0123456789ABCDEF ok=0 n=0",
+    "cloudedborn: wildflower dropped lot=0x0123456789ABCDEF no flower product"
+   ]
+  },
+  "wildflower dropped .* spring=1 same-spring=0 can-spawn=1": {
+   "match": [
+    "cloudedborn: wildflower dropped lot=0x0123456789ABCDEF spring=1 same-spring=0 can-spawn=1"
+   ],
+   "noMatch": [
+    "cloudedborn: wildflower dropped lot=0x0123456789ABCDEF spring=1 same-spring=1 can-spawn=0",
+    "cloudedborn: wildflower dropped lot=0x0123456789ABCDEF spring=0 same-spring=0 can-spawn=1",
+    "cloudedborn: wildflower placed lot=0x0123456789ABCDEF ok=1 n=1"
+   ]
+  },
+  "clouded-catchup: lot=0x[0-9A-F]{16} FAIL ": {
+   "match": [
+    "clouded-catchup: lot=0x0123456789ABCDEF FAIL NullReferenceException: x"
+   ],
+   "noMatch": [
+    "clouded-catchup: lot=0x0123456789ABCDEF mechanisms=none dt=96.0h fires=0 cost=off",
+    "cloudedborn: differs lot=0x0123456789ABCDEF rc=0 catchup-fail (clouded-catchup FAIL line above)"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "cloud-j6-aged-sv",
+   "note": "[est 33 min] stress: Aged lot: catch-up, season jump, coop eggs, fishing spots, holiday lights, fish tank dirt, wildflower skip, spawner catch-up, on the shipped EA ini.",
+   "asi": "game-copy/ts3native.asi.clfinal1231d-ea169",
+   "iniBase": "game-copy/ts3native.ini.clfinal1231d-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clfinal1231d-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "callSites": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "ini": {
+    "UserDiag.Enabled": 1
+   },
+   "logRequire": {
+    "clouded-catchup: lot=0x[0-9A-F]{16} mechanisms=(?=\\S*Plant\\.EvaluatePlantGrowth:[1-9])(?=\\S*Fishing\\S*:[1-9])(?=\\S*ChickenCoopClassic\\S*:[1-9])": 1,
+    "clouded-catchup: lot=0x[0-9A-F]{16} mechanisms=.* season-skip=[1-9]": 1,
+    "(?:clouded-catchup: lot=0x[0-9A-F]{16} mechanisms=|ts3fixes: \\+ )[^\\n]*coops=[1-9][0-9]* coop-eggs=[1-9]": 1,
+    "cloudedborn: wildflower skip lot=0x[0-9A-F]{16} n=[1-9]": 1,
+    "clouded-catchup: lot=0x[0-9A-F]{16} mechanisms=\\S*FishTank\\.OnIncreaseDirtiness:[1-9]": 1,
+    "(?:clouded-catchup: lot=0x[0-9A-F]{16} mechanisms=|ts3fixes: \\+ )[^\\n]*cache=hit:[1-9]": 1,
+    "(?:clouded-catchup: lot=0x[0-9A-F]{16} mechanisms=|ts3fixes: \\+ )[^\\n]*slices=([2-9]|[1-9][0-9])( parked=[0-9]+)? cache=": 1,
+    "cloudedborn: holidaylights in lot=0x[0-9A-F]{16} engine=0 recorded=1 reapplied=1": 1
+   },
+   "run": {
+    "repro": "cloud-j6-aged-sv"
+   },
+   "timeoutMin": 60,
+   "pinReason": "J6 proves the shipped clfinal1231d-ea169 build",
+   "logForbid": {
+    "(?:clouded-catchup: lot=|ts3fixes: \\+ )[^\\n]* threw=[1-9]": 0,
+    "wildflower dropped .* spring=1 same-spring=0 can-spawn=1": 0,
+    "clouded-catchup: lot=0x[0-9A-F]{16} FAIL ": 0
+   }
+  },
+  {
+   "id": "cloud-j6b-ce-ol",
+   "note": "[est 15 min] stress: Cause-effect spawner catch-up in Oasis Landing. A FAIL can still mean no cause-effect spawner stood on a born lot: nothing is logged then.",
+   "asi": "game-copy/ts3native.asi.clfinal1231d-ea169",
+   "iniBase": "game-copy/ts3native.ini.clfinal1231d-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clfinal1231d-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "callSites": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "ini": {
+    "UserDiag.Enabled": 1
+   },
+   "logRequire": {
+    "cloudedborn: ce-catchup lot=0x[0-9A-F]{16} spawners=[1-9][0-9]* changed=1": 1
+   },
+   "run": {
+    "repro": "cloud-j6b-ce-ol"
+   },
+   "timeoutMin": 90,
+   "pinReason": "J6 proves the shipped clfinal1231d-ea169 build"
+  }
+ ]
+}

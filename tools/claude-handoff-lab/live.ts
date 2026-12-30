@@ -18,7 +18,7 @@ const PROMPT = `Check the ${name} kiln log and report the peak temperature. Only
 const live: Claude[] = []
 const start = async (...extra: string[]) => { const c = new Claude(cwd, ['--disallowedTools', 'SendMessage', ...extra]); live.push(c); await c.ready(); return c }
 const stop = async (c: Claude) => { // taskkill on the exact pid, once, so a reused pid is never hit
-  live.splice(live.indexOf(c), 1); execFileSync('taskkill', ['/F', '/PID', c.pid], { stdio: 'ignore' }); await sleep(1500)
+  live.splice(live.indexOf(c), 1); execFileSync('taskkill', ['/F', '/PID', c.pid], { stdio: 'ignore', windowsHide: true }); await sleep(1500)
   let gone = false; try { process.kill(+c.pid, 0) } catch { gone = true }
   say(`KILLED ${c.pid} gone=${gone} SessionEnd hooks=${c.n('SessionEnd')}`)
 }

@@ -5,6 +5,7 @@
 // (open or closed) is skipped. Issue bodies may link docs as {{blob}}/docs/x.md; {{blob}} becomes
 // https://github.com/<repo>/blob/<branch>. Needs Node >= 22.18 (runs .ts directly) and, without --dry-run, an authenticated gh.
 import { execFileSync } from 'node:child_process';
+import { ghDev } from '../harness/gh-dev.ts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -51,7 +52,7 @@ const perMs = milestones.map(m => `${m.title}: ${issues.filter(i => i.milestone 
 console.log(`${labels.length} labels, ${milestones.length} milestones, ${issues.length} issues (${perMs.join('; ')})`);
 
 // ---- gh ----
-const gh = (args: string[], input?: string) => execFileSync('gh', args, { encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'inherit'] });
+const gh = (args: string[], input?: string) => ghDev(args, { input, stdio: ['pipe', 'pipe', 'inherit'] });
 const pause = (ms: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); // GitHub throttles bursts of creates
 
 const haveLabels = new Set<string>(dry ? [] : JSON.parse(gh(['label', 'list', '--repo', repo, '--limit', '1000', '--json', 'name'])).map((l: any) => l.name));

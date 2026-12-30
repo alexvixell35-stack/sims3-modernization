@@ -448,9 +448,6 @@ static bool ApplyStallWatch(const wchar_t* ini) {
     const bool watch = GetPrivateProfileIntW(L"StallWatch", L"Enabled", 0, ini) != 0;
     const bool hang = GetPrivateProfileIntW(L"HangStack", L"Enabled", 0, ini) != 0;
     if (!watch && !hang) return false;
-#ifdef TS3A_TABLE
-    if (ts3a_noaddr) { Log("SKIP stall watch (%s): no EA 1.69 address, docs/232 §8", watch ? "[StallWatch]" : "[HangStack]"); return false; }
-#endif
     if (watch && hang) Log("note: [HangStack] Enabled=1 with [StallWatch] Enabled=1: [StallWatch] keys are used");
     int stackKB = 1024;
     if (!watch) SsHangPreset(ini);

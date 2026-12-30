@@ -378,7 +378,8 @@ static void TestMonoThreadM5() {
     DWORD at[3];
     for (int i = 0; i < 3; i++) {
         g_mtBlk[i] = blk + i * 128;
-        memcpy(g_mtBlk[i], kMtBlocks[i].bytes, kMtBlocks[i].len);
+        // a table build (EA, retail): the block as that exe has it (its own global addresses), else MtBuildP4 rewrites nothing
+        memcpy(g_mtBlk[i], ExpectedAt((void*)(uintptr_t)kMtBlocks[i].addr, kMtBlocks[i].bytes, kMtBlocks[i].len), kMtBlocks[i].len);
         u8* tail = g_mtBlk[i] + kMtBlocks[i].len;
         if (i == 0) *tail++ = 0x5B;  // pop ebx: the entry block pushed it
         *tail = 0xC3;

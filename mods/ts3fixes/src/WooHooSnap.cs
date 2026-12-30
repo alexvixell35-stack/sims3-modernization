@@ -58,7 +58,7 @@ namespace Ts3Fixes
 
         sealed class WhsCase
         {
-            public bool Pair; public int Step; public GameObject Obj; public BuRec Rec; public Route Near; public Sim Partner;
+            public bool Pair; public int Step; public GameObject Obj; public BuRec Rec; public Route Near; public Sim Partner; public bool WantNear;
             public Vector3 Goal; public float Dist; public string Head;
         }
 
@@ -223,7 +223,64 @@ namespace Ts3Fixes
         // ---- a failed plan in DoRoute: first step of the hook's chain ----
 
         // Null = not ours (the chain goes on). Reads, counts and plans the walk up; moves nothing.
+        // Frozen callers (RouteUse_v035 / _v034) take the case itself; live code takes the token.
         static WhsCase WhsBegin(Sim sim, Route r, bool afterWalk)
+        {
+            Route walk;
+            return WhsTake(WhsBegin(sim, r, afterWalk, out walk));
+        }
+
+        static WhsCase WhsTake(long h)
+        {
+            WhsCase w = SaveHold.Get<WhsCase>(h);
+            SaveHold.Drop(h);
+            return w;
+        }
+
+        // 0 = no case. The plan of the walk up sleeps: this frame and WhsNear's hold the token only (docs/873).
+        static long WhsBegin(Sim sim, Route r, bool afterWalk, out Route walk)
+        {
+            walk = null;
+            long h = SaveHold.Put(WhsCaseFor(sim, r, afterWalk));
+            bool kept = false;
+            try
+            {
+                if (h != 0) walk = WhsNear(sim, r, h);
+                kept = true;
+            }
+            finally { if (!kept) SaveHold.Drop(h); }
+            return h;
+        }
+
+        // A case lost to a load during the plan: no walk up; WhsFinish then finds no case (the game's answer).
+        static Route WhsNear(Sim sim, Route r, long h)
+        {
+            GameObject target = WhsNearTarget(h);
+            if (target == null) return null;
+            Route near = sim.CreateRoute();
+            near.DoRouteFail = false;
+            near.ExecutionFromNonSimTaskIsSafe = r.ExecutionFromNonSimTaskIsSafe;
+            near.SetOption(Route.RouteOption.DoLineOfSightCheckUserOverride, true);
+            near.PlanToPointRadialRange(target, target.PositionOnFloor, kBuNearMin, kBuNearMax, RouteDistancePreference.PreferNearestToRouteDestination,
+                RouteOrientationPreference.TowardsObject, target.LotCurrent.LotId, new int[] { target.RoomId });
+            return near.PlanResult.Succeeded() && WhsSetNear(h, near) ? near : null;  // no such plan: the Sim is put on its spot from where it stands
+        }
+
+        static GameObject WhsNearTarget(long h)
+        {
+            WhsCase w = SaveHold.Get<WhsCase>(h);
+            return w != null && w.WantNear ? w.Obj : null;
+        }
+
+        static bool WhsSetNear(long h, Route near)
+        {
+            WhsCase w = SaveHold.Get<WhsCase>(h);
+            if (w != null) w.Near = near;
+            return w != null;
+        }
+
+        // Never sleeps.
+        static WhsCase WhsCaseFor(Sim sim, Route r, bool afterWalk)
         {
             if (sim == null || sim.HasBeenDestroyed || sim.SimDescription == null) return null;
             InteractionInstance ia = sim.CurrentInteraction;
@@ -267,16 +324,8 @@ namespace Ts3Fixes
 
             WhsCase w = new WhsCase();
             w.Step = step; w.Obj = target; w.Rec = rec; w.Partner = partner; w.Goal = goal; w.Head = head;
-            if (target != null && !(target is Sim) && BlockedUseCore.NeedNear(true, sim.Level == target.Level, sim.RoomId == target.RoomId, slots ? nearest : BuFlat(sim.Position, target.Position), kBuNearMax))
-            {
-                Route near = sim.CreateRoute();
-                near.DoRouteFail = false;
-                near.ExecutionFromNonSimTaskIsSafe = r.ExecutionFromNonSimTaskIsSafe;
-                near.SetOption(Route.RouteOption.DoLineOfSightCheckUserOverride, true);
-                near.PlanToPointRadialRange(target, target.PositionOnFloor, kBuNearMin, kBuNearMax, RouteDistancePreference.PreferNearestToRouteDestination,
-                    RouteOrientationPreference.TowardsObject, lot.LotId, new int[] { target.RoomId });
-                if (near.PlanResult.Succeeded()) w.Near = near;  // no such plan: the Sim is put on its spot from where it stands
-            }
+            // lot is target.LotCurrent here, never null: NeedNear asks for a target
+            w.WantNear = target != null && !(target is Sim) && lot != null && BlockedUseCore.NeedNear(true, sim.Level == target.Level, sim.RoomId == target.RoomId, slots ? nearest : BuFlat(sim.Position, target.Position), kBuNearMax);
             return w;
         }
 

@@ -79,11 +79,11 @@ static void TestTailUnlock() {
     Ts3nCounters& k = ts3native_counters;
     static_assert(offsetof(Ts3nCounters, tuMode) == 0x3878 && offsetof(Ts3nCounters, tuRefused) == 0x3884 &&
                   offsetof(Ts3nCounters, tuReleasedUs) == 0x3894 && offsetof(Ts3nCounters, tuTrip) == 0x38A0 &&
-                  sizeof(Ts3nCounters) == 6902 * 4, "counters v89 layout after v87 (docs/registry.md)");
+                  sizeof(Ts3nCounters) == 6981 * 4, "counters v89 layout after v87 (docs/registry.md)");
     assert(k.version == 912);
     // the call sites as InstallTailUnlock patches them (the bytes themselves: steerro-test on the image)
-    assert(kTuSites[0].site == 0x0064E4ED && kTuSites[0].target == 0x0064C7C0 && kTuSites[3].site == 0x0064E533 &&
-           kTuSites[3].target == 0x00641DF0 && kTuSites[1].hook == (void*)TuS17 && kTuSites[2].hook == (void*)TuS18);
+    assert(kTuSites[0].site == TS3A(0x0064E4ED) && kTuSites[0].target == TS3A(0x0064C7C0) && kTuSites[3].site == TS3A(0x0064E533) &&
+           kTuSites[3].target == TS3A(0x00641DF0) && kTuSites[1].hook == (void*)TuS17 && kTuSites[2].hook == (void*)TuS18);
     g_p5bW = (u8*)VirtualAlloc(NULL, 0x1000, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
     void* lock = g_p5bW + 0x918;
     InitializeCriticalSection((CRITICAL_SECTION*)lock);
@@ -212,7 +212,7 @@ static void TestTailUnlock() {
             }
             if (RfRnd(4)) {  // a steering call (rtsites.cpp RT_STEER frame)
                 const bool inBody = g_tuBody != 0;
-                t_steerRet = 0x0085FE10;
+                t_steerRet = TS3A(0x0085FE10);
                 const LONG r = LockAcquireHook(lock, NULL, &kInf);
                 t_steerRet = 0;
                 if (r <= 0) InterlockedIncrement(&g_tuBad);

@@ -3,7 +3,7 @@
 // test-audit.ts loads them all, calls each once per moment and prints the findings (violation = exit 2 at write / start).
 // A module prints nothing itself and never changes a queue: proposals carry the command in msg ("| do: <command>").
 export type Moment = 'write' | 'start' | 'register' | 'gate';
-export type AuditQueue = { name: string; path: string; json: any; skip?: string[] }; // skip: job ids the spec's --only / --from leaves out
+export type AuditQueue = { name: string; path: string; json: any; skip?: string[]; repo?: string }; // skip: job ids the spec's --only / --from leaves out
 export type AuditCtx = {
   moment: Moment;
   queues: AuditQueue[];   // write: the queue files given; start: the chain's queues in order; register: not-started queues pinning the set

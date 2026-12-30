@@ -494,3 +494,66 @@ A profile job failed on the clock guard with EA's age-up dialog on top: the auto
 ## fixesRequire by change (2026-11-30)
 
 `fixesRequire` (queue `run.profile.fixesRequire`, repros.json `fixesRequire`, `verify-shortcut.ts --require`) used the absolute `patches` counters, so in a reused session (rewind, save/reload in one process) `foo>=1` passed with the fix never firing in this job. Now each rule is judged on end - start (start read once before the window opens; `fixes-require.ts checkRequireDelta`). Escape hatch: `name:abs>=1` (a total or state, e.g. a cumulative counter or switch read back); names ending `_ready` are install flags and always absolute (same as `flatDelta`). A rule with no start reading, or a counter missing at start, FAILs as UNKNOWN. `nativeRequire` was already a delta (`flatDelta`; `@name` = absolute). Other uses of absolute values stay: `stepsRequire` (tally), `native_check`.
+
+## Options.ini restore and until refusals (2026-12-09)
+
+`ts3probe.py` forces the audio keys (levels 0, mutes 1) and `enableintrotutorial = 0` in Options.ini before every launch. The player's own values are now put back:
+- `save_options_orig` records them (null = key absent) in `probe-out/options-orig.json` before the first change. An existing record is kept: a run that crashed before restoring leaves the true originals there, and the next run (which sees only our forced values) must not overwrite them.
+- `restore-options` (subcommand; `queue.ts` `closeGame` calls it once the game process is gone, since the game rewrites the file on exit) writes the recorded values back byte-exact, removes keys that were absent, deletes the record. The EA laptop's muted baseline is restored to whatever it was before.
+- Limit: if the recorded originals already equal the forced values (a past run without a record), the true player values are unknowable; the record is taken as is, restore changes nothing, and the probe logs `options-orig: originals equal forced values` so a human checks the file.
+- `ts3probe.py self-check` covers change + restore, a crash then restore on the next start (record byte-identical after the second run), a key missing originally, no record, and originals equal to forced values.
+
+`repro.ts` `until` polls that get an ERROR answer classify it with `REFUSALS` in `tools/harness/repro-loop.ts` (first match wins; self-check runs every table line plus real lines of each class):
+
+| class | action | entries (reason) |
+|---|---|---|
+| permanent | FAIL at once with the reason | tutorial running, unknown op, wrong world, feature/switch off, household rule (5) |
+| transient | keep polling | loading/busy/paused/already running, state not reached yet (2) |
+| unknown | keep polling, log `until refused-unknown: <text>` once | anything unlisted |
+
+## Console taken by another user: hold, not fail (2026-12-09)
+
+EA laptop: another Windows user took the console (our session `Disc`), and every job refused at launch (`session disconnected from console (another user is active); no display for D3D`, then `FAIL: UNKNOWN: no ts3native.log copy`), burning whole queues and chains.
+- `queue.ts` runs the `ts3probe.py session-check` (the same check that produces the refusal) before EACH job, which includes the queue's first job. Not ok: `hold.ts` `waitConsole` writes the hold `console-inactive: session N Disconnected, console held by another user @ <UTC> owner=<checkout>`, checks every 30 s (a line every 5 min; waiting is not a failure) and removes the hold when the console is back, only if this preflight set it. A hold that already exists (Rodney's) is never overwritten or removed. Chains gate on the hold file, so they keep waiting. Dry runs skip it.
+- A refusal that still gets through (the console went between the check and the launch) is row VOID "console inactive, no data (rerun)": `verdict.ts` answers VOID / RERUN with no `voidErr` and no `unclear`, so `needsAgent` is false (no triage, no skip-fixed gate); the queue does not stop and the "no ts3native.log copy" FAIL is not added.
+- Self-checks: `hold.ts` (active console: no hold; Disc + other user: hold with reason and owner, cleared on return; another hold left alone), `verdict.ts` (refusal row = VOID, RERUN, no agent), `queue.ts` (`consoleRefusal`). No game run.
+
+## Save matrix `--new-game`: only listed dialogs are clicked (2026-12-26, branch bugfix/savematrix-newgame-port-1226, harness only, NOT RUN)
+
+Marks: [verified] = read in this branch's code or a check run; [inferred] = reasoned. This has not run in the game.
+
+`save-matrix.ts --new-game <file.world>` starts at the main menu, makes a new game on that world and then runs the cases. [verified] The older `--new-game` (still run by `save-matrix-farhomes-pin8-1224` from its own worktree) accepted game dialogs it did not know, so a run could answer a prompt nobody had read. Now:
+
+- [verified, code] The only dialogs clicked are those titled `Mod Scripts Found` or `Check Out Your Smart Phone!`, by exact match (`listed-dialogs.ts`). Any other dialog with a button or picker rows fails the job and prints its title.
+- [verified, code] The same check covers both reload loads of such a job: `queue.ts` passes `--strict-dialogs` to `cycle.ts --save` and `--reload-check`.
+- [verified, code] Autopilot dialogs stay off and `accept_all` is never armed. The `travel` case is the exception to "no accept", below.
+- [verified, code] Jobs without `--new-game` run the same commands as before.
+
+### Pre-mortem
+
+- [inferred] A harmless unlisted popup (the Edit Town save prompt, a lifetime wish notice) fails a good run. The job names the title; add it to the list only after reading it.
+- [inferred] A dialog replaces a listed one between `pending_dialogs` and `auto_dialog` and gets its only button or safe word. The job then fails naming it, but the click has happened. The fix is a title argument in the test agent's `auto_dialog`.
+- [verified, code] The opt-in `travel` case (`--travel` or `--cases travel`) still arms `dialog_expect accept:true` for 60 s, twice, with no title, also under `--new-game`. The agent then accepts whatever dialog opens in that window (its dialog rules still apply), unlisted ones included. This must be fixed before any job uses `--new-game` with travel.
+- [inferred] In the same case the venue and trip prompts that `dialogs(true)` used to accept are unlisted, so one that reaches the harness fails the job.
+
+### Static review
+
+Rule review: PASS at cf7725a3f. The `listed-dialogs.ts --self-check` (398d92951) was added after that review. [verified] It covers both listed titles, refusal of unknown and near-match titles with no click, a swapped dialog and `strictArgs`. [verified, code] `save-matrix.ts --self-check` holds the cases for the new-game steps and the call sites; it was not run for this section.
+
+## Bin restore after a killed queue (2026-12-30, bugfix/queue-restore-1230)
+
+Fault: the Bin files were restored after a normal end or a failed job, but not when queue.ts was killed or crashed. The next start copied Bin into `bin-before`, so a leftover test asi became the "original".
+
+Fix (`tools/harness/bin-marker.ts`): before the first swap the queue writes `Bin/bin-restore.queue.json` (pid, process start time, hash of each original and of each file the jobs install) and copies the originals into its own folder `probe-out/queue/bin-orig/<pid>-<time>`. The next start restores from there before it copies `bin-before`. The end restore removes the marker only when every file is the original again. `bin-before` itself is not the backup: a smoke child and the next run overwrite it.
+
+### Pre-mortem
+
+- A live queue is restored under its feet: the owner needs the same pid and start time; a smoke child sees its parent alive and does nothing.
+- A person's change is overwritten: a file whose hash is neither a noted test file nor the original stays, with a warning. The marker is renamed to `*.unrestored-<time>` and the backup folder is kept.
+- A bad backup overwrites Bin: the backup hash must equal the recorded one.
+- Killed during the restore: each file is copied to a temp name and renamed; a restored file is skipped on the next try; a failed copy keeps the marker and stops the queue.
+
+### Static review
+
+- Limits: a file rewritten by the game or a tool that the queue did not note (for example by a job script) counts as changed by hand. A run of an older harness writes no marker. `Default.ini` keeps its own `.queue-bak` path. A Bin put into the vanilla state by hand after a kill is not detected.
+- Checked offline with temp folders (`bin-marker.selfCheck`, run by `queue.ts --self-check`): killed after swap, killed during restore, live owner, reused pid, changed by hand, missing backup, failed copy, clearing at the end. No game run.

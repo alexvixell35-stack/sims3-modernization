@@ -1,0 +1,124 @@
+{
+ "note": "EA 1.69 save matrix for the copy-first-save-1227-ea169 build with its own asi and ini (docs/1061). Saves with clouded lots born (Clouded.Born=1). Baseline saves are loaded, never written: save-matrix.ts writes new Matrix-<world>-<label>-<n> names only. BP (with travel), SV, IP.",
+ "gateBranch": "bugfix/copy-first-save-1227",
+ "rewind": "off",
+ "rewindReason": "each job runs save-matrix.ts from a fresh load of its own baseline save",
+ "stopQueueOnFail": false,
+ "repin": false,
+ "agentPackage": "game-copy/ts3agent.package.follow-up-fold-1224-ea169",
+ "jobs": [
+  {
+   "id": "bp-savematrix-sepsave-1227",
+   "asi": "game-copy/ts3native.asi.copyfirst1227-ea169",
+   "iniBase": "game-copy/ts3native.ini.copyfirst1227-ea169-eacrash",
+   "fixesPackage": "game-copy/ts3fixes.package.copy-first-save-1227-ea169",
+   "pinReason": "ts3fixes, asi and ini built on this branch (commits 90815ba2d and 8a9b840d6, native unchanged since); agent follow-up-fold-1224-ea169 (mods/ts3agent unchanged)",
+   "releaseDefaults": true,
+   "save": "Baseline-BP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "ini": {
+    "Clouded.Born": 1,
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "run": {
+    "matrix": [
+     "--travel"
+    ]
+   },
+   "saveMatrix": {
+    "fixes": "shipped"
+   },
+   "timeoutMin": 90,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "save-barrier: GetTask\\(current\\) ok=1": 1
+   },
+   "logForbid": {
+    "save-barrier: GetTask\\(current\\) ok=0": 0
+   }
+  },
+  {
+   "id": "sv-savematrix-sepsave-1227",
+   "asi": "game-copy/ts3native.asi.copyfirst1227-ea169",
+   "iniBase": "game-copy/ts3native.ini.copyfirst1227-ea169-eacrash",
+   "fixesPackage": "game-copy/ts3fixes.package.copy-first-save-1227-ea169",
+   "pinReason": "ts3fixes, asi and ini built on this branch (commits 90815ba2d and 8a9b840d6, native unchanged since); agent follow-up-fold-1224-ea169 (mods/ts3agent unchanged)",
+   "releaseDefaults": true,
+   "save": "Baseline-SV-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "ini": {
+    "Clouded.Born": 1,
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "run": {
+    "matrix": []
+   },
+   "saveMatrix": {
+    "fixes": "shipped"
+   },
+   "timeoutMin": 90,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "save-barrier: GetTask\\(current\\) ok=1": 1
+   },
+   "logForbid": {
+    "save-barrier: GetTask\\(current\\) ok=0": 0
+   }
+  },
+  {
+   "id": "ip-savematrix-sepsave-1227",
+   "asi": "game-copy/ts3native.asi.copyfirst1227-ea169",
+   "iniBase": "game-copy/ts3native.ini.copyfirst1227-ea169-eacrash",
+   "fixesPackage": "game-copy/ts3fixes.package.copy-first-save-1227-ea169",
+   "pinReason": "ts3fixes, asi and ini built on this branch (commits 90815ba2d and 8a9b840d6, native unchanged since); agent follow-up-fold-1224-ea169 (mods/ts3agent unchanged)",
+   "releaseDefaults": true,
+   "save": "Baseline-IP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "ini": {
+    "Clouded.Born": 1,
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "run": {
+    "matrix": []
+   },
+   "saveMatrix": {
+    "fixes": "shipped"
+   },
+   "timeoutMin": 90,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "save-barrier: GetTask\\(current\\) ok=1": 1
+   },
+   "logForbid": {
+    "save-barrier: GetTask\\(current\\) ok=0": 0
+   }
+  }
+ ],
+ "regexCases": {
+  "save-barrier: GetTask\\(current\\) ok=1": {
+   "match": [
+    "ts3fixes: save-barrier: GetTask(current) ok=1"
+   ],
+   "noMatch": [
+    "ts3fixes: save-barrier: GetTask(current) ok=0"
+   ]
+  },
+  "save-barrier: GetTask\\(current\\) ok=0": {
+   "match": [
+    "ts3fixes: save-barrier: GetTask(current) ok=0"
+   ],
+   "noMatch": [
+    "ts3fixes: save-barrier: GetTask(current) ok=1"
+   ]
+  }
+ }
+}

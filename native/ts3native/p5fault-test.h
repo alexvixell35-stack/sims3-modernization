@@ -7,7 +7,7 @@
 static LONG g_p5fSteerIn;  // steering acquires granted inside an open window
 
 // one armed job through the worker; holdMs: the first steering call inside the window keeps the lent lock that long
-static void P5fJob(void* lock, int* list, int seq, DWORD holdMs = 0) {
+static bool P5fJob(void* lock, int* list, int seq, DWORD holdMs = 0) {  // true: held the lent lock for holdMs
     AsyncJob& j = g_jobs[0];
     memset(&j, 0, sizeof(j));
     j.kind = 3, j.seq = seq, j.handle = 0x25F00000 + seq, j.lock = lock, j.x87 = GetX87(), j.mxcsr = _mm_getcsr();
@@ -26,11 +26,11 @@ static void P5fJob(void* lock, int* list, int seq, DWORD holdMs = 0) {
             assert(false);
         }
         if (g_p5bWin && g_p5bBody) {  // a steering call (RT_STEER frame) while the window is open
-            t_steerRet = 0x0085FE10;
+            t_steerRet = TS3A(0x0085FE10);
             const LONG r = LockAcquireHook(lock, NULL, &kP5bInf);
             assert(r > 0 && P5bMine());
             if (g_p5bWin) g_p5fSteerIn++;
-            if (holdMs && !held) held = true, Sleep(holdMs);  // a holder that does not give the lock back for a while
+            if (holdMs && !held && g_p5bWin) held = true, Sleep(holdMs);  // a holder that does not give the lock back for a while
             LockReleaseHook(lock, NULL);
             t_steerRet = 0;
         }
@@ -41,6 +41,7 @@ static void P5fJob(void* lock, int* list, int seq, DWORD holdMs = 0) {
     P4FakeListFree(list, NULL);
     InterlockedExchange(&j.state, J_FREE);
     assert(!g_p5bWin && g_p5bIn == 0 && !g_p5cJob && t_p5b == P5B_CLOSED);  // lending off cleanly (this thread never lent)
+    return held;
 }
 
 static void P5fOn() {  // P4 + Mode=2 on again after a case turned them off
@@ -115,8 +116,13 @@ static void TestP5Fault(void* lock, int* list) {
     // clone answer is still taken (nothing was wrong with it)
     {
         g_fiMask = 0, k.p5cFree = 0;
-        const LONG wd = k.p5bWatchdog, taken = k.m2Taken, live = g_p5bLivePlans;
-        P5fJob(lock, list, seq++, 2300);
+        LONG wd, taken, live;
+        // a starved test thread can miss the short window: repeat until it really held the lock
+        for (int t = 1;; t++) {
+            wd = k.p5bWatchdog, taken = k.m2Taken, live = g_p5bLivePlans;
+            if (P5fJob(lock, list, seq++, 2300)) break;
+            assert(t < 20);
+        }
         assert(k.p5bWatchdog == wd + 1 && k.m2Taken == taken + 1 && g_p5bLivePlans == live && k.p5bRetakeMaxUs >= 2000000);
         assert(k.p5bWdEscalate == 0 && k.p5bRelease == 1);  // under RetakeEscalateMs (4000): no escalation
     }
@@ -125,8 +131,13 @@ static void TestP5Fault(void* lock, int* list) {
     {
         const LONG escSave = g_p5bEscMs;
         g_p5bEscMs = 1000, g_fiMask = 0, k.p5cFree = 0;
-        const LONG esc = k.p5bWdEscalate, taken = k.m2Taken, wins = k.p5bWins, ref0 = k.p5bRefused[0];
-        P5fJob(lock, list, seq++, 1500);
+        LONG esc, taken, wins;
+        const LONG ref0 = k.p5bRefused[0];
+        for (int t = 1;; t++) {
+            esc = k.p5bWdEscalate, taken = k.m2Taken, wins = k.p5bWins;
+            if (P5fJob(lock, list, seq++, 1500)) break;
+            assert(t < 20);
+        }
         assert(k.p5bWdEscalate == esc + 1 && k.p5bRelease == 0 && k.p5cOff == 1 && k.m2Taken == taken + 1 && k.p5bWins == wins + 1);
         P5fJob(lock, list, seq++);
         assert(k.p5bWins == wins + 1 && k.p5bRefused[0] > ref0 && k.m2Taken == taken + 2 && k.p5bWdEscalate == esc + 1);

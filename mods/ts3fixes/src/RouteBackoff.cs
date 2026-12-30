@@ -35,9 +35,9 @@ namespace Ts3Fixes
                 LpBeforePlan(this); // levelpin: a route-pinned level that is not the floor under the Sim is refreshed first (LevelPin.cs, docs/699)
                 DoorMirror.SyncRoute(this, Vector3.Invalid); // doormirror: push the start/goal lots' doors to ts3native (DoorMirror.cs)
                 uint rflT0 = SrcNowUs(); // routefaillog (RouteFailLog.cs)
-                RouteSrcCall src = RouteSrcBegin(this, 0, Vector3.Invalid); // routesrc: source of this plan (RouteSources.cs, docs/151)
+                int srcBucket; uint srcT0; Vector3 srcGoal; RouteSrcBegin(this, 0, Vector3.Invalid, out srcBucket, out srcT0, out srcGoal); // routesrc: source of this plan (RouteSources.cs, docs/151)
                 RoutePlanResult iam;
-                if (IaAnswer(0, Vector3.Invalid, out iam)) { NotePlanResult(Follower, false, this, true); RouteSrcEnd(this, src, false); return iam; }  // iafailmemo: the detectors still count the failure
+                if (IaAnswer(0, Vector3.Invalid, out iam)) { NotePlanResult(Follower, false, this, true); RouteSrcEnd(this, srcBucket, 0, srcT0, srcGoal, false); return iam; }  // iafailmemo: the detectors still count the failure
                 ActPlanBegin(); // actdelay (ActDelay.cs, docs/684): read-only
                 byte urx = UrxBegin();
                 RoutePlanResult r;
@@ -45,7 +45,7 @@ namespace Ts3Fixes
                 else { try { r = UfPlan(0, Vector3.Invalid); } finally { if (urx != 0) UrxEnd(urx); } RcAfter(this, r); } // docs/202 unseenfbplan wraps the whole plan (UnseenFallback.cs)
                 if (!UfTakeNotFail()) NotePlanResult(Follower, r.mType == RoutePlanResultType.Succeeded, this); // the stuck watchdog's route-fail count and success memo (RouteFixes.cs); docs/202: not for a cut plan
                 StuckCheckPlanned(r.mType == RoutePlanResultType.Succeeded); // docs/163 §10 stuck-check outcome counters (FewerPlans.cs)
-                RouteSrcEnd(this, src, r.mType == RoutePlanResultType.Succeeded);
+                RouteSrcEnd(this, srcBucket, 0, srcT0, srcGoal, r.mType == RoutePlanResultType.Succeeded);
                 ActPlanEnd(r.mType == RoutePlanResultType.Succeeded);
                 RflPlan(this, 0, rflT0, r);
                 if (urx != 0) UrxAfter(urx, 0, Vector3.Invalid, r);
@@ -113,32 +113,46 @@ namespace Ts3Fixes
                 Vector3 at = sim.Position;
                 if (dest == Vector3.Origin || dest == Vector3.Invalid || (at - dest).Length() < kBackoffMinDistance)
                     return PlanBackoffBody(sim);
-                int[] c = PatchCounters();
-                BackoffKey key = new BackoffKey(Follower.ObjectId.Value, dest);
-                FailEntry e;
-                if (sFailRepeat.TryGetValue(key, out e) && NoStartCore.Within(System.Environment.TickCount, e.Tick, kFailRepeatMs)
-                    && (at - e.Start).LengthSqr() <= 0.0625f)
-                {
-                    c[242]++;
-                    c[243] += e.Ms;
-                    return FailFast(e.Result);
-                }
+                ulong oid = Follower.ObjectId.Value;
+                RoutePlanResult r;
+                if (FailRepeatAsk(oid, dest, at, out r)) return r;
                 int t0 = System.Environment.TickCount;
-                RoutePlanResult r = PlanBackoffBody(sim);
+                r = PlanBackoffBody(sim);
+                FailRepeatNote(oid, dest, at, t0, r);
+                return r;
+            }
+
+            // Apart from PlanFailRepeat / PlanBackoffBody: their frames can be saved asleep and must hold no struct of ours.
+            bool FailRepeatAsk(ulong oid, Vector3 dest, Vector3 at, out RoutePlanResult r)
+            {
+                r = default(RoutePlanResult);
+                FailEntry e;
+                if (!sFailRepeat.TryGetValue(new BackoffKey(oid, dest), out e) || !NoStartCore.Within(System.Environment.TickCount, e.Tick, kFailRepeatMs)
+                    || !((at - e.Start).LengthSqr() <= 0.0625f)) return false;
+                int[] c = PatchCounters();
+                c[242]++;
+                c[243] += e.Ms;
+                r = FailFast(e.Result);
+                return true;
+            }
+
+            static void FailRepeatNote(ulong oid, Vector3 dest, Vector3 at, int t0, RoutePlanResult r)
+            {
+                BackoffKey key = new BackoffKey(oid, dest);
                 if (r.mType == RoutePlanResultType.FailedBecauseNoPathToDestination
                     && r.mBlockerType != RouteBlockerType.Sim && r.mBlockerType != RouteBlockerType.Vehicle)
                 {
                     // shortcut: whole map dropped at 256 live entries (a burst of distinct failures); entries expire by time anyway
                     if (sFailRepeat.Count >= 256) sFailRepeat.Clear();
+                    FailEntry e = default(FailEntry);
                     e.Tick = System.Environment.TickCount;
                     e.Ms = unchecked(e.Tick - t0);
                     e.Start = at;
                     e.Result = r;
                     sFailRepeat[key] = e;
-                    c[241]++;
+                    PatchCounters()[241]++;
                 }
                 else sFailRepeat.Remove(key);
-                return r;
             }
 
             // The plan itself (PlanAsync below) is inlined here, its only caller: one interpreter frame less above the original
@@ -146,27 +160,16 @@ namespace Ts3Fixes
             RoutePlanResult PlanBackoffBody(Sims3.Gameplay.Actors.Sim sim)
             {
                 int[] c = PatchCounters();
-                IScriptProxy proxy = Follower;
-                BackoffKey key = default(BackoffKey);
-                BackoffEntry e = default(BackoffEntry);
+                Vector3 dest = Vector3.Origin;
+                ulong oid = 0;
                 long now = 0;
                 bool record = false;
                 if (ShortcutOn("backoff"))
                 {
-                    Vector3 dest = GetApproximateOriginalDestination();
-                    // non-Sim routers, no destination yet, or a short hop (turn in place, fail-path near the Sim): untouched
-                    if (sim != null && dest != Vector3.Origin && dest != Vector3.Invalid && (sim.Position - dest).Length() >= kBackoffMinDistance)
-                    {
-                        key = new BackoffKey(proxy.ObjectId.Value, dest);
-                        now = Sims3.Gameplay.Utilities.SimClock.CurrentTicks;
-                        // From <= now guards against a clock that went back (another save loaded)
-                        if (sBackoff.TryGetValue(key, out e) && e.From <= now && now < e.Until && BackoffEligible(sim))
-                        {
-                            c[26]++;
-                            return FailFast(e.Type);
-                        }
-                        record = true;
-                    }
+                    RoutePlanResultType known;
+                    int ask = BackoffAsk(sim, out oid, out dest, out now, out known);
+                    if (ask == 2) { c[26]++; return FailFast(known); }
+                    record = ask == 1;
                 }
                 // PlanAsync (docs/18, see below), inlined
                 RoutePlanResult r;
@@ -198,17 +201,41 @@ namespace Ts3Fixes
                 }
                 if (record && (r.mType == RoutePlanResultType.FailedBecauseNoPathToDestination) // not plain Failed: ts3native's route cache returns that on a hit (docs/15)
                     && r.mBlockerType != RouteBlockerType.Sim && r.mBlockerType != RouteBlockerType.Vehicle && BackoffEligible(sim))
-                {
-                    if (sBackoff.Count >= kMaxBackoffEntries) PruneBackoff(now);
-                    e.From = now;
-                    e.Until = now + kBackoffTicks;
-                    e.Type = r.mType;
-                    sBackoff[key] = e;
-                    CapHw(kCBackoffHw, sBackoff.Count);  // docs/321 lane 0
-                    c[25]++;
-                }
+                    BackoffNote(oid, dest, now, r.mType);
                 return r;
             }
+
+            // 0 = nothing to record, 1 = record a failure of this plan, 2 = answer known without planning
+            int BackoffAsk(Sims3.Gameplay.Actors.Sim sim, out ulong oid, out Vector3 dest, out long now, out RoutePlanResultType known)
+            {
+                oid = 0; now = 0; known = default(RoutePlanResultType);
+                dest = GetApproximateOriginalDestination();
+                // non-Sim routers, no destination yet, or a short hop (turn in place, fail-path near the Sim): untouched
+                if (sim == null || dest == Vector3.Origin || dest == Vector3.Invalid || (sim.Position - dest).Length() < kBackoffMinDistance) return 0;
+                oid = Follower.ObjectId.Value;
+                now = Sims3.Gameplay.Utilities.SimClock.CurrentTicks;
+                BackoffEntry e;
+                // From <= now guards against a clock that went back (another save loaded)
+                if (sBackoff.TryGetValue(new BackoffKey(oid, dest), out e) && e.From <= now && now < e.Until && BackoffEligible(sim))
+                {
+                    known = e.Type;
+                    return 2;
+                }
+                return 1;
+            }
+
+            static void BackoffNote(ulong oid, Vector3 dest, long now, RoutePlanResultType type)
+            {
+                if (sBackoff.Count >= kMaxBackoffEntries) PruneBackoff(now);
+                BackoffEntry e = default(BackoffEntry);
+                e.From = now;
+                e.Until = now + kBackoffTicks;
+                e.Type = type;
+                sBackoff[new BackoffKey(oid, dest)] = e;
+                CapHw(kCBackoffHw, sBackoff.Count);  // docs/321 lane 0
+                PatchCounters()[25]++;
+            }
+
             public RoutePlanResult PlanOrig() { return default(RoutePlanResult); } // receives ScriptCore.Route.Plan's original header
 
             // Async route plan (docs/18 "Async plan", ts3native [RouteAsync]): when the plan comes from the Sim's own task and
@@ -233,7 +260,7 @@ namespace Ts3Fixes
             {
                 if (!(sim != null && ShortcutOn(shortcut) && Simulator.CurrentTask == sim.ObjectId
                     && GameStates.IsLiveState && !GameStates.IsTravelling && !GameStates.IsWorldShuttingDown
-                    && Simulator.CheckYieldingContext(false))) return false;
+                    && Simulator.CheckYieldingContext(false) && sNoYield == 0)) return false;
                 int jig = JigPending(sim);
                 if (jig == 0) return true;
                 int[] c = PatchCounters();
@@ -334,10 +361,7 @@ namespace Ts3Fixes
                     if (splitOn) { int now = System.Environment.TickCount; if (unchecked(now - tp) > maxPoll) maxPoll = unchecked(now - tp); tp = now; }
                 }
                 ActJobWaited(adT0);
-                // ufplansplit (log only): this task's entry (other Sims' plans ran during the polls; they keep their own)
-                UfSplit su;
-                if (splitOn && sUfSplits.TryGetValue(splitTask, out su))
-                { su.WaitStart = t0; su.WaitMs = unchecked(System.Environment.TickCount - t0); su.Polls = i; su.MaxPollMs = maxPoll; su.Seen = true; sUfSplits[splitTask] = su; }
+                if (splitOn) UfSplitWaited(splitTask, t0, i, maxPoll);
                 if (skipped) c[1276]++;
             }
 
@@ -467,6 +491,14 @@ namespace Ts3Fixes
                 return sim != null && sim.SimRoutingComponent != null ? sim.SimRoutingComponent.LockedDoorsDuringPlan : null;
             }
 
+            // ufplansplit (log only): this task's entry (other Sims' plans ran during the polls; they keep their own)
+            static void UfSplitWaited(ulong task, int t0, int polls, int maxPoll)
+            {
+                UfSplit su;
+                if (!sUfSplits.TryGetValue(task, out su)) return;
+                su.WaitStart = t0; su.WaitMs = unchecked(System.Environment.TickCount - t0); su.Polls = polls; su.MaxPollMs = maxPoll; su.Seen = true; sUfSplits[task] = su;
+            }
+
             void RestoreDoors(List<Door> doors)
             {
                 if (doors != null && PrePlanCbCore.Restore(LockedDoors(), doors)) PatchCounters()[296]++;
@@ -480,15 +512,15 @@ namespace Ts3Fixes
             public RoutePlanResult ReplanHook()
             {
                 uint rflT0 = SrcNowUs(); // routefaillog (RouteFailLog.cs)
-                RouteSrcCall src = RouteSrcBegin(this, 1, Vector3.Invalid);
+                int srcBucket; uint srcT0; Vector3 srcGoal; RouteSrcBegin(this, 1, Vector3.Invalid, out srcBucket, out srcT0, out srcGoal);
                 RoutePlanResult iam;
-                if (IaAnswer(1, Vector3.Invalid, out iam)) { RouteSrcEnd(this, src, false); return iam; }
+                if (IaAnswer(1, Vector3.Invalid, out iam)) { RouteSrcEnd(this, srcBucket, 1, srcT0, srcGoal, false); return iam; }
                 ActPlanBegin();
                 byte urx = UrxBegin();
                 RoutePlanResult r;
                 if (RcBefore(this, 1)) r = FailFast(RoutePlanResultType.FailedBecauseDestinationPortalLocked);  // reachcache (ReachCache.cs, docs/688)
                 else { try { r = UfPlan(1, Vector3.Invalid); } finally { if (urx != 0) UrxEnd(urx); } RcAfter(this, r); }
-                RouteSrcEnd(this, src, r.mType == RoutePlanResultType.Succeeded);
+                RouteSrcEnd(this, srcBucket, 1, srcT0, srcGoal, r.mType == RoutePlanResultType.Succeeded);
                 ActPlanEnd(r.mType == RoutePlanResultType.Succeeded);
                 RflPlan(this, 1, rflT0, r);
                 IaNote(1, Vector3.Invalid, r, rflT0);
@@ -517,14 +549,14 @@ namespace Ts3Fixes
             public RoutePlanResult PlanFromPointHook(Vector3 startPosition)
             {
                 uint rflT0 = SrcNowUs(); // routefaillog (RouteFailLog.cs)
-                RouteSrcCall src = RouteSrcBegin(this, 2, startPosition);
+                int srcBucket; uint srcT0; Vector3 srcGoal; RouteSrcBegin(this, 2, startPosition, out srcBucket, out srcT0, out srcGoal);
                 RoutePlanResult iam;
-                if (IaAnswer(2, startPosition, out iam)) { RouteSrcEnd(this, src, false); return iam; }
+                if (IaAnswer(2, startPosition, out iam)) { RouteSrcEnd(this, srcBucket, 2, srcT0, srcGoal, false); return iam; }
                 ActPlanBegin();
                 byte urx = UrxBegin();
                 RoutePlanResult r;
                 try { r = UfPlan(2, startPosition); } finally { if (urx != 0) UrxEnd(urx); }
-                RouteSrcEnd(this, src, r.mType == RoutePlanResultType.Succeeded);
+                RouteSrcEnd(this, srcBucket, 2, srcT0, srcGoal, r.mType == RoutePlanResultType.Succeeded);
                 ActPlanEnd(r.mType == RoutePlanResultType.Succeeded);
                 SemCapture(r);  // docs/636 spotedgememo: which goal EA's full routability plan reached
                 RflPlan(this, 2, rflT0, r);
@@ -570,14 +602,14 @@ namespace Ts3Fixes
             public RoutePlanResult ReplanFromPointHook(Vector3 fromPt)
             {
                 uint rflT0 = SrcNowUs(); // routefaillog (RouteFailLog.cs)
-                RouteSrcCall src = RouteSrcBegin(this, 3, fromPt);
+                int srcBucket; uint srcT0; Vector3 srcGoal; RouteSrcBegin(this, 3, fromPt, out srcBucket, out srcT0, out srcGoal);
                 RoutePlanResult iam;
-                if (IaAnswer(3, fromPt, out iam)) { RouteSrcEnd(this, src, false); return iam; }
+                if (IaAnswer(3, fromPt, out iam)) { RouteSrcEnd(this, srcBucket, 3, srcT0, srcGoal, false); return iam; }
                 ActPlanBegin();
                 byte urx = UrxBegin();
                 RoutePlanResult r;
                 try { r = UfPlan(3, fromPt); } finally { if (urx != 0) UrxEnd(urx); }
-                RouteSrcEnd(this, src, r.mType == RoutePlanResultType.Succeeded);
+                RouteSrcEnd(this, srcBucket, 3, srcT0, srcGoal, r.mType == RoutePlanResultType.Succeeded);
                 ActPlanEnd(r.mType == RoutePlanResultType.Succeeded);
                 RflPlan(this, 3, rflT0, r);
                 IaNote(3, fromPt, r, rflT0);
@@ -622,6 +654,7 @@ namespace Ts3Fixes
                 // EA's Sim.IsPointInLotSafelyRoutable (RoutableCacheHook, sInRoutableCheck; our SpotVerdict's calls go through it
                 // too) for an unseen Sim (UfWhyCut 0, household Sims too since docs/1024); every other PlanFromPoint stays
                 // sync, as with Kinds=0. [2736] STARTs let through, [2737] refused here, [2738] let through but not started.
+                if (sDiagSync.Tasks > 0 && sDiagSync.Depth(Simulator.CurrentTask.Value) > 0) return false;  // DiagRoutable: never sleeps
                 bool rtGate = kind == 2 && !wd && ShortcutOn("routableasync");
                 if (rtGate)
                 {
@@ -679,26 +712,26 @@ namespace Ts3Fixes
                 int[] c = PatchCounters();
                 c[248]++;
                 int t0 = System.Environment.TickCount;
-                StepAsideLoop l = default(StepAsideLoop);
-                l.Begin(t0, kStepAsideMaxMs);
+                int ticks = 0, end = StepAsideLoop.kReset;
                 try
                 {
                     for (;;)
                     {
                         c[249]++;
                         Simulator.Sleep(0);
+                        ticks++;
                         // shortcut: a fixed real-time cap; a job queue that stays busy longer than this gets the old native wait
-                        if (!l.AfterSleep(System.Environment.TickCount)) { c[250]++; break; }
-                        if (!l.Answer(GetOption2(kJobBusy))) break;
+                        if (StepAsideCore.Capped(t0, System.Environment.TickCount, kStepAsideMaxMs)) { end = StepAsideLoop.kCap; c[250]++; break; }
+                        if (!GetOption2(kJobBusy)) { end = StepAsideLoop.kOver; break; }
                     }
                 }
                 finally
                 {
-                    int op = l.FinalOp();
+                    int op = StepAsideCore.FinalOp(end);
                     if (op == StepAsideLoop.kOpDrop) sJyReset++;
                     if (op != StepAsideLoop.kOpNone) GetOption2(kJobBusy | (Sims3.SimIFace.Route.RouteOption2)(ulong)op);
                 }
-                StepAsideNote(ic, l, unchecked(System.Environment.TickCount - t0), rs, ts, fp);
+                StepAsideNote(ic, ticks, end, unchecked(System.Environment.TickCount - t0), rs, ts, fp);
             }
             // The step-asides with no route of their own (JobYieldRoad.cs spawn / turn-in-place / road / traffic sites,
             // BoatTrip.cs boarding): the poll goes through sYieldProbe (handle 0), so ts3native holds no records for them and
@@ -720,7 +753,7 @@ namespace Ts3Fixes
             static int sJyJig, sJyReset, sJyLogMinute, sJyLogged;
             const int kJyLinesPerMin = 30;
             // log only, after the closing message (the lines go through a route with handle 0, never this route's records)
-            static void StepAsideNote(string ic, StepAsideLoop l, int ms, Sims3.Gameplay.Actors.Sim rs, Sims3.Gameplay.Actors.Sim ts, IScriptProxy fp)
+            static void StepAsideNote(string ic, int ticks, int end, int ms, Sims3.Gameplay.Actors.Sim rs, Sims3.Gameplay.Actors.Sim ts, IScriptProxy fp)
             {
                 int minute = System.Environment.TickCount / 60000;
                 if (minute != sJyLogMinute) { sJyLogMinute = minute; sJyLogged = 0; }
@@ -732,7 +765,7 @@ namespace Ts3Fixes
                     string task = ts == null ? "a non-Sim task" : ts == rs ? "own task" : ts.FullName + "'s task";
                     Sims3.Gameplay.Interactions.InteractionInstance ia = rs != null ? rs.CurrentInteraction : null;
                     int[] c = PatchCounters();
-                    DiagLine("jobyield: " + ic + ", " + l.Ticks + " ticks " + ms + " ms, " + StepAsideCore.EndName(l.End) + ", " + who + " in " + task
+                    DiagLine("jobyield: " + ic + ", " + ticks + " ticks " + ms + " ms, " + StepAsideCore.EndName(end) + ", " + who + " in " + task
                         + ", " + (ia != null ? ia.GetType().Name : "no interaction") + "; session: asides " + c[248] + " capped " + c[250]
                         + ", kept sync for a jig " + sJyJig + ", resets " + sJyReset);
                 }
@@ -950,9 +983,14 @@ namespace Ts3Fixes
         // handle 0. Without ts3native the game answers false (handle 0 has no route), so the old rule applies.
         static bool MayYield()
         {
-            return Simulator.CheckYieldingContext(false) && !sYieldProbe.GetOption2(kNoYield);
+            return sNoYield == 0 && CanYield();
         }
+        // a sleep here cannot throw or abort the game; says nothing about sNoYield
+        static bool CanYield() { return Simulator.CheckYieldingContext(false) && !sYieldProbe.GetOption2(kNoYield); }
         static readonly ScriptCore.Route sYieldProbe = new ScriptCore.Route();
+        // > 0: the caller runs a sequence that our own yields must not split (step-asides, async plan polls); the plan then
+        // waits natively, as before jobyield. Set by FarSimPark.cs FpFallback only; never held across a yield.
+        static int sNoYield;
         const Sims3.SimIFace.Route.RouteOption2 kNoYield = (Sims3.SimIFace.Route.RouteOption2)0x2400000000000000L;
 
         // Unseen townie on foot, not a pet or horse (their routes carry their own follower/owner logic).

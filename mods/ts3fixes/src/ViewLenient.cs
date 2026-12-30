@@ -140,6 +140,28 @@ namespace Ts3Fixes
         // counts and plans; moves nothing.
         static VlCase VlBegin(Sim sim, Route r, bool afterWalk)
         {
+            bool place;
+            long k = VlCaseNew(sim, r, afterWalk, out place);
+            if (k == 0) return null;
+            bool done = false;
+            try { if (place) VlPlace(sim, k, r.ExecutionFromNonSimTaskIsSafe); done = true; }
+            finally { if (!done) SaveHold.Drop(k); }
+            return VlTake(k);
+        }
+
+        static long VlCaseNew(Sim sim, Route r, bool afterWalk, out bool place) { return SaveHold.Put(VlMake(sim, r, afterWalk, out place)); }
+
+        static VlCase VlTake(long k)
+        {
+            VlCase v = SaveHold.Get<VlCase>(k);
+            SaveHold.Drop(k);
+            return v;
+        }
+
+        // `place`: VlPlace still has to look for a place (it plans).
+        static VlCase VlMake(Sim sim, Route r, bool afterWalk, out bool place)
+        {
+            place = false;
             if (sim == null || sim.HasBeenDestroyed || sim.SimDescription == null) return null;
             InteractionInstance ia = sim.CurrentInteraction;
             int kind = VlKindOf(ia);
@@ -181,21 +203,55 @@ namespace Ts3Fixes
             long last;
             if (sVlCool.TryGetValue(RuCoolKey(sim, v.Goal), out last) && BlockedUseCore.Cooling(SimClock.CurrentTicks, last, SimClock.ConvertToTicks(kVlCooldownMinutes, TimeUnit.Minutes)))
             { c[kVlCooling]++; v.Quiet = true; v.Why = "no place found a short while ago"; return v; }
-            VlPlace(sim, v, r.ExecutionFromNonSimTaskIsSafe);
+            place = true;
             return v;
         }
 
         // Finds the place to look from: where the Sim stands (v.Near stays null), else a plan to the nearest place
         // (v.Near), else none (v.Quiet, cooling down).
-        static void VlPlace(Sim sim, VlCase v, bool safeFromNonSimTask)
+        static void VlPlace(Sim sim, long k, bool safeFromNonSimTask)
         {
-            bool contemplate = v.Kind == ViewLenientCore.kContemplate;
-            if (VlStayHere(sim) && (contemplate || VlStand(sim.Position, v, 0f) == ReachUseCore.kStandOk)) return;
+            Vector3 goal;
+            float min, range;
+            ulong lotId;
+            RouteOrientationPreference facing;
+            if (!VlPlaceHere(sim, k, out goal, out min, out range, out lotId, out facing)) return;
             int stand;
-            v.Near = RuNearPlan(sim, v.Goal, ViewLenientCore.MinDist(v.Kind), v.Range, v.LotId, safeFromNonSimTask,
-                contemplate ? RouteOrientationPreference.NoPreference : RouteOrientationPreference.TowardsObject,
-                delegate(Vector3 at) { return VlStand(at, v, kRuArriveSlack); }, out stand);
-            if (v.Near != null) return;
+            Route near;
+            long t = VlTestHold(k);
+            try { near = RuNearPlan(sim, goal, min, range, lotId, safeFromNonSimTask, facing, t, out stand); }
+            finally { SaveHold.Drop(t); }
+            VlPlaced(sim, k, near, stand);
+        }
+
+        // false: the Sim stays where it stands (or the case is gone), no plan.
+        static bool VlPlaceHere(Sim sim, long k, out Vector3 goal, out float min, out float range, out ulong lotId, out RouteOrientationPreference facing)
+        {
+            goal = Vector3.Invalid; min = range = 0f; lotId = 0; facing = RouteOrientationPreference.NoPreference;
+            VlCase v = SaveHold.Get<VlCase>(k);
+            if (v == null) return false;
+            bool contemplate = v.Kind == ViewLenientCore.kContemplate;
+            if (VlStayHere(sim) && (contemplate || VlStand(sim.Position, v, 0f) == ReachUseCore.kStandOk)) return false;
+            goal = v.Goal; min = ViewLenientCore.MinDist(v.Kind); range = v.Range; lotId = v.LotId;
+            if (!contemplate) facing = RouteOrientationPreference.TowardsObject;
+            return true;
+        }
+
+        static long VlTestHold(long k)
+        {
+            return SaveHold.Put(new RuStandAt(delegate(Vector3 at)
+            {
+                VlCase v = SaveHold.Get<VlCase>(k);
+                return v == null ? ReachUseCore.kStandFar : VlStand(at, v, kRuArriveSlack);
+            }));
+        }
+
+        static void VlPlaced(Sim sim, long k, Route near, int stand)
+        {
+            VlCase v = SaveHold.Get<VlCase>(k);
+            if (v == null) return;
+            v.Near = near;
+            if (near != null) return;
             v.Quiet = true;
             v.Why = stand == ReachUseCore.kStandLevel ? "the nearest place is on another level" : stand == ReachUseCore.kStandSight ? "no view from the nearest place"
                 : "no place within " + v.Range.ToString("0.0") + " m can be walked to";
@@ -318,8 +374,13 @@ namespace Ts3Fixes
                 closed++;
                 bool here = VlStayHere(sel) && VlStand(sel.Position, v, 0f) == ReachUseCore.kStandOk;
                 int stand = ReachUseCore.kStandOk;
-                Route near = here ? null : RuNearPlan(sel, v.Goal, ViewLenientCore.MinDist(kind), v.Range, v.LotId, false, RouteOrientationPreference.TowardsObject,
-                    delegate(Vector3 at) { return VlStand(at, v, kRuArriveSlack); }, out stand);
+                Route near = null;
+                if (!here)
+                {
+                    long vk = SaveHold.Put(v), t2 = VlTestHold(vk);
+                    try { near = RuNearPlan(sel, v.Goal, ViewLenientCore.MinDist(kind), v.Range, v.LotId, false, RouteOrientationPreference.TowardsObject, t2, out stand); }
+                    finally { SaveHold.Drop(t2); SaveHold.Drop(vk); }
+                }
                 if (here || near != null) inView++;
                 if (b.Length < 700) b.Append(" " + o.GetType().Name + " (" + VlKindName(kind) + ", " + v.Range.ToString("0.0") + " m) at " + BuAt(v.Goal) + " room " + o.RoomId + ": closed, "
                     + (here ? "seen from where the Sim stands" : near != null ? "a place with a view at " + BuAt(near.PlanResult.mDestination) : stand == ReachUseCore.kStandSight ? "no view"

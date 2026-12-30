@@ -1,0 +1,99 @@
+{
+ "note": "trip-hold-port-1228: EA 1.69. NOT RUN, asi, ini and agent NOT PINNED. docs/1001 section 11.",
+ "repin": false,
+ "repinReason": "not run; belongs to the trip-hold-port lane, only merged here; that lane repins before a run.",
+ "stopQueueOnFail": false,
+ "gateBranch": "feature/trip-hold-port-1228",
+ "edition": "ea",
+ "rewind": "off",
+ "regexCases": {
+  "^FAIL\\b": {
+   "match": [
+    "FAIL x"
+   ],
+   "noMatch": [
+    "ok 0 failed 0"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedTravelHold(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kA, kCloudedTravelHold, kB"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kA"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kA, kCloudedSaveComplete, kB"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kA"
+   ]
+  },
+  "^travel-hold: hooks in$": {
+   "match": [
+    "travel-hold: hooks in"
+   ],
+   "noMatch": [
+    "travel-hold: SKIP, a hook did not go in: travel saves keep the 30 s retry"
+   ]
+  },
+  "^travel-hold: board ok ": {
+   "match": [
+    "travel-hold: board ok sims=2"
+   ],
+   "noMatch": [
+    "travel-hold: board refused x"
+   ]
+  },
+  "^save-guard: notice: (Objects are missing from these lots|These lots loaded without their saved scripts|These lots could not be loaded back|One of the mod's save checks failed)": {
+   "match": [
+    "save-guard: notice: These lots could not be loaded back: A. The trip or move goes ahead."
+   ],
+   "noMatch": [
+    "save-guard: notice: other"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "trip-hold-port-trip",
+   "note": "Correctness: vacation trip and home, clouded lots whole, no loss warning. Not for a Traveler trip.",
+   "asi": "game-copy/ts3native.asi.clouding-final-1229-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.trip-hold-port-1228c-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 90,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Clouded.SaveLoad": 1
+   },
+   "run": {
+    "repro": "save-trip-hold-sv"
+   },
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kCloudedTravelHold(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": 1,
+    "^travel-hold: hooks in$": 1,
+    "^travel-hold: board ok ": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "^save-guard: notice: (Objects are missing from these lots|These lots loaded without their saved scripts|These lots could not be loaded back|One of the mod's save checks failed)": 0
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ]
+  }
+ ]
+}

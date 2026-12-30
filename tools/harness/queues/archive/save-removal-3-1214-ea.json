@@ -1,0 +1,200 @@
+{
+  "note": "save-removal-3-ea (2026-12-14): food going bad and a pregnancy up to the birth, both mandatory. v0.3.4 and the build with the save fix against unmodded. Makes its own saves (SaveRm3-*). Afterwards: save-removal-verdict.ts --timers (docs/1017-save-removal-test.md).",
+  "edition": "ea",
+  "stopQueueOnFail": true,
+  "gateBranch": "test/save-removal-3-1214",
+  "agentPackage": "game-copy/ts3agent.package.save-removal-1214-ea169",
+  "rewind": "off",
+  "regexCases": {
+    "^FAIL\\b": {
+      "match": [
+        "FAIL detour Route_GetOption"
+      ],
+      "noMatch": [
+        "OK   detour Route_GetOption at 0x0074DF80"
+      ]
+    },
+    "savenames: formatter hook refused": {
+      "match": [
+        "ts3fixes: savenames: formatter hook refused: Foo.Bar"
+      ],
+      "noMatch": [
+        "ts3fixes: savenames: 3 names recorded, refused=0"
+      ]
+    },
+    "^ts3native 0\\.36\\.338-rc1211b ": {
+      "match": [
+        "ts3native 0.36.338-rc1211b 2026-12-11 14:00:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.350-v035rc1 2026-12-12 13:21:55",
+        "ts3native 0.36.338-rc1211 2026-12-10 14:00:00"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "srm3-make-van-ea",
+      "note": "[est 8 min] reference save without our mod: plants, food, pregnancy",
+      "asi": "none",
+      "ourMods": false,
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-removal-timers-make-van"
+      },
+      "timeoutMin": 18
+    },
+    {
+      "id": "srm3-day-van-ea",
+      "note": "[est 8 min] reference: when the food goes bad, pregnancy hour 71, the birth",
+      "asi": "none",
+      "ourMods": false,
+      "save": "SaveRm3-van",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-removal-timers-day"
+      },
+      "timeoutMin": 18,
+      "agentArm": "sim_gone_load"
+    },
+    {
+      "id": "srm3-make-v034-ea",
+      "note": "[est 8 min] save made with the released v0.3.4",
+      "asi": "game-copy/rel034-ea169/ts3native.asi",
+      "iniBase": "game-copy/rel034-ea169/ts3native.ini",
+      "fixesPackage": "game-copy/rel034-ea169/ts3fixes.package",
+      "pinReason": "the released v0.3.4 files: this queue shows what a save made with them loses",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-removal-timers-make-v034"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1211b ": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "srm3-day-v034-removed-ea",
+      "note": "[est 8 min] v0.3.4 save without our mod: the plant loss must show, the other timers are reported",
+      "asi": "none",
+      "ourMods": false,
+      "save": "SaveRm3-v034",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-removal-timers-day-lost"
+      },
+      "timeoutMin": 18,
+      "agentArm": "sim_gone_load"
+    },
+    {
+      "id": "srm3-day-v034-kept-ea",
+      "note": "[est 8 min] control: v0.3.4 save with the mod",
+      "asi": "game-copy/rel034-ea169/ts3native.asi",
+      "iniBase": "game-copy/rel034-ea169/ts3native.ini",
+      "fixesPackage": "game-copy/rel034-ea169/ts3fixes.package",
+      "pinReason": "the released v0.3.4 files: this queue shows what a save made with them loses",
+      "releaseDefaults": true,
+      "save": "SaveRm3-v034",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-removal-timers-day"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1211b ": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "agentArm": "sim_gone_load"
+    },
+    {
+      "id": "srm3-make-fix-ea",
+      "note": "[est 8 min] save made with the build with the save fix",
+      "asi": "game-copy/rel034-ea169/ts3native.asi",
+      "iniBase": "game-copy/rel034-ea169/ts3native.ini",
+      "fixesPackage": "game-copy/v035-saves3-1214-ea169/ts3fixes.package",
+      "pinReason": "the v0.3.5 candidate with the save fix (v035-saves3-1214) on the released v0.3.4 asi and ini: this queue shows it loses nothing when the mod is removed",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-removal-timers-make-fix"
+      },
+      "timeoutMin": 18,
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "savenames: formatter hook refused": 0
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1211b ": 1
+      }
+    },
+    {
+      "id": "srm3-day-fix-removed-ea",
+      "note": "[est 8 min] fixed save without our mod: nothing missing, nothing late",
+      "asi": "none",
+      "ourMods": false,
+      "save": "SaveRm3-fix",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-removal-timers-day"
+      },
+      "timeoutMin": 18,
+      "agentArm": "sim_gone_load"
+    },
+    {
+      "id": "srm3-day-fix-kept-ea",
+      "note": "[est 8 min] fixed save with the mod: nothing missing, nothing late",
+      "asi": "game-copy/rel034-ea169/ts3native.asi",
+      "iniBase": "game-copy/rel034-ea169/ts3native.ini",
+      "fixesPackage": "game-copy/v035-saves3-1214-ea169/ts3fixes.package",
+      "pinReason": "the v0.3.5 candidate with the save fix (v035-saves3-1214) on the released v0.3.4 asi and ini: this queue shows it loses nothing when the mod is removed",
+      "releaseDefaults": true,
+      "save": "SaveRm3-fix",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-removal-timers-day"
+      },
+      "timeoutMin": 18,
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "savenames: formatter hook refused": 0
+      },
+      "agentArm": "sim_gone_load",
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1211b ": 1
+      }
+    }
+  ]
+}

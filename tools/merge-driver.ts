@@ -97,7 +97,7 @@ function main(argv: string[]) {
   if (r.text !== undefined) { writeFileSync(A, eol(r.text)); console.error(`merge-driver: ${P}: CONFLICT ${r.why}`); return 1; }
   // refused: plain text merge of the original sides (conflict markers on overlap), so a reformat is never merged row-wise
   console.error(`merge-driver: ${P}: keyed merge refused (${r.why}); text merge instead`);
-  try { execFileSync('git', ['merge-file', '-L', 'ours', '-L', 'base', '-L', 'theirs', A, O, B], { stdio: 'ignore' }); return 0; } catch { return 1; }
+  try { execFileSync('git', ['merge-file', '-L', 'ours', '-L', 'base', '-L', 'theirs', A, O, B], { windowsHide: true, stdio: 'ignore' }); return 0; } catch { return 1; }
 }
 
 function selfCheck() {

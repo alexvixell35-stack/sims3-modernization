@@ -171,6 +171,8 @@ namespace Ts3Fixes
 
         public class BfxSingedHook
         {
+            // IL frozen as released, the same as LsfGhostHook.GhostHook's: with other IL here, a released frame of this hook that
+            // is found by checksum alone would resume in GhostHook.
             public void AddHook(BuffManager bm, BuffInstance bi, bool travelReaddition)
             {
                 AddOrig(bm, bi, travelReaddition);

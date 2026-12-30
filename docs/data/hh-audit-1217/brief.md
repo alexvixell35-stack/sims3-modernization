@@ -1,7 +1,7 @@
 # Household-exemption site classification (read-only)
 
-Repo worktree (read only, do NOT edit anything there): C:/Users/<user>/IdeaProjects/sims-3-modernization/.claude/worktrees/household-exemption-audit-1217
-Raw site list (grep of predicates): C:/Users/<user>/AppData/Local/Temp/claude/s/454766773394/scratchpad/sites.txt (format file:line:text)
+Repo worktree (read only, do NOT edit anything there): C:/Users/rodne/IdeaProjects/sims-3-modernization/.claude/worktrees/household-exemption-audit-1217
+Raw site list (grep of predicates): C:/Users/rodne/AppData/Local/Temp/claude/s/454766773394/scratchpad/sites.txt (format file:line:text)
 
 ## New rule (Rodney 2026-12-17, replaces "Household Sims stay untouched")
 Household / selected / unknown-scope Sims are exempt ONLY from:
@@ -17,7 +17,7 @@ Gone-Sim / born-urn ownership rules still decide who counts as household where a
 - mods/ts3fixes/src/PlayerSims.cs: predicate definitions (IsPlayerSim, IsNpcSim, HouseholdExempt, HouseholdLift). Predicate definitions themselves = NA.
 
 ## Your files
-Only the files listed in: C:/Users/<user>/AppData/Local/Temp/claude/s/454766773394/scratchpad/GROUPFILE
+Only the files listed in: C:/Users/rodne/AppData/Local/Temp/claude/s/454766773394/scratchpad/GROUPFILE
 For each line of sites.txt in those files, read enough surrounding code to decide.
 
 ## Classes
@@ -27,7 +27,7 @@ For each line of sites.txt in those files, read enough surrounding code to decid
 When unsure between KEEP and REMOVE, choose KEEP and write "ask:" in the reason.
 
 ## Output
-Write a TSV (tab separated, no header line other than the first) to C:/Users/<user>/AppData/Local/Temp/claude/s/454766773394/scratchpad/OUTFILE with columns:
+Write a TSV (tab separated, no header line other than the first) to C:/Users/rodne/AppData/Local/Temp/claude/s/454766773394/scratchpad/OUTFILE with columns:
 file:line <TAB> class <TAB> mechanism (3-6 words) <TAB> switch name and its default if any <TAB> reason (one line) <TAB> edit (for REMOVE only: the exact minimal code change, e.g. "drop `|| Fixes.IsPlayerSim(s)` from the bail at :123"; also name any selftest/Checks file and line asserting the old behaviour)
 One row per site line (several lines of the same if-condition may share one row; list the first line and note "+Nl").
 Also list rows for test files that assert the exemption (class TEST).

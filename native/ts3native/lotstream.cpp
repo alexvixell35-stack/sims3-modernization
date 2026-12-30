@@ -211,6 +211,7 @@ static u8 LhOp(DWORD hi) {
         case 5: {
             const LONG s = (LONG)((hi >> 8) & 0xFF);
             if (s >= SS_N) return 0;
+            if (s != SS_LIVE) g_farValid = false;  // docs/900 FX-1 (far.cpp): a pause or mode change ends the far mirror's generation
             g_simStateAt = GetTickCount();
             InterlockedExchange(&g_simState, s), InterlockedIncrement(&g_simStatePushes);
             return 1;
@@ -353,7 +354,8 @@ static bool LsOpenLog(const wchar_t* path) {
 // optional hooks (Thumb=1 the thumbnail texture timer); ObjLogMs = objScene calls at least this slow go to the event file.
 static bool ApplyLotStream(const wchar_t* ini) {
     if (!GetPrivateProfileIntW(L"LotStream", L"Enabled", 0, ini)) { Log("lot stream disabled (Enabled=0)"); return false; }
-    if (ApexStandsDown(AXF_LOT, "[LotStream]", "lot streaming sites")) return false;
+    // no Apex stand-down (docs/1007 §1): current Apex lot switches hook none of these sites; Apex's developer-mode frame profiler
+    // times 0xC6C290 / 0xAC20E0 and checks their bytes, so whichever installs second skips (ours: the prologue check below)
     LARGE_INTEGER f;
     QueryPerformanceFrequency(&f);
     g_lsUsPerTick = 1e6 / (double)f.QuadPart;

@@ -1,0 +1,143 @@
+{
+ "note": "Damaged page file with the second copy, save, reload. The lot comes back from the copy, no left-out notice. The job creates and overwrites only its own save Repro-Damaged-1. NOT RUN.",
+ "edition": "steam",
+ "gateBranch": "feature/lot-page-copy-1228",
+ "rewind": "off",
+ "agentPackage": "game-copy/ts3agent.package.follow-up-fold-1224",
+ "jobs": [
+  {
+   "id": "page-copy-save-steam167",
+   "asi": "game-copy/ts3native.asi.lotpagecopy1228b",
+   "iniBase": "game-copy/ts3native.ini.damaged-page-repro-1228",
+   "fixesPackage": "game-copy/ts3fixes.package.copy-first-save-1227",
+   "pinReason": "lot-page-copy native (0.36.376-pagecopy1228) with the step 4 packages",
+   "releaseDefaults": true,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "ini": {
+    "Clouded.Born": 1,
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "run": {
+    "repro": "clouded-damaged-page-copy-sv"
+   },
+   "timeoutMin": 60,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "clouded: recloud page-copy used lot=0x6C11001CBF267060 ": 1,
+    "clouded: page copy PageCopy=1 ": 1,
+    "clouded: recloud page-copy renewed lot=0x6C11001CBF267060 ": 1
+   },
+   "logForbid": {
+    "clouded: recloud page-refused lot=0x6C11001CBF267060 ": 0,
+    "save-guard: notice: Saved with lots that could not be loaded back": 0,
+    "save-guard: ERROR written with lots still out": 0,
+    "clouded: native fault": 0,
+    "clouded: fault in": 0
+   }
+  },
+  {
+   "id": "page-copy-hdr-steam167",
+   "asi": "game-copy/ts3native.asi.lotpagecopy1228b",
+   "iniBase": "game-copy/ts3native.ini.damaged-page-repro-1228",
+   "fixesPackage": "game-copy/ts3fixes.package.copy-first-save-1227",
+   "pinReason": "lot-page-copy native (0.36.376-pagecopy1228) with the step 4 packages",
+   "releaseDefaults": true,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "ini": {
+    "Clouded.Born": 1,
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "run": {
+    "repro": "clouded-damaged-page-hdr-copy-sv"
+   },
+   "timeoutMin": 60,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "clouded: recloud page-copy used lot=0x6C11001CBF267060 ": 1,
+    "clouded: page copy PageCopy=1 ": 1,
+    "clouded: recloud page-copy renewed lot=0x6C11001CBF267060 ": 1
+   },
+   "logForbid": {
+    "clouded: recloud page-refused lot=0x6C11001CBF267060 ": 0,
+    "save-guard: notice: Saved with lots that could not be loaded back": 0,
+    "save-guard: ERROR written with lots still out": 0,
+    "clouded: native fault": 0,
+    "clouded: fault in": 0
+   }
+  }
+ ],
+ "regexCases": {
+  "clouded: page copy PageCopy=1 ": {
+   "match": [
+    "ts3native: OK   clouded: page copy PageCopy=1 cap=1024MB"
+   ],
+   "noMatch": [
+    "clouded: page copy PageCopy=0 cap=1024MB"
+   ]
+  },
+  "clouded: recloud page-copy used lot=0x6C11001CBF267060 ": {
+   "match": [
+    "ts3native: clouded: recloud page-copy used lot=0x6C11001CBF267060 gen=1: page crc; damaged file kept"
+   ],
+   "noMatch": [
+    "clouded: recloud page-copy unusable lot=0x6C11001CBF267060 gen=1: crc"
+   ]
+  },
+  "clouded: recloud page-copy renewed lot=0x6C11001CBF267060 ": {
+   "match": [
+    "ts3native: clouded: recloud page-copy renewed lot=0x6C11001CBF267060 gen=1: page written again from the copy"
+   ],
+   "noMatch": [
+    "clouded: recloud page-copy not written lot=0x6C11001CBF267060 gen=1: x"
+   ]
+  },
+  "clouded: recloud page-refused lot=0x6C11001CBF267060 ": {
+   "match": [
+    "clouded: recloud page-refused lot=0x6C11001CBF267060 gen=1: page crc"
+   ],
+   "noMatch": [
+    "clouded: recloud page-refused lot=0x6C11001D27D24720 gen=1: x"
+   ]
+  },
+  "save-guard: notice: Saved with lots that could not be loaded back": {
+   "match": [
+    "save-guard: notice: Saved with lots that could not be loaded back: x."
+   ],
+   "noMatch": [
+    "save-guard: notice: Saved without a Sim for x."
+   ]
+  },
+  "save-guard: ERROR written with lots still out": {
+   "match": [
+    "ts3fixes: save-guard: ERROR written with lots still out: 1 Lot (full copy first)"
+   ],
+   "noMatch": [
+    "save-guard: written with every lot in"
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault 0xC0000005"
+   ],
+   "noMatch": [
+    "clouded: no fault"
+   ]
+  },
+  "clouded: fault in": {
+   "match": [
+    "clouded: fault in x"
+   ],
+   "noMatch": [
+    "clouded: default in"
+   ]
+  }
+ }
+}

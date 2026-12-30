@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
@@ -24,6 +25,8 @@ namespace Ts3Agent
             Dispatcher.Register("pet_adopt", PetAdopt);
             Dispatcher.Register("pet_give_away", PetGiveAway);
             Dispatcher.Register("spawn_horse", SpawnHorse);
+            Dispatcher.Register("pet_break", PetBreak);
+            Dispatcher.Register("pet_state", PetState);
         }
 
         // spawn_horse {count?: 1 (1..4), near?: a target (object id, "@type:BoxStall", "@far"; default: the horse's home lot)}
@@ -227,11 +230,81 @@ namespace Ts3Agent
                 Relationship.CheckAddHumanParentFlagOnAdoption(adult, ps);
                 PetAdoption.PetAdoptionEnd(ps, adult, false);
             }
+            sAdoptedId = pet.SimDescriptionId;
+            sAdopted = pet;
             Dictionary<string, object> r = PetRow(pet, home);
             r["instantiated"] = ps != null;
             r["sim_id"] = ps != null ? Util.Id(ps.ObjectId.Value) : null;
             r["at"] = ps != null ? Pos(ps.Position) : null;
             r["adult"] = adult != null ? adult.FullName : null;
+            return r;
+        }
+
+        static ulong sAdoptedId;
+        static SimDescription sAdopted;
+
+        static SimDescription ActivePet(ulong id)
+        {
+            Household home = Household.ActiveHousehold;
+            if (home != null)
+                foreach (SimDescription d in home.AllSimDescriptions)
+                    if (d != null && d.SimDescriptionId == id) return d;
+            return null;
+        }
+
+        // pet_break {}: empties the outfit maps of the pet pet_adopt {active: true} returned and destroys its body, the state
+        // ts3fixes' recreatelostsim repairs at a save. Test only; refusals in PetBreakRules.
+        static object PetBreak(Args a)
+        {
+            RequireLive();
+            SimDescription d = ActivePet(sAdoptedId);
+            string no = PetBreakRules.Refusal(sAdoptedId, sAdopted, sAdoptedId, d, d != null && d.IsPet, d != null && d.Household == Household.ActiveHousehold);
+            if (no != null) throw new McpException("pet_break refused: " + no);
+            foreach (string f in new string[] { "mOutfits", "mMaternityOutfits" })
+            {
+                FieldInfo fi = typeof(SimDescriptionCore).GetField(f, BindingFlags.Instance | BindingFlags.NonPublic);
+                if (fi == null) throw new McpException("pet_break: no field " + f);
+                OutfitCategoryMap m = fi.GetValue(d) as OutfitCategoryMap;
+                if (m != null) m.Clear();
+            }
+            Sim s = d.CreatedSim;
+            if (s != null) s.Destroy();
+            // The save repairs only a body our code lost: book the pet as a far take without a record (FarTake.cs), else the save ignores it.
+            ((Dictionary<ulong, SimDescription>)FarBook("sFt4Desc"))[d.SimDescriptionId] = d;
+            ((Dictionary<ulong, bool>)FarBook("sUhNoPh"))[d.SimDescriptionId] = true;
+            Dictionary<string, object> r = PetState(a) as Dictionary<string, object>;
+            // Sim.Destroy takes effect later: the repro reads body=false with pet_state afterwards.
+            if ((bool)r["outfit_valid"]) throw new McpException("pet_break: not broken, outfit still valid");
+            r["broken"] = true;
+            r["claimed"] = true;
+            r["valid_desc"] = d.IsValidDescription;   // false: the save skips the pet, a hollow run
+            return r;
+        }
+
+        static object FarBook(string field)
+        {
+            Type t = Handlers.FindType("Ts3Fixes.Fixes");
+            FieldInfo f = t == null ? null : t.GetField(field, BindingFlags.Static | BindingFlags.NonPublic);
+            if (f == null) throw new McpException("pet_break: no Ts3Fixes.Fixes." + field);
+            return f.GetValue(null);
+        }
+
+        // pet_state {}: read only, the same pet looked up by id in the active household (also after a reload).
+        static object PetState(Args a)
+        {
+            RequireLive();
+            SimDescription d = ActivePet(sAdoptedId);
+            Dictionary<string, object> r = Util.Obj();
+            r["in_household"] = d != null;
+            if (d == null) return r;
+            r["name"] = d.FullName;
+            r["body"] = d.CreatedSim != null && !d.CreatedSim.HasBeenDestroyed;
+            SimOutfit o = null;
+            try { o = d.GetOutfit(OutfitCategories.Everyday, 0); }
+            catch (Exception) { }  // empty map
+            bool ok = o != null && o.IsValid;
+            r["outfit_valid"] = ok;
+            r["outfit_key"] = ok ? o.Key.ToString() : null;
             return r;
         }
 

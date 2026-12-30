@@ -30,21 +30,45 @@ namespace Ts3Fixes
         // room only. spots: when the game's own pick fails the fire policy, places around the tile tried one by one. The
         // game's radial plan picks one goal, nearest the tile, and with the tiles around it burning that goal stands on fire
         // (refused here): s2702's firefighter gave up with no clip walk for that reason.
-        static Route FrPlan(Sim actor, FireReachPolicy p, Fire[] fires, bool clip, bool room, bool spots)
+        // hp: the policy's SaveHold number. The plans sleep, so no frame here holds the policy; a record gone = null.
+        static Route FrPlan(Sim actor, long hp, Fire[] fires, bool clip, bool room, bool spots)
         {
+            Vector3 pos; float min, max; ulong lot; int roomId;
+            if (!FrAsk(hp, out pos, out min, out max, out lot, out roomId)) return null;
             Route r = FrRoute(actor, clip);
-            RoutePlanResult pr = r.PlanToPointRadialRange(p.Fire.Position, p.Min, p.Max, RouteDistancePreference.PreferNearestToRouteDestination,
-                RouteOrientationPreference.TowardsObject, p.Lot.LotId, room ? new int[] { p.Fire.RoomId } : null);
-            if (pr.Succeeded() && FrPlaceOk(p, fires, pr.mDestination)) return r;
+            RoutePlanResult pr = r.PlanToPointRadialRange(pos, min, max, RouteDistancePreference.PreferNearestToRouteDestination,
+                RouteOrientationPreference.TowardsObject, lot, room ? new int[] { roomId } : null);
+            if (pr.Succeeded() && FrOk(hp, fires, pr.mDestination)) return r;
             if (!spots) return null;
-            List<Vector3> at = FrSpots(actor, p, fires, room);
-            for (int i = 0; i < at.Count && i < kFrSpotTries; i++)
+            List<Vector3> at = FrSpotsHeld(actor, hp, fires, room);
+            for (int i = 0; at != null && i < at.Count && i < kFrSpotTries; i++)
             {
                 r = FrRoute(actor, clip);
                 pr = r.PlanToPoint(at[i]);
-                if (pr.Succeeded() && BuFlat(pr.mDestination, at[i]) <= kFrSpotSnapM && FrPlaceOk(p, fires, pr.mDestination)) return r;
+                if (pr.Succeeded() && BuFlat(pr.mDestination, at[i]) <= kFrSpotSnapM && FrOk(hp, fires, pr.mDestination)) return r;
             }
             return null;
+        }
+
+        static bool FrAsk(long hp, out Vector3 pos, out float min, out float max, out ulong lot, out int roomId)
+        {
+            FireReachPolicy p = SaveHold.Get<FireReachPolicy>(hp);
+            pos = default(Vector3); min = max = 0f; lot = 0; roomId = 0;
+            if (p == null) return false;
+            pos = p.Fire.Position; min = p.Min; max = p.Max; lot = p.Lot.LotId; roomId = p.Fire.RoomId;
+            return true;
+        }
+
+        static bool FrOk(long hp, Fire[] fires, Vector3 at)
+        {
+            FireReachPolicy p = SaveHold.Get<FireReachPolicy>(hp);
+            return p != null && FrPlaceOk(p, fires, at);
+        }
+
+        static List<Vector3> FrSpotsHeld(Sim actor, long hp, Fire[] fires, bool room)
+        {
+            FireReachPolicy p = SaveHold.Get<FireReachPolicy>(hp);
+            return p == null ? null : FrSpots(actor, p, fires, room);
         }
 
         const int kFrSpotTries = 8;
@@ -126,58 +150,112 @@ namespace Ts3Fixes
         // The walk toward the tile: the plan when one is needed and found (Walked set), walkBlock = the game's walk-needed branch was taken.
         static Route FrNear(Sim actor, long hp, out bool walkBlock)
         {
-            FireReachPolicy p = SaveHold.Get<FireReachPolicy>(hp);
-            walkBlock = false;
-            if (p == null) return null;
-            if (actor.LotCurrent != p.Lot || BuFlat(actor.Position, p.Fire.Position) > p.Max + p.Slack)
-            {
-                walkBlock = true;
-                Route near = actor.CreateRoute();
-                near.DoRouteFail = false;
-                near.SetOption(Route.RouteOption.UseMostDirectPath, true);
-                if (near.PlanToPointRadialRange(p.Fire.Position, 0f, p.NearMax, RouteDistancePreference.PreferNearestToRouteDestination,
-                    RouteOrientationPreference.TowardsObject, p.Lot.LotId, null).Succeeded())
-                {
-                    p.Walked = true;
-                    return near;
-                }
-            }
+            Vector3 pos; float nearMax; ulong lot;
+            walkBlock = FrNearAsk(actor, hp, out pos, out nearMax, out lot);
+            if (!walkBlock) return null;
+            Route near = actor.CreateRoute();
+            near.DoRouteFail = false;
+            near.SetOption(Route.RouteOption.UseMostDirectPath, true);
+            if (near.PlanToPointRadialRange(pos, 0f, nearMax, RouteDistancePreference.PreferNearestToRouteDestination,
+                RouteOrientationPreference.TowardsObject, lot, null).Succeeded() && FrWalked(hp))
+                return near;
             return null;
         }
 
+        static bool FrNearAsk(Sim actor, long hp, out Vector3 pos, out float nearMax, out ulong lot)
+        {
+            FireReachPolicy p = SaveHold.Get<FireReachPolicy>(hp);
+            pos = default(Vector3); nearMax = 0f; lot = 0;
+            if (p == null || (actor.LotCurrent == p.Lot && BuFlat(actor.Position, p.Fire.Position) <= p.Max + p.Slack)) return false;
+            pos = p.Fire.Position; nearMax = p.NearMax; lot = p.Lot.LotId;
+            return true;
+        }
+
+        static bool FrWalked(long hp)
+        {
+            FireReachPolicy p = SaveHold.Get<FireReachPolicy>(hp);
+            if (p != null) p.Walked = true;
+            return p != null;
+        }
+
         // step = kStepSnap with a null route: the snap to `to` is picked, not made.
+        // The plans (FrPlan, FcpPickTile, PlanToPoint) sleep: this frame holds hp only, each use of the policy is its own helper.
         static Route FrSteps(Sim actor, long hp, out int step, out Vector3 to, out Vector3 fwd, out bool face, out bool seen)
         {
             step = FireClipCore.kStepGone;
             to = fwd = default(Vector3); face = seen = false;
-            FireReachPolicy p = SaveHold.Get<FireReachPolicy>(hp);
-            if (p == null) return null;
-            if (p.Fire.HasBeenDestroyed || !p.Fire.CanExtinguish()) { bool locked; p.Fire = FcpPickTile(p.Lot, actor, p.Min, p.Max, out locked); if (p.Fire == null) return null; p.RoomLocked = locked; }
-            Fire[] fires = p.Lot.GetObjects<Fire>();
+            Lot lot; float min, max; bool stale;
+            if (!FrLot(hp, out lot, out min, out max, out stale)) return null;
+            if (stale) { bool locked; Fire f = FcpPickTile(lot, actor, min, max, out locked); if (!FrSetFire(hp, f, locked)) return null; }
+            Fire[] fires = lot.GetObjects<Fire>();
             for (step = FireClipCore.kStepPlace; step != FireClipCore.kStepGiveUp; step = FireClipCore.Next(step))
             {
                 Route r = null;
+                bool clipOk, snapOk; Vector3 firePos;
+                if (!FrState(hp, out clipOk, out snapOk, out firePos)) break;
                 if (step == FireClipCore.kStepPlace)
                 {
-                    if (FrPlaceOk(p, fires, actor.Position))
+                    if (FrOk(hp, fires, actor.Position))
                     {
                         r = actor.CreateRoute();  // in reach already: a plan to where it stands
                         r.DoRouteFail = false;
                         if (!r.PlanToPoint(actor.Position).Succeeded()) r = null;
-                        else RuFace(actor, p.Fire.Position);
+                        else RuFace(actor, firePos);
                     }
-                    if (r == null) r = FrPlan(actor, p, fires, false, true, true) ?? FrPlan(actor, p, fires, false, false, true);
+                    if (r == null) r = FrPlan(actor, hp, fires, false, true, true) ?? FrPlan(actor, hp, fires, false, false, true);
                 }
                 else if (FireClipCore.Clips(step))
                 {
-                    if (!p.ClipOk) continue;
-                    r = FrPlan(actor, p, fires, true, step == FireClipCore.kStepClipRoom, true);
-                    if (r != null) p.Seen = UcOnScreen(actor);
+                    if (!clipOk) continue;
+                    r = FrPlan(actor, hp, fires, true, step == FireClipCore.kStepClipRoom, true);
+                    if (r != null) FrSeen(hp, UcOnScreen(actor));
                 }
-                else if (p.SnapOk && FrSnapPrep(actor, p, fires, out to, out fwd, out face, out seen)) return null;
+                else if (snapOk && FrSnapHeld(actor, hp, fires, out to, out fwd, out face, out seen)) return null;
                 if (r != null) return r;
             }
+            if (SaveHold.Get<FireReachPolicy>(hp) == null) step = FireClipCore.kStepGone;
             return null;
+        }
+
+        static bool FrLot(long hp, out Lot lot, out float min, out float max, out bool stale)
+        {
+            FireReachPolicy p = SaveHold.Get<FireReachPolicy>(hp);
+            lot = null; min = max = 0f; stale = false;
+            if (p == null) return false;
+            lot = p.Lot; min = p.Min; max = p.Max; stale = p.Fire.HasBeenDestroyed || !p.Fire.CanExtinguish();
+            return true;
+        }
+
+        static bool FrSetFire(long hp, Fire f, bool locked)
+        {
+            FireReachPolicy p = SaveHold.Get<FireReachPolicy>(hp);
+            if (p == null) return false;
+            p.Fire = f;
+            if (f == null) return false;
+            p.RoomLocked = locked;
+            return true;
+        }
+
+        static bool FrState(long hp, out bool clipOk, out bool snapOk, out Vector3 firePos)
+        {
+            FireReachPolicy p = SaveHold.Get<FireReachPolicy>(hp);
+            clipOk = snapOk = false; firePos = default(Vector3);
+            if (p == null) return false;
+            clipOk = p.ClipOk; snapOk = p.SnapOk; firePos = p.Fire.Position;
+            return true;
+        }
+
+        static void FrSeen(long hp, bool seen)
+        {
+            FireReachPolicy p = SaveHold.Get<FireReachPolicy>(hp);
+            if (p != null) p.Seen = seen;
+        }
+
+        static bool FrSnapHeld(Sim actor, long hp, Fire[] fires, out Vector3 to, out Vector3 fwd, out bool face, out bool seen)
+        {
+            FireReachPolicy p = SaveHold.Get<FireReachPolicy>(hp);
+            to = fwd = default(Vector3); face = seen = false;
+            return p != null && FrSnapPrep(actor, p, fires, out to, out fwd, out face, out seen);
         }
 
         // The last-resort snap toward the tile onto a place in reach. Null: no snap.

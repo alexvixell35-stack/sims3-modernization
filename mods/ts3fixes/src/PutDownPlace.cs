@@ -81,6 +81,18 @@ namespace Ts3Fixes
             return on && npcPair && failsInWindow >= kPutDownFailsBeforePlace;
         }
 
+        static int PdCount(ulong id, long now)
+        {
+            PdFails f;
+            if (!sPdFails.TryGetValue(id, out f) || now - f.First > kPutDownWindowTicks || now < f.First)
+            {
+                if (sPdFails.Count > 256) sPdFails.Clear();  // shortcut: a burst of distinct parents starts over
+                sPdFails[id] = f = new PdFails();
+                f.First = now;
+            }
+            return ++f.N;
+        }
+
         static bool PdAfterFail(ChildUtils.PutDownClass pd)
         {
             int[] c = PatchCounters();
@@ -94,21 +106,14 @@ namespace Ts3Fixes
             c[2443]++;
             ulong id = actor.ObjectId.Value;
             long now = SimClock.CurrentTicks;
-            PdFails f;
-            if (!sPdFails.TryGetValue(id, out f) || now - f.First > kPutDownWindowTicks || now < f.First)
-            {
-                if (sPdFails.Count > 256) sPdFails.Clear();  // shortcut: a burst of distinct parents starts over
-                sPdFails[id] = f = new PdFails();
-                f.First = now;
-            }
-            f.N++;
+            int fails = PdCount(id, now);  // the PdFails record stays out of this frame: PdPlace routes
             bool npcPair = IsNpcSim(actor) && IsNpcSim(child);
             // reachplayhh (ReachPlay.cs, docs/733): a household or selected parent, on the nearest free floor place only
-            bool hhPair = !npcPair && f.N >= kPutDownFailsBeforePlace;
+            bool hhPair = !npcPair && fails >= kPutDownFailsBeforePlace;
             int hhScope = hhPair ? RpChildScope(actor) : HhSharedCore.kNone;
             if (hhPair && hhScope == HhSharedCore.kWould) c[kRpChildWould]++;
             bool hhGo = hhPair && hhScope == HhSharedCore.kGo;
-            if (!hhGo && !PutDownInPlace(ShortcutOn("putdownplace"), npcPair, f.N)) { if (ShortcutOn("putdownplace") && f.N >= kPutDownFailsBeforePlace) c[2446]++; return false; }
+            if (!hhGo && !PutDownInPlace(ShortcutOn("putdownplace"), npcPair, fails)) { if (ShortcutOn("putdownplace") && fails >= kPutDownFailsBeforePlace) c[2446]++; return false; }
             SocialJigTwoPerson jig = sPdJig.GetValue(pd) as SocialJigTwoPerson;
             Lot lot = actor.LotCurrent;
             if (jig == null || sPdSocial.GetValue(pd) != null || cc.Stroller != null || cc.CurrentStateMachine == null || (lot != null && lot.IsFireOnLot()))
@@ -119,12 +124,12 @@ namespace Ts3Fixes
             if (!PdPlace(actor, child, cc, jig, hhGo))
             {
                 c[kRpChildKept]++;
-                RpLine(actor.FullName + " keeps " + child.FullName + ": no free floor place in front after " + f.N + " failed put-down searches");
+                RpLine(actor.FullName + " keeps " + child.FullName + ": no free floor place in front after " + fails + " failed put-down searches");
                 return false;
             }
             sPdFails.Remove(id);
             c[hhGo ? kRpChildFree : 2444]++;
-            DiagLine((hhGo ? "reachplay: " : "putdownplace: ") + actor.FullName + " put " + child.FullName + " down in place after " + f.N + " failed put-down searches");
+            DiagLine((hhGo ? "reachplay: " : "putdownplace: ") + actor.FullName + " put " + child.FullName + " down in place after " + fails + " failed put-down searches");
             return true;
         }
 

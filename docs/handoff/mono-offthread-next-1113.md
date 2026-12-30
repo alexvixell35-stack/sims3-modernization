@@ -63,7 +63,7 @@ Order: P1 -> P2 -> P3 (P3 can run in the same night as P2 if the queue is free, 
 
 ### P3. Queue prep: G3 whole-stack cost with a valid measurement (Sonnet, ~30 min prep, ~2 h on a quiet night)
 
-- **Branch:** `feature/g3-stack-cost-1113` from master. Files: `tools/harness/queues/golive-unseen-gate2.json` (extract the `*-gu2-x-*` jobs into a new `g3-stack-cost.json`), `docs/222` §11.1 (G3 row result), PLAN.md line.
+- **Branch:** `feature/g3-stack-cost-1113` from master. Files: `tools/harness/queues/archive/golive-unseen-gate2.json` (extract the `*-gu2-x-*` jobs into a new `g3-stack-cost.json`), `docs/222` §11.1 (G3 row result), PLAN.md line.
 - **Design:** cross-run ABBA, arm A = `gate2-rel` (kAutLive False, no hook, no worker), arm B = release stack (`Unseen=1`), BP + IP, X4 fixed work, `noiseCheck` on, other CPU < 10% and no clock drop or the job is void and repeated whole (memory: cancelled/void = no data).
 - **Reads:** net ms/s of the stack vs release per world; G3 bar >= 3 ms/s. This prices #2 and sets the floor under which any new worker job (P1) must clear. Smoke first (`x4-smoke.json`).
 - **No build, no game-copy change** except what the queue already pins; choose pair names that exist (`ls game-copy | grep -i rc1111g` before writing).

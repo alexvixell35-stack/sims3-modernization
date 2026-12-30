@@ -9,9 +9,9 @@ Commandline: C:\Program Files (x86)\Steam\steamapps\common\The Sims 3\Game\Bin\T
 
 
 [System info]
-Computer name: <pc>
-Computer DNS name: <pc>
-User name: <user>
+Computer name: LAPTOP-M15
+Computer DNS name: LAPTOP-M15
+User name: rodne
 EA_PLATFORM: Windows on X86
 OS name: Windows Vista
 OS version number: 6.2.9200
@@ -39,22 +39,22 @@ App version: 0.0.0.32
 date: 2026-10-11
 time: 20.59.00
 type: ACCESS_VIOLATION reading address 0x45c20000
-address: 0x58bdc016 "C:\Users\<user>\AppData\Local\Temp\frida-ad228120dcf44494d1f049e2211c30df\x86\frida-agent.dll":0x0001:0x00c4b016
+address: 0x58bdc016 "C:\Users\rodne\AppData\Local\Temp\frida-ad228120dcf44494d1f049e2211c30df\x86\frida-agent.dll":0x0001:0x00c4b016
 
 [Call stack]
-C:\Users\<user>\AppData\Local\Temp\frida-ad228120dcf44494d1f049e2211c30df\x86\frida-agent.dll
+C:\Users\rodne\AppData\Local\Temp\frida-ad228120dcf44494d1f049e2211c30df\x86\frida-agent.dll
 0x58bdc016
 
-C:\Users\<user>\AppData\Local\Temp\frida-ad228120dcf44494d1f049e2211c30df\x86\frida-agent.dll
+C:\Users\rodne\AppData\Local\Temp\frida-ad228120dcf44494d1f049e2211c30df\x86\frida-agent.dll
 0x580e8442
 
-C:\Users\<user>\AppData\Local\Temp\frida-ad228120dcf44494d1f049e2211c30df\x86\frida-agent.dll
+C:\Users\rodne\AppData\Local\Temp\frida-ad228120dcf44494d1f049e2211c30df\x86\frida-agent.dll
 0x58bd19dd
 
-C:\Users\<user>\AppData\Local\Temp\frida-ad228120dcf44494d1f049e2211c30df\x86\frida-agent.dll
+C:\Users\rodne\AppData\Local\Temp\frida-ad228120dcf44494d1f049e2211c30df\x86\frida-agent.dll
 0x58bd19b5
 
-C:\Users\<user>\AppData\Local\Temp\frida-ad228120dcf44494d1f049e2211c30df\x86\frida-agent.dll
+C:\Users\rodne\AppData\Local\Temp\frida-ad228120dcf44494d1f049e2211c30df\x86\frida-agent.dll
 0x5803131c
 
 C:\WINDOWS\SYSTEM32\ntdll.dll
@@ -69,19 +69,19 @@ C:\WINDOWS\SYSTEM32\ntdll.dll
 C:\WINDOWS\SYSTEM32\ntdll.dll
 0x7775c6e1
 
-C:\Users\<user>\AppData\Local\Temp\frida-ad228120dcf44494d1f049e2211c30df\x86\frida-agent.dll
+C:\Users\rodne\AppData\Local\Temp\frida-ad228120dcf44494d1f049e2211c30df\x86\frida-agent.dll
 0x581858dc
 
-C:\Users\<user>\AppData\Local\Temp\frida-ad228120dcf44494d1f049e2211c30df\x86\frida-agent.dll
+C:\Users\rodne\AppData\Local\Temp\frida-ad228120dcf44494d1f049e2211c30df\x86\frida-agent.dll
 0x58194a1a
 
-C:\Users\<user>\AppData\Local\Temp\frida-ad228120dcf44494d1f049e2211c30df\x86\frida-agent.dll
+C:\Users\rodne\AppData\Local\Temp\frida-ad228120dcf44494d1f049e2211c30df\x86\frida-agent.dll
 0x5819480e
 
-C:\Users\<user>\AppData\Local\Temp\frida-ad228120dcf44494d1f049e2211c30df\x86\frida-agent.dll
+C:\Users\rodne\AppData\Local\Temp\frida-ad228120dcf44494d1f049e2211c30df\x86\frida-agent.dll
 0x58186d34
 
-C:\Users\<user>\AppData\Local\Temp\frida-ad228120dcf44494d1f049e2211c30df\x86\frida-agent.dll
+C:\Users\rodne\AppData\Local\Temp\frida-ad228120dcf44494d1f049e2211c30df\x86\frida-agent.dll
 0x58186dcf
 
 
@@ -182,7 +182,7 @@ base 0x72020000 size 0x00009000 entry 0x72023000 "msdmo.dll"                    
 base 0x739b0000 size 0x00040000 entry 0x739bc760 "cfgmgr32.dll"                                   "C:\WINDOWS\SYSTEM32\cfgmgr32.dll"
 base 0x01a80000 size 0x00267000 entry 0x01c9af6c "d3dx9_31.dll"                                   "C:\WINDOWS\SYSTEM32\d3dx9_31.dll"
 base 0x71ff0000 size 0x0000f000 entry 0x71ff85a0 "UMPDC.dll"                                      "C:\WINDOWS\SYSTEM32\UMPDC.dll"
-base 0x57f90000 size 0x011a1000 entry 0x58b911a0 "frida-agent.dll"                                "C:\Users\<user>\AppData\Local\Temp\frida-ad228120dcf44494d1f049e2211c30df\x86\frida-agent.dll"
+base 0x57f90000 size 0x011a1000 entry 0x58b911a0 "frida-agent.dll"                                "C:\Users\rodne\AppData\Local\Temp\frida-ad228120dcf44494d1f049e2211c30df\x86\frida-agent.dll"
 base 0x76f90000 size 0x00052000 entry 0x76faa480 "SHLWAPI.dll"                                    "C:\WINDOWS\System32\SHLWAPI.dll"
 base 0x77160000 size 0x0010f000 entry 0x771b5fe0 "CRYPT32.dll"                                    "C:\WINDOWS\System32\CRYPT32.dll"
 base 0x6fc80000 size 0x0010d000 entry 0x6fcd0bd0 "DNSAPI.dll"                                     "C:\WINDOWS\SYSTEM32\DNSAPI.dll"

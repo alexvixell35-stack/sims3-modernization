@@ -134,6 +134,31 @@ namespace Ts3Fixes
             return n;
         }
 
+        // Stair ends at the plan's goal points; 0 = none, or the slot list is of another plan of this route. Its own frame:
+        // SnrAfterPlan sleeps in the plan and must not hold the BuRec (nor EA's slot values).
+        static int SnrNearRoute(ScriptCore.Route route, GameObject obj, CASAgeGenderFlags ags, out GameObject stairs)
+        {
+            stairs = null;
+            BuRec rec;
+            if (!sBuRecs.TryGetValue(route.Handle, out rec) || rec.N == 0) rec = null;
+            if (rec != null && !ReferenceEquals(obj, rec.D[rec.N - 1].mTargetObject)) return 0;  // the list is of another plan of this route
+            List<Vector3> at = new List<Vector3>();
+            float reach = StairNearCore.kReach;
+            if (rec != null)
+            {
+                for (int i = 0; i < rec.N; i++)
+                {
+                    SlotArrayDestination d = rec.D[i];
+                    GameObject o = d != null ? d.mTargetObject as GameObject : null;
+                    if (o == null || d.mSlotTargets == null) continue;
+                    foreach (SlotArrayDestination.SlotTarget t in d.mSlotTargets)
+                        if (t != null && t.mSlot != Slot.None && at.Count < 16) at.Add(o.GetPositionOfSlot(t.mSlot, ags, false));
+                }
+            }
+            else { at.Add(obj.Position); reach += StairNearCore.kRingExtra; }
+            return SnrEndsNear(obj.LotCurrent, ags, at, reach, out stairs);
+        }
+
         // ---- stairadj: after every Plan / Replan (RouteBackoff.cs) ----
         internal static RoutePlanResult SnrAfterPlan(ScriptCore.Route route, int kind, RoutePlanResult r)
         {
@@ -145,26 +170,8 @@ namespace Ts3Fixes
                 if (sim == null || sim.HasBeenDestroyed || sim.SimDescription == null || !BuSimOk(sim)) return r;
                 GameObject obj = route.DestObj as GameObject;
                 if (obj == null || obj is Lot || obj is Terrain || !BuObjOk(obj)) return r;
-                BuRec rec;
-                if (!sBuRecs.TryGetValue(route.Handle, out rec) || rec.N == 0) rec = null;
-                if (rec != null && !ReferenceEquals(obj, rec.D[rec.N - 1].mTargetObject)) return r;  // the list is of another plan of this route
-                CASAgeGenderFlags ags = sim.SimDescription.AgeGenderSpecies;
-                List<Vector3> at = new List<Vector3>();
-                float reach = StairNearCore.kReach;
-                if (rec != null)
-                {
-                    for (int i = 0; i < rec.N; i++)
-                    {
-                        SlotArrayDestination d = rec.D[i];
-                        GameObject o = d != null ? d.mTargetObject as GameObject : null;
-                        if (o == null || d.mSlotTargets == null) continue;
-                        foreach (SlotArrayDestination.SlotTarget t in d.mSlotTargets)
-                            if (t != null && t.mSlot != Slot.None && at.Count < 16) at.Add(o.GetPositionOfSlot(t.mSlot, ags, false));
-                    }
-                }
-                else { at.Add(obj.Position); reach += StairNearCore.kRingExtra; }
                 GameObject stairs;
-                int near = SnrEndsNear(obj.LotCurrent, ags, at, reach, out stairs);
+                int near = SnrNearRoute(route, obj, sim.SimDescription.AgeGenderSpecies, out stairs);
                 if (near == 0) return r;
                 bool already = route.GetOption(Route.RouteOption.IgnorePortalTunnelFootprintsAtDestination);
                 bool portalLocked = r.mType == RoutePlanResultType.FailedBecauseDestinationPortalLocked;

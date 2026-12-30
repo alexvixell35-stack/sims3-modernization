@@ -12,7 +12,7 @@ static void TestMintCall() {
     }
     // modeled code ranges are contiguous handler blocks of the interpreter and do not overlap
     for (int i = 0; i < 5; i++) {
-        assert(kMcCode[i].at >= 0x00E53EB0 && kMcCode[i].at + kMcCode[i].n <= 0x00E59880);
+        assert(kMcCode[i].at >= TS3A(0x00E53EB0) && kMcCode[i].at + kMcCode[i].n <= TS3A(0x00E59880));
         for (int j = 0; j < i; j++) assert(kMcCode[i].at >= kMcCode[j].at + kMcCode[j].n || kMcCode[j].at >= kMcCode[i].at + kMcCode[i].n);
     }
     // verify ranges pack back to back, refuse null pages and overflow the buffer cleanly

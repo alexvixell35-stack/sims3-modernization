@@ -32,13 +32,15 @@ namespace Ts3Agent
         // accept:true (accept-on-match): the autopilot itself clicks the accepting button of the first matching dialog inside the window,
         // logs it and ends the window; no race with a harness poll that comes after the window (docs/236 H-move run 1). kDialogRules still
         // apply (e.g. Edit Town "save your town" -> just continue) unless rules:false (H-move: accept the move offer the move rule declines).
-        // accept_all:true: every dialog is accepted, one log line per click, ends with "dialog_expect accept_all ended: N clicks". Without title the window is
+        // accept_all:true: a flow window. Only a dialog the step names (title, or names:[text fragments]) is accepted with the rules off; every other
+        // dialog is answered as always: its kDialogRules rule, a naming dialog, the only button, else the safe default (WARN in the verdict, with
+        // title, buttons and type) or, with no safe word, BLOCKED (the job fails). Ends with "dialog_expect accept_all ended: N clicks". Without title the window is
         // `seconds`. With title the window `seconds` only waits for the first matching dialog (trigger); that click starts the accept_all window of all_seconds (180).
         // A window that ends without a match logs "dialog_expect expired (no match)".
         static int sExpectUntil;
         static string sExpectTitle, sExpectLogged;
         static bool sExpectAccept, sExpectMatched, sExpectRules = true, sExpectAll;
-        // accept_all: every dialog in the window is accepted (rules and safe default off), the window stays open; reproduces the old unattended autopilot for a whole flow (docs/236 Round 6)
+        static List<string> sExpectNames = new List<string>(); // accept_all: lowercase fragments of the dialogs the step names
         static int sExpectAllClicks, sExpectAllTick, sExpectAllSec;
         static object sExpectAllModal;
         static string sApBlocked; // dialog the autopilot would not click (AutoDialog: no safe button), null once no modal is up; logged once per dialog
@@ -107,11 +109,15 @@ namespace Ts3Agent
             sExpectRules = a.Bool("rules", true);
             sExpectAll = a.Bool("accept_all", false); sExpectAllClicks = 0; sExpectAllModal = null;
             sExpectAllSec = (int)a.Long("all_seconds", 180);
-            if (sExpectAll) { sExpectAccept = true; sExpectRules = false; }
+            if (sExpectAll) sExpectAccept = true;
+            sExpectNames = new List<string>();
+            List<object> names = a.Raw("names") as List<object>;
+            if (names != null) foreach (object n in names) if (!string.IsNullOrEmpty(n as string)) sExpectNames.Add(((string)n).ToLowerInvariant());
+            if (sExpectTitle != null) sExpectNames.Add(sExpectTitle);
             sExpectUntil = sec > 0 ? System.Environment.TickCount + Math.Min(sec, 900) * 1000 : 0;
             sExpectLogged = null; sExpectMatched = false;
             Dictionary<string, object> r = Util.Obj();
-            r["seconds"] = sec; r["title"] = sExpectTitle; r["accept"] = sExpectAccept; r["rules"] = sExpectRules; r["accept_all"] = sExpectAll; r["all_seconds"] = sExpectAllSec;
+            r["seconds"] = sec; r["title"] = sExpectTitle; r["accept"] = sExpectAccept; r["rules"] = sExpectRules; r["accept_all"] = sExpectAll; r["all_seconds"] = sExpectAllSec; r["names"] = new List<object>(sExpectNames.ToArray());
             return r;
         }
 
@@ -128,11 +134,13 @@ namespace Ts3Agent
             if (sExpectAll)
             {
                 if (sExpectTitle != null) { sExpectTitle = null; sExpectUntil = System.Environment.TickCount + Math.Min(sExpectAllSec, 900) * 1000; } // trigger: the accept_all window starts now
+                string low = all.ToLowerInvariant();
+                if (!sExpectNames.Exists(n => low.IndexOf(n) >= 0)) return false; // not named by the step: the normal autopilot answers it
                 // the dialog may stay modal for a few ticks after the click: do not click the same one twice within 2 s
                 if (object.ReferenceEquals(modal, sExpectAllModal) && System.Environment.TickCount - sExpectAllTick < 2000) return true;
                 sExpectAllModal = modal; sExpectAllTick = System.Environment.TickCount;
                 Dictionary<string, object> args = new Dictionary<string, object>();
-                args["accept"] = true; args["rules"] = false;
+                args["accept"] = true; args["rules"] = false; // the step named this dialog
                 string clicked;
                 try { Dictionary<string, object> d = AutoDialog(new Args(args)) as Dictionary<string, object>; clicked = d != null ? d["clicked"] as string : "(no dialog)"; }
                 catch (McpException e) { clicked = "(not clicked: " + e.Message + ")"; }
@@ -182,10 +190,10 @@ namespace Ts3Agent
         {
             string c = d["clicked"] as string;
             object how; object buttons;
-            if (c == null || !d.TryGetValue("how", out how) || (how as string) != "safe default" || !d.TryGetValue("buttons", out buttons)) return c;
+            if (c == null || !d.TryGetValue("how", out how) || ((how as string) != "safe default" && (how as string) != "speech answer") || !d.TryGetValue("buttons", out buttons)) return c;
             List<string> names = new List<string>();
             foreach (object o in (List<object>)buttons) names.Add(System.Text.RegularExpressions.Regex.Replace((string)o, @"^(#\d+) '(.*?)'( \(disabled\))? score -?\d+$", "$1 $2$3"));
-            return c.Substring(0, c.Length - 1) + "; buttons: " + string.Join(", ", names.ToArray()) + ")";
+            return c.Substring(0, c.Length - 1) + "; buttons: " + string.Join(", ", names.ToArray()) + "; type " + d["type"] + ")";
         }
 
         static GameSpeed ApTarget(string s)
@@ -238,6 +246,7 @@ namespace Ts3Agent
                     sApBlocked = null;
                     if (d != null && sApCleared.Count < 200) sApCleared.Add(d["title"] + " -> " + ApClicked(d));
                     if (d != null) ApLog(d["title"] as string, ApClicked(d));
+                    if (d != null && sExpectAll && sExpectMatched && sExpectUntil != 0) sExpectAllClicks++;
                     return; // let the dialog close before touching the speed
                 }
                 sApBlocked = null; // the window went away by itself (Round 9: a buttonless window stayed in `blocked` and failed vh-repro)

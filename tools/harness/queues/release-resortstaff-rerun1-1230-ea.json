@@ -1,0 +1,74 @@
+{
+ "note": "Rerun 1 of release-resortstaff-ea.json (chain169: smoke HOLLOW on a harness path error, keep VOID). Repro waits now read the whole string answer; jobs and builds unchanged. NOT run. docs/handoff/resort-staff-1228.md: hired resort staff stay while the lot is out. NOT RUN; pins the clouding release build (set clouding-final-1229). Correctness. Minutes are estimates. The off control proof line is the record count 0 in ts3native.log (the per-post text is only in the call result, never logged).",
+ "gateBranch": "feature/release-queues-1230",
+ "agentPackage": "game-copy/ts3agent.package.clouding-final-1229b-ea169",
+ "rewind": "off",
+ "regexCases": {
+  "resortstaff: on=False records 0 ": {
+   "match": [
+    "resortstaff: on=False records 0 lots-out 1 kept 0 moved 0 gone 0"
+   ],
+   "noMatch": [
+    "resortstaff: on=False records 3 lots-out 1 kept 0 moved 0 gone 0"
+   ]
+  },
+  "resortstaff: kept id=0x[0-9A-F]{16} hired=0x[0-9A-F]{16} pass": {
+   "match": [
+    "resortstaff: kept id=0x0000000000000001 hired=0x0000000000000002 pass"
+   ],
+   "noMatch": [
+    "resortstaff: kept id=0x0000000000000001 hired=0x0000000000000002 drop"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "resortstaff-smoke",
+   "note": "[est 8 min] smoke: hire on three posts, read back",
+   "asi": "game-copy/ts3native.asi.clouding-final-1229-ea169",
+   "iniBase": "game-copy/ts3native.ini.release-queues-1230-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouding-final-1229-ea169",
+   "pinReason": "the clouding release build",
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "run": {
+    "repro": "resortstaff-smoke-ip"
+   },
+   "timeoutMin": 23,
+   "scriptErrorsMax": 0,
+   "stopQueueOnFail": true,
+   "releaseDefaults": true,
+   "ini": {
+    "Startup.DxDiagCache": 0
+   }
+  },
+  {
+   "id": "resortstaff-keep",
+   "note": "[est 14 min] fix: out, pass, in, then out, save, load, pass, in",
+   "asi": "game-copy/ts3native.asi.clouding-final-1229-ea169",
+   "iniBase": "game-copy/ts3native.ini.release-queues-1230-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouding-final-1229-ea169",
+   "pinReason": "the clouding release build",
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "run": {
+    "repro": "resortstaff-keep-ip"
+   },
+   "timeoutMin": 29,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "resortstaff: kept id=0x[0-9A-F]{16} hired=0x[0-9A-F]{16} pass": 1
+   },
+   "releaseDefaults": true,
+   "ini": {
+    "Startup.DxDiagCache": 0
+   }
+  }
+ ]
+}

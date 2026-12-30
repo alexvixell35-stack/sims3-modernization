@@ -240,23 +240,35 @@ namespace Ts3Fixes
             UfFinishRelease(f.Id, true);  // the next agent pass stops the route; EventStopped wakes the Sim's task (UfFinishPlace)
         }
 
+        // takes the record of a killed route, plain values out: UfFinishPlace can wait (TgRefuse) and no record of ours may be on its stack
+        static bool UfFinishTake(FollowRouteAction a, out ulong id, out Vector3 end, out Vector3 fwd, out Sim s)
+        {
+            id = 0; end = Vector3.Origin; fwd = Vector3.Origin; s = null;
+            UfFinishRec f;
+            if (a == null || !sUfFinishing.TryGetValue(a, out f)) return false;
+            sUfFinishing.Remove(a);
+            id = f.Id; end = f.End; fwd = f.Fwd; s = f.Sim;
+            return true;
+        }
+
         // in the Sim's own task, after FollowSubPathRouteAction.PerformAction (PostRoute done, DoRoute not yet on)
         static RouteAction.ActionResult UfFinishPlace(FollowRouteAction a, RouteAction.ActionResult r)
         {
-            UfFinishRec f;
-            if (a == null || !sUfFinishing.TryGetValue(a, out f)) return r;
-            sUfFinishing.Remove(a);
-            UfHolds().Remove(f.Id);
+            ulong id;
+            Vector3 end, fwd;
+            Sim s;
+            if (!UfFinishTake(a, out id, out end, out fwd, out s)) return r;
+            UfHolds().Remove(id);
             if (a.RouteKillType != FollowRouteAction.KillType.Success || r != RouteAction.ActionResult.ContinueAndPopPath) return r;
             int[] c = PatchCounters();
-            Sim s = f.Sim;
-            if (s == null || s.HasBeenDestroyed || !s.InWorld || UfWhy(s) != 0 || !UfFinishEndOk(f.End))
+            if (s == null || s.HasBeenDestroyed || !s.InWorld || UfWhy(s) != 0 || !UfFinishEndOk(end))
             {
                 c[365]++;
                 return RouteAction.ActionResult.ContinueAndPopPathAndReplan;  // DoRoute replans from where the Sim stands
             }
-            float dist = (f.End - s.Position).Length();
-            PlaceSim(s, f.End, f.Fwd, "unseenfbfinish route end");
+            float dist = (end - s.Position).Length();
+            if (TgRefuse(s, end, "unseenfbfinish route end")) return r;   // docs/370 136: EA walks the rest
+            PlaceSim(s, end, fwd, "unseenfbfinish route end");
             ShortcutLog(s.FullName + " => route end (unseenfbfinish, " + (int)dist + " m skipped)");
             c[364]++;
             return r;

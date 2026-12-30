@@ -98,7 +98,7 @@ namespace Ts3Fixes
             int n = CbCount();
             for (int i = 0; i < n; i++)
             {
-                ulong id = CloudedNative.Id(i);
+                ulong id = CloudedIc.Id(i);
                 uint m = CloudedTimeStatueCore.RowMask(CwtRowOf(id));
                 if (m != 0) sCtsBorn[id] = m;
             }

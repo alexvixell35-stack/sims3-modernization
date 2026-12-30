@@ -516,11 +516,13 @@ namespace Ts3Agent
         static object ClockHour(Args a)
         {
             RequireLive();
-            int want = (int)a.Long("hour", 12), step = (int)a.Long("step", 24), n = 0;
-            bool kept = !a.Bool("exact", false) && want >= 9 && want <= 12 && SimClock.Hours24 > want && SimClock.Hours24 <= 16;
-            while (!kept && SimClock.Hours24 != want && n < 24 && n < step) { SimClock.AddOneHour(); n++; }
+            int want = (int)a.Long("hour", 12), step = (int)a.Long("step", 24);
+            string day = a.Str("day", "");   // optional weekday name, e.g. "Monday": at most one week forward
+            bool kept;
+            int n = ClockHourCore.Run(want, step, day, a.Bool("exact", false), delegate { return SimClock.Hours24; }, delegate { return SimClock.CurrentDayOfWeek.ToString(); }, SimClock.AddOneHour, out kept);
             Dictionary<string, object> r = Util.Obj();
             r["hour"] = SimClock.Hours24;
+            r["day"] = SimClock.CurrentDayOfWeek.ToString();
             r["steps"] = n;
             r["left"] = kept ? 0 : (want - SimClock.Hours24 + 24) % 24;
             if (kept) r["kept"] = true;

@@ -149,6 +149,7 @@ namespace Ts3Fixes
                 if (!FarFromViewers(spot)) { c[1304]++; return 0; }
                 if (!UtCorridorUnseen(p, spot)) { c[1305]++; return 0; }
                 if (UtCrowded(car, spot)) { c[1307]++; return 0; }
+                if (TgCarRefuse(spot)) return 0;   // docs/370 §136: never onto a lot that is not Loaded (EA drives)
                 min = UnseenTrafficCore.LegMinutes((float)Math.Sqrt(d2), car.CarSpeed);
                 car.PlaceAt(spot, mat.at.V3, null);  // EA's own placement of this car class (TrafficManager spawn)
             }

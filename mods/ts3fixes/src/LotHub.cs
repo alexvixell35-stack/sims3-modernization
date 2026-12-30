@@ -95,7 +95,7 @@ namespace Ts3Fixes
 
         static void LhEnsureTask()
         {
-            bool alive = sLhTaskOn && sLhTaskId != ObjectGuid.InvalidObjectGuid && Simulator.GetProxy(sLhTaskId) != null;
+            bool alive = sLhTaskOn && sLhTaskId != ObjectGuid.InvalidObjectGuid && Simulator.GetTask(sLhTaskId) != null;
             if (!LotHubCore.ShouldArm(sLhWorld, sLhNative, sLhTaskOn, alive)) return;
             if (sLhTaskOn) LotHubCore.Rearms++;  // the armed task was destroyed without ending
             sLhTaskOn = true;

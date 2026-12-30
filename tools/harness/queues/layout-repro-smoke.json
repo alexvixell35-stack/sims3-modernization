@@ -6,6 +6,7 @@
       "asi": "game-copy/ts3native.asi.household3",
       "save": "Baseline-BP-Spring",
       "noiseCheck": false,
+      "recordGif": { "everySec": 2, "label": "(stove-wall: layout [a-z ]+)$" },
       "nativeRequire": "watchdogs<=0",
       "logRequire": { "stove-wall: layout passed": 1 },
       "run": {

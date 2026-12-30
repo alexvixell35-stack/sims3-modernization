@@ -24,7 +24,10 @@ const s = read('SibHits.cs'), ps = read('PlayerSims.cs');
 let hook = block(s, /public class ShFbHook\b/, 'ShFbHook');
 hook = sub(hook, /public void AddOrig\(BuffManager bm, BuffInstance bi, bool travelReaddition\) \{ \}/,
   'public void AddOrig(BuffManager bm, BuffInstance bi, bool travelReaddition) { EaAdd(bm); }', 'AddOrig');
+const ds = read('DesimSave.cs');
 const parts: string[] = [
+  line(ds, /^[ \t]*static Household sDsDeselected;.*$/m, 'sDsDeselected'),
+  line(ds, /^[ \t]*static Household DsActive\(\).*$/m, 'DsActive'),
   line(s, /^[ \t]*const int kShWsFreed = .*$/m, 'kShFb constants'),
   line(s, /^[ \t]*const int kShFbPlayerEa = .*$/m, 'kShFbPlayerEa'),
   line(s, /^[ \t]*static readonly Dictionary<ulong, bool> sFbRec = .*$/m, 'sFbRec'),
@@ -37,6 +40,7 @@ const parts: string[] = [
   block(ps, /public static bool HouseholdExempt\(Sim s\)/, 'HouseholdExempt'),
   block(ps, /public static bool HouseholdLift\(Sim s\)/, 'HouseholdLift'),
   block(ps, /public static bool IsPlayerDesc\(SimDescription d\)/, 'IsPlayerDesc'),
+  block(ps, /static bool PlayerDescRead\(SimDescription d\)/, 'PlayerDescRead'),
 ];
 const dir = join(out, 'sibhitssrc');
 mkdirSync(dir, { recursive: true });
@@ -45,6 +49,6 @@ writeFileSync(extracted, 'using System;\nusing System.Collections.Generic;\nname
 const exe2 = join(dir, 'sibhitssrc-test.exe');
 try {
   execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', '/nowarn:169,414,649,219,168', `/out:${exe2}`,
-    join(import.meta.dirname, 'SibHitsSrcTest.cs'), extracted, join(SRC, 'SibHitsCore.cs')], { stdio: 'inherit' });
+    join(import.meta.dirname, 'SibHitsSrcTest.cs'), extracted, join(SRC, 'SibHitsCore.cs'), join(SRC, 'PlayerScopeCore.cs')], { stdio: 'inherit' });
 } catch { console.log('sibhitssrc: COMPILE FAIL'); process.exit(1); }
 try { execFileSync(exe2, [], { stdio: 'inherit' }); } catch { process.exit(1); }

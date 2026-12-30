@@ -1,0 +1,14 @@
+address,existing,proposed,confidence,comment
+0x00E49B10,GC_heap_section_limit_a,GC_add_to_heap,verified,"heap section list, header install, free into the block list, heap bounds"
+0x00E49FB0,GC_collect_a_little_step,GC_try_to_collect_inner,verified,"finish running cycle, promote black lists, clear marks, stopped mark, finish. EA uses it as a step too"
+0x00E4D270,GC_per_frame_path_a,GC_mark_some_inner,verified,"applied 2026-12-24: own string and body read in naming lane C2; called by the SEH wrapper 0xE4D460"
+0x00E4D460,GC_per_frame_path_b,GC_mark_some,verified,SEH wrapper around 0xE4D270
+0x00E4EB70,GC_check_win32,GC_init_win32,verified,sets the no-Win32-DLL flag from GetVersion
+0x00E4EEF0,GC_heap_section_limit_b,GC_win32_get_mem,verified,"alignment and section-count aborts, stores the heap base"
+0x00E50D50,GC_typed_mark_proc,GC_array_mark_proc,inferred,"registered next to 0xE50A30, which is the real GC_typed_mark_proc (reads the extended descriptor table); body not read"
+0x00E6A030,mono_class_setup_vtable,mono_class_setup_properties,verified,fills class +0x8C with 0x14-byte property records from the property map
+0x00E6EBA0,Class_EnsureVtable,mono_class_setup_vtable,verified,"fills class +0xBC, setup methods first, interface and type-variable cases, stats counter"
+0x00E856B0,mono_get_method_from_token,field_from_memberref,verified,"decodes a MemberRef row, returns a field and its parent class"
+0x00E85810,mono_get_method_full,mono_field_from_token,inferred,caller of 0xE856B0; source match agrees; body not read
+0x00E869F0,,mono_get_method_from_token,verified,"handles token tables 6, 0x0A and 0x2B"
+0x00D70900,GC_win32_get_mem,(EA memory source called by GC_win32_get_mem 0xE4EEF0),inferred,the libgc function with this name is 0xE4EEF0

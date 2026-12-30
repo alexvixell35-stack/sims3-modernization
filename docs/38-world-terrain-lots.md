@@ -27,7 +27,7 @@ New names (rows tagged `<docs/38>` in `tools/ghidra/symbols/ts3w-1.67.symbols.cs
 | `0xC6A080` | `WorldManager_ActivateAllLots` | main | Taken instead of scoring when `WM+0xD8` is set; calls `Lot_SetActive` per lot [verified call; trigger inferred] *[Corrected 2026-11-26, Boundless Atlas docs/021 §11: `0xC6A080` deactivates all lots; "ActivateAllLots" is the wrong name]* |
 | `0xC6CF80` | `WorldManager_LoadWorld` | sim (from `IC_LoadSaveManager_LoadGame_Impl 0x742AC0` -> `0xAB14B0` -> `0xAACF60` -> `0xAABCF0`), or main at startup (`0xEC7140`) | §5 step 1 |
 | `0xC65E00` | `WorldManager_CreateLotsFromLayer` | caller | Reads the layer file, allocates each `World/Lot` (0x4C0 bytes) and `Lot/ObjMgr - Layer` groups, pushes them into `WM+0x9C` [verified] |
-| `0xC678D0` | `WorldManager_LoadLots` | caller | Per lot: `Lot::Load` through vtable `+0x18`, stream adaptors, missing object managers [verified] |
+| `0xC678D0` | `WorldManager_LoadObjectManagers` (earlier `WorldManager_LoadLots`) | caller | Per lot and object group: `Lot::Load` through vtable `+0x18`, stream adaptors, missing object managers [verified] |
 | `0xC65A20` | `WorldManager_RemoveLot` | caller | Removes the lot from `WM+0x9C`, then `WorldManager_DetachLot` when asked [verified] |
 | `0xC65830` | `WorldManager_DetachLot` | caller, two hops to main | World event `0xE` (lot removed), lot vtable `+0x14` (unload), posts `WorldTerrain_OnLotChanged` and runs `WorldTerrain_ForceUpdate` on the main thread **synchronously** [verified] |
 | `0xC6B780` | `WorldManager_Shutdown` | caller | World unload: weather off, `World/ShutdownFence`, removes every lot from the back, releases the world DBs [verified] |

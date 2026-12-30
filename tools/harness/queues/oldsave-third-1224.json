@@ -1,0 +1,119 @@
+{
+ "note": "oldsave-third-1224: saves made with released v0.3.5 load on the third fold build. Pinned to thirdfold1223t-steam167. Verdict: node tools/harness/oldsave-verdict.ts. No v0.3.6 jobs: no household Sim can sleep under a dropped frame (docs/handoff/old-save-load-1224.md).",
+ "edition": "steam",
+ "rewind": "off",
+ "gateBranch": "merge/third-fold-1223",
+ "agentPackage": "game-copy/ts3agent.package.thirdfold1223t-steam167",
+ "regexCases": {"^ts3native 0[.]36[.]376-thirdfold1223t ":{"match":["ts3native 0.36.376-thirdfold1223t 2026-12-23 12:00:00"],"noMatch":["ts3native 0.36.376-thirdfold1223s 2026-12-23 11:38:00"]},
+  "^ts3native 0[.]36[.]350-v035rc1 ": {
+   "match": [
+    "ts3native 0.36.350-v035rc1 2026-12-19 12:00:00"
+   ],
+   "noMatch": [
+    "ts3native 0.36.338-rc1211b 2026-12-11 14:00:00"
+   ]
+  },
+  "^FAIL\\b": {
+   "match": [
+    "FAIL detour Route_GetOption"
+   ],
+   "noMatch": [
+    "OK   detour Route_GetOption at 0x0074DF80"
+   ]
+  },
+  "^ts3fixes: settings on: .*kClouded": {
+   "match": [
+    "ts3fixes: settings on: kA, kCloudedX"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kSeatClash"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kRepairLostSim(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kSeatClash, kRepairLostSim, kA"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kSeatClash"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "oldsave-make-035", "pinReason": "finished run record, keeps the build it ran",
+   "note": "[est 6 min] save made with released v0.3.5",
+   "asi": "game-copy/v035-public-release-1219/unz/ts3native.asi",
+   "iniBase": "game-copy/v035-public-release-1219/unz/ts3native.ini",
+   "fixesPackage": "game-copy/v035-public-release-1219/ts3fixes.package",
+   "pinReason": "released v0.3.5 is the save under test",
+   "releaseDefaults": true,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP",
+   "run": {
+    "repro": "oldsave-make-035"
+   },
+   "timeoutMin": 15,
+   "logRequire": {
+    "^ts3native 0[.]36[.]350-v035rc1 ": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "^ts3fixes: settings on: .*kClouded": 0
+   }
+  },
+  {
+   "id": "oldsave-load-035", "pinReason": "finished run record, keeps the build it ran",
+   "note": "[est 5 min] that save on the new build",
+   "asi": "game-copy/ts3native.asi.thirdfold1223t-steam167",
+   "iniBase": "game-copy/ts3native.ini.thirdfold1223t-steam167",
+   "fixesPackage": "game-copy/ts3fixes.package.thirdfold1223t-steam167",
+   "agentArm": "sim_gone_load",
+   "releaseDefaults": true,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "save": "oldsave-035",
+   "run": {
+    "repro": "oldsave-load-035"
+   },
+   "timeoutMin": 13,
+   "logRequire": {"^ts3native 0[.]36[.]376-thirdfold1223t ":1,
+    "^ts3fixes: settings on: (.*, )?kRepairLostSim(, |$)": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0
+   }
+  },
+  {
+   "id": "oldsave-reload-035", "pinReason": "finished run record, keeps the build it ran",
+   "note": "[est 4 min] converted save loaded again",
+   "asi": "game-copy/ts3native.asi.thirdfold1223t-steam167",
+   "iniBase": "game-copy/ts3native.ini.thirdfold1223t-steam167",
+   "fixesPackage": "game-copy/ts3fixes.package.thirdfold1223t-steam167",
+   "agentArm": "sim_gone_load",
+   "releaseDefaults": true,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "save": "oldsave-035-2",
+   "run": {
+    "repro": "oldsave-reload-035"
+   },
+   "timeoutMin": 12,
+   "logRequire": {"^ts3native 0[.]36[.]376-thirdfold1223t ":1,
+    "^ts3fixes: settings on: (.*, )?kRepairLostSim(, |$)": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0
+   }
+  }
+ ]
+}

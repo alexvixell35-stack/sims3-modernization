@@ -1,0 +1,56 @@
+{
+ "about": "EA 1.69 verdicts reported by our second PC, not checked in a result file here. fixes is empty on purpose, so --check does not count them as proof.",
+ "rows": [
+  {
+   "queue": "v037-ea-1224",
+   "job": "v037-smoke-ea",
+   "kind": "FAIL",
+   "fixes": [],
+   "build": "335c0b9d8f",
+   "source": "reported by the second PC, relayed in the release brief of 2026-12-26; no PR comment id found",
+   "note": "only the food-serving known issue"
+  },
+  {
+   "queue": "v037-ea-1224",
+   "job": "v037-fireblastbake-ea",
+   "kind": "PASS",
+   "fixes": [],
+   "build": "335c0b9d8f",
+   "source": "reported by the second PC, relayed in the release brief of 2026-12-26; no PR comment id found"
+  },
+  {
+   "queue": "v037-ea-1224",
+   "job": "v037-showerpeeplan-ea",
+   "kind": "PASS",
+   "fixes": [],
+   "build": "335c0b9d8f",
+   "source": "reported by the second PC, relayed in the release brief of 2026-12-26; no PR comment id found"
+  },
+  {
+   "queue": "v037-ageupabort-rerun1-1226",
+   "job": null,
+   "kind": "PASS",
+   "fixes": [],
+   "build": "335c0b9d8f",
+   "source": "reported by the second PC, relayed in the release brief of 2026-12-26; no PR comment id found",
+   "note": "aborted age-up, 2 jobs PASS, without the profiler"
+  },
+  {
+   "queue": "v037-alarm-cancel-ea-1225",
+   "job": "v037alarm-smoke-ea",
+   "kind": "PASS",
+   "fixes": [],
+   "build": "335c0b9d8f",
+   "source": "reported by the second PC, relayed in the release brief of 2026-12-26; no PR comment id found"
+  },
+  {
+   "queue": "v037-alarm-cancel-ea-1225",
+   "job": "v037alarm-ageup-leftover-save-ea",
+   "kind": "PASS",
+   "fixes": [],
+   "build": "335c0b9d8f",
+   "source": "reported by the second PC, relayed in the release brief of 2026-12-26; no PR comment id found",
+   "note": "one save after the fix ran; the leftover alarm case itself is not proven"
+  }
+ ]
+}

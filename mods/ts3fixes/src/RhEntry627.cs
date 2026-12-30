@@ -153,8 +153,35 @@ namespace Ts3Fixes
             sRheMissing = typeof(RabbitHole).GetMethod("AnimateEnterRabbitHole", kInstAll, null,
                 new Type[] { typeof(Sim), typeof(Slot), typeof(bool), typeof(Route.RouteMetaType) }, null) == null ? "RabbitHole.AnimateEnterRabbitHole" : "";
             if (sRheMissing.Length > 0) AppliedLog().Add("rhentryrelax: not found: " + sRheMissing);  // the hook still carries RabbitHoleHook's trip steps
+            World.OnWorldLoadStartedEventHandler -= RheWorldGone;
+            World.OnWorldLoadStartedEventHandler += RheWorldGone;
             Patch(typeof(RabbitHole), "RouteNearEntranceAndEnterRabbitHole", typeof(RheEnterHook), "EnterHook", "EnterOrig");
         }
+
+        // "did EA call beforeEntering" without a closure of ours in the sleeping frame (a save would store its type name):
+        // EA gets [RheMark, its own delegate] combined, the mark sits here by the Sim's task id. EA's callback stays in the
+        // saved delegate, so an entry resumed from a save still runs it (EA's answer is the last one's, the one returned).
+        static readonly Dictionary<ulong, bool> sRheActed = new Dictionary<ulong, bool>();
+        static readonly RabbitHole.BeforeEnteringRabbitHoleDelegate sRheMark = RheMark;
+
+        static bool RheMark()
+        {
+            ulong task = Simulator.CurrentTask.Value;
+            if (sRheActed.ContainsKey(task)) sRheActed[task] = true;  // no entry: resumed from a save
+            return true;  // ignored, never the last of the list
+        }
+
+        // no entry = resumed from a save, unknown whether EA acted: counts as acted (no relaxed entry)
+        static bool RheActed(ulong task) { bool b; return !sRheActed.TryGetValue(task, out b) || b; }
+
+        // back to the outer entry of the same task, or gone
+        static void RheUnmark(ulong task, bool had, bool prevActed)
+        {
+            if (had) sRheActed[task] = prevActed;
+            else sRheActed.Remove(task);
+        }
+
+        static void RheWorldGone(object sender, EventArgs e) { sRheActed.Clear(); }
 
         // Tiers: 0 = EA's (no relaxed entry), 1 = unseen (route-less arrival), 2 = middle (alternate slot, walked).
         internal const int kRheEa = 0, kRheUnseen = 1, kRheNear = 2;
@@ -183,11 +210,23 @@ namespace Ts3Fixes
                     if (d != kRhdPass) return d == kRhdEntered;
                     return EnterOrig(a, inst, beforeEntering, canUseCar, routeMetaType, playRouteFailure);
                 }
-                bool acted = false;
-                BeforeEnteringRabbitHoleDelegate wrapped = beforeEntering == null ? null
-                    : (BeforeEnteringRabbitHoleDelegate)delegate { acted = true; return beforeEntering(); };
-                d = EnterPre(a, inst, wrapped, routeMetaType);
-                if (d != kRhdPass ? d == kRhdEntered : EnterOrig(a, inst, wrapped, canUseCar, routeMetaType, playRouteFailure)) return true;
+                bool acted = false, mark = beforeEntering != null, had = false, prevActed = false;
+                ulong task = 0;
+                BeforeEnteringRabbitHoleDelegate wrapped = beforeEntering;
+                if (mark)
+                {
+                    task = Simulator.CurrentTask.Value;
+                    had = sRheActed.TryGetValue(task, out prevActed);
+                    sRheActed[task] = false;
+                    wrapped = (BeforeEnteringRabbitHoleDelegate)Delegate.Combine(sRheMark, beforeEntering);
+                }
+                try
+                {
+                    d = EnterPre(a, inst, wrapped, routeMetaType);
+                    if (d != kRhdPass ? d == kRhdEntered : EnterOrig(a, inst, wrapped, canUseCar, routeMetaType, playRouteFailure)) return true;
+                    if (mark) acted = RheActed(task);
+                }
+                finally { if (mark) RheUnmark(task, had, prevActed); }
                 try { return Relaxed(a, inst, beforeEntering, routeMetaType, acted); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[3587]++; return false; }

@@ -16,7 +16,31 @@ namespace Ts3Fixes
         public const int kPad = 5;       // sec. 69.4 picks one at random, no filter: padded answer, only the winner's lot pages in
         public const int kPadDraw = 6;   // sec. 69.4 one draw whose result is unused: padded with nulls, no page-in
         public const int kStation = 7;   // sec. 69.4 route station lookup (its own caller hook)
-        public const int kClasses = 8;
+        public const int kAway = 8;      // docs/376 sec. 11.1 (kCloudedRhAway): a reader with no household plan; clouded = not there, no page-in
+        public const int kClasses = 9;
+
+        // kCloudedRhAway verdict: a site registered away, or an unclassified caller outside the game's own code (a mod's broad walk,
+        // docs/376 sec. 11.1 item 4). An unreadable caller ("?") or an EA site not registered keeps the page-in (fail closed).
+        public static bool Away(int cls, string site)
+        {
+            if (cls == kAway) return true;
+            return cls == kUnknown && IsModSite(site);
+        }
+        // rerun-open-1209 (sv-clouded-rhhh 1209 hollow: "rhquery: class=0 site=...RabbitHole.InitAmbientSounds pagein=9" paged in
+        // every household job lot at load): EA sites whose not-there answer is exact without kCloudedRhAway. InitAmbientSounds starts
+        // the sounds only of a rabbit hole with a selectable Sim inside [verified, decompiled RabbitHole.cs InitAmbientSounds]; an out lot
+        // holds no Sim. hhOnOut (an active-household Sim whose current lot is out, or unreadable) keeps the page-in.
+        public static bool ExactNotThere(string site) { return site == "Sims3.Gameplay.Abstracts.RabbitHole.InitAmbientSounds"; }
+        public static bool NotThere(int cls, string site, bool awayOn, bool hhOnOut)
+        {
+            if (cls == kAway && ExactNotThere(site)) return !hhOnOut;
+            return awayOn && Away(cls, site);
+        }
+        public static bool IsModSite(string site)
+        {
+            if (site == null || site.Length == 0 || site[0] == '?') return false;
+            return !(site.StartsWith("Sims3.") || site.StartsWith("ScriptCore.") || site.StartsWith("System.") || site.StartsWith("Ts3Fixes."));
+        }
 
         // stable type key of a record (FNV-1a of the full type name; the record survives across sessions in the skip list)
         public static uint TypeHash(string fullName)

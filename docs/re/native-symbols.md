@@ -63,7 +63,7 @@ See also: object layouts in [structs.md](structs.md), every hook and patch in [p
 | `0xD7F000` | `ScriptHost_RunTask` | fn |  | sim | Resumes a task: sets host+0xBC8 (state slot) and +0xBD0 (task id), runs interpreted code until it yields or ends, then reads yieldReturn | [04 F6](../04-re-findings.md), [18](../18-route-search-off-thread.md) | fn |
 | `0xD7F210` | `ScriptHost_InvokeDirect_B` | fn |  | sim | Direct interpreter wrapper (not through runtime_invoke) | [15 Phase 3](../15-native-patches.md) | fn |
 | `0xD8A8E0` | `ScriptHost_NativeToManaged` | fn |  | sim | Another native->managed entry; runs on a fresh interpreter state (a yield there aborts) | [18](../18-route-search-off-thread.md) | fn |
-| `0xD9B130` | `ScriptHost_GlueCaller` | fn |  | sim | Script-host glue that calls 0xD8A8E0 [inferred name] | [18](../18-route-search-off-thread.md) | fn |
+| `0xD9B130` | `MonoType_ctor_NativeBody` | fn |  | sim | Native body of System.MonoType::.ctor(object), binder table 0xE3E570 entry 3 [verified]; was ScriptHost_GlueCaller | [18](../18-route-search-off-thread.md) | fn |
 | `0xDA5970` | `ScriptHost_ICallTrampoline` | fn |  | sim | Internal-call trampoline (~1.5% incl. its ntdll lock calls) | [20](../20-offload-candidates.md) | fn |
 | `0x108B7AC` | `vt_MonoScriptHost_MarkYield_slot` | data |  |  | Vtable slot holding 0xD70F60 | [18](../18-route-search-off-thread.md) | doc |
 | `0x108B7C4` | `vt_MonoScriptHost_InvokeDelegate_slot` | data |  |  | Vtable slot holding 0xD75FA0 | [18](../18-route-search-off-thread.md) | doc |
@@ -152,7 +152,7 @@ See also: object layouts in [structs.md](structs.md), every hook and patch in [p
 | `0xE4B8D0` | `GC_hot_2` | fn |  | sim | GC hot function in samples [role inferred] | [20](../20-offload-candidates.md) | fn |
 | `0xE4BA90` | `GC_alloc_large` | fn |  | Mono threads |  | [13](../13-gc-tuning.md) | fn |
 | `0xE4C3E0` | `GC_mark_hot` | fn |  | sim | Hottest GC function in samples (6.1%) [role inferred: mark] | [04 F5](../04-re-findings.md), [20](../20-offload-candidates.md) | fn |
-| `0xE4D270` | `GC_per_frame_path_a` | fn |  | sim | Per-frame GC path, caller of 0xE4C3E0 | [04 F5](../04-re-findings.md) | fn |
+| `0xE4D270` | `GC_mark_some_inner` | fn |  | sim | Per-frame GC path, caller of 0xE4C3E0 | [04 F5](../04-re-findings.md) | fn |
 | `0xE4D460` | `GC_per_frame_path_b` | fn |  | sim | Per-frame GC path, caller of 0xE4C3E0 | [04 F5](../04-re-findings.md) | fn |
 | `0xE4D9F0` | `GC_add_roots` | fn |  | any | S3PP LocalizedStringCache calls it | [17 §8](../17-heavy-store-content.md) | fn |
 | `0xE4E160` | `GC_init` | fn |  | main (lazy, first GC use) | Reads GC_* env vars once (MSVCR80 getenv); guarded by GC_is_initialized | [13 Q1](../13-gc-tuning.md), [15 Phase 1](../15-native-patches.md) | fn |
@@ -448,7 +448,7 @@ See also: object layouts in [structs.md](structs.md), every hook and patch in [p
 | `0x4A2A70` | `ResourceConfig_PatternList` | fn |  | main |  | [08](../08-resource-offload-design.md) | fn |
 | `0x4A7030` | `DBPF_PackedFile_Decompress2` | fn |  | any |  | [15 Phase 6](../15-native-patches.md) | fn |
 | `0x4A7360` | `DBPF_PackedFile_Decompress` | fn |  | any |  | [08](../08-resource-offload-design.md), [15 Phase 6](../15-native-patches.md) | fn |
-| `0x4A7910` | `DBPF_PackedFile_WriteRecord` | fn |  | sim |  | [15 Phase 7](../15-native-patches.md) | fn |
+| `0x4A7910` | `DBPF_PackedFile_WriteRecord` (doubtful: closes the open records) | fn |  | sim |  | [15 Phase 7](../15-native-patches.md) | fn |
 | `0x4A7AD0` | `DBPF_HeaderValidate` | fn |  | any |  | [08](../08-resource-offload-design.md) | fn |
 | `0x4A8380` | `DBPF_PackedFile_ReadDecompress` | fn |  | any |  | [08](../08-resource-offload-design.md) | fn |
 | `0x4A8500` | `DBPF_PackedFile_Commit` | fn |  | sim | vtable +0x1C | [15 Phase 7](../15-native-patches.md) | fn |

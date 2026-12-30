@@ -11,7 +11,7 @@ One file for MTS: `Sims3Modernization_v<version>.zip`, built by `tools/mts-zip.t
 | `Game/Bin/ts3native.ini` | `native/ts3native/out/ts3native.ini` | named exactly; text; has `[GC]` and `[RouteAsync]` |
 | `README.txt` | `release/mts/README.txt` | text template; `{VERSION}` filled in, CRLF line ends for Notepad |
 
-The folder layout mirrors where each file goes, so a player can see it at a glance; `README.txt` says the same in words. Not included on purpose: the ASI loader (`wininet.dll`, linked instead: other authors' files stay on their pages), `ts3agent.package`, `ts3-nointro.package`, `ts3-overwatch-nostuckcheck.package`, test packages, logs, PDBs.
+The folder layout mirrors where each file goes, so a player can see it at a glance; `README.txt` says the same in words. Not included on purpose (the MTS zip, `tools/mts-zip.ts`, does carry `bench/ts3agent.package`, the bench-only test agent: `TS3Bench.ps1` copies it into Mods only for a bench run): the ASI loader (`wininet.dll`, linked instead: other authors' files stay on their pages), `ts3-nointro.package`, `ts3-overwatch-nostuckcheck.package`, test packages, logs, PDBs.
 
 ## Build
 

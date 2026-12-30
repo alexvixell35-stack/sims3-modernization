@@ -266,7 +266,7 @@ static void TestGsLot() {
     GsfAdd(L1, H, kFpgFpClass, 2);                                  // a live object on lot A: never
     g_gsfLive[0] = L1, g_gsfLive[1] = H, g_gsf3C[0] = G3, g_gsf3C[1] = H;
     g_gsf3CNode.lo = G3, g_gsf3CNode.hi = H, g_gsf3CNode.fme = g_gsfQ[1], g_gsf3CNode.next = NULL;  // [P+0x3C] value = G3's Q
-    for (int i = 0; i < 3000; i++) GsfAdd(0x2E31605 + 0x10 * i, 0, 0x00FEBA98, i % 6);  // non-object ids (clean Baseline shape)
+    for (int i = 0; i < 3000; i++) GsfAdd(0x2E31605 + 0x10 * i, 0, TS3A(0x00FEBA98), i % 6);  // non-object ids (clean Baseline shape)
 
     // install: GhostSweepLot=2 with the hub; SimLoopAdd needs the Simulate site, so the tick is driven by hand here
     memset(r, 0, sizeof(ts3native_lanea.r));

@@ -102,8 +102,8 @@ static DWORD WINAPI G5Thread(void* p) {
                 h->top = G5RunFn(h, &av);
                 if (av) {  // entries of this stack are lost: the coordinator writes state 5 (rescan) before the mark can end
                     h->top = h->base - 1;
+                    InterlockedIncrement(&k.g5HelperAv);  // before avPending: G5ApplyLk reads the count once it sees the flag
                     InterlockedExchange(&g_g5.avPending, 1);
-                    InterlockedIncrement(&k.g5HelperAv);
                 }
                 const LONG d2 = G5Depth(h->top, h->base);
                 if (d2 > 1 && (d2 > g_g5.privCap / 2 || g_g5.wantDonate)) {
@@ -203,6 +203,15 @@ int __cdecl G5HelperOverflow() {
     return 0;
 }
 
+// the third helper fault of the session latches the serial marker; for whoever takes avPending
+static void G5LatchFaults() {
+    Ts3nCounters& k = ts3native_counters;
+    if (k.g5HelperAv >= 3 && k.g5Mode) {
+        InterlockedExchange(&k.g5Mode, 0);
+        Log("GC mark helpers: %ld helper faults this session, g5Mode latched 0 (serial marker, patches stay)", k.g5HelperAv);
+    }
+}
+
 // coordinator only: what a helper overflow or fault means for the mark, written as EA's overflow routine writes it (state
 // 5 = rescan every marked object and the roots; too_small = grow the stack). Runs at every G5ParMarkFrom return (after its
 // last idle check) and after each window join, so a mark can only end after every flag raised before it was applied.
@@ -220,10 +229,7 @@ static void G5ApplyLk() {
     *g_g5.state = 5;
     if (ov) *g_g5.tooSmall = 1;
     k.g5StateApply++;
-    if (av && k.g5HelperAv >= 3 && k.g5Mode) {
-        InterlockedExchange(&k.g5Mode, 0);
-        Log("GC mark helpers: %ld helper faults this session, g5Mode latched 0 (serial marker, patches stay)", k.g5HelperAv);
-    }
+    if (av) G5LatchFaults();
 }
 
 void G5WindowLeave() {
@@ -292,7 +298,8 @@ static LONG G5Drop() {
     const LONG was = g_g5.active;
     if (was) G5Join();
     AcquireSRWLockExclusive(&g_g5.lock);
-    LONG n = g_g5.poolN + InterlockedExchange(&g_g5.avPending, 0);
+    const LONG av = InterlockedExchange(&g_g5.avPending, 0);
+    LONG n = g_g5.poolN + av;
     g_g5.poolN = 0;
     for (LONG i = 0; i < g_g5.n; i++) {
         G5Helper& h = g_g5.h[i];
@@ -301,6 +308,7 @@ static LONG G5Drop() {
         h.busy = 0;
     }
     ReleaseSRWLockExclusive(&g_g5.lock);
+    if (av) G5LatchFaults();
     if (was) InterlockedExchange(&g_g5.active, 1), SetEvent(g_g5.wake);
     return n;
 }

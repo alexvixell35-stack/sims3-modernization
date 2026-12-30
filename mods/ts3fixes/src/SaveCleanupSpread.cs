@@ -88,7 +88,7 @@ namespace Ts3Fixes
         // travel, invalid household member) = stop as before, counted refused.
         static int ScWaitWhileFrozen(int[] c)
         {
-            int w = WaitWhileFrozen(1733, delegate { return SpreadCleanupUnsafe() != null; });
+            int w = WaitWhileFrozen(1733, kWfSpreadCleanup);
             if (w < 0) { c[43]++; c[415]++; }
             return w;
         }
@@ -99,7 +99,7 @@ namespace Ts3Fixes
             if (sCleanupWatch == null) sCleanupWatch = StopWatch.Create(StopWatch.TickStyles.Microseconds);
             bool aggr = AggressiveCleanupOn(), basic = aggr || SaveCleanupOn();
             try { PlayedSyncKey(); } catch (Exception) { }
-            if (aggr && !sPlayedStoreReady)
+            if (aggr && !sPlayedKnown)
             {
                 // without the played-household store we cannot tell rotation households apart: aggressive parts stand down
                 aggr = false;
@@ -336,7 +336,7 @@ namespace Ts3Fixes
                 case "cleanse":
                 {
                     string why = SpreadCleanupUnsafe();
-                    if (why == null && !sPlayedStoreReady) why = "played-household store unavailable";
+                    if (why == null && !sPlayedKnown) why = "played-household store unavailable";
                     if (why != null || !AggressiveCleanupOn()) return "cleanse: refused (" + (why ?? "switch off") + ")";
                     int n = 0;
                     sPlayedNear = BuildPlayedNear();

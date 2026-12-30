@@ -1,0 +1,116 @@
+{
+ "note": "fs12-1204 (2026-12-04, written + dry-run, NOT RUN; est ~30 min game time): FS-12 of docs/340 §6.3 (docs/355 §8.8). On arms run farsim + farsimt3 + farhold + farsimring (shadow off) plus the job's FS-12 switch (farsimprebuild, then farsimloadbatch for the reload; farsimvisitlive); each off arm is the same steps with those off. Gate: every repro PASS; budget over [5304] 0, player Sims at a push [5461] 0; household counters 0; script errors 0; version read-back; no FAIL lines. Visit caps VisitLotMax 4 / VisitsPerHour 10 are first values (needs ME-10). Correctness only: run with --no-smoke. Pins: game-copy/fs12-1204/.",
+ "rewind": "auto",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/fs12-1204/ts3agent.package",
+ "jobs": [
+  {
+   "id": "bp-fs12-prebuild",
+   "note": "FS-12 prebuild + load batch: forced go-far, the camera lerps onto the parked Sims (prebuild on the approach, inside GoLiveOpsPerFrame), then a save and reload with farsimloadbatch on (window under the loading screen). [est 16 min]",
+   "asi": "game-copy/fs12-1204/ts3native.asi",
+   "iniBase": "game-copy/fs12-1204/ts3native.ini",
+   "fixesPackage": "game-copy/fs12-1204/ts3fixes.package",
+   "pinReason": "asi + ini of the far baseline (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, copied from game-copy/fs11-1204/) in game-copy/fs12-1204/ (a new set: fs11-1204 keeps the FS-11 / FS-14 packages); ts3fixes.package (sha256 8f90e808) and ts3agent.package (71937110) built by build-fixes.ts / build-agent.ts from branch feature/fs12-1204 (FS-12 on FS-11 .. FS-14)",
+   "releaseDefaults": true,
+   "save": "Baseline-BP",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "farsim-fs12-prebuild",
+       "minutes": 12
+      }
+     ]
+    }
+   },
+   "timeoutMin": 40,
+   "logRequire": {
+    "^ts3native 0[.]36[.]308-m395 ": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]308-m395 ": {
+     "match": [
+      "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+     ],
+     "noMatch": [
+      "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+     ]
+    },
+    "^FAIL( |$)": {
+     "match": [
+      "FAIL repro farhold-sim-due: step 6"
+     ],
+     "noMatch": [
+      "farhold sim check: FAIL-safe line",
+      "OK   repro farhold-sim-due"
+     ]
+    }
+   }
+  },
+  {
+   "id": "bp-fs12-visit",
+   "note": "FS-12 visits live: forced go-far, a parked Sim taken as FarVenue on a community lot near the camera goes live with reason visit and gets EA's VisitCommunityLot; camera follows it (never a selection). [est 10 min]",
+   "asi": "game-copy/fs12-1204/ts3native.asi",
+   "iniBase": "game-copy/fs12-1204/ts3native.ini",
+   "fixesPackage": "game-copy/fs12-1204/ts3fixes.package",
+   "pinReason": "asi + ini of the far baseline (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, copied from game-copy/fs11-1204/) in game-copy/fs12-1204/ (a new set: fs11-1204 keeps the FS-11 / FS-14 packages); ts3fixes.package (sha256 8f90e808) and ts3agent.package (71937110) built by build-fixes.ts / build-agent.ts from branch feature/fs12-1204 (FS-12 on FS-11 .. FS-14)",
+   "releaseDefaults": true,
+   "save": "Baseline-BP",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "farsim-fs12-visit",
+       "minutes": 6
+      }
+     ]
+    }
+   },
+   "timeoutMin": 30,
+   "logRequire": {
+    "^ts3native 0[.]36[.]308-m395 ": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]308-m395 ": {
+     "match": [
+      "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+     ],
+     "noMatch": [
+      "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+     ]
+    },
+    "^FAIL( |$)": {
+     "match": [
+      "FAIL repro farhold-sim-due: step 6"
+     ],
+     "noMatch": [
+      "farhold sim check: FAIL-safe line",
+      "OK   repro farhold-sim-due"
+     ]
+    }
+   }
+  }
+ ]
+}

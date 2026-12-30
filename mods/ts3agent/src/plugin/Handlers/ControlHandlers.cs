@@ -41,6 +41,7 @@ namespace Ts3Agent
             Dispatcher.Register("go_here", GoHere);
             Dispatcher.Register("cheat", Cheat);
             Dispatcher.Register("save_game", SaveGame);
+            Dispatcher.Register("save_result", SaveResult);
             Dispatcher.Register("pending_dialogs", PendingDialogs);
             Dispatcher.Register("respond_dialog", RespondDialog);
             Dispatcher.Register("catalog_search", CatalogSearch);
@@ -73,14 +74,19 @@ namespace Ts3Agent
 
         public delegate void Work();
 
+        static void LogAsync(string line)
+        {
+            lock (sAsyncLog)
+            {
+                sAsyncLog.Add(SimClock.CurrentTime().ToString() + " " + line);
+                if (sAsyncLog.Count > 30) sAsyncLog.RemoveAt(0);
+            }
+        }
+
         static void RunAsync(string label, Work work)
         {
             // the start too: a task that never returns (abip 2026-11-18: one leads ~700 hitches a run, label unknown) shows here
-            lock (sAsyncLog)
-            {
-                sAsyncLog.Add(SimClock.CurrentTime().ToString() + " " + label + " started");
-                if (sAsyncLog.Count > 30) sAsyncLog.RemoveAt(0);
-            }
+            LogAsync(label + " started");
             Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
             {
                 string result;
@@ -88,11 +94,7 @@ namespace Ts3Agent
                 try { work(); result = "ok"; }
                 catch (Exception e) { result = "error: " + DescribeError(e); }
                 finally { HwAgent.End(span); }
-                lock (sAsyncLog)
-                {
-                    sAsyncLog.Add(SimClock.CurrentTime().ToString() + " " + label + " -> " + result);
-                    if (sAsyncLog.Count > 30) sAsyncLog.RemoveAt(0);
-                }
+                LogAsync(label + " -> " + result);
             }));
         }
 
@@ -865,10 +867,37 @@ namespace Ts3Agent
             return r;
         }
 
+        // The last save_game request, read by save_result. EA refuses a save while a popup is open and SaveGame(false, ...) returns
+        // true all the same, so the save runs synchronously on its own task and its answer is kept here. Whether the file was written
+        // is checked by the harness on disk (tools/harness/save-written.ts): this mscorlib has no directory access.
+        const int kSavePopupWaitMs = 45000; // below the callers' 2 x 30 s "not in progress" guards
+        static string sSaveName, sSaveState = "none", sSaveError;
+        static bool sSavePopup;
+        static int sSaveReqAt;
+
+        // the request still waits for a popup to close; bounded, so a lost task never reads as a save in progress for good
+        static bool SaveWaiting()
+        {
+            return sSaveState == "waiting" && System.Environment.TickCount - sSaveReqAt < kSavePopupWaitMs + 5000;
+        }
+
+        static string BareSaveName(string name)
+        {
+            return name.EndsWith(".sims3", StringComparison.OrdinalIgnoreCase) ? name.Substring(0, name.Length - 6) : name;
+        }
+
+        // the list behind EA's own SaveFileNameExists
+        static bool SaveFileListed(string name)
+        {
+            foreach (string f in new WorldFileSearch(1u))
+                if (string.Equals(BareSaveName(f), BareSaveName(name), StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
         static object SaveGame(Args a)
         {
             IOptionsModel om = Sims3.Gameplay.UI.Responder.Instance.OptionsModel;
-            if (om.SaveGameInProgress) throw new McpException("a save is already in progress");
+            if (om.SaveGameInProgress || SaveWaiting()) throw new McpException("a save is already in progress");
             WindowBase modal = UIManager.GetModalWindow();
             if (modal != null)
                 throw new McpException("close the open dialog before saving: " + string.Join(" | ", ((List<string>)DescribeDialog(modal)["text"]).ToArray()));
@@ -881,11 +910,137 @@ namespace Ts3Agent
                 throw new McpException("this game has no save name yet; pass name=\"...\"");
             // forceUseSaveName: without it the game ignores SaveName and overwrites the currently loaded file.
             bool asNew = a.Has("name");
+            bool saveAs = a.Bool("save_as", false); // test only: EA's Save As, its name and "replace?" dialogs are answered by the caller
+            string name = asNew ? a.Str("name") : om.SaveName;
+            if (string.IsNullOrEmpty(name))
+                throw new McpException("this game has no save name yet; pass name=\"...\"");
+            if (UIManager.GetModalWindow() == null && !om.CanSaveGame()) throw new McpException("the game cannot save right now");
+            // task=true: EA's async SaveGameTask, the player's Save. ts3fixes wraps only that task (compaction, docs/204 §4).
+            bool task = a.Bool("task", false);
+            sSaveName = name;
+            sSaveError = null;
+            sSavePopup = false;
+            sSaveReqAt = System.Environment.TickCount;
+            sSaveState = "waiting";
+            LogAsync("save " + name + " started");
+            // not RunAsync: its HwAgent span would count the save's hitches as harness time
+            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
+            {
+                string error = "the save task was reset";
+                try { RunSave(om, name, asNew, task, saveAs); error = null; }
+                catch (ResetException) { throw; }
+                catch (Exception e) { error = DescribeError(e); }
+                finally
+                {
+                    sSaveError = error;
+                    sSaveState = error == null ? "ok" : "error";
+                    LogAsync("save " + name + " -> " + (error == null ? "ok" : "error: " + error));
+                }
+            }));
+            sSaveSecond = null;
+            if (a.Has("second")) SaveOver(om, a.Str("second"));
+            sSaveUnfail = null;
+            if (a.Has("unfail")) SaveUnfail();
+            Dictionary<string, object> r = Util.Obj();
+            r["saving"] = name;
+            return r;
+        }
+
+        static string sSaveUnfail; // save_result "unfail": cleared | never retried | error: ...
+
+        // unfail (test only, after saveguard-fail): the save's first page-in stays refused and its retry goes through. SgRetry
+        // sets sSgT0 when lots are still out, before its first yield, so this task first sees it between try one and two.
+        static void SaveUnfail()
+        {
+            sSaveUnfail = "waiting";
+            // sSgT0 is a property of the current save run, and still holds the previous save's value until this one begins
+            Type fixes = FindType("Ts3Fixes.Fixes");
+            System.Reflection.BindingFlags f = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+            System.Reflection.PropertyInfo t0 = fixes.GetProperty("sSgT0", f);
+            t0.SetValue(null, 0, null);
+            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
+            {
+                try
+                {
+                    while ((sSaveState == "waiting" || sSaveState == "saving") && (int)t0.GetValue(null, null) == 0) Simulator.Sleep(0);
+                    bool retried = (int)t0.GetValue(null, null) != 0;
+                    fixes.GetMethod("CloudedBornCheck", f).Invoke(null, new object[] { "saveguard-on" });
+                    sSaveUnfail = retried ? "cleared" : "never retried";
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { sSaveUnfail = "error: " + DescribeError(e); }
+                LogAsync("save unfail -> " + sSaveUnfail);
+            }));
+        }
+
+        static string sSaveSecond; // save_result "second": queued | not queued | not asked: ... | error: ...
+
+        // second=NAME (test only): asks for another save, from a context that cannot yield, while the first is inside EA's
+        // SaveGame, as a menu click would. This task only runs when the save yields, so state "saving" means it is still running.
+        static void SaveOver(IOptionsModel om, string second)
+        {
+            sSaveSecond = "waiting";
+            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
+            {
+                while (sSaveState == "waiting" || sSaveState == "saving" && !om.SaveGameInProgress) Simulator.Sleep(0);
+                if (sSaveState != "saving") { sSaveSecond = "not asked: the first save had ended"; LogAsync("save second " + sSaveSecond); return; }
+                string keep = om.SaveName;
+                bool oldYd = Simulator.YieldingDisabled;
+                try
+                {
+                    om.SaveName = second;
+                    Simulator.YieldingDisabled = true;
+                    // the queued line is read here: ts3fixes.recent holds only the last 40; the mark skips older lines
+                    const string mark = "agent: save second";
+                    List<object> recent = AppDomain.CurrentDomain.GetData("ts3fixes.recent") as List<object>;
+                    if (recent != null) recent.Add(mark);
+                    om.SaveGame(false, true, false);
+                    recent = AppDomain.CurrentDomain.GetData("ts3fixes.recent") as List<object>;
+                    sSaveSecond = recent != null && recent.IndexOf("save-barrier: queued behind the running save", recent.LastIndexOf(mark) + 1) >= 0 ? "queued" : "not queued";
+                    if (recent != null) recent.Remove(mark);
+                }
+                catch (Exception e) { sSaveSecond = "error: " + DescribeError(e); }
+                finally
+                {
+                    Simulator.YieldingDisabled = oldYd;
+                    om.SaveName = keep;
+                }
+                LogAsync("save second " + second + " -> " + sSaveSecond);
+            }));
+        }
+
+        static void RunSave(IOptionsModel om, string name, bool asNew, bool task, bool saveAs)
+        {
+            for (WindowBase modal; (modal = UIManager.GetModalWindow()) != null; Simulator.Sleep(0))
+            {
+                if (System.Environment.TickCount - sSaveReqAt < kSavePopupWaitMs) continue;
+                sSavePopup = true;
+                throw new McpException("a popup stayed open for " + kSavePopupWaitMs / 1000 + " s, the save was not started: "
+                    + string.Join(" | ", ((List<string>)DescribeDialog(modal)["text"]).ToArray()));
+            }
+            if (om.SaveGameInProgress) throw new McpException("another save started first");
+            if (!om.CanSaveGame()) throw new McpException("the game cannot save right now");
+            if (asNew) om.SaveName = name;
             sAgentSavePending = true; // save_watch labels this save "agent" (SaverHandlers.cs), never a Saver save
             sAgentSaveAt = System.Environment.TickCount;
-            RunAsync("save " + om.SaveName, delegate { om.SaveGame(false, asNew, false); });
+            sSaveState = "saving";
+            // synchronous: a popup or the error dialog of a refused save keeps this call (and SaveGameInProgress) open until it is closed
+            if (!om.SaveGame(!task, asNew, saveAs)) throw new McpException("the game refused the save (popup open or saving disabled)");
+            while (task && om.SaveGameInProgress) Simulator.Sleep(0);  // a compaction reload resets this wait; the disk check decides
+            if (!SaveFileListed(name)) throw new McpException("the game lists no save '" + name + "' after saving");
+        }
+
+        // state: none, waiting (for a popup to close), saving, ok, error. age_ms since the request tells an older save's answer apart.
+        static object SaveResult(Args a)
+        {
             Dictionary<string, object> r = Util.Obj();
-            r["saving"] = om.SaveName;
+            r["name"] = sSaveName;
+            r["state"] = sSaveState;
+            r["error"] = sSaveError;
+            r["popup"] = sSavePopup;
+            r["second"] = sSaveSecond;
+            r["unfail"] = sSaveUnfail;
+            r["age_ms"] = System.Environment.TickCount - sSaveReqAt;
             return r;
         }
 
@@ -1295,6 +1450,42 @@ namespace Ts3Agent
 
         // lot_objects {lot, samples?: 3}: what the lot holds: counts by kind (wall objects, doors, windows, other), objects off the lot or under the terrain
         // (y below World.GetTerrainHeight - 0.3), the lot corners and the first samples with position, terrain height and LotLocation lot id
+        static void LotTiles(Lot lot, Dictionary<string, object> r)
+        {
+            Corners k = lot.Corners;
+            Vector2 o = k.GetVector2Corner(Corner.Origin), x = k.GetVector2Corner(Corner.XAxis), y = k.GetVector2Corner(Corner.YAxis);
+            int nx = (int)Math.Round((x - o).Length()), ny = (int)Math.Round((y - o).Length()), floors = 0, edges = 0;
+            for (int i = 0; i < nx; i++)
+                for (int j = 0; j < ny; j++)
+                {
+                    float u = (i + 0.5f) / nx, v = (j + 0.5f) / ny;
+                    Vector3 p = new Vector3(o.x + (x.x - o.x) * u + (y.x - o.x) * v, 0, o.y + (x.y - o.y) * u + (y.y - o.y) * v);
+                    p.y = World.GetTerrainHeight(p.x, p.z);
+                    LotLocation at = new LotLocation();
+                    if (World.GetLotLocation(p, ref at) != lot.LotId) continue;
+                    for (int level = 0; level < 4; level++)
+                    {
+                        LotLocation t = new LotLocation(at.mX, at.mZ, (sbyte)level, 0);
+                        if (World.HasSolidFloor(lot.LotId, t)) floors++;
+                        if (World.WallExistsBetween(lot.LotId, t, new LotLocation(at.mX + 1, at.mZ, (sbyte)level, 0))) edges++;
+                        if (World.WallExistsBetween(lot.LotId, t, new LotLocation(at.mX, at.mZ + 1, (sbyte)level, 0))) edges++;
+                    }
+                }
+            r["floor_tiles"] = floors; r["wall_edges"] = edges;
+        }
+
+        static void LotNear(Lot lot, string id, Dictionary<string, object> r)
+        {
+            GameObject near = null;
+            List<GameObject> all = new List<GameObject>(lot.GetObjects<GameObject>());
+            foreach (GameObject g in all) if (Util.Id(g.ObjectId).ToString() == id) { near = g; break; }
+            if (near == null) throw new McpException("lot_objects: object " + id + " is not on the lot");
+            List<object> hits = new List<object>();
+            foreach (GameObject g in all)
+                if (g != near && !(g is Sim) && !g.IsWallObject && (g.Position - near.Position).Length() < 0.7f && hits.Count < 10) hits.Add(Util.ObjectName(g));
+            r["near_found"] = true; r["overlaps"] = hits.Count; r["overlap_names"] = hits;
+        }
+
         static object LotObjects(Args a)
         {
             Lot lot = FindLot(a.Str("lot"));
@@ -1334,6 +1525,12 @@ namespace Ts3Agent
                 Dictionary<string, object> d = Util.Obj(); d["x"] = Util.Round(v.x); d["z"] = Util.Round(v.y); cs.Add(d);
             }
             r["corners"] = cs;
+            // tiles: true = floor tiles and wall edges on the lot (levels 0..3), for a before / after comparison in the log
+            if (a.Bool("tiles", false)) LotTiles(lot, r);
+            // near: an object that must stand on this lot; overlaps = other objects within 0.7 of it (reported, never a failure)
+            if (a.Has("near")) LotNear(lot, a.Str("near"), r);
+            // above: fail unless the lot holds more objects than this (a placed one plus the house's)
+            if (a.Has("above") && total <= a.Long("above", 0)) throw new McpException("lot_objects: " + total + " objects, expected more than " + a.Long("above", 0));
             r["objects"] = total; r["wall_objects"] = walls; r["doors"] = doors; r["windows"] = windows; r["sims"] = sims;
             r["below_terrain"] = below; r["off_lot"] = offLot;
             if (total > 0) { r["min_y"] = Util.Round(minY); r["max_y"] = Util.Round(maxY); }
@@ -1461,7 +1658,7 @@ namespace Ts3Agent
             GameObject o = FindTarget(a, "target");
             if (o is Sim || o is Lot) throw new McpException("use go_here to move sims");
             Vector3 pos;
-            if (a.Has("near")) pos = FindTarget(a, "near").Position;
+            if (a.Has("near")) { GameObject nt = FindTarget(a, "near"); pos = nt is Lot ? ((Lot)nt).GetCenterPosition() : nt.Position; }  // a lot: its centre, not its corner (docs/370 §215.4)
             else pos = new Vector3((float)a.Double("x"), (float)a.Double("y", 0), (float)a.Double("z"));
             Vector3 fwd = o.ForwardVector;
             if (!GlobalFunctions.FindGoodLocationNearby(o, ref pos, ref fwd))
@@ -1479,6 +1676,7 @@ namespace Ts3Agent
             r["mode"] = buy ? "buy" : "live";
             r["moved"] = Util.ObjectName(o);
             r["position"] = Pos(o.Position);
+            r["lot"] = o.LotCurrent == null ? "0" : Util.Id(o.LotCurrent.LotId);   // the lot the object belongs to after the move (repro mustMatch)
             return r;
         }
     }

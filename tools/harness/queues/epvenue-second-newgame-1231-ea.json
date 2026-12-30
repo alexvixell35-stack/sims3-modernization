@@ -1,0 +1,148 @@
+{
+  "note": "NOT RUN. DO NOT RUN BEFORE THE REPIN: pins are clfinal1231d-ea169, which lacks the ep-venue fix (bugfix/epvenue-port-1231). Repin after the release fold.",
+  "edition": "ea",
+  "gateBranch": "merge/clouding-final-1231",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.clfinal1231d-ea169",
+  "rewind": "off",
+  "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedRecloud"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedRecloudAuto"
+      ]
+    },
+    "clouded: born list Sunset_Valley\\.world\\.txt lots=0 ": {
+      "match": [
+        "clouded: born list Sunset_Valley.world.txt lots=0 x"
+      ],
+      "noMatch": [
+        "clouded: born list Sunset_Valley.world.txt lots=26 x"
+      ]
+    },
+    "clouded: ERROR slot-lost": {
+      "match": [
+        "clouded: ERROR slot-lost lot=0x1"
+      ],
+      "noMatch": [
+        "clouded: slot ok"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "clouded: fault in": {
+      "match": [
+        "clouded: fault in teardown (0x00AB5130)"
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "cloudedborn: step threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "epvenue-second-newgame",
+      "note": "Do not run before the repin: the pinned set lacks this fix.",
+      "asi": "game-copy/ts3native.asi.clfinal1231d-ea169",
+      "iniBase": "game-copy/ts3native.ini.clfinal1231d-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.clfinal1231d-ea169",
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 75,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0
+      },
+      "agentPackage": "game-copy/ts3agent.package.clfinal1231d-ea169",
+      "releaseDefaults": true,
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "run": {
+        "repro": "clouded-epvenue-second-newgame-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "clouded: born list Sunset_Valley\\.world\\.txt lots=0 ": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: ERROR slot-lost": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kCloudedBorn, kCloudedRecloud"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kCloudedRecloudAuto"
+          ]
+        },
+        "clouded: born list Sunset_Valley\\.world\\.txt lots=0 ": {
+          "match": [
+            "clouded: born list Sunset_Valley.world.txt lots=0 x"
+          ],
+          "noMatch": [
+            "clouded: born list Sunset_Valley.world.txt lots=26 x"
+          ]
+        },
+        "clouded: ERROR slot-lost": {
+          "match": [
+            "clouded: ERROR slot-lost lot=0x1"
+          ],
+          "noMatch": [
+            "clouded: slot ok"
+          ]
+        },
+        "clouded: native fault": {
+          "match": [
+            "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+          ],
+          "noMatch": [
+            "clouded: born list x lots=1"
+          ]
+        },
+        "clouded: fault in": {
+          "match": [
+            "clouded: fault in teardown (0x00AB5130)"
+          ],
+          "noMatch": [
+            "clouded: born list x lots=1"
+          ]
+        },
+        "cloudedborn: .* threw": {
+          "match": [
+            "cloudedborn: step threw NullReferenceException: x"
+          ],
+          "noMatch": [
+            "cloudedborn: status left 0"
+          ]
+        }
+      },
+      "pinReason": "clfinal1231d-ea169 written as the current set; it LACKS this fix. Repin to the set built after the release fold."
+    }
+  ]
+}

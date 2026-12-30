@@ -1,0 +1,226 @@
+{
+ "gateBranch": "duet/farsim-live-act-packs",
+ "note": "Alienware (Steam 1.67), correctness only, NOT RUN, [not compiled]. Far-Sim liveness week 1, lane 4: F8 farscenepacks, Late Night rows in Bridgeport at night (dive bar, rave club), with the pack-off arm first; base rows at a big park. Needs a set farsim-live-act-packs-1218-steam167 (ts3fixes, ts3native with the farview camera code 41, ts3agent with the names list) built from duet/farsim-live-act-packs. Run after the Dec 19 release reruns. Both test games, the Alienware (Steam 1.67) and the Lenovo (EA 1.69), have every EP and SP (Rodney 2026-12-18, PR #3 question 4: all EPs and SPs), so no pack row or pack tour waits for a pack list; the other pack worlds (Seasons, Pets, Island Paradise, Showtime, Generations, University Life) have no tour written yet.",
+ "rewind": "off",
+ "rewindReason": "one tour, the two visits of a stop are the repeat",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/ts3agent.package.follow-up-fold-1224",
+ "regexCases": {
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1"
+   ]
+  },
+  "clouded: fault in": {
+   "match": [
+    "clouded: fault in teardown (0x00AB5130)"
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1"
+   ]
+  },
+  "cloudedborn: .* threw": {
+   "match": [
+    "cloudedborn: step threw NullReferenceException: x"
+   ],
+   "noMatch": [
+    "cloudedborn: status left 0"
+   ]
+  },
+  "\\(save refused: EA keeps the old file\\)": {
+   "match": [
+    "kind=save (save refused: EA keeps the old file)"
+   ],
+   "noMatch": [
+    "kind=travel (travel: not refused)"
+   ]
+  },
+  "has objects without their saved scripts": {
+   "match": [
+    "ts3fixes: save-guard: ERROR lot=0x6C11001B58EF05C0 has objects without their saved scripts (x): counts as out, saves are refused until the world is loaded again"
+   ],
+   "noMatch": [
+    "ts3fixes: save-guard: lot=0x6C11001B58EF05C0 kept paged"
+   ]
+  },
+  "saves are refused": {
+   "match": [
+    "save-guard: ERROR lot=0x00000000000000A1 has objects without their saved scripts (load-now did not bind its scripts): counts as out, saves are refused until the world is loaded again",
+    "save-guard: ERROR lot=0x00000000000000A1 loaded only in part rc=-21: its page is kept, the rest is tried again, saves are refused until it is in"
+   ],
+   "noMatch": [
+    "cloudedsaveload: load-now lots 4 failed 0 (list for another game or clock, or switch off)"
+   ]
+  },
+  "scripts are missing": {
+   "match": [
+    "clouded: ERROR saveload load-now lot=0x00000000000000A1 bound 0 of 0 save indexes, 3 objects: their saved scripts are missing, the lot counts as out"
+   ],
+   "noMatch": [
+    "clouded: saveload in lot=0x00000000000000A1 bound 3 of 3 save indexes"
+   ]
+  },
+  "^ts3fixes: farsceneact: placed row=\\S+ push=ok obj=\\S+ sim=0x[0-9A-F]{16} lot=0x[0-9A-F]{16}$": {
+   "match": [
+    "ts3fixes: farsceneact: placed row=fishing push=ok obj=FishingSpotPond sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480"
+   ],
+   "noMatch": [
+    "ts3fixes: farsceneact: placed row=fishing push=none sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480",
+    "ts3fixes: farsceneact: fail row=fishing why=refused n=1 sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480"
+   ]
+  },
+  "^ts3fixes: farsceneact: shown row=\\S+ ia=\\S+$": {
+   "match": [
+    "ts3fixes: farsceneact: shown row=workout ia=WorkOut"
+   ],
+   "noMatch": [
+    "ts3fixes: farscene: shown ms=420 ia=WorkOut sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480",
+    "ts3fixes: farsceneact: shown row=workout ia=WorkOut extra"
+   ]
+  },
+  "^ts3fixes: farsceneact check: as expected: rows shown [1-9][0-9]* farsimForgedPush 0 sceneShownEarly 0 \\(expect fixed\\)$": {
+   "match": [
+    "ts3fixes: farsceneact check: as expected: rows shown 2 farsimForgedPush 0 sceneShownEarly 0 (expect fixed)"
+   ],
+   "noMatch": [
+    "ts3fixes: farsceneact check: as expected: rows shown 0 farsimForgedPush 0 sceneShownEarly 0 (expect fixed)",
+    "ts3fixes: farsceneact check: WRONG: rows shown 2 farsimForgedPush 1 sceneShownEarly 0 (expect fixed)"
+   ]
+  },
+  "farsceneact check: WRONG": {
+   "match": [
+    "ts3fixes: farsceneact check: WRONG: unknown check or row (expect row x)"
+   ],
+   "noMatch": [
+    "ts3fixes: farsceneact check: as expected: row fishing tried 0 farsimForgedPush 0 sceneShownEarly 0 (expect off fishing)"
+   ]
+  },
+  "^ts3fixes: farsceneact: .* farsimForgedPush=[1-9]": {
+   "match": [
+    "ts3fixes: farsceneact: sum live=1 asked=3 farsimForgedPush=1 shown=0"
+   ],
+   "noMatch": [
+    "ts3fixes: farsceneact: sum live=1 asked=3 farsimForgedPush=0 shown=10"
+   ]
+  },
+  "^ts3fixes: farsceneact: .* errors=[1-9]": {
+   "match": [
+    "ts3fixes: farsceneact: sum live=0 asked=3 nohh=0 errors=2 fishing=1/0/1"
+   ],
+   "noMatch": [
+    "ts3fixes: farsceneact: sum live=0 asked=3 nohh=0 errors=0 fishing=1/0/1"
+   ]
+  },
+  "^ts3fixes: farsceneact: unresolved row=(fishing|pool|grill|picnic|chess|reading|workout|swing) ": {
+   "match": [
+    "ts3fixes: farsceneact: unresolved row=grill obj=True def=False"
+   ],
+   "noMatch": [
+    "ts3fixes: farsceneact: unresolved row=ln-bar obj=True def=False",
+    "ts3fixes: farsceneact: unresolved row=fishingx obj=True def=False"
+   ]
+  },
+  "^ts3fixes: farsceneact: dance-end row=ln-dancefloor why=(ended|cancelled) released=1 next=\\S+ auto=1 same=0 s=[0-9]+ sim=0x[0-9A-F]{16} lot=0x[0-9A-F]{16}$": {
+   "match": [
+    "ts3fixes: farsceneact: dance-end row=ln-dancefloor why=cancelled released=1 next=SitInChair auto=1 same=0 s=4 sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480",
+    "ts3fixes: farsceneact: dance-end row=ln-dancefloor why=ended released=1 next=OrderDrink auto=1 same=0 s=12 sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480"
+   ],
+   "noMatch": [
+    "ts3fixes: farsceneact: dance-end row=ln-dancefloor why=ended released=1 next=Dance auto=0 same=1 s=2 sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480",
+    "ts3fixes: farsceneact: dance-end row=ln-dancefloor why=ended released=0 next=gone s=3 sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480",
+    "ts3fixes: farsceneact: dance-end row=ln-dancefloor why=cancelled released=1 next=GoHome auto=0 same=0 s=4 sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480"
+   ]
+  },
+  "^ts3fixes: farsceneact: dance-end .* same=1 ": {
+   "match": [
+    "ts3fixes: farsceneact: dance-end row=ln-dancefloor why=ended released=1 next=Dance auto=0 same=1 s=2 sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480"
+   ],
+   "noMatch": [
+    "ts3fixes: farsceneact: dance-end row=ln-dancefloor why=ended released=1 next=OrderDrink auto=1 same=0 s=2 sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480"
+   ]
+  },
+  "^ts3fixes: farsceneact: dance-end .* released=1 next=- ": {
+   "match": [
+    "ts3fixes: farsceneact: dance-end row=ln-dancefloor why=ended released=1 next=- auto=0 same=0 s=60 sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480"
+   ],
+   "noMatch": [
+    "ts3fixes: farsceneact: dance-end row=ln-dancefloor why=ended released=0 next=- auto=0 same=0 s=60 sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480",
+    "ts3fixes: farsceneact: dance-end row=ln-dancefloor why=ended released=1 next=OrderDrink auto=1 same=0 s=5 sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480"
+   ]
+  },
+  "^ts3fixes: farsceneact: placed row=\\S+ push=none shape ": {
+   "match": [
+    "ts3fixes: farsceneact: placed row=ln-dancefloor push=none shape sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480"
+   ],
+   "noMatch": [
+    "ts3fixes: farsceneact: placed row=ln-dancefloor push=none sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480"
+   ]
+  },
+  "^ts3fixes: farsceneact: .* nextsame=[1-9]": {
+   "match": [
+    "ts3fixes: farsceneact: sum live=1 asked=3 errors=0 nextauto=1 nextother=0 nextsame=1 nextnone=0"
+   ],
+   "noMatch": [
+    "ts3fixes: farsceneact: sum live=1 asked=3 errors=0 nextauto=1 nextother=0 nextsame=0 nextnone=0"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "bp-farscenepacks-latenight-tour",
+   "asi": "game-copy/ts3native.asi.follow-up-fold-1224",
+   "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224",
+   "fixesPackage": "game-copy/ts3fixes.package.follow-up-fold-1224",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Clouded.SaveLoad": 1,
+    "Far.Surface": 1
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "note": "[est 35 min, not measured, NOT RUN] Late Night rows: dive bar at 21 h with farscenepacks off (ln-bar never asked), then farscenepacks on: big park 11 h, dive bar 21 h and rave club 22 h on two nights. PASS: a row shown on its own test, the bar row at least once; farsimForgedPush 0, sceneShownEarly 0, errors 0, base rows resolved. Dance floor (Rodney's conditions, PR #3 comment 7861463747), NOT RUN: after each rave club visit the pushed dances still running are cancelled as EA's own cancel call does (only cancellable ones; a running dance that is not cancellable is WRONG), and at least one dance-end line must show the Sim released with its next head chosen by autonomy (auto=1 same=0); forbidden: the same dance row as the next head, no next head within the watch, a dance push refused for its shape (priority, cancellable, must-run).",
+   "timeoutMin": 70,
+   "run": {
+    "repro": "farscenepacks-latenight-bp"
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "cloudedborn: .* threw": 0,
+    "\\(save refused: EA keeps the old file\\)": 0,
+    "has objects without their saved scripts": 0,
+    "saves are refused": 0,
+    "scripts are missing": 0,
+    "farsceneact check: WRONG": 0,
+    "^ts3fixes: farsceneact: .* farsimForgedPush=[1-9]": 0,
+    "^ts3fixes: farsceneact: .* errors=[1-9]": 0,
+    "^ts3fixes: farsceneact: unresolved row=(fishing|pool|grill|picnic|chess|reading|workout|swing) ": 0,
+    "^ts3fixes: farsceneact: dance-end .* same=1 ": 0,
+    "^ts3fixes: farsceneact: dance-end .* released=1 next=- ": 0,
+    "^ts3fixes: farsceneact: placed row=\\S+ push=none shape ": 0,
+    "^ts3fixes: farsceneact: .* nextsame=[1-9]": 0
+   },
+   "logRequire": {
+    "^ts3fixes: farsceneact: placed row=\\S+ push=ok obj=\\S+ sim=0x[0-9A-F]{16} lot=0x[0-9A-F]{16}$": 1,
+    "^ts3fixes: farsceneact: shown row=\\S+ ia=\\S+$": 1,
+    "^ts3fixes: farsceneact check: as expected: rows shown [1-9][0-9]* farsimForgedPush 0 sceneShownEarly 0 \\(expect fixed\\)$": 1,
+    "^ts3fixes: farsceneact: dance-end row=ln-dancefloor why=(ended|cancelled) released=1 next=\\S+ auto=1 same=0 s=[0-9]+ sim=0x[0-9A-F]{16} lot=0x[0-9A-F]{16}$": 1
+   }
+  }
+ ]
+}

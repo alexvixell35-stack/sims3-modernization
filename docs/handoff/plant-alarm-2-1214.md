@@ -1,0 +1,10 @@
+# Plant repair game test, second version (branch test/plant-alarm-2-1214, on 7ba87cef1)
+
+- **First run (EA, 2026-12-14): FAIL at step 35, a wrong test limit.** The repair itself did what it should: alarm set again for 2 plants, none doubled, no healthy plant changed, both evaluated the next morning.
+- **Cause, proven from the game code (IL of both editions):** one evaluation moves a plant at most one stage. Planted to Sprout is state 0 to 2; state 1 exists only for mushrooms. The test counted state numbers as stages and allowed 1.
+- **Step 35 now:** the household plant is exactly at state 2, progress 0, water -5 to 1 (3 per hour since the repair; the lost 240 hours would give about -720). NPC plants grow with a 70 percent chance a day: state 0 or 2.
+- **Control in the same run:** `plant_alarm` reports the nearest healthy plant of the same kind on the same lot (`home.control`, `npc.control`, `control_same`), read only. State 0 after both loads, state 2 in the morning without the repair (step 24), equal to the repaired household plant in steps 35 and 39. Without a control plant the checks fail. NPC plants are never compared with each other.
+- **Steps 36 to 39 checked on paper, not run yet:** save took 10 s (limit 180), loads 23 and 27 s (limit 300), no wait there has a `sameMaxS`. Object ids survive a save (docs/370 §75.9) and alarm handles are written and read with their timers (IL of AlarmManager.Read and Write), so `home_lost` 1 and `new_handle` false are the right values. Step 39 also checks that the growth is in the save.
+- **Agent builds:** `ts3agent.package.plant-alarm-2-1214-ea169` and `-steam167`, from edcd83de7. The Steam queue `plant-alarm-repair-1214-steam` is on test/v035-steam-queues-1214: it needs this repro and the `-steam167` agent.
+- **Not covered:** winter (dormant plants do not grow), weeds, plants past the first stage.
+- **Next:** gate of the branch tip, then the EA queue `plant-alarm-repair-1214-ea` after the chain `removal-all4-1214`. Commit nothing after the gate.

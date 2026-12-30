@@ -1,0 +1,298 @@
+{
+  "note": "quit-sim-reset-ea-1228 (docs/12389), EA 1.69, correctness, NOT RUN: one save+reload with quitsimreset off, then on. ON passes only with a final line with skipped > 0, save and reload fine, 0 script errors.",
+  "independentJobs": true,
+  "gateBranch": "bugfix/quit-sim-reset-ea-1228",
+  "agentPackage": "game-copy/ts3agent.package.quit-sim-reset-1228d-ea169",
+  "edition": "ea",
+  "rewind": "off",
+  "rewindReason": "one save and reload per arm",
+  "regexCases": {
+    "^ts3native 0[.]36[.]377-v037into ": {
+      "match": [
+        "ts3native 0.36.377-v037into 2026-12-24 12:00:00",
+        "ts3native 0.36.377-v037into 2026-12-25 01:02:03"
+      ],
+      "noMatch": [
+        "ts3native 0.36.373-v037 2026-12-24 12:00:00",
+        "ts3native 0.36.372-v036rc4 2026-12-19 12:00:00",
+        "ts3native 0.36.373-v037rc1 2026-12-24 12:00:00"
+      ]
+    },
+    "^(ts3fixes: )?savefail: savefail_ours \\d+ savefail_game \\d+ savefail_unknown \\d+ ": {
+      "match": [
+        "ts3fixes: savefail: savefail_ours 0 savefail_game 0 savefail_unknown 0 (session: ours 0 game 0 unknown 0)",
+        "savefail: savefail_ours 2 savefail_game 1 savefail_unknown 0 (session: ours 2 game 1 unknown 0)"
+      ],
+      "noMatch": [
+        "savefail: task=1 scope=other ours=yes why=method frames=A>B",
+        "ts3fixes: savefail_ours 0 savefail_game 0"
+      ]
+    },
+    "^FAIL\\b": {
+      "match": [
+        "FAIL uaf check: ring (err 8)"
+      ],
+      "noMatch": [
+        "FAILED to open x",
+        "SKIP uaf check: x"
+      ]
+    },
+    "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kA, kMoveFinishHh, kZ",
+        "ts3fixes: settings on: kMoveFinishHh"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kMoveFinish, kZ",
+        "ts3fixes: settings off: kMoveFinishHh"
+      ]
+    },
+    "^ts3fixes: settings on: .*kSaveStackMap": {
+      "match": [
+        "ts3fixes: settings on: kA, kSaveStackMap"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kA, kSaveStackDump"
+      ]
+    },
+    "^ts3fixes: settings on: .*kMoveFlagKeep(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kA, kMoveFlagKeep, kZ",
+        "ts3fixes: settings on: kMoveFlagKeep"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kA, kBuffGridTick, kZ",
+        "ts3fixes: settings off: kMoveFlagKeep"
+      ]
+    },
+    "savefail_ours [1-9]": {
+      "match": [
+        "savefail: savefail_ours 1 savefail_game 0 savefail_unknown 0 (session: ours 1 game 0 unknown 0)"
+      ],
+      "noMatch": [
+        "savefail: savefail_ours 0 savefail_game 4 savefail_unknown 0 (session: ours 0 game 4 unknown 0)",
+        "savefail: savefail_ours 0 savefail_game 1 savefail_unknown 0 (session: ours 10 game 1 unknown 0)"
+      ]
+    },
+    ": already compiled": {
+      "match": [
+        "ts3fixes: CastSpell.Cleanup: already compiled",
+        "Localization.LocalizeString: already compiled"
+      ],
+      "noMatch": [
+        "ts3fixes: CastSpell.Cleanup: ok",
+        "AutShadow: already on"
+      ]
+    },
+    "^ts3fixes: settings on: .*kGhostSpawnCapTest(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kGhostSpawnCapTest, kZzz",
+        "ts3fixes: settings on: kGhostSpawnCapTest"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kGhostSpawnCapTestX",
+        "ts3fixes: settings off: kGhostSpawnCapTest"
+      ]
+    },
+    "^ts3fixes: settings on: .*kAgingScan(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kAgingScan, kZzz",
+        "ts3fixes: settings on: kAgingScan"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kAgingScanX",
+        "ts3fixes: settings off: kAgingScan"
+      ]
+    },
+    "^ts3fixes: settings on: .*kFamAppreciate(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFamAppreciate, kZzz",
+        "ts3fixes: settings on: kFamAppreciate"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFamAppreciateX",
+        "ts3fixes: settings off: kFamAppreciate"
+      ]
+    },
+    "^ts3fixes: settings on: .*kOrphanroommate(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kOrphanroommate, kZzz",
+        "ts3fixes: settings on: kOrphanroommate"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kOrphanroommateX",
+        "ts3fixes: settings off: kOrphanroommate"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kHouseboatNoDest(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kHouseboatNoDest, kZzz",
+        "ts3fixes: settings on: kHouseboatNoDest"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kHouseboatNoDestX, kZzz",
+        "ts3fixes: settings off: kAaa, kHouseboatNoDest, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kOverwatchIgnoreSpawnProbes(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kOverwatchIgnoreSpawnProbes, kZzz",
+        "ts3fixes: settings on: kOverwatchIgnoreSpawnProbes"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kOverwatchIgnoreSpawnProbesX, kZzz",
+        "ts3fixes: settings off: kAaa, kOverwatchIgnoreSpawnProbes, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kGhosthomeback(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kGhosthomeback, kZzz",
+        "ts3fixes: settings on: kGhosthomeback"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kGhosthomebackX, kZzz",
+        "ts3fixes: settings off: kAaa, kGhosthomeback, kZzz"
+      ]
+    },
+    "^ts3fixes: quitsimreset: state=\\d+ sims=\\d+ skipped=[1-9]": {
+      "match": [
+        "ts3fixes: quitsimreset: state=5 sims=12 skipped=1 ms=4 final",
+        "ts3fixes: quitsimreset: state=9 sims=12 skipped=12 ms=4 first"
+      ],
+      "noMatch": [
+        "ts3fixes: quitsimreset: state=5 sims=12 skipped=0 ms=4 final why=off"
+      ]
+    },
+    "^ts3fixes: quitsimreset: state=7 sims=\\d+ skipped=[1-9]\\d* ms=\\d+ final$": {
+      "match": [
+        "ts3fixes: quitsimreset: state=7 sims=12 skipped=3 ms=4 final"
+      ],
+      "noMatch": [
+        "ts3fixes: quitsimreset: state=4 sims=12 skipped=3 ms=4 final",
+        "ts3fixes: quitsimreset: state=7 sims=12 skipped=0 ms=4 final why=off",
+        "ts3fixes: quitsimreset: state=7 sims=12 skipped=3 ms=4 first"
+      ]
+    },
+    "^ts3fixes: quitsimreset: state=7 sims=\\d+ skipped=0 ms=\\d+ final why=off$": {
+      "match": [
+        "ts3fixes: quitsimreset: state=7 sims=12 skipped=0 ms=4 final why=off"
+      ],
+      "noMatch": [
+        "ts3fixes: quitsimreset: state=4 sims=12 skipped=0 ms=4 final why=off",
+        "ts3fixes: quitsimreset: state=7 sims=12 skipped=3 ms=4 final",
+        "ts3fixes: quitsimreset: state=7 sims=12 skipped=0 ms=4 first why=off",
+        "ts3fixes: quitsimreset: state=7 sims=12 skipped=0 ms=4 final",
+        "ts3fixes: quitsimreset: state=7 sims=12 skipped=0 ms=4 final why=state",
+        "ts3fixes: quitsimreset: state=7 sims=12 skipped=0 ms=4 final why=saveflag",
+        "ts3fixes: quitsimreset: state=7 sims=12 skipped=0 ms=4 final why=error:NullReferenceException"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "quit-sim-reset-ea-off",
+      "note": "[est 12 min] quit-sim-reset-ea-off: quitsimreset off. Record from ts3native.log at the quit, both arms: the 'sync burst first'/'sync burst frame' lines between save end and the load line (frame ms, plan count); none = write none. No burst rule in logForbid: OFF is the comparison.",
+      "asi": "game-copy/ts3native.asi.v037-ea-smoke-1228-ea169",
+      "iniBase": "game-copy/ts3native.ini.v037-ea-smoke-1228-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.quit-sim-reset-1228d-ea169",
+      "releaseDefaults": true,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "quit-sim-reset-ea-off"
+      },
+      "timeoutMin": 15,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0[.]36[.]377-v037into ": 1,
+        "^(ts3fixes: )?savefail: savefail_ours \\d+ savefail_game \\d+ savefail_unknown \\d+ ": 1,
+        "^ts3fixes: quitsimreset: state=7 sims=\\d+ skipped=0 ms=\\d+ final why=off$": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": 0,
+        "^ts3fixes: settings on: .*kSaveStackMap": 0,
+        "^ts3fixes: settings on: .*kMoveFlagKeep(, |$)": 0,
+        "savefail_ours [1-9]": 0,
+        ": already compiled": 0,
+        "^ts3fixes: settings on: .*kGhostSpawnCapTest(, |$)": 0,
+        "^ts3fixes: settings on: .*kAgingScan(, |$)": 0,
+        "^ts3fixes: settings on: .*kFamAppreciate(, |$)": 0,
+        "^ts3fixes: settings on: .*kOrphanroommate(, |$)": 0,
+        "^ts3fixes: settings on: (.*, )?kHouseboatNoDest(, |$)": 0,
+        "^ts3fixes: settings on: (.*, )?kOverwatchIgnoreSpawnProbes(, |$)": 0,
+        "^ts3fixes: settings on: (.*, )?kGhosthomeback(, |$)": 0,
+        "^ts3fixes: quitsimreset: state=\\d+ sims=\\d+ skipped=[1-9]": 0
+      },
+      "ini": {
+        "RouteAsync.LogFallbackCaller": 8,
+        "StallWatch.Enabled": 1,
+        "StallWatch.StallS": 4,
+        "StallWatch.EveryS": 10,
+        "StallWatch.Lines": 30,
+        "StallWatch.MainThread": 1,
+        "StallWatch.Managed": 16,
+        "StallWatch.Names": 1,
+        "HitchAttr.HitchMs": 4000,
+        "StallWatch.KeepNoSim": 1,
+        "StallWatch.StackKB": 1024
+      },
+      "pinReason": "asi, ini: released v0.3.7 EA set v037-ea-smoke-1228-ea169; ts3fixes, ts3agent: this branch (docs/data/builds.json)."
+    },
+    {
+      "id": "quit-sim-reset-ea-on",
+      "note": "[est 12 min] quit-sim-reset-ea-on: quitsimreset on. Record from ts3native.log at the quit, both arms: the 'sync burst first'/'sync burst frame' lines between save end and the load line (frame ms, plan count); none = write none. No burst rule in logForbid: OFF is the comparison.",
+      "asi": "game-copy/ts3native.asi.v037-ea-smoke-1228-ea169",
+      "iniBase": "game-copy/ts3native.ini.v037-ea-smoke-1228-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.quit-sim-reset-1228d-ea169",
+      "releaseDefaults": true,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "quit-sim-reset-ea-on"
+      },
+      "timeoutMin": 15,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0[.]36[.]377-v037into ": 1,
+        "^(ts3fixes: )?savefail: savefail_ours \\d+ savefail_game \\d+ savefail_unknown \\d+ ": 1,
+        "^ts3fixes: quitsimreset: state=7 sims=\\d+ skipped=[1-9]\\d* ms=\\d+ final$": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": 0,
+        "^ts3fixes: settings on: .*kSaveStackMap": 0,
+        "^ts3fixes: settings on: .*kMoveFlagKeep(, |$)": 0,
+        "savefail_ours [1-9]": 0,
+        ": already compiled": 0,
+        "^ts3fixes: settings on: .*kGhostSpawnCapTest(, |$)": 0,
+        "^ts3fixes: settings on: .*kAgingScan(, |$)": 0,
+        "^ts3fixes: settings on: .*kFamAppreciate(, |$)": 0,
+        "^ts3fixes: settings on: .*kOrphanroommate(, |$)": 0,
+        "^ts3fixes: settings on: (.*, )?kHouseboatNoDest(, |$)": 0,
+        "^ts3fixes: settings on: (.*, )?kOverwatchIgnoreSpawnProbes(, |$)": 0,
+        "^ts3fixes: settings on: (.*, )?kGhosthomeback(, |$)": 0
+      },
+      "ini": {
+        "RouteAsync.LogFallbackCaller": 8,
+        "StallWatch.Enabled": 1,
+        "StallWatch.StallS": 4,
+        "StallWatch.EveryS": 10,
+        "StallWatch.Lines": 30,
+        "StallWatch.MainThread": 1,
+        "StallWatch.Managed": 16,
+        "StallWatch.Names": 1,
+        "HitchAttr.HitchMs": 4000,
+        "StallWatch.KeepNoSim": 1,
+        "StallWatch.StackKB": 1024
+      },
+      "pinReason": "asi, ini: released v0.3.7 EA set v037-ea-smoke-1228-ea169; ts3fixes, ts3agent: this branch (docs/data/builds.json)."
+    }
+  ]
+}

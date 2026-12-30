@@ -1,0 +1,113 @@
+{
+ "note": "grave-save-1231 (WRITTEN, NOT RUN): EA, Twinbrook new game, graves on a clouded lot, save with no hand page-in, reload. Pinned to clfinal1231d-ea169: repin to the set made after the fold. Correctness only. About 20 min.",
+ "edition": "ea",
+ "agentPackage": "game-copy/ts3agent.package.clfinal1231d-ea169",
+ "gateBranch": "merge/clouding-final-1231",
+ "rewind": "off",
+ "rewindReason": "one job from the baseline save",
+ "regexCases": {
+  "bornurn: mark pin obj=0x": {
+   "match": [
+    "ts3fixes: bornurn: mark pin obj=0x8C41002E8A3EC4D0 urnstone: resident"
+   ],
+   "noMatch": [
+    "ts3fixes: bornurn: mark lifted=2 pinned=0"
+   ]
+  },
+  "save-guard: ERROR graves": {
+   "match": [
+    "ts3fixes: save-guard: ERROR graves lot=0x8C41002E8A3EC4D0 a dead Sim has no live urn and is in no save"
+   ],
+   "noMatch": [
+    "ts3fixes: save-guard: graves given back before the write lot=0x8C41002E8A3EC4D0 out=1"
+   ]
+  },
+  "save-barrier: passes=.* r=[1-9]": {
+   "match": [
+    "ts3fixes: save-barrier: passes=2 ms=40 paged=1 kind=save r=1"
+   ],
+   "noMatch": [
+    "ts3fixes: save-barrier: passes=2 ms=40 paged=1 kind=save r=0"
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault 0xC0000005 at 0x00000000, step 'x'.",
+    "clouded: native fault at 0x1"
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1",
+    "clouded: native ok"
+   ]
+  },
+  "cloudedborn: .* threw": {
+   "match": [
+    "cloudedborn: save flush threw NullReferenceException",
+    "cloudedborn: mark lot 0x7D6F001A00D62480 threw NullReferenceException (stays loaded)"
+   ],
+   "noMatch": [
+    "cloudedborn: rhleave hooked type=Sims3.Gameplay.Careers.LawEnforcement method=LeaveJobNow slot=RhSLjn01 ea"
+   ]
+  },
+  "clouded: fault in": {
+   "match": [
+    "clouded: fault in teardown (0x00AB5130)"
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1"
+   ]
+  },
+  "clouded-ids: .* threw": {
+   "match": [
+    "clouded-ids: urn attach threw NullReferenceException"
+   ],
+   "noMatch": [
+    "clouded-ids: urn out lot=0x1"
+   ]
+  },
+  "clouded-ids: urn out lot=0x": {
+   "match": [
+    "clouded-ids: urn out lot=0x7D6F001A00D62480 urn=0x1"
+   ],
+   "noMatch": [
+    "clouded-ids: urn in lot=0x7D6F001A00D62480"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "tb-grave-stay-1231",
+   "note": "[est 20 min] repro recloud-grave-stay-tb. Pass: exit 0, urns held before the save, lost 0 and the same urn count after the reload, no script errors.",
+   "asi": "game-copy/ts3native.asi.clfinal1231d-ea169",
+   "iniBase": "game-copy/ts3native.ini.clfinal1231d-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clfinal1231d-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "callSites": false,
+   "save": "menu",
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "run": {
+    "repro": "recloud-grave-stay-tb"
+   },
+   "timeoutMin": 75,
+   "logRequire": {
+    "clouded-ids: urn out lot=0x": 1,
+    "bornurn: mark pin obj=0x": 1
+   },
+   "logForbid": {
+    "clouded-ids: .* threw": 0,
+    "cloudedborn: .* threw": 0,
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "save-guard: ERROR graves": 0,
+    "save-barrier: passes=.* r=[1-9]": 0
+   }
+  }
+ ]
+}

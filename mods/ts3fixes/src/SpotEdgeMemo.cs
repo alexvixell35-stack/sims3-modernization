@@ -92,7 +92,7 @@ namespace Ts3Fixes
         }
         // task -> the last PlanFromPoint result inside an armed full call (RouteBackoffHook.PlanFromPointHook)
         static readonly Dictionary<ulong, RoutePlanResult> sSemCap = new Dictionary<ulong, RoutePlanResult>();
-        static bool sSemBypass;  // SpotEdgeMemoCheck: EA's own call, no memo
+        static bool sRoutableSwapped;  // RoutableOrig holds EA's body (or the other mod's)
 
         static void SemCapture(RoutePlanResult r)
         {
@@ -105,20 +105,47 @@ namespace Ts3Fixes
         static bool SemEligible(Sim sim, Lot lot, Vector3 pos, out Vector3[] centers, out float radius)
         {
             centers = null; radius = 1f;
-            if (sim == null || sim.SimRoutingComponent == null || lot == null || lot.IsWorldLot || lot.Corners == null) return false;
-            if (pos.IsSimilarTo(Vector3.Zero) || pos.IsSimilarTo(Vector3.OutOfWorld)) return false;
-            LotLocation loc = LotLocation.Invalid;
-            if (World.GetLotLocation(pos, ref loc) != lot.LotId) return false;
-            TerrainType t = World.GetTerrainType(pos);
-            if (t == TerrainType.WorldSea || t == TerrainType.WorldPond || t == TerrainType.LotPool || t == TerrainType.LotPond) return false;
-            if (lot.IsHouseboatLot()) radius = 2f;
-            centers = new Vector3[8];
+            if (sim == null || sim.SimRoutingComponent == null || lot == null || lot.IsWorldLot || !EaGoodStart(lot, pos)) return false;
+            centers = SemCenters(lot, out radius);
+            return true;
+        }
+
+        // The 8 goals of EA's route: each corner, then the middle of the edge after it; wider on a houseboat
+        static Vector3[] SemCenters(Lot lot, out float radius)
+        {
+            radius = lot.IsHouseboatLot() ? 2f : 1f;
+            Vector3[] centers = new Vector3[8];
             for (int i = 0; i < 4; i++)
             {
                 centers[2 * i] = lot.Corners[i];
                 centers[2 * i + 1] = (lot.Corners[i] + lot.Corners[(i + 1) % 4]) * 0.5f;
             }
-            return true;
+            return centers;
+        }
+
+        // EA's early "false" answers of Sim.IsPointInLotSafelyRoutable (EA 1.69 = Steam 1.67)
+        static bool EaGoodStart(Lot lot, Vector3 pos)
+        {
+            if (lot == null || lot.Corners == null) return false;
+            if (pos.IsSimilarTo(Vector3.Zero) || pos.IsSimilarTo(Vector3.OutOfWorld)) return false;
+            LotLocation loc = LotLocation.Invalid;
+            if (World.GetLotLocation(pos, ref loc) != lot.LotId && !lot.IsWorldLot) return false;
+            TerrainType t = World.GetTerrainType(pos);
+            return t != TerrainType.WorldSea && t != TerrainType.WorldPond && t != TerrainType.LotPool && t != TerrainType.LotPond;
+        }
+
+        // Our own version of EA's whole check (docs/1016 §20): EA's body holds a RadialRangeDestination (not persistable) across
+        // the plan, and a plan that sleeps on a route job is then saved with that frame. Here no frame holds a destination.
+        // Another mod's hook under ours (sRoutableForeign) must keep running: then its code answers, as before.
+        static bool sRoutableForeign;
+        static bool EaCheck(Sim sim, Lot lot, Vector3 pos)
+        {
+            if (sRoutableForeign) return ((RoutableCacheHook)(object)sim).RoutableOrig(lot, pos);
+            if (!EaGoodStart(lot, pos)) return false;
+            if (lot.IsWorldLot) return true;
+            float radius;
+            Vector3[] centers = SemCenters(lot, out radius);
+            return SemPlan(sim, centers, radius, 0xFF, pos).mType == RoutePlanResultType.Succeeded;  // no routing component: throws, as EA does
         }
 
         // The goal a successful plan reached: the nearest center within the radius (+0.25 m), else -1
@@ -137,6 +164,29 @@ namespace Ts3Fixes
         // EA's route, its goals limited to `mask` (same order, same radius)
         static RoutePlanResult SemPlan(Sim sim, Vector3[] centers, float radius, int mask, Vector3 pos)
         {
+            Route r = SemRoute(sim, centers, radius, mask);
+            r.PlanFromPoint(pos);  // can sleep: this frame keeps only the Route
+            if (sCheckHold) CheckHold(sim);
+            return r.PlanResult;
+        }
+
+        // Test only (reflect_call Ts3Fixes.Fixes.SafeSpotHold arm): the next check of a non-household Sim stays asleep on these
+        // frames until a save has been written, so a game test saves during a wait for certain. Never armed by the game.
+        static bool sCheckHold;
+        static int sCheckHeld;
+        public static object SafeSpotHold(string what) { sCheckHold = what == "arm"; sCheckHeld = 0; return "safespothold armed " + sCheckHold; }
+        static void CheckHold(Sim sim)
+        {
+            if (sCheckHeld > 0 || IsPlayerSim(sim) || !Simulator.CheckYieldingContext(false)) return;
+            sCheckHeld = 1;
+            DiagLine("safespothold: holding");
+            int t0 = System.Environment.TickCount;
+            while (sCheckHold && unchecked(System.Environment.TickCount - t0) < 120000) Simulator.Sleep(0);
+            DiagLine("safespothold: released");
+        }
+
+        static Route SemRoute(Sim sim, Vector3[] centers, float radius, int mask)
+        {
             Route r = sim.SimRoutingComponent.CreateRouteAsAdult();
             r.SetOption(Route.RouteOption.EnableWaterPlanning, sim.IsHuman);
             for (int i = 0; i < 8; i++)
@@ -148,8 +198,7 @@ namespace Ts3Fixes
                 d.mfMaxRadius = radius;
                 r.AddDestination(d);
             }
-            r.PlanFromPoint(pos);
-            return r.PlanResult;
+            return r;
         }
 
         static int SemBits(int m) { int n = 0; for (; m != 0; m &= m - 1) n++; return n; }
@@ -205,82 +254,135 @@ namespace Ts3Fixes
             Sim sim = (Sim)(object)h;
             Vector3[] centers;
             float radius;
-            if (sSemBypass || !ShortcutOn("spotedgememo") || !SemEligible(sim, lot, pos, out centers, out radius)) return h.RoutableOrig(lot, pos);
+            if (sRoutableForeign || !ShortcutOn("spotedgememo") || !SemEligible(sim, lot, pos, out centers, out radius)) return EaCheck(sim, lot, pos);
+            // no object or struct of ours as a local: a plan below can sleep, and a save writes this frame (docs/1016 §20)
+            long held = SemHold(sim, lot);
+            if (held == 0) return EaCheck(sim, lot, pos);
+            try
+            {
+                ulong task = Simulator.CurrentTask.Value;
+                int mask = SemMaskOf(held);
+                if (mask != 0)
+                {
+                    // each learned goal alone, cheapest first, at most 2 tries; any success = true (exact), then EA's full call
+                    int[] order = SemOrderOf(held);
+                    int spent = 0;
+                    for (int k = 0; k < order.Length; k++)
+                    {
+                        int g = order[k], t0 = System.Environment.TickCount;
+                        bool ok = SemPlan(sim, centers, radius, 1 << g, pos).mType == RoutePlanResultType.Succeeded;
+                        int ms = unchecked(System.Environment.TickCount - t0);
+                        spent += ms;
+                        int fullMs = SemNote(held, g, ms);  // a failed try floods: its cost rises, so it is tried later
+                        if (ok)
+                        {
+                            int[] n = PatchCounters();  // not kept across a plan: no data of ours on a sleeping frame
+                            n[3806]++;
+                            if (k == 0) n[3814]++;
+                            if (fullMs > spent) n[3809] += fullMs - spent;
+                            return true;
+                        }
+                        // spotcut / spotbusydefer: this check answers no verdict (SpotVerdict null), so no further plan
+                        if (SemNoVerdict(task)) return false;
+                    }
+                    PatchCounters()[3808]++;
+                }
+                else
+                {
+                    PatchCounters()[3807]++;
+                    // seed (no memo for this profile yet): one goal, the street-side edge midpoint; success = true, as a memo hit
+                    int seed = SemSeedHeld(held, lot, centers);
+                    if (seed >= 0)
+                    {
+                        int t0 = System.Environment.TickCount;
+                        if (SemPlan(sim, centers, radius, 1 << seed, pos).mType == RoutePlanResultType.Succeeded)
+                        {
+                            PatchCounters()[3812]++;
+                            SemSeedTrue(held, seed, unchecked(System.Environment.TickCount - t0));
+                            return true;
+                        }
+                        PatchCounters()[3813]++;
+                        SemSeedFail(held);
+                        if (SemNoVerdict(task)) return false;
+                    }
+                }
+                bool full;
+                int t1 = System.Environment.TickCount;
+                RoutePlanResult r;
+                if (sSemCap.Count >= 64) sSemCap.Clear();
+                sSemCap[task] = default(RoutePlanResult);
+                try { full = EaCheck(sim, lot, pos); }
+                finally { if (!sSemCap.TryGetValue(task, out r)) r = default(RoutePlanResult); sSemCap.Remove(task); }
+                if (full && r.mType == RoutePlanResultType.Succeeded)
+                    SemLearn(held, SemMatch(centers, radius, r.mDestination), unchecked(System.Environment.TickCount - t1));
+                return full;
+            }
+            finally { SaveHold.Drop(held); }
+        }
+
+        // What a sleeping SemRoutable frame needs: the record stays here, the frame holds its number. No type of ours in a save.
+        sealed class SemHeld { public SemLot Lot; public VerdictKey Key; }
+        // 0 = the Sim has no exact profile
+        static long SemHold(Sim sim, Lot lot)
+        {
             RouteProfile p = ProfileOf(sim);
-            if (!p.Ok) return h.RoutableOrig(lot, pos);
-            int[] c = PatchCounters();
-            SemLot m = SemLotOf(lot);
+            if (!p.Ok) return 0;
             VerdictKey key = KeyOf(p, Vector3.Zero);
             key.Cell = 0;
+            return SaveHold.Put(new SemHeld { Lot = SemLotOf(lot), Key = key });
+        }
+        // The held record is gone after a load: every helper then does nothing.
+        static SemEntry SemEntryOf(long held)
+        {
+            SemHeld h = SaveHold.Get<SemHeld>(held);
+            SemEntry e = null;
+            if (h != null) h.Lot.Edge.TryGetValue(h.Key, out e);
+            return e;
+        }
+        static SemEntry SemEntryNew(long held)
+        {
+            SemHeld h = SaveHold.Get<SemHeld>(held);
+            if (h == null) return null;
             SemEntry e;
-            m.Edge.TryGetValue(key, out e);
-            ulong task = Simulator.CurrentTask.Value;
-            if (e != null && e.Mask != 0)
-            {
-                // each learned goal alone, cheapest first, at most 2 tries; any success = true (exact), then EA's full call
-                int[] order = SemOrder(e.Mask, e.Cost);
-                int spent = 0;
-                for (int k = 0; k < order.Length; k++)
-                {
-                    int g = order[k], t0 = System.Environment.TickCount;
-                    bool ok = SemPlan(sim, centers, radius, 1 << g, pos).mType == RoutePlanResultType.Succeeded;
-                    int ms = unchecked(System.Environment.TickCount - t0);
-                    spent += ms;
-                    e.Cost[g] = SemEwma(e.Cost[g], ms);  // a failed try floods: its cost rises, so it is tried later
-                    if (ok)
-                    {
-                        c[3806]++;
-                        if (k == 0) c[3814]++;
-                        if (e.FullMs > spent) c[3809] += e.FullMs - spent;
-                        return true;
-                    }
-                    // spotcut / spotbusydefer: this check answers no verdict (SpotVerdict null), so no further plan
-                    if (SemNoVerdict(task)) return false;
-                }
-                c[3808]++;
-            }
-            else
-            {
-                c[3807]++;
-                // seed (no memo for this profile yet): one goal, the street-side edge midpoint; success = true, as a memo hit
-                if (m.Seed == -2) m.Seed = SemSeedOf(lot, centers);
-                if (m.Seed >= 0 && m.SeedFails < kSemMaxSeedFails)
-                {
-                    int t0 = System.Environment.TickCount;
-                    if (SemPlan(sim, centers, radius, 1 << m.Seed, pos).mType == RoutePlanResultType.Succeeded)
-                    {
-                        c[3812]++;
-                        if (e == null) { e = new SemEntry(); m.Edge[key] = e; }
-                        e.Cost[m.Seed] = SemEwma(e.Cost[m.Seed], unchecked(System.Environment.TickCount - t0));
-                        e.Mask = SemAdd(e.Mask, m.Seed, e.Cost);
-                        return true;
-                    }
-                    c[3813]++;
-                    m.SeedFails++;
-                    if (SemNoVerdict(task)) return false;
-                }
-            }
-            bool full;
-            int t1 = System.Environment.TickCount;
-            RoutePlanResult r;
-            if (sSemCap.Count >= 64) sSemCap.Clear();
-            sSemCap[task] = default(RoutePlanResult);
-            try { full = h.RoutableOrig(lot, pos); }
-            finally { if (!sSemCap.TryGetValue(task, out r)) r = default(RoutePlanResult); sSemCap.Remove(task); }
-            if (full && r.mType == RoutePlanResultType.Succeeded)
-            {
-                int idx = SemMatch(centers, radius, r.mDestination);
-                if (idx >= 0)
-                {
-                    if (e == null) { e = new SemEntry(); m.Edge[key] = e; }
-                    if ((e.Mask & (1 << idx)) == 0) c[3810]++;
-                    int before = e.Mask;
-                    e.Mask = SemAdd(e.Mask, idx, e.Cost);
-                    for (int i = 0; i < 8; i++) if ((before & ~e.Mask & (1 << i)) != 0) e.Cost[i] = -1f;  // evicted: forget its cost
-                    e.FullMs = unchecked(System.Environment.TickCount - t1);
-                }
-            }
-            return full;
+            if (!h.Lot.Edge.TryGetValue(h.Key, out e)) { e = new SemEntry(); h.Lot.Edge[h.Key] = e; }
+            return e;
+        }
+        static int SemMaskOf(long held) { SemEntry e = SemEntryOf(held); return e == null ? 0 : e.Mask; }
+        static int[] SemOrderOf(long held) { SemEntry e = SemEntryOf(held); return e == null ? new int[0] : SemOrder(e.Mask, e.Cost); }
+        static int SemNote(long held, int g, int ms)
+        {
+            SemEntry e = SemEntryOf(held);
+            if (e == null) return 0;
+            e.Cost[g] = SemEwma(e.Cost[g], ms);
+            return e.FullMs;
+        }
+        static int SemSeedHeld(long held, Lot lot, Vector3[] centers)
+        {
+            SemHeld h = SaveHold.Get<SemHeld>(held);
+            if (h == null) return -1;
+            SemLot m = h.Lot;
+            if (m.Seed == -2) m.Seed = SemSeedOf(lot, centers);
+            return m.SeedFails < kSemMaxSeedFails ? m.Seed : -1;
+        }
+        static void SemSeedFail(long held) { SemHeld h = SaveHold.Get<SemHeld>(held); if (h != null) h.Lot.SeedFails++; }
+        static void SemSeedTrue(long held, int seed, int ms)
+        {
+            SemEntry e = SemEntryNew(held);
+            if (e == null) return;
+            e.Cost[seed] = SemEwma(e.Cost[seed], ms);
+            e.Mask = SemAdd(e.Mask, seed, e.Cost);
+        }
+        // EA's full check reached goal idx: remember it
+        static void SemLearn(long held, int idx, int fullMs)
+        {
+            if (idx < 0) return;
+            SemEntry e = SemEntryNew(held);
+            if (e == null) return;
+            if ((e.Mask & (1 << idx)) == 0) PatchCounters()[3810]++;
+            int before = e.Mask;
+            e.Mask = SemAdd(e.Mask, idx, e.Cost);
+            for (int i = 0; i < 8; i++) if ((before & ~e.Mask & (1 << i)) != 0) e.Cost[i] = -1f;  // evicted: forget its cost
+            e.FullMs = fullMs;
         }
 
         // SpotEdgeMemoCheck run: on a real lot (a Sim's own spot, Bridgeport's cemetery first), EA's 8-goal call vs the memo
@@ -294,6 +396,23 @@ namespace Ts3Fixes
             for (int i = 0; i < 4; i++) { c[2 * i] = k[i]; c[2 * i + 1] = (k[i] + k[(i + 1) % 4]) * 0.5f; }
             return c;
         }
+        // Its own frame: the check command plans routes, which can sleep (docs/1016 §20)
+        static string SemMemoLine(Sim sim, Lot lot)
+        {
+            string live = "";
+            SemEntry me = null;
+            VerdictKey mk = KeyOf(ProfileOf(sim), Vector3.Zero);
+            mk.Cell = 0;
+            SemLotOf(lot).Edge.TryGetValue(mk, out me);
+            live += "; memo costs: " + SemCosts(me);
+            if (me != null && me.Mask != 0)
+            {
+                int[] ord = SemOrder(me.Mask, me.Cost);
+                live += ", tried first goal " + ord[0] + (ord.Length > 1 ? " then " + ord[1] : "");
+            }
+            return live;
+        }
+
         public static object SpotEdgeMemoCheck(string what)
         {
             string counters = B582Counters("spotedgememo", 3806, new[] { "memo hits", "misses", "fallbacks", "ms saved est", "goals learned", "check mismatches", "seed hits", "seed misses", "first single try hits" }, "");
@@ -315,14 +434,17 @@ namespace Ts3Fixes
             {
                 ulong task = Simulator.CurrentTask.Value;
                 bool eaOk; int eaMs; RoutePlanResult r;
-                sSemBypass = true; sInOwnCheck = true;
+                sInOwnCheck = true;
+                // EA's body holds an unsaveable destination while it plans: it must plan sync, never sleep (docs/1016 §20)
+                sDiagSync.Enter(task);
                 sSemCap[task] = default(RoutePlanResult);
                 int t0 = System.Environment.TickCount;
-                try { eaOk = sim.IsPointInLotSafelyRoutable(lot, pos); }
+                try { eaOk = sRoutableSwapped ? ((RoutableCacheHook)(object)sim).RoutableOrig(lot, pos) : sim.IsPointInLotSafelyRoutable(lot, pos); }  // unswapped: the call is EA's
                 finally
                 {
                     eaMs = unchecked(System.Environment.TickCount - t0);
-                    sSemBypass = false; sInOwnCheck = false;
+                    sInOwnCheck = false;
+                    sDiagSync.Exit(task);
                     if (!sSemCap.TryGetValue(task, out r)) r = default(RoutePlanResult);
                     sSemCap.Remove(task);
                 }
@@ -353,16 +475,7 @@ namespace Ts3Fixes
                 }
                 else live += "; no seed (no street side)";
                 // the memo the hook uses for this Sim's profile on this lot: per-goal costs and the single-goal try order
-                SemEntry me = null;
-                VerdictKey mk = KeyOf(ProfileOf(sim), Vector3.Zero);
-                mk.Cell = 0;
-                SemLotOf(lot).Edge.TryGetValue(mk, out me);
-                live += "; memo costs: " + SemCosts(me);
-                if (me != null && me.Mask != 0)
-                {
-                    int[] ord = SemOrder(me.Mask, me.Cost);
-                    live += ", tried first goal " + ord[0] + (ord.Length > 1 ? " then " + ord[1] : "");
-                }
+                live += SemMemoLine(sim, lot);
                 if (what == "probe" && centers != null)
                 {
                     live += "; per goal:";

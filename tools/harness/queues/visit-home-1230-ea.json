@@ -1,0 +1,116 @@
+{
+ "note": "visit-home-1230: greyed visit to a clouded home (control arm, fix arm) and the arrival hitch measurement. New game per job, nothing is saved. The jobs list -disablestoryprogression in gameArgs, but TS3_LAUNCH=ea cannot pass game arguments, so story progression stays on: it can move or change NPC households mid-job, including the claimed home's resident.",
+ "gateBranch": "bugfix/visit-home-1230",
+ "edition": "ea",
+ "agentPackage": "game-copy/ts3agent.package.visit-home-1230c-ea169",
+ "rewind": "off",
+ "rewindReason": "each job starts its own new game from the menu",
+ "stopQueueOnFail": false,
+ "independentJobs": true,
+ "jobs": [
+  {
+   "id": "visit-home-off-1230",
+   "note": "[est 22 min] control arm: cloudedvisit off, the visit stays greyed, far-Sim off",
+   "asi": "game-copy/ts3native.asi.visit-home-1230c-ea169",
+   "iniBase": "game-copy/ts3native.ini.release-queues-1230-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.visit-home-1230c-ea169",
+   "pinReason": "visit-home-1230 pair and agent, registered, built from 5cd48e1e93",
+   "releaseDefaults": true,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "rewind": false,
+   "ini": {
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "scriptErrorsMax": 0,
+   "run": {
+    "repro": "visit-home-off-1230"
+   },
+   "timeoutMin": 50,
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ]
+  },
+  {
+   "id": "visit-home-on-1230",
+   "note": "[est 30 min] fix arm: greyed, paged in, allowed, arrives, home clouds again, far-Sim off",
+   "asi": "game-copy/ts3native.asi.visit-home-1230c-ea169",
+   "iniBase": "game-copy/ts3native.ini.release-queues-1230-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.visit-home-1230c-ea169",
+   "pinReason": "visit-home-1230 pair and agent, registered, built from 5cd48e1e93",
+   "releaseDefaults": true,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "rewind": false,
+   "ini": {
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "scriptErrorsMax": 0,
+   "run": {
+    "repro": "visit-home-on-1230"
+   },
+   "timeoutMin": 70,
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ]
+  },
+  {
+   "id": "visit-home-shipped-1230",
+   "note": "[est 25 min] fix arm, shipped unloaddesimfar:true: records whether a home is claimed and the visit allowed (hollow when none); cloudedrecloudauto/homes stay false for isolation, shipped has both true",
+   "asi": "game-copy/ts3native.asi.visit-home-1230c-ea169",
+   "iniBase": "game-copy/ts3native.ini.release-queues-1230-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.visit-home-1230c-ea169",
+   "pinReason": "visit-home-1230 pair and agent, registered, built from 5cd48e1e93",
+   "releaseDefaults": true,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "rewind": false,
+   "ini": {
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "scriptErrorsMax": 0,
+   "run": {
+    "repro": "visit-home-shipped-1230"
+   },
+   "timeoutMin": 50,
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ]
+  },
+  {
+   "id": "arrive-hitch-1230",
+   "note": "[est 22 min] measurement only: five forced arrivals on clouded lots",
+   "asi": "game-copy/ts3native.asi.visit-home-1230c-ea169",
+   "iniBase": "game-copy/ts3native.ini.release-queues-1230-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.visit-home-1230c-ea169",
+   "pinReason": "visit-home-1230 pair and agent, registered, built from 5cd48e1e93",
+   "releaseDefaults": true,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "rewind": false,
+   "ini": {
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "scriptErrorsMax": 0,
+   "run": {
+    "repro": "arrive-hitch-1230"
+   },
+   "timeoutMin": 50,
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ]
+  }
+ ]
+}

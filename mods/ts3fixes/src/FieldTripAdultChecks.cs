@@ -22,19 +22,19 @@ namespace Ts3Fixes
             if (what == "result") return counters;
             if (what != "run") return "fieldtripadult <run|result>";
             bool on = ShortcutOn("fieldtripadult");
-            bool hang = FtaNoChaperone(on, 0, 0);
-            bool unfit = !FtaAdultOk(on, true, false, false, false, false, false) && !FtaAdultOk(on, true, false, false, false, true, true);
-            bool carpool = FtaCarpool(on, false, false, true) == 1 && FtaCarpool(on, false, false, false) == 2 && FtaCarpool(on, true, false, true) == 2;
-            bool control = FtaCarpool(on, true, true, true) != 0 || !FtaAdultOk(on, true, false, false, false, true, false) || FtaAdultOk(on, true, true, false, false, true, false) || FtaAdultOk(on, true, false, true, false, true, false)
-                || FtaAdultOk(on, false, false, false, false, true, false) || FtaNoChaperone(on, 1, 0) || FtaNoChaperone(on, 0, 1)
-                || !FtaEducatorOk(true, false, false, true, true) || FtaEducatorOk(true, false, true, true, true);
+            bool hang = FieldTripAdultCore.NoChaperone(on, 0, 0);
+            bool unfit = !FieldTripAdultCore.AdultOk(on, true, false, false, false, false, false) && !FieldTripAdultCore.AdultOk(on, true, false, false, false, true, true);
+            bool carpool = FieldTripAdultCore.Carpool(on, false, false, true) == 1 && FieldTripAdultCore.Carpool(on, false, false, false) == 2 && FieldTripAdultCore.Carpool(on, true, false, true) == 2;
+            bool control = FieldTripAdultCore.Carpool(on, true, true, true) != 0 || !FieldTripAdultCore.AdultOk(on, true, false, false, false, true, false) || FieldTripAdultCore.AdultOk(on, true, true, false, false, true, false) || FieldTripAdultCore.AdultOk(on, true, false, true, false, true, false)
+                || FieldTripAdultCore.AdultOk(on, false, false, false, false, true, false) || FieldTripAdultCore.NoChaperone(on, 1, 0) || FieldTripAdultCore.NoChaperone(on, 0, 1)
+                || !FieldTripAdultCore.EducatorOk(true, false, false, true, true) || FieldTripAdultCore.EducatorOk(true, false, true, true, true);
             string live;
             try
             {
                 int pass = 0, pets = 0, svc = 0;
                 foreach (Sim s in LotManager.Actors)
                 {
-                    if (s == null || s.SimDescription == null || !FtaAdultOk(false, s.IsNPC, s.SimDescription.TeenOrBelow, s.IsAtWork, false, s.IsHuman, s.IsPerformingAService)) continue;
+                    if (s == null || s.SimDescription == null || !FieldTripAdultCore.AdultOk(false, s.IsNPC, s.SimDescription.TeenOrBelow, s.IsAtWork, false, s.IsHuman, s.IsPerformingAService)) continue;
                     pass++;
                     if (!s.IsHuman) pets++;
                     else if (s.IsPerformingAService) svc++;
@@ -42,7 +42,7 @@ namespace Ts3Fixes
                 live = "EA adult test passes=" + pass + " (pets " + pets + ", service NPCs " + svc + "), field trips running=" + Sims3.Gameplay.Autonomy.Situation.GetSituations<FieldTripSituation>().Count;
             }
             catch (System.Exception e) { live = "live read threw " + e.GetType().Name; }
-            string verdict = control ? "UNEXPECTED" : !on ? (hang || unfit || carpool ? "UNEXPECTED" : "BROKEN") : (hang && unfit && carpool ? "FIXED" : "UNEXPECTED");
+            string verdict = FieldTripAdultCore.Verdict(control, on, hang, unfit, carpool);
             return "fieldtripadult check (switch " + (on ? "on" : "off") + "): trip ends with no chaperone=" + hang + ", pet/service chaperone refused=" + unfit + ", carpool with no selected Sim handled=" + carpool + ", controls=" + control
                 + "; live: " + live + "; verdict: " + verdict + "; " + counters;
         }

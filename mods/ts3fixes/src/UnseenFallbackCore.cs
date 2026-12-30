@@ -563,6 +563,7 @@ namespace Ts3Fixes
         public void Exit(ulong task) { int d; if (!mDepth.TryGetValue(task, out d)) return; if (d <= 1) mDepth.Remove(task); else mDepth[task] = d - 1; }
         public int Depth(ulong task) { int d; return mDepth.TryGetValue(task, out d) ? d : 0; }
         public int Tasks { get { return mDepth.Count; } }
+        public void Clear() { mDepth.Clear(); }  // world quit: a task destroyed in its wait never exits
     }
 
     // §3.9.5 ghost ledger: every ghost start must end exactly once (the footprint re-insert); a second start or an end without

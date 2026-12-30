@@ -10,6 +10,11 @@ import { type Build, type Env, envFor, finding, folderPin, jobsOf, PIN_KEYS, pin
 // mutant: ["lane gate not enforced", "inBase && !inBase.has(p) && !gate", "false"]
 // mutant: ["pinReason ignored for lineage", "b.lineage && !j.pinReason", "b.lineage"]
 // mutant: ["stale version ignored", "v !== asi.version", "false"]
+// mutant: ["tuning variant counted as a newer set", "&& !sameSet(x, b))", ")"]
+// mutant: ["a sibling variant counted as newer", "!siblings(x, b, e.builds) && ", ""]
+// mutant: ["proof variants counted as newer", "!proofOf(x, b) && ", ""]
+// mutant: ["proof mark of another kind exempt", "&& x.kind === b.kind", ""]
+// mutant: ["variant with other source exempt", "!!a.srcDigest && a.srcDigest === b.srcDigest &&", ""]
 // mutant: ["newer must be strictly newer", "(x.created ?? '') > (b.created ?? '')", "true"]
 
 export const rules = [
@@ -17,9 +22,19 @@ export const rules = [
   { id: 'lane-gate', n: 16, moments: 'write,start', source: 'AGENTS.md' },
   { id: 'superseded', n: 7, moments: 'write,start,register', source: 'memory repin-queued-on-every-fix' },
   { id: 'stale-version', n: 3, moments: 'write,start,register', source: 'memory repin-queued-on-every-fix' },
+  { id: 'pending-ledger', n: 8, moments: 'write,start,register', source: 'rules-to-code L4, docs/377' },
   { id: 'fix-missing', n: 8, moments: 'write,start,register', source: 'AGENTS.md 4b, docs/377' },
 ];
 const VER = /^\^?ts3native ((?:\\?[\w.+-])+) /; // `^ts3native 0.36.343-cc1208z ` read-back keys (repin.ts moves them)
+// one set, two tunings: <set> and <set>-<variant> built from the same source (srcDigest). Their build times differ by seconds and say
+// nothing about which is newer (integration-1212b was built 12 s after integration-1212b-on). A rebuild has another srcDigest.
+// Two variants of one registered set (<set>-<v1>, <set>-<v2>, one proof package per fix) are siblings: neither supersedes the other.
+const stem = (b: Build) => setTag(b.name).replace(/-[^-]+$/, '');
+const siblings = (a: Build, b: Build, all: Build[]) => !!a.srcDigest && a.srcDigest === b.srcDigest && stem(a) === stem(b) && all.some(x => setTag(x.name) === stem(a));
+// Proof builds: builds.json marks them `proofOf: "<base set>"` (functionally that set's source, other tunings); they do not supersede that set
+// pin of the same kind. Source and tuning digests cannot tell them from a real fix built as <set>-on / <set>-off.
+const proofOf = (x: Build, b: Build) => x.proofOf === setTag(b.name) && x.kind === b.kind;
+const sameSet = (a: Build, b: Build) => !!a.srcDigest && a.srcDigest === b.srcDigest && (setTag(a.name).startsWith(`${setTag(b.name)}-`) || setTag(b.name).startsWith(`${setTag(a.name)}-`));
 const unesc = (s: string) => s.replace(/\\(.)/g, '$1');
 
 export function check(ctx: AuditCtx, e: Env): Finding[] {
@@ -42,7 +57,7 @@ export function check(ctx: AuditCtx, e: Env): Finding[] {
         if (!b) { once(`6 ${p}`, () => finding('unregistered-pin', 'violation', q.name, `${p} is not in docs/data/builds.json | fix: node tools/builds.ts add game-copy/${p} --name ${p} (or repin to a registered set)`, e, false)); continue; }
         if (inBase && !inBase.has(p) && !gate) once(`16 ${p}`, () => finding('lane-gate', 'violation', q.name, `${p} is registered on this branch only (not at ${ctx.base}) and the queue names no gateBranch | fix: add "gateBranch": "<lane branch>" (or "gateWaived": "<reason>")`, e));
         if (b.lineage && !j.pinReason && q.json?.repin !== false) {
-          const newer = e.builds.filter(x => x.lineage === b.lineage && x.name.replace(setTag(x.name), '') === p.replace(setTag(p), '') && (x.created ?? '') > (b.created ?? '')).sort((a, c) => (c.created ?? '').localeCompare(a.created ?? ''))[0];
+          const newer = e.builds.filter(x => x.lineage === b.lineage && x.name.replace(setTag(x.name), '') === p.replace(setTag(p), '') && (x.created ?? '') > (b.created ?? '') && !siblings(x, b, e.builds) && !proofOf(x, b) && !sameSet(x, b)).sort((a, c) => (c.created ?? '').localeCompare(a.created ?? ''))[0];
           if (newer) once(`7 ${p}`, () => finding('superseded', 'violation', q.name, `pins ${setTag(p)}, lineage ${b.lineage} has ${setTag(newer.name)} | fix: node tools/harness/repin.ts ${setTag(newer.name)} --queues ${q.name}`, e));
         }
       }
@@ -55,7 +70,9 @@ export function check(ctx: AuditCtx, e: Env): Finding[] {
       const commits = pins.map(p => byName.get(p)?.commit).filter((c): c is string => !!c);
       for (const fix of e.ledger) {
         // only fixes that reached the base ref: a ledger row of an unmerged lane is not owed to this queue yet
-        if (fix.kind === 'setup' || !fix.commit || e.ancestor(fix.commit, ctx.base) !== true || !fix.scope.split(',').map(s => s.trim()).some(s => s === 'all' || q.name.includes(s))) continue;
+        // a ledger row with no sha ("pending") can never propagate: older than 2 h it is a WARNING (proposal) until `propagate.ts fix-pending` or a `dead: true` flag retires the row
+        if (!/^[0-9a-f]{7,40}$/i.test(fix.commit ?? '')) { if (!fix.dead && e.now.getTime() - Date.parse(fix.at) > 2 * 3600e3) once(`pend ${fix.branch}`, () => finding('pending-ledger', 'proposal', q.name, `ledger row ${fix.branch} has commit "${fix.commit}" since ${fix.at} | fix: node tools/harness/propagate.ts fix-pending`, e)); continue; }
+        if (fix.kind === 'setup' || !fix.commit || typeof fix.scope !== 'string' || e.ancestor(fix.commit, ctx.base) !== true || !fix.scope.split(';')[0].split(',').map(s => s.trim()).some(s => s === 'all' || q.name.includes(s))) continue;
         const has = fix.kind === 'harness' ? (e.head ? [e.ancestor(fix.commit, e.head)] : []) : commits.map(c => e.ancestor(fix.commit, c));
         if (has.length && has.every(h => h === false)) { const m = missing.get(fix.commit) ?? { fix, jobs: [] }; m.jobs.push(j.id); missing.set(fix.commit, m); }
       }

@@ -46,3 +46,76 @@ Left out (allow.txt, `@v0.3.4` lines):
 - A kept body binds a helper differently now (new overload): checksum differs, the frame is lost as before (no harm); found by `ssremap --dll --old`.
 - A kept body shares its checksum with another method of ours: refused, frame lost as before; found by the same check.
 - Someone "fixes" a kept body: hookbodies FAILs (the base body is no longer kept).
+
+## 5. The v0.3.5 -> clouding-1216-main diff (hookbodies, default base, 2026-12-16)
+
+117 FAILs inherited from the clouding line. 17 methods can hold a sleeping frame and keep their v0.3.5 body as `<Method>_v035` (FhAlarmHook.SimHook added 2026-12-23) [verified: hookbodies PASS; compiled on EA 1.69 on the fix branch, checksum as v0.3.5]:
+
+| Hook | Why a frame can sleep in it |
+|---|---|
+| BuRouteHook.RouteHook | Route (walk) yields |
+| GoToWorkStaleHook.PushHook | inside PushOrig (as _v034) |
+| CbSaveHook.SaveGameHook / SaveTravelHook | CbSaveFlush sleeps (save drain) |
+| DisposeSaveHook.SaveHook | RecloudSavePageIn -> RcSavePageInOne sleeps. The int version is now `RecloudSavePageInCount`; an empty void `RecloudSavePageIn` stays for the kept body only (a changed return type adds a `pop`, so the checksum differs while the source text is equal; hookbodies cannot see that) [compiled 2026-12-23: SaveHook_v035 0xcf61b3bd as v0.3.5; savekept pins the body and the void callee] |
+| CpExitHook.ExitHook | RabbitHole.AnimateExitRabbitHole animates and routes |
+| GoHomeHook.RunHook / ShellArrive | GoHome.Run; ShellArrive calls RunOrig and WaitForCarpool |
+| RouteBackoffHook.BtAfter / BtBoat | BtBoat steps 3/4 sleep (boat route, get-out) |
+| RouteBackoffHook.UbGo, UfArrive, UfGhostCut, UfLeave, UfPre, UfTeleport (4 args) | UfHold / sim.DoRoute |
+| FhAlarmHook.SimHook | AlarmManager.Simulate -> InvokeYieldingAlarm (docs/data/swap-stack-audit.csv); it was wrongly allowed as "does not yield" until 2026-12-23. The frame sleeps inside SimOrig, the last call of the body: on wake-up it only returns |
+
+Allowed (allow.txt `@v0.3.5`, which counts against every DEFAULT_BASES name): the 50 MtHooks / MtShellHooks map-tag hooks and stubs (UI, static -> instance form), and 49 hooks whose v0.3.5 body and target never yield (synchronous EA methods, native calls, load-time code; checked against every v0.3.5 function that sleeps, routes or holds). `#locals` lines for allowed bodies (no old frame resumes) and SteadyGigHook.MissedHook (name clash with FarCareerCore.Job, not its local). VnInst.RunHook / RunOrig are unchanged against v0.3.5 (landing kept; VnRunGate design untouched).
+
+## 6. v0.3.7 (public 2026-12-26) as a base (bugfix/oldframes-v037-1227, 2026-12-27, static, no game run)
+
+`v0.3.7` was not in the `oldframes` BASES. It is now, and the selftest FAILs when the newest `vX.Y.Z` tag is not listed.
+`node tools/old-frames.ts v0.3.7`: 13 FAIL on dev/master 955fc05bd (12 on fp-save-flush-1227 25c40bd4f), 6 on the v0.3.7-into-master
+merge 197243240. No `_v037` body is needed on that line.
+
+The 6 on the merge are the same differences the v0.3.5/v0.3.6 allow lines already cover [verified, built DLLs]. Checksum, locals and
+stack are equal, so a saved frame lands and goes on; player sees nothing:
+
+- `Fixes.AgeUpSwapCheck`, `FarHubEnsure`, `LhEnsureTask`, `OutfitWaitCheck`: `GetProxy` to `GetTask` (c7ba94cef, 2026-12-18, master
+  only), a non-sleeping null test.
+- `FtaHook.BringHook`, `CarpoolHook`: `FtaNoChaperone` to `NoChaperone` (00ca05029 / 613263e50 on master), same body [verified].
+
+The other 7 only mean that the line lacks v0.3.7's code. Release v0.3.8 only from a line that has the merge. Without it, a saved
+frame would act as follows ([inferred]; "can sleep" is the tool's over-approximation):
+
+| Hook | v0.3.7 commit | Without the merge | Really on a saved stack |
+| --- | --- | --- | --- |
+| `Fixes.CgbHolds` | 7737cd11e | resumes in `DsMake`, other locals: that task breaks | no, inventory test |
+| `Fixes.<ApplyVehOwnership>b__340` | a3df0250a | resumes in `RcPick` | no, only runs a sweep |
+| `UaHook.DespawnHook` (dev/master only) | 817eff8c4 | resumes in `DhTick` | no, only `UaAround(false)` |
+| `OmlFeastHook.HungerHook` | 6c2128be3 | resumes in occult wolf `RemoveHook` | unlikely, motive update |
+| `PlrHook.ContinueHook` | f71da92b8 | resumes in `InitHook` | unlikely, pregnancy step |
+| `ScGateHook.StrayHook` | 77e71adf0 | same method, other call: stray visit pick | unlikely, lot pick |
+| `Fixes.RhHolesOfType` | not traced | other callees: rabbit hole list | unlikely, list build |
+
+Worst case for a frame that cannot go on is a dropped or restarted task, not a save that does not load (ReadTask returns null and the
+task restarts, docs/handoff/hookbodies-oldframes-1224.md) [inferred for wrong-body resumes]. Frames that only drop (367 v0.3.7
+methods against the merge, 363 v0.3.6 against dev/master) stay under Rodney's once-on-first-load decision of 2026-12-24, not triaged.
+
+The merge also had one real `oldframes` FAIL against v0.3.6: `ScGateHook.StrayHook` calls `SepPick` (strayemptypick, 77e71adf0) where
+v0.3.6 called `StrayOrig`. Own name and checksum win, so the frame goes on in the new body, not in the kept `StrayHook_v036`.
+`SepPick` wraps the same `StrayOrig` call and returns the same type; locals and stack are equal. Harmless, allowed with its own line.
+
+### 6.1 Static review (2026-12-28, of `git diff 197243240..80459ec61`)
+
+Checked by reading the diff and the sources at v0.3.7 and the branch head; no full `oldframes` run in this review.
+
+- No product code changes: `tools/selftest/oldframes`, saved hook names, docs, PLAN.md, fix ledger only.
+- `FtaNoChaperone` / `NoChaperone` and `FtaCarpool` / `Carpool`: bodies identical.
+- `AgeUpSwapCheck`, `LhEnsureTask`, `OutfitWaitCheck`: the changed `GetProxy` calls looked at are null tests only. `FarHubEnsure` not read
+  line by line; its allow line is the same reason as the existing `@v0.3.6` one.
+- `ScGateHook.StrayHook`: `SepPick` returns `StrayOrig`'s pick unchanged; it only adds a catch for one `ArgumentException`.
+- `unlisted`: only plain `vX.Y.Z` tags count, compared numerically; pre-release and rc tags are ignored. A new release tag FAILs
+  the selftest on every line until added to BASES (intended). It sees local tags only: an unfetched tag is not noticed.
+- `saved-hook-names.txt`: additions only, apart from the `# tags:` header line (read as a set, so its order does not matter).
+- `run.ts --self-check`: exit 0.
+
+### 6.2 On the final merge head (2026-12-28)
+
+The branch now holds merge/v037-into-master-1227 at 2889e88e80 (7 commits after 197243240). One conflict: both sides had added the
+same `StrayHook@v0.3.6` allow line; one copy kept. Full `oldframes` run on the merged tree: v0.3.5, v0.3.6 and v0.3.7 with 0 FAIL and
+0 unused lines (17, 7 and 6 allowed rows) [verified].
+The gate PASS of 2889e88e80 is the Alienware's report (2026-12-27); no gate note for it is on dev.

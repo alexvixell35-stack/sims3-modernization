@@ -81,7 +81,7 @@ Repro runs and repro A/Bs end once enough data exists, not after a fixed 10 min.
 `loop: { steps: [...], arms: ["off","on","on","off"], until: {perArm: N} | {events: N}, maxMinutes? }`.
 
 - `profile-world.ts --repro` runs the plain `steps` first, then the loop body once per arm, the `arms` list over and over (one pass = one ABBA cycle).
-- In loop step args the string `"$on"` becomes `true` on an on firing and `false` on an off one. Each loop step's note becomes `<note or cmd> <arm> #<firing>` (`arm off #1`, `fire off #1`), the same form as the hand-written `bp-overwatch-ab-loop`.
+- In loop step args the string `"$on"` becomes `true` on an on firing and `false` on an off one. Only there: anywhere else (plain steps, `until` args, cleanup) it would reach the agent as text, which reads it as false, so the runners, the queue dry run and the self-check refuse it (2026-12-22). Each loop step's note becomes `<note or cmd> <arm> #<firing>` (`arm off #1`, `fire off #1`), the same form as the hand-written `bp-overwatch-ab-loop`.
 - Events: a step with `count: {counter: name}` adds the rise of that ts3fixes counter (agent `patches`, read just before the step and after its `waitS`; a missing counter fails the run); `count: {result: field}` adds that numeric field of the step's answer; with no counted step, each firing is 1 event.
 - The rule is checked only at the end of a whole arms cycle, so the arms stay balanced. `perArm` needs both arms to reach N; `events` counts both together.
 - `maxMinutes` (default and upper bound: `--minutes`) caps the loop. At the cap the window also ends, with `loop cap reached: ... rule not met`. `--minutes` / queue `profile.minutes` is then only the cap.

@@ -78,11 +78,11 @@ static void TestMods() {
 
 static void TestMask() {
     wchar_t o[512];
-    MaskPath(L"C:\\Users\\<user>\\AppData\\x.dll", L"D:\\Games\\The Sims 3", L"C:\\Users\\<user>", L"Bob", o, 512);
+    MaskPath(L"C:\\Users\\Bob\\AppData\\x.dll", L"D:\\Games\\The Sims 3", L"C:\\Users\\Bob", L"Bob", o, 512);
     CHECK(!wcscmp(o, L"%USERPROFILE%\\AppData\\x.dll"));
-    MaskPath(L"d:\\games\\the sims 3\\Game\\Bin\\TS3W.exe", L"D:\\Games\\The Sims 3", L"C:\\Users\\<user>", L"Bob", o, 512);
+    MaskPath(L"d:\\games\\the sims 3\\Game\\Bin\\TS3W.exe", L"D:\\Games\\The Sims 3", L"C:\\Users\\Bob", L"Bob", o, 512);
     CHECK(!wcscmp(o, L"<game>\\Game\\Bin\\TS3W.exe"));
-    MaskPath(L"E:\\bob-stuff\\BOB\\y.asi", L"D:\\G", L"C:\\Users\\<user>", L"Bob", o, 512);
+    MaskPath(L"E:\\bob-stuff\\BOB\\y.asi", L"D:\\G", L"C:\\Users\\Bob", L"Bob", o, 512);
     CHECK(!wcscmp(o, L"E:\\<user>-stuff\\<user>\\y.asi"));
     MaskPath(L"D:\\Games\\The Sims 3x\\a", L"D:\\Games\\The Sims 3", NULL, NULL, o, 512);  // prefix must end at a separator
     CHECK(!wcscmp(o, L"D:\\Games\\The Sims 3x\\a"));

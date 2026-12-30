@@ -103,6 +103,16 @@ namespace Ts3Fixes
             {
                 if (actor == null || !bSimCanRoute || inputLot == null || inputLot.IsWorldLot || !ShortcutOn("farthestsorted"))
                     return FarthestOrig(inputLot, actor, bSimCanRoute);
+                return FarthestHook_v036(inputLot, actor, bSimCanRoute);
+            }
+            // Apart, so the hook frame (EA's body can sleep under it) holds no RouteProfile, Entry or closure of ours. The released
+            // body (v0.3.5 to v0.3.7), kept verbatim: a save from them holds its frame and its closure. No second lambda in this class:
+            // with two closure classes the game saves and loads neither (docs/1016 §18).
+            // shortcut: this switched-off body still holds them across its own plans; split it before farthestsorted ships on.
+            public static Lot FarthestHook_v036(Lot inputLot, Sim actor, bool bSimCanRoute)
+            {
+                if (actor == null || !bSimCanRoute || inputLot == null || inputLot.IsWorldLot || !ShortcutOn("farthestsorted"))
+                    return FarthestOrig(inputLot, actor, bSimCanRoute);
                 int[] c = PatchCounters();
                 c[139]++;
                 List<Lot> lots = new List<Lot>();

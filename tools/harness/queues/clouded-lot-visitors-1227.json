@@ -1,0 +1,157 @@
+{
+ "edition": "steam",
+ "note": "docs/12387 visitor counter, not armed, not run. THE ANSWER to \"average lots kept loaded only by visitors\" (threshold about 3) is the middle number (average) of held=now/average/peak on the last visitor-count: line of each job (REPORT line in the verdict). deer..service = the same split by category (a lot with two categories counts in both). hh, tied, other, scripted, reason are lots NOT counted in held. Sweep-type new games, no save used or written.",
+ "gateBranch": "feature/clouded-lot-visitors-1227",
+ "rewind": "off",
+ "rewindReason": "each job starts a new game",
+ "independentJobs": true,
+ "rewindGroupBySave": true,
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/ts3agent.package.follow-up-fold-1224",
+ "regexCases": {
+  "^ts3native 0[.]36[.]379-clrel1228 ": {
+   "match": [
+    "ts3native 0.36.379-clrel1228 2026-12-24 00:00:00"
+   ],
+   "noMatch": [
+    "ts3native 0.0.0 2026-12-24 00:00:00"
+   ]
+  },
+  "^ts3fixes: visitor-count: sample=[0-9]+ clouded=[1-9][0-9]* ": {
+   "match": [
+    "ts3fixes: visitor-count: sample=1 clouded=40 cand=12 deer=0/0.00/0 held=1/0.50/2 unreadable=0 max-us=900",
+    "ts3fixes: visitor-count: sample=2 clouded=40 cand=12 deer=0/0.00/0 held=1/0.50/2 unreadable=0 max-us=900 dropped=1 deferred=12"
+   ],
+   "noMatch": [
+    "ts3fixes: visitor-count: sample=1 clouded=0 cand=12 deer=0/0.00/0 held=1/0.50/2 unreadable=0 max-us=900",
+    "ts3fixes: visitor-count: sample=2 clouded=0 cand=12 deer=0/0.00/0 held=1/0.50/2 unreadable=0 max-us=900 dropped=1 deferred=12"
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault at 0x1"
+   ],
+   "noMatch": [
+    "clouded: native ok"
+   ]
+  },
+  "cloudedborn: .* threw": {
+   "match": [
+    "ts3fixes: cloudedborn: pagein threw NullReferenceException"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: pagein ok"
+   ]
+  },
+  "recloud-auto: round threw": {
+   "match": [
+    "ts3fixes: recloud-auto: round threw NullReferenceException"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud-auto: start lot=0x1"
+   ]
+  },
+  "clouded-desim: household-touched": {
+   "match": [
+    "ts3fixes: clouded-desim: household-touched sim=X"
+   ],
+   "noMatch": [
+    "ts3fixes: clouded-desim: far gate open"
+   ]
+  },
+  "visitor-count: round threw": {
+   "match": [
+    "ts3fixes: visitor-count: round threw NullReferenceException"
+   ],
+   "noMatch": [
+    "ts3fixes: visitor-count: sample=1 clouded=40 cand=12 deer=0/0.00/0 held=1/0.50/2 unreadable=0 max-us=900"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "clv-ap-1227",
+   "note": "MEASUREMENT + CORRECTNESS (~40 min, not measured): Appaloosa Plains (strays, wild horses, deer), new game born clouded, 32 min idle. No sample, clouded=0 or under 15 samples = HOLLOW.",
+   "asi": "game-copy/ts3native.asi.clouding-final-1229b",
+   "pinReason": "Steam build; the newer entry of its lineage is the EA 1.69 build",
+   "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-lot-visitors-1227e",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "rewind": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 100,
+   "recloudAuto": true,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Far.Surface": 1
+   },
+   "run": {
+    "repro": "visitor-count-ap"
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "logRequire": {
+    "^ts3fixes: visitor-count: sample=[0-9]+ clouded=[1-9][0-9]* ": 15,
+    "^ts3native 0[.]36[.]379-clrel1228 ": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "cloudedborn: .* threw": 0,
+    "recloud-auto: round threw": 0,
+    "clouded-desim: household-touched": 0,
+    "visitor-count: round threw": 0
+   }
+  },
+  {
+   "id": "clv-bp-1227",
+   "note": "MEASUREMENT + CORRECTNESS (~40 min, not measured): Bridgeport (role and service Sims), new game born clouded, 32 min idle. No sample, clouded=0 or under 15 samples = HOLLOW.",
+   "asi": "game-copy/ts3native.asi.clouding-final-1229b",
+   "pinReason": "Steam build; the newer entry of its lineage is the EA 1.69 build",
+   "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-lot-visitors-1227e",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "rewind": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 100,
+   "recloudAuto": true,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Far.Surface": 1
+   },
+   "run": {
+    "repro": "visitor-count-bp"
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "logRequire": {
+    "^ts3fixes: visitor-count: sample=[0-9]+ clouded=[1-9][0-9]* ": 15,
+    "^ts3native 0[.]36[.]379-clrel1228 ": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "cloudedborn: .* threw": 0,
+    "recloud-auto: round threw": 0,
+    "clouded-desim: household-touched": 0,
+    "visitor-count: round threw": 0
+   }
+  }
+ ]
+}

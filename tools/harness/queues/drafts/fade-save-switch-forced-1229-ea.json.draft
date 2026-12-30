@@ -1,0 +1,52 @@
+{
+  "note": "DRAFT, not dry-run. Fill every <...>. agentPackage needs this branch's ts3fixes (walk-*, fading ops).",
+  "rewind": "off",
+  "gateBranch": "<branch that carries this build>",
+  "independentJobs": true,
+  "stopQueueOnFail": false,
+  "agentPackage": "<ts3agent.package>",
+  "jobs": [
+    {
+      "id": "sv-fade-save-switch",
+      "asi": "<ts3native.asi>",
+      "iniBase": "<ts3native.ini>",
+      "fixesPackage": "<ts3fixes.package built from this branch>",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "scriptErrorsMax": 0,
+      "timeoutMin": 45,
+      "ini": {
+        "Clouded.Born": 1
+      },
+      "run": {
+        "repro": "fade-save-switch-forced-sv"
+      },
+      "logForbid": {
+        "cloudedborn: .* threw": 0,
+        "census=differs": 0
+      },
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "regexCases": {
+        "cloudedborn: .* threw": {
+          "match": [
+            "cloudedborn: x threw"
+          ],
+          "noMatch": [
+            "cloudedborn: ok"
+          ]
+        },
+        "census=differs": {
+          "match": [
+            "census=differs"
+          ],
+          "noMatch": [
+            "census=same"
+          ]
+        }
+      }
+    }
+  ]
+}

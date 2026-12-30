@@ -1,0 +1,219 @@
+{
+ "note": "DO NOT RUN: stale, expects the 2026-12-26 refusals; rewrite for copy-first and repin first. EA 1.69, docs/1061: a lot that cannot load. Both jobs must pass; no clouded lot or a fault that did not hit is HOLLOW. The Save As time (save_watch) is recorded, not judged.",
+ "gateBranch": "bugfix/clouding-separate-save-1227",
+ "rewind": "off",
+ "rewindReason": "both jobs start new games at the menu; a rewound world would hold other clouded lots",
+ "stopQueueOnFail": false,
+ "repin": false,
+ "agentPackage": "game-copy/ts3agent.package.follow-up-fold-1224-ea169",
+ "regexCases": {
+  "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedA, kCloudedBorn, kCloudedZ",
+    "ts3fixes: settings on: kCloudedBorn"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedBornX, kCloudedZ"
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1"
+   ]
+  },
+  "clouded: fault in": {
+   "match": [
+    "clouded: fault in teardown (0x00AB5130)"
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1"
+   ]
+  },
+  "cloudedborn: .* threw": {
+   "match": [
+    "cloudedborn: step threw NullReferenceException: x"
+   ],
+   "noMatch": [
+    "cloudedborn: status left 0"
+   ]
+  },
+  "clouded: born manifest-fail": {
+   "match": [
+    "clouded: born manifest-fail lots=-1 result=0 clock=0"
+   ],
+   "noMatch": [
+    "clouded: born manifest-written lots=1"
+   ]
+  },
+  "clouded: born mark-fail": {
+   "match": [
+    "clouded: born mark-fail lots=3 x"
+   ],
+   "noMatch": [
+    "clouded: born mark-written lots=3 x"
+   ]
+  },
+  "[/]Users[/][^<]": {
+   "match": [
+    "path C:/Users/x/Documents"
+   ],
+   "noMatch": [
+    "no path here",
+    "path <user>/Documents"
+   ]
+  },
+  "save-barrier: native net fired": {
+   "match": [
+    "save-barrier: native net fired (sliced page-in flushed at native save)"
+   ],
+   "noMatch": [
+    "ts3fixes: save-barrier: passes=1 ms=2.0 paged=3 kind=save r=0"
+   ]
+  },
+  "^ts3fixes: separatesave: on$": {
+   "match": [
+    "ts3fixes: separatesave: on"
+   ],
+   "noMatch": [
+    "ts3fixes: separatesave: off (kCloudedSeparateSave)"
+   ]
+  },
+  "separatesave: before the delete of an existing save: a lot is still out, the file is kept": {
+   "match": [
+    "ts3fixes: separatesave: before the delete of an existing save: a lot is still out, the file is kept"
+   ],
+   "noMatch": [
+    "ts3fixes: separatesave: before the delete of an existing save: all lots in"
+   ]
+  },
+  "separatesave: before the delete of an existing save: all lots in": {
+   "match": [
+    "ts3fixes: separatesave: before the delete of an existing save: all lots in"
+   ],
+   "noMatch": [
+    "ts3fixes: separatesave: before the delete of an existing save: a lot is still out, the file is kept"
+   ]
+  },
+  "separatesave: ERROR": {
+   "match": [
+    "ts3fixes: separatesave: ERROR not written"
+   ],
+   "noMatch": [
+    "ts3fixes: separatesave: on"
+   ]
+  },
+  "save-guard: notice: Not saved: these lots could not be loaded back: .+\\. Your game and your last save are unchanged": {
+   "match": [
+    "save-guard: notice: Not saved: these lots could not be loaded back: House Plan B. Your game and your last save are unchanged. Save again to retry."
+   ],
+   "noMatch": [
+    "save-guard: notice: Not saved: these lots could not be loaded back: House Plan B, so the existing save \"Repro-SepSaveOld\" was not deleted or replaced."
+   ]
+  },
+  "save-guard: notice: Not saved: these lots could not be loaded back: .+\\. Your game is unchanged but not saved yet": {
+   "match": [
+    "save-guard: notice: Not saved: these lots could not be loaded back: House Plan B. Your game is unchanged but not saved yet. If you replaced a save, that file may already be deleted. Save again to retry."
+   ],
+   "noMatch": [
+    "save-guard: notice: Not saved: these lots could not be loaded back: House Plan B. Your game and your last save are unchanged. Save again to retry."
+   ]
+  },
+  "save-guard: notice: Not saved: these lots could not be loaded back: .+, so the existing save \"": {
+   "match": [
+    "save-guard: notice: Not saved: these lots could not be loaded back: House Plan B, so the existing save \"Repro-SepSaveOld\" was not deleted or replaced."
+   ],
+   "noMatch": [
+    "save-guard: notice: Not saved: these lots could not be loaded back: House Plan B. Your game and your last save are unchanged. Save again to retry."
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "sepsave-armed-sv",
+   "note": "Fault armed: Save x3, Save As old and new name, forced save, save and quit.",
+   "asi": "game-copy/ts3native.asi.clouding-final-1229-ea169",
+   "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.separate-save-1227-ea169-r5",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "scriptErrorsMax": 0,
+   "timeoutMin": 90,
+   "ini": {
+    "Clouded.Born": 1,
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "run": {
+    "repro": "separate-save-armed-sv"
+   },
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "^ts3fixes: separatesave: on$": 1,
+    "separatesave: before the delete of an existing save: a lot is still out, the file is kept": 1,
+    "save-guard: notice: Not saved: these lots could not be loaded back: .+\\. Your game and your last save are unchanged": 5,
+    "save-guard: notice: Not saved: these lots could not be loaded back: .+\\. Your game is unchanged but not saved yet": 1,
+    "save-guard: notice: Not saved: these lots could not be loaded back: .+, so the existing save \"": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "cloudedborn: .* threw": 0,
+    "clouded: born manifest-fail": 0,
+    "clouded: born mark-fail": 0,
+    "[/]Users[/][^<]": 0,
+    "save-barrier: native net fired": 0,
+    "separatesave: ERROR": 0
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "gameArgs": [
+    "-disablestoryprogression"
+   ]
+  },
+  {
+   "id": "sepsave-disarmed-sv",
+   "note": "Fault off again: Save, Save As over the old name, reload; Save As time measured.",
+   "asi": "game-copy/ts3native.asi.clouding-final-1229-ea169",
+   "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.separate-save-1227-ea169-r5",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "scriptErrorsMax": 0,
+   "timeoutMin": 90,
+   "ini": {
+    "Clouded.Born": 1,
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "run": {
+    "repro": "separate-save-disarmed-sv"
+   },
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "^ts3fixes: separatesave: on$": 1,
+    "separatesave: before the delete of an existing save: all lots in": 1,
+    "save-guard: notice: Not saved: these lots could not be loaded back: .+\\. Your game and your last save are unchanged": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "cloudedborn: .* threw": 0,
+    "clouded: born manifest-fail": 0,
+    "clouded: born mark-fail": 0,
+    "[/]Users[/][^<]": 0,
+    "save-barrier: native net fired": 0,
+    "separatesave: ERROR": 0
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "gameArgs": [
+    "-disablestoryprogression"
+   ]
+  }
+ ]
+}

@@ -160,7 +160,7 @@ Build `game-copy/ts3fixes.package.unseen4` (`--on kAutLive`, = unseen3 + this se
 - **`autunseenrh` stays on** unless off shows a real benefit or gain. The Dry reading in §10.1 shows no benefit, so it stays on.
 - **`autunseen` goes default ON if gate 2 passes.**
 
-Files: `tools/harness/queues/golive-unseen-gate2-pace.json` (only if V6 fails, §11.9), `tools/harness/queues/golive-unseen-gate2.json`, `tools/harness/gate2-report.ts` (bars from run data, `--self-check`), ts3agent `focus_watch` / `focus_result` / `focus_summary` (`FocusHandlers.cs`, rules in `FocusRules.cs`, selftest `tools/selftest/focusrules`), repros `aut-unseen-focus`, `aut-unseen-arrive`, `aut-unseen-player-speed`. All UNVERIFIED: compiled and self-tested, never run in game.
+Files: `tools/harness/queues/golive-unseen-gate2-pace.json` (only if V6 fails, §11.9), `tools/harness/queues/archive/golive-unseen-gate2.json`, `tools/harness/gate2-report.ts` (bars from run data, `--self-check`), ts3agent `focus_watch` / `focus_result` / `focus_summary` (`FocusHandlers.cs`, rules in `FocusRules.cs`, selftest `tools/selftest/focusrules`), repros `aut-unseen-focus`, `aut-unseen-arrive`, `aut-unseen-player-speed`. All UNVERIFIED: compiled and self-tested, never run in game.
 
 ### 11.1 Stays hard (any miss = FAIL, no trade against gain)
 

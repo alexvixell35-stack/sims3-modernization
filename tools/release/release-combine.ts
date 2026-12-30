@@ -47,7 +47,7 @@ export function classify(paths: string[]): DiffClass {
   return worst;
 }
 export const changedPaths = (repo: string, from: string, to: string) =>
-  execFileSync('git', ['-C', repo, 'diff', '--name-only', '--no-renames', `${from}`, `${to}`], { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\n').filter(Boolean);
+  execFileSync('git', ['-C', repo, 'diff', '--name-only', '--no-renames', `${from}`, `${to}`], { windowsHide: true, encoding: 'utf8', maxBuffer: 1 << 28 }).split('\n').filter(Boolean);
 
 export function validate(m: any, edition: Edition): string[] {
   const bad: string[] = [], hex = (n: number) => new RegExp(`^[0-9a-f]{${n}}$`);

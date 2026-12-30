@@ -21,7 +21,7 @@ using Sims3.SimIFace.CAS;
 namespace Ts3Fixes
 {
     // Pet fixes (docs/2038). Nine EA defects in the pet and horse code, each behind a base switch and an `...hh` switch that
-    // widens it to household, selected and unknown-scope Sims and pets. Defaults in v0.3.6 (Instantiator.cs): every pet switch OFF (returned to its contributor). Originally: every base switch on; every
+    // widens it to household, selected and unknown-scope Sims and pets. Defaults in v0.3.6 (Instantiator.cs): every pet switch OFF (returned to its contributor); lazyracing and lazyracinghh ON again since 2026-12-22. Originally: every base switch on; every
     // hh switch on (an EA bug fix that keeps EA's own path) except horsethrowriderhh, OFF (a balance change). simler90's core has the same code in every place [verified,
     // decompiled]. Rules: PetFixCore.cs, tools/selftest/petfix. No counters, nothing of ours saved; the numbers are
     // statics read by PetFixCheck.
@@ -59,7 +59,10 @@ namespace Ts3Fixes
         static readonly FieldInfo sPfShooLtr = sPfShooType == null ? null : sPfShooType.GetField("kLTRChange", kStaticAll);
         static readonly FieldInfo sPfLitterChance = typeof(LitterBox).GetField("kChanceNauseousFromEat", kStaticAll);
         static Sim sPfTreatActor, sPfTreatTarget;  // set only while EA's FeedTreatAfterCallback runs (no yield)
-        static int sPfThrowTests, sPfThrow, sPfMountN, sPfSpot, sPfSpotCleared, sPfShoo, sPfGreet, sPfGrowl, sPfLitter, sPfTreat, sPfLazy, sPfLazyRepaired, sPfErrors;
+        static int sPfThrowTests, sPfThrow, sPfMountN, sPfSpot, sPfSpotCleared, sPfShoo, sPfGreet, sPfGrowl, sPfLitter, sPfTreat, sPfErrors;
+        // lazyracing counters (PatchCounters): would (switch off) / fixed / errors / repaired at world load
+        const int kPfLazyWould = 9591, kPfLazyFixed = 9592, kPfLazyErr = 9593, kPfLazyRepaired = 9594;
+        static void PfCount(int slot) { PatchCounters()[slot]++; }
 
         static void ApplyPetFix()
         {
@@ -363,10 +366,10 @@ namespace Ts3Fixes
         static bool PfLazyBefore(Skill s, out float share)
         {
             share = 0f;
-            if (!ShortcutOn("lazyracing")) return false;
             SimDescription d = s.SkillOwner;
             share = PfLazyShareOf(d);
             if (!PetFixCore.LazyShareHeld(d == null || d.SkillManager == null ? 0f : d.SkillManager.GetSkillGainModifier(SkillNames.Racing), share)) return false;
+            if (!ShortcutOn("lazyracing")) { PfCount(kPfLazyWould); return false; }
             return PetFixCore.Applies(ShortcutOn("lazyracing"), ShortcutOn("lazyracinghh"), IsPlayerDesc(d));
         }
 
@@ -375,12 +378,23 @@ namespace Ts3Fixes
             SimDescription d = s.SkillOwner;
             if (d == null || d.SkillManager == null || !PetFixCore.LazyDoubled(d.SkillManager.GetSkillGainModifier(SkillNames.Racing), share)) return;
             d.SkillManager.AddToSkillGainModifier(SkillNames.Racing, share);
-            sPfLazy++;
+            PfCount(kPfLazyFixed);
         }
 
         public class PfLazyHook
         {
             public void AddHook(bool suppressTNS)
+            {
+                float share = 0f;
+                bool undo = false;
+                try { undo = PfLazyBefore((Skill)(object)this, out share); } catch (ResetException) { throw; } catch (Exception) { PfCount(kPfLazyErr); undo = false; }
+                AddOrig(suppressTNS);
+                if (!undo) return;
+                try { PfLazyAfter((Skill)(object)this, share); } catch (ResetException) { throw; } catch (Exception) { PfCount(kPfLazyErr); }
+            }
+
+            // Released v0.3.6 body, kept for saved frames (docs/1021). Do not change.
+            public void AddHook_v036(bool suppressTNS)
             {
                 float share = 0f;
                 bool undo = false;
@@ -396,17 +410,20 @@ namespace Ts3Fixes
         {
             try
             {
-                if (!ShortcutOn("lazyracing")) return;
+                bool on = ShortcutOn("lazyracing");
                 foreach (SimDescription d in SimDescription.GetSimDescriptionsInWorld())
                 {
                     float share = PfLazyShareOf(d);
                     if (share <= 0f || d.SkillManager.GetElement(SkillNames.Racing) == null) continue;
-                    if (!PetFixCore.LazyDoubled(d.SkillManager.GetSkillGainModifier(SkillNames.Racing), share) || !PetFixCore.Applies(ShortcutOn("lazyracing"), ShortcutOn("lazyracinghh"), IsPlayerDesc(d))) continue;
+                    if (!PetFixCore.LazyDoubled(d.SkillManager.GetSkillGainModifier(SkillNames.Racing), share)) continue;
+                    if (!on) { PfCount(kPfLazyWould); continue; }
+                    if (!PetFixCore.Applies(true, false, IsPlayerDesc(d))) continue;  // rewrites a saved value: never the player's or unknown-scope horses, lazyracinghh included (docs/1024)
                     d.SkillManager.AddToSkillGainModifier(SkillNames.Racing, share);
-                    sPfLazyRepaired++;
+                    PfCount(kPfLazyRepaired);
                 }
             }
-            catch (Exception) { sPfErrors++; }
+            catch (ResetException) { throw; }
+            catch (Exception) { PfCount(kPfLazyErr); }
         }
 
         // ---- check -------------------------------------------------------------------------------------------------
@@ -423,9 +440,20 @@ namespace Ts3Fixes
         // acted this session: throws queued / Untrained and Ornery mood changes decided, mounts refused at the mount
         // threshold, dog-weight passes skipped / bed spots cleared, shoos after a failed route, little dog greets left
         // out, little dog growls, litter rolls multiplied, treat rolls on the pet, Lazy shares put back / repaired at load.
+        // 'result lazyracing': "lazyracing result (switch on|off): would <slot>=n, fixed <slot>=n, errors <slot>=n, repaired at
+        // load <slot>=n", also written to ts3native.log (the forced repro reads it there).
         public static string PetFixCheck(string op)
         {
-            if (op != "status") return "petfix <status>";
+            int[] c = PatchCounters();
+            if (op == "result lazyracing")
+            {
+                string line = "lazyracing result (switch " + (ShortcutOn("lazyracing") ? "on" : "off") + "): would " + kPfLazyWould + "=" + c[kPfLazyWould]
+                    + ", fixed " + kPfLazyFixed + "=" + c[kPfLazyFixed] + ", errors " + kPfLazyErr + "=" + c[kPfLazyErr]
+                    + ", repaired at load " + kPfLazyRepaired + "=" + c[kPfLazyRepaired];
+                DiagLine(line);
+                return line;
+            }
+            if (op != "status") return "petfix <status|result lazyracing>";
             int hooks = EpSwapCount(typeof(PfThrowHook)) + EpSwapCount(typeof(PfSpotHook)) + EpSwapCount(typeof(PfShooHook)) + EpSwapCount(typeof(PfGreetHook))
                 + EpSwapCount(typeof(PfSniffHook)) + EpSwapCount(typeof(PfTreatHook)) + EpSwapCount(typeof(PfNauseaHook)) + EpSwapCount(typeof(PfLazyHook));
             string missing = (sPfMount == null ? " BeingRiddenPosture.mMount" : "")
@@ -433,7 +461,7 @@ namespace Ts3Fixes
             return "petfix: status hooks=" + hooks + "/8 mounthook=" + (PfMountHooked() ? "in" : "out") + " horsethrowrider=" + sPfThrow + "/" + sPfThrowTests
                 + " horsemountltr=" + sPfMountN + "  horsesleepspot=" + sPfSpot + " bed-spots-cleared=" + sPfSpotCleared
                 + " shoostrayroute=" + sPfShoo + " littledoggreet=" + sPfGreet + " littledoggrowl=" + sPfGrowl + " litterboxnausea=" + sPfLitter
-                + " feedtreatskittish=" + sPfTreat + " lazyracing=" + sPfLazy + " lazy-repaired=" + sPfLazyRepaired + " errors=" + sPfErrors
+                + " feedtreatskittish=" + sPfTreat + " lazyracing=" + c[kPfLazyFixed] + " lazy-repaired=" + c[kPfLazyRepaired] + " errors=" + (sPfErrors + c[kPfLazyErr])
                 + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
                 + " switches=" + PfSw("horsethrowrider") + PfSw("horsemountltr") + PfSw("horsesleepspot") + PfSw("shoostrayroute") + PfSw("littledoggreet")
                 + PfSw("littledoggrowl") + PfSw("litterboxnausea") + PfSw("feedtreatskittish") + PfSw("lazyracing");

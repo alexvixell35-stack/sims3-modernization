@@ -103,6 +103,89 @@ namespace Ts3Fixes
                     }
                 }
                 UnrequestWalkStyle(Sim.WalkStyle.PetRun);
+                route = DsPoolRoute(Actor, Destination);
+                if (route.Plan().Succeeded())
+                {
+                    flag2 = Actor.DoRoute(route);
+                    if (flag2 && Actor.SimDescription.IsGhost && !(Actor.Posture is SwimmingInPool) && poolNearestPoint != null) poolNearestPoint.DropIn(Actor);
+                }
+                else
+                {
+                    if (!(Actor.Posture is SwimmingInPool))
+                    {
+                        List<Slot> list2 = new List<Slot>();
+                        foreach (Slot slot2 in poolNearestPoint.PoolPortalComponent.GetRoutingSlotsForGroup(PoolPortalComponent.RoutingSlotGroup.Outside))
+                            if (Route.IsSlotUnobstructed(Actor.ObjectId, poolNearestPoint.ObjectId, slot2, false, Route.RouteOption.None, ObjectGuid.InvalidObjectGuid, Actor.SimDescription.AgeGenderSpecies, false) == BlockedStatus.Unobstructed)
+                                list2.Add(slot2);
+                        route = Actor.CreateRoute();
+                        if (route.PlanToSlot(poolNearestPoint, list2.ToArray(), null, true).Succeeded())
+                            Actor.RouteToPoint(poolNearestPoint.GetPositionOfSlot((Slot)route.PlanResult.mDestSlotNameHash, Actor.SimDescription.AgeGenderSpecies, false));
+                    }
+                    Actor.PlayRouteFailure(poolNearestPoint.GetThoughtBalloonThumbnailKey());
+                }
+                return flag2;
+            }
+            // A method of its own: RadialRangeDestination is not persistable, so it must not sit on the frame that sleeps in DoRoute
+            static Route DsPoolRoute(Sim actor, Vector3 dest)
+            {
+                Route route = actor.CreateRoute();
+                route.SetOption(Route.RouteOption.DoNotEmitDegenerateRoutesForRadialRangeGoals, true);
+                route.SetOption(Route.RouteOption.DoLineOfSightCheckUserOverride, false);
+                route.SetOption(Route.RouteOption.CheckForFootprintsNearGoals, true);
+                RadialRangeDestination rd = new RadialRangeDestination();
+                rd.mCenterPoint = dest;
+                rd.mfMinRadius = 0f;
+                rd.mfMaxRadius = 1f;
+                rd.mfPreferredSpacing = 0.15f;
+                rd.ScoreFunctionWeights[2] = 1f;
+                route.AddDestination(rd);
+                return route;
+            }
+            // RouteHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (docs/1021). Frozen.
+            public bool RouteHook_v036()
+            {
+                bool on = ShortcutOn("dogswimslots");
+                if (!on || !Actor.HasTrait(TraitNames.HydrophobicPet) || Actor.Posture is SwimmingInPool) return RouteOrig();
+                int[] times; float chance;
+                try { times = (int[])sDsTimes.GetValue(null); chance = (float)sDsChance.GetValue(null); }
+                catch (Exception) { PatchCounters()[3249]++; return RouteOrig(); }
+                // EA's body from here (the hydrophobic branch is known to run)
+                Route route = Actor.CreateRoute();
+                Pool poolNearestPoint = Pool.GetPoolNearestPoint(Destination);
+                bool flag2 = false;
+                RequestWalkStyle(Sim.WalkStyle.PetRun);
+                List<Slot> list = new List<Slot>();
+                foreach (Slot slot in poolNearestPoint.PoolPortalComponent.GetRoutingSlotsForGroup(PoolPortalComponent.RoutingSlotGroup.Outside))
+                    if (Route.IsSlotUnobstructed(Actor.ObjectId, poolNearestPoint.ObjectId, slot, false, Route.RouteOption.None, ObjectGuid.InvalidObjectGuid, Actor.SimDescription.AgeGenderSpecies, false) == BlockedStatus.Unobstructed)
+                        list.Add(slot);
+                route.SetOption(Route.RouteOption.IgnoreFaceToDestinationTestForPets, true);
+                if (route.PlanToSlot(poolNearestPoint, list.ToArray(), null, true).Succeeded())
+                {
+                    if (Actor.RouteToPoint(poolNearestPoint.GetPositionOfSlot((Slot)route.PlanResult.mDestSlotNameHash, Actor.SimDescription.AgeGenderSpecies, false)))
+                    {
+                        ThoughtBalloonManager.BalloonData b = new ThoughtBalloonManager.BalloonData("balloon_swimmingpool");
+                        b.LowAxis = ThoughtBalloonAxis.kDislike;
+                        Actor.ThoughtBalloonManager.ShowBalloon(b);
+                    }
+                    Actor.PlaySoloAnimation("ad_idle_stand_bark_x", true, ProductVersion.EP5);
+                }
+                int num = RandomUtil.GetInt(times[0], times[1]);
+                if (!DsLoopRuns(on, list.Count)) { PatchCounters()[3247]++; num = 0; }  // changed: EA picks from an empty list and throws
+                for (int j = 0; j < num; j++)
+                {
+                    Slot pick = RandomUtil.GetRandomObjectFromList(list);
+                    if (route.PlanToSlot(poolNearestPoint, pick, true).Succeeded() && Actor.DoRoute(route))
+                    {
+                        if (RandomUtil.RandomChance01(chance))
+                        {
+                            ThoughtBalloonManager.BalloonData b2 = new ThoughtBalloonManager.BalloonData("balloon_swimmingpool");
+                            b2.LowAxis = ThoughtBalloonAxis.kDislike;
+                            Actor.ThoughtBalloonManager.ShowBalloon(b2);
+                        }
+                        Actor.PlaySoloAnimation("ad_idle_stand_bark_x", true, ProductVersion.EP5);
+                    }
+                }
+                UnrequestWalkStyle(Sim.WalkStyle.PetRun);
                 route = Actor.CreateRoute();
                 route.SetOption(Route.RouteOption.DoNotEmitDegenerateRoutesForRadialRangeGoals, true);
                 route.SetOption(Route.RouteOption.DoLineOfSightCheckUserOverride, false);

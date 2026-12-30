@@ -45,7 +45,7 @@ never merged; this lane carries its two commits to master:
   `picker_play`; the group's cut is the longest shared step prefix ending after a hard Play (game 1 Play, or the born game's Play
   when every member shares it). First job: `repro.ts --steps 0:<cut>`, snapshot, `--steps <cut>:`; later jobs rewind and run
   `--steps <cut>:`. Clouded skip files (clearUserDirs) travel with the snapshot.
-- docs/270 §43 two-level snapshots (`rewindAt` S1 / S2 / S2b) and `queue.ts --rerun <id> [--times N]` for triage reruns.
+- docs/270 §51 two-level snapshots (`rewindAt` S1 / S2 / S2b) and `queue.ts --rerun <id> [--times N]` for triage reruns.
 - Left out: the c13 / c14 queues of that branch (pinned to the 12-05 integ set; their repros are not on master).
 
 `rewindGroupBySave: true` (docs/272 §3) reorders a queue so each key's jobs follow its first job; with the menu-prefix key that is

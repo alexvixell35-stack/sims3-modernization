@@ -1,0 +1,120 @@
+{
+  "note": "fo5-sidecar-native-1204 (docs/358 §10.4, docs/343 §9, FO-5 transport, WRITTEN, NOT RUN): the far sidecar file written by ts3native at a save and read back at the reload, on the FO-5 save round trip (bp-farpark-save of fo5-farpark-save-shadow-1204 with [Far] Sidecar=1). Pass: the fo5 save job's rules, plus one \"written\" and one \"ok\" far line, farSidecarUsed >= 1, no bad / version / toobig, no refused put line, farSidecarHouseholdRefused 0. The .sims3 is never written by the sidecar (nothing of ours goes into it). Bin state apex. Est ~16 min.",
+  "agentPackage": "game-copy/sidecar-1204/ts3agent.package",
+  "rewind": "auto",
+  "stopQueueOnFail": false,
+  "regexCases": {
+    "^far: \\S+ \\S+: written, \\d+ lines, \\d+ bytes, \\d+ world blocks$": {
+      "match": [
+        "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
+      ],
+      "noMatch": [
+        "far: Baseline-BP-Spring.sims3 BridgePort: not written (write failed, old file deleted)"
+      ]
+    },
+    "^far: \\S+ \\S+: ok \\(\\d+ world blocks kept for the next write\\)$": {
+      "match": [
+        "far: Baseline-BP-Spring.sims3 BridgePort: ok (1 world blocks kept for the next write)"
+      ],
+      "noMatch": [
+        "far: Baseline-BP-Spring.sims3 BridgePort: stale (1 world blocks kept for the next write)",
+        "far: Baseline-BP-Spring.sims3 BridgePort: missing (0 world blocks kept for the next write)"
+      ]
+    },
+    "^far: \\S+ \\S+: [btv]\\w+ \\(": {
+      "match": [
+        "far: Baseline-BP-Spring.sims3 BridgePort: bad (0 world blocks kept for the next write)",
+        "far: Baseline-BP-Spring.sims3 BridgePort: version (0 world blocks kept for the next write)",
+        "far: Baseline-BP-Spring.sims3 BridgePort: toobig (0 world blocks kept for the next write)"
+      ],
+      "noMatch": [
+        "far: Baseline-BP-Spring.sims3 BridgePort: ok (1 world blocks kept for the next write)",
+        "far: Baseline-BP-Spring.sims3 BridgePort: stale (1 world blocks kept for the next write)",
+        "far: Baseline-BP-Spring.sims3 BridgePort: missing (0 world blocks kept for the next write)",
+        "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
+      ]
+    },
+    "^far: \\S+ \\S+: not written ": {
+      "match": [
+        "far: Baseline-BP-Spring.sims3 BridgePort: not written (block refused or empty)"
+      ],
+      "noMatch": [
+        "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
+      ]
+    },
+    "^far: \\S+: put refused ": {
+      "match": [
+        "far: Baseline-BP-Spring.sims3: put refused (household id): {\"t\":\"E\",\"ticks\":\"1834100\",\"id\":\"77\""
+      ],
+      "noMatch": [
+        "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
+      ]
+    },
+    "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": {
+      "match": [
+        "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on parked lot 0x5A1D3C0011223344, promoted",
+        "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on lot 0x5A1D3C0011223344, record dropped"
+      ],
+      "noMatch": [
+        "ts3fixes: farobj: counts; on True, light True, shadow False, probe False, hooks True, records 12 (high 14)",
+        "ts3fixes: farpark: counts; lot True, read True, parked 3 (high 5)"
+      ]
+    },
+    "^ts3fixes: farsidecar: flush before save, \\d+ lots left FarHold, still parked 0$": {
+      "match": [
+        "ts3fixes: farsidecar: flush before save, 4 lots left FarHold, still parked 0"
+      ],
+      "noMatch": [
+        "ts3fixes: farsidecar: flush before save, 4 lots left FarHold, still parked 1",
+        "ts3fixes: farsidecar: save, block of 12 lines, crc 5f0a91c3, refused 0, not written (no transport)"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "bp-sidecar-save",
+      "note": "[est 16 min] FO-5 save round trip with the native sidecar file on ([Far] Sidecar=1, docs/358 §10.4): repro farobj-park-save parks lots, saves (ts3native writes ts3native\\far\\<key>.far.jsonl: one \"written\" line, no \"not written\"), reloads (the open finds this world's block with an equal stamp: one \"ok\" line, farSidecarUsed >= 1, the seed read back), lots park again. A FAIL on farSidecarUsed / the \"ok\" line alone answers docs/343 §13 Q1 (the sim clock or the Sim count after a load differs from the save: the stamp needs another EA value), not a crash bug. Read: fscBytes / fscLines (size), fscHeldBytes after quit. This job opts out of rewind (it reloads a save).",
+      "asi": "game-copy/sidecar-1204/ts3native.asi",
+      "iniBase": "game-copy/sidecar-1204/ts3native.ini",
+      "fixesPackage": "game-copy/sidecar-1204/ts3fixes.package",
+      "pinReason": "sidecar-1204 stage (branch feature/fo5-sidecar-native-1204 on feature/fo4-fo5-1204): ts3native.asi and ts3native.ini built from the branch (build.cmd: farsidecar.cpp, [Far] Sidecar default 0, turned on by this job's ini), ts3fixes.package and ts3agent.package from the branch tip (build-fixes.ts, build-agent.ts). sha256 first 12: asi 6304c81cfa5f, ini e2a71ebb6d83, ts3fixes c7662e9beb38, ts3agent 431f9a0ec907. Repin to the current master set before a game run (tools/harness/repin.ts)",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 25,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 8,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farhold",
+          "repro": "farobj-park-save",
+          "fixesRequire": "farobjPark>=1,farobjFlushLots>=1,farobjSaveWhileParked<=0,farSidecarBlocks>=1,farSidecarLines>=1,farSidecarHouseholdRefused<=0,farHubLoads>=1,farHubQuits>=1,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0,farSidecarOpens>=2,farSidecarWritten>=1,farSidecarNotWritten<=0,farSidecarLong<=0,farSidecarUsed>=1",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict,farSidecar"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0,
+        "^far: \\S+ \\S+: [btv]\\w+ \\(": 0,
+        "^far: \\S+ \\S+: not written ": 0,
+        "^far: \\S+: put refused ": 0
+      },
+      "rewind": false,
+      "logRequire": {
+        "^ts3fixes: farsidecar: flush before save, \\d+ lots left FarHold, still parked 0$": 1,
+        "^far: \\S+ \\S+: written, \\d+ lines, \\d+ bytes, \\d+ world blocks$": 1,
+        "^far: \\S+ \\S+: ok \\(\\d+ world blocks kept for the next write\\)$": 1
+      },
+      "ini": {
+        "Far.Sidecar": 1,
+        "UserDiag.Enabled": 1
+      }
+    }
+  ]
+}

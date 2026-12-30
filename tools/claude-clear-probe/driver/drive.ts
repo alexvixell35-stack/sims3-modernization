@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
 import { homedir } from 'node:os'
 import { createRequire } from 'node:module'
+import { cleanGitEnv } from '../../git-env.ts'
 const require = createRequire(import.meta.url)
 const pty = require('@lydell/node-pty')
 const { Terminal } = require('@xterm/headless')
@@ -49,7 +50,7 @@ if (!e.agent_id && !/SessionEnd|PostToolUse/.test(e.hook_event_name)) {
     settings.hooks.PreToolUse = [{ matcher: 'Bash|PowerShell|Edit|Write|NotebookEdit|Read|Grep|Glob|Agent|SendMessage|Monitor', hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/orchestrator-guard.ts"', timeout: 10 }] }]
     writeFileSync(join(cwd, '.claude/settings.json'), JSON.stringify(settings))
   }
-  execFileSync('git', ['init', '-q'], { cwd })
+  execFileSync('git', ['init', '-q'], { cwd, env: cleanGitEnv({ ...process.env }), windowsHide: true })
   mkdirSync(memory, { recursive: true }); writeFileSync(join(memory, 'MEMORY.md'), '- [Old](old.md) fact\n')
   // 1000 tokens: every session is over the limit, the new one after the clear too
   Object.assign(env, { AUTO_CLEAR_TOKENS: '1000', AUTO_CLEAR_WINDOW_MS: '10000', AUTO_CLEAR_RETRY_MS: '20000' })
@@ -79,7 +80,7 @@ const term = new Terminal({ cols: 140, rows: 45, allowProposedApi: true })
 const t0 = Date.now()
 const say = (s: string) => console.log(`[${new Date().toISOString().slice(11, 23)}] ${s}`)
 const start = (extra: string[]) => {
-  const p = pty.spawn(execFileSync('where', ['claude'], { encoding: 'utf8' }).split(/\r?\n/)[0],
+  const p = pty.spawn(execFileSync('where', ['claude'], { encoding: 'utf8', windowsHide: true }).split(/\r?\n/)[0],
     ['--model', 'haiku', '--strict-mcp-config', '--permission-mode', process.env.MODE ?? 'default', '--debug-file', join(cwd, 'debug.log'),
       '--allowedTools', 'Bash(node wait.cjs:*)', 'Agent', 'CronCreate', 'CronList', ...(isAuto && scenario !== 'autoswap' ? ['--plugin-dir', resolve(import.meta.dirname, '../../../.claude/mods/auto-clear')] : []), ...extra],
     { cwd, env, cols: 140, rows: 45, name: 'xterm-256color' })
@@ -193,7 +194,7 @@ const scenarios: Record<string, () => Promise<unknown>> = {
     await type('Reply with the word PONG.'); await sleep(12000)
     say(`prompt while the clear is pending: clears ${clears()} (want 0)\nscreen:\n${screen()}`)
   },
-  // An open question, dismissed; then a question in plain text that stays unanswered (HOLD)
+  // An open question, dismissed; then a question in plain text: written down, it does not hold the clear
   async autoquestion() {
     await type('Use the AskUserQuestion tool to ask me: tea or coffee? Options tea and coffee.')
     await until('question shown', () => /Enter to select/i.test(screen()), 60)
@@ -205,9 +206,8 @@ const scenarios: Record<string, () => Promise<unknown>> = {
   },
   async autohold() {
     await turn('Ask me in plain text, with no tool: "Tea or coffee?" Say that you need my answer before you go on, then end your turn.')
-    await until('HOLD', () => holds() > 0, 60); await sleep(45000)
-    say(`unanswered question: clears ${clears()} (want 0), asks ${asks()} (want 1)`); shot()
-    await turn('Coffee. Reply OK.'); await until('cleared once answered', () => clears() > 0, 120)
+    await until('cleared with the question open', () => clears() > 0, 180)
+    say(`open question: clears ${clears()} (want 1), HOLD ${holds()} (want 0), in the handoff ${/tea or coffee/i.test(readFileSync(join(memory, 'handoff-live.md'), 'utf8'))} (want true)`); shot()
   },
   // A background agent's permission prompt: from the start, and in the window
   async autoperm() { await perm(0) },
@@ -289,7 +289,7 @@ const scenarios: Record<string, () => Promise<unknown>> = {
     const cut = old.indexOf(moved)
     say(`before ${old.length}, after ${now.length} (want at most 20000), archives ${made.length} (want 1), archived ${moved.length}, nothing lost: ${!!moved && cut > 0 && now === old.slice(0, cut) + old.slice(cut + moved.length)}, newest kept: ${now.includes('topic 12')}`)
     await until('handoff turn done', () => count('turn.complete', d => /HANDOFF-RAN/.test(d.answer)) > 0, 60)
-    say(`clears ${clears()} (want 1), git sees the archive: ${execFileSync('git', ['status', '--short', '-uall'], { cwd, encoding: 'utf8' }).includes('status-archive')} (no ignore rule here)`)
+    say(`clears ${clears()} (want 1), git sees the archive: ${execFileSync('git', ['status', '--short', '-uall'], { cwd, encoding: 'utf8', windowsHide: true }).includes('status-archive')} (no ignore rule here)`)
   },
   async autotrimbad() {
     fakeStatus('## Handoff'); await turn('Reply OK.'); await window(); const old = readStatus()
@@ -451,7 +451,7 @@ async function swap(op: string) {
 const isLate = scenario === 'reload'
 let p = start(isLate ? [] : ['--plugin-dir', mod])
 let isTrusted = false
-const stop = () => { if (!(p.pid > 0)) return p.kill(); try { execFileSync('taskkill', ['/T', '/F', '/PID', String(p.pid)], { stdio: 'ignore' }) } catch {} }
+const stop = () => { if (!(p.pid > 0)) return p.kill(); try { execFileSync('taskkill', ['/T', '/F', '/PID', String(p.pid)], { stdio: 'ignore', windowsHide: true }) } catch {} }
 setTimeout(() => { say('hard stop after 8 min'); stop(); process.exit(1) }, 480_000)
 try {
   for (let i = 0; i < 40 && !(p.pid > 0); i++) await sleep(250) // ConPTY gives the pid late

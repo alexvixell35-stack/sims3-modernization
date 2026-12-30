@@ -12,6 +12,7 @@
 // Windows only for the build (MSVC, csc); the pure parts (switch apply, tags, prune) are platform-free and self-checked.
 // gh uses PERSONAL_GITHUB_TOKEN (else GH_TOKEN); the token is never printed.
 import { execFileSync } from 'node:child_process';
+import { childEnv } from '../harness/gh-dev.ts';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -196,10 +197,10 @@ const PHT = () => new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 19)
 let LOG = '';
 const log = (s: string) => { const l = `[${PHT()} PHT] ${s}`; console.log(l); if (LOG) appendFileSync(LOG, l + '\n'); };
 const sha256 = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
-const ghEnv = () => ({ ...process.env, GH_TOKEN: process.env.PERSONAL_GITHUB_TOKEN || process.env.GH_TOKEN || '', GH_PROMPT_DISABLED: '1', GIT_TERMINAL_PROMPT: '0' });
+const ghEnv = () => ({ ...childEnv(process.env), GH_PROMPT_DISABLED: '1', GIT_TERMINAL_PROMPT: '0' });
 function run(cmd: string, args: string[], o: { cwd?: string; timeout?: number; env?: NodeJS.ProcessEnv; show?: boolean } = {}): string {
   try {
-    return execFileSync(cmd, args, { cwd: o.cwd, timeout: o.timeout ?? 120_000, killSignal: 'SIGKILL', env: o.env ?? process.env, maxBuffer: 1 << 30,
+    return execFileSync(cmd, args, { windowsHide: true, cwd: o.cwd, timeout: o.timeout ?? 120_000, killSignal: 'SIGKILL', env: o.env ?? process.env, maxBuffer: 1 << 30,
       stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
   } catch (e: any) {
     const tail = `${e.stdout ?? ''}\n${e.stderr ?? ''}`.trim().split('\n').slice(-15).join('\n');

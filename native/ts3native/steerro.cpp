@@ -218,7 +218,10 @@ static void __cdecl QlEnter(int i, DWORD* slot) {
     InterlockedIncrement(&ts3native_counters.s2QlCalls);
     S2Time(S2T_QL, t0);
 }
+static void (*volatile g_qtTap)(int site, DWORD* slot);  // docs/67 §49 [Clouded] QtDiag: W1 entries, log only
+static bool g_qtSteerHeld;  // W1 0x665C50 is this module's stub: QtDiag taps it instead of its own detour
 static void QlEnterBody(int i, DWORD* slot) {
+    if (i == 0 && g_qtTap) g_qtTap(0, slot);
     if (g_snQl[i]) SnEnter(g_snQl[i] - 1, slot);  // P1 counters (docs/94 §5): count only, every thread
     if (t_snapRun) return;  // P4 clone run: no QL hold, no tripwire (the copy is not game data, docs/94 §12.4.3)
     const DWORD tid = GetCurrentThreadId();
@@ -926,6 +929,7 @@ static bool InstallSrWriters() {
         n += g_qlTramp[i] != NULL;
     }
     g_qlOn = 1;
+    g_qtSteerHeld = g_qlTramp[0] != NULL;
     if (n != QL_N) {  // a W site without QL: a clone could read under its writes; the clones stay off (the stubs that exist still lock)
         Log("FAIL S2 writer set: %d of %d worker writer detours, read-only clones stay off", n, QL_N);
         return false;

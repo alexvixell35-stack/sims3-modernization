@@ -118,7 +118,7 @@
         },
         "[\\\\/]Users[\\\\/][^<]": {
           "match": [
-            "log C:\\Users\\<user>\\Documents"
+            "log C:\\Users\\player\\Documents"
           ],
           "noMatch": [
             "diag: memaccess #2 periodic win=300 rc get=9120 hit=99.0 miss=91 keys=880 scan=560000 scanHit=40.1 anim get=10 hit=100.0 miss=0 keys=4 scan=565612 scanHit=1.0 rd n=91 MB=12.0 rawMB=4.1 maxMB=1.0 flyMaxMB=2.0 big=0 ms=40 main=12.0 fail=0 ourMs=0.3 t=395"

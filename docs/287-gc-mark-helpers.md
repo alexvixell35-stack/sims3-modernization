@@ -477,3 +477,10 @@ queue, then `gc-markhelpers-time-1118`.
 Not built: the in-game injection of a helper fault and of tiny private stacks (I-516-13 / -16 are exercised by the toy
 selftest only). Not verified: how EA keeps objects allocated between the stopped mark and the deferred finish alive
 (not needed here: the check runs before that gap); nothing ran in game.
+
+**2026-12-31, selftest "load flake" at `gcmark-test.h:472` / `:512`: test fault.** Both assert that a helper took part
+(shared work, overflowed its stack). On a loaded machine the helpers can be scheduled too late and the coordinator marks
+alone; the marked set was still exact (`TCheck` runs first). Reproduced with a temporary `Sleep(500)` after the helper's
+wake when `privCap == 16`: before 0 of 5 pass, after 5 of 5; without the delay 30 of 30 after. Fix: the three 12-27
+commits (coordinator waits for the helper it needs; two product fixes to the helper-fault latch, `MarkHelpers` stays 0 by
+default), which were only on `bugfix/swrenew-null-1227` and `feature/pair-preflight-1227`.

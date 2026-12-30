@@ -2096,7 +2096,7 @@ Built 2026-10-19, offline only; not run in the game. Code: `native/ts3native/sna
 
 > **Changes 2026-10-19:** new subsection. Logs, EA's crash report and static reads only (capstone 5 on `game-copy/bin/TS3W.exe`, Steam 1.67; a map file of an identical 0.31.2 rebuild, `.text` byte-equal to `game-copy/ts3native.asi.snap0312`, sha256 `a3260bd7…`); the game was not run. Ledger: docs/51 §104 (I-94-200 to I-94-206). Crash row: docs/67 §6.
 
-**Live result [verified, logs].** Job `bp-snap-p4`, ts3native 0.31.2, 2026-10-19 08:16-08:21 PHT (log `snap-p4-2026-10-19-bp-snap-p4-0016-ts3native.log`, report `xcpt <pc> 26-10-19 08.21.02.txt`). The game died after 5.1 min with `ACCESS_VIOLATION reading 0x00000007 at 0x0063576A`. Before that:
+**Live result [verified, logs].** Job `bp-snap-p4`, ts3native 0.31.2, 2026-10-19 08:16-08:21 PHT (log `snap-p4-2026-10-19-bp-snap-p4-0016-ts3native.log`, report `xcpt LAPTOP-M15 26-10-19 08.21.02.txt`). The game died after 5.1 min with `ACCESS_VIOLATION reading 0x00000007 at 0x0063576A`. Before that:
 
 - **P4:** 83 plans got a clone run. Plan 84 faulted at `0x7CEF3688` (eip in heap, not in any module) and turned P4 off. There was no `0x651374` fault: that line comes from the 0.31.1 log of the queue before (`…-2344-ts3native.log`, first line `0.31.1 07:44`). So the §21.10 alignment fix works.
 - **Clone:** 36 builds in 5 min, 1 divergence (live map 6 entries ahead).
@@ -4387,3 +4387,37 @@ Job `bp-g1-m2dump3` PASS in 14.2 min (no crash, no fault). Log `night-1025-g1dum
 - **Compares [measured]:** 10,078 BP compares, M0 98.99%, M1-M3 0, M4 92, M5 11. The plan 12979 request (§24.13: an M2 in all 11 earlier runs) did not come up in this run (0 records with that start and goal), so its entry diff is still unread. 84 box dumps (start inside `M2Box` round (295, 1249)): 81 with 0 differences, 3 with paired "only live"/"only clone" entries that are artifacts of the 128-entry cap (both sides "capped", different subsets listed; same footprints, no key, mask or point bits).
 - **Replay audit [measured]:** 11 MISMATCH events on 7 lots, all "Q 1 (level index)" (slot 1 = level 0 on base −1 lots) and clone short; every one followed by `rebased at cut N (full)` and `equal again at ring R` (§24.13.5 lines). `shadow-compare-report.ts --g1` now reads the "equal again" line: 11 of 11 repaired, **G1 PASS** on this run. Recurring same-deficit drift: lot `0x6C11003475C24E60` live 13,210 / clone 12,607 at cut 587 and again at cut 8,951 (repaired in between), `0xF590003344965800` deficit 243 at cuts 3,419 and 8,503, `0x6C1100337657B720` 141 then 135. Only 2 clone builds, both before cut 587, so the recurrences are replay drift, not an epoch build. Same deficit after a repair = the same entries go missing again (one footprint's re-insert the clone does not see, or live leftovers of docs/157 I-157-12) [inferred].
 - **Next:** queue `night-1025-g1dump4.json` (same asi and settings + `AuditHoldRebase=1`, existing knob): the diff of the first 4 mismatches names the only-live entries and their owners. Ledger docs/51 §349.
+
+## 25. SkipDeadCuts: no image build while nothing reads the images (2026-12-09, built, not run)
+
+Source: the own-heap audit (docs/66 §8.2 on branch `docs/heap-audit-1209` @17e2f8db3): with the release `[RouteSnap]` section (`Enabled=1 Mode=0 AuditEvery=0 Lots=none`, kept for the door-mirror channel) `SpStart` built an image version at every route START (at most one per `CutMs` = 250 ms) on the sim thread under the world lock `+0x918`, and nothing read it. Counters of the 66 queue jobs since 2026-11-25: ~640 cuts per job, 0.2 ms median, worst cut 9.4 ms median / 40 ms max per job, 6.5-28 MB of images [verified counters].
+
+**Image readers (every one outside the selftests) [verified source, f726afe15]:**
+
+| Reader | Where | Live gate |
+|---|---|---|
+| P4/P5 clone cut: `SpCut(world, true)` + `SpTilesAll(g_spCur)`, grid image, `SpVerRef(g_spCur)` into the job | `p4clone.cpp` 443, 465, 479 | `snP4Mode` 1/2 (needs `Mode` 1/2), `g_rpOn` |
+| clone build from the version: tiles (`PcHighCost`), R (`PcR`), bnm (`PcBnm`) | `p4clone.cpp` 592, 809, 939 | same job (`c.v`) |
+| audit: every image against live | `snap.cpp` `SpAudit` (called from `SpCut` when `AuditEvery > 0`) | `AuditEvery` |
+| lot strategy inside the cut: `g_spLot->begin` (`Lots=replay`: `RpBegin` -> `RpCut`, `replay.cpp` 3778) and `g_spLot->image` (audit) | `snap.cpp` `SpBuildVersion`, `SpAudit` | `g_spLot != &kSpLotNone` |
+| mismatch log names `g_spCur->id` | `snap.cpp` `SpLogMis` | audit only |
+
+Not readers: `doorfast.cpp` 103 and `snap.cpp` `SpDoorFind` / `SpDoorMsg` (door tables + `g_spEpoch`), `p4door.h` (door tables, `g_spEpoch`, the lock for its own read), `autshadow*.cpp` (no snap symbol; the managed door mirror goes through `SpDoorMsg`), `stalelot` (`SpNote` change signals), `SpProbeLotCopy` (own throw-away image). So `[DoorFast]` and `[AutShadow]` see only the door tables and the epoch, which the skip keeps.
+
+**Switch:** `[RouteSnap] SkipDeadCuts` (default **1**: exact, no behaviour change; clear-gain rule). At each START, after the `CutMs`, async-busy and world checks, `SpHasReader()` = `spMode || snP4Mode || AuditEvery || g_spLot != none`, read live. No reader: `SpSkipCut` takes no `+0x918` hold and builds nothing, but does what a cut does for the other code: copies and clears the dirty set (key records cleared on a G build or epoch, as `SpCut`), a new routing world or `SPD_EPOCH` moves `g_spEpoch` (+ `spEpochs`), invalidates every door table and sets `g_spKeysDirty`. It frees `g_spCur` and the build scratch (`g_spB`, `g_spBnmRaw`, `g_spBnmFor` reset), so the first cut after a reader turns on has no old version: a full build. `0` = the old path. Diagnostics (log only, no counter layout change): read-back `route snapshot SkipDeadCuts=N (image reader at start: ...)` at install and `routesnap cuts built=N skipped=M (...)` every 5 min while skipping. Version `0.36.323-skipcuts1209`.
+
+**Selftest** (`TestSnapSkipDead`, in `TestSnapImages`): the same fake-world sequence (new world, 30 writer steps with 10 STARTs, an epoch mark) with skip off and on: equal epoch moves, door invalidations, door-table valid flags, key records (byte equal), `g_spKeysDirty` and dirty set; off builds 12 versions under 12 lock holds, on builds 0 and takes 0 holds. Each reader alone (`spMode`, `snP4Mode`, a lot strategy, `AuditEvery`) turns the build back on; the first cut after skips is a full build with 0 audit mismatches; reader off frees the version (`spVersionsLive` -1, scratch freed); `SkipDeadCuts=0` builds again.
+
+**Mutation check (2026-12-09):** 14 mutants of `snap.cpp` (each reader term dropped x4, `SpKeysClear`, dirty-set reset, world-change epoch, epoch flag, `SpDoorInvalidateAll`, `g_spKeysDirty`, `SpVerRel` of the version, scratch free, the gate itself, the ini default 1 to 0), each built into `selftest.exe` and run with `--snapskip`: 14/14 killed (baseline passes). The ini default was the one survivor until `SpSkipDeadIni` was split out of `ApplySnapImages` and tested with a temp ini (no key = 1, 0 = 0, 1 = 1). Build `native.routesnap-skipcuts-1209` sha 3403fe4d (same version string).
+
+**Queue (correctness, not chained):** `tools/harness/queues/routesnap-skipcuts-correct-1209.json`: SV 10 min ON vs OFF (same seed) + BP 10 min ON on `native.routesnap-skipcuts-1209` with the `clouded-cost-1208o` ini/ts3fixes/ts3agent. Checks: read-back, `built=0 skipped>0` and `spCuts` 0 / no live version (ON), `spCuts` > 0 (OFF), door mirror filled and DoorFast shadow never contradicted in every arm, no audit mismatch, `scriptErrorsMax` 0. Expected gain [inferred, ledger §750]: the sim-thread cut time (~0.13 s per 10 min, 9-40 ms worst cut) and 6.5-13 MB. A verify mode (build and compare in the same run) was not added: the images feed no route search in these sets, so there is nothing a same-run compare could differ on; the ON/OFF counters and the static reader list are the proof.
+
+## §30 P5b/P5c selftest reliability (2026-12-30, tests only, not run in game)
+No product code changed. TestP5b sets up its own state (run-alone crash was test setup). p5fault F5/F6 repeat the job until the lent lock was really held (20 tries, then fail). P5b and P5c job watchdogs report every 5 s with worker step, EIP and CPU time and fail at 60 s. The FreeLock comparison is not judged when the sim and worker threads got under 0.8 of the wall time in cycles (idle PC: 1.02), and it prints so.
+
+**Static review** (diff against this design): the changes sit in p5b-test.h, p5c-test.h and p5fault-test.h; asserts are kept; mutants (watchdog count removed, escalation count removed, phase 2 waits x20) each fail.
+
+**Pre-mortem**
+- A loaded PC skips the FreeLock comparison often, so a FreeLock regression shows only on a free PC (the line "not judged, CPU starved" says when).
+- A hang that ends between 5 s and 60 s passes; it is printed as LATE.
+- The P5c hang (job running, window 1, owner 0, waiters 0) is OPEN for [RouteSnap] with FreeLock, which is opt-in. Unread: P4CloneAcquire with the test provider and the rest of P4RunClone, auMode AskLent, P5c pool hooks.

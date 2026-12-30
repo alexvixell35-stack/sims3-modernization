@@ -105,7 +105,7 @@ Fully mapped (sigmap, 24): alloc, cellmemo, decompress, movedwait, optsinit, p10
 | 1 | 0x01160900 | kHxIc[0] | ported (by-value); not in the map | - | locowin.cpp:100 |
 | 1 | 0x01160908 | kHxIc[1] | ported (by-value); not in the map | - | locowin.cpp:101 |
 
-Prio 2 unresolved: ambiguous FootprintIface_GetTypeConst 0x620E50, FootprintIface_GetOwnerId 0x620E60, FootprintIface_GetTypeByte 0x624ED0, FootprintRefVec_ReleaseRange 0xAAC090 (all steerro), 0x7F3790 (p4clone), 0x8468C0 (avoidro), IC_Animation_SetMissingAnimationCallback 0xC0FD60 (memexp); missing Stub_Return10 0x70AE20 (hint 0x70BAF0, rtoro), AV_PT_POLY 0xBFB320 (hint 0xBF9BB0, avoidro). [verified]
+Prio 2 unresolved: ambiguous FootprintIface_GetTypeConst 0x620E50, FootprintIface_GetOwnerId 0x620E60, FootprintIface_GetTypeByte 0x624ED0, FootprintRefVec_ReleaseRange 0xAAC090 (all steerro), 0x7F3790 (p4clone), 0x8468C0 (avoidro), Nop_RetStub 0xC0FD60 (memexp); missing Stub_Return10 0x70AE20 (hint 0x70BAF0, rtoro), AV_PT_POLY 0xBFB320 (hint 0xBF9BB0, avoidro). [verified]
 
 ### Reading [inferred]
 - The 4 mismatch addresses map `exact` as code but the expected bytes differ: the patch targets an instruction inside a function that 1.69 recompiled (kGnGet, the watchpt child z setter, crashfx `s[1]`, the Mono notify site). Each needs the 1.69 bytes read at the candidate before any write.

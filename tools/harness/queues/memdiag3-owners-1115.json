@@ -99,7 +99,7 @@
         },
         "[\\\\/]Users[\\\\/][^<]": {
           "match": [
-            "log C:\\Users\\<user>\\Documents"
+            "log C:\\Users\\player\\Documents"
           ],
           "noMatch": [
             "allocsites: #1 load own map MB=131.9 d3d9=120.0 exe?=11.9"
@@ -224,7 +224,7 @@
         },
         "[\\\\/]Users[\\\\/][^<]": {
           "match": [
-            "log C:\\Users\\<user>\\Documents"
+            "log C:\\Users\\player\\Documents"
           ],
           "noMatch": [
             "allocsites: #1 load own map MB=131.9 d3d9=120.0 exe?=11.9"

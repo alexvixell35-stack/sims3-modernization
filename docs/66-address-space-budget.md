@@ -214,4 +214,70 @@ Rodney's call: slim the clone only where the gain is big (>= ~30 MB of largest f
 
 Both switches default off (release ini unchanged): `[RouteSnap] PoolChunkMB` (0 = one 96 MB region; 16-48), `EpochHeap` (0/1). Counters v132: `plChunkMB`, `plChunks`, `plResKB`, `plSavedKB` (96 MB minus the reserve), `rpGenOn`, `rpGenLive`, `rpGenFreed`, `rpGenRelKB` (peak block KB of the destroyed heaps, a lower bound of the reservation returned), `rpGenDestroyMaxUs`, `rpLoadWaitCuts`, `rpLoadWaitTimeouts`. Selftest: TestPools (first region full -> a 16 MB region, stubs push its nodes privately, counters), TestSnapReplay seeds 3-4 with EpochHeap (a load-wait cut builds nothing; every build heap destroyed by teardown). Predicted with A1 + A3: largest free +50 MB at load and +60 MB at 10 min over the §7 routesnap medians, about half of the ~110 / ~200 MB cost (ledger §350, I-66-7-1..2). Verify: `tools/harness/queues/p6-slim-verify.json` (BP + IP, P6 on, VerifyEvery=1, [MemDiag] + [UserDiag]), asi `game-copy/ts3native.asi.slim`.
 
+**1208p (Rodney 12-09):** set clouded-cost-1208p turns `PoolChunkMB=16` and `EpochHeap=1` on in its ini. Both are read only inside `ApplyReplay` (replay.cpp, `[RouteSnap] Lots=replay`); the clouded sets run `Lots=none`, so the values have no effect there and the "route snapshot slimming" read-back line never prints. First real exercise needs `Lots=replay` (never run with these switches since 0.36.73).
+
 **A4 readout (Rodney 2026-10-25, built in the same 0.36.73, counters v133, not run):** `[RouteSnap] LotUseReadout=1` (default off; readout only, the clone is unchanged). Jobs: each P5/P6 clone run's read set (StaleLot's `LotTable_Find` detour, installed for the readout when StaleLot is off) adds one run and the agent to every lot it read. Bytes: at each [UserDiag] memory sample the replay consumer (the clone's only writer) walks the clone between rounds: per lot footprints (map nodes, FMEs, footprint copy blocks without their game-allocated polygon caches), quadtree (Q objects, inner and leaf nodes, leaf lists), portals (the lot graph's and rooms' portal pointer vectors), other (node copy, other graph vectors, room records); the world graph R is not in the clone, so its share is 0 here. Log: `lot use (sample #n)` summary with the share of lot bytes on lots no job read, the top 20 lots (bytes by structure, jobs, agents), and `lot use (exit ...)` at a clean exit; report `node tools/harness/lot-use-report.ts`. Limits: read sets miss lots reached without a key lookup (docs/189 phase 2, the StaleLot caveat) and count over 32 lots as `luOver`, so "untouched" is an upper bound. **What it decides:** untouched share >= 40% of lot bytes over a 10-12 min P6 run on both worlds = build the simple variant first (never copy lots no job has read; first read = a rebase, as a stale lot today), worth ~0.4 x 20 MB = 8+ MB in-process plus the helper's start/restart cost; < 40% = the simple variant is small, so only the full A4 (idle lots freed after N sim-hours, using the per-lot use history this readout starts) or nothing. In process this stays a small gain (~5-15 MB); its main value is the helper restart (docs/194 §6.3).
+
+## 8. JIT code region for CloudWarm (2026-12-09, docs/396 §5, static, not run)
+
+Rodney 12-09: the CloudWarm arms raise `[MonoJit] CodeKB` 12288 -> 14336 (CloudWarmKB 3072, CloudWarmSlots 1352 = 1228 warm rows + 10%); clouding frees more than this costs. The off arm and the release ini keep 12288.
+
+Cost [verified in monojit.cpp `JitAlloc`]: the region is one `VirtualAlloc(MEM_COMMIT | MEM_RESERVE)` of `JitDataBytes(MaxMethods) + CodeKB`; the data part depends on MaxMethods (8192, unchanged), so the delta is exactly **+2048 KB of contiguous address space and +2048 KB of commit charge**. Physical RAM grows only with the code pages actually written (untouched committed pages are demand-zero). The allocation needs one free run of data + 14 MB instead of data + 12 MB; if it does not fit, `JitAlloc`'s existing fallback (2048 methods / 4096 KB) applies and logs it. Against the 4 GB LAA space this is +0.05%, within the clouding savings (paged-out lots drop whole object graphs).
+
+## 9. Own-heap audit for an out-of-process store (2026-12-09, static + existing counters, no game run)
+
+Question (Rodney): are our own heaps inside TS3W valid candidates for a 64-bit `ts3wrap.exe` memory store, or memory that is unused and should simply be freed or shrunk? Checked in the ts3native source (install paths and every reader outside the selftests) and against the native counter dumps of the 66 queue jobs since 2026-11-25 that run the release `[RouteSnap]` section. Tags: [verified] = read in our source or the counter dumps; [inferred] = not measured.
+
+### 9.1 What the current sets create
+
+The release ini (and the 1208n/1208o sets, per the 1208p merger) has `[RouteSnap] Enabled=1`, `Mode=0`, `AuditEvery=0`, `CapMB=64`, `Lots=none`. `Enabled=1` stays on for the door-mirror channel that `[DoorFast]` and `[AutShadow]` go-live need (ini comment: on in release since 2026-11-08) [verified ini].
+
+| Heap | Created only when | With `Lots=none`, `Mode=0` | Evidence |
+|---|---|---|---|
+| Replay clone heap (`rpKB`) | `ApplyReplay` reaches `HeapCreate` (replay.cpp ~3817), only after `Lots=replay` (check at ~3786); `RpAlloc`'s lazy create is reached only from the replay paths | **not created, 0 MB** | [verified source]; `rpKB` = 0 and `rpReady` = 0 in all 66 dumps [verified counters] |
+| Private pools (`plKB`, 96 MB reserve) | `PlInstall` from `ApplyReplay` (replay.cpp ~3816; the other callers are selftests) | **not reserved, 0 MB** | [verified source]; `plKB` = 0 everywhere [verified counters] |
+| Replay ring (1.5 MB) | `VirtualAlloc` in `ApplyReplay` (replay.cpp ~3812) | **not allocated, 0 MB** | [verified source] |
+| `PoolChunkMB`, `EpochHeap`, `ReplayCapMB` | read only inside `ApplyReplay` | not read | [verified source] |
+| P4 heap + 1 MB log buffer (p4.cpp ~1598) | `ApplyP4`, `Mode=1` or `2` only | **not created, 0 MB** | [verified source] |
+| Prebuilt lot graphs (`rpPrebuildKB`) | replay `Prebuild=1` only; the memory belongs to the game's own graphs, not to us | 0 | [verified source] |
+| **Cut images (`spKB`)** | `ApplySnapImages` (snap.cpp ~1399) when `Enabled=1` | **created and filled at every route START** | see 8.2 |
+
+### 9.2 Cut images in the current sets: built, never read (dead)
+
+- Who writes: `SpStart` (snap.cpp ~1111), called from the routing IC hook at every route START on the sim thread (routesnap.cpp ~675). At most one cut per `CutMs` = 250 ms, skipped while an async route job runs; it takes the routing world lock (world `+0x918`) and runs `SpCut` -> `SpBuildVersion`: copies of the world routing record R, the G core, the blocked-node map, blend, tune and the live grid when dirty (high-cost tiles are lazy and stay unbuilt without a reader). The newest version is kept in `g_spCur`, the one before is released [verified source].
+- Who reads: only the P4/P5 clone cut (p4clone.cpp ~443-479, needs the replay clone, i.e. `Lots=replay` and `Mode` 1/2), the P3 audit (`AuditEvery` > 0) and the replay strategy. None is on. `[DoorFast]`, `[AutShadow]` and go-live call only the door-mirror helpers (`SpDoorLotFor`, `SpRoomHidden`, `SpActorFind`, `SpMissNote`), never the images [verified grep]. The only side effects the cut has that something does use are the epoch bump with `SpDoorInvalidateAll` and the dirty-set reset.
+- Cost (66 dumps since 2026-11-25, all `Mode=0`, `rp`/`pl` 0) [verified counters]: `spKB` at the end p10/p50/p90/max 6.5 / 6.5 / 9.2 / 28.5 MB; `spKBMax` p50/p90/max 12.9 / 13.3 / 28.5 MB (a full rebuild holds old + new until the new one is complete: load, travel, epoch); ~640 cuts per job (median); 0.20 ms per cut median, 0.67 p90; worst cut per job 9.4 ms median, 17 ms p90, **40 ms max**, on the sim thread, under `+0x918` (the worst one is probably the load's full build [inferred]).
+- Heap: `g_spHeap` also holds the door-mirror tables (`SpGrow`, small [inferred]), so the heap itself stays.
+
+**Verdict: (a) dead, free it; not an offload candidate.** Fix (not built): when nothing reads images (`Mode=0`, `AuditEvery=0`, lot strategy none), `SpStart` keeps the cut's dirty-set reset and epoch/door invalidation but builds no version and drops `g_spCur`. Saving: ~6.5 MB committed typical (up to 28.5), ~13 MB of heap high-water (up to 28.5) that the NT heap keeps reserved after a full rebuild [inferred: segment reservations are not returned], and the sim-thread cut time (~0.13 s per job at 640 x 0.2 ms, plus a 9-40 ms worst cut) under the routing lock. The stutter part matters more than the MB. Risk: low (the selftests SpStart / snap-fake cover the cut; a new case is needed for "no reader = no version, epoch still invalidates doors").
+
+### 9.3 If `Lots=replay` is turned on again (P5/P6, parked since 2026-10-25)
+
+Sizes are the §7 medians (BP / IP) [measured there]; who uses what is [verified source].
+
+| Part | What lives there, lifetime | Readers | Verdict |
+|---|---|---|---|
+| Replay clone heap | Per lot: footprint copies, quadtree Q objects / nodes / leaf lists, portal vectors, room records; global: the clone of the lot table map (BP 126.7k entries). Built by the replay consumer thread from ring records; a whole rebuild per epoch (load builds it twice, both alive until the second EPOCH applies); freed by rebuild or teardown. 20-22 MB at load, 24-33 in play, 42-46 double-build peak | `Mode=0`: only the replay audit (every `ReplayAuditEvery`=4 cuts). `Mode=1/2`: every P4 shadow / P5 clone run on the route worker, per route query, pointer-chasing through the quadtrees | `Mode=0`: **(a) dead**, the whole replay stack is audit-only; never ship `Lots=replay` without `Mode` 1/2. `Mode=1/2`: **(c) hot per route query**; a data-only store in ts3wrap would turn each node visit into a cross-process read, so it is a valid ts3wrap candidate **only together with the route worker** (the docs/194 helper design: clone + worker move as one unit, the ring is the feed). `EpochHeap=1` (A3) first |
+| Private pools | Tree and map nodes for the clone, carved from one 96 MB reserve (bump, never returned) through 12 patched EA pool push/pop sites; committed 20-31 MB, 46 max | the clone's readers (as above) | **(c) hot with the clone; shrink the reserve**: `PoolChunkMB=16` (A1) reserves 16 MB regions as they fill (up to 96); `plFull` already makes clone work fail safe. Moves with the clone if the helper ships |
+| Replay ring | 65,536 x 24 B records of every routing write (IC hook, any thread) | consumer thread, continuously | **(c) hot, keep** (1.5 MB fixed) |
+| Cut images | as 8.2 | P4/P5 cut (`PcR`, `PcBnm`, high-cost tiles) per clone run | **(c) hot in Mode 1/2**; `CapMB` 64 -> 24 bounds the peak only (S4) |
+| P4 heap | per shadow job, at most 8 aligned capture blocks, freed with the job; 1 MB log buffer | the shadow run | (c) small and transient, keep |
+
+Long-run growth: the 64-79 MB on long runs and the 113 MB once fit the transient peaks, not a leak: whole-map rebuilds keep old + new alive (~2.1x), and before 0.35.12 queued LOTS batches (each with the whole map order, 2.5 MB in BP) piled up behind a lagging consumer up to `ReplayCapMB` (replay.cpp ~2314 comment; one batch in flight since) [inferred from the code comments and the §7 counters; no per-heap readout]. A real leak would show as `rpKB` after a rebuild staying above the pre-rebuild level; §7's `rpKB` 98.7 after the 113 peak is the one case that looks like that and is still unexplained.
+
+Duplication with EA data [verified in our source]: the clone and the images copy what the game keeps live anyway: the routing world (slot `0x011D9128`), its lot table (world `+0x95C`, map at `+0x24`), the lot quadtrees and footprints, the world manager's blend (`0x011ECBC4`). Nothing in them is ours alone except the replay bookkeeping; they exist only so a worker can route without `+0x918`. So the honest choices are: do not build them (current sets), or move them with the worker (docs/194). Not checked again in REA this round: the field layout is the one in docs/94 and docs/189.
+
+### 9.4 Verdicts and savings
+
+| Part | Current sets (`Lots=none`, `Mode=0`) | Saving now | `Lots=replay`, `Mode=0` | `Lots=replay`, `Mode=1/2` |
+|---|---|---|---|---|
+| Replay clone heap | not created | 0 | (a) dead: ~20 MB committed at load, ~42-46 peak | (c) hot; ts3wrap only with the worker (docs/194); A3 first (~20 MB largest free at load + rebuild peaks) |
+| Private pools | not reserved | 0 | (a) dead: 96 MB reserve, 20-31 committed | (c) hot; A1 `PoolChunkMB=16`: ~48-64 MB largest free |
+| Replay ring | not allocated | 0 | (a) dead: 1.5 MB | (c) hot, keep |
+| P4 heap + buffer | not created | 0 | not created | (c) transient, keep |
+| Prebuilt graphs | not built | 0 | EA memory | EA memory |
+| **Cut images** | **(a) dead: built every route START, never read** | **~6.5 MB committed (max 28.5), ~13 MB heap high-water (max 28.5), 0.2 ms per cut and 9-40 ms worst cut on the sim thread** | (a) dead (audit only) | (c) hot; `CapMB` 24 for the peak |
+
+Totals: with the current sets the only own memory of this group is the cut images, ~6.5-13 MB [verified counters], all of it removable without a ts3wrap move. With the whole stack on in `Mode=0` everything is dead: ~110 MB largest free at load, ~200 after 10-16 min (§7 [measured]). With `Mode=1/2` nothing here is a cold store: the pieces are hot per route query and only move as a unit with the route worker. **None of these heaps is a valid data-only ts3wrap store.** The ts3wrap store should look elsewhere for cold, bulky data (docs/215 lists the owners).
+
+Open: (1) the door-mirror share of `g_spHeap` (no counter; `spKB` counts images only); (2) the unexplained `rpKB` 98.7 after the 113 MB peak (IP 0.35.24); (3) P1 change-record memory under `[RouteSnap] Count=1` was not in scope.

@@ -46,6 +46,7 @@ static class FoodDataTest
         Dictionary<string, int> keys = new Dictionary<string, int>();
         keys["Crepe"] = 1; keys["Cookies"] = 1; keys["HotDog"] = 1;
         Check(!keys.ContainsKey("Crepes"), "mutant (EA): the bar's TryGetValue(\"Crepes\") misses, the menu drops it");
+        Check(FoodDataCore.Twin("Cake", new string[] { "Cake", "Cakes" }) == null, "both forms known: the key stays");
         Check(FoodDataCore.Twin("Crepes", keys.Keys) == "Crepe", "Crepes -> Crepe");
         Check(FoodDataCore.Twin("Cookie", keys.Keys) == "Cookies", "the other way: Cookie -> Cookies");
         Check(FoodDataCore.Twin("Crepe", keys.Keys) == null && FoodDataCore.Twin("HotDog", keys.Keys) == null, "a known key stays");

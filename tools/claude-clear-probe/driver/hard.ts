@@ -127,7 +127,7 @@ Object.assign(env, {
 // ---- terminal ----
 const term = new Terminal({ cols: 140, rows: 45, allowProposedApi: true })
 const probe = resolve(import.meta.dirname, '../mod')
-const p = pty.spawn(execFileSync('where', ['claude'], { encoding: 'utf8' }).split(/\r?\n/)[0],
+const p = pty.spawn(execFileSync('where', ['claude'], { encoding: 'utf8', windowsHide: true }).split(/\r?\n/)[0],
   ['--model', 'claude-haiku-4-5', '--strict-mcp-config', '--debug-file', join(cwd, 'debug.log'), '--allowedTools', 'Write', 'Read', 'Edit', 'Agent',
     '--plugin-dir', resolve(modDir), ...(name === 'veto' ? ['--plugin-dir', probe] : [])],
   { cwd: proj, env, cols: 140, rows: 45, name: 'xterm-256color' })
@@ -219,7 +219,7 @@ const cases: Record<string, () => Promise<unknown>> = {
   },
   async status() { await type('FILL-UP'); await writing(); await type('/auto-clear status'); await until('cleared', isCleared, 60); check('status did not postpone', !attempts().includes('postponed')) },
 }
-const stop = () => { try { execFileSync('taskkill', ['/T', '/F', '/PID', String(p.pid)], { stdio: 'ignore' }) } catch {} }
+const stop = () => { try { execFileSync('taskkill', ['/T', '/F', '/PID', String(p.pid)], { stdio: 'ignore', windowsHide: true }) } catch {} }
 setTimeout(() => { say('hard stop after 4 min'); stop(); process.exit(1) }, 240_000)
 try {
   for (let i = 0; i < 40 && !(p.pid > 0); i++) await sleep(250)

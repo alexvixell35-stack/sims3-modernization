@@ -155,3 +155,21 @@ find the buffer with the same magic scan from inside, or the agent can hand ts3n
 the runner talks to the pipe with `System.IO.Pipes`. Fallback without native changes: a request / reply file pair in
 `Game\Bin\adaptdiag-bench\` polled by ts3native (slower, ~100 ms per command). Either needs a ts3native build and a switch,
 default off.
+
+## Windows PowerShell 5.1 started from PowerShell 7 (2026-12-26)
+
+Problem. A kit or doctor started through `.bat` / `.cmd` from a PowerShell 7 window inherits its `PSModulePath`.
+Windows PowerShell 5.1 then lost `Get-FileHash`, so `Benchmark.cmd` stopped and file hashes failed (as recorded in the
+branch's CHANGELOG.md and PLAN.md).
+
+Change (verified in the diff). `TS3Bench.ps1`, `TS3Kit.ps1` and `ts3fixes-doctor.ps1` put `$PSHOME\Modules` first on
+`PSModulePath` when the major version is 5 or lower. `tools/selftest/kitbench/run.ts` runs all three with a PowerShell 7
+`PSModulePath` when `pwsh` is installed, and `TS3Kit.ps1` self-test now checks that a file hash is readable.
+
+Pre-mortem (inferred).
+- Another kit or player script computes hashes without the same lines: the same "is not recognized" error on a tester PC.
+- On a machine without `pwsh` the new case is skipped, so a regression passes there: look for the `SKIP` line.
+- Programs the script starts inherit the changed variable. The new entry is Windows PowerShell's own module folder.
+
+Static review. Read: the diff of the three scripts and `run.ts` against bfdb19e1a. The change only reorders module
+search inside the started process. Not run for this note: kitbench, any self-test, a tester PC, the game.

@@ -38,6 +38,7 @@ captures/
 
 # Build output
 build/
+/build-agent-*/
 out/
 out-*/
 native/ts3native/out/
@@ -74,6 +75,7 @@ __pycache__/
 *.pyc
 .claude/settings.local.json*
 .claude/local/
+.claude/logs/
 .claude/scheduled_tasks.lock
 native/exitdiag/out/
 
@@ -81,12 +83,25 @@ native/exitdiag/out/
 /.tmp-*
 .claude/.tmp-*
 
+# tools/selftest/cloudedcache/native-mutate.ts scratch copy of native/ts3native
+native/clmut-work/
+# tools/selftest/cloudwarm/covmut.ts mutant copies (removed after each run)
+native/cwcovmut-*/
 # orchestrator guard override (only the user creates it)
 .claude/orchestrator-off
-.claude/log-guard-off
+# open questions to the user, one file per terminal (.claude/hooks/questions.ts)
+/.claude/questions/
 
 # old blocks moved out of STATUS.md (.claude/mods/auto-clear/status-trim.ts, or by hand)
 /.claude/status-archive-*
 
 # type files Claude Code writes when it loads a mod (about 1 MB)
 .claude-plugin/types/
+
+# local words the commit hook refuses (machine names, first name, private world names); see tools/githooks/hook.ts
+private-words.txt
+
+# auto-clear subagent handoff stats (local state; normally under ~/.claude/projects/<project>/auto-clear/)
+handoff-stats.json
+handoff-history.log
+.claude/reports/

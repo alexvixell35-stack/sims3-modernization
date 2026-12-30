@@ -1,4 +1,4 @@
-// Stand-ins with the game's names, then the real GwSkip / GwOwners text (Extracted.cs, written by run.ts) over every input.
+// Stand-ins with the game's names, then the real WorkPush / GwOwners text (Extracted.cs, written by run.ts) over every input.
 // SimDescription.Occupation is CareerManager.Occupation in the game; a school is only ever in CareerManager.School.
 using System;
 
@@ -35,7 +35,11 @@ static class GoToWorkStaleTest
                 else { cm.Occupation = mine; if (other == 1) cm.School = new School(); }
             }
             bool stale = owner == 0 || !loc || !level || owner == 2 && own == 2;
-            Check(Rule.Skip(on, c) == (on && stale), "school=" + school + " owner=" + owner + " own=" + own + " other=" + other + " on=" + on + " loc=" + loc + " level=" + level);
+            string what = "school=" + school + " owner=" + owner + " own=" + own + " other=" + other + " on=" + on + " loc=" + loc + " level=" + level;
+            Check(Rule.Skip(on, false, false, c) == (on && stale) && Rule.Skip(on, true, false, c) == (on && stale), what);
+            // householdtargets: a job or school whose lot is out has no location, it is pushed when it is still the owner's
+            bool left = owner == 0 || !level || owner == 2 && own == 2;
+            Check(Rule.Skip(on, true, true, c) == (on && left), "lot out " + what);
         }
         Console.WriteLine("gotoworkstale: " + n + " cases, " + fails + " failed");
         return fails == 0 ? 0 : 1;

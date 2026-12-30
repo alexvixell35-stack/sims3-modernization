@@ -11,7 +11,8 @@ namespace Ts3Fixes
     // slow way again), never pair a key with another key's answer. No locks (the game's Mono has no MonoThread on workers).
     public sealed class SwitchCache
     {
-        public const int Size = 4096;           // power of two, about 4x the ~1010 switch names (2048 was half full at 1012: probe 16)
+        // mutant: ["switchcache: table halved (probe runs grow)", "public const int Size = 8192;", "public const int Size = 4096;"]
+        public const int Size = 8192;           // power of two, about 4x the ~1700 switch names (4096 at 1703: probe 13)
         const int kMask = Size - 1;
 
         public const int Off = 0, On = 1, Live = 2;  // Live: the name has a switch-table entry, read it on every call
@@ -28,6 +29,7 @@ namespace Ts3Fixes
         public readonly int Gen;     // switch-table generation this table was built for
         public readonly int Count;   // switch-table key count this table was built for
 
+        // mutant: ["switchcache: count not kept", "Gen = gen; Count = count;", "Gen = gen; Count = gen;"]
         public SwitchCache(int gen, int count) { Gen = gen; Count = count; }
 
         public int Used { get { return mUsed; } }
@@ -35,12 +37,16 @@ namespace Ts3Fixes
         // A few characters only: the names are short and differ early and late; collisions cost one more probe.
         public static int Hash(string s, int n)
         {
+            // mutant: ["switchcache: hash on the length alone", "return (n * 0x9E5 ^ s[0] * 0x3B ^ s[n - 1] * 0x2A1 ^ s[n >> 1] * 0x10F ^ s[(n * 3) >> 2] * 0x6D) & kMask;", "return (n * 0x9E5) & kMask;"]
             return (n * 0x9E5 ^ s[0] * 0x3B ^ s[n - 1] * 0x2A1 ^ s[n >> 1] * 0x10F ^ s[(n * 3) >> 2] * 0x6D) & kMask;
         }
 
         // Off / On / Live, or -1 = not stored (null or empty names are never stored: the slow path keeps its exceptions).
         public int Get(string name)
         {
+            // mutant: ["switchcache: Get reads a null name", "if (name == null) return -1;", "if (false) return -1;"]
+            // mutant: ["switchcache: Get hashes an empty name", "if (n == 0) return -1;", "if (false) return -1;"]
+            // mutant: ["switchcache: same text from another object hits", "if ((object)e.Key == (object)name) return e.State;", "if (e.Key == name) return e.State;"]
             if (name == null) return -1;
             int n = name.Length;
             if (n == 0) return -1;
@@ -57,6 +63,10 @@ namespace Ts3Fixes
 
         public void Put(string name, int state)
         {
+            // mutant: ["switchcache: Put stores an empty name", "if (name == null || name.Length == 0 || mUsed >= Size / 2) return;", "if (name == null || mUsed >= Size / 2) return;"]
+            // mutant: ["switchcache: no half-full cap", "|| mUsed >= Size / 2) return;", "|| mUsed >= Size) return;"]
+            // mutant: ["switchcache: stores not counted", "mSlots[i] = new Entry(name, state); mUsed++; return;", "mSlots[i] = new Entry(name, state); return;"]
+            // mutant: ["switchcache: a stored name stored again", "if ((object)e.Key == (object)name) return;", "if (false) return;"]
             if (name == null || name.Length == 0 || mUsed >= Size / 2) return;
             int i = Hash(name, name.Length);
             for (int probe = 0; probe < Size; probe++)

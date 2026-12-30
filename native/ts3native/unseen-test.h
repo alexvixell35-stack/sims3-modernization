@@ -17,11 +17,11 @@ static u8* t_unSeenAgent;
 static float t_unSeenPos0;
 static void __fastcall UnFakeAgent(void*, void*, float) {
     t_unSeenCls = t_unCls, t_unCalls++, t_unSeenAgent = t_unAgent, t_unSeenPos0 = t_unPos[0];
-    UnAcq(0x0085FE10);        // steering acquire inside the update
-    UnWait(0x00846D21, 700);  // avoidance wait inside the update
+    UnAcq(TS3A(0x0085FE10));        // steering acquire inside the update
+    UnWait(TS3A(0x00846D21), 700);  // avoidance wait inside the update
 }
 static int t_unUsfCls;
-static void __fastcall UnFakeUsf(void*, void*, void*, DWORD, DWORD, DWORD) { t_unUsfCls = t_unCls; UnWait(0x00833593, 40); }
+static void __fastcall UnFakeUsf(void*, void*, void*, DWORD, DWORD, DWORD) { t_unUsfCls = t_unCls; UnWait(TS3A(0x00833593), 40); }
 static u8 g_unFakeRoute[0x200];
 static const u8* __fastcall UnFakeRouteLookup(const void*, void*, DWORD handle) { return handle == 7 ? g_unFakeRoute : NULL; }
 static UnFakeObj* g_unFakeFound;
@@ -37,7 +37,7 @@ static void TestUnseen() {
                   offsetof(Ts3nCounters, unEaOff) == 0x33C0 &&
                   offsetof(Ts3nCounters, utMode) == 0x33C8 && offsetof(Ts3nCounters, utWhy) == 0x33E0 &&
                   offsetof(Ts3nCounters, utPathUs) == 0x3414 && offsetof(Ts3nCounters, utViewerBad) == 0x3420 &&
-                  sizeof(Ts3nCounters) == 6902 * 4, "counters v79 layout after v78 (docs/registry.md)");
+                  sizeof(Ts3nCounters) == 6981 * 4, "counters v79 layout after v78 (docs/registry.md)");
     assert(k.version == 912);
     if (!g_qpf.QuadPart) QueryPerformanceFrequency(&g_qpf);
     // swap every game pointer for a fake
@@ -96,7 +96,7 @@ static void TestUnseen() {
     assert(k.unWaitN[0][1] == before.unWaitN[0][1] + 1 && k.unWaitUs[1][1] == before.unWaitUs[1][1] + 700);
     // outside an update: class 2; a non-steering key is "other"
     UnAcq(0x004E1234);
-    UnWait(0x0062EF7A, 50);
+    UnWait(TS3A(0x0062EF7A), 50);
     assert(k.unAcq[2][2] == before.unAcq[2][2] + 1 && k.unWaitN[2][3] == before.unWaitN[2][3] + 1);
     // the car comes into view: one flip
     car.pos[0] = 3;
@@ -183,6 +183,7 @@ static void UtPush(const float (*p)[3], int n, int endCount) {
 }
 
 static void TestUnseenThrottle() {
+    assert(UtMsg(40, 0) && UtMsg(40, 2) && !UtMsg(40, 1) && !UtMsg(40, 3));  // ts3fixes NativeGate.cs: there, this pair, another pair
     Ts3nCounters& k = ts3native_counters;
     const UtListFn origSave = g_utOrig;
     const UtRemainFn remSave = g_utRemain;
@@ -365,7 +366,7 @@ static void TestUnseenThrottle2() {
                   offsetof(Ts3nCounters, utRateCalls) == 0x34D0 && offsetof(Ts3nCounters, utRateWhy) == 0x34D8 &&
                   offsetof(Ts3nCounters, utRateCatchUp) == 0x3520 && offsetof(Ts3nCounters, utRateDropped) == 0x3528 &&
                   offsetof(Ts3nCounters, utSnap) == 0x352C && offsetof(Ts3nCounters, utSnapMaxMs) == 0x353C &&
-                  sizeof(Ts3nCounters) == 6902 * 4 && UTW_N2 <= 18 && UTF_N <= 12, "counters v80 layout after v79 (docs/registry.md)");
+                  sizeof(Ts3nCounters) == 6981 * 4 && UTW_N2 <= 18 && UTF_N <= 12, "counters v80 layout after v79 (docs/registry.md)");
     if (!g_qpf.QuadPart) QueryPerformanceFrequency(&g_qpf);
     // fakes as TestUnseen and TestUnseenThrottle
     const UnAgentFn agentSave = g_unAgentOrig;
@@ -715,7 +716,7 @@ static void TestUnseenDiag() {
                   offsetof(Ts3nCounters, utListNotices) == 0x3578 && offsetof(Ts3nCounters, utRpN) == 0x357C &&
                   offsetof(Ts3nCounters, utRpUs) == 0x3594 && offsetof(Ts3nCounters, utRpLong) == 0x35AC &&
                   offsetof(Ts3nCounters, utRpPart) == 0x35C4 && offsetof(Ts3nCounters, utRpPartMs) == 0x35E4 &&
-                  sizeof(Ts3nCounters) == 6902 * 4, "counters v83 layout after v81 (docs/registry.md)");
+                  sizeof(Ts3nCounters) == 6981 * 4, "counters v83 layout after v81 (docs/registry.md)");
     const UnCompFn compSave = g_unComp;
     const UnPosFn posSave = g_unPos;
     const UnFrustumFn frSave = g_unFrustum;

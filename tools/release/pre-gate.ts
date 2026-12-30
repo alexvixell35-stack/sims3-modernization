@@ -30,6 +30,7 @@ import assert from 'node:assert/strict';
 import * as own from '../publish-public.ts';
 import { zip } from '../mts-zip.ts';
 import { FEATURES } from '../release-features.ts';
+import { cleanGitEnv } from '../git-env.ts';
 // mutant: ["first fail does not stop","if (!r.ok) return { sha, checks: out, failed: r };","if (false) return { sha, checks: out, failed: r };"]
 // mutant: ["--from runs earlier checks","if (idx(c.id) < idx(from) && c.id !== 'P5') continue;","if (false) continue;"]
 // mutant: ["--until ignored","if (idx(c.id) > idx(until)) break;","if (false) break;"]
@@ -68,11 +69,11 @@ export const fakeAsi = (v: string) => Buffer.from(`\0\0ts3native ${v} %04d-%02d-
 
 // git archive <ref> into a fresh folder
 export function extract(repo: string, ref: string, dir: string): string {
-  const sha = execFileSync('git', ['-C', repo, 'rev-parse', '--verify', `${ref}^{commit}`], { ...BIG, encoding: 'utf8' }).trim();
+  const sha = execFileSync('git', ['-C', repo, 'rev-parse', '--verify', `${ref}^{commit}`], { windowsHide: true, ...BIG, encoding: 'utf8' }).trim();
   const tar = join(dir, 'src.tar'), tree = join(dir, 'tree');
   mkdirSync(tree, { recursive: true });
-  execFileSync('git', ['-C', repo, 'archive', '--format=tar', '-o', tar, sha], BIG);
-  execFileSync('tar', ['-xf', '../src.tar'], { ...BIG, cwd: tree }); // relative: GNU tar reads "C:" as a remote host
+  execFileSync('git', ['-C', repo, 'archive', '--format=tar', '-o', tar, sha], { ...(BIG), windowsHide: true });
+  execFileSync('tar', ['-xf', '../src.tar'], { windowsHide: true, ...BIG, cwd: tree }); // relative: GNU tar reads "C:" as a remote host
   rmSync(tar);
   return sha;
 }
@@ -81,11 +82,12 @@ async function load(tree: string, file: string): Promise<any> { const f = join(t
 const pick = (m: any, name: string) => typeof m[name] === 'function' ? m[name] : (own as any)[name];
 
 export async function preGate(o: Opts, work: string): Promise<{ sha: string; checks: Check[]; failed?: Check }> {
+  cleanGitEnv();
   const tree = join(work, 'tree'), sha = extract(o.repo, o.ref, work);
   const pp = await load(tree, 'tools/publish-public.ts'), rd = await load(tree, 'tools/release-defaults-check.ts');
   const m = { ...rd, verifyPackage: pp.verifyPackage, verifyZip: pp.verifyZip };
   const read = (p: string) => readFileSync(join(tree, p), 'latin1');
-  const runner = o.run ?? ((cmd, args, cwd, env) => { execFileSync(cmd, args, { ...BIG, cwd, env, stdio: ['ignore', 'pipe', 'pipe'] }); });
+  const runner = o.run ?? ((cmd, args, cwd, env) => { execFileSync(cmd, args, { windowsHide: true, ...BIG, cwd, env, stdio: ['ignore', 'pipe', 'pipe'] }); });
   // the failing self-checks by name (selftest-all prints `  FAIL    <file> --self-check (..)`), else the last error-looking line
   const tail = (e: any) => { const ls = [e?.stdout, e?.stderr].map(x => String(x ?? '').trim()).filter(Boolean).join('\n').split('\n');
     const f = ls.filter(l => /^\s*FAIL\s+\S/.test(l)).map(l => l.trim().replace(/\s+/g, ' ')); return f.length ? f.slice(0, 4).join('; ') : ls.filter(l => /FAIL|Error|error|not /.test(l)).slice(-1)[0] ?? String(e?.message ?? e).split('\n')[0]; };
@@ -128,7 +130,7 @@ export async function preGate(o: Opts, work: string): Promise<{ sha: string; che
       return `${removed} files stripped, scrub and guard clean`;
     } },
     { id: 'P6', run: () => {
-      const g = (...a: string[]) => execFileSync('git', ['-c', 'user.name=pre-gate', '-c', 'user.email=pre-gate@example.invalid', '-c', 'core.autocrlf=false', ...a], { ...BIG, cwd: tree, stdio: 'ignore' });
+      const g = (...a: string[]) => execFileSync('git', ['-c', 'user.name=pre-gate', '-c', 'user.email=pre-gate@example.invalid', '-c', 'core.autocrlf=false', ...a], { windowsHide: true, ...BIG, cwd: tree, stdio: 'ignore' });
       if (!existsSync(join(tree, '.git'))) { g('init', '-q', '-b', 'main'); g('add', '-A'); g('commit', '-q', '-m', `pre-gate ${sha.slice(0, 10)}`); }
       const cmds: string[][] = pick(pp, 'ciJobCommands')(read('.github/workflows/build.yml'), 'node');
       for (const args of cmds) { try { runner(process.execPath, args, tree, { ...process.env, CI: 'true' }); } catch (e: any) { return fail('P6', `public CI node job: node ${args.join(' ')}: ${tail(e)}`); } }
@@ -172,6 +174,7 @@ export function resumeLine(argv: string[], id: string): string {
 
 // ---------------------------------------------------------------- self-check (offline: fixture repos, no public remote)
 async function selfCheck(): Promise<void> {
+  cleanGitEnv();
   assert.equal(sourceVersion('#ifdef T\n#define TS3NATIVE_VERSION "0.36.189-rftest1"\n#else\n#define TS3NATIVE_VERSION "0.36.350-v035rc1"  // x\n#endif'), '0.36.350-v035rc1', 'release define, not the rftest one');
   assert.equal(sourceVersion('// #define TS3NATIVE_VERSION "1"'), undefined, 'commented define ignored');
   assert.deepEqual(resumeLine(['--ref', 'abc', '--from', 'P2', '--tag', 'v1.2.3'], 'P6').split(' ').slice(-6), ['--ref', 'abc', '--tag', 'v1.2.3', '--from', 'P6']);
@@ -179,18 +182,20 @@ async function selfCheck(): Promise<void> {
   const root = mkdtempSync(join(tmpdir(), 'ts3-pregate-check-'));
   try {
     const repo = join(root, 'repo'); mkdirSync(repo);
-    const g = (...a: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...a], { ...BIG, cwd: repo, stdio: 'ignore' });
+    const g = (...a: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...a], { windowsHide: true, ...BIG, cwd: repo, stdio: 'ignore' });
     const w = (p: string, t: string) => { mkdirSync(resolve(repo, p, '..'), { recursive: true }); writeFileSync(join(repo, p), t); };
     // a small release tree: the real check modules, ini, tuning template and code defaults of this checkout; a small build.yml, PLAYERS.md, CHANGELOG
-    for (const f of ['package.json', 'tools/publish-public.ts', 'tools/release-defaults-check.ts', 'tools/release-features.ts', 'tools/mts-zip.ts', 'tools/default-branch.ts', 'docs/data/release-default-exceptions.json',
+    for (const f of ['package.json', 'tools/publish-public.ts', 'tools/harness/gh-dev.ts', 'tools/release-defaults-check.ts', 'tools/release-features.ts', 'tools/mts-zip.ts', 'tools/default-branch.ts', 'tools/git-env.ts', 'docs/data/release-default-exceptions.json',
       'native/ts3native/ts3native.ini', 'tools/setup/build-fixes.ts', 'mods/ts3fixes/src/Instantiator.cs'])
       w(f, readFileSync(join(import.meta.dirname, '..', '..', f), 'utf8')
-        // the v0.3.5 rcBase (before task R4), so the fault-5 case below fails the same way whether or not R4 is merged here
-        .replace(/^export const rcBase = .*$/m, "export const rcBase = (v: string) => v.replace(/-(rc|m)\\d[0-9a-z]*$/, '');"));
+        // the v0.3.5 rcBase (before task R4) and asi reader (cut at the '-'), so the fault-5 case below fails the same way whether
+        // or not R4 and the whole-version reader are merged here
+        .replace(/^export const rcBase = .*$/m, "export const rcBase = (v: string) => v.replace(/-(rc|m)\\d[0-9a-z]*$/, '');")
+        .replace(/^export const asiVersions = .*$/m, "export const asiVersions = (asi: string) => [...asi.matchAll(/ts3native (\\d+\\.\\d+\\.\\d+[a-z]?)\\b/g)].map(m => m[1]);"));
     // this checkout's shipped ini, tuning template and code defaults: a tree that published; `save(off)` = v0.3.5's fault-1 shape
     const tplReal = readFileSync(join(repo, 'tools/setup/build-fixes.ts'), 'utf8'), ini = readFileSync(join(repo, 'native/ts3native/ts3native.ini'), 'latin1');
     const save = (complete: string) => tplReal.replace(/<kCloudedBorn value="\w+"/, '<kCloudedBorn value="True"').replace(/<kCloudedSaveComplete value="\w+"/, `<kCloudedSaveComplete value="${complete}"`);
-    assert.ok(/<kCloudedSaveComplete value=/.test(tplReal) && /<kCloudedBorn value=/.test(tplReal) && !/^Born\s*=\s*[1-9]/m.test(ini), 'fixture: template names both clouding switches, ini has clouding off');
+    assert.ok(/<kCloudedSaveComplete value=/.test(tplReal) && /<kCloudedBorn value=/.test(tplReal), 'fixture: template names both clouding switches');
     w('native/ts3native/ts3native.cpp', '#define TS3NATIVE_VERSION "0.36.350-rc1215a"\n');
     w('tools/public-strip.json', JSON.stringify({ remove: ['private/', 'tools/public-strip.json'], guard: { text: [['private word', 'sec' + 'retword']] } }));
     w('tools/public-strip-preview.json', JSON.stringify({ remove: [] }));
@@ -202,7 +207,7 @@ async function selfCheck(): Promise<void> {
     const prevIni = join(root, 'prev.ini'), prevPkg = join(root, 'prev.package');
     writeFileSync(prevIni, ini); writeFileSync(prevPkg, Buffer.concat([Buffer.from([0]), Buffer.from(tplReal)]));
     const runs: string[][] = [];
-    const run: Opts['run'] = (cmd, args, cwd, env) => { runs.push(args); execFileSync(cmd, args, { ...BIG, cwd, env, stdio: 'ignore' }); };
+    const run: Opts['run'] = (cmd, args, cwd, env) => { runs.push(args); execFileSync(cmd, args, { windowsHide: true, ...BIG, cwd, env, stdio: 'ignore' }); };
     const base: Opts = { repo, ref: 'HEAD', tag: 'v9.9.9', prevIni, prevPkg, packages: [], run };
     const go = async (o: Partial<Opts> = {}) => { const d = mkdtempSync(join(root, 'w-')); return preGate({ ...base, ...o }, d); };
     let r = await go();
@@ -240,7 +245,7 @@ async function selfCheck(): Promise<void> {
     // P8 runs publish-public without --yes
     runs.length = 0; w('docs/PLAYERS.md', '[GC]\nkGoHomeShortcut kBuildingTripShortcut kLotTripShortcut kVirtualHomeShortcut\n'); g('commit', '-qam', 'players');
     const seen: string[][] = [];
-    const dry = { publishDryRun: true, ini: 'tested.ini', run: (c: string, a: string[], cwd: string, env?: NodeJS.ProcessEnv) => { seen.push(a); if (a[0] !== 'tools/publish-public.ts') execFileSync(c, a, { ...BIG, cwd, env, stdio: 'ignore' }); } };
+    const dry = { publishDryRun: true, ini: 'tested.ini', run: (c: string, a: string[], cwd: string, env?: NodeJS.ProcessEnv) => { seen.push(a); if (a[0] !== 'tools/publish-public.ts') execFileSync(c, a, { windowsHide: true, ...BIG, cwd, env, stdio: 'ignore' }); } };
     r = await go(dry);
     assert.equal(r.failed, undefined); assert.ok(seen.some(a => a[0] === 'tools/publish-public.ts' && a[1] === 'release' && !a.includes('--yes')), 'P8: dry run, no --yes');
     const pa = seen.find(a => a[0] === 'tools/publish-public.ts')!;

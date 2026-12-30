@@ -53,6 +53,10 @@ export function memLine(m: MemLoad): string {
   return `mem@load: commit ${mb(m.commit)}, private ${mb(m.priv)}, largest free ${mb(m.big)}, top: ${top}; clouding ${c.on ? 'ON' : 'OFF'}${c.lots !== null ? `, ${c.lots} clouded lots` : ''}${c.proxies ? `, ${c.heldObjects} held objects in ${c.proxies} proxies` : ''}`;
 }
 
+// docs/1001 §9, report only: per save the clouded lots carried / paged in (ts3fixes) and the address space before > worst > after ([UserDiag] SaveMemPeakMs)
+export const RE_SAVE_REPORT = /(save-report: kind=.*|save: memory peak: .*)$/;
+export const saveLines = (text: string, cap = 16): string[] => text.split(/\r?\n/).flatMap(l => RE_SAVE_REPORT.exec(l)?.[1] ?? []).slice(0, cap);
+
 // writes probe-out/memload/<queue>__<job>.json; returns the row (null = no load sample in the log)
 export function recordMemAtLoad(logFile: string, meta: { queue: string; job: string; asi?: string; save?: string; date?: string }, dir = MEMLOAD_DIR): (MemLoad & typeof meta & { file: string }) | null {
   if (!existsSync(logFile)) return null;
@@ -80,6 +84,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
     assert.deepEqual(m.cloud, { on: true, lots: 12, heldObjects: 30, proxies: 2 });
     assert.match(memLine(parseMemAtLoad(log.replace(/\ndiag: mem #2.*$/, ''))!), /^mem@load: commit 1551 MB, private 1196 MB, largest free 1847 MB, top: eaHeapCom 560 MB.*clouding ON, 12 clouded lots, 30 held objects in 2 proxies$/);
     assert.equal(parseMemAtLoad('nothing here'), null);
+    assert.deepEqual(saveLines('ts3fixes: save-report: kind=game carried=3 pagedin=0 sims=40>40 r=0\r\nsave: memory at end #1: x\nsave: memory peak: free 3 > 1 > 2 MB'), ['save-report: kind=game carried=3 pagedin=0 sims=40>40 r=0', 'save: memory peak: free 3 > 1 > 2 MB']);
     const off = parseMemAtLoad(log.replace('Born=1', 'Born=0').replace('switch True', 'switch False'))!;
     assert.equal(off.cloud.on, false);
     for (const [re, y, n] of [[RE_BORN_LOTS, 'cloudedborn: world X born lots 3 switch False', 'cloudedborn: world X born lots x'], [RE_PROXY, 'cloudedborn: proxy lot=0xAB objects=9 r', 'cloudedborn: proxy lot=AB objects=9'], [RE_BORN_SW, 'clouded: born version 1 Born=0 V', 'clouded: born list x']] as const) {

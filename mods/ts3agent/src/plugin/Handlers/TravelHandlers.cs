@@ -199,6 +199,7 @@ namespace Ts3Agent
         // direct: true = no moving van: after the enrolment, UniversityDirect starts the world switch at once.
         static object TravelUniversity(Args a)
         {
+            sTripSaveUntil = System.Environment.TickCount + 15 * 60000;  // as travel_vacation: the trip's save name dialog is accepted
             if (a.Bool("dialog", false)) return TravelUniversityDialog(a);
             if (GameUtils.IsUniversityWorld()) throw new McpException("already at University; travel_home first");
             CheckCanLeave();
@@ -470,6 +471,7 @@ namespace Ts3Agent
         // one-shot task in the order of docs/77 §4.2 (FutureDirect). Default: the queued portal Travel interaction.
         static object TravelFuture(Args a)
         {
+            sTripSaveUntil = System.Environment.TickCount + 15 * 60000;  // as travel_vacation: the portal's confirm dialog is accepted
             CheckCanLeave();
             object prepared = a.Bool("prepare", false) ? PortalPrepare(a) : null;
             Sim s = a.Has("sim") ? Util.FindSim(a, "sim") : Util.ActiveSim();  // the story's traveller role (docs/171 §16)

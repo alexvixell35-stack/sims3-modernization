@@ -47,7 +47,23 @@ namespace Ts3Fixes
         static readonly FieldInfo sOccMermDesc = typeof(OccultMermaid).GetField("mSimDescription", kInstAll);
         static readonly FieldInfo sOccTimers = typeof(AlarmManager).GetField("mTimers", kInstAll);
         static Sim sOccCuring;  // the Sim whose bites CureTheSim's hook is removing, else null
-        static int sOccVamp, sOccCure, sOccZombie, sOccVoice, sOccVoiceKept, sOccGoHome, sOccFreeze, sOccMerm, sOccErrors;
+        static Sim sOccReverting;  // the Sim in EA's transformation to human (it writes the saved pitch itself), else null
+        static int sOccVamp, sOccCure, sOccGoHome, sOccFreeze, sOccMerm, sOccErrors;
+        static int sOccVoiceKept;  // written by the kept RevertHook_v036 only
+        // zombieflagswap and werewolfvoice counters (PatchCounters), four each: would (EA's code ran) / fixed / fixed for a
+        // household Sim / errors; kOccVoiceKept: EA pitch writes undone (part of werewolfvoice's fixed)
+        const int kOccZombie = 9595, kOccVoice = 9599, kOccVoiceKept = 9603;
+
+        // The case was seen: counted as fixed (true, the caller acts) or as would (false, EA's code stands).
+        static bool OccAct(int k, bool on, bool hhOn, bool player)
+        {
+            int[] c = PatchCounters();
+            if (!OccultFixCore.Applies(on, hhOn, player)) { c[k]++; return false; }
+            c[k + (player ? 2 : 1)]++;
+            return true;
+        }
+
+        static void OccErr(int k) { PatchCounters()[k + 3]++; }
 
         static void ApplyOccultFix()
         {
@@ -143,12 +159,11 @@ namespace Ts3Fixes
             {
                 Sim a = bm != null ? bm.Actor : null;
                 SimDescription d = a != null ? a.SimDescription : null;
-                if (d == null || d.IsZombie || !ShortcutOn("zombieflagswap")) return;
-                if (!OccultFixCore.Applies(true, ShortcutOn("zombieflagswaphh"), IsPlayerSim(a))) return;
+                if (d == null || d.IsZombie) return;
+                if (!OccAct(kOccZombie, ShortcutOn("zombieflagswap"), ShortcutOn("zombieflagswaphh"), IsPlayerSim(a))) return;
                 d.IsZombie = true;  // EA's own first line, undone by the replaced zombie buff's OnRemoval inside base.OnAddition
-                sOccZombie++;
             }
-            catch (Exception) { sOccErrors++; }
+            catch (Exception) { OccErr(kOccZombie); }
         }
 
         public class OccZombieHook
@@ -168,21 +183,25 @@ namespace Ts3Fixes
             {
                 SimDescription d = actor != null ? actor.SimDescription : null;
                 OccultWerewolf w = d != null ? OccWolf(actor) : null;  // still listed during OccultWerewolf.OnRemoval (The Cure)
-                if (w == null || !ShortcutOn("werewolfvoice")) return;
+                if (w == null) return;
                 if (!OccultFixCore.RestorePitch(d.VoicePitchModifier, w.mOriginalVoicePitchModifier)) return;
-                if (!OccultFixCore.Applies(true, ShortcutOn("werewolfvoicehh"), IsPlayerSim(actor))) return;
+                bool on = ShortcutOn("werewolfvoice"), hhOn = ShortcutOn("werewolfvoicehh"), player = IsPlayerSim(actor);
+                // EA's transformation to human writes the same pitch right after this: no case, nothing counted
+                if (sOccReverting == actor) { if (OccultFixCore.Applies(on, hhOn, player)) d.VoicePitchModifier = w.mOriginalVoicePitchModifier; return; }
+                if (!OccAct(kOccVoice, on, hhOn, player)) return;
                 d.VoicePitchModifier = w.mOriginalVoicePitchModifier;  // the pitch EA saved when it set the wolf pitch
-                sOccVoice++;
             }
-            catch (Exception) { sOccErrors++; }
+            catch (Exception) { OccErr(kOccVoice); }
         }
 
         static bool OccWolfSkipEaPitch(Sim actor)
         {
             SimDescription d = actor != null ? actor.SimDescription : null;
-            if (d == null || OccWolf(actor) == null || !ShortcutOn("werewolfvoice")) return false;
-            if (!OccultFixCore.SkipEaPitch(d.VoicePitchModifier)) return false;
-            return OccultFixCore.Applies(true, ShortcutOn("werewolfvoicehh"), IsPlayerSim(actor));
+            OccultWerewolf w = d != null ? OccWolf(actor) : null;
+            if (w == null || !OccultFixCore.SkipEaPitch(d.VoicePitchModifier)) return false;
+            if (OccultFixCore.Applies(ShortcutOn("werewolfvoice"), ShortcutOn("werewolfvoicehh"), IsPlayerSim(actor))) return true;  // counted when the pitch is put back
+            if (OccultFixCore.PutPitchBack(true, d.VoicePitchModifier, w.mOriginalVoicePitchModifier)) PatchCounters()[kOccVoice]++;  // EA is about to write another pitch
+            return false;
         }
 
         public class OccWolfFxHook
@@ -194,6 +213,36 @@ namespace Ts3Fixes
         public class OccWolfRevertHook
         {
             public void RevertHook(StateMachineClient smc, IEvent evt)
+            {
+                Sim actor = null;
+                bool skip = false;
+                try { actor = ((OccultWerewolf.TransformationBase)(object)this).Actor; skip = OccWolfSkipEaPitch(actor); } catch (Exception) { OccErr(kOccVoice); skip = false; }
+                Sim was = sOccReverting;
+                sOccReverting = actor;
+                if (!skip) { try { RevertOrig(smc, evt); } finally { sOccReverting = was; } return; }
+                // EA's method runs; this wolf form never saved a pitch (Practice Fight's), so the pitch the Sim had before
+                // it is put back after EA's write
+                SimDescription d = actor.SimDescription;
+                float before = d.VoicePitchModifier;
+                try { RevertOrig(smc, evt); }
+                finally
+                {
+                    sOccReverting = was;
+                    try
+                    {
+                        if (OccultFixCore.PutPitchBack(true, before, d.VoicePitchModifier))
+                        {
+                            d.VoicePitchModifier = before;
+                            PatchCounters()[kOccVoice + (IsPlayerSim(actor) ? 2 : 1)]++;
+                            PatchCounters()[kOccVoiceKept]++;
+                        }
+                    }
+                    catch (Exception) { OccErr(kOccVoice); }
+                }
+            }
+
+            // Released v0.3.6 body, kept for saved frames (docs/1021). Do not change.
+            public void RevertHook_v036(StateMachineClient smc, IEvent evt)
             {
                 Sim actor = null;
                 bool skip = false;
@@ -322,19 +371,31 @@ namespace Ts3Fixes
 
         // 'status': hooks in place (12 on a full install, DoorGen.cs's two OccultManager swaps included) and, per fix, how
         // often it acted this session: traits dropped, cures that took the bites, zombie flags set again, pitches put back
-        // (the transformation to human's own removal included, EA then writes the same value) / EA writes skipped, go-home
+        // (the transformation to human's own removal left out, EA then writes the same value) / EA writes undone, go-home
         // pushes spared, Brain Freeze rolls read as 0-1, mermaid alarms kept.
+        // 'result <zombieflagswap|werewolfvoice>': that fix's counters, also written to ts3native.log (the forced repros read it there).
         public static string OccultFixCheck(string op)
         {
-            if (op != "status") return "occultfix <status>";
+            int[] c = PatchCounters();
+            if (op == "result zombieflagswap" || op == "result werewolfvoice")
+            {
+                string sw = op.Substring(7);
+                int k = sw == "werewolfvoice" ? kOccVoice : kOccZombie;
+                string line = sw + " result (switch " + (ShortcutOn(sw) ? "on" : "off") + "): would " + k + "=" + c[k] + ", fixed " + (k + 1) + "=" + c[k + 1]
+                    + ", fixed hh " + (k + 2) + "=" + c[k + 2] + ", errors " + (k + 3) + "=" + c[k + 3]
+                    + (k == kOccVoice ? ", ea pitch write undone " + kOccVoiceKept + "=" + c[kOccVoiceKept] : "");
+                DiagLine(line);
+                return line;
+            }
+            if (op != "status") return "occultfix <status|result zombieflagswap|result werewolfvoice>";
             int hooks = EpSwapCount(typeof(DoorGenOccultHook)) + EpSwapCount(typeof(OccCureHook)) + EpSwapCount(typeof(OccBiteHook)) + EpSwapCount(typeof(OccZombieHook))
                 + EpSwapCount(typeof(OccWolfFxHook)) + EpSwapCount(typeof(OccWolfRevertHook)) + EpSwapCount(typeof(OccGoHomeHook)) + EpSwapCount(typeof(OccFreezeHook))
                 + EpSwapCount(typeof(OccMermaidHook));
             string missing = (sOccOwner == null ? " OccultManager.mOwnerDescription" : "") + (sOccMermAlarm == null ? " OccultMermaid.mDivingDeficiencyAlarm" : "")
                 + (sOccMermDesc == null ? " OccultMermaid.mSimDescription" : "") + (sOccTimers == null ? " AlarmManager.mTimers" : "");
-            return "occultfix: status hooks=" + hooks + "/12 vampcuretrait=" + sOccVamp + " curebite=" + sOccCure + " zombieflagswap=" + sOccZombie
-                + " werewolfvoice=" + sOccVoice + "/" + sOccVoiceKept + " zombiegohomehh=" + sOccGoHome + " brainfreezechance=" + sOccFreeze + " mermaidtimer=" + sOccMerm
-                + " errors=" + sOccErrors + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
+            return "occultfix: status hooks=" + hooks + "/12 vampcuretrait=" + sOccVamp + " curebite=" + sOccCure + " zombieflagswap=" + (c[kOccZombie + 1] + c[kOccZombie + 2])
+                + " werewolfvoice=" + (c[kOccVoice + 1] + c[kOccVoice + 2]) + "/" + c[kOccVoiceKept] + " zombiegohomehh=" + sOccGoHome + " brainfreezechance=" + sOccFreeze + " mermaidtimer=" + sOccMerm
+                + " errors=" + (sOccErrors + c[kOccZombie + 3] + c[kOccVoice + 3]) + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
                 + " switches=" + OccSw("vampcuretrait") + OccSw("curebite") + OccSw("zombieflagswap") + OccSw("werewolfvoice") + OccSw("mermaidtimer")
                 + (ShortcutOn("zombiegohomehh") ? "1" : "0") + (ShortcutOn("brainfreezechance") ? "1" : "0");
         }

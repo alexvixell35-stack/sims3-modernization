@@ -40,6 +40,8 @@ assumption of this build, listed in docs/51 §623; "not built" = left to the pac
 | `farsimvenue` | the plan has venue blocks (`FarVenue`) |
 | `farsimvisit` | the plan proposes visits (`VisitProposed`) |
 | `farsimdrift` | the snapshot keeps relationship baselines and the drift table is filled |
+| `farsimrecord` | DT-1 (docs/921): machine calls, input answers and trace as `farrec` lines in `ts3native.log` for the offline replay; read at shadow start |
+| `farsimtrace` | DT-2 (docs/921 §8): one `fartrace hour=` line per sim hour (trace hash, input hash, closed a sim day late) and a fixed per-world seed; two runs of one rewind snapshot compared by `tools/harness/fartrace-pair.ts`; read at shadow start |
 
 In this build the four feature switches only add parts of the model to the comparison. Ownership (`farsimt3`, parking,
 the alarm hold, object moves, needs phase write) is FS-6 .. FS-9; `farsim` without `farsimshadow` does nothing.

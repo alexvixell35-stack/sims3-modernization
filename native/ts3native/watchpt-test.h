@@ -31,16 +31,16 @@ static __declspec(naked) void FakeSetP30() { __asm movss xmm0, dword ptr [esp + 
 typedef void(__fastcall* WrSetFn)(void* self, void* edx, float v);
 static void TestWatchpointLot() {
     static_assert(offsetof(Ts3nCounters, wpArms) == 0x4628 && offsetof(Ts3nCounters, wpHits) == 0x462C && offsetof(Ts3nCounters, wrZ) == 0x4630 &&
-                      offsetof(Ts3nCounters, wrP30) == 0x463C && sizeof(Ts3nCounters) == 6902 * 4,
+                      offsetof(Ts3nCounters, wrP30) == 0x463C && sizeof(Ts3nCounters) == 6981 * 4,
                   "counters v110 layout after v109 (docs/registry.md)");
     static_assert(offsetof(Ts3nCounters, wpCtor) == 0x4648 && offsetof(Ts3nCounters, wpFollow) == 0x464C && offsetof(Ts3nCounters, rpHold) == 0x4654 &&
-                      sizeof(Ts3nCounters) == 6902 * 4,
+                      sizeof(Ts3nCounters) == 6981 * 4,
                   "counters v111 layout after v110 (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     assert(k.version == 912);
     const DWORD wt0 = g_workerTid, ct0 = g_callerTid;
     WpInstall();
-    DWORD child[16] = {kWpChildVt}, child2[16] = {kWpChildVt}, parent[16] = {0xFEBA98}, other[16] = {kWpChildVt};
+    DWORD child[16] = {kWpChildVt}, child2[16] = {kWpChildVt}, parent[16] = {TS3A(0xFEBA98)}, other[16] = {kWpChildVt};
     const DWORD q = 0x1234;
     const LONG a0 = k.wpArms, h0 = k.wpHits;
     g_wpLot = 0x08F3005353628460ull, g_wpArmMax = 1, g_workerTid = 0;
@@ -72,7 +72,7 @@ static void TestWatchpointLot() {
     child[4] = 5;  // a plain write is caught too
     assert(k.wpHits == h0 + 2);
     // docs/157 §10: the child is removed (W2 of its parent's id) with Follow off: still armed (0.36.39 behaviour)
-    DWORD par[16] = {0xFEBA98, 0, 0, 0, 0, 0x1605, 0x08F30000};  // parent id at +0x14 / +0x18
+    DWORD par[16] = {TS3A(0xFEBA98), 0, 0, 0, 0, 0x1605, 0x08F30000};  // parent id at +0x14 / +0x18
     child[3] = (DWORD)(uintptr_t)par, child[5] = 0, child[6] = 0x780;
     WpLotRemove(0x1605, 0x08F30000);
     assert(g_wp[slot].addr && k.wpFollow[0] == 0);
@@ -97,9 +97,9 @@ static void TestWatchpointLot() {
     assert(!g_wp[slot4].addr && k.wpFollow[0] == f0[0] + 2);
     memset(g_wpFol, 0, sizeof(g_wpFol)), g_wpFollow = 0;
     // constructor pairs (docs/157 §9.2): eip 0x80750D, or 0x62627B with [esp] = 0x807557; anything else is logged
-    DWORD stk[2] = {0x807557, 0x83237B};
-    assert(WpCtorHit(0x80750D, 0) && WpCtorHit(0x62627B, (DWORD)(uintptr_t)stk) && !WpCtorHit(0x62627B, (DWORD)(uintptr_t)&stk[1]) &&
-           !WpCtorHit(0x62627B, 0) && !WpCtorHit(0x807508, (DWORD)(uintptr_t)stk));
+    DWORD stk[2] = {TS3A(0x807557), 0x83237B};
+    assert(WpCtorHit(TS3A(0x80750D), 0) && WpCtorHit(TS3A(0x62627B), (DWORD)(uintptr_t)stk) && !WpCtorHit(TS3A(0x62627B), (DWORD)(uintptr_t)&stk[1]) &&
+           !WpCtorHit(TS3A(0x62627B), 0) && !WpCtorHit(0x807508, (DWORD)(uintptr_t)stk));
     g_workerTid = wt0, g_callerTid = ct0, g_wpLot = 0, g_wpArmed = 0, g_wpNLotFp = 0, g_wrZTramp = g_wrPTramp = NULL;
     memset(g_wpLotQ, 0, sizeof(g_wpLotQ));
     WpUninstall();

@@ -178,8 +178,14 @@ namespace Ts3Fixes
         {
             Vector3 to = partner.Position;
             ulong lotP = SrLotId(partner);
-            return RuNearPlan(walker, to, SocialReachCore.kWalkMin, SocialReachCore.kWalkMax, lotP, safeFromNonSimTask, RouteOrientationPreference.TowardsObject,
-                delegate(Vector3 at) { return SrStand(walker, at, to, lotP, lotP, SocialReachCore.kWalkMax + kRuArriveSlack); }, out stand);
+            long t = SrTestHold(walker, to, lotP);
+            try { return RuNearPlan(walker, to, SocialReachCore.kWalkMin, SocialReachCore.kWalkMax, lotP, safeFromNonSimTask, RouteOrientationPreference.TowardsObject, t, out stand); }
+            finally { SaveHold.Drop(t); }
+        }
+
+        static long SrTestHold(Sim walker, Vector3 to, ulong lotP)
+        {
+            return SaveHold.Put(new RuStandAt(delegate(Vector3 at) { return SrStand(walker, at, to, lotP, lotP, SocialReachCore.kWalkMax + kRuArriveSlack); }));
         }
 
         // ---- a. a failed plan in DoRoute ----
@@ -188,6 +194,73 @@ namespace Ts3Fixes
         // case: Near (a plan to walk first) or the Sim talks from where it stands. Reads, counts and plans; moves nothing.
         static SrCase SrBegin(Sim sim, Route r, bool afterWalk)
         {
+            bool walk, helper, inPosture;
+            Vector3 at;
+            long k = SrCaseNew(sim, r, afterWalk, out walk, out helper, out inPosture, out at);
+            if (k == 0) return null;
+            bool keep = false;
+            try
+            {
+                if (!walk) keep = true;
+                else
+                {
+                    int ns;
+                    Route near = SrWalkPlan(sim, k, r.ExecutionFromNonSimTaskIsSafe, out ns);
+                    keep = SrWalkEnd(sim, k, near, ns, helper, inPosture, at);
+                }
+            }
+            finally { if (!keep) SaveHold.Drop(k); }
+            return keep ? SrTake(k) : null;
+        }
+
+        static long SrCaseNew(Sim sim, Route r, bool afterWalk, out bool walk, out bool helper, out bool inPosture, out Vector3 at)
+        {
+            return SaveHold.Put(SrMake(sim, r, afterWalk, out walk, out helper, out inPosture, out at));
+        }
+
+        static SrCase SrTake(long k)
+        {
+            SrCase s = SaveHold.Get<SrCase>(k);
+            SaveHold.Drop(k);
+            return s;
+        }
+
+        static Route SrWalkPlan(Sim sim, long k, bool safeFromNonSimTask, out int stand)
+        {
+            stand = ReachUseCore.kStandFar;
+            Sim partner = SrPartner(k);
+            return partner == null ? null : SrNearPlan(sim, partner, safeFromNonSimTask, out stand);
+        }
+
+        static Sim SrPartner(long k)
+        {
+            SrCase s = SaveHold.Get<SrCase>(k);
+            return s == null ? null : s.Partner;
+        }
+
+        static bool SrWalkEnd(Sim sim, long k, Route near, int stand, bool helper, bool inPosture, Vector3 at)
+        {
+            SrCase s = SaveHold.Get<SrCase>(k);
+            if (s == null) return false;
+            s.Near = near;
+            if (near != null) return true;
+            SrCoolSet(sim, s.Partner);  // a search that found no place is not repeated for a while
+            SrKept(s, stand, helper, inPosture, at);
+            return false;
+        }
+
+        static void SrKept(SrCase s, int stand, bool helper, bool inPosture, Vector3 at)
+        {
+            int why = helper ? kSrWhyJig : stand == ReachUseCore.kStandLevel ? kSrWhyLevel : inPosture ? kSrWhyPosture : SrWhyOf(stand);
+            SrKeep(why);
+            SrLine(s.Head + ": kept, " + kSrWhy[why] + ", " + BuFlat(at, s.Partner.Position).ToString("0.0") + " m");
+        }
+
+        // `walk`: a plan to walk first is still to be found (it plans, SrBegin does that).
+        static SrCase SrMake(Sim sim, Route r, bool afterWalk, out bool walk, out bool helper, out bool inPosture, out Vector3 at)
+        {
+            walk = helper = inPosture = false;
+            at = Vector3.Invalid;
             if (sim == null || sim.HasBeenDestroyed || sim.SimDescription == null) return null;
             SocialInteraction si = sim.CurrentInteraction as SocialInteraction;
             if (si == null || !SrExact(si)) return null;
@@ -207,10 +280,11 @@ namespace Ts3Fixes
             if (d == BlockedUseCore.kWould) { c[kSrWould]++; return null; }
             if (d == BlockedUseCore.kExempt) { c[kSrExempt]++; return null; }
 
-            Vector3 at = sim.Position, goal = r.GetApproximateOriginalDestination();
+            at = sim.Position;
+            Vector3 goal = r.GetApproximateOriginalDestination();
             bool turn = BuValid(goal) && BuFlat(goal, at) <= SocialReachCore.kTurnSlack;
-            bool helper = !starter && si.SocialJig != null && !turn;  // the game's placement jig (a social with its own jig is no talk social)
-            bool inPosture = RuInPosture(sim);
+            helper = !starter && si.SocialJig != null && !turn;  // the game's placement jig (a social with its own jig is no talk social)
+            inPosture = RuInPosture(sim);
             int stand = SrStand(sim, at, partner.Position, SrLotId(sim), SrLotId(partner), SocialReachCore.kTalkMax);
             int step = SocialReachCore.Step(site, stand, inPosture, false, turn, helper);
             SrCase s = new SrCase();
@@ -220,15 +294,10 @@ namespace Ts3Fixes
             if (step == SocialReachCore.kWalk)
             {
                 if (SrCooling(sim, partner)) { SrKeep(kSrWhyCool); return null; }
-                int ns;
-                s.Near = SrNearPlan(sim, partner, r.ExecutionFromNonSimTaskIsSafe, out ns);
-                if (s.Near != null) return s;
-                stand = ns;
-                SrCoolSet(sim, partner);  // a search that found no place is not repeated for a while
+                walk = true;
+                return s;
             }
-            int why = helper ? kSrWhyJig : stand == ReachUseCore.kStandLevel ? kSrWhyLevel : inPosture ? kSrWhyPosture : SrWhyOf(stand);
-            SrKeep(why);
-            SrLine(s.Head + ": kept, " + kSrWhy[why] + ", " + BuFlat(at, partner.Position).ToString("0.0") + " m");
+            SrKept(s, stand, helper, inPosture, at);
             return null;
         }
 

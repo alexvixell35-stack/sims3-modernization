@@ -1,0 +1,113 @@
+{
+ "note": "Smoke for repairlostsim ON (Rodney 2026-12-23): merge to master only after j-on passes. PASS 2026-12-23 both arms (one never-played NPC, injected fault only). FAIL = find the cause and fix it, do not switch off.",
+ "agentPackage": "game-copy/ts3agent.package.thirdfold1223t-steam167",
+ "gateBranch": "bugfix/repairlostsim-on-1223",
+ "gateWaived": "Rodney 2026-12-23: fallback smoke only, gate still required before merge",
+ "edition": "steam",
+ "rewind": "off",
+ "regexCases": {
+  "^ts3fixes: desimsave: repaired sim=": {
+   "match": [
+    "ts3fixes: desimsave: repaired sim=Ann Lee reset=none"
+   ],
+   "noMatch": [
+    "ts3fixes: desimsave: repair failed for sim=Ann Lee reset=none"
+   ]
+  },
+  "^ts3fixes: desimsave: held [0-9]+ made [0-9]+ refused [0-9]+ simless-by-us [1-9]": {
+   "match": [
+    "ts3fixes: desimsave: held 5 made 4 refused 0 simless-by-us 1 kind=game"
+   ],
+   "noMatch": [
+    "ts3fixes: desimsave: held 5 made 5 refused 0 simless-by-us 0 kind=game"
+   ]
+  },
+  "^ts3fixes: repairtest: skipped=[1-9][0-9]* picked=1 exists=1 ": {
+   "match": [
+    "ts3fixes: repairtest: skipped=2 picked=1 exists=1 body=0 sim=Ann Lee"
+   ],
+   "noMatch": [
+    "ts3fixes: repairtest: skipped=0 picked=0 exists=0 body=0 sim=?"
+   ]
+  },
+  "^ts3fixes: repairtest: .* picked=1 exists=1 ": {
+   "match": [
+    "ts3fixes: repairtest: skipped=2 picked=1 exists=1 body=0 sim=Ann Lee"
+   ],
+   "noMatch": [
+    "ts3fixes: repairtest: skipped=2 picked=1 exists=0 body=0 sim=?"
+   ]
+  },
+  "^ts3fixes: desimsave: save REFUSED, no Sim for ": {
+   "match": [
+    "ts3fixes: desimsave: save REFUSED, no Sim for Ann Lee"
+   ],
+   "noMatch": [
+    "ts3fixes: desimsave: TRAVEL save written with no Sim for Ann Lee"
+   ]
+  },
+  "^ts3fixes: desimsave: repair failed for": {
+   "match": [
+    "ts3fixes: desimsave: repair failed for sim=Ann Lee reset=none"
+   ],
+   "noMatch": [
+    "ts3fixes: desimsave: repaired sim=Ann Lee reset=none"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "j-on",
+   "note": "[est 20 min] repair runs, save succeeds, Sim there after reload",
+   "asi": "game-copy/ts3native.asi.thirdfold1223t-steam167",
+   "iniBase": "game-copy/ts3native.ini.thirdfold1223t-steam167",
+   "fixesPackage": "game-copy/ts3fixes.package.thirdfold1223t-steam167",
+   "pinReason": "final third fold set (has the RepairLostSimTest hook)",
+   "releaseDefaults": true,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "run": {
+    "repro": "repairlostsim-smoke-bp"
+   },
+   "timeoutMin": 45,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "^ts3fixes: desimsave: repaired sim=": 1,
+    "^ts3fixes: repairtest: skipped=[1-9][0-9]* picked=1 exists=1 ": 1,
+    "^ts3fixes: repairtest: .* picked=1 exists=1 ": 2
+   },
+   "logForbid": {
+    "^ts3fixes: desimsave: repair failed for": 0
+   }
+  },
+  {
+   "id": "j-off",
+   "note": "[est 15 min] control, switch off: same fault, no repair, save refused; expected FAIL",
+   "asi": "game-copy/ts3native.asi.thirdfold1223t-steam167",
+   "iniBase": "game-copy/ts3native.ini.thirdfold1223t-steam167",
+   "fixesPackage": "game-copy/ts3fixes.package.thirdfold1223t-steam167",
+   "pinReason": "final third fold set (has the RepairLostSimTest hook)",
+   "releaseDefaults": true,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "run": {
+    "repro": "repairlostsim-off-bp"
+   },
+   "timeoutMin": 45,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "^ts3fixes: desimsave: held [0-9]+ made [0-9]+ refused [0-9]+ simless-by-us [1-9]": 1,
+    "^ts3fixes: desimsave: repaired sim=": 1,
+    "^ts3fixes: desimsave: save REFUSED, no Sim for ": 1
+   },
+   "expectFail": true,
+   "expectFailSeen": "^ts3fixes: desimsave: save REFUSED, no Sim for "
+  }
+ ]
+}

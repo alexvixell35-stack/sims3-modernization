@@ -1,0 +1,304 @@
+{
+ "note": "farstack4b-1205n (2026-12-06, NOT RUN): objects with the seed waking a parked lot (1204f and 1205k FAILED 'lots 0, rows 0'), apply-skip (not reached), classes (the seed path changed). | farstack4b-1205k (2026-12-05, NOT RUN): 1205j stopped at bp-farstack4b-sims (farobj-apply-skip hollow again, 5th time; the repro now accepts rows 0). Classes first (the seeded proof's inputs line), objects (the D12 fix), then apply-skip alone. | farstack4b-1205j (2026-12-05, NOT RUN): rerun of 1205i after it stopped at ip-me7 (the two Apex Bin requires can never match on BinBase; dropped). hhtoo passed in 1205i and is not rerun. ts3fixes.package rebuilt with the D12 fix feca54e9 (pre-d12fix kept): objects, then bp-farstack4b-classes (the seeded proof's inputs, same config as bp-farstack4b-hhtoo) | objects moved last (2026-12-05 20:40): farstack4-1205j failed the same job at farobj-apply-order on farobjApplyDiff=1 (the counter moved 0 -> 1 at the d12 check step), and stopQueueOnFail would end the queue there. | farstack4b-1205i (2026-12-05, NOT RUN): farstack4b-1205h stopped at its first job, hhtoo, on a repro that ended paused inside its profile window (test fault, fixed in f2b966e9; the FO-8 proof itself held). The other four jobs never ran. Same packages. | farstack4b-1205h (2026-12-05, NOT RUN): farstack4b-1205g stopped at its first job: farobj-apply-classes found its three seeded objects gone after 48 sim hours (EA's 3 AM venue cleanup), a test-window fault; the repro now waits in sim-minutes and ends before 3 AM. The other four jobs never ran. Same packages. | farstack4b-1205g (2026-12-05, NOT RUN): farstack4b-1204f stopped at its first job: farobj-park-promote passed, then FO-9 farobj-exposure found no exposure rows on any parked lot (lots 0, rows 0), with no read of the farapply counts after its seed window. The seeded proof farobj-apply-classes (hhtoo job) now runs first, so the seed path is shown before the repros that lean on it; exposure reads the farapply counts before its dump; park-promote is not rerun. Same packages. | farstack4b-1204f (2026-12-05, NOT RUN): farstack4b-1204e read the timers (apply True, read True: the kInstAll mData lookup works) but natural play left no food, dish or trash timer on the 25-28 parked far lots, so farobj-apply-skip was hollow (rows 0) and stopped the queue. Same packages; the sims job, with farobj-apply-skip last in it, now runs last, after the seeded proof farobj-apply-classes. | farstack4b-1204e (2026-12-05, NOT RUN): rerun of farstack4b-1204d. 1204d stopped at its first repro, farobj-apply-skip, hollow with \"farapply: counts; apply True, read False, rows 0\": the TargetException fix read Timer.mData with GetField(\"mData\"), and mData is private in the game's assembly (the reference DLLs show it public) [verified, decompiled game-copy/assemblies]. The lookup now passes kInstAll. refs-resolve-check now reports such lookups (s3 PR #952; it finds this one and nothing else). Package cc593396; the eb87d1cf package stays as ts3fixes.package.pre-mdataflags. Expected: read True, rows > 0, farobj-apply-skip not hollow. Was: farstack4b-1204d (2026-12-05, NOT RUN): rerun of farstack4b-1204c with the FarApply TargetException fix. FarApply read Timer.YieldRequired through reflection, but GameSpeed78.cs swaps Timer.get_YieldRequired (AzTimerHook), so every read threw TargetException (farstack4b-1204c: first error row class step 1 TargetException, refused 90357, rows 0). The fix reads the bit from Timer.mData (0x40) [verified, decompiled]; the farobj self-test now refuses a reflection read of any getter ts3fixes swaps. Package 3c272c56 (the diagnostic one stays as ts3fixes.package.pre-yieldfix). Was: farstack4b-1204d (2026-12-05, NOT RUN): diagnostic rerun of farstack4b-1204c. 1204c failed farobj-apply-skip hollow: farapply refused 90357 rows, first error row class step 1 TargetException, and thousands of timer reads threw. This package names the exception message and the object type in that first error; expected to fail the same way. Old package: ts3fixes.package.pre-diag. farstack4b-1204c (2026-12-05, written + dry-run, NOT RUN): farstack4b-1204b from farobj-apply-skip on. That repro could not pass (its farapply regex sat on the farpark step) and its run showed two product defects (no food row was ever a skip row; 14225 timer reads threw unnamed): repro and ts3fixes fixed. Six Sims-job repros passed in rerun b and are dropped. The four later jobs never ran and are unchanged. farstack4b-1204b (2026-12-04, written + dry-run, NOT RUN): farstack4b-1204 after the farhold-sim-save fix (the check compared one NPC's timer count across 30 s of running clock; the repro now pauses the game and the check refuses a compare on a moved clock), without repros 1-7 of bp-farstack4b-sims (passed, not rerun). The four later jobs never ran and are unchanged. farstack4b-1204 (2026-12-04, written + dry-run, NOT RUN): what farstack4-1204 dropped, except DT-2 (both replay-mode runs need > 24 sim h: run dt2-replaymode-1204 on its own) and the IP shadow (ip-farstack3-shadow, a 36-min natural run). Build set game-copy/farstack4b-1204/ (byte copies of the farstack4-1204 build; FS-5's change is repros, docs and a comment). 5 jobs, est 113 min. Left out for now: farsim-dup-build / farsim-ageup-build as BROKEN/FIXED pairs (now guard checks, on arm only, in bp-farstack4b-sims). Run from the prw-farstack4b worktree.",
+ "rewind": "auto",
+ "stopQueueOnFail": true,
+ "agentPackage": "game-copy/farstack4b-1204/ts3agent.package",
+ "regexCases": {
+  "^ts3native 0\\.36\\.311-m1203m ": {
+   "match": [
+    "ts3native 0.36.311-m1203m 2026-12-04 14:00:00"
+   ],
+   "noMatch": [
+    "ts3native 0.36.306-m1126b 2026-11-26 10:00:00"
+   ]
+  },
+  "^FAIL( |$)": {
+   "match": [
+    "FAIL repro farsim-gf1-scope: step 6",
+    "FAIL repro farsim-park-save: step 6",
+    "FAIL repro farsim-dup-build: step 4",
+    "FAIL repro farsim-ageup-build: step 4",
+    "FAIL repro farsim-own-clamp: step 5"
+   ],
+   "noMatch": [
+    "farsimt3 park check: FAIL-safe line",
+    "OK   repro farsim-gf1-scope",
+    "OK   repro farsim-park-save",
+    "farsimoneinst: FAIL-safe line",
+    "OK   repro farsim-dup-build",
+    "OK   repro farsim-ageup-build",
+    "farsimt3 check: FAIL-safe line",
+    "OK   repro farsim-own-clamp"
+   ]
+  },
+  "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": {
+   "match": [
+    "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on parked lot 0x5A1D3C0011223344, promoted",
+    "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on lot 0x5A1D3C0011223344, record dropped"
+   ],
+   "noMatch": [
+    "ts3fixes: farobj: counts; on True, light True, shadow False, probe False, hooks True, records 12 (high 14)",
+    "ts3fixes: farpark: counts; lot True, read True, parked 3 (high 5)"
+   ]
+  },
+  "^far: \\S+ \\S+: [btv]\\w+ \\(": {
+   "match": [
+    "far: Baseline-BP-Spring.sims3 BridgePort: bad (0 world blocks kept for the next write)",
+    "far: Baseline-BP-Spring.sims3 BridgePort: version (0 world blocks kept for the next write)",
+    "far: Baseline-BP-Spring.sims3 BridgePort: toobig (0 world blocks kept for the next write)"
+   ],
+   "noMatch": [
+    "far: Baseline-BP-Spring.sims3 BridgePort: ok (1 world blocks kept for the next write)",
+    "far: Baseline-BP-Spring.sims3 BridgePort: stale (1 world blocks kept for the next write)",
+    "far: Baseline-BP-Spring.sims3 BridgePort: missing (0 world blocks kept for the next write)",
+    "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
+   ]
+  },
+  "^far: \\S+ \\S+: not written ": {
+   "match": [
+    "far: Baseline-BP-Spring.sims3 BridgePort: not written (block refused or empty)"
+   ],
+   "noMatch": [
+    "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
+   ]
+  },
+  "^far: \\S+: put refused ": {
+   "match": [
+    "far: Baseline-BP-Spring.sims3: put refused (household id): {\"t\":\"E\",\"ticks\":\"1834100\",\"id\":\"77\""
+   ],
+   "noMatch": [
+    "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "bp-farstack4b-objects",
+   "note": "[rerun n4: the game-copy ts3fixes of 1205n-n3 was built 12-05 21:21, before the seed-wake fix a94d2ca0 (seed answers had no 'woke'), so exposure and classes passed without it; rebuilt dca11234 = HEAD with the fix plus the FO-10 Zombie buff report (zombie-wake failed ok False in 1205n2)] [rerun n: 1205k FAILED at farobj-exposure 'lots 0, rows 0' (as 1204f): the seed landed on a parked lot; FaSeed wakes it first now, and the waits are sim minutes] [rerun j: ts3fixes rebuilt with the D12 fix feca54e9; the in-game D12 check left farobjApplyDiff=1 in farstack4-1205j] [rerun g: farobj-park-promote passed in farstack4b-1204f (not rerun). FO-9 exposure answered parked 33, lots 0, rows 0 there; its seed had picked a lot already parked. The repro now reads FarApplyCheck counts before the dump, and this job runs after the seeded proof farobj-apply-classes.] [est 16 min] One load on Bridgeport Spring, 4 windows: FO-4 park-promote, FO-9 exposure, FO-10 zombie wake, FO-12 puddle wake. Each item keeps its source job's fixesRequire. Job fixesOn and [Far] Sidecar=1 as bp-farstack4-objects (the FO-8 corrected set; FO-9 exposure's source had farobjapply on). Windows cut to the repro's steps + 1 min.",
+   "asi": "game-copy/farstack4b-1204/ts3native.asi",
+   "iniBase": "game-copy/farstack4b-1204/ts3native.ini",
+   "fixesPackage": "game-copy/farstack4b-1204/ts3fixes.package",
+   "pinReason": "local/farstack4b-1204 = local/farstack4-1204 989537b5 + FS-5 guard-check repros (feature/fs5-one-instance-1204 475039cb: repros.json, a FarInst.cs comment, the docs/340 FS-5 row), merged --no-ff, never pushed. No code change after farstack4-1204, so game-copy/farstack4b-1204/ holds byte copies of the game-copy/farstack4-1204/ build (ts3native, ts3fixes, ts3agent). Run from the prw-farstack4b worktree: the FS-5 repros there run the on arm only. Rerun b: ts3fixes.package (sha256 0d4317e5) rebuilt in this worktree at the farhold-sim-save check fix (FarHoldSims.cs check and FarHoldSimCore.SaveWhy, harness check only; on top of the cherry-picked park fixes 58340287 and 48cbce52); the old package is kept as ts3fixes.package.pre-holdsave. ts3native.asi, ts3native.ini and ts3agent.package unchanged. Rerun c: ts3fixes.package (sha256 b9aa1b5d) rebuilt at the far-object apply fix (FarApply.cs / FarObjApply.cs: the row class from the owner's type; FarObj.cs: a row that cannot be classified no longer makes the lot unreadable, the first error is named); the old package is kept as ts3fixes.package.pre-applyfix.",
+   "releaseDefaults": true,
+   "save": "Baseline-BP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "minCounters": 1,
+   "shadowCheck": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "timeoutMin": 40,
+   "ini": {
+    "Far.Sidecar": 1,
+    "UserDiag.Enabled": 1,
+    "Interp.Depth128": 1
+   },
+   "rewind": false,
+   "run": {
+    "profile": {
+     "seed": 12345,
+     "minutes": 3,
+     "noSamplers": true,
+     "fixesOn": "farobj,farobjlight,farobjlot,farobjapply,farhold",
+     "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict",
+     "repros": [
+      {
+       "id": "farobj-exposure",
+       "minutes": 4,
+       "fixesRequire": "farobjExposureRows>=1,farobjExposureBad<=0,farobjSeeded>=1,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0"
+      },
+      {
+       "id": "farobj-zombie-wake",
+       "minutes": 3,
+       "fixesRequire": "farobjForced>=1,farobjForcedBad<=0,farobjSimArrive>=1,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0"
+      },
+      {
+       "id": "farobj-season-puddle-wake",
+       "minutes": 3,
+       "fixesRequire": "farobjPark>=1,farobjPromoteWrite>=1,farobjLate<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farobjTrafficErrors<=0,farobjVehHhParked<=0,farobjVehGone<=0,farobjTrafficAlarmParked<=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0"
+      }
+     ]
+    }
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.311-m1203m ": 1
+   },
+   "logForbid": {
+    "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0,
+    "^far: \\S+ \\S+: [btv]\\w+ \\(": 0,
+    "^far: \\S+ \\S+: not written ": 0,
+    "^far: \\S+: put refused ": 0,
+    "^FAIL( |$)": 0
+   },
+   "earlyGates": [
+    {
+     "afterSec": 120,
+     "counter": "fixes:farHoldErrors",
+     "op": "<=",
+     "value": 0,
+     "why": "farhold errors (must stay 0)"
+    },
+    {
+     "afterSec": 120,
+     "counter": "fixes:farSurfErrors",
+     "op": "<=",
+     "value": 0,
+     "why": "far call surface errors (must stay 0)"
+    },
+    {
+     "afterSec": 120,
+     "counter": "fixes:farobjParkedHousehold",
+     "op": "<=",
+     "value": 0,
+     "why": "a household lot was parked (must stay 0)"
+    }
+   ],
+   "regexCases": {
+    "^ts3native 0\\.36\\.311-m1203m ": {
+     "match": [
+      "ts3native 0.36.311-m1203m 2026-12-04 14:00:00"
+     ],
+     "noMatch": [
+      "ts3native 0.36.306-m1126b 2026-11-26 10:00:00"
+     ]
+    },
+    "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": {
+     "match": [
+      "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on parked lot 0x5A1D3C0011223344, promoted",
+      "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on lot 0x5A1D3C0011223344, record dropped"
+     ],
+     "noMatch": [
+      "ts3fixes: farobj: counts; on True, light True, shadow False, probe False, hooks True, records 12 (high 14)",
+      "ts3fixes: farpark: counts; lot True, read True, parked 3 (high 5)"
+     ]
+    },
+    "^far: \\S+ \\S+: [btv]\\w+ \\(": {
+     "match": [
+      "far: Baseline-BP-Spring.sims3 BridgePort: bad (0 world blocks kept for the next write)",
+      "far: Baseline-BP-Spring.sims3 BridgePort: version (0 world blocks kept for the next write)",
+      "far: Baseline-BP-Spring.sims3 BridgePort: toobig (0 world blocks kept for the next write)"
+     ],
+     "noMatch": [
+      "far: Baseline-BP-Spring.sims3 BridgePort: ok (1 world blocks kept for the next write)",
+      "far: Baseline-BP-Spring.sims3 BridgePort: stale (1 world blocks kept for the next write)",
+      "far: Baseline-BP-Spring.sims3 BridgePort: missing (0 world blocks kept for the next write)",
+      "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
+     ]
+    },
+    "^far: \\S+ \\S+: not written ": {
+     "match": [
+      "far: Baseline-BP-Spring.sims3 BridgePort: not written (block refused or empty)"
+     ],
+     "noMatch": [
+      "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
+     ]
+    },
+    "^far: \\S+: put refused ": {
+     "match": [
+      "far: Baseline-BP-Spring.sims3: put refused (household id): {\"t\":\"E\",\"ticks\":\"1834100\",\"id\":\"77\""
+     ],
+     "noMatch": [
+      "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
+     ]
+    },
+    "^FAIL( |$)": {
+     "match": [
+      "FAIL repro farsim-gf1-scope: step 6",
+      "FAIL repro farsim-park-save: step 6",
+      "FAIL repro farsim-dup-build: step 4",
+      "FAIL repro farsim-ageup-build: step 4",
+      "FAIL repro farsim-own-clamp: step 5"
+     ],
+     "noMatch": [
+      "farsimt3 park check: FAIL-safe line",
+      "OK   repro farsim-gf1-scope",
+      "OK   repro farsim-park-save",
+      "farsimoneinst: FAIL-safe line",
+      "OK   repro farsim-dup-build",
+      "OK   repro farsim-ageup-build",
+      "farsimt3 check: FAIL-safe line",
+      "OK   repro farsim-own-clamp"
+     ]
+    }
+   },
+   "scriptErrorsReport": [
+    "===== WishVariety (status|wish log)"
+   ]
+  },
+  {
+   "id": "bp-farstack4b-classes",
+   "note": "[rerun n4: the game-copy ts3fixes of 1205n-n3 was built 12-05 21:21, before the seed-wake fix a94d2ca0 (seed answers had no 'woke'), so exposure and classes passed without it; rebuilt dca11234 = HEAD with the fix plus the FO-10 Zombie buff report (zombie-wake failed ok False in 1205n2)] [rerun n: PASSED in 1205k; run again because the seed now wakes a parked lot (answer 'woke True')] [seeded proof inputs, 2026-12-05: bp-farstack4b-hhtoo passed in farstack4b-1205i with food 0/0, trash 1/1 after 590 sim minutes, where EA's compiled defaults (first food stage 8 h, trash 30 + 90 min, no tuning XML for TrashPile in the game or the Mods folder) give 1 and 2, in the independent model too. The seed / seeded lines now name the recipe, the elapsed minutes and both classes' times (5f69d228); this job only reads them. Same config as bp-farstack4b-hhtoo.] [rerun i: farstack4b-1205h failed this job at farobj-apply-classes, after the proof held (seeded: ea/model food 0/0, dish 1/1, trash 1/1, equal True, diff 0; the sim-minute waits ended at 01:41, before 3 AM): the repro ended with set_speed pause inside its 8 min profile window and the sim clock guard failed the undeclared pause. The 19 repros that ended paused now end with set_speed normal (f2b966e9).] [rerun h: farstack4b-1205g failed this job at farobj-apply-classes: the seed worked (lot state 3, objects 3) but the compare found all three seeded objects gone. The step after the seed waited 300 s at ultra, 48 sim hours, across two 3 AM venue cleanups (EA LotManager.CleanUpLotsAndInventories: MagicallyCleanUp throws away food, dishes and trash on every lot that is not the active household's home). The repro's two waits are now sim-minutes: 240 to the seed (near 16:00), 560 after it (ends near 01:30). Pass: seeded food/dish/trash ea equal model.] [est 10 min] The only HouseholdToo=1 job (fo8-correct-1204's bp-fo8-hhtoo needs it): farobj-apply-classes under [Experimental] HouseholdToo=1, the fixesRequire of that job.",
+   "asi": "game-copy/farstack4b-1204/ts3native.asi",
+   "iniBase": "game-copy/farstack4b-1204/ts3native.ini",
+   "fixesPackage": "game-copy/farstack4b-1204/ts3fixes.package",
+   "pinReason": "local/farstack4b-1204 = local/farstack4-1204 989537b5 + FS-5 guard-check repros (feature/fs5-one-instance-1204 475039cb: repros.json, a FarInst.cs comment, the docs/340 FS-5 row), merged --no-ff, never pushed. No code change after farstack4-1204, so game-copy/farstack4b-1204/ holds byte copies of the game-copy/farstack4-1204/ build (ts3native, ts3fixes, ts3agent). Run from the prw-farstack4b worktree: the FS-5 repros there run the on arm only. Rerun b: ts3fixes.package (sha256 0d4317e5) rebuilt in this worktree at the farhold-sim-save check fix (FarHoldSims.cs check and FarHoldSimCore.SaveWhy, harness check only; on top of the cherry-picked park fixes 58340287 and 48cbce52); the old package is kept as ts3fixes.package.pre-holdsave. ts3native.asi, ts3native.ini and ts3agent.package unchanged. Rerun c: ts3fixes.package (sha256 b9aa1b5d) rebuilt at the far-object apply fix (FarApply.cs / FarObjApply.cs: the row class from the owner's type; FarObj.cs: a row that cannot be classified no longer makes the lot unreadable, the first error is named); the old package is kept as ts3fixes.package.pre-applyfix.",
+   "releaseDefaults": true,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "minCounters": 1,
+   "shadowCheck": false,
+   "scriptErrorsMax": 0,
+   "noiseCheck": false,
+   "save": "Baseline-BP-Spring",
+   "timeoutMin": 30,
+   "run": {
+    "profile": {
+     "seed": 12345,
+     "minutes": 3,
+     "noSamplers": true,
+     "fixesOn": "farobj,farobjlight,farobjlot,farobjapply,farhold",
+     "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict",
+     "repros": [
+      {
+       "id": "farobj-apply-classes",
+       "minutes": 8,
+       "fixesRequire": "farobjSeeded>=1,farobjSeedBad<=0,farSidecarHouseholdRefused<=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjApplyLeft<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0"
+      }
+     ]
+    }
+   },
+   "logForbid": {
+    "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+   },
+   "ini": {
+    "Experimental.HouseholdToo": 1,
+    "UserDiag.Enabled": 1,
+    "Interp.Depth128": 1
+   },
+   "rewind": false,
+   "earlyGates": [
+    {
+     "afterSec": 120,
+     "counter": "fixes:farHoldErrors",
+     "op": "<=",
+     "value": 0,
+     "why": "farhold errors (must stay 0)"
+    },
+    {
+     "afterSec": 120,
+     "counter": "fixes:farSurfErrors",
+     "op": "<=",
+     "value": 0,
+     "why": "far call surface errors (must stay 0)"
+    }
+   ],
+   "regexCases": {
+    "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": {
+     "match": [
+      "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on parked lot 0x5A1D3C0011223344, promoted",
+      "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on lot 0x5A1D3C0011223344, record dropped"
+     ],
+     "noMatch": [
+      "ts3fixes: farobj: counts; on True, light True, shadow False, probe False, hooks True, records 12 (high 14)",
+      "ts3fixes: farpark: counts; lot True, read True, parked 3 (high 5)"
+     ]
+    }
+   },
+   "scriptErrorsReport": [
+    "===== WishVariety (status|wish log)"
+   ]
+  }
+ ]
+}

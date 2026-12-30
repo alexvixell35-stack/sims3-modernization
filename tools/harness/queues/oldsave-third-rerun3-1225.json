@@ -1,0 +1,123 @@
+{
+ "note": "oldsave-third-rerun3-1225: rerun2 with ts3fixes recover-refused-desimreturn-1225 (read back by the desimreturn status line with recover-held, desim-return on; NRaas recovery of an NPC desim-return removed or just returned is refused). Make pins unchanged. A recover-refused-return line in the reload log shows the refusal was used; its absence proves nothing (the gap is timing, not forced). Verdict: node tools/harness/oldsave-verdict.ts oldsave-third-rerun3-1225",
+ "edition": "steam",
+ "rewind": "off",
+ "gateBranch": "merge/third-fold-1223",
+ "agentPackage": "game-copy/ts3agent.package.thirdfold1223t-steam167",
+ "regexCases": {"^ts3fixes: desimreturn: state on=1 .* recover-held=[0-9]+$":{"match":["ts3fixes: desimreturn: state on=1 keep=0 removed=1 recover-held=1"],"noMatch":["ts3fixes: desimreturn: state on=1 keep=0 removed=1","ts3fixes: desimreturn: state on=0 keep=0 removed=0 recover-held=0"]},"^ts3fixes: clouded-desim: recover-refused-return ":{"match":["ts3fixes: clouded-desim: recover-refused-return sim=A B by=ErrorTrap has-sim=1 n=1"],"noMatch":["ts3fixes: clouded-desim: recover-refused sim=A B by=ErrorTrap home=0x0000000000000001 n=1"]},"^ts3native 0[.]36[.]376-thirdfold1223t ":{"match":["ts3native 0.36.376-thirdfold1223t 2026-12-23 12:00:00"],"noMatch":["ts3native 0.36.376-thirdfold1223s 2026-12-23 11:38:00"]},
+  "^ts3native 0[.]36[.]350-v035rc1 ": {
+   "match": [
+    "ts3native 0.36.350-v035rc1 2026-12-19 12:00:00"
+   ],
+   "noMatch": [
+    "ts3native 0.36.338-rc1211b 2026-12-11 14:00:00"
+   ]
+  },
+  "^FAIL\\b": {
+   "match": [
+    "FAIL detour Route_GetOption"
+   ],
+   "noMatch": [
+    "OK   detour Route_GetOption at 0x0074DF80"
+   ]
+  },
+  "^ts3fixes: settings on: .*kClouded": {
+   "match": [
+    "ts3fixes: settings on: kA, kCloudedX"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kSeatClash"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kRepairLostSim(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kSeatClash, kRepairLostSim, kA"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kSeatClash"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "oldsave-make-035",
+   "note": "[est 6 min] save made with released v0.3.5",
+   "asi": "game-copy/v035-public-release-1219/unz/ts3native.asi",
+   "iniBase": "game-copy/v035-public-release-1219/unz/ts3native.ini",
+   "fixesPackage": "game-copy/v035-public-release-1219/ts3fixes.package",
+   "pinReason": "released v0.3.5 is the save under test",
+   "releaseDefaults": true,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP",
+   "run": {
+    "repro": "oldsave-make-035"
+   },
+   "timeoutMin": 15,
+   "logRequire": {
+    "^ts3native 0[.]36[.]350-v035rc1 ": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "^ts3fixes: settings on: .*kClouded": 0
+   }
+  },
+  {
+   "id": "oldsave-load-035",
+   "note": "[est 5 min] that save on the new build",
+   "asi": "game-copy/ts3native.asi.thirdfold1223t-steam167",
+   "iniBase": "game-copy/ts3native.ini.thirdfold1223t-steam167",
+   "fixesPackage": "game-copy/ts3fixes.package.recover-refused-desimreturn-1225",
+   "agentArm": "sim_gone_load",
+   "releaseDefaults": true,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "save": "oldsave-035",
+   "run": {
+    "repro": "oldsave-load-035"
+   },
+   "timeoutMin": 13,
+   "logRequire": {"^ts3native 0[.]36[.]376-thirdfold1223t ":1,
+    "^ts3fixes: desimreturn: state on=1 .* recover-held=[0-9]+$": 1,
+    "^ts3fixes: settings on: (.*, )?kRepairLostSim(, |$)": 1
+   },
+   "logForbid": {
+    "^ts3fixes: clouded-desim: recover-refused-return ": 32,
+    "^FAIL\\b": 0
+   }
+  },
+  {
+   "id": "oldsave-reload-035",
+   "note": "[est 4 min] converted save loaded again",
+   "asi": "game-copy/ts3native.asi.thirdfold1223t-steam167",
+   "iniBase": "game-copy/ts3native.ini.thirdfold1223t-steam167",
+   "fixesPackage": "game-copy/ts3fixes.package.recover-refused-desimreturn-1225",
+   "agentArm": "sim_gone_load",
+   "releaseDefaults": true,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "save": "oldsave-035-2",
+   "run": {
+    "repro": "oldsave-reload-035"
+   },
+   "timeoutMin": 12,
+   "logRequire": {"^ts3native 0[.]36[.]376-thirdfold1223t ":1,
+    "^ts3fixes: desimreturn: state on=1 .* recover-held=[0-9]+$": 1,
+    "^ts3fixes: settings on: (.*, )?kRepairLostSim(, |$)": 1
+   },
+   "logForbid": {
+    "^ts3fixes: clouded-desim: recover-refused-return ": 32,
+    "^FAIL\\b": 0
+   }
+  }
+ ]
+}

@@ -1,0 +1,109 @@
+{
+  "note": "save-matrix-v035-saves-1214 (2026-12-14, written, NOT RUN): the full save matrix on the v0.3.5 candidate with both save fixes (docs/1016 §9). Required before the release, because SaveNames.cs changes what a save names for every timer and delegate. A save of v0.3.4 played without the mod and the removal test are separate jobs (chain removal1-1214).",
+  "stopQueueOnFail": true,
+  "agentPackage": "game-copy/earc-v035-1213b/ts3agent.package",
+  "gateBranch": "bugfix/v035-saves-1214",
+  "edition": "ea",
+  "rewind": "off",
+  "regexCases": {
+    "^ts3native 0\\.36\\.350-v035rc1 ": {
+      "match": [
+        "ts3native 0.36.350-v035rc1 2026-12-12 21:20:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.338-rc1211b 2026-12-11 14:00:00",
+        "ts3native 0.36.338-rc1210 2026-12-11 14:00:00",
+        "ts3native 0.36.309-m1203 2026-12-11 14:00:00",
+        "ts3native 0.36.350-v035rc10 2026-12-12 21:20:00"
+      ]
+    },
+    "^release: 0\\.36\\.350-v035rc1 EA$": {
+      "match": [
+        "release: 0.36.350-v035rc1 EA"
+      ],
+      "noMatch": [
+        "release: 0.36.338-rc1211b EA",
+        "release: 0.36.338-rc1210 EA",
+        "release: 0.36.309-m1203 EA",
+        "release: 0.36.350-v035rc1 retail"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "bp-savematrix-v035-saves-1214",
+      "note": "[est 45 to 60 min] Full save matrix in release mode on Baseline-BP-Spring (docs/TESTING.md). Pass: every case passes, reload included (both loads run by queue.ts), 0 crashes, no new script error.",
+      "asi": "game-copy/earc-v035-1213b/ts3native.asi",
+      "iniBase": "game-copy/earc-v035-1213b/ts3native.ini",
+      "fixesPackage": "game-copy/ts3fixes.package.v035-saves3-1214-ea169",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "matrix": []
+      },
+      "saveMatrix": {
+        "fixes": "shipped"
+      },
+      "minCounters": 79,
+      "timeoutMin": 90,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0\\.36\\.350-v035rc1 ": 1,
+        "^release: 0\\.36\\.350-v035rc1 EA$": 1
+      },
+      "pinReason": "v0.3.5 save candidate: ts3fixes.package.v035-saves3-1214-ea169 (8fa892c91782) with asi, ini and agent of earc-v035-1213b (native unchanged)"
+    },
+    {
+      "id": "sv-savematrix-v035-saves-1214",
+      "note": "[est 45 to 60 min] Full save matrix in release mode on Baseline-SV-Spring (docs/TESTING.md). Pass: every case passes, reload included (both loads run by queue.ts), 0 crashes, no new script error.",
+      "asi": "game-copy/earc-v035-1213b/ts3native.asi",
+      "iniBase": "game-copy/earc-v035-1213b/ts3native.ini",
+      "fixesPackage": "game-copy/ts3fixes.package.v035-saves3-1214-ea169",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "matrix": []
+      },
+      "saveMatrix": {
+        "fixes": "shipped"
+      },
+      "minCounters": 79,
+      "timeoutMin": 90,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0\\.36\\.350-v035rc1 ": 1,
+        "^release: 0\\.36\\.350-v035rc1 EA$": 1
+      },
+      "pinReason": "v0.3.5 save candidate: ts3fixes.package.v035-saves3-1214-ea169 (8fa892c91782) with asi, ini and agent of earc-v035-1213b (native unchanged)"
+    },
+    {
+      "id": "ip-savematrix-v035-saves-1214",
+      "note": "[est 45 to 60 min] Full save matrix in release mode on Baseline-IP-Spring (docs/TESTING.md). Pass: every case passes, reload included (both loads run by queue.ts), 0 crashes, no new script error.",
+      "asi": "game-copy/earc-v035-1213b/ts3native.asi",
+      "iniBase": "game-copy/earc-v035-1213b/ts3native.ini",
+      "fixesPackage": "game-copy/ts3fixes.package.v035-saves3-1214-ea169",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "matrix": []
+      },
+      "saveMatrix": {
+        "fixes": "shipped"
+      },
+      "minCounters": 79,
+      "timeoutMin": 90,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0\\.36\\.350-v035rc1 ": 1,
+        "^release: 0\\.36\\.350-v035rc1 EA$": 1
+      },
+      "pinReason": "v0.3.5 save candidate: ts3fixes.package.v035-saves3-1214-ea169 (8fa892c91782) with asi, ini and agent of earc-v035-1213b (native unchanged)"
+    }
+  ]
+}

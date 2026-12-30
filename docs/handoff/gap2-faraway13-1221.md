@@ -1,0 +1,8 @@
+# gap2-far-away rerun12 triage and rerun13 (2026-12-21)
+
+- Run: chain gap2-faraway-rerun12-1221, queue clouding-gap2-rerun12-faraway-1221, job gap2-far-away 07:38. Build read back: worktree head bbbcb20e1 (triage-pack "build bbbcb20e1"), asi 0.36.370-rc1219n, agent package gap2-rerun7b-1220-ea169 (pinned). The autoshare comment named 7e5f75b49 (rerun7 lane head, copied text); the run itself is the right build, not VOID.
+- Verdict: HOLLOW (harness). `08:01:34 step recloud_free ... ERROR hollow: recloud: recloud refused lot=0x6C11001B58EF05C0: a Sim a running situation names routes to the lot: sim=Hank Goddard route=near (retry); no "desimrefs: kept" line names the Sim's situation`. The repro never reached the second-pass wait that rerun12 widened.
+- Cause: tools/harness/recloud-free.ts returned hollow at once when no "desimrefs: kept" line named the blocking Sim's situation, even on a list of homes. That lot drew a new blocker every few seconds (Cycl0n3 Sw0rd, Gunther Goth x3, Justine Keaton x2, Hank Goddard).
+- Fix: on a "recloud:a,b,..." list that home goes last and the next is asked (the same rotate() as for refused clears); a single lot or every home tried = hollow as before. Self-check cases from the real line.
+- Unproven: why a faded far Sim (Hank Goddard, far-fallback stub, fade at 07:5x) still has a running situation that routes near lot 0x6C11001B58EF05C0 without a kept line. Fix behaviour not touched.
+- Rerun: tools/harness/queues/clouding-gap2-rerun13-faraway-1221.json, chain gap2-faraway-rerun13-1221, autoshare probe-out/queue/chain-gap2-faraway-rerun13-1221.autoshare.mjs (main checkout, hide-spawns lint clean).

@@ -22,7 +22,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 function vramGb(multi: boolean): number | null {
   try {
-    const o = execFileSync("nvidia-smi", ["--query-gpu=memory.total", "--format=csv,noheader,nounits"], { timeout: 15000, encoding: "utf8" });
+    const o = execFileSync("nvidia-smi", ["--query-gpu=memory.total", "--format=csv,noheader,nounits"], { windowsHide: true, timeout: 15000, encoding: "utf8" });
     const v = o.split(/\r?\n/).map((x) => Number(x.trim())).filter((x) => x > 0);
     if (!v.length) return null;
     return (multi ? v.reduce((a, b) => a + b, 0) : Math.max(...v)) / 1024;
@@ -57,7 +57,7 @@ async function pull(model: string) {
 function gameBusy(root: string): string | null {
   if (!existsSync(join(root, "tools/harness/track.ts"))) return null;
   try {
-    const o = execFileSync("node", ["tools/harness/track.ts", "status"], { cwd: root, timeout: 30000, encoding: "utf8" });
+    const o = execFileSync("node", ["tools/harness/track.ts", "status"], { windowsHide: true, cwd: root, timeout: 30000, encoding: "utf8" });
     for (const k of ["job", "chains", "queues"]) { const m = o.match(new RegExp(`^${k}:\\s*(.*)$`, "m")); if (m && m[1].trim() && m[1].trim() !== "-") return `${k}: ${m[1].trim()}`; }
     return null;
   } catch (e: any) { return `track.ts status failed: ${String(e.message).slice(0, 80)}`; }

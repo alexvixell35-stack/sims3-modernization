@@ -1,0 +1,219 @@
+{
+ "note": "rerun3 12-30: both jobs with the quit freeze switch quitsimreset ON and read back (-qsr repros). rerun1 quit-reload-join-world passed with the switch off; rerun2 (retired, archive/) never turned it on.",
+ "edition": "ea",
+ "agentPackage": "game-copy/ts3agent.package.quit-reload-join-1229b-ea169",
+ "gateBranch": "bugfix/quit-reload-join-1229",
+ "rewind": "off",
+ "rewindReason": "two jobs that each start from the baseline save",
+ "regexCases": {
+  "saveload source open Bridgeport_0x[0-9a-f]+\\.nhd \\(read, no world up\\)": {
+   "match": [
+    "clouded: saveload source open Bridgeport_0x0859db3c.nhd (read, no world up): the page-in source of this load's deferred lots"
+   ],
+   "noMatch": [
+    "clouded: saveload source open France_0x0859db3c.nhd (read, no world up): the page-in source of this load's deferred lots"
+   ]
+  },
+  "\"world_file\":\"[^\"]*France": {
+   "match": [
+    "{\"world_file\":\"France.world\",\"away\":false}"
+   ],
+   "noMatch": [
+    "{\"world_file\":\"Bridgeport.world\",\"away\":false}"
+   ]
+  },
+  "^(?=.*\"world_file\":\"[^\"]*Bridgeport)(?=.*\"away\":false)": {
+   "match": [
+    "{\"away\":false,\"world_file\":\"Bridgeport.world\"}",
+    "{\"world_file\":\"Bridgeport.world\",\"away\":false}"
+   ],
+   "noMatch": [
+    "{\"world_file\":\"China.world\",\"away\":false}",
+    "{\"world_file\":\"Bridgeport.world\",\"away\":true}"
+   ]
+  },
+  "^compaction: verdict COMPACT ": {
+   "match": [
+    "compaction: verdict COMPACT after save #1"
+   ],
+   "noMatch": [
+    "compaction: verdict no after save #2"
+   ]
+  },
+  "^compaction: begin #1 \\(main menu route\\)": {
+   "match": [
+    "compaction: begin #1 (main menu route), largest free before 500 MB"
+   ],
+   "noMatch": [
+    "compaction: begin #2 (main menu route), x"
+   ]
+  },
+  "^compaction: done #1 ": {
+   "match": [
+    "compaction: done #1 after 60 s"
+   ],
+   "noMatch": [
+    "compaction: done #2 after 60 s"
+   ]
+  },
+  "^ts3fixes: compaction: restored ": {
+   "match": [
+    "ts3fixes: compaction: restored 3 entries"
+   ],
+   "noMatch": [
+    "ts3fixes: compaction: restore failed"
+   ]
+  },
+  "^compaction: skipped or failed": {
+   "match": [
+    "compaction: skipped or failed (reload threw): off for this session"
+   ],
+   "noMatch": [
+    "compaction: done #1 after 60 s"
+   ]
+  },
+  "^compaction: begin #2 ": {
+   "match": [
+    "compaction: begin #2 (main menu route)"
+   ],
+   "noMatch": [
+    "compaction: begin #1 (main menu route)"
+   ]
+  },
+  "^ts3native 0[.]36[.]379-clrel1228 ": {
+   "match": [
+    "ts3native 0.36.379-clrel1228 2026-12-24 12:00:00",
+    "ts3native 0.36.379-clrel1228 2026-12-25 01:02:03"
+   ],
+   "noMatch": [
+    "ts3native 0.36.373-v037 2026-12-24 12:00:00",
+    "ts3native 0.36.372-v036rc4 2026-12-19 12:00:00",
+    "ts3native 0.36.373-v037rc1 2026-12-24 12:00:00"
+   ]
+  },
+  "savefail_ours [1-9]": {
+   "match": [
+    "savefail: savefail_ours 1 savefail_game 0 savefail_unknown 0 (session: ours 1 game 0 unknown 0)"
+   ],
+   "noMatch": [
+    "savefail: savefail_ours 0 savefail_game 4 savefail_unknown 0 (session: ours 0 game 4 unknown 0)",
+    "savefail: savefail_ours 0 savefail_game 1 savefail_unknown 0 (session: ours 10 game 1 unknown 0)"
+   ]
+  },
+  "^ts3fixes: test switches \\(override the settings\\): (.*, )?quitsimreset=on(, |$)": {
+   "match": [
+    "ts3fixes: test switches (override the settings): cloudedrecloudauto=off, quitsimreset=on"
+   ],
+   "noMatch": [
+    "ts3fixes: test switches (override the settings): cloudedrecloudauto=off, quitsimreset=off"
+   ]
+  },
+  "^ts3fixes: quitsimreset: state=5 sims=\\d+ skipped=[1-9]\\d* ms=\\d+ final$": {
+   "match": [
+    "ts3fixes: quitsimreset: state=5 sims=12 skipped=3 ms=4 final"
+   ],
+   "noMatch": [
+    "ts3fixes: quitsimreset: state=4 sims=12 skipped=3 ms=4 final",
+    "ts3fixes: quitsimreset: state=5 sims=12 skipped=0 ms=4 final why=off",
+    "ts3fixes: quitsimreset: state=5 sims=12 skipped=3 ms=4 first"
+   ]
+  },
+  "^ts3fixes: quitsimreset: state=(9|1[0-3]) sims=\\d+ skipped=[1-9]": {
+   "match": [
+    "ts3fixes: quitsimreset: state=9 sims=12 skipped=1 ms=4 final",
+    "ts3fixes: quitsimreset: state=11 sims=12 skipped=2 ms=4 final"
+   ],
+   "noMatch": [
+    "ts3fixes: quitsimreset: state=9 sims=12 skipped=0 ms=4 final why=state",
+    "ts3fixes: quitsimreset: state=5 sims=12 skipped=3 ms=4 final"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "quit-reload-join-world",
+   "note": "[est 12 min] repro quit-reload-join-world-qsr. Pass: exit 0, the three travel_state checks, no script errors, .nhd open lines, switch on and a state=5 quit with skipped Sims.",
+   "asi": "game-copy/ts3native.asi.quit-reload-join-1229-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "callSites": false,
+   "save": "Baseline-BP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "run": {
+    "profile": {
+     "minutes": 8,
+     "seed": 12345,
+     "noSamplers": true,
+     "repro": "quit-reload-join-world-qsr",
+     "noProf": true
+    }
+   },
+   "timeoutMin": 25,
+   "logRequire": {
+    "saveload source open Bridgeport_0x[0-9a-f]+\\.nhd \\(read, no world up\\)": 2,
+    "^ts3native 0[.]36[.]379-clrel1228 ": 1,
+    "^ts3fixes: test switches \\(override the settings\\): (.*, )?quitsimreset=on(, |$)": 1,
+    "^ts3fixes: quitsimreset: state=5 sims=\\d+ skipped=[1-9]\\d* ms=\\d+ final$": 1
+   },
+   "iniBase": "game-copy/ts3native.ini.v037-ea-smoke-1228-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.quit-reload-join-1229-ea169",
+   "ini": {
+    "UserDiag.Enabled": 1
+   },
+   "logForbid": {
+    "savefail_ours [1-9]": 0,
+    "^ts3fixes: quitsimreset: state=(9|1[0-3]) sims=\\d+ skipped=[1-9]": 0
+   }
+  },
+  {
+   "id": "quit-reload-join-world-compaction",
+   "note": "[est 14 min] repro quit-reload-join-world-compaction-qsr, [Compaction] on in this job ini only. Pass: exit 0, begin/done/restored lines, home world after the reload. A menu that never appears fails the compaction_restored wait (600 s).",
+   "asi": "game-copy/ts3native.asi.quit-reload-join-1229-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "callSites": false,
+   "save": "Baseline-BP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "ini": {
+    "UserDiag.Enabled": 1,
+    "SaveWrite.Enabled": 1,
+    "Compaction.Enabled": 1,
+    "Compaction.ThresholdMB": 4000,
+    "Compaction.MinMinutes": 0
+   },
+   "logRequire": {
+    "^compaction: verdict COMPACT ": 1,
+    "^compaction: begin #1 \\(main menu route\\)": 1,
+    "^compaction: done #1 ": 1,
+    "^ts3fixes: compaction: restored ": 1,
+    "^ts3native 0[.]36[.]379-clrel1228 ": 1,
+    "^ts3fixes: test switches \\(override the settings\\): (.*, )?quitsimreset=on(, |$)": 1,
+    "^ts3fixes: quitsimreset: state=5 sims=\\d+ skipped=[1-9]\\d* ms=\\d+ final$": 1
+   },
+   "logForbid": {
+    "^compaction: skipped or failed": 0,
+    "^compaction: begin #2 ": 0,
+    "savefail_ours [1-9]": 0,
+    "^ts3fixes: quitsimreset: state=(9|1[0-3]) sims=\\d+ skipped=[1-9]": 0
+   },
+   "run": {
+    "profile": {
+     "minutes": 14,
+     "seed": 12345,
+     "noSamplers": true,
+     "repro": "quit-reload-join-world-compaction-qsr",
+     "noProf": true
+    }
+   },
+   "timeoutMin": 35,
+   "iniBase": "game-copy/ts3native.ini.v037-ea-smoke-1228-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.quit-reload-join-1229-ea169"
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+# Unsavable hook frames, fix B for rc4 (handoff, 2026-12-20)
+
+Branch `bugfix/unsavable-frames-rc4-1220` from merge/v036rc4-1219 @d928468ec0. Design and save rule: docs/handoff/unsavable-hook-frames-1220.md (branch bugfix/unsavable-hook-frames-1220 @e580c20410). Nothing built, no selftest, no queue, no gate yet.
+
+## Done (uncompiled, WIP)
+- SeatClash.cs: ScChairHook/ScStoolHook.RouteHook keep `bool began` (ScBegin/ScEnd look the run up in sScRuns again; ScEnter/ScExit/ScPushed unchanged). ScPushHook.PushHook has no ScRun local (`seated` flag, ScPushedAt looks the run up); the v0.3.5 body is kept as `PushHook_v035` (its run==null frame is the common healthy one). ScTakenEarly: the lookup moved to ScOtherOn (enumerator and ScRun locals leave the waiting frame).
+
+## State 2026-12-20 night (second pass)
+Compiled (build-fixes.ts to build-uf/ scratch, gitignored? check `git status`; do not commit it). IL check `node tools/waiting-hook-locals.ts build-uf/Ts3Fixes.dll --discover` + `node tools/selftest/waitinglocals/run.ts`: all listed waiting hooks clean (ScChair/ScStool RouteHook, ScPushHook.PushHook, ScTakenEarly, NpPass, TcRoute, CcPlan, SwePortalHook.StartHook, VenuePickHook Pick/Find); PushHook_v035 (old SeatClash frame, ScRun local) is caught.
+Done and committed one logical fix each: SeatClash, NpPass (NpPassPre helper), TcRoute/CcPlan (CcIsTarget, GameObject target), SwePortalHook (SweArmDeadline), VenuePickHook (VpBegin/VpEndOpen/VpFindBefore/VpSearchOpen), static check (tools/waiting-hook-locals.ts, tools/selftest/waitinglocals/, managed-callgraph.ts methodLocals, selftest-all entry).
+Not done: items below. Open: BuRouteHook RouteUse/RouteReach etc. and LdsQueueHook.WaitHook (locals of our Case classes and a List enumerator: `--discover` shows BAD; check whether they are on a frame that waits across the Orig, then fix or allow with reason; add to waiting-hooks.txt). The rest of the 244 BAD rows of --discover are methods that call *Orig but may not wait: triage later.
+
+## Still to do, in this order
+1. (done) NextPlan.cs `NpPass` (line ~139): split the part before `a.TryFindBestAction()` into a helper that holds `NpGap g` and returns `ms0`, `eaNow` (out params, primitives); NpPass keeps only primitives, EA types (q, a, h). Check NpEaNow/NpOn do not sleep. No `_v035` needed (g was always set at the sleep, so no healthy old frame exists).
+2. (done) TendSkip.cs `TcRoute` + ClipEngine.cs: replace the `Predicate<GameObject>` lambda (closure class on the frame from method entry, and CcPlan sleeps in CcGrace) by a `GameObject target` parameter and a static `CcIsTarget(o, target)` = `o == target || o is Soil || o is Plant && BuFlat(o.Position, target.Position) < 0.05f`; CcIgnorable/CcNextBlocker/CcNearDoors take `target`. CcPlan has one caller (TcRoute). Also check `RoutePlanResult` / `Vector3` locals are EA types (assumed fine).
+3. (done) StairDup82.cs `SwePortalHook.StartHook`: move the `AddAlarm` + lambda into `static AlarmHandle SweArmDeadline(Sim s)`; StartHook then has no closure (the lambda captures param `s`, so the display class sits on the frame from entry). StartHook_v035 already exists.
+4. (done except BuRouteHook, LdsQueueHook) VenuePickTime.cs `VenuePickHook.PickHook`: local `VpPick p` (our class) is held across PickOrig; keep a bool and find the open pick again by task (VpOpen). BuRouteHook (BlockedUse.cs:396) and LdsQueueHook.WaitHook (ShareLanes.cs:367): locals are EA types and primitives as read; the offline scan still lists 6 and 2 saves, so find the cause (arguments / `ref timeoutInMinutes` / try-finally state) before changing.
+5. (done, cheap form) Static check (cheap form): per method of a patch-table hook class and its callees that can reach an `*Orig`, list locals/arguments of a type declared in Ts3Fixes (class, struct, enum, `<` compiler class) -> allow.txt with a reason. Fixture + selftest-all entry. tools/managed-callgraph.ts (`--mods`) parses IL; export its local-signature parse. Note the existing `savestackmap` (docs/1016 section 9, off by default) writes the stack the unmodded game would: an alternative that covers every hook at once.
+6. Build Steam + EA packages like rc4b (reserve version/slot via tools/registry.ts, builds.json `<kind>.unsavable-frames-rc4-1220`, pins, read-back); `node tools/mod-method-diff.ts` vs v036rc4b must list only these methods; run hookbodies, `ssremap --tag v035`.
+7. Queues: copy bugfix/srm3-rc4arm-1220 @6e22b03021 queue with the new package, saves under new names; short seat case (dining chair, bar stool) for new package and rc4b via `presave_dump` agent op (bugfix/srm3-savefail-1220 @81d0f428fa); smoke with the v0.3.6 rules. `gateBranch` set.
+8. `node tools/selftest-all.ts`, commit, push dev, `node <main>/tools/harness/gate-check.ts --branch bugfix/unsavable-frames-rc4-1220`, dry runs, arm only as: `TS3_PROPAGATE=0 node tools/harness/chain.ts ... srm3-fixarm-1220 --after v036rc4-saveident-1220` from this worktree; prove no cycle.
+
+## Pre-mortem
+- A new body that csc compiles with a hidden temporary local of a persistable-unsafe type: check the IL.
+- Load of an rc4 save with a frame in a changed body resets that Sim once (only bodies with a healthy old frame are kept: PushHook).
+- Run record cleared by the 256 cap: ScEnd then only drops the hold on failure.
+
+## Packaged and queued (2026-12-20 morning)
+- Review of the diff vs d928468ec0 [verified, read]: SeatClash ScBegin/ScEnd, NpPassPre, CcIsTarget, SweArmDeadline, VpBegin/VpEndOpen/VpFindBefore/VpSearchOpen clean up their table entries on every exit (ScEnd looks the run up by chair only, as ScExit was always called; an exception inside the Orig leaves the same entries as before; a cleared table or a Sim reset drops the entry and ScEnd falls back to HhDrop on failure). Only changes: a pick nested in a pick is closed by the inner VpEndOpen, the outer finds none (documented), ScEnd after a cleared table skips the stats row.
+- BuRouteHook.RouteHook and LdsQueueHook.WaitHook: locals are EA types, primitives and a List<Sim> from the base library; the `line` enumerator ends before the Orig. Not changed. The rule-call frames below RouteHook (RouteBlocked and its rules) walk 3 frames deep and may hold locals of our classes: not triaged (rest of the 244 BAD rows of --discover), open.
+- hookbodies needed allow.txt rows for ScChair/ScStool RouteHook and VenuePickHook Pick/Find (old frames were unsavable; one reset on load).
+- Sets v036ufrc4-steam167 / -ea169 (lineage release-v036, --no-repin) from commit 5ab2f7eac5: ts3fixes package rebuilt (tag unsavable-frames-rc4-1220, tuning values identical to rc4b: Tick/Reuse ON, MoveFlagKeep false), asi/ini/map/agent bytes = v036rc4b. EA set is the same package, no EA queue.
+- Queue tools/harness/queues/srm3-fixarm-1220.json: smoke (rc4b smoke-rule queue @2906cac7fb, pinned to the new set) then srm3-sf-fix-steam (30 saves SvFail-fix-NN, repro srm3-savefail-fix, copied from srm3-savefail-rc4). Brought over from bugfix/srm3-rc4arm-1220: srm3-scan.ts, srm3-match.ts, repros srm3-savefail-*, PreSaveDump.cs (agent source; the queue pins the prebuilt ts3agent.package.srm3sf-1220, registered here). Rate afterwards: `node tools/harness/srm3-scan.ts --prefix SvFail-fix-` (rc4b: 18 of 30).
+- Dry run exit 0, reach 0 errors.
+
+## Next commands (written at the context cap, 2026-12-20; laptop restart checked: commits, both packages and builds.json rows intact, hashes d89ad68c1e match)
+Gate round 1 at 260ac3f96a FAILED two rows only: `selftest` (no stamp for the tip tree) and `docs` (no design doc changed).
+1. `node tools/registry.ts reserve doc --for unsavable-frames-fix`; write docs/NNNN-unsavable-frames-fix.md (design = this handoff + docs/handoff/unsavable-hook-frames-1220.md, "static review" entry, pre-mortem, index line in docs/index.md, ledger entry).
+2. `node tools/selftest-all.ts` (incremental; 205 PASS, 0 FAIL before), commit, push dev with the token helper. `git ls-remote dev` said "Repository not found" after the restart: check `git remote -v` and the token first.
+3. `node C:/Users/<user>/IdeaProjects/sims-3-modernization/tools/harness/gate-check.ts --branch bugfix/unsavable-frames-rc4-1220 --base d928468ec0` must say GATE PASS; no commit after it.
+4. `node tools/harness/queue.ts tools/harness/queues/srm3-fixarm-1220.json --dry-run < /dev/null` (was exit 0, reach 0 errors).
+5. Arm from this worktree, no --after: `TS3_PROPAGATE=0 node tools/harness/chain.ts start srm3-fixarm-1220 tools/harness/queues/srm3-fixarm-1220.json`. Nothing references srm3-fixarm: no cycle.
+6. Rate afterwards: `node tools/harness/srm3-scan.ts --prefix SvFail-fix-` (rc4b 18 of 30).

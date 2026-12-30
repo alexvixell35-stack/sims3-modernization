@@ -67,3 +67,32 @@ commit; the self-check proves the line classifies as that entry.
   game-2 line is hidden behind it until the primary is fixed.
 - Classes come from logged lines only: a diff whose per-lot lines were dropped by the log cap falls back to the answer's
   counts (no classes).
+
+## 6. Triage pack (triage-pack.ts, 2026-12-09)
+
+Agents get only the FAILING data: `node tools/harness/triage-pack.ts <queue|jsonl|job.log> [--job id] [--since utc] [--out file|dir] [--root checkout]`
+writes one markdown pack per failed job (<= 8 KB, cut with a note beyond that); `--chain <name> --since <utc>` packs every failed
+queue of a chain (state file chain-<name>.json) and prints one line per job: `<job> <class> <bytes> B <path>`. Exit 0 = nothing needs
+an agent, 2 = some job has UNKNOWN or a read-back mismatch, 1 = input error.
+
+Pack = verdict FAIL lines; triage-diff class per check (grouped by cause, "fixed in X, not in build Y"); for UNKNOWN only: the
+unexplained lots (objdiff identity lines, matches removed), <= 20 raw lines, the job's NEW script errors grouped by exception + top 5
+frames (known-script-errors.json matches ignored and counted); always: the read-back line; the candidate fix commits (causes' fixes,
+fix-ledger rows whose `fixed` signature names the job, pending tips) with in-build yes/no/unknown; the paths of the full logs (job
+log, ts3native.log, machine and autshadow jsonl) for a named gap only.
+
+Classes: `known` / `expected` (no agent), `covered-pending` (no agent), `UNKNOWN` and `variant-collapse` (agent). **Read-back**: the row's
+asi pin must be among the builds.json names of its sha (`buildCheck.asiDb`), the pinned fixes package among `fixesDb`, the fixes tuning
+sha equal to the pinned one, `version` equal to the log version, and every ini key of the queue job read back with its value; any
+mismatch = `VARIANT-COLLAPSE` (the arm did not run what the queue pinned).
+
+**Pending branches** (`docs/data/triage-pending-fixes.json`): a fix pushed to a branch that the running chain's build does not contain.
+Each entry (id, branch, tip, on verdict|lot, match regex, optional when, note, cases.match real lines) is treated like a known cause
+fixed in `tip`: matching checks/lots become KNOWN "pending <branch>@<tip>" until the tip is an ancestor of the job's build, then they turn
+UNKNOWN (regression). The merger updates the file at each fold (add on a fix push, delete when the tip is in the pinned build).
+
+Hook: `chain.ts` runs `triage-diff.ts --append` and `triage-pack.ts` after every queue that ends non-zero (not a preflight FAIL); the chain log
+gets `triage <queue>: no agent needed | AGENT for UNKNOWN: <job> <class> <pack>`. `TS3_TRIAGE=0` turns it off. The agent for exit 2 is
+`.claude/agents/ts3-clouded-triage.md` (sonnet).
+
+Real-run check 2026-12-09 on the clouded-cost-1208 chain, newest FAIL rows (read-only): see the commit message.

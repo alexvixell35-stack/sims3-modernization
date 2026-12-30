@@ -201,28 +201,51 @@ namespace Ts3Fixes
         // Part 2 after a grace that did not walk: the steps after it (no sleep).
         static bool SjcBegin2(Sim sim, Route r, long jt, RoutePlanResult saved)
         {
-            SjcCase j = SaveHold.Get<SjcCase>(jt);
-            if (j == null) return false;
+            if (SaveHold.Get<SjcCase>(jt) == null) return false;
             SocialJig jig = SjcJig(saved.mBlockerObjectId);
             if (jig == null) return false;
-            int[] c = PatchCounters();
             ulong jigId = jig.ObjectId.Value;
             if (sim.HasBeenDestroyed || sim.HasExitReason()) return false;
             // 2. the jig walk: only social jigs the Sim is not in are ignored, one more per replan, kMaxJigs at most
             List<SocialJig> jigs = new List<SocialJig>();
             jigs.Add(jig);
-            j.Ignored.Add(jig.ObjectId);
+            SjcIgnore(jt, jig.ObjectId);
             r.AddObjectToIgnoreForRoute(jig.ObjectId);
             RoutePlanResult pr = r.Plan();
             while (!pr.Succeeded())
             {
                 SocialJig next = SjcJig(pr.mBlockerObjectId);
-                if (next == null || !SocialJigClipCore.MoreJig(true, SjcInSocial(sim, next), j.Ignored.Contains(next.ObjectId), j.Ignored.Count)) break;
+                if (next == null || !SjcMoreJig(jt, SjcInSocial(sim, next), next.ObjectId)) break;
                 jigs.Add(next);
-                j.Ignored.Add(next.ObjectId);
+                SjcIgnore(jt, next.ObjectId);
                 r.AddObjectToIgnoreForRoute(next.ObjectId);
                 pr = r.Plan();
             }
+            if (SjcPlanned(sim, r, jt, saved, jigs, pr, jigId)) return true;
+            // the case went with a load during a plan: the jigs off the route, the game's answer
+            foreach (SocialJig g in jigs) r.RemoveObjectToIgnoreForRoute(g.ObjectId);
+            r.PlanResult = saved;
+            return false;
+        }
+
+        static void SjcIgnore(long jt, ObjectGuid jig)
+        {
+            SjcCase j = SaveHold.Get<SjcCase>(jt);
+            if (j != null) j.Ignored.Add(jig);
+        }
+
+        static bool SjcMoreJig(long jt, bool inSocial, ObjectGuid next)
+        {
+            SjcCase j = SaveHold.Get<SjcCase>(jt);
+            return j != null && SocialJigClipCore.MoreJig(true, inSocial, j.Ignored.Contains(next), j.Ignored.Count);
+        }
+
+        // After the plans; never sleeps. False = no case.
+        static bool SjcPlanned(Sim sim, Route r, long jt, RoutePlanResult saved, List<SocialJig> jigs, RoutePlanResult pr, ulong jigId)
+        {
+            SjcCase j = SaveHold.Get<SjcCase>(jt);
+            if (j == null) return false;
+            int[] c = PatchCounters();
             bool planned = pr.Succeeded();
             bool endOk = false;
             Vector3 end = pr.mDestination;

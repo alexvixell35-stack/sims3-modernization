@@ -1,0 +1,27 @@
+// usage: node probe.ts <root> <stampjson> [--detail]
+import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+const [root] = process.argv.slice(2);
+const { planInputs, treeIndex } = await import(pathToFileURL(join(root, 'tools/selftest-cache.ts')).href);
+const { carrySelect } = await import(pathToFileURL(join(root, 'tools/selftest-lock.ts')).href);
+const pure = readFileSync(join(root, 'tools/selftest-pure.txt'), 'utf8');
+const all = readFileSync(join(root, 'tools/selftest-all.ts'), 'utf8');
+const tb = all.slice(all.indexOf('const TIMEOUT_S'), all.indexOf('};', all.indexOf('const TIMEOUT_S')));
+const tset = new Set([...pure.matchAll(/^(\S+)\s+TIMING\b/gm)].map(m => m[1]));
+for (const m of tb.matchAll(/'([^']+)':/g)) if (!/^\S+\s+(PURE|SLOW)/m.test('') ) tset.add(m[1]);
+for (const m of pure.matchAll(/^(\S+)\s+(PURE|SLOW)\b/gm)) if (!tb.includes("'"+m[1]+"'")) tset.delete(m[1]);
+const timing: string[] = [...tset].filter(f => existsSync(join(root, f))).sort();
+const ix = treeIndex(root);
+const src = (f: string) => { const m = /^(tools\/selftest\/[^/]+)\/run\.ts$/.exec(f); try { return m ? readdirSync(join(root, m[1])).map(n => { try { return readFileSync(join(root, m[1], n), 'utf8'); } catch { return ''; } }).join('\n') : readFileSync(join(root, f), 'utf8'); } catch { return ''; } };
+const plans = new Map(timing.map(f => { const p = planInputs(root, f, ix); return [f, { never: p.never, inputs: p.inputs.map(([q]: [string]) => q) }]; }));
+const planOf = (f: string) => plans.get(f)!;
+const broad = timing.filter(f => planOf(f).inputs.some(q => q === 'docs' || q === 'tools' || q === 'mods' || q === 'native'));
+console.log(`timing ${timing.length}; broad inputs ${broad.length}`);
+if (process.argv.includes("--names")) writeFileSync(process.argv.at(-1), timing.join("\n"));
+if (process.argv.includes('--detail')) for (const f of broad) console.log('  ', f, planOf(f).inputs.filter(q => !q.includes('/') ).join(','), planOf(f).never ?? '');
+for (const [n, ch] of [['one-doc', ['docs/1015-pipeline-gaps.md']], ['index', ['docs/index.md']], ['code', ['tools/registry.ts']]] as [string, string[]][]) {
+  const run = carrySelect(timing, ch, src, planOf);
+  console.log(`${n}: rerun ${run.length}, carry ${timing.length - run.length}`);
+  if (process.argv.includes('--detail') && n !== 'code') console.log('   ', run.join(' '));
+}

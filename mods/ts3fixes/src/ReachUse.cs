@@ -156,12 +156,12 @@ namespace Ts3Fixes
         // places round the goal (the planner's one place is often behind the goal room's own wall). Null: no such place,
         // `stand` = the first reason found. Plans only; shared with viewlenient, socialreach and ReachAssist (rings false:
         // it runs its own ring step).
-        static Route RuNearPlan(Sim sim, Vector3 goal, float min, float max, ulong lotId, bool safeFromNonSimTask, RouteOrientationPreference facing, RuStandAt test, out int stand)
+        static Route RuNearPlan(Sim sim, Vector3 goal, float min, float max, ulong lotId, bool safeFromNonSimTask, RouteOrientationPreference facing, long test, out int stand)
         {
             return RuNearPlan(sim, goal, min, max, lotId, safeFromNonSimTask, facing, test, out stand, true);
         }
 
-        static Route RuNearPlan(Sim sim, Vector3 goal, float min, float max, ulong lotId, bool safeFromNonSimTask, RouteOrientationPreference facing, RuStandAt test, out int stand, bool rings)
+        static Route RuNearPlan(Sim sim, Vector3 goal, float min, float max, ulong lotId, bool safeFromNonSimTask, RouteOrientationPreference facing, long test, out int stand, bool rings)
         {
             LotLocation loc = default(LotLocation);
             World.GetLotLocationAtFloor(goal, ref loc);
@@ -176,11 +176,19 @@ namespace Ts3Fixes
                 RoutePlanResult np = near.PlanToPointRadialRange(goal, min, max, RouteDistancePreference.PreferNearestToRouteDestination, facing,
                     pass == 0 ? lotId : 0UL, pass == 0 ? new int[] { loc.mRoom } : null);
                 if (!np.Succeeded() || !BuValid(np.mDestination)) continue;
-                int st = test(np.mDestination);
+                int st = RuTest(test, np.mDestination);
+                if (st < 0) return null;  // the test's record is gone (a load during the plan): no place
                 if (st == ReachUseCore.kStandOk) return near;
                 if (stand == ReachUseCore.kStandFar) stand = st;
             }
             return rings ? RdNearPlaces(sim, goal, min, max, lotId, safeFromNonSimTask, test) : null;
+        }
+
+        // The place test crosses the sleeping plans as a number (docs/873): no frame holds the delegate or its closure.
+        static int RuTest(long test, Vector3 at)
+        {
+            RuStandAt t = SaveHold.Get<RuStandAt>(test);
+            return t == null ? -1 : t(at);
         }
 
         static void RuKept(Sim sim, RuCase q, int stand, string why)
@@ -199,6 +207,23 @@ namespace Ts3Fixes
 
         // A failed plan with no slot destination. Null = the game's behaviour. Reads, counts and plans; moves nothing.
         static RuCase RuBegin(Sim sim, Route r, bool afterWalk)
+        {
+            long k = SaveHold.Put(RuMake(sim, r, afterWalk));
+            if (k == 0) return null;
+            bool keep = false;
+            try { keep = RuPlace(sim, k, r.ExecutionFromNonSimTaskIsSafe); }
+            finally { if (!keep) SaveHold.Drop(k); }
+            return keep ? RuTake(k) : null;
+        }
+
+        static RuCase RuTake(long k)
+        {
+            RuCase q = SaveHold.Get<RuCase>(k);
+            SaveHold.Drop(k);
+            return q;
+        }
+
+        static RuCase RuMake(Sim sim, Route r, bool afterWalk)
         {
             if (sim == null || sim.HasBeenDestroyed || sim.SimDescription == null || BuIsSlotRoute(r)) return null;
             int[] c = PatchCounters();
@@ -225,7 +250,7 @@ namespace Ts3Fixes
             q.Goal = goal; q.Kind = kind; q.Reach = reach;
             q.Head = BuWho(sim) + " " + sim.FullName + ", " + ia.GetType().Name + " -> " + (target != null ? target.GetType().Name : "?") + " at " + BuAt(goal)
                 + " (" + RuKindName(kind) + ", " + pr.mType + (afterWalk ? ", after a walk" : "") + ")";
-            return RuPlace(sim, q, r.ExecutionFromNonSimTaskIsSafe) ? q : null;
+            return q;
         }
 
         static bool RuInPosture(Sim sim)
@@ -237,17 +262,50 @@ namespace Ts3Fixes
         // Finds the place to do the chore from. True with q.Near == null: the Sim stands in reach (and sits or lies in
         // nothing). True with q.Near: a plan to the nearest place in reach, the target's room first, then any room.
         // False: kept, counted, cooling down.
-        static bool RuPlace(Sim sim, RuCase q, bool safeFromNonSimTask)
+        static bool RuPlace(Sim sim, long k, bool safeFromNonSimTask)
         {
+            Vector3 goal;
+            float min, reach;
+            ulong lotId;
+            bool here;
+            if (!RuPlaceHere(sim, k, out here, out goal, out min, out reach, out lotId)) return here;
+            int stand;
+            Route near;
+            long t = RuTestHold(k);
+            try { near = RuNearPlan(sim, goal, min, reach, lotId, safeFromNonSimTask, RouteOrientationPreference.TowardsObject, t, out stand); }
+            finally { SaveHold.Drop(t); }
+            return RuPlaced(sim, k, near, stand);
+        }
+
+        // false: no plan needed, `here` = RuPlace's answer.
+        static bool RuPlaceHere(Sim sim, long k, out bool here, out Vector3 goal, out float min, out float reach, out ulong lotId)
+        {
+            here = false; goal = Vector3.Invalid; min = reach = 0f; lotId = 0;
+            RuCase q = SaveHold.Get<RuCase>(k);
+            if (q == null) return false;
             Lot lot = LotManager.GetLotAtPoint(q.Goal);
             if (lot == null || lot.IsWorldLot || sim.LotCurrent != lot) { RuKept(sim, q, ReachUseCore.kStandLevel, "the goal is on the world lot or another lot"); return false; }
             q.LotId = lot.LotId;
-            if (!RuInPosture(sim) && RuStand(sim.Position, q, 0f) == ReachUseCore.kStandOk) return true;
+            if (!RuInPosture(sim) && RuStand(sim.Position, q, 0f) == ReachUseCore.kStandOk) { here = true; return false; }
+            goal = q.Goal; min = ReachUseCore.MinDist(q.Kind); reach = q.Reach; lotId = q.LotId;
+            return true;
+        }
 
-            int stand;
-            q.Near = RuNearPlan(sim, q.Goal, ReachUseCore.MinDist(q.Kind), q.Reach, q.LotId, safeFromNonSimTask, RouteOrientationPreference.TowardsObject,
-                delegate(Vector3 at) { return RuStand(at, q, kRuArriveSlack); }, out stand);
-            if (q.Near != null) return true;
+        static long RuTestHold(long k)
+        {
+            return SaveHold.Put(new RuStandAt(delegate(Vector3 at)
+            {
+                RuCase q = SaveHold.Get<RuCase>(k);
+                return q == null ? ReachUseCore.kStandFar : RuStand(at, q, kRuArriveSlack);
+            }));
+        }
+
+        static bool RuPlaced(Sim sim, long k, Route near, int stand)
+        {
+            RuCase q = SaveHold.Get<RuCase>(k);
+            if (q == null) return false;
+            q.Near = near;
+            if (near != null) return true;
             RuKept(sim, q, stand, stand == ReachUseCore.kStandLevel ? "the nearest place is on another level" : stand == ReachUseCore.kStandSight ? "a wall between the nearest place and the target"
                 : "no place within " + q.Reach.ToString("0.0") + " m can be walked to");
             return false;
@@ -274,22 +332,57 @@ namespace Ts3Fixes
             long last;
             if (sRuCool.TryGetValue(RuCoolKey(sim, goal), out last) && BlockedUseCore.Cooling(SimClock.CurrentTicks, last, SimClock.ConvertToTicks(kRuCooldownMinutes, TimeUnit.Minutes)))
             { c[kRuCooling]++; return null; }
+            long k = RuFireCase(fire, sim, goal, pr);
+            try
+            {
+                if (!RuPlace(sim, k, failed.ExecutionFromNonSimTaskIsSafe)) return null;
+                Route plan = RuNear(k);
+                bool inReach = plan == null;
+                if (inReach)
+                {
+                    plan = sim.CreateRoute();  // in reach already: a plan to where it stands, so the caller's DoRoute answers "arrived"
+                    if (!plan.PlanToPoint(sim.Position).Succeeded()) { RuKeptHeld(sim, k, "no plan to where the Sim stands"); return null; }
+                }
+                return RuFireEnd(sim, k, plan, inReach) ? plan : null;
+            }
+            finally { SaveHold.Drop(k); }
+        }
+
+        static long RuFireCase(Fire fire, Sim sim, Vector3 goal, RoutePlanResult pr)
+        {
             RuCase q = new RuCase(); q.Who = sim;
             q.Goal = goal; q.Kind = ReachUseCore.kFire; q.Reach = ReachUseCore.Reach(ReachUseCore.kFire);
             q.Head = BuWho(sim) + " " + sim.FullName + ", extinguish -> " + fire.GetType().Name + " at " + BuAt(goal) + " (fire, " + pr.mType + ")";
-            if (!RuPlace(sim, q, failed.ExecutionFromNonSimTaskIsSafe)) return null;
-            Route plan = q.Near;
-            if (plan == null)
+            return SaveHold.Put(q);
+        }
+
+        static Route RuNear(long k)
+        {
+            RuCase q = SaveHold.Get<RuCase>(k);
+            return q == null ? null : q.Near;
+        }
+
+        static void RuKeptHeld(Sim sim, long k, string why)
+        {
+            RuCase q = SaveHold.Get<RuCase>(k);
+            if (q != null) RuKept(sim, q, ReachUseCore.kStandFar, why);
+        }
+
+        // false: the case is gone (a load during a plan), the game's failed plan stays.
+        static bool RuFireEnd(Sim sim, long k, Route plan, bool inReach)
+        {
+            RuCase q = SaveHold.Get<RuCase>(k);
+            if (q == null) return false;
+            int[] c = PatchCounters();
+            if (inReach)
             {
-                plan = sim.CreateRoute();  // in reach already: a plan to where it stands, so the caller's DoRoute answers "arrived"
-                if (!plan.PlanToPoint(sim.Position).Succeeded()) { RuKept(sim, q, ReachUseCore.kStandFar, "no plan to where the Sim stands"); return null; }
-                RuFace(sim, goal);
+                RuFace(sim, q.Goal);
                 c[kRuInPlace]++;
             }
             c[kRuFire]++;
-            RuLine(q.Head + ": plan to " + BuAt(plan.PlanResult.mDestination) + ", " + BuFlat(plan.PlanResult.mDestination, goal).ToString("0.0") + " m from the fire"
-                + (q.Near != null ? "" : " (stood in reach)"));
-            return plan;
+            RuLine(q.Head + ": plan to " + BuAt(plan.PlanResult.mDestination) + ", " + BuFlat(plan.PlanResult.mDestination, q.Goal).ToString("0.0") + " m from the fire"
+                + (inReach ? " (stood in reach)" : ""));
+            return true;
         }
 
         // `this` is the game's Fire. Plans only, no yield.

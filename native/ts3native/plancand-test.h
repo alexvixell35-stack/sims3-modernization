@@ -16,6 +16,7 @@ static void TestPlanCandRules() {
     assert(PccRule(1, true, true, 2) == PCC_CUT && PccRule(1, true, true, 3) == PCC_CUT);
     assert(PccRule(1, true, true, 0) == PCC_CUT && PccRule(1, true, true, 1) == PCC_CUT && PccRule(1, true, true, 4) == PCC_EXEMPT);
     assert(PccRule(0, true, true, 2) == PCC_PASS && PccRule(1, false, true, 2) == PCC_PASS && PccRule(1, true, false, 2) == PCC_PASS);
+    // pure membership test: plain values (these return sites have no EA row, TS3A gives 0 there)
     const uint32_t rets[4] = {0x65F736, 0x65FA13, 0, 0};
     assert(PccRetIn(0x65F736, rets, 4) && PccRetIn(0x65FA13, rets, 4) && !PccRetIn(0x65FB5A, rets, 4) && !PccRetIn(0, rets, 4));
     assert(WgcTier(0x4100) == 2 && WgcTier(0x4200) == 3 && WgcTier(0x4300 | 0x30FF) == 4 && WgcTier(0xD00) == 1 && WgcTier(0x4600) == 1);

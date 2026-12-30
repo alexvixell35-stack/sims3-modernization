@@ -142,6 +142,24 @@ namespace Ts3Fixes
         }
 
 
+        // Never sleeps: the sort closure is a class of ours and stays in this frame.
+        static List<Fire> FcpTiles(Lot lot, Sim actor)
+        {
+            List<Fire> tiles = new List<Fire>();
+            foreach (Fire f in lot.GetObjects<Fire>())
+                if (f != null && !f.HasBeenDestroyed && f.CanExtinguish()) tiles.Add(f);
+            Vector3 at = actor.Position;
+            tiles.Sort(delegate(Fire x, Fire y) { return FcpOrder(x, at).CompareTo(FcpOrder(y, at)); });
+            return tiles;
+        }
+
+        static long FcpHeld(Lot lot, Fire fire, float min, float max, bool locked)
+        {
+            FireReachPolicy p = new FireReachPolicy();
+            p.Lot = lot; p.Fire = fire; p.Min = min; p.Max = max; p.RoomLocked = locked;
+            return SaveHold.Put(p);
+        }
+
         // The tile to work on: EA tries tiles by straight distance and only in each tile's own room, so with the room's
         // entry on fire it finds none. Here the tiles go by straight distance too, but the first one with a normal plan
         // to a place in reach from any room wins (the tile at the door, from the doorway side): the room is cleared from
@@ -149,19 +167,15 @@ namespace Ts3Fixes
         static Fire FcpPickTile(Lot lot, Sim actor, float min, float max, out bool roomLocked)
         {
             roomLocked = false;
-            List<Fire> tiles = new List<Fire>();
-            foreach (Fire f in lot.GetObjects<Fire>())
-                if (f != null && !f.HasBeenDestroyed && f.CanExtinguish()) tiles.Add(f);
+            List<Fire> tiles = FcpTiles(lot, actor);
             if (tiles.Count == 0) return null;
-            Vector3 at = actor.Position;
-            tiles.Sort(delegate(Fire x, Fire y) { return FcpOrder(x, at).CompareTo(FcpOrder(y, at)); });
             Fire[] all = lot.GetObjects<Fire>();
             for (int i = 0; i < tiles.Count && i < kFcpPickTries; i++)
             {
-                FireReachPolicy p = new FireReachPolicy();
-                p.Lot = lot; p.Fire = tiles[i]; p.Min = min; p.Max = max;
-                p.RoomLocked = HhDoorLockedAgainst(actor, lot, tiles[i].RoomId);
-                if (FrPlan(actor, p, all, false, false, false) != null) { roomLocked = p.RoomLocked; return tiles[i]; }
+                bool locked = HhDoorLockedAgainst(actor, lot, tiles[i].RoomId);
+                long h = FcpHeld(lot, tiles[i], min, max, locked);
+                try { if (FrPlan(actor, h, all, false, false, false) != null) { roomLocked = locked; return tiles[i]; } }
+                finally { SaveHold.Drop(h); }
             }
             roomLocked = HhDoorLockedAgainst(actor, lot, tiles[0].RoomId);
             return tiles[0];

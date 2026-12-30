@@ -25,18 +25,24 @@
 //  7 also-changed  WARN (docs/1015 F7, gap 15): other unmerged dev branches, committed in the last 3 days, that change the same tools/ files
 //  8 side       WARN (docs/1015 F5, gap 4): a merge commit in base..branch whose result for a file both parents changed equals one
 //               parent exactly (the other side's change dropped); a body line 'Side: <file>: <reason>' silences that file
-//  5 household  WARN only: added line with cap/skip/throttle/teleport/defer in .cs/.cpp, no HhExempt / HouseholdExempt within 30 lines
+//  5 household  WARN (L8 FAIL left out at fold 2026-12-21: 8 of 40 recent master commits would FAIL, mostly false hits, docs/1044 pending; rules-to-code L8, tools/hh-lint.ts): added teleport/fake/save line in .cs/.cpp without IsPlayerSim/HhExempt/HouseholdExempt within 30 lines, or an exemption beside a cap/skip/throttle kind; `hh-allow: <reason>` silences
+//  7 review     ts3-rule-reviewer PASS stamp for the head (probe-out/gate/<sha>.review.json, .claude/hooks/rule-review-stamp.ts); WARN on a lane, FAIL with --full-timing
+//  9 lenovo     WARN, print only: count and names of queues/lenovo/ (their packages are not on this machine, no dry-run here); never PASS
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { constants, setPriority, tmpdir } from 'node:os';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { stripTypeScriptTypes } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { acquireHeavy, armMaxHours, claimSingle, sharedDir, needsFullTiming, parseMaxHours, releaseAll, timingDeferredProblem } from '../selftest-lock.ts';
 import { guardExit, killTree, track } from '../proctree.ts';
 import { isSteamGame } from './game-exe.ts';
-import { inflightDir, mutantGateRefusal, runMutantsCli, textHash } from './run-mutants.ts';
+import { lintHousehold } from '../hh-lint.ts';
+import { fetchStore, inputsHash, publish, readStored, recordStale } from './mutation-store.ts';
+import { inflightDir, mutantGateRefusal, parseMutants, runMutantsCli, textHash } from './run-mutants.ts';
+import { cleanGitEnv } from '../git-env.ts';
+import { errorLine, redact } from './live-read.ts';
 
 type Status = 'PASS' | 'FAIL' | 'WARN' | 'WAIVED';
 type Row = { check: string; status: Status; detail: string[] };
@@ -48,10 +54,12 @@ export type Ctx = {
   read: (p: string) => string | undefined;                 // file content at the branch head
   added: (p: string) => { line: number; text: string }[];  // added lines of the diff, new-file numbering
   blob: (p: string) => string;
-  stamp: (kind: 'selftest' | 'mutation', key: string) => any | undefined;
+  inputs?: (p: string) => string | undefined;             // hash of what the file's selftest reads (mutation-store inputsHash); stale record = rerun
+  stamp: (kind: 'selftest' | 'mutation' | 'gate', key: string) => any | undefined;
   buildsAdded: string[];
   dryRun: (queue: string) => { ok: boolean; out: string };
   queuesToRun?: () => string[];                            // scoped dry-run set (see selectQueues); default: the changed queues
+  saveLog?: (queue: string, out: string) => string;           // keeps a failed dry-run's whole output, returns where
   skipped?: () => { path: string; edition: string }[];     // selected queues of the other edition: listed as SKIP, never dry-run here
   prefetch?: (qs: string[]) => Promise<void>;              // runs the dry-runs in parallel into dryRun's cache
   selftestText: () => string;                              // all tools/selftest/** text, for "has a selftest touching it"
@@ -84,7 +92,7 @@ export function checkSelftest(c: Ctx): Row {
 }
 
 // mutant: ["hand record passes full-timing", "if (m.ran !== true && c.fullTiming)", "if (m.selfReported && c.fullTiming)"]
-// mutant: ["audit row dropped","checkHousehold(c), checkAudit(c)]","checkHousehold(c)]"]
+// mutant: ["audit row dropped","checkHousehold(c), checkAudit(c), checkReview(c)]","checkHousehold(c)]"]
 // mutant: ["audit violation passes","if (r.status === 0) return { check: 'test-audit'","if (r.status !== 1) return { check: 'test-audit'"]
 // mutant: ["gate moment not passed","'--at', 'gate', '--base'","'--at', 'write', '--base'"]
 // mutant: ["no record passes", "bad.push(`${p}: no mutation record", "ok.push(`${p}: no mutation record"]
@@ -102,7 +110,10 @@ export function checkMutation(c: Ctx): Row {
     if (p.endsWith('.ts') && isTypeOnly(src)) { ok.push(`${p} (type-only)`); continue; }
     const selfTest = p.endsWith('.ts') ? /self-check|self-test|--selftest/.test(src) || st.includes(base) : st.includes(base);
     if (!selfTest) { bad.push(`${p}: no selftest touches it`); continue; }
-    const m = c.stamp('mutation', c.blob(p));
+    let m = c.stamp('mutation', c.blob(p));
+    // mutant: ["stale record accepted", "const why = m && recordStale(m, src, c.inputs?.(p));", "const why = undefined;"]
+    const why = m && recordStale(m, src, c.inputs?.(p));
+    if (why) { bad.push(`${p}: the mutation record is stale (${why}); rerun its mutants`); continue; }
     if (!m) { bad.push(`${p}: no mutation record for this version (run its mutants, then --record-mutation ${p} --killed N)`); continue; }
     const surv = (m.survived ?? 0) - (m.equivalent?.length ?? 0);
     if (m.ran !== true && c.fullTiming) bad.push(`${p}: mutation record was not written by a run (no ran: true); run node tools/harness/gate-check.ts --run-mutants ${p}`);
@@ -189,23 +200,32 @@ export function checkBuild(c: Ctx): Row {
   const nat = c.changes.some(x => live(x) && /^(native\/|mods\/)/.test(x.path) && !/\.md$/.test(x.path));
   if (nat && !c.buildsAdded.some(l => l.includes(c.slug))) miss.push(`native/mods changed but docs/data/builds.json gained no row naming "${c.slug}" (<kind>.<lane>-<mmdd>)`);
   const qs = (c.queuesToRun ? c.queuesToRun() : c.changes.filter(x => live(x) && /^tools\/harness\/queues\/[^/]+\.json$/.test(x.path)).map(x => x.path)).map(path => ({ path }));
-  for (const q of qs) { const r = c.dryRun(q.path); if (!r.ok) miss.push(`${q.path}: --dry-run failed: ${r.out.split('\n').filter(Boolean).slice(-2).join(' | ').slice(0, 220)}`); }
+  const unread: string[] = [];
+  for (const q of qs) { const r = c.dryRun(q.path); unread.push(...[...r.out.matchAll(/^dry-run: skipped (.+?): E[A-Z]+ /gm)].map(m => m[1])); if (!r.ok) miss.push(`${q.path}: --dry-run failed: ${errorLine(r.out)}${c.saveLog ? `; full output: ${c.saveLog(q.path, r.out)}` : ''}`); }
   const skip = (c.skipped?.() ?? []).map(s => `${s.path}: SKIP (other edition: ${s.edition})`);
-  return { check: 'build+queues', status: miss.length ? 'FAIL' : 'PASS', detail: [...(miss.length ? miss : [`${nat ? 'builds.json row ok; ' : ''}${qs.length} queue(s) dry-run ok`]), ...skip] };
+  return { check: 'build+queues', status: miss.length ? 'FAIL' : 'PASS', detail: [...(miss.length ? miss : [`${nat ? 'builds.json row ok; ' : ''}${qs.length} queue(s) dry-run ok`]), ...(unread.length ? [`${unread.length} read(s) skipped in dry-run: ${[...new Set(unread)].join(', ')}`] : []), ...skip] };
 }
 
-const RISK = /\b(cap|skip|throttle|teleport|defer)\w*/i, EXEMPT = /HhExempt|HouseholdExempt|householdtoo/i;
+// mutant: ["household detail drops the first site", "detail: bad.length ? bad.slice(0, 12)", "detail: bad.length ? bad.slice(1, 12)"]
+// mutant: ["review row FAIL/WARN swapped", "status: c.fullTiming ? 'FAIL' : 'WARN'", "status: c.fullTiming ? 'WARN' : 'FAIL'"]
+// mutant: ["review stamp for another sha passes", "s?.verdict === 'PASS' && s.sha === c.head", "s?.verdict === 'PASS'"]
+// mutant: ["reviewer FAIL verdict passes", "if (s?.verdict === 'PASS' && s.sha", "if (s && s.sha"]
+// mutant: ["review stamp key not the head", "c.stamp('gate', `${c.head}.review`)", "c.stamp('gate', `review`)"]
+// mutant: ["review row dropped", "checkAudit(c), checkReview(c)]", "checkAudit(c)]"]
+// 5 household (rules-to-code L8): WARN (FAIL left out, see header), via tools/hh-lint.ts (teleport/fake/save site without exemption; exemption creep onto other kinds)
 export function checkHousehold(c: Ctx): Row {
-  const warn: string[] = [];
-  for (const f of c.changes.filter(x => live(x) && /^(mods|native)\/.*\.(cs|cpp|h)$/.test(x.path))) {
-    const lines = (c.read(f.path) ?? '').split('\n');
-    for (const a of c.added(f.path)) {
-      if (/^\s*(\/\/|\*|\/\*)/.test(a.text) || !RISK.test(a.text)) continue;
-      const w = lines.slice(Math.max(0, a.line - 31), a.line + 30).join('\n');
-      if (!EXEMPT.test(w)) warn.push(`${f.path}:${a.line}: ${a.text.trim().slice(0, 90)}`);
-    }
-  }
-  return { check: 'household', status: warn.length ? 'WARN' : 'PASS', detail: warn.length ? warn.slice(0, 12).concat(warn.length > 12 ? [`... ${warn.length - 12} more`] : []) : ['no unexempted cap/skip/throttle/teleport/defer line'] };
+  const bad: string[] = [];
+  for (const f of c.changes.filter(x => live(x) && /^(mods|native)\/.*\.(cs|cpp|h)$/.test(x.path)))
+    bad.push(...lintHousehold(f.path, (c.read(f.path) ?? '').split('\n'), c.added(f.path)));
+  return { check: 'household', status: bad.length ? 'WARN' : 'PASS', detail: bad.length ? bad.slice(0, 12).concat(bad.length > 12 ? [`... ${bad.length - 12} more`] : []) : ['no unexempted teleport/fake/save site, no exemption creep'] };
+}
+
+// 7 review (rules-to-code L7): ts3-rule-reviewer stamp for the head (.claude/hooks/rule-review-stamp.ts writes probe-out/gate/<sha>.review.json)
+export function checkReview(c: Ctx): Row {
+  const s = c.stamp('gate', `${c.head}.review`);
+  if (s?.verdict === 'PASS' && s.sha === c.head) return { check: 'review', status: 'PASS', detail: ['ts3-rule-reviewer PASS stamp for the head'] };
+  const why = s ? `reviewer said ${s.verdict} for ${String(s.sha).slice(0, 10)}` : `no probe-out/gate/${c.head.slice(0, 10)}....review.json`;
+  return { check: 'review', status: c.fullTiming ? 'FAIL' : 'WARN', detail: [`${why}: run ts3-rule-reviewer on this head (its last line VERDICT: PASS sha=<head>)${c.fullTiming ? '' : ' before the fold'}`] };
 }
 
 export function checkTip(head: string, tip: string, edits: string[]): Row {
@@ -280,16 +300,84 @@ export function mutantState(mutDir: string): { hashes: Set<string>; inflight: st
   if (existsSync(id)) for (const n of readdirSync(id).filter(x => x.endsWith('.json'))) { try { inflight.push(JSON.parse(readFileSync(join(id, n), 'utf8')).file); } catch { /* torn */ } }
   return { hashes, inflight };
 }
-export const runChecks = (c: Ctx): Row[] => [checkSelftest(c), checkMutation(c), checkDocs(c), checkBuild(c), checkHousehold(c), checkAudit(c)];
+export const runChecks = (c: Ctx): Row[] => [checkSelftest(c), checkMutation(c), checkDocs(c), checkBuild(c), checkHousehold(c), checkAudit(c), checkReview(c)];
 
-// One-off waiver (Rodney 2026-12-25, v0.3.7 only): the mutation row of this one fold, for the one head named in the note on refs/notes/waivers
+// One-off waiver (Rodney 2026-12-24; same form as the second fold's of 12-22): the mutation row of this one fold, for the one head named in the note on refs/notes/waivers
 // ({"check":"mutation","branch","sha","who","date","reason"}). A note sits outside the tree, so recording it does not move the head.
-const WAIVER_BRANCH = 'merge/v037-final-1224';
+const WAIVER_BRANCH = 'merge/third-fold-1223';
+// Only runs owed on these gate tools are waived: a survivor, or a finding on any other file, keeps the whole row FAIL.
+const WAIVER_FILES = ['tools/harness/gate-check.ts', 'tools/pr-preflight.ts', 'tools/selftest-all.ts'];
+// v0.3.7 merge only (Rodney 2026-12-27): files whose record is missing because of v0.3.7's own changes. Not listed, so still owed:
+// files changed only by conflict resolution or gate-row fixes (BurntTileFloorCore, FarSceneCore, apply-tuning-gate, clock-hour-core).
+const V037_BRANCH = 'merge/v037-into-master-1227';
+const V037_FILES = [
+  'mods/ts3fixes/src/AgeUpAbortCore.cs',
+  'mods/ts3fixes/src/BartenderCountCore.cs',
+  'mods/ts3fixes/src/BoobyTrapSnitchCore.cs',
+  'mods/ts3fixes/src/CareerEventCore.cs',
+  'mods/ts3fixes/src/CelFix1214Core.cs',
+  'mods/ts3fixes/src/DaycareFix1215Core.cs',
+  'mods/ts3fixes/src/DesignerCookMetricCore.cs',
+  'mods/ts3fixes/src/DiscSkillThrowCore.cs',
+  'mods/ts3fixes/src/EaCachesCore.cs',
+  'mods/ts3fixes/src/FairyFix1215Core.cs',
+  'mods/ts3fixes/src/FirewalkSkillCore.cs',
+  'mods/ts3fixes/src/GhostHunterFix1215Core.cs',
+  'mods/ts3fixes/src/GhostLifeCore.cs',
+  'mods/ts3fixes/src/HouseboatNoDestCore.cs',
+  'mods/ts3fixes/src/IdentitySerialCore.cs',
+  'mods/ts3fixes/src/ImaginaryFriendFix1215Core.cs',
+  'mods/ts3fixes/src/InUseSweepCore.cs',
+  'mods/ts3fixes/src/JazzParamRemapCore.cs',
+  'mods/ts3fixes/src/NullSimGuardCore.cs',
+  'mods/ts3fixes/src/ObjFailMemoCore.cs',
+  'mods/ts3fixes/src/OppFix1215Core.cs',
+  'mods/ts3fixes/src/OutfitIdxSyncCore.cs',
+  'mods/ts3fixes/src/OverwatchProbeCore.cs',
+  'mods/ts3fixes/src/PanicDrownTimerCore.cs',
+  'mods/ts3fixes/src/PerformerFix1216Core.cs',
+  'mods/ts3fixes/src/PetSaveChessCore.cs',
+  'mods/ts3fixes/src/RegRoleNullCore.cs',
+  'mods/ts3fixes/src/ResortWorkerMotiveCore.cs',
+  'mods/ts3fixes/src/SaveStaleFlag1216Core.cs',
+  'mods/ts3fixes/src/SeasonsFix1215Core.cs',
+  'mods/ts3fixes/src/ShowFix1215Core.cs',
+  'mods/ts3fixes/src/SpellChanceCore.cs',
+  'mods/ts3fixes/src/TraitWeightsCore.cs',
+  'tools/check-docs-code.ts',
+  'tools/ea-ini.ts',
+  'tools/harness/build-agent.ts',
+  'tools/harness/fix-repro-check.ts',
+  'tools/harness/fixes-require.ts',
+  'tools/harness/gate-check.ts',
+  'tools/harness/queue.ts',
+  'tools/harness/repro-loop.ts',
+  'tools/harness/repro.ts',
+  'tools/harness/rewind-smoke.ts',
+  'tools/harness/save-matrix.ts',
+  'tools/harness/setup-retry.ts',
+  'tools/harness/walk-target.ts',
+  'tools/selftest-all.ts',
+  'tools/selftest-trace.ts',
+  'tools/setup/build-fixes.ts',
+  'tools/static/check-live-map.ts',
+  'tools/swap-stack-audit.ts',
+  'tools/waiting-hook-locals.ts',
+  // Changed after the list above was made; approved by Rodney 2026-12-27 for this merge only: "Great merge it. Skip mutant"
+  'tools/builds.ts',
+  'tools/harness/audit/pins.ts',
+  'tools/harness/test-audit.ts',
+];
 export function applyWaiver(rows: Row[], w: any, branch: string, head: string): Row[] {
-  const good = branch === WAIVER_BRANCH && w?.check === 'mutation' && w.branch === branch && w.sha === head && w.who && w.date && w.reason;
-  return rows.map(r => good && r.check === 'mutation' && r.status === 'FAIL' ? { check: r.check, status: 'WAIVED', detail: [`waived by ${w.who} on ${w.date}: ${w.reason} (${r.detail.length} finding(s) not run)`] } : r);
+  const files = branch === WAIVER_BRANCH ? WAIVER_FILES : branch === V037_BRANCH ? V037_FILES : [];
+  const good = files.length > 0 && w?.check === 'mutation' && w.branch === branch && w.sha === head && w.who && w.date && w.reason;
+  const file = (d: string) => d.split(': ')[0];
+  const owed = (d: string) => files.includes(file(d)) && /: (no mutation record|the mutation record is stale)/.test(d);
+  // mutant: ["waiver covers any file", "r.detail.every(owed)", "true"]
+  return rows.map(r => good && r.check === 'mutation' && r.status === 'FAIL' && r.detail.every(owed) ? { check: r.check, status: 'WAIVED', detail: [`waived by ${w.who} on ${w.date}: ${w.reason}`, ...r.detail.map(d => `not run: ${file(d)}`)] } : r);
 }
 const waiverNote = (root: string, sha: string): any => { try { return JSON.parse(git(root, 'notes', '--ref=waivers', 'show', sha)); } catch { return undefined; } };
+
 
 // ---------------------------------------------------------------- real repo wiring
 const git = (cwd: string, ...a: string[]) => execFileSync('git', ['-C', cwd, ...a], { encoding: 'utf8', windowsHide: true, maxBuffer: 1 << 28 });
@@ -308,6 +396,7 @@ function worktreeOf(root: string, branch: string): string | undefined {
   }
 }
 
+let storeFetched: boolean | undefined;
 function build(root: string, branch: string, base: string, allQueues = false, jobs = 4): Ctx {
   const main = mainRoot(root), head = git(root, 'rev-parse', branch).trim(), tree = git(root, 'rev-parse', `${branch}^{tree}`).trim();
   const changes = git(root, 'diff', '--name-status', '-M', `${base}...${branch}`).split('\n').filter(Boolean).map(l => { const p = l.split('\t'); return { status: p[0], path: p[p.length - 1] }; });
@@ -349,7 +438,18 @@ function build(root: string, branch: string, base: string, allQueues = false, jo
   return {
     head, tree, slug: slugOf(branch), changes, read: show, added,
     blob: p => git(root, 'rev-parse', `${branch}:${p}`).trim(),
-    stamp: (kind, key) => { try { return JSON.parse(readFileSync(join(main, 'probe-out', kind, `${key}.json`), 'utf8')); } catch { return undefined; } },
+    // mutant: ["gate inputs never computed", "return w ? inputsHash(w, p) : undefined;", "return undefined;"]
+    inputs: p => { const w = worktreeOf(root, branch); return w ? inputsHash(w, p) : undefined; },
+    // local record first, then the shared store on the dev remote (fetched once, only when a mutation record is asked for)
+    // mutant: ["store serves selftest stamps", "if (kind !== 'mutation') return undefined;", ""]
+    stamp: (kind, key) => {
+      try { return JSON.parse(readFileSync(join(main, 'probe-out', kind, `${key}.json`), 'utf8')); } catch { /* not local */ }
+      if (kind !== 'mutation') return undefined;
+      storeFetched ??= fetchStore(root);
+      return storeFetched ? readStored(root, key) : undefined;
+    },
+    // a log that cannot be written must not hide the FAIL it belongs to
+    saveLog: (q, out) => { const f = join(main, 'probe-out', 'gate', `${slugOf(branch)}.${basename(q, '.json')}.dryrun.log`); try { mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, redact(out)); return f; } catch (e) { return `not saved (${(e as Error).message})`; } },
     buildsAdded: added('docs/data/builds.json').map(a => a.text),
     dryRun: q => dry.get(q) ?? { ok: false, out: `dry-run of ${q} not run (prefetch missing)` },
     queuesToRun: () => queues, skipped: () => skipped,
@@ -364,6 +464,15 @@ function build(root: string, branch: string, base: string, allQueues = false, jo
   };
 }
 
+// queues/lenovo/ is outside the dry-run selection: say so in every gate. No queue there = no row (never a PASS).
+// mutant: ["lenovo row passes", "check: 'lenovo', status: 'WARN'", "check: 'lenovo', status: 'PASS'"]
+// mutant: ["lenovo row dropped", "return q.length ? [{ check: 'lenovo'", "return q.length < 0 ? [{ check: 'lenovo'"]
+// mutant: ["lenovo row without queues", "return q.length ? [{ check: 'lenovo'", "return q.length >= 0 ? [{ check: 'lenovo'"]
+export function checkLenovo(paths: string[]): Row[] {
+  const q = paths.filter(p => p.endsWith('.json')).map(p => p.replace(/^.*\/|\.json$/g, ''));
+  return q.length ? [{ check: 'lenovo', status: 'WARN', detail: [`${q.length} queue(s) in queues/lenovo/ not checked on this machine: ${q.join(', ')}`] }] : [];
+}
+
 // the dev remote's tip of a branch: ls-remote with the token (never printed: the shell helper reads $PERSONAL_GITHUB_TOKEN), else the fetched ref
 export function devTip(root: string, branch: string): { tip?: string; how: string } {
   if (!git(root, 'remote').split(/\s+/).includes('dev')) return { how: 'no dev remote' };
@@ -374,7 +483,7 @@ export function devTip(root: string, branch: string): { tip?: string; how: strin
   try { return { tip: git(root, 'rev-parse', '--verify', '-q', `refs/remotes/dev/${branch}`).trim(), how: 'fetched ref, may be stale' }; } catch { return { how: 'fetched refs' }; }
 }
 
-// rows 6-8 (git only): pushed, also-changed, side
+// rows 6-9 (git only): pushed, also-changed, side, lenovo
 function pipelineRows(root: string, branch: string, base: string, head: string, fullTiming: boolean, changes: Change[]): Row[] {
   let driver: string | undefined; try { driver = git(root, 'config', '--get', 'merge.keyed-json.driver').trim() || undefined; } catch { /* unset */ }
   const t = devTip(root, branch), rows = [checkPushed(branch, head, t.tip, t.how, fullTiming, driver)];
@@ -403,7 +512,7 @@ function pipelineRows(root: string, branch: string, base: string, head: string, 
     } catch { /* no merge base */ }
     return { sha, body: git(root, 'log', '-1', '--format=%B', sha), files };
   });
-  rows.push(checkSide(merges));
+  rows.push(checkSide(merges), ...checkLenovo(git(root, 'ls-tree', '--name-only', branch, 'tools/harness/queues/lenovo/').split('\n')));
   return rows;
 }
 
@@ -413,6 +522,7 @@ function render(rows: Row[]): string {
 
 // ---------------------------------------------------------------- self-check
 async function selfCheck() {
+  cleanGitEnv();
   const ok = (c: boolean, w: string) => { if (!c) { console.error(`self-check FAILED: ${w}`); process.exit(1); } };
   const mk = (o: Partial<Ctx> = {}): Ctx => ({
     head: 'abc1234567', tree: 'tree1234567', slug: 'lane-1210', changes: [], read: () => '', added: () => [], blob: p => `blob-${p}`, stamp: () => undefined, buildsAdded: [],
@@ -428,6 +538,7 @@ async function selfCheck() {
     const lane = checkSelftest(mk({ stamp: st() }));
     ok(lane.status === 'PASS' && /incremental: 12 of 626/.test(lane.detail[0]), `lane / RC gate accepts an incremental stamp: ${lane.detail}`);
     ok(checkSelftest(mk({ stamp: st(), fullTiming: true })).status === 'FAIL', 'fold / master / release gate refuses it');
+    ok(checkSelftest(mk({ stamp: st({ ...inc, partial: false, timing: 'run' }), fullTiming: true })).status === 'FAIL', 'fold / master / release gate refuses even a complete incremental stamp with TIMING run');
     ok(checkSelftest(mk({ stamp: st({ ...inc, partial: false }) })).status === 'PASS', 'incremental stamp that selected every script (not partial) passes');
     ok(checkSelftest(mk({ head: 'a'.repeat(40), stamp: st() })).status === 'FAIL', 'baseSha = head (--base HEAD, empty diff) refused');
     ok(checkSelftest(mk({ stamp: st({ ...inc, baseSha: undefined }) })).status === 'FAIL' && checkSelftest(mk({ stamp: st({ ...inc, fail: 1 }) })).status === 'FAIL' && checkSelftest(mk({ stamp: st({ ...inc, scope: undefined }) })).status === 'FAIL', 'incremental stamp without baseSha / with a FAIL / without scope refused'); }
@@ -458,6 +569,37 @@ async function selfCheck() {
     ok(tp('export const a = 1;').status === 'FAIL' && tp('export type A = 1;\nexport const f = () => 1;').status === 'FAIL', 'a .ts with runtime code still needs one'); }
   const mut = (m: any) => mk({ fullTiming: true, changes: core, stamp: (k, key) => k === 'mutation' && key === 'blob-mods/ts3fixes/src/FooCore.cs' ? m : undefined });
   ok(checkMutation(mut({ ran: true, killed: 3, survived: 0 })).status === 'PASS', 'killed passes');
+  { const c = mut({ ran: true, killed: 3, survived: 0, inputs: 'old' }); c.inputs = () => 'new'; const r = checkMutation(c); ok(r.status === 'FAIL' && /stale/.test(r.detail[0]), 'a record whose selftest inputs changed is stale');
+    c.inputs = () => 'old'; ok(checkMutation(c).status === 'PASS', 'same inputs: record valid'); c.inputs = undefined; ok(checkMutation(c).status === 'PASS', 'inputs unknown: record kept');
+    const d = mut({ ran: true, killed: 3, survived: 0, mutantCount: 4 }); ok(checkMutation(d).status === 'FAIL', 'a record for another mutant count is stale'); }
+  { // --run-mutants-missing end to end on a temp repo; the store is a local bare repo as remote 'dev' (never the real remote)
+    const d = mkdtempSync(join(tmpdir(), 'gate-missing-')), env0 = process.env.TS3_SELFTEST_FULL;
+    try {
+      const r = join(d, 'r'), bare = join(d, 'bare.git'), G = (...a: string[]) => git(r, ...a).trim();
+      execFileSync('git', ['init', '-q', '--bare', bare], { windowsHide: true }); execFileSync('git', ['init', '-q', '-b', 'master', r], { windowsHide: true });
+      G('config', 'user.email', 't@t'); G('config', 'user.name', 't'); G('remote', 'add', 'dev', bare); mkdirSync(join(r, 'tools', 'selftest'), { recursive: true });
+      // stand-in for the default check (selftest-all --only <file>): passes while the file still says k = 1
+      writeFileSync(join(r, 'tools', 'selftest-all.ts'), "import { readFileSync } from 'node:fs'; process.exit(/k = 1;/.test(readFileSync(process.argv[process.argv.indexOf('--only') + 1], 'utf8')) ? 0 : 1);\n");
+      G('add', '.'); G('commit', '-qm', 'base'); G('checkout', '-qb', 'feature/t');
+      const src = 'export const k = 1;\n// mutant: ["k", "k = 1", "k = 2"]\n';
+      writeFileSync(join(r, 'tools', 'x.ts'), src); writeFileSync(join(r, 'tools', 'selftest', 'y.ts'), `${src}// y\n`); writeFileSync(join(r, 'tools', 'plain.ts'), 'export const p = 1;\n');
+      G('add', '.'); G('commit', '-qm', 'x');
+      const bx = G('rev-parse', 'HEAD:tools/x.ts'), by = G('rev-parse', 'HEAD:tools/selftest/y.ts'), md = join(r, 'probe-out', 'mutation');
+      const rec = (b: string) => { try { return JSON.parse(readFileSync(join(md, `${b}.json`), 'utf8')); } catch { return undefined; } };
+      const store = (b: string) => { try { return JSON.parse(execFileSync('git', ['--git-dir', bare, 'show', `refs/heads/records/mutation:${b}.json`], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] })); } catch { return undefined; } };
+      const miss = () => { storeFetched = undefined; return runMissing(r, 'feature/t', 'master'); };
+      delete process.env.TS3_SELFTEST_FULL; ok(miss() === 2 && !rec(bx), '--run-mutants-missing needs TS3_SELFTEST_FULL=1');
+      process.env.TS3_SELFTEST_FULL = '1';
+      ok(miss() === 0 && rec(bx)?.killed === 1 && rec(bx)?.mutantCount === 1 && /^[0-9a-f]{40}$/.test(rec(bx)?.inputs ?? ''), `no record: mutants run, local record with inputs (core file without markers skipped): ${JSON.stringify(rec(bx))}`);
+      ok(store(bx)?.killed === 1 && store(bx)?.inputs === rec(bx).inputs, 'the record is published to the store');
+      ok(!rec(by) && !store(by), 'a non-core file (tools/selftest/) is not run');
+      rmSync(join(md, `${bx}.json`)); ok(miss() === 0 && !rec(bx), 'a valid record in the store only: not run again');
+      writeFileSync(join(md, `${bx}.json`), JSON.stringify({ ...store(bx), mutantCount: 5 })); ok(miss() === 0 && rec(bx)?.mutantCount === 1, 'a stale local record: run again');
+      storeFetched = undefined; const c = build(r, 'feature/t', 'master'); rmSync(join(md, `${bx}.json`));
+      ok(c.stamp('mutation', bx)?.killed === 1 && c.stamp('selftest', bx) === undefined, 'the store answers mutation lookups only, never a selftest stamp');
+      ok(c.inputs?.('tools/x.ts') === store(bx).inputs, 'the gate computes the same inputs hash the run recorded');
+    } finally { if (env0 === undefined) delete process.env.TS3_SELFTEST_FULL; else process.env.TS3_SELFTEST_FULL = env0; storeFetched = undefined; rmSync(d, { recursive: true, force: true }); }
+  }
   ok(checkMutation(mut({ ran: true, killed: 0, survived: 0 })).status === 'FAIL', '0 killed fails');
   ok(checkMutation(mut({ ran: true, killed: 3, survived: 1 })).status === 'FAIL', 'survivor fails');
   ok(checkMutation(mut({ ran: true, killed: 3, survived: 1, equivalent: ['m7'] })).status === 'PASS', 'equivalent survivor passes');
@@ -504,6 +646,8 @@ async function selfCheck() {
     ok(row.status === 'PASS' && row.detail.includes('q/st.json: SKIP (other edition: steam)') && row.detail[0].includes('1 queue(s) dry-run ok'), `skipped queue listed, own queue dry-run: ${row.detail}`);
     const bad = checkBuild(mk({ queuesToRun: () => ['q/ea.json'], skipped: () => [{ path: 'q/st.json', edition: 'steam' }], dryRun: () => ({ ok: false, out: 'x' }) }));
     ok(bad.status === 'FAIL' && bad.detail[0].startsWith('q/ea.json') && bad.detail.at(-1) === 'q/st.json: SKIP (other edition: steam)', 'own queue still fails, skip still listed'); }
+  { const r = checkBuild(mk({ queuesToRun: () => ['q/a.json'], dryRun: () => ({ ok: true, out: 'dry-run: skipped saves listing: EBUSY x (busy)\r\ndry-run: skipped hash of save A: EPERM y (busy)\r\n' }) }));
+    ok(r.status === 'PASS' && r.detail.includes('2 read(s) skipped in dry-run: saves listing, hash of save A'), `skipped reads shown: ${r.detail}`); }
   // 4d parallel run: every queue runs, at most 4 at once, and a failure keeps its own verdict
   const d = mkdtempSync(join(tmpdir(), 'gate-check-'));
   try {
@@ -543,18 +687,39 @@ async function selfCheck() {
   ok(checkTip('a', 'b', []).status === 'FAIL' && checkTip('a', 'a', []).status === 'PASS' && checkTip('a', 'a', [' M x']).status === 'WARN', 'tip row');
   // 5 household
   const hh = (text: string, extra = '') => mk({ changes: ch('mods/a/src/B.cs'), read: () => `${extra}\n${text}`, added: () => [{ line: 2, text }] });
-  ok(checkHousehold(hh('int cap = 5;')).status === 'WARN' && checkHousehold(hh('int cap = 5;')).detail[0].startsWith('mods/a/src/B.cs:2'), 'cap without exempt warns');
-  ok(checkHousehold(hh('int cap = 5;', 'if (HhExempt(sim)) return;')).status === 'PASS', 'exempt nearby passes');
-  ok(checkHousehold(hh('// skip this')).status === 'PASS', 'comment ignored');
+  ok(checkHousehold(hh('Teleport(sim, pos);')).status === 'WARN' && checkHousehold(hh('Teleport(sim, pos);')).detail[0].startsWith('mods/a/src/B.cs:2'), 'teleport without exempt WARNs (FAIL left out at fold)');
+  ok(checkHousehold(hh('Teleport(sim, pos);', 'if (HhExempt(sim)) return;')).status === 'PASS', 'exempt nearby passes');
+  ok(checkHousehold(hh('int cap = 5;')).status === 'PASS', 'a plain cap needs no exemption (12-17 rule)');
+  ok(checkHousehold(hh('if (HhExempt(sim)) return;', 'int cap = 5;')).status === 'WARN', 'exemption next to a cap is creep');
+  ok(checkHousehold(hh('// Teleport this')).status === 'PASS', 'comment ignored');
   ok(checkHousehold(hh('int x = 1;')).status === 'PASS', 'plain line ok');
+  // 7 review stamp (rules-to-code L7)
+  { const rv = (verdict: string, sha: string, fullTiming = false) => checkReview(mk({ fullTiming, stamp: (k, key) => k === 'gate' && key === 'HEADSHA.review' ? { verdict, sha } : undefined, head: 'HEADSHA' }));
+    ok(rv('PASS', 'HEADSHA').status === 'PASS', 'review PASS stamp for the head passes');
+    ok(rv('FAIL', 'HEADSHA').status === 'WARN' && rv('FAIL', 'HEADSHA', true).status === 'FAIL', 'reviewer FAIL: WARN on a lane, FAIL at the fold');
+    ok(rv('PASS', 'OTHER', true).status === 'FAIL', 'stamp for another sha FAILs at the fold');
+    ok(checkReview(mk({ fullTiming: false })).status === 'WARN' && checkReview(mk({ fullTiming: true })).status === 'FAIL', 'no stamp: WARN on a lane, FAIL at the fold'); }
+  ok(runChecks(mk()).some(r => r.check === 'review') && runChecks(mk()).some(r => r.check === 'household'), 'review and household rows run (L7/L8 mutation kill, test-only)');
   ok(render(runChecks(mk())).split('\n').length >= 6, 'render rows');
   // one-off mutation waiver
   { const h = 'a'.repeat(40), b = WAIVER_BRANCH, w = { check: 'mutation', branch: b, sha: h, who: 'x', date: 'd', reason: 'r' };
-    const st = (n: any, br = b, head = h) => applyWaiver([{ check: 'mutation', status: 'FAIL', detail: ['m'] }, { check: 'review', status: 'FAIL', detail: ['v'] }], n, br, head).map(r => r.status).join();
+    const m = WAIVER_FILES.map(f => `${f}: no mutation record`);
+    const rows = (n: any, br = b, head = h, d = m) => applyWaiver([{ check: 'mutation', status: 'FAIL', detail: d }, { check: 'review', status: 'FAIL', detail: ['v'] }], n, br, head);
+    const st = (n: any, br = b, head = h, d = m) => rows(n, br, head, d).map(r => r.status).join();
     ok(st(w) === 'WAIVED,FAIL', 'waived head accepted, the other failing row still FAILs');
+    ok(WAIVER_FILES.every(f => rows(w)[0].detail.includes(`not run: ${f}`)), 'the waived files are named');
+    ok(st(w, b, h, [...m, 'tools/x.ts: no mutation record']) === 'FAIL,FAIL', 'an extra file keeps the row FAIL');
+    ok(st(w, b, h, [`${WAIVER_FILES[0]}: 1 surviving mutant(s)`]) === 'FAIL,FAIL', 'a survivor on a waived file keeps the row FAIL');
+    ok(st(w, b, h, [`${WAIVER_FILES[0]}: the mutation record is stale (x)`]) === 'WAIVED,FAIL', 'a stale record is a run owed');
+    ok(b === 'merge/third-fold-1223' && st({ ...w, branch: 'merge/second-fold-1223' }, 'merge/second-fold-1223') === 'FAIL,FAIL', 'only this fold: the second fold\'s waiver is over');
     ok(st(w, b, 'c'.repeat(40)) === 'FAIL,FAIL', 'other sha refused');
     ok(st(w, 'merge/other') === 'FAIL,FAIL' && st({ ...w, branch: 'merge/other' }, 'merge/other') === 'FAIL,FAIL', 'other branch refused');
     ok(st(undefined) === 'FAIL,FAIL' && st({ ...w, who: '' }) === 'FAIL,FAIL' && st({ ...w, check: 'review' }) === 'FAIL,FAIL', 'no note, unsigned note, other row: refused'); }
+  { const h = 'a'.repeat(40), f = 'tools/harness/queue.ts';
+    const st = (branch: string, path: string) => applyWaiver([{ check: 'mutation', status: 'FAIL', detail: [`${path}: no mutation record`] }], { check: 'mutation', branch, sha: h, who: 'x', date: 'd', reason: 'r' }, branch, h)[0].status;
+    ok(st(V037_BRANCH, f) === 'WAIVED', 'v0.3.7 merge: a listed file is waived');
+    ok(st(V037_BRANCH, 'mods/ts3fixes/src/FarSceneCore.cs') === 'FAIL', 'v0.3.7 merge: an unlisted file blocks');
+    ok(st('merge/other', f) === 'FAIL', 'v0.3.7 merge: another branch with a listed file blocks'); }
   // mutant-left (docs/1015 12-12)
   ok(checkMutantLeft([{ path: 'a.ts', texts: ['x = 2\r\n', undefined] }], new Set([textHash('x = 2\n')]), []).status === 'FAIL', 'a file equal to a recorded mutant FAILs (CRLF-blind)');
   ok(checkMutantLeft([{ path: 'a.ts', texts: ['x = 1\n'] }], new Set([textHash('x = 2\n')]), []).status === 'PASS', 'other content passes');
@@ -573,6 +738,10 @@ async function selfCheck() {
   ok(sd({ path: 'x.cs', base: 'B', p1: 'O', p2: 'T', result: 'M' }).status === 'PASS', 'a real 3-way result passes');
   ok(sd({ path: 'x.cs', base: 'B', p1: 'O', p2: 'B', result: 'O' }).status === 'PASS' && sd({ path: 'x.cs', base: 'B', p1: 'O', p2: 'O', result: 'O' }).status === 'PASS', 'one-sided change or equal sides pass');
   ok(sd({ path: 'x.cs', base: 'B', p1: 'O', p2: 'T', result: 'O' }, 'merge\n\nSide: x.cs: theirs reverted upstream\n').status === 'PASS' && sd({ path: 'x.cs', base: 'B', p1: 'O', p2: 'T', result: 'O' }, 'Side: x.cs:\n').status === 'WARN', 'Side: line with a reason silences, without one it does not');
+  // queues/lenovo/: one WARN with count and names, no row without queues
+  { const r = checkLenovo(['tools/harness/queues/lenovo/a-1.json', 'tools/harness/queues/lenovo/README.md', 'tools/harness/queues/lenovo/b.json', '']);
+    ok(r.length === 1 && r[0].status === 'WARN' && r[0].detail[0] === '2 queue(s) in queues/lenovo/ not checked on this machine: a-1, b', `lenovo row: ${JSON.stringify(r)}`);
+    ok(checkLenovo(['tools/harness/queues/lenovo/README.md', '']).length === 0, 'no lenovo queue: no row'); }
   // test-audit --at gate row (docs/1014 #5): pure mapping, then the real script on a temp repo
   ok(checkAudit(mk({ audit: () => ({ status: 2, out: 'V save-matrix -: x\nP flake -: y\n' }) })).detail.join() === 'V save-matrix -: x', 'violation FAILs with its V line');
   ok(checkAudit(mk({ audit: () => ({ status: 0, out: 'P flake -: y\n' }) })).status === 'PASS', 'proposals pass');
@@ -592,9 +761,33 @@ async function selfCheck() {
   console.log('gate-check self-check ok');
 }
 
+// --run-mutants-missing: mutants for the changed core files of <branch> that have no valid record (local or store), published to the store.
+// At fold the merger then finds every record already there. Needs TS3_SELFTEST_FULL=1 like --run-mutants.
+// mutant: ["--run-mutants-missing without the env gate", "if (refusal) { console.error(refusal); return 2; }", ""]
+// mutant: ["non-core files mutated", ".filter(x => live(x) && isCore(x.path))", ".filter(x => live(x))"]
+// mutant: ["file without markers run", "if (!parseMutants(src).mutants.length) continue;", ""]
+// mutant: ["stale record kept", "if (have && !recordStale(have, src, inputs))", "if (have)"]
+// mutant: ["missing record not run", "if (have && !recordStale(have, src, inputs))", "if (true)"]
+// mutant: ["record without inputs", "false, { inputs, publish:", "false, { inputs: undefined, publish:"]
+// mutant: ["record not published", "publish: (b, r) => publish(root, b, r) }));", "publish: undefined }));"]
+function runMissing(root: string, branch: string, base: string): number {
+  const refusal = mutantGateRefusal(process.env, false); if (refusal) { console.error(refusal); return 2; }
+  const c = build(root, branch, base), wt = worktreeOf(root, branch);
+  if (!wt) { console.error(`no worktree for ${branch}`); return 2; }
+  let rc = 0;
+  for (const f of c.changes.filter(x => live(x) && isCore(x.path))) {
+    const src = c.read(f.path) ?? '';
+    if (!parseMutants(src).mutants.length) continue;
+    const have = c.stamp('mutation', c.blob(f.path)), inputs = inputsHash(wt, f.path);
+    if (have && !recordStale(have, src, inputs)) { console.log(`${f.path}: record exists`); continue; }
+    rc = Math.max(rc, runMutantsCli(wt, f.path, undefined, p => git(wt, 'hash-object', p).trim(), join(mainRoot(root), 'probe-out', 'mutation'), false, { inputs, publish: (b, r) => publish(root, b, r) }));
+  }
+  return rc;
+}
+
 // ---------------------------------------------------------------- main
 async function main() {
-  const { values: v } = parseArgs({ options: { branch: { type: 'string' }, base: { type: 'string' }, json: { type: 'boolean' }, 'no-stamp': { type: 'boolean' }, 'max-hours': { type: 'string' }, 'self-check': { type: 'boolean' }, 'all-queues': { type: 'boolean' }, 'full-timing': { type: 'boolean' }, jobs: { type: 'string' }, 'record-mutation': { type: 'string' }, 'run-mutants': { type: 'string' }, check: { type: 'string' }, killed: { type: 'string' }, survived: { type: 'string' }, equivalent: { type: 'string' } } });
+  const { values: v } = parseArgs({ options: { 'run-mutants-missing': { type: 'boolean' }, branch: { type: 'string' }, base: { type: 'string' }, json: { type: 'boolean' }, 'no-stamp': { type: 'boolean' }, 'max-hours': { type: 'string' }, 'self-check': { type: 'boolean' }, 'all-queues': { type: 'boolean' }, 'full-timing': { type: 'boolean' }, jobs: { type: 'string' }, 'record-mutation': { type: 'string' }, 'run-mutants': { type: 'string' }, check: { type: 'string' }, killed: { type: 'string' }, survived: { type: 'string' }, equivalent: { type: 'string' } } });
   if (v['self-check']) return selfCheck();
   armMaxHours('gate-check', parseMaxHours(v['max-hours']));   // default 3 h wall clock, 0 = off
   const root = process.cwd();
@@ -614,6 +807,7 @@ async function main() {
     guardExit(releaseAll);   // released on any exit, also a crash before the dry-runners arm it
   }
   const base = v.base ?? 'master';
+  if (v['run-mutants-missing']) return process.exit(runMissing(root, v.branch, base));
   const c = build(root, v.branch, base, v['all-queues'], +(v.jobs ?? 4));
   c.fullTiming = !!v['full-timing'] || needsFullTiming(v.branch);
   c.freshStamp = freshStampGate(c.fullTiming, v.branch, base);

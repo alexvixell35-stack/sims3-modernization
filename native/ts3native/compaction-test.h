@@ -44,18 +44,32 @@ static void TestCompaction() {
     assert(!CpSaveOk(v0, H));
     v0.lastSaveR = 0, v0.lastSaveN = 4;  // the save before op 7
     assert(!CpSaveOk(v0, H));
-    // op 7 value bits: largest free at the verdict and the gain, bit by bit; mode / route answers
-    const int m0 = g_cpMode, r0 = g_cpRoute;
+    // op 7 value bits: largest free at the verdict and the gain, bit by bit; mode answers
+    const int m0 = g_cpMode;
     const CpState c0 = g_cp;
-    g_cpMode = 2, g_cpRoute = 1;
+    g_cpMode = 2;
     g_cp.verdictMB = 0x2A5, g_cp.beforeMB = 300, g_cp.afterMB = 1200;
     DWORD v = 0, gain = 0;
     for (DWORD b = 0; b < 16; b++) v |= (DWORD)CpOp(0x10000 | b) << b, gain |= (DWORD)CpOp(0x10000 | 1 << 5 | b) << b;
-    assert(v == 0x2A5 && gain == 900 && CpOp(2) == 1 && CpOp(3) == 1);
+    assert(v == 0x2A5 && gain == 900 && CpOp(2) == 1);
     g_cp.afterMB = 200;
     assert(!CpOp(0x10000 | 1 << 5 | 2));  // no gain: 0, never a wrapped value
     g_cpMode = 0;
     assert(!CpOp(2) && !CpOp(0x10000));  // off: every op false
-    g_cpMode = m0, g_cpRoute = r0, g_cp = c0;
+    // memory gate (docs/376 §11.8): strictly under the threshold, Apex lifts it; the op answers with the mode off (a live walk: 0 or 1)
+    assert(CpTight(319, 320, false) && !CpTight(320, 320, false) && CpTight(319, 200, true) && !CpTight(200, 200, false));
+    assert(CpOp(0x20000) <= 1);
+    // docs/384 §4 P4 preload cap: Level map, override, bit read with the mode off
+    assert(ClPreloadCap(L"normal", 0) == 30 && ClPreloadCap(L"aggressive", 0) == 15 && ClPreloadCap(L"OFF", 0) == 0 && ClPreloadCap(L"light", 0) == 45);
+    assert(ClPreloadCap(L"bogus", 0) == 30 && ClPreloadCap(L"off", 12) == 12 && ClPreloadCap(L"normal", 999) == 255);
+    { const DWORD k0 = g_clPreloadCap; g_clPreloadCap = 15; DWORD cb = 0;
+      for (DWORD b = 0; b <= 8; b++) cb |= (DWORD)CpOp(0x20100 + b) << b;
+      assert(cb == (0x100 | 15)); g_clPreloadCap = k0; }
+    // [Clouded] UnboundHoldSteps: clamp and the bits, read with the mode off
+    assert(ClHoldSteps(0) == 60 && ClHoldSteps(-5) == 60 && ClHoldSteps(61) == 61 && ClHoldSteps(9999) == 600);
+    { const DWORD k0 = g_clHoldSteps; g_clHoldSteps = 600; DWORD cb = 0;
+      for (DWORD b = 0; b <= 12; b++) cb |= (DWORD)CpOp(0x20200 + b) << b;
+      assert(cb == (0x1000 | 600)); g_clHoldSteps = k0; }
+    g_cpMode = m0, g_cp = c0;
     printf("selftest compaction: ok\n");
 }

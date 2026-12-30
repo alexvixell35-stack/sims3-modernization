@@ -1,0 +1,152 @@
+{
+  "note": "Rerun: the record index and pick list left by an earlier job made game 1 a non-measuring load, so no list was written; they are cleared before launch. Count only (RecordSkip player path): records and serialized record bytes skipped. New game 1 (first visit) writes the list, new game 2 skips. No save. Needs builds ts3native.asi / ts3fixes.package .recskip-player-1224. Read \"pick-written rows= bytes=\" and \"recskip: player skipped= ... bytes=\". Not armed. gateBranch removed: pins the gated set follow-up-fold-1224 (gate PASS 955fc05bdd)",
+  "agentPackage": "game-copy/ts3agent.package.follow-up-fold-1224",
+  "edition": "steam",
+  "rewind": "off",
+  "regexCases": {
+    "^FAIL\\b": {
+      "match": [
+        "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+        "FAIL uaf check: ring (err 8)"
+      ],
+      "noMatch": [
+        "OK   cas trim realm shape sites: 5 call sites",
+        "FAILED to open x",
+        "SKIP uaf check: EA heap Free not as expected"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "clouded: fault in": {
+      "match": [
+        "clouded: fault in teardown (0x00AB5130)"
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "cloudedborn: step threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0"
+      ]
+    },
+    "[/]Users[/][^<]": {
+      "match": [
+        "path C:/Users/user/x",
+        "path C:/Users/user/Documents"
+      ],
+      "noMatch": [
+        "no path here",
+        "path <user>/Documents"
+      ]
+    },
+    "recskip: tick threw": {
+      "match": [
+        "recskip: tick threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "recskip: player list lots=1 records=2 written=2"
+      ]
+    },
+    "clouded: recskip pick-written rows=[1-9][0-9]* lots=0 bytes=[1-9]": {
+      "match": [
+        "clouded: recskip pick-written rows=120 lots=0 bytes=8840"
+      ],
+      "noMatch": [
+        "clouded: recskip pick-written rows=0 lots=0 bytes=0"
+      ]
+    },
+    "recskip: player list lots=[1-9][0-9]* records=[1-9][0-9]* written=[1-9]": {
+      "match": [
+        "recskip: player list lots=3 records=120 written=120"
+      ],
+      "noMatch": [
+        "recskip: player list lots=0 records=0 written=0"
+      ]
+    },
+    "recskip: player skipped=[1-9]\\d* pagedin=\\d+ rejected=\\d+ left=\\d+ bytes=\\d+": {
+      "match": [
+        "recskip: player skipped=12 pagedin=0 rejected=0 left=12 bytes=4096"
+      ],
+      "noMatch": [
+        "recskip: player skipped=0 pagedin=0 rejected=0 left=0 bytes=0",
+        "recskip: player list lots=3 records=1 written=1"
+      ]
+    },
+    "clouded: recskip world .* index rows [1-9][0-9]* pick [1-9]": {
+      "match": [
+        "clouded: recskip world Sunset Valley.world index rows 120 pick 40"
+      ],
+      "noMatch": [
+        "clouded: recskip world Sunset Valley.world index rows 0 (measuring) pick 0",
+        "clouded: recskip world Sunset Valley.world index rows 120 pick 0"
+      ]
+    },
+    "clouded: recskip open rows=[1-9][0-9]* .*skipped-bytes=\\d+": {
+      "match": [
+        "clouded: recskip open rows=120 measured=120 skipped=0 outstanding=0 mismatch=0 layer-ms=900 skipped-bytes=0"
+      ],
+      "noMatch": [
+        "clouded: recskip open rows=0 measured=0 skipped=0 outstanding=0 mismatch=0 layer-ms=0 skipped-bytes=0"
+      ]
+    }
+  },
+  "independentJobs": true,
+  "auditWaive": {
+    "wait-progress": "polls are bounded by maxS (<=330 s each); the stuck-poll guard needs a progress signal these catch-up / arrival steps do not print; a stall costs at most the step cap, then FAIL"
+  },
+  "jobs": [
+    {
+      "id": "recskip-count-1224",
+      "note": "count records and bytes skipped",
+      "asi": "game-copy/ts3native.asi.follow-up-fold-1224",
+      "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224",
+      "fixesPackage": "game-copy/ts3fixes.package.follow-up-fold-1224",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 45,
+      "ini": {
+        "Clouded.RecordSkip": 1
+      },
+      "run": {
+        "repro": "clouded-recskip-count"
+      },
+      "logRequire": {
+        "clouded: recskip pick-written rows=[1-9][0-9]* lots=0 bytes=[1-9]": 1,
+        "recskip: player list lots=[1-9][0-9]* records=[1-9][0-9]* written=[1-9]": 1,
+        "recskip: player skipped=[1-9]\\d* pagedin=\\d+ rejected=\\d+ left=\\d+ bytes=\\d+": 1,
+        "clouded: recskip world .* index rows [1-9][0-9]* pick [1-9]": 1,
+        "clouded: recskip open rows=[1-9][0-9]* .*skipped-bytes=\\d+": 2
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "recskip: tick threw": 0,
+        "[/]Users[/][^<]": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded",
+        "ts3native/lw/clouded/skip",
+        "ts3native/lw/clouded/recskip"
+      ],
+      "rerunOf": "recskip-count-1224"
+    }
+  ],
+  "repin": false
+}

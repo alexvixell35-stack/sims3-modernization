@@ -105,6 +105,16 @@ namespace Ts3Fixes
                 if (began) ScEnd(this, s, r);
                 return r;
             }
+            // RouteHook as released in v0.3.5 and v0.3.6, kept unused: a Sim saved asleep in it (run null) lands here by its IL
+            // checksum (SsRemap, docs/1021). Frozen: its code stays as released (tools/selftest/hookbodies; comments and spacing may change).
+            public bool RouteHook_v035(Sim s, Slot preferredSlot, bool bCheckScootBack, out SitData partToSitDownIn, out Slot routingSlot, out object context)
+            {
+                if (bCheckScootBack && s != null && ScTakenEarly(this, s)) { partToSitDownIn = null; routingSlot = Slot.None; context = null; return false; }
+                ScRun run = ScEnter(this, s, false);
+                bool r = RouteOrig(s, preferredSlot, bCheckScootBack, out partToSitDownIn, out routingSlot, out context);
+                if (run != null) ScExit(this, s, run, r);
+                return r;
+            }
             public bool RouteOrig(Sim s, Slot preferredSlot, bool bCheckScootBack, out SitData partToSitDownIn, out Slot routingSlot, out object context)
             {
                 partToSitDownIn = null; routingSlot = Slot.None; context = null;
@@ -127,6 +137,16 @@ namespace Ts3Fixes
                 bool began = ScBegin(this, s, true);
                 bool r = RouteOrig(s, preferredSlot, bCheckScootBack, out partToSitDownIn, out routingSlot, out sitContext);
                 if (began) ScEnd(this, s, r);
+                return r;
+            }
+            // RouteHook as released in v0.3.5 and v0.3.6, kept unused: a Sim saved asleep in it (run null) lands here by its IL
+            // checksum (SsRemap, docs/1021). Frozen: its code stays as released (tools/selftest/hookbodies; comments and spacing may change).
+            public bool RouteHook_v035(Sim s, Slot preferredSlot, bool bCheckScootBack, out SitData partToSitDownIn, out Slot routingSlot, out object sitContext)
+            {
+                if (bCheckScootBack && s != null && ScTakenEarly(this, s)) { partToSitDownIn = null; routingSlot = Slot.None; sitContext = null; return false; }
+                ScRun run = ScEnter(this, s, true);
+                bool r = RouteOrig(s, preferredSlot, bCheckScootBack, out partToSitDownIn, out routingSlot, out sitContext);
+                if (run != null) ScExit(this, s, run, r);
                 return r;
             }
             public bool RouteOrig(Sim s, Slot preferredSlot, bool bCheckScootBack, out SitData partToSitDownIn, out Slot routingSlot, out object sitContext)

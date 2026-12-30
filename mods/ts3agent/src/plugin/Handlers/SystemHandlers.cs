@@ -7,6 +7,7 @@ namespace Ts3Agent
     {
         public static void RegisterAll()
         {
+            RegisterStackGuardRepro(); // StackGuardReproHandlers.cs, TEST-ONLY [Interp] StackGuardKB repro (docs/873 §9)
             Dispatcher.Register("ping", Ping);
             Dispatcher.Register("commands", ListCommands);
             Dispatcher.Register("notify", Notify); // kit benchmark start / end notice (docs/315)
@@ -18,6 +19,7 @@ namespace Ts3Agent
             RegisterBuild();
             RegisterSaver();
             RegisterForceResortWorkerMotive();
+            RegisterResortGuest();
             RegisterHarness();
             RegisterPets(); // PetHandlers.cs
             RegisterSocialRound(); // SocialRoundHandlers.cs
@@ -42,6 +44,10 @@ namespace Ts3Agent
             RegisterForceBoatSkiReboard(); // ForceBoatSkiReboardHandlers.cs, repro boatskireboard-force (docs/2643)
             RegisterForceStageChatCooldown(); // ForceStageChatCooldownHandlers.cs, repro stagechatcooldown-force (docs/2136)
             RegisterHoldSims(); // HoldSimsHandlers.cs
+            RegisterNpcRecords(); // NpcRecordsHandlers.cs
+            RegisterBelongings(); // BelongingsHandlers.cs
+            RegisterDesimSave(); // DesimSaveHandlers.cs
+            RegisterRecSkipGate(); // RecSkipGateHandlers.cs, repro clouded-recskip-gates
             RegisterForcePunisherBot(); // ForcePunisherBotHandlers.cs, repro punisherbot-force (docs/2145)
             RegisterForceLeftoverSoonest(); // ForceLeftoverSoonestHandlers.cs, repro leftoversoonest-force (docs/2186)
             RegisterForceAntiTvOrder(); // ForceAntiTvOrderHandlers.cs, repro antitvorder-force (docs/3112)
@@ -157,7 +163,9 @@ namespace Ts3Agent
             RegisterServiceLeaveLive(); // ServiceLeaveLiveHandlers.cs, repro service-leave-reset live arms (docs/357 §4)
             RegisterHouseboatLegRepro(); // HouseboatLegReproHandlers.cs, docs/853 §2-§3
             RegisterBoatRoamRepro(); // BoatRoamReproHandlers.cs, docs/853 §4
+            RegisterSlotTake(); // SlotTakeHandlers.cs (test-only)
             RegisterDishCensus(); // DishCensusHandlers.cs, docs/652
+            RegisterBuskEgg(); // BuskEggHandlers.cs, docs/375 section 6 (TEST-ONLY busker + egg diag)
             RegisterPetRepro(); // PetReproHandlers.cs, docs/656 §6
             RegisterTriggerBattery(); // TriggerBatteryHandlers.cs, docs/653
             RegisterForceBroomPickUsable(); // ForceBroomPickUsableHandlers.cs, repro broompickusable-force (docs/2526)

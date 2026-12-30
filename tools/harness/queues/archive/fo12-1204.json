@@ -1,0 +1,136 @@
+{
+  "note": "fo12-1204 (docs/358 §16, FO-12, WRITTEN, NOT RUN): traffic and seasons lot effects on parked lots (docs/340 row FO-12, gate 4 repros PASS). Four jobs: wake before EA's nightly clean-up, a puddle's timer promotes by the count check, Bridgeport traffic never on a parked manager, owned vehicles on parked lots. Gate: queue PASS, farobjLate 0, farobjParkedHousehold 0, farobjVehHhParked 0, farobjVehGone 0, farobjTrafficAlarmParked 0, farobjTrafficErrors 0. Build set game-copy/fo12-1204/. Repin to the current master set before a game run.",
+  "agentPackage": "game-copy/fo12-1204/ts3agent.package",
+  "rewind": "auto",
+  "stopQueueOnFail": false,
+  "jobs": [
+    {
+      "id": "bp-fo12-cleanup-wake",
+      "note": "[est 12 min] repro farobj-season-cleanup-wake: EA's MagicallyCleanUp on a parked lot promotes it first (FarObjModel.Wake).",
+      "asi": "game-copy/fo12-1204/ts3native.asi",
+      "iniBase": "game-copy/fo12-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo12-1204/ts3fixes.package",
+      "pinReason": "fo12-1204 stage (branch feature/fo12-traffic-seasons-1204): ts3fixes.package and ts3agent.package built from the branch tip; ts3native.asi / .ini copied from the fo89-1204 stage (no native change).",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 24,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 8,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farobjapply,farhold",
+          "repro": "farobj-season-cleanup-wake",
+          "fixesRequire": "farobjPark>=1,farobjWakeCleanup>=1,farobjLate<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farobjTrafficErrors<=0,farobjVehHhParked<=0,farobjVehGone<=0,farobjTrafficAlarmParked<=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    },
+    {
+      "id": "bp-fo12-puddle-wake",
+      "note": "[est 10 min] repro farobj-season-puddle-wake: EA's AddPuddle on a parked lot: count check promotes by write.",
+      "asi": "game-copy/fo12-1204/ts3native.asi",
+      "iniBase": "game-copy/fo12-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo12-1204/ts3fixes.package",
+      "pinReason": "fo12-1204 stage (branch feature/fo12-traffic-seasons-1204): ts3fixes.package and ts3agent.package built from the branch tip; ts3native.asi / .ini copied from the fo89-1204 stage (no native change).",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 22,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 7,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farhold",
+          "repro": "farobj-season-puddle-wake",
+          "fixesRequire": "farobjPark>=1,farobjPromoteWrite>=1,farobjLate<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farobjTrafficErrors<=0,farobjVehHhParked<=0,farobjVehGone<=0,farobjTrafficAlarmParked<=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    },
+    {
+      "id": "bp-fo12-traffic-parked",
+      "note": "[est 12 min] repro farobj-traffic-parked: Bridgeport traffic: no traffic-car timer on any parked lot's manager.",
+      "asi": "game-copy/fo12-1204/ts3native.asi",
+      "iniBase": "game-copy/fo12-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo12-1204/ts3fixes.package",
+      "pinReason": "fo12-1204 stage (branch feature/fo12-traffic-seasons-1204): ts3fixes.package and ts3agent.package built from the branch tip; ts3native.asi / .ini copied from the fo89-1204 stage (no native change).",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 24,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 8,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farobjapply,farhold",
+          "repro": "farobj-traffic-parked",
+          "fixesRequire": "farobjPark>=1,farobjLate<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farobjTrafficErrors<=0,farobjVehHhParked<=0,farobjVehGone<=0,farobjTrafficAlarmParked<=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    },
+    {
+      "id": "bp-fo12-vehicle-owned",
+      "note": "[est 11 min] repro farobj-vehicle-owned: vehicles on parked lots: none of the household's, none vanished.",
+      "asi": "game-copy/fo12-1204/ts3native.asi",
+      "iniBase": "game-copy/fo12-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo12-1204/ts3fixes.package",
+      "pinReason": "fo12-1204 stage (branch feature/fo12-traffic-seasons-1204): ts3fixes.package and ts3agent.package built from the branch tip; ts3native.asi / .ini copied from the fo89-1204 stage (no native change).",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 23,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 8,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farobjapply,farhold",
+          "repro": "farobj-vehicle-owned",
+          "fixesRequire": "farobjPark>=1,farobjLate<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farobjTrafficErrors<=0,farobjVehHhParked<=0,farobjVehGone<=0,farobjTrafficAlarmParked<=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    }
+  ]
+}

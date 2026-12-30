@@ -261,10 +261,31 @@ namespace Ts3Fixes
                 Simulator.Sleep(10);
                 if (sim.HasBeenDestroyed || sim.HasExitReason()) return false;
             }
-            BuCase k = SaveHold.Get<BuCase>(kt);  // null after a load: the game's failed plan stays
-            if (k == null) return false;
+            return SrGraceEnd(sim, r, kt);
+        }
+        // The replan sleeps: this frame holds the token and game values only, the case is read before and again after.
+        static bool SrGraceEnd(Sim sim, Route r, long kt)
+        {
+            RoutePlanResult saved;
+            if (!SrGraceSaved(kt, out saved)) return false;  // gone (a load): the game's failed plan stays
             RoutePlanResult pr = r.Plan();
-            if (!pr.Succeeded()) { r.PlanResult = k.Saved; return false; }
+            if (!pr.Succeeded() || !SrGraceWalks(sim, kt)) { r.PlanResult = saved; return false; }
+            return true;
+        }
+
+        static bool SrGraceSaved(long kt, out RoutePlanResult saved)
+        {
+            saved = default(RoutePlanResult);
+            BuCase k = SaveHold.Get<BuCase>(kt);
+            if (k == null) return false;
+            saved = k.Saved;
+            return true;
+        }
+
+        static bool SrGraceWalks(Sim sim, long kt)
+        {
+            BuCase k = SaveHold.Get<BuCase>(kt);
+            if (k == null) return false;
             PatchCounters()[kSrGraceWalked]++;
             DsLine("seatreach: " + sim.FullName + " -> " + k.Obj.GetType().Name + " 0x" + k.Obj.ObjectId.Value.ToString("X") + ": slot open after the grace, walks");
             return true;

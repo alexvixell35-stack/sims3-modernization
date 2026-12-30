@@ -1,0 +1,639 @@
+{
+ "agentPackage": "game-copy/ts3agent.package.recskip-reconcile-1220-steam167",
+ "edition": "steam",
+ "rewind": "off",
+ "independentJobs": true,
+ "auditWaive": {
+  "wait-progress": "polls are bounded by maxS (<=330 s each); the stuck-poll guard needs a progress signal these catch-up / arrival steps do not print; a stall costs at most the step cap, then FAIL"
+ },
+ "note": "recskip copy-fail refusal (1220), draft, never armed. Branch bugfix/recskip-copyfail-refuse-1220; pins are the recskip-reconcile set until a build is registered.",
+ "gateBranch": "bugfix/recskip-copyfail-refuse-1220",
+ "regexCases": {
+  "^FAIL\\b": {
+   "match": [
+    "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+    "FAIL uaf check: ring (err 8)"
+   ],
+   "noMatch": [
+    "OK   cas trim realm shape sites: 5 call sites",
+    "FAILED to open x",
+    "SKIP uaf check: EA heap Free not as expected"
+   ]
+  },
+  "cloudedborn: holder [^ ]+ FAIL": {
+   "match": [
+    "ts3fixes: cloudedborn: holder piano FAIL no born community piano"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: holder piano ok pushed X"
+   ]
+  },
+  "clouded: saveload source snapshot FAILED": {
+   "match": [
+    "clouded: saveload source snapshot FAILED size=1 us=2 x.nhd (copy failed: page-ins read the original, pinned)"
+   ],
+   "noMatch": [
+    "clouded: saveload source snapshot ok size=1 us=2 x.nhd"
+   ]
+  },
+  "^ts3native 0\\.36\\.370-rc1219n ": {
+   "match": [
+    "ts3native 0.36.370-rc1219n loaded"
+   ],
+   "noMatch": [
+    "ts3native 0.36.366-savemark1214b loaded",
+    "ts3native 0.36.348-int1212c loaded",
+    "ts3native 0.36.349-int1212d loaded"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedA, kCloudedBorn, kCloudedZ",
+    "ts3fixes: settings on: kCloudedBorn",
+    "ts3fixes: settings on: kCastFill, kCloudedBorn, kCloudedVacant"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedBornX, kCloudedZ",
+    "ts3fixes: settings on: kCloudedBornX"
+   ]
+  },
+  "^OK   clouded: born version 1 Born=1 ": {
+   "match": [
+    "OK   clouded: born version 1 Born=1 Verbose=0: lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok"
+   ],
+   "noMatch": [
+    "SKIP clouded: born version 1 Born=0 Verbose=0: off (Born=0)"
+   ]
+  },
+  "^OK   clouded: (record skip|born keep objects) \\(create 0x939B60 at 0xC71067 gated\\): 1 call sites": {
+   "match": [
+    "OK   clouded: record skip (create 0x939B60 at 0xC71067 gated): 1 call sites",
+    "OK   clouded: born keep objects (create 0x939B60 at 0xC71067 gated): 1 call sites"
+   ],
+   "noMatch": [
+    "SKIP clouded: record skip (create 0x939B60 at 0xC71067 gated): 0 call sites",
+    "SKIP clouded: born keep objects (create 0x939B60 at 0xC71067 gated): call at 0x00C71067 is not a call to 0x00939B60, nothing written",
+    "OK   clouded: record skip RecordSkip=1 version 1 (world-file loads only; index lw/clouded/record-index-*.bin)"
+   ]
+  },
+  "^OK   clouded: record skip RecordSkip=1 version 1 ": {
+   "match": [
+    "OK   clouded: record skip RecordSkip=1 version 1 (world-file loads only; index lw/clouded/record-index-*.bin)"
+   ],
+   "noMatch": [
+    "clouded: record skip RecordSkip=0"
+   ]
+  },
+  "clouded: recskip index-written rows=[1-9]": {
+   "match": [
+    "clouded: recskip index-written rows=5120 lw/clouded/record-index-x-0123.bin"
+   ],
+   "noMatch": [
+    "clouded: recskip index-written rows=0 ",
+    "clouded: recskip index-fail rows=3 "
+   ]
+  },
+  "clouded: recskip dead-written rows=\\d+": {
+   "match": [
+    "clouded: recskip dead-written rows=120"
+   ],
+   "noMatch": [
+    "clouded: recskip dead-fail rows=0"
+   ]
+  },
+  "clouded: recskip open rows=[1-9][0-9]* measured=\\d+ skipped=[1-9]": {
+   "match": [
+    "clouded: recskip open rows=5120 measured=0 skipped=31 outstanding=31 mismatch=0 layer-ms=900"
+   ],
+   "noMatch": [
+    "clouded: recskip open rows=5120 measured=5120 skipped=0 outstanding=0 mismatch=0 layer-ms=900"
+   ]
+  },
+  "recskip: pick lots=3 skips=[1-9][0-9]* rabbithole=True written=[1-9]": {
+   "match": [
+    "[t] recskip: pick lots=3 skips=31 rabbithole=True written=31"
+   ],
+   "noMatch": [
+    "recskip: pick lots=3 skips=31 rabbithole=False written=31",
+    "recskip: pick lots=2 skips=9 rabbithole=True written=9"
+   ]
+  },
+  "recskip: census lots=3 equal=3 differs=0": {
+   "match": [
+    "recskip: census lots=3 equal=3 differs=0"
+   ],
+   "noMatch": [
+    "recskip: census lots=3 equal=2 differs=1"
+   ]
+  },
+  "clouded: recskip: save-check lots=[1-9][0-9]* short=0 recskip_save_short=0 ": {
+   "match": [
+    "clouded: recskip: save-check lots=3 short=0 recskip_save_short=0 orphans=2"
+   ],
+   "noMatch": [
+    "clouded: recskip: save-check lots=3 short=1 recskip_save_short=1 orphans=2",
+    "clouded: recskip: save-check lots=0 short=0 recskip_save_short=0 orphans=0"
+   ]
+  },
+  "recskip: pageout lot=0x[0-9A-F]{16} obj=0x[0-9A-F]{16} class \\S+ rc=1": {
+   "match": [
+    "recskip: pageout lot=0x0908001F397A8970 obj=0x00000000ABCD0001 class Bench rc=1"
+   ],
+   "noMatch": [
+    "recskip: pageout lot=0x0908001F397A8970 obj=0x00000000ABCD0001 class Bench rc=-3",
+    "recskip: pageout none"
+   ]
+  },
+  "save keep: REFUSED": {
+   "match": [
+    "save keep: REFUSED, the full copy failed: nothing is written, the old save stays (refusal 1)"
+   ],
+   "noMatch": [
+    "save keep: copy only (result 1): nothing is written, the old save stays"
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1"
+   ]
+  },
+  "clouded: fault in": {
+   "match": [
+    "clouded: fault in teardown (0x00AB5130)"
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1"
+   ]
+  },
+  "cloudedborn: .* threw": {
+   "match": [
+    "cloudedborn: step threw NullReferenceException: x"
+   ],
+   "noMatch": [
+    "cloudedborn: status left 0"
+   ]
+  },
+  "clouded: born manifest-fail": {
+   "match": [
+    "clouded: born manifest-fail lots=-1 result=0 clock=0"
+   ],
+   "noMatch": [
+    "clouded: born manifest-written lots=1"
+   ]
+  },
+  "clouded: born mark-fail": {
+   "match": [
+    "clouded: born mark-fail lots=3 x"
+   ],
+   "noMatch": [
+    "clouded: born mark-written lots=3 x"
+   ]
+  },
+  "[/]Users[/][^<]": {
+   "match": [
+    "path C:/Users/x/Documents"
+   ],
+   "noMatch": [
+    "no path here",
+    "path <user>/Documents"
+   ]
+  },
+  "cloudedborn: roundtrip .* differs [1-9]": {
+   "match": [
+    "cloudedborn: roundtrip listed 31 equal 30 differs 1 pending 0 [x]"
+   ],
+   "noMatch": [
+    "cloudedborn: roundtrip listed 31 equal 31 differs 0 pending 0"
+   ]
+  },
+  "clouded: born mark-refused": {
+   "match": [
+    "clouded: born mark-refused lot=0x6C11001BA64BDAF0 found=1 source=0 .world=0 src vt 0x00FFD790 (only a first-visit .world load is marked)"
+   ],
+   "noMatch": [
+    "clouded: born mark-written lots=12 x.txt"
+   ]
+  },
+  "^ts3fixes: cloudedborn: differs lot=": {
+   "match": [
+    "ts3fixes: cloudedborn: differs lot=0x090800218A79BDF0 rc=-21 objects=18/39 census 1a2b3c4d/684e507f worth 4590/4590 classes Bed,Tvx2"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: pagein lot=0x090800218A79BDF0 why=fill rc=0 ms=3.0 objects=39 vanilla=39 worth=4590 vanilla-worth=4590 census=equal"
+   ]
+  },
+  "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": {
+   "match": [
+    "ts3fixes: cloudedborn: pagein lot=0x6C11001A7E037850 why=play flow rc=0 ms=60.8 passes=2 objects=4 vanilla=2 worth=6800 vanilla-worth=6800 census=differs"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: pagein lot=0x6C11001A7E037850 why=play flow rc=0 ms=60.8 passes=2 objects=2 vanilla=2 worth=6800 vanilla-worth=6800 census=equal"
+   ]
+  },
+  "^ts3fixes: cloudedborn: foreign lot=": {
+   "match": [
+    "ts3fixes: cloudedborn: foreign lot=0x0908001D21C2C960 objects=1 classes LotPond",
+    "ts3fixes: cloudedborn: foreign lot=0x0908001F397A8970 objects=2 classes WeatherStone"
+   ],
+   "noMatch": [
+    "clouded: born foreign-objects lot=0x0908001D21C2C960 objects=1: stays born",
+    "ts3fixes: cloudedborn: kept lot=0x0908001F397A8970 spawns=1 hidden=1 classes WeatherStone"
+   ]
+  },
+  "clouded: born manifest-read .* world file changed": {
+   "match": [
+    "clouded: born manifest-read lots=3 of 3 (not empty 0, not found 0) world file changed: refill from the current file born.0000000000004de6.txt"
+   ],
+   "noMatch": [
+    "clouded: born manifest-read lots=3 of 3 (not empty 0, not found 0) born.0000000000004de6.txt"
+   ]
+  },
+  "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": {
+   "match": [
+    "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=must-load: tomb room or apartment shell rc=-7 ms=11.2 objects=-1"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=fill rc=-7 ms=10.5 objects=-1"
+   ]
+  },
+  "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": {
+   "match": [
+    "ts3fixes: cloudedborn: kept-settle lot=0xF57B0023FE0B9190 moved=0 stuck=0 twins=1"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: kept-settle lot=0xF57B0023FE0B9190 moved=1 stuck=0 twins=0"
+   ]
+  },
+  "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": {
+   "match": [
+    "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=1 layer=1 dropped=0 busy=1"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=1 layer=1 dropped=1 busy=0"
+   ]
+  },
+  "^ts3fixes: cloudedborn: household-born lot=0x": {
+   "match": [
+    "ts3fixes: cloudedborn: household-born lot=0x0908001F397A8970 tries=3"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: pagein lot=0x0908001F397A8970 why=fill rc=0"
+   ]
+  },
+  "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": {
+   "match": [
+    "ts3fixes: cloudedborn: roundtrip-diff lot=0x0908001F397A8970 objects 41/43 native 40 sims 0 diff +Chair@L1 x2"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: roundtrip listed 12 equal 12 differs 0 pending 0"
+   ]
+  },
+  "cloudedborn: (weather stone|penthouse check) threw": {
+   "match": [
+    "ts3fixes: cloudedborn: weather stone threw NullReferenceException"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: holder stone ok"
+   ]
+  },
+  "cloudedborn: time portal replay missing": {
+   "match": [
+    "ts3fixes: cloudedborn: time portal replay missing UpdateState/State"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: time portal replay lot=0x1 portals=1"
+   ]
+  },
+  "cloudedborn: travel arrival threw": {
+   "match": [
+    "ts3fixes: cloudedborn: travel arrival threw NullReferenceException"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: travel arrival lot=0x1 frames=0 paged"
+   ]
+  },
+  "^ts3fixes: bornscript: .*threw": {
+   "match": [
+    "ts3fixes: bornscript: bind threw NullReferenceException obj=0x2859003729D21E80"
+   ],
+   "noMatch": [
+    "ts3fixes: bornscript: lot=0xF5900033F6B258B0 not bound (page file)"
+   ]
+  },
+  "cloudedsaveload: ERROR": {
+   "match": [
+    "cloudedsaveload: ERROR 2 deferred lots did not page in before the save (saved as loaded; not refused)"
+   ],
+   "noMatch": [
+    "cloudedsaveload: staged 3"
+   ]
+  },
+  "cloudedsaveload: load-now": {
+   "match": [
+    "cloudedsaveload: load-now lots 14 failed 0 (list for another game or clock, or switch off)"
+   ],
+   "noMatch": [
+    "cloudedsaveload: hold lots 14 objects 230"
+   ]
+  },
+  "cloudedsaveload: .*threw": {
+   "match": [
+    "cloudedsaveload: end-load threw NullReferenceException: x",
+    "cloudedsaveload: before save threw InvalidCastException"
+   ],
+   "noMatch": [
+    "cloudedsaveload: hold lots 1 objects 2"
+   ]
+  },
+  "clouded: saveload defer-match NO": {
+   "match": [
+    "clouded: saveload defer-match NO list guid=1 ticks=2 load guid=1 ticks=3 deferred=4"
+   ],
+   "noMatch": [
+    "clouded: saveload defer-match yes list guid=1 ticks=2 load guid=1 ticks=2 deferred=4"
+   ]
+  },
+  "cloudedborn: saveload-roundtrip .* differs [1-9]": {
+   "match": [
+    "cloudedborn: saveload-roundtrip listed 14 equal 13 differs 1 pending 0 [0x1 objects 3/4 census a/b]"
+   ],
+   "noMatch": [
+    "cloudedborn: saveload-roundtrip listed 14 equal 14 differs 0 pending 0"
+   ]
+  },
+  "cloudedsaveload: household deferred [1-9]": {
+   "match": [
+    "cloudedsaveload: household deferred 1 of 14 (household lots 2) 0x1"
+   ],
+   "noMatch": [
+    "cloudedsaveload: household deferred 0 of 14 (household lots 2)"
+   ]
+  },
+  "cloudedsaveload: household check (unknown|unavailable)": {
+   "match": [
+    "cloudedsaveload: household check unknown (no active household)",
+    "cloudedsaveload: household check unavailable"
+   ],
+   "noMatch": [
+    "cloudedsaveload: household deferred 0 of 1 (household lots 2)"
+   ]
+  },
+  "clouded: saveload defer-list-fail": {
+   "match": [
+    "clouded: saveload defer-list-fail lots=3 clock=1 x"
+   ],
+   "noMatch": [
+    "clouded: saveload defer-list-written lots=3 clock=1 x"
+   ]
+  },
+  "cloudedsaveload: mark refused source": {
+   "match": [
+    "cloudedsaveload: mark refused source rc -2 lot 0x6C11001BA64BDAF0 (no list staged; the next load loads every lot)"
+   ],
+   "noMatch": [
+    "cloudedsaveload: mark source=save lots=12 vacant=1 refused none"
+   ]
+  },
+  "SKIP clouded: saveload source recorder": {
+   "match": [
+    "SKIP clouded: saveload source recorder (DBPF vtable 0x00FB2600 slot +0x18 -> .nhd open): slot not mapped"
+   ],
+   "noMatch": [
+    "OK   clouded: saveload source recorder (DBPF vtable 0x00FB2600 slot +0x18 -> .nhd open): read back ok"
+   ]
+  },
+  "cloudedsaveload: pageone .* (in no|equal no)": {
+   "match": [
+    "cloudedsaveload: pageone lot=0x6C11001BA64BDAF0 in no",
+    "cloudedsaveload: pageone lot=0x6C11001BA64BDAF0 in yes equal no objects 1/2 census a/b"
+   ],
+   "noMatch": [
+    "cloudedsaveload: pageone lot=0x6C11001BA64BDAF0 in yes equal yes objects 2/2 census a/a"
+   ]
+  },
+  "clouded: saveload reserve-refused no-ids=[1-9]": {
+   "match": [
+    "clouded: saveload reserve-refused no-ids=2 full=0 (loaded whole"
+   ],
+   "noMatch": [
+    "clouded: saveload reserve-refused no-ids=0 full=1 ("
+   ]
+  },
+  "clouded: saveload reserve-refused no-ids=0 full=[1-9]": {
+   "match": [
+    "clouded: saveload reserve-refused no-ids=0 full=3 ("
+   ],
+   "noMatch": [
+    "clouded: saveload reserve-refused no-ids=0 full=0 ("
+   ]
+  },
+  "clouded: identity remap-fail": {
+   "match": [
+    "clouded: identity remap-fail lot=0x1 old=0x2 (no fresh id)"
+   ],
+   "noMatch": [
+    "clouded: identity collision lot=0x1"
+   ]
+  },
+  "clouded: identity collisions=[1-9]": {
+   "match": [
+    "clouded: identity collisions=3 fails=0 (page-in"
+   ],
+   "noMatch": [
+    "clouded: identity collisions=0 fails=0 ("
+   ]
+  },
+  "recskip: .* threw": {
+   "match": [
+    "recskip: pick threw NullReferenceException: x"
+   ],
+   "noMatch": [
+    "recskip: pick lots=3"
+   ]
+  },
+  "recskip: REFUSED": {
+   "match": [
+    "recskip: REFUSED off"
+   ],
+   "noMatch": [
+    "recskip: status rows 1"
+   ]
+  },
+  "recskip: census lot=0x[0-9A-F]{16} .* differs": {
+   "match": [
+    "recskip: census lot=0x0908001F397A8970 objects=40 expect=41 differs"
+   ],
+   "noMatch": [
+    "recskip: census lot=0x0908001F397A8970 objects=41 expect=41 equal"
+   ]
+  },
+  "clouded: recskip (save-pagein|index|pick)-fail": {
+   "match": [
+    "clouded: recskip save-pagein-fail lot=0x1 rc=-2 left=3 (x)",
+    "clouded: recskip pick-fail rows=3 lots=3"
+   ],
+   "noMatch": [
+    "clouded: recskip pick-written rows=31 lots=3"
+   ]
+  },
+  "clouded: recskip open .* mismatch=[1-9]": {
+   "match": [
+    "clouded: recskip open rows=1 measured=0 skipped=1 outstanding=1 mismatch=2 layer-ms=9"
+   ],
+   "noMatch": [
+    "clouded: recskip open rows=1 measured=0 skipped=1 outstanding=1 mismatch=0 layer-ms=9"
+   ]
+  },
+  "clouded: create-fail lot=": {
+   "match": [
+    "clouded: create-fail lot=0x090800218A79BDF0 object=0x09080021A3070F10 live=0 report=0"
+   ],
+   "noMatch": [
+    "sliced-pagein: create-fail-msg-on-fiber x",
+    "clouded: recskip pagein lot=0x1 created 3"
+   ]
+  },
+  "clouded: recskip: save-unchecked": {
+   "match": [
+    "clouded: recskip: save-unchecked lot=0x0908001F397A8970 (no vanilla-dead list for this world file: reconcile and the check cannot judge)"
+   ],
+   "noMatch": [
+    "clouded: recskip: save-check lots=3 short=0 recskip_save_short=0 orphans=0"
+   ]
+  },
+  "clouded: recskip save-pagein-fail": {
+   "match": [
+    "clouded: recskip save-pagein-fail lot=0x1 rc=-1 left=2 (these records are missing from this save)"
+   ],
+   "noMatch": [
+    "clouded: recskip pagein lot=0x1 io 0"
+   ]
+  },
+  "clouded: recskip: orphan lot=0x": {
+   "match": [
+    "clouded: recskip: orphan lot=0x0908001F397A8970 obj=0x1"
+   ],
+   "noMatch": [
+    "clouded: recskip open rows=1"
+   ]
+  },
+  "clouded: recskip: save-short(-post)? lot=0x": {
+   "match": [
+    "clouded: recskip: save-short lot=0x0908001F397A8970 missing=1 first=0x1,0x0,0x0,0x0",
+    "clouded: recskip: save-short-post lot=0x0908001F397A8970 before=5 after=4"
+   ],
+   "noMatch": [
+    "clouded: recskip: save-check lots=3 short=0 recskip_save_short=0 orphans=0"
+   ]
+  },
+  "recskip_save_short=[1-9]": {
+   "match": [
+    "clouded: recskip: save-check lots=3 short=1 recskip_save_short=1 orphans=0"
+   ],
+   "noMatch": [
+    "clouded: recskip: save-check lots=3 short=0 recskip_save_short=0 orphans=0"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "recskip-copyfail-refuse",
+   "note": "DRAFT, not armed, not dry-run (builds not registered yet). RecordSkip=1 on a save with a short lot; a second file of the old save is held open so the full copy fails. Pass: log \"save keep: REFUSED\", \"save-guard: full copy before the write ... copy failed\", counter 9581 >= 1, the save file unchanged (hash before/after, harness step to add), the game still runs and the next save after the lock is released writes. OPEN: the harness has no step that locks a save file; add it (agent step) before arming. Game slot belongs to v0.3.6 first.",
+   "asi": "game-copy/ts3native.asi.recskip-reconcile-1220-steam167",
+   "iniBase": "game-copy/ts3native.ini.recskip-reconcile-1220-steam167",
+   "fixesPackage": "game-copy/ts3fixes.package.recskip-reconcile-1220-steam167",
+   "pinReason": "recskip-reconcile-1220 Steam 1.67 set (native + ts3fixes from feature/recskip-reconcile-1220 tip)",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 60,
+   "ini": {
+    "Clouded.Verbose": 0,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Clouded.RecordSkip": 1
+   },
+   "run": {
+    "repro": "clouded-recskip-sv-fixed"
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.370-rc1219n ": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "^OK   clouded: born version 1 Born=1 ": 1,
+    "^OK   clouded: (record skip|born keep objects) \\(create 0x939B60 at 0xC71067 gated\\): 1 call sites": 1,
+    "^OK   clouded: record skip RecordSkip=1 version 1 ": 1,
+    "clouded: recskip index-written rows=[1-9]": 1,
+    "clouded: recskip dead-written rows=\\d+": 1,
+    "clouded: recskip open rows=[1-9][0-9]* measured=\\d+ skipped=[1-9]": 1,
+    "recskip: pick lots=3 skips=[1-9][0-9]* rabbithole=True written=[1-9]": 1,
+    "recskip: census lots=3 equal=3 differs=0": 1,
+    "clouded: recskip: save-check lots=[1-9][0-9]* short=0 recskip_save_short=0 ": 1,
+    "recskip: pageout lot=0x[0-9A-F]{16} obj=0x[0-9A-F]{16} class \\S+ rc=1": 1,
+    "save keep: REFUSED": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "cloudedborn: .* threw": 0,
+    "clouded: born manifest-fail": 0,
+    "clouded: born mark-fail": 0,
+    "[/]Users[/][^<]": 0,
+    "cloudedborn: roundtrip .* differs [1-9]": 0,
+    "clouded: born mark-refused": 0,
+    "^ts3fixes: cloudedborn: differs lot=": 0,
+    "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+    "^ts3fixes: cloudedborn: foreign lot=": 0,
+    "clouded: born manifest-read .* world file changed": 0,
+    "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+    "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+    "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+    "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+    "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+    "cloudedborn: holder [^ ]+ FAIL": 0,
+    "cloudedborn: (weather stone|penthouse check) threw": 0,
+    "cloudedborn: time portal replay missing": 0,
+    "cloudedborn: travel arrival threw": 0,
+    "^ts3fixes: bornscript: .*threw": 0,
+    "cloudedsaveload: ERROR": 0,
+    "cloudedsaveload: load-now": 0,
+    "cloudedsaveload: .*threw": 0,
+    "clouded: saveload defer-match NO": 0,
+    "cloudedborn: saveload-roundtrip .* differs [1-9]": 0,
+    "cloudedsaveload: household deferred [1-9]": 0,
+    "cloudedsaveload: household check (unknown|unavailable)": 0,
+    "clouded: saveload defer-list-fail": 0,
+    "cloudedsaveload: mark refused source": 0,
+    "clouded: saveload source snapshot FAILED": 0,
+    "SKIP clouded: saveload source recorder": 0,
+    "cloudedsaveload: pageone .* (in no|equal no)": 0,
+    "clouded: saveload reserve-refused no-ids=[1-9]": 0,
+    "clouded: saveload reserve-refused no-ids=0 full=[1-9]": 0,
+    "clouded: identity remap-fail": 0,
+    "clouded: identity collisions=[1-9]": 0,
+    "recskip: .* threw": 0,
+    "recskip: REFUSED": 0,
+    "recskip: census lot=0x[0-9A-F]{16} .* differs": 0,
+    "clouded: recskip (save-pagein|index|pick)-fail": 0,
+    "clouded: recskip open .* mismatch=[1-9]": 0,
+    "clouded: create-fail lot=": 0,
+    "clouded: recskip: save-unchecked": 0,
+    "clouded: recskip save-pagein-fail": 0,
+    "clouded: recskip: orphan lot=0x": 0,
+    "clouded: recskip: save-short(-post)? lot=0x": 0,
+    "recskip_save_short=[1-9]": 0
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded",
+    "ts3native/lw/clouded/skip",
+    "ts3native/lw/clouded/recskip"
+   ]
+  }
+ ]
+}

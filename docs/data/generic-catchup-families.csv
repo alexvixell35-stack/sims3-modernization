@@ -1,0 +1,377 @@
+family,family_name,key,assembly,registrations,covered_today,policy
+H,hazard,FirePit.StartGlowing,Sims3GameplayObjects,1,0,leave
+H,hazard,FirePit.StopGlowing,Sims3GameplayObjects,1,0,leave
+O,other (vfx, sound, timeouts),DigitalFishTank.DestroyFoodEffect,Sims3GameplayObjects,1,0,leave
+O,other (vfx, sound, timeouts),LifeFruit.VfxOffContinuePulsing,Sims3GameplaySystems,1,0,leave
+O,other (vfx, sound, timeouts),LifeFruit.VfxOnContinuePulsing,Sims3GameplaySystems,1,0,leave
+O,other (vfx, sound, timeouts),LitterPile.StartStinkEffect,Sims3GameplayObjects,1,0,leave
+O,other (vfx, sound, timeouts),BubblingSprings.StopVfx,Sims3GameplayObjects,1,0,leave
+O,other (vfx, sound, timeouts),BubblingSprings.StartVfx,Sims3GameplayObjects,1,0,leave
+O,other (vfx, sound, timeouts),GeyserRift.DoSteamVFX,Sims3GameplayObjects,2,0,leave
+O,other (vfx, sound, timeouts),HalfPipe.TurnOnLights,Sims3GameplayObjects,1,0,leave
+O,other (vfx, sound, timeouts),HalfPipe.TurnOffLights,Sims3GameplayObjects,1,0,leave
+O,other (vfx, sound, timeouts),StylingStation.PlaySparkleVfx,Sims3GameplayObjects,1,0,leave
+O,other (vfx, sound, timeouts),DaylightLight.OnUpdateLighting,Sims3GameplayObjects,1,0,leave
+O,other (vfx, sound, timeouts),MoodLamp.LightsOutCallback,Sims3GameplayObjects,1,0,leave
+O,other (vfx, sound, timeouts),EffectsMachineBase.StartEffect,Sims3GameplayObjects,1,0,leave
+C,cosmetic,Ep6EffectsMachine.ResetEffect,Sims3GameplayObjects,1,0,leave
+H,hazard,MeteorShower.MeteorShowerLightningCallback,Sims3GameplaySystems,2,0,never
+O,other (vfx, sound, timeouts),HotTubBase.TurnOnLightsAlarmCallback,Sims3GameplayObjects,1,0,leave
+O,other (vfx, sound, timeouts),HotTubBase.TurnOffLightsAlarmCallback,Sims3GameplayObjects,1,0,leave
+O,other (vfx, sound, timeouts),HotTubBase.TurnOffLights,Sims3GameplayObjects,1,0,leave
+O,other (vfx, sound, timeouts),Sarcophagus.SleepFXAlarmCallback,Sims3GameplayObjects,1,0,leave
+O,other (vfx, sound, timeouts),Car.TurnAllCarHeadlightsOff,Sims3GameplaySystems,1,0,leave
+O,other (vfx, sound, timeouts),Car.TurnAllCarHeadlightsOn,Sims3GameplaySystems,1,0,leave
+O,other (vfx, sound, timeouts),HiddenRoomMarker.StartDaySound,Sims3GameplaySystems,1,0,leave
+O,other (vfx, sound, timeouts),HiddenRoomMarker.StartNightSound,Sims3GameplaySystems,1,0,leave
+O,other (vfx, sound, timeouts),HiddenRoomMarker.StartDaySoundDelayedWrapper,Sims3GameplaySystems,1,0,leave
+O,other (vfx, sound, timeouts),HiddenRoomMarker.StartNightSoundDelayedWrapper,Sims3GameplaySystems,1,0,leave
+X,sim-bound or self-resetting,SeasonalLotMarker.StartSearchLights,Sims3GameplaySystems,1,0,leave
+X,sim-bound or self-resetting,SeasonalLotMarker.StopSearchLights,Sims3GameplaySystems,1,0,leave
+O,other (vfx, sound, timeouts),BuildableShell.StartDaySound,Sims3GameplaySystems,1,0,leave
+O,other (vfx, sound, timeouts),BuildableShell.StartNightSound,Sims3GameplaySystems,1,0,leave
+O,other (vfx, sound, timeouts),BuildableShell.StartShellDaySound,Sims3GameplaySystems,1,0,leave
+O,other (vfx, sound, timeouts),BuildableShell.StartShellNightSound,Sims3GameplaySystems,1,0,leave
+O,other (vfx, sound, timeouts),BuildableShell.DefaultLighting,Sims3GameplaySystems,2,0,leave
+O,other (vfx, sound, timeouts),BuildableShell.FewLighting,Sims3GameplaySystems,2,0,leave
+O,other (vfx, sound, timeouts),BuildableShell.MaxLighting,Sims3GameplaySystems,2,0,leave
+O,other (vfx, sound, timeouts),BuildableShell.UpdateLightAlarms,Sims3GameplaySystems,1,0,leave
+O,other (vfx, sound, timeouts),BuildableShell.DoStartDaySound,Sims3GameplaySystems,1,0,leave
+O,other (vfx, sound, timeouts),BuildableShell.DoStartNightSound,Sims3GameplaySystems,1,0,leave
+O,other (vfx, sound, timeouts),BuildableShell.DoStartShellDaySound,Sims3GameplaySystems,1,0,leave
+O,other (vfx, sound, timeouts),BuildableShell.DoStartShellNightSound,Sims3GameplaySystems,1,0,leave
+R,producer,BeekeepingBox.RemoveSmokeVfx,Sims3GameplayObjects,1,0,once (GC-9)
+X,sim-bound or self-resetting,MarineLifeSurfaceSpawner.UpdateEffectData,Sims3GameplayObjects,1,0,leave
+R,producer,Tiberium.PlayVfx,Sims3GameplayObjects,1,0,once (GC-9)
+C,cosmetic,CrystalBall.StopEnchantmentVFX,Sims3StoreObjects,2,0,leave
+C,cosmetic,MagicCauldronRegency.StopEnchantmentVFX,Sims3StoreObjects,2,0,leave
+O,other (vfx, sound, timeouts),RockClimbingWall.StopVFX,Sims3StoreObjects,1,0,leave
+C,cosmetic,WishingWell.UpdateEnchantmentVFX,Sims3StoreObjects,2,0,leave
+X,sim-bound or self-resetting,Lot.StopLotVfx,Sims3GameplaySystems,1,0,leave
+O,other (vfx, sound, timeouts),PostBoxJobBoard.StartHelperEffect,Sims3GameplaySystems,1,0,leave
+O,other (vfx, sound, timeouts),PostBoxJobBoard.RestarEffect,Sims3GameplaySystems,1,0,leave
+D,decay,FishTank.OnFilthyFishShouldDie,Sims3GameplayObjects,1,0,never
+D,decay,FishTank.OnHungryFishShouldDie,Sims3GameplayObjects,1,0,never
+D,decay,FishTank.OnIncreaseDirtiness,Sims3GameplayObjects,1,1,end-steps (docs/403)
+R,producer,FishingSpot.mData.DepleteSpot,Sims3GameplaySystems,1,0,once (GC-9)
+D,decay,PreparedFood.ForceSpoil,Sims3GameplayObjects,2,1,covered (docs/370 §54.2/§54.6-54.8)
+D,decay,ServingContainerGroup.AddDirtyCallback,Sims3GameplayObjects,1,0,leave
+D,decay,ServingContainerSingle.AddDirtyCallback,Sims3GameplayObjects,1,0,leave
+D,decay,TrashPile.AlarmCallbackFreshToOld,Sims3GameplaySystems,1,1,covered (docs/370 §54.2/§54.6-54.8)
+D,decay,TrashPile.AlarmCallbackOldToAncient,Sims3GameplaySystems,1,1,covered (docs/370 §54.2/§54.6-54.8)
+T,process,Clothesline.ClothesAreDryCallback,Sims3GameplayObjects,1,0,finish-once
+T,process,Dryer.DryerFinishedCallback,Sims3GameplayObjects,1,0,finish-once
+C,cosmetic,ChangingPainting.SetGeoStateFader,Sims3GameplayObjects,2,0,leave
+D,decay,CarvedPumpkin.OnPumpkinRotted,Sims3GameplayObjects,2,1,covered (docs/370 §54.2/§54.6-54.8)
+D,decay,HayPile.TryDeplete,Sims3GameplayObjects,1,0,leave
+C,cosmetic,MagicMirror.FadeInCB,Sims3GameplayObjects,1,0,leave
+C,cosmetic,MagicMirror.FadeOutCB,Sims3GameplayObjects,1,0,leave
+C,cosmetic,MagicGnomeBase.EnactTrickeryFade,Sims3GameplayObjects,1,0,leave
+C,cosmetic,SnowAngel.OnFadeAlarmCallback,Sims3GameplaySystems,2,0,leave
+C,cosmetic,UnchartedIslandMarker.IncrementFade,Sims3GameplaySystems,2,0,leave
+D,decay,FairyGold.GoldHasExpiredCallback,Sims3GameplayObjects,1,0,once (GC-9)
+D,decay,HarvestableShreds.AlarmCallbackDecay,Sims3GameplaySystems,1,1,covered (docs/370 §54.2/§54.6-54.8)
+C,cosmetic,PushableStatue.FadeDirectionIndicator,Sims3GameplayObjects,1,0,leave
+C,cosmetic,BikeRack.fadeBikeIn.Callback,Sims3GameplaySystems,1,0,leave
+C,cosmetic,MooringPost.FadeBoatIn,Sims3GameplaySystems,1,0,leave
+C,cosmetic,ParkingSpace.FadeCarIn,Sims3GameplaySystems,1,0,leave
+D,decay,Coupon.OnExpired,Sims3GameplaySystems,1,0,once (GC-9)
+R,producer,ObjectSpawner.DeleteOldestUntakenObject,Sims3GameplaySystems,1,1,covered (docs/370 §54.2/§54.6-54.8)
+D,decay,MinorPetTerrarium.OnIncreaseDirtiness,Sims3GameplayObjects,1,0,end-steps damped
+D,decay,ChocolateFountain.OnSpoiled,Sims3StoreObjects,2,0,end-steps damped
+D,decay,IceCreamMaker.IncSpoiledCallback,Sims3StoreObjects,4,0,end-steps damped
+D,decay,MeltedHeap.Melt,Sims3GameplaySystems,2,1,covered (docs/370 §54.2/§54.6-54.8)
+X,sim-bound or self-resetting,Mailbox.CreateRegularBillForHousehold,Sims3GameplaySystems,1,0,leave
+C,cosmetic,SkinnyDipClothingPile.FadeOutAndDestroy,Sims3GameplaySystems,1,0,leave
+D,decay,ChickenCoopClassic.OnEggGoesPutrid,Store:ChickenCoopClassic,1,0,end-steps damped
+H,hazard,BonFire.CheckForObjectsToCatchOnFire,Sims3GameplayObjects,1,0,never
+H,hazard,BonFire.ReduceFireLevel,Sims3GameplayObjects,3,0,leave
+H,hazard,FirePit.AutomaticExtinguishAlarmCallback,Sims3GameplayObjects,2,0,leave
+H,hazard,Fireplace.CheckForObjectsToCatchOnFire,Sims3GameplayObjects,2,0,never
+H,hazard,Fireplace.RagingFireOverCallback,Sims3GameplayObjects,1,0,leave
+H,hazard,Fire.BurstIntoFlame,Sims3GameplaySystems,1,0,fire damp (docs/370 §54.7)
+H,hazard,Fire.StateChangeObjects,Sims3GameplaySystems,1,0,fire damp (docs/370 §54.7)
+H,hazard,Fire.SemiBurnObjects,Sims3GameplaySystems,1,0,fire damp (docs/370 §54.7)
+H,hazard,Fire.TestSpread,Sims3GameplaySystems,1,0,fire damp (docs/370 §54.7)
+H,hazard,Fire.TestGoingOut,Sims3GameplaySystems,1,0,fire damp (docs/370 §54.7)
+H,hazard,Fire.dyingFire.KillDyingFireCallback,Sims3GameplaySystems,1,0,fire damp (docs/370 §54.7)
+X,sim-bound or self-resetting,IndustrialOven.SummonChef,Sims3StoreObjects,6,0,leave
+D,decay,FishBowlBase.KillFish,Sims3GameplayObjects,1,0,never
+D,decay,FishBowlBase.SetFishUnfed,Sims3GameplayObjects,1,0,never
+X,sim-bound or self-resetting,Glass.OnDrink,Sims3GameplayObjects,1,0,leave
+D,decay,PicnicBasket.ShowAnts,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,FlameFruit.SetBenefitsOff,Sims3GameplaySystems,1,0,leave
+D,decay,Clothesline.PuddleCallback,Sims3GameplayObjects,1,0,leave
+H,hazard,WashingMachine.OnShakeViolently,Sims3GameplayObjects,1,0,never
+C,cosmetic,Cabinet.CheckCabinetFootprint,Sims3GameplayObjects,1,0,leave
+R,producer,AntFarm.AlarmCallback,Sims3GameplayObjects,1,0,leave
+D,decay,CarvedPumpkin.OnSelfExtinguish,Sims3GameplayObjects,1,1,covered (docs/370 §54.2/§54.6-54.8)
+C,cosmetic,MusicBox.MinutePassed,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,SpringDanceFloor.CheckForLastDayOfSpring,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,MysteriousDeviceDoor.Close,Sims3GameplayObjects,1,0,leave
+H,hazard,BurglarAlarm.BurglarAlarmHandler,Sims3GameplaySystems,1,0,never
+C,cosmetic,ClubLight.ChangeColorCallback,Sims3GameplayObjects,2,0,leave
+C,cosmetic,GoboStageLight.ReturnSaveState,Sims3GameplayObjects,1,0,leave
+C,cosmetic,Jukebox.RepeatSongAlarmCallback,Sims3GameplayObjects,2,0,leave
+C,cosmetic,MultiImageObject.NextSlideCallback,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,Phone.ConsiderGeneratingPhoneCall,Sims3GameplayObjects,1,0,leave
+C,cosmetic,PortableMp3Player.MP3RepeatSongAlarmCallback,Sims3GameplayObjects,2,0,leave
+C,cosmetic,Stereo.RankStereosInLot,Sims3GameplayObjects,1,0,leave
+C,cosmetic,StereoCommunity.AutoTurnOnCommunityStereo,Sims3GameplayObjects,1,0,leave
+C,cosmetic,StereoCommunity.AutoTurnOffCommunityStereo,Sims3GameplayObjects,1,0,leave
+C,cosmetic,TV.PlaySyncEvent,Sims3GameplayObjects,1,0,leave
+R,producer,JunkPile.RollForFillUp,Sims3GameplayObjects,1,0,steps
+X,sim-bound or self-resetting,MagicGnome.PosseUp,Sims3GameplayObjects,2,0,leave
+X,sim-bound or self-resetting,MagicGnomeCat.TryForCatGnomeOnActiveLot,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,MagicGnomeDog.TryForDogGnomeOnActiveLot,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,MagicGnomeElvis.TryToCreateElvisGnome,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,MagicGnomeFall.TryForFallGnomeOnActiveLot,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,MagicGnomeSpring.TryForSpringGnomeOnActiveLot,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,MagicGnomeSummer.TryForSummerGnomeOnActiveLot,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,MagicGnomeVampire.TryCreateVampireGnome,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,MagicGnomeVampire.MoveIndoors,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,MagicGnomeVampire.TurnBearToVampireGnome,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,MagicGnomeWinter.TryForWinterGnomeOnActiveLot,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,Scarecrow.ScarecrowCallback,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,Scarecrow.PanickingBirdCallback,Sims3GameplayObjects,1,0,leave
+C,cosmetic,SolarPanel.TurnOn,Sims3GameplayObjects,1,0,leave
+C,cosmetic,SolarPanel.TurnOff,Sims3GameplayObjects,1,0,leave
+H,hazard,DrillHole.TriggerConvictEscape,Sims3GameplayObjects,2,0,never
+C,cosmetic,BowlingLane.SetCosmicOn,Sims3GameplayObjects,1,0,leave
+C,cosmetic,BowlingLane.SetCosmicOff,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,FoosballTable.ScorePointCallback,Sims3GameplayObjects,1,0,leave
+C,cosmetic,LaserHarp.RandomizeColors,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,Telescope.MakeMeteorCallback,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,Telescope.ThoughtAlarmCallback,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,Telescope.SearchGalaxyCallback,Sims3GameplayObjects,3,0,leave
+X,sim-bound or self-resetting,Houseboat.NpcMovePortCallback,Sims3GameplaySystems,1,0,leave
+X,sim-bound or self-resetting,UnchartedIslandMarker.ExplorersRewardCallback,Sims3GameplaySystems,1,0,leave
+C,cosmetic,LightGlobule.UpdateRandomGlobuleColor,Sims3GameplayObjects,1,0,leave
+R,producer,ObjectPedestal.UpdateDisplayedObject,Sims3GameplayObjects,1,0,once (GC-9)
+R,producer,ShoppingPedestal.OnSaleCallback,Sims3GameplayObjects,1,0,once (GC-9)
+X,sim-bound or self-resetting,AppleBobbingContestTank.StartContest,Sims3GameplayObjects,1,0,leave
+D,decay,ClothingPileWet.AddPuddleCallback,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,EatingContestStand.StartContest,Sims3GameplayObjects,1,0,leave
+C,cosmetic,Ep6EffectsMachine.UpdateSequence,Sims3GameplayObjects,1,0,leave
+C,cosmetic,Ep6EffectsMachine.ReturnSaveState,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,GiftPile.OpenNextGift,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,ImaginaryDoll.DoWarp,Sims3GameplayObjects,1,0,leave
+H,hazard,Meteor.MeteorUpdateReactionsCallback,Sims3GameplaySystems,1,0,never
+H,hazard,Meteor.MeteorFallToEarthCallback,Sims3GameplaySystems,1,0,never
+H,hazard,Meteor.MeteorCollisionCallback,Sims3GameplaySystems,1,0,never
+H,hazard,Meteor.RandomMeteorCallback,Sims3GameplaySystems,1,0,never
+H,hazard,MeteorShower.MeteorShowerUpdateReactionsCallback,Sims3GameplaySystems,1,0,never
+H,hazard,MeteorShower.MeteorShowerFallToEarthCallback,Sims3GameplaySystems,1,0,never
+H,hazard,MeteorShower.MeteorShowerCollisionCallback,Sims3GameplaySystems,1,0,never
+H,hazard,MeteorShower.RandomMeteorShowerCallback,Sims3GameplaySystems,1,0,never
+X,sim-bound or self-resetting,RecycleBinOutdoor.EmptyBin,Sims3GameplaySystems,1,0,leave
+C,cosmetic,SubwayGrate.SubwayCallback,Sims3GameplayObjects,2,0,leave
+O,other (vfx, sound, timeouts),TimePortal.SetupIntroAlarm,Sims3GameplayObjects,2,0,leave
+O,other (vfx, sound, timeouts),TimePortal.ActivePortalGeometry,Sims3GameplayObjects,1,0,leave
+O,other (vfx, sound, timeouts),TimePortal.OpportunityAlarmCallback,Sims3GameplayObjects,1,0,leave
+C,cosmetic,UnderwaterCave.TentacleWaveUpdate,Sims3GameplayObjects,2,0,leave
+C,cosmetic,VelvetRopes.OnCreationAlarmCallback,Sims3GameplayObjects,2,0,leave
+D,decay,VomitPile.BecomeExtraDisgustingAlarmCallback,Sims3GameplayObjects,1,0,end-steps damped
+X,sim-bound or self-resetting,GenericPerformanceObject.CheckIfLost,Sims3GameplaySystems,1,0,leave
+C,cosmetic,FXObject.UpdateSequence,Sims3GameplayObjects,1,0,leave
+C,cosmetic,FXTower.StartSequence,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,ShowStage.SimFestWaitForPerformers,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,Bathtub.DuckTimeFunCallback,Sims3GameplayObjects,1,0,leave
+R,producer,BotShopRegister.OnMagicHourAlarm,Sims3GameplayObjects,1,0,once (GC-9)
+R,producer,HobbyShopRegister.OnMagicHourAlarm,Sims3GameplayObjects,1,0,once (GC-9)
+R,producer,PotionShopConsignmentRegister.OnMagicHourAlarm,Sims3GameplayObjects,1,0,once (GC-9)
+R,producer,RelicStoreRegister.UpdateRegisterItems,Sims3GameplayObjects,1,0,once (GC-9)
+C,cosmetic,PotionOfLiquidCourage.OnPlaySparkle,Sims3GameplayObjects,1,0,leave
+C,cosmetic,LogicGate.ClockTick,Sims3GameplayObjects,1,0,leave
+C,cosmetic,LogicGate.JitterTick,Sims3GameplayObjects,1,0,leave
+C,cosmetic,TombTrap.FireConstantly_BeginPausePhase,Sims3GameplayObjects,1,0,leave
+C,cosmetic,TombTrap.FireConstantly_BeginFirePhase,Sims3GameplayObjects,2,0,leave
+C,cosmetic,TombTrap.TurnOffFromFireOnceBriefly,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,CarMotiveMobile.UpdateMotives,Sims3GameplaySystems,1,0,leave
+X,sim-bound or self-resetting,Stroller.DisposeStateMachine,Sims3GameplaySystems,1,0,leave
+X,sim-bound or self-resetting,Stroller.UpdateMotiveDistress,Sims3GameplaySystems,1,0,leave
+H,hazard,FlamingBag.FlamingBagAlarmCallback,Sims3GameplaySystems,1,0,never
+X,sim-bound or self-resetting,SeasonalLotMarker.FestivalTNS,Sims3GameplaySystems,1,0,leave
+T,process,Sprinkler.TurnOnUpgradedSprinkler,Sims3GameplayObjects,1,0,leave
+T,process,Sprinkler.TurnOffUpgradedSprinkler,Sims3GameplayObjects,1,0,leave
+T,process,Sprinkler.UpdateLTR,Sims3GameplayObjects,1,0,leave
+C,cosmetic,Door.callback,Sims3GameplaySystems,1,0,leave
+C,cosmetic,GameObject.callback,Sims3GameplaySystems,1,0,leave
+D,decay,GameObject.AppreciationDepreciationCallback,Sims3GameplaySystems,1,0,leave
+C,cosmetic,MultiGameObjectBase.ForceAssemblyIfNeeded,Sims3GameplaySystems,1,0,leave
+H,hazard,Windows.TryBurstIntoFlames,Sims3GameplaySystems,1,0,never
+H,hazard,Windows.SpreadWindowFire,Sims3GameplaySystems,1,0,never
+H,hazard,Windows.ExtinguishFire,Sims3GameplaySystems,1,0,leave
+X,sim-bound or self-resetting,RabbitHolePartnershipDeed.AlarmCallback,Sims3GameplayObjects,2,0,leave
+R,producer,BeekeepingBox.UpdateState,Sims3GameplayObjects,3,0,once (GC-9)
+C,cosmetic,Spirit.MoveToNewLocation,Sims3GameplayObjects,1,0,leave
+T,process,BabyDragon.SleepCallback,Sims3StoreObjects,6,0,finish-once
+X,sim-bound or self-resetting,BabyMonitor.DoFakeBabyAutonomy,Sims3StoreObjects,4,0,leave
+C,cosmetic,BBallArcade.OnShowHighScoreAlarm,Sims3StoreObjects,1,0,leave
+C,cosmetic,ChocolateFountain.OnGeyser,Sims3StoreObjects,2,0,leave
+X,sim-bound or self-resetting,CrystalBall.familyLtrHitFunctor.Call,Sims3StoreObjects,1,0,leave
+X,sim-bound or self-resetting,CrystalBall.randomLtrHitFunctor.Call,Sims3StoreObjects,1,0,leave
+X,sim-bound or self-resetting,CrystalBall.harmSchoolPerformancesFunctor.Call,Sims3StoreObjects,1,0,leave
+X,sim-bound or self-resetting,CrystalBall.drainFundsFunctor.Call,Sims3StoreObjects,1,0,leave
+X,sim-bound or self-resetting,CrystalBall.doOpportunityFunctor.Call,Sims3StoreObjects,1,0,leave
+X,sim-bound or self-resetting,CrystalBall.doCareerEventFunctor.Call,Sims3StoreObjects,1,0,leave
+H,hazard,DeepFryerVegas.FireStart,Sims3StoreObjects,2,0,never
+X,sim-bound or self-resetting,Hypnotizer.slapMeFunctor.Call,Sims3StoreObjects,1,0,leave
+X,sim-bound or self-resetting,Hypnotizer.fightMeFunctor.Call,Sims3StoreObjects,1,0,leave
+X,sim-bound or self-resetting,Hypnotizer.insultFunctor.Call,Sims3StoreObjects,1,0,leave
+C,cosmetic,MovieScreen.TurnTvOff,Sims3StoreObjects,1,0,leave
+C,cosmetic,MovieScreen.PlaySyncEvent,Sims3StoreObjects,1,0,leave
+C,cosmetic,PinballMachine.OnShowHighScoreAlarm,Sims3StoreObjects,1,0,leave
+C,cosmetic,PinballMachineDecades.OnShowHighScoreAlarm,Sims3StoreObjects,1,0,leave
+X,sim-bound or self-resetting,SaunaClassic.DoProximityBuffs,Sims3StoreObjects,2,0,leave
+X,sim-bound or self-resetting,SpellBook.EnchantmentSpellCallback,Sims3StoreObjects,2,0,leave
+C,cosmetic,Bill.BillMaterialChangeCallback,Sims3GameplaySystems,1,0,leave
+X,sim-bound or self-resetting,Lot.ChangeSeason,Sims3GameplaySystems,5,0,leave
+X,sim-bound or self-resetting,Lot.CheckMail,Sims3GameplaySystems,2,0,leave
+X,sim-bound or self-resetting,Lot.EmptyTrash,Sims3GameplaySystems,2,0,leave
+X,sim-bound or self-resetting,Lot.GardenOutside,Sims3GameplaySystems,2,0,leave
+X,sim-bound or self-resetting,Lot.houseboatUninstallHelper.DoHouseboatUninstallBehavior,Sims3GameplaySystems,1,0,leave
+X,sim-bound or self-resetting,Lot.RunTriggerVolumeCallbacks,Sims3GameplaySystems,1,0,leave
+X,sim-bound or self-resetting,Mailbox.CreateRoommatesTutorial,Sims3GameplaySystems,1,0,leave
+C,cosmetic,PerformanceMeter.SetMeterToInvisible,Sims3GameplaySystems,1,0,leave
+C,cosmetic,SkillMeter.ShowPlusPlus,Sims3GameplaySystems,1,0,leave
+C,cosmetic,SkillMeter.mBoneMoveHelper.StartDelayedMove,Sims3GameplaySystems,1,0,leave
+X,sim-bound or self-resetting,Pool.AddComeAndSeeComp,Sims3GameplaySystems,1,0,leave
+O,other (vfx, sound, timeouts),BabyDragon.?,Store:BabyDragon,6,0,leave
+X,sim-bound or self-resetting,BabySwing.CryingBabyInBabySwing,Store:BabySwing,1,0,leave
+X,sim-bound or self-resetting,BBallHoop.AddPumped,Store:BBallHoop,1,0,leave
+X,sim-bound or self-resetting,CrystalBall.Call,Store:CrystalBall,8,0,leave
+X,sim-bound or self-resetting,Hypnotizer.Call,Store:Hypnotizer,3,0,leave
+X,sim-bound or self-resetting,MassageTable.UpdateCallback,Store:MassageTable,1,0,leave
+X,sim-bound or self-resetting,PeaShooter.BecomeHuman,Store:PeaShooter,1,0,leave
+X,sim-bound or self-resetting,PeaShooter.BecomeZombie,Store:PeaShooter,1,0,leave
+X,sim-bound or self-resetting,RoutineMachine.WorkEarlyBonus,Store:RoutineMachine,1,0,leave
+X,sim-bound or self-resetting,SpellBook.UnleashedCallback,Store:SpellBook,1,0,leave
+X,sim-bound or self-resetting,StartAnythingButton.AlarmCallback,Store:StartAnythingButton,1,0,leave
+X,sim-bound or self-resetting,Violin.?,Store:Violin,1,0,leave
+C,cosmetic,Treehouse.OnTurnLightsOff,Sims3GameplayObjects,1,0,leave
+C,cosmetic,Treehouse.OnTurnLightsOnCheck,Sims3GameplayObjects,1,0,leave
+D,decay,CrystalPlant.ReduceChargeCallback,Sims3GameplaySystems,1,0,end-steps damped
+C,cosmetic,DroopingFlower.OnDewAlarm,Sims3GameplaySystems,1,0,leave
+P,plant,HarvestPlant.DeleteHarvestablesEnd,Sims3GameplaySystems,1,1,covered (docs/370 §54.2/§54.6-54.8)
+P,plant,HarvestPlant.DeleteHarvestables,Sims3GameplaySystems,1,1,covered (docs/370 §54.2/§54.6-54.8)
+D,decay,MoneyTree.DeleteSelfEnd,Sims3GameplaySystems,1,0,once (GC-9)
+P,plant,Plant.EvaluatePlantGrowth,Sims3GameplaySystems,1,1,covered (docs/370 §54.2/§54.6-54.8)
+D,decay,CowPlant.OnStarvationAlarm,Sims3StoreObjects,2,0,never
+O,other (vfx, sound, timeouts),CowPlant.OnLureAlarm,Sims3StoreObjects,2,0,leave
+R,producer,CowPlant.OnMilkAlarm,Sims3StoreObjects,1,0,steps
+T,process,GardenStation.DoBonusGrowth,Sims3StoreObjects,1,0,leave
+T,process,GardenStation.DoSprinklers,Sims3StoreObjects,2,0,leave
+R,producer,PvZSunFlower.SpawnSun,Sims3StoreObjects,2,0,steps
+R,producer,TreeOfProsperity.ChangeFruitCallback,Sims3StoreObjects,2,0,leave
+C,cosmetic,TreeOfProsperity.RemoveNighttimeLightshowFX,Sims3StoreObjects,2,0,leave
+X,sim-bound or self-resetting,FishBowlBase.StartFeedAutonomouslyBroadcaster,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,FishTank.OnShouldFeedAutonomously,Sims3GameplayObjects,1,0,leave
+R,producer,FishingSpot.ActivateSpawner,Sims3GameplaySystems,1,1,covered (docs/370 §54.2/§54.6-54.8)
+R,producer,FishingSpot.DeactivateSpawner,Sims3GameplaySystems,1,1,covered (docs/370 §54.2/§54.6-54.8)
+R,producer,NectarRack.GenerateDailyBottles,Sims3GameplayObjects,1,1,covered (docs/370 §54.2/§54.6-54.8)
+D,decay,WashingMachine.OnSpawnPuddles,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,BonehildaCoffin.CheckForSpawn,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,HauntedGnome.SpawnGhost,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,MagicGnome.SpawnToddlerGnome,Sims3GameplayObjects,3,0,leave
+R,producer,GroupScienceStation.SpawnNextMeteoriteCallback,Sims3GameplayObjects,1,0,leave
+R,producer,ImaginaryDoll.DailyAlarmCallback,Sims3GameplayObjects,1,0,leave
+R,producer,BotShopRegister.OnDailyAlarm,Sims3GameplayObjects,1,0,once (GC-9)
+R,producer,ConsignmentRegister.OnDailyAlarm,Sims3GameplayObjects,1,0,once (GC-9)
+R,producer,PotionShopConsignmentRegister.OnDailyAlarm,Sims3GameplayObjects,1,0,once (GC-9)
+X,sim-bound or self-resetting,Urnstone.CreateAlarmSpawnGhost,Sims3GameplaySystems,1,0,leave
+X,sim-bound or self-resetting,Urnstone.AlarmCallbackSpawnGhost,Sims3GameplaySystems,1,0,leave
+R,producer,ObjectSpawner.TriggerSpawn,Sims3GameplaySystems,1,1,covered (docs/370 §54.2/§54.6-54.8)
+R,producer,BeekeepingBox.ProduceHoney,Sims3GameplayObjects,3,1,covered (docs/370 §54.2/§54.6-54.8)
+R,producer,Tiberium.TryGrowth,Sims3GameplayObjects,1,0,steps
+R,producer,TreasurePedestal.SpawnObjectCallback,Sims3GameplayObjects,1,0,steps
+R,producer,Wildflower.OnGrowWildflowersOnLot,Sims3GameplaySystems,1,0,once (GC-9)
+R,producer,ChickenCoopClassic.AddEggs,Sims3StoreObjects,4,0,steps
+R,producer,FruitVeggieStand.OnDailyAlarm,Sims3StoreObjects,6,0,leave
+R,producer,PetFeedingStation.AutoFeedAlarmCallback,Sims3StoreObjects,2,0,leave
+T,process,BabyDragon.HatchCallback,Store:BabyDragon,4,0,finish-once
+T,process,BabyDragon.HatchWarningCallback,Store:BabyDragon,1,0,finish-once
+T,process,BabyDragon.HatchingCleanup,Store:BabyDragon,1,0,finish-once
+H,hazard,Grill.Cook,Sims3GameplayObjects,1,0,never
+H,hazard,Stove.Cook,Sims3GameplayObjects,1,0,never
+H,hazard,ToyOven.Cook,Sims3GameplayObjects,1,0,never
+T,process,Dishwasher.DishwasherFinishedCallback,Sims3GameplayObjects,2,0,finish-once
+T,process,TrashcanOutside.RummageAlarmCallback,Sims3GameplaySystems,1,0,leave
+T,process,Microwave.MicrowaveDoneCooking_TimerCallback,Sims3GameplayObjects,1,0,finish-once
+C,cosmetic,GoboLight.MotionFinishedCallback,Sims3GameplayObjects,1,0,leave
+C,cosmetic,GoboLight.DelayFinishedCallback,Sims3GameplayObjects,1,0,leave
+T,process,MagicGnome.AgeUpGnome,Sims3GameplayObjects,3,0,finish-once
+T,process,Hygienator.RechargeComplete,Sims3GameplayObjects,1,0,leave
+C,cosmetic,Widget.OffDurationFinished,Sims3GameplayObjects,1,0,leave
+C,cosmetic,Widget.OnDurationFinished,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,AppleBobbingContestTank.GetReadyForContest,Sims3GameplayObjects,3,0,leave
+T,process,ClothingPileDry.OnAgeUp,Sims3GameplayObjects,1,0,finish-once
+X,sim-bound or self-resetting,EatingContestStand.GetReadyForContest,Sims3GameplayObjects,3,0,leave
+H,hazard,MeteorShower.StartRandomMeteorShowerTimer,Sims3GameplaySystems,1,0,never
+T,process,TimePortal.UnChargePortal,Sims3GameplayObjects,2,0,leave
+C,cosmetic,FXObject.EndOneShot,Sims3GameplayObjects,1,0,leave
+T,process,BodySculptor.RechargeAlarmCallback,Sims3GameplayObjects,1,0,leave
+T,process,WeatherMachine.ChargeUp,Sims3GameplaySystems,1,0,leave
+T,process,Sprinkler.ProcessSprinklerCallback,Sims3GameplayObjects,1,0,leave
+T,process,DeepFryerVegas.CookingProcessFinished,Sims3StoreObjects,2,0,finish-once
+C,cosmetic,MagicCauldronRegency.StopBrewVFX,Sims3StoreObjects,2,0,leave
+X,sim-bound or self-resetting,BBallHoop.CalculateAthleticStages,Store:BBallHoop,1,0,leave
+T,process,IceCreamMaker.IceCreamMadeCallback,Store:IceCreamMaker,2,0,finish-once
+T,process,MagicCauldronRegency.PotionCallback,Store:MagicCauldronRegency,1,0,finish-once
+X,sim-bound or self-resetting,SlotMachine.SabotagedCallback,Store:SlotMachine,1,0,leave
+T,process,WishingWell.PotionCallback,Store:WishingWell,1,0,finish-once
+H,hazard,BonFire.ResetWoodCount,Sims3GameplayObjects,1,0,leave
+H,hazard,BonFire.RemoveHerb,Sims3GameplayObjects,1,0,leave
+H,hazard,FirePit.DestroyFreeChairs,Sims3GameplayObjects,1,0,leave
+H,hazard,Fireplace.RemoveHerb,Sims3GameplayObjects,1,0,leave
+D,decay,ServingContainer.OnAutoDestroy,Sims3GameplayObjects,2,0,leave
+O,other (vfx, sound, timeouts),StinkJuicePotion.StopStinkBomb,Sims3GameplayObjects,1,0,leave
+O,other (vfx, sound, timeouts),WashingMachine.StopWashCycle,Sims3GameplayObjects,1,0,leave
+C,cosmetic,PortableMp3Player.EndAutonomyPlay,Sims3GameplayObjects,1,0,leave
+O,other (vfx, sound, timeouts),Stereo.ZombieDanceEndAlarmCallback,Sims3GameplayObjects,1,0,leave
+C,cosmetic,TV.RemoveSyncEventLookats,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,JungleGymLookOutTower.ResetSafeToExit,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,MagicGnomeElvis.StopElvisMusic,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,WeatherStone.OnMidnightReset,Sims3GameplayObjects,2,0,leave
+X,sim-bound or self-resetting,ServoBotPedestal.OnMidnightReset,Sims3GameplayObjects,1,0,leave
+R,producer,ShoppingPedestal.EndSaleCallback,Sims3GameplayObjects,1,0,once (GC-9)
+X,sim-bound or self-resetting,AppleBobbingContestTank.ResetContest,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,BakeSaleTable.NPCCleanUpAlarmHandler,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,EatingContestStand.EndContest,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,EatingContestStand.ResetContest,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,CrowdMonster.CleanUpCrowd,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,ShowStage.AttemptSendPassportSimHome,Sims3GameplayObjects,1,0,leave
+X,sim-bound or self-resetting,StageLightObject.ResetColors,Sims3GameplayObjects,1,0,leave
+O,other (vfx, sound, timeouts),CatToy.OnRemoveNudgeBroadcaster,Sims3GameplayObjects,1,0,leave
+C,cosmetic,PotionOfLiquidCourage.OnStopSparkle,Sims3GameplayObjects,1,0,leave
+O,other (vfx, sound, timeouts),AncientCoinPile.RemoveItemFromInventory,Sims3GameplayObjects,1,0,leave
+C,cosmetic,PushableStatue.DestroyDirectionIndicator,Sims3GameplayObjects,1,0,leave
+O,other (vfx, sound, timeouts),CarNpcWithNoDriver.TriggerRouteAwayAndDestroy,Sims3GameplaySystems,1,0,leave
+X,sim-bound or self-resetting,Urnstone.Destroy,Sims3GameplaySystems,1,0,leave
+O,other (vfx, sound, timeouts),DogDigHole.Destroy,Sims3GameplaySystems,2,0,leave
+O,other (vfx, sound, timeouts),InsectJig.onTimeOut,Sims3GameplayObjects,1,0,leave
+O,other (vfx, sound, timeouts),SeaLifeJig.onTimeOut,Sims3GameplayObjects,1,0,leave
+O,other (vfx, sound, timeouts),FallenRock.RockTimeoutCallback,Sims3GameplayObjects,2,0,leave
+D,decay,Wildflower.OnBaseLifespanEnded,Sims3GameplaySystems,1,1,covered (docs/370 §54.2/§54.6-54.8)
+D,decay,Wildflower.OnLifespanEnded,Sims3GameplaySystems,1,1,covered (docs/370 §54.2/§54.6-54.8)
+X,sim-bound or self-resetting,BlackjackTable.ResetHack,Sims3StoreObjects,2,0,leave
+T,process,ChickenCoopClassic.RemoveChicks,Sims3StoreObjects,2,0,finish-once
+X,sim-bound or self-resetting,CrystalBall.addFriendFunctor.Call,Sims3StoreObjects,1,0,leave
+X,sim-bound or self-resetting,CrystalBall.doFriendVisitDelayedFunctor.Call,Sims3StoreObjects,1,0,leave
+C,cosmetic,MovieScreen.RemoveSyncEventLookats,Sims3StoreObjects,1,0,leave
+X,sim-bound or self-resetting,PokerTable.ResetHack,Sims3StoreObjects,2,0,leave
+X,sim-bound or self-resetting,RouletteTable.ResetHack,Sims3StoreObjects,2,0,leave
+O,other (vfx, sound, timeouts),SmokeDetector.StopAlarm,Sims3GameplaySystems,1,0,leave
+X,sim-bound or self-resetting,Lot.CheckToEndEnchantment,Sims3GameplaySystems,1,0,leave
+X,sim-bound or self-resetting,Mailbox.SendBookClubBooks,Sims3GameplaySystems,1,0,leave
+X,sim-bound or self-resetting,Mailbox.SendBlogDonation,Sims3GameplaySystems,1,0,leave
+X,sim-bound or self-resetting,Mailbox.SendBlogBuyout,Sims3GameplaySystems,1,0,leave
+X,sim-bound or self-resetting,BabySwing.WakeFromNapCallback,Store:BabySwing,1,0,leave
+X,sim-bound or self-resetting,GumballMachine.CleanGumballEatCallback,Store:GumballMachine,1,0,leave
+X,sim-bound or self-resetting,SaunaClassic.ResetFatigueCallback,Store:SaunaClassic,1,0,leave
+X,sim-bound or self-resetting,SaunaClassic.ResetFunCallback,Store:SaunaClassic,1,0,leave
+X,sim-bound or self-resetting,SlotMachine.PlaySlotTimedOut,Store:SlotMachine,1,0,leave
+X,sim-bound or self-resetting,SlotMachine.HackedCallback,Store:SlotMachine,1,0,leave
+X,sim-bound or self-resetting,SurfArea.Cleanup,Store:SurfArea,2,0,leave
+X,sim-bound or self-resetting,Tablet.StillValidAlarmCallback,Store:Tablet,1,0,leave
+X,sim-bound or self-resetting,Violin.Cleanup,Store:Violin,2,0,leave

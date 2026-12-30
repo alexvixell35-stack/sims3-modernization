@@ -72,7 +72,7 @@ namespace Ts3Fixes
         static int sFodLogFrom = -1, sFodLogTo = -1;  // ApplyFood's Patch lines in the applied log (Patch adds one per call)
         static int sFodKeep, sFodMaven, sFodLearn, sFodRetch, sFodTopic, sFodStand, sFodDiscount, sFodNectar, sFodSated, sFodFav, sFodFridge, sFodErrors;
 
-        // after ApplyCloudedRabbitHoleHousehold: GetCostForSim is swapped once, by whichever runs (sHkCost)
+        // before ApplyCloudedRabbitHoleHousehold (ApplyTuned): GetCostForSim is swapped once, by whichever runs first (sHkCost, sFodCostOwn)
         static void ApplyFood()
         {
             if (sFodStarMult == null) AppliedLog().Add("foodenhancekeep: not found: CookingProcess.kStarChefBuffStrengthMultiplier (Star Chef meals left to EA)");

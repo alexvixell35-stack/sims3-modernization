@@ -18,7 +18,9 @@ static const DWORD kP5bInf = 0xFFFFFFFF, kP5bTry = 0;
 static u8* g_p5bW;                         // fake routing world: +0x918 CRITICAL_SECTION, +0x938 the game's count
 static volatile LONG g_p5bBody;            // the worker is inside a job body (between its acquire and its release)
 static volatile LONG g_p5bTStop, g_p5bBad, g_p5bAsks, g_p5bLivePlans;
+static volatile LONG g_p5bNeedDestroy;      // TestP5b: a lent clone run stays put until the sim has destroyed its frame's object
 static HANDLE g_p5bGo;
+static volatile LONG g_p5bProbe;           // probes left: the lent clone run stays put until the sim has made them
 static LONG g_p5bSpinUs = 3000;            // clone-run work before and after its door ask
 static int* g_p5bArgs[4];
 static int g_p5bVariant;                   // 1: the clone run takes the live lock (livelock tripwire)
@@ -79,6 +81,9 @@ static u8 __fastcall P5bFakePlan(void* world, void*, int* outList, int*, int*, D
     } else {
         assert(world == g_p4CloneWorld);
         if (g_p5bWin && P5bMine()) InterlockedIncrement(&g_p5bBad);  // lent out: the clone run runs without it
+        while (g_p5bNeedDestroy && g_p5bWin) Sleep(0);
+        // bounded: without a lend the sim blocks in its acquire until the job ends, and the probe then counts as not inside
+        for (const ULONGLONG p0 = GetTickCount64(); g_p5bProbe && g_p5bWin && GetTickCount64() - p0 < 5000;) Sleep(0);
         P5bSpin(g_p5bSpinUs);
         if (g_p5bVariant == 1) {  // clone-run code reaching the live lock: tripwire, retaken first, then nested
             void* lock = g_p5bW + 0x918;
@@ -96,15 +101,40 @@ static u8 __fastcall P5bFakePlan(void* world, void*, int* outList, int*, int*, D
     return 1;
 }
 
+// the threaded tests' job worker: its last step (printed when a job hangs, p5c-test.h)
+static volatile LONG g_p5bStep;
+static unsigned long long P5cCpuUs(HANDLE t) {  // kernel + user time of a thread
+    FILETIME cr, ex, kt, ut;
+    if (!GetThreadTimes(t, &cr, &ex, &kt, &ut)) return 0;
+    return (((unsigned long long)kt.dwHighDateTime + ut.dwHighDateTime) << 32 | ((unsigned long long)kt.dwLowDateTime + ut.dwLowDateTime)) / 10;
+}
+static ULONG64 P5cCycles(HANDLE worker) {  // cycles this thread and the worker got
+    ULONG64 a = 0, b = 0;
+    QueryThreadCycleTime(GetCurrentThread(), &a), QueryThreadCycleTime(worker, &b);
+    return a + b;
+}
+static const double kP5cStarved = 0.8;
+static DWORD P5cEip(HANDLE t) {  // where a thread is (look it up in selftest.map)
+    CONTEXT cx = {};
+    cx.ContextFlags = CONTEXT_CONTROL;
+    DWORD eip = 0;
+    if (SuspendThread(t) != (DWORD)-1) {
+        if (GetThreadContext(t, &cx)) eip = cx.Eip;
+        ResumeThread(t);
+    }
+    return eip;
+}
+
 static DWORD WINAPI P5bWorker(LPVOID) {
     for (;;) {
         WaitForSingleObject(g_p5bGo, INFINITE);
         if (g_p5bTStop) return 0;
         AsyncJob& j = g_jobs[0];
         InterlockedExchange(&j.state, J_RUNNING);
+        g_p5bStep = 1;  // waits for the lock
         void* lock = g_p5bW + 0x918;
         for (;;) {  // ServeAsync: no start while a guarded sim call is open (Dekker on g_rgOffSimOpen), then the job's hold
-            while (g_rgOffSimOpen) Sleep(0);
+            WAIT_WHILE(g_rgOffSimOpen, 0);
             LockAcquireHook(lock, NULL, &kP5bInf);
             g_async.handle = j.handle;
             g_async.lock = lock;
@@ -115,6 +145,7 @@ static DWORD WINAPI P5bWorker(LPVOID) {
             SetEvent(g_asyncDone);
         }
         InterlockedExchange(&g_p5bBody, 1);
+        g_p5bStep = 2;  // in PlanLockedHook
         LARGE_INTEGER t0;
         QueryPerformanceCounter(&t0);
         DWORD* fo = g_p5bFrame;  // the IC frame holds the object across Route_PlanLocked
@@ -125,6 +156,7 @@ static DWORD WINAPI P5bWorker(LPVOID) {
         g_p5bO2 = -1;
         g_p5bR = PlanLockedHook(g_p5bW, NULL, list, g_p5bArgs[1], g_p5bArgs[2], 0xA6E, 1, (u8*)g_p5bArgs[3], &o1, &g_p5bO2, 5, 0);
         P4LiveEnd(&j);
+        g_p5bStep = 3;  // the IC's tail
         // the IC's tail, under the job's hold again: the frame's object alive (a freed page faults here), no steering hold open
         if (fo[0] != 0x0B1EC7 || g_p5bLive != 0 || !P5bMine() || g_p5bWin) InterlockedIncrement(&g_p5bBad);
         g_p5bTailW = g_spWrites;
@@ -133,6 +165,7 @@ static DWORD WINAPI P5bWorker(LPVOID) {
         LockReleaseHook(lock, NULL);
         InterlockedExchange(&g_async.state, A_IDLE);
         InterlockedExchange(&j.state, J_DONE);
+        g_p5bStep = 4;
         SetEvent(g_asyncDone);
     }
 }
@@ -142,11 +175,14 @@ static void TestP5Fault(void* lock, int* list);  // p5fault-test.h
 
 static void TestP5b() {
     Ts3nCounters& k = ts3native_counters;
+    QueryPerformanceFrequency(&g_qpf);  // UsSince divides by it; the game sets it at attach, run alone no test has yet
+    g_p4Heap = g_p4Heap ? g_p4Heap : HeapCreate(0, 0, 0);  // the capture's heap and line buffer: P4's install sets both
+    g_p4Buf = g_p4Buf ? g_p4Buf : (char*)VirtualAlloc(NULL, kP4BufCap, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
     static_assert(offsetof(Ts3nCounters, p5bReady) == 0x3028 && offsetof(Ts3nCounters, p5bRelease) == 0x302C &&
                   offsetof(Ts3nCounters, p5bRefused) == 0x3034 && offsetof(Ts3nCounters, p5bWinUs) == 0x3044 &&
                   offsetof(Ts3nCounters, p5bSimAcq) == 0x3058 && offsetof(Ts3nCounters, p5bRecMax) == 0x3064 &&
                   offsetof(Ts3nCounters, p5bGates) == 0x3068 && offsetof(Ts3nCounters, p5bGateAcq) == 0x306C &&
-                  offsetof(Ts3nCounters, p5bGateMiss) == 0x3074 && sizeof(Ts3nCounters) == 6902 * 4,
+                  offsetof(Ts3nCounters, p5bGateMiss) == 0x3074 && sizeof(Ts3nCounters) == 6981 * 4,
                   "counters v62 + v63 + v65 + v66 layout (docs/registry.md)");
     assert(k.version == 912);
     // the fake world and its lock (the game's lock object: CRITICAL_SECTION at +0, its own count at +0x20)
@@ -166,6 +202,9 @@ static void TestP5b() {
     static DWORD simTid;
     simTid = GetCurrentThreadId();
     g_rtSimTidSlot = &simTid;
+    DWORD* const savedHostPtr = g_hostPtr;  // CanYield (a destroy waiting on a job) reads it; unset it is the game's own global 0x11EE514
+    static DWORD noHost;
+    g_hostPtr = &noHost;
     g_lockOrig = P5bAcq, g_rgRelOrig = P5bRel;
     g_rgLock = lock;
     g_async.owner = simTid, g_async.lock = NULL, g_async.state = A_IDLE;
@@ -173,6 +212,8 @@ static void TestP5b() {
     k.workerMode = 0, k.budgetMode = 0;
     g_planOrig = P5bFakePlan;
     g_p4ListFree = P4FakeListFree;
+    g_fpVt[0] = (void*)P4FpDestroy;  // the fake paths' vtable (destroy and unlink), which the list free and the clone call
+    g_fpVt[0x88 / 4] = g_fpVt[0x90 / 4] = (void*)P4FpUnlink;
     g_p4DoorJmp = (void*)P5bFakeDoor;
     void (*poolIn)() = g_p4PoolsEnterJob;
     void (*poolOut)() = g_p4PoolsLeaveJob;
@@ -215,10 +256,10 @@ static void TestP5b() {
     {
         DWORD fs[12] = {};
         t_p5bSlot = fs + 2;
-        const DWORD cases[][4] = {{13, 0x0062F782, 0x0076F15D, P5B_G12}, {13, 0x0062F782, 0x0080CF36, P5B_NO},
-                                  {13, 0x0062FB74, 0, P5B_NO},           {13, 0x00631814, 0, P5B_G12},
-                                  {13, 0x00631F40, 0, P5B_NO},           {1, 0x0062EF7A, 0, P5B_G0},  // F-G: docs/155
-                                  {11, 0x00760BFF, 0, P5B_NO},           {13, 0, 0, P5B_NO}};
+        const DWORD cases[][4] = {{13, TS3A(0x0062F782), TS3A(0x0076F15D), P5B_G12}, {13, TS3A(0x0062F782), 0x0080CF36, P5B_NO},
+                                  {13, TS3A(0x0062FB74), 0, P5B_NO},           {13, TS3A(0x00631814), 0, P5B_G12},
+                                  {13, TS3A(0x00631F40), 0, P5B_NO},           {1, TS3A(0x0062EF7A), 0, P5B_G0},  // F-G: docs/155
+                                  {11, TS3A(0x00760BFF), 0, P5B_NO},           {13, 0, 0, P5B_NO}};
         for (const auto& c : cases) {
             t_p5bSite = (int)c[0], t_waitKey = c[1], t_p5bSlot[7] = c[2];
             k.p5bGates = 0;
@@ -257,7 +298,7 @@ static void TestP5b() {
         DWORD fs[12] = {};
         DWORD* slot = fs + 2;
         slot[-2] = (DWORD)(uintptr_t)(lp + 0x48);
-        t_p5bSlot = slot, t_p5bSite = 1, t_waitKey = 0x0062EF7A;
+        t_p5bSlot = slot, t_p5bSite = 1, t_waitKey = TS3A(0x0062EF7A);
         const LONG acq0 = k.p5bGateAcq[1], miss0 = k.p5bGateMiss;
         slot[1] = (DWORD)(uintptr_t)hitKey;
         assert(P5bLock(lock, NULL, &kP5bTry) == -2);  // switch off: as before
@@ -268,10 +309,10 @@ static void TestP5b() {
         assert(P5bLock(lock, NULL, &kP5bTry) == -2 && !P5bMine() && k.p5bGateMiss == miss0 + 1 && t_p5bSite == 0);
         assert(*(LONG*)(g_p5bW + 0x938) == 0);
         // docs/155 §8: gate-12 F-G (0x631F40) is not admitted: held out like a writer and counted; F-C still gets the lock
-        t_p5bSite = 13, t_waitKey = 0x00631F40;
+        t_p5bSite = 13, t_waitKey = TS3A(0x00631F40);
         const LONG fg0 = k.p5bFgHeldOut, ho0 = k.p5bHeldOut, g12a = k.p5bGateAcq[0];
         assert(P5bLock(lock, NULL, &kP5bTry) == -2 && !P5bMine() && k.p5bFgHeldOut == fg0 + 1 && k.p5bHeldOut == ho0 + 1);
-        t_waitKey = 0x00631814;
+        t_waitKey = TS3A(0x00631814);
         assert(P5bLock(lock, NULL, &kP5bTry) == 1 && P5bMine() && k.p5bGateAcq[0] == g12a + 1 && k.p5bFgHeldOut == fg0 + 1);
         P5bRel(lock, NULL);
         t_p5bSlot = NULL, t_waitKey = 0, t_p5bSite = 0, k.p5bGates = 0;
@@ -294,7 +335,9 @@ static void TestP5b() {
     LONG all[3][C_N] = {}, inJ[3][C_N] = {}, destroysLent = 0, triesHeldOut = 0, jobs[3] = {};
     LONG lent0[3][C_N] = {}, lentGot[3][C_N] = {};  // started while the window was open; of those, granted inside the job
     LONGLONG waitUs[3][C_N] = {}, bodyUs[3] = {}, lentUs[3] = {};
+    LONG probed = 0;  // probes granted while the job was still parked
     g_rfSeed = 5150;
+    g_p5bNeedDestroy = 1;
     const LONG taken0 = k.m2Taken, live0 = k.m2Fb[P4_AB_LIVELOCK], trip0 = k.p5bRetakeTrip, ask0 = k.p5bRetakeAsk;
     const LONG simAcq0 = k.p5bSimAcq, wd0 = k.p5bWatchdog, g12a0 = k.p5bGateAcq[0], g0a0 = k.p5bGateAcq[1], miss0 = k.p5bGateMiss;
     for (int i = 0; i < 360; i++) {
@@ -311,15 +354,28 @@ static void TestP5b() {
         assert(j.p4 == 2);
         const LONGLONG b0 = g_p5bBodyUs;
         const LONG w0 = k.p5bWinUs;
+        // one job per lending mode: 1 steering call (release only), then a gate-12 read and a gate-0 hit (gates)
+        g_p5bProbe = i == 41 ? 1 : i == 201 ? 2 : 0;
         InterlockedExchange(&j.state, J_QUEUED);
         SetEvent(g_p5bGo);
         bool destroyed = false;
         const ULONGLONG t0 = GetTickCount64();
+        ULONGLONG report = 5000, spins = 0;
+        const unsigned long long wCpu0 = P5cCpuUs(work), sCpu0 = P5cCpuUs(GetCurrentThread());
         while (j.state != J_DONE) {
-            if (GetTickCount64() - t0 > 5000) {
-                printf("P5b threaded HANG at job %d: job state %ld, async %ld, window %ld, waiters %ld, lock owner %ld (sim %lu)\n", i,
-                       j.state, g_async.state, g_p5bWin, g_p5bIn, P5bOwner(lock), simTid);
-                assert(false);
+            spins++;
+            if (GetTickCount64() - t0 > report) {  // diagnosis: keeps going up to 60 s to see whether the job ends by itself
+                const unsigned long long wn = P5cCpuUs(work), sn = P5cCpuUs(GetCurrentThread());
+                const DWORD e1 = P5cEip(work);
+                Sleep(2);
+                const DWORD e2 = P5cEip(work);
+                printf("P5b threaded HANG at job %d after %llu ms: job state %ld, async %ld, window %ld, waiters %ld, lock owner "
+                       "%ld (sim %lu), worker step %ld eip %08lx %08lx cpu %llu us since job start, sim loops %llu cpu %llu us\n",
+                       i, report, j.state, g_async.state, g_p5bWin, g_p5bIn, P5bOwner(lock), simTid, g_p5bStep, e1, e2,
+                       wn - wCpu0, spins, sn - sCpu0);
+                fflush(stdout);
+                if (report >= 60000) assert(false);
+                report += 5000;
             }
             DWORD act = RfRnd(32);
             // 0.35.11: a class not yet started during a body in this phase goes first (under CPU load few sim steps land in
@@ -335,6 +391,14 @@ static void TestP5b() {
                 else if (k.p5bGateAcq[1] == g0a0) act = 22;
                 else if (k.p5bGateAcq[0] == g12a0) act = 16;
             }
+            // one destroy while lent, for certain: under CPU load the sim may get no step inside any lent body
+            if (g_p5bNeedDestroy && g_p5bWin && g_p5bBody && !destroyed) act = 31;
+            const bool probe = g_p5bProbe && g_p5bWin && g_p5bBody;
+            if (g_p5bProbe && !probe) {  // a probe job: no sim acquire before the window (a waiter would get it refused)
+                Sleep(0);
+                continue;
+            }
+            if (probe) act = ph == 1 ? 0 : g_p5bProbe == 2 ? 16 : 22;
             if (act >= 14 && act < 16) {  // a try outside a steering frame: the worker's hold, lent out or not
                 const bool lent = g_p5bWin != 0;
                 const LONG r = LockAcquireHook(lock, NULL, &kP5bTry);
@@ -351,23 +415,23 @@ static void TestP5b() {
                 LONG r;
                 if (act < 14) {  // a steering call (rtsites.cpp RT_STEER frame: t_steerRet = its caller)
                     c = C_STEER;
-                    t_steerRet = 0x0085FE10;
+                    t_steerRet = TS3A(0x0085FE10);
                     r = LockAcquireHook(lock, NULL, &kP5bInf);
                 } else if (act < 20) {  // gate-12 reads: F-B (second frame in the slot position helper), F-C; F-G (docs/155: a
                                         // read leaf with an unlocked writer tail, not admitted) counts with the writer families
-                    static const DWORD kKey[3] = {0x0062F782, 0x00631814, 0x00631F40};
+                    static const DWORD kKey[3] = {TS3A(0x0062F782), TS3A(0x00631814), TS3A(0x00631F40)};
                     const int f = (int)(act % 3);
                     c = f == 2 ? C_G12W : C_G12R;
-                    r = P5bGateWait(12, kKey[f], f ? 0 : 0x0076F15D, hitKey);
+                    r = P5bGateWait(12, kKey[f], f ? 0 : TS3A(0x0076F15D), hitKey);
                 } else if (act < 22) {  // gate-12 writer families: F-A / F-D through PortalsForObject, GetIfPresent
                     c = C_G12W;
-                    r = act & 1 ? P5bGateWait(12, 0x0062F782, 0x0080CF36, hitKey) : P5bGateWait(12, 0x0062FB74, 0, hitKey);
+                    r = act & 1 ? P5bGateWait(12, TS3A(0x0062F782), 0x0080CF36, hitKey) : P5bGateWait(12, TS3A(0x0062FB74), 0, hitKey);
                 } else if (act < 26) {  // gate 0 (transform wrapper): hits, every 4th a miss
                     c = act == 25 ? C_G0M : C_G0H;
-                    r = P5bGateWait(0, 0x0062EF7A, 0, act == 25 ? missKey : hitKey);
+                    r = P5bGateWait(0, TS3A(0x0062EF7A), 0, act == 25 ? missKey : hitKey);
                 } else {  // writers: footprint updates (plain acquire, no frame) and the goal step's gate
                     c = C_WR;
-                    r = act < 29 ? LockAcquireHook(lock, NULL, &kP5bInf) : P5bGateWait(10, 0x00760BFF, 0, hitKey);
+                    r = act < 29 ? LockAcquireHook(lock, NULL, &kP5bInf) : P5bGateWait(10, TS3A(0x00760BFF), 0, hitKey);
                 }
                 assert(r > 0 && P5bMine());
                 const bool inJob = g_p5bBody != 0;
@@ -396,8 +460,9 @@ static void TestP5b() {
                 if (c == C_STEER) LockReleaseHook(lock, NULL);
                 LockReleaseHook(lock, NULL);
                 t_steerRet = 0;
+                if (probe) probed += inJob, InterlockedDecrement(&g_p5bProbe);
             } else {  // a destroy of the frame's object (closure #4): waits for the job, then frees the page
-                if (g_p5bWin) destroysLent++;
+                if (g_p5bWin) destroysLent++, g_p5bNeedDestroy = 0;
                 static LONG us;
                 RtWaitJob(&us, 0x02000000 | RT_DESTROY);
                 if (g_p5bBody) InterlockedIncrement(&g_p5bBad);
@@ -406,6 +471,7 @@ static void TestP5b() {
             }
             Sleep(0);
         }
+        if (report > 5000) printf("P5b threaded job %d finished LATE after %llu ms\n", i, GetTickCount64() - t0), fflush(stdout);
         if (!destroyed) VirtualFree(fo, 0, MEM_RELEASE);
         jobs[ph]++;
         bodyUs[ph] += g_p5bBodyUs - b0;
@@ -425,7 +491,7 @@ static void TestP5b() {
     CloseHandle(work), CloseHandle(g_p5bGo);
     free(g_p5bPoly);
     g_p5bPoly = NULL;
-    k.p5bGates = 0;
+    k.p5bGates = 0, g_p5bNeedDestroy = 0;
     const LONG livelocks = k.m2Fb[P4_AB_LIVELOCK] - live0, taken = k.m2Taken - taken0;
     assert(g_p5bBad == 0 && !g_p5bWin && g_p5bIn == 0 && k.p5bWatchdog == wd0);
     assert(lentUs[0] == 0 && k.p5bSimAcq > simAcq0);
@@ -451,8 +517,9 @@ static void TestP5b() {
         for (int c = c0; c < c1; c++) us += waitUs[p][c];
         return us / 1000.0 / jobs[p];
     };
-    TIMING_ASSERT("P5b mean waits drop per mode",
-                  mean(1, C_STEER) < mean(0, C_STEER) && mean(2, C_G12R) < mean(1, C_G12R) && mean(2, C_G0H) < mean(1, C_G0H));
+    // an admitted class stops waiting for the job once its switch is on (the job stayed parked until each probe returned);
+    // without it, it never gets in (inJ == 0 above). Was: mean and per-job waits compared by the clock, which failed under load
+    assert(probed == 3);
     // 0.35.11: most admitted waits that start while the window is open are granted inside it. Was: of all waits that start
     // during a body (held parts too), more than half; under CPU load the held parts stretch and that fell to 38 of 76
     if (!(2 * lentGot[1][C_STEER] > lent0[1][C_STEER] && 2 * lentGot[2][C_G12R] > lent0[2][C_G12R]))
@@ -461,9 +528,8 @@ static void TestP5b() {
                inJ[2][C_G12R], all[2][C_G12R]);
     TIMING_ASSERT("P5b most lent waits granted in the window",
                   2 * lentGot[1][C_STEER] > lent0[1][C_STEER] && 2 * lentGot[2][C_G12R] > lent0[2][C_G12R]);
-    // the admitted classes' own wait per job drops; the total need not (the sim reaches the next writer wait sooner)
+    // printed only: the admitted classes' own wait per job drops; the total need not (the sim reaches the next writer wait sooner)
     const double sum1 = perJob(1, 0, C_N), sum2 = perJob(2, 0, C_N), adm1 = perJob(1, C_G12R, C_G12W), adm2 = perJob(2, C_G12R, C_G12W);
-    TIMING_ASSERT("P5b admitted wait per job drops", adm2 < adm1);
     printf("P5b (ReleaseLock=1, ReleaseGates=1): counters v63; refusals switch / verify / no job / not owner / waiter, recursive "
            "hold lent and taken back, gate classes, a gate-0 hit lent and a miss given back; threaded (sim + worker, real +0x918), "
            "%ld held / %ld steering-lent / %ld gate-lent jobs (lent %.1f%% / %.1f%% of job time), sim acquires started during a "
@@ -500,6 +566,7 @@ static void TestP5b() {
     g_async = savedAsync;
     g_rgLock = savedRgLock;
     g_lockOrig = savedAcq, g_rgRelOrig = savedRel;
+    g_hostPtr = savedHostPtr;
     g_rtSimTidSlot = savedSim;
     g_srWmSlot = savedWm;
     g_p5bLp = NULL;

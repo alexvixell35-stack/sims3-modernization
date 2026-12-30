@@ -72,6 +72,68 @@ def window_back_wanted(elapsed, at_bottom, foreground):
     return elapsed <= WINDOW_BACK_TOTAL and not at_bottom and (elapsed <= WINDOW_BACK_GRACE or not foreground)
 
 
+
+def top_right(monitors, width):
+    """(x, y) putting a window of this width at the top right of the first 4K monitor in (left, top, right, bottom) rects,
+    None when there is none (Rodney 2026-12-28: the default place for test runs)."""
+    return next(((r - width, t) for l, t, r, b in monitors if r - l >= 3840 and b - t >= 2160), None)
+
+
+def monitor_rects():
+    import ctypes
+    from ctypes import wintypes
+    out = []
+    def cb(_m, _dc, r, _l):
+        out.append((r[0].left, r[0].top, r[0].right, r[0].bottom))
+        return True
+    proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HANDLE, wintypes.HDC, ctypes.POINTER(wintypes.RECT), wintypes.LPARAM)
+    ctypes.windll.user32.EnumDisplayMonitors(None, None, proc(cb), 0)
+    return out
+
+
+CRT_WAIT_S = float(os.environ.get('TS3_CRT_WAIT_S', '10'))
+
+
+def process_modules(pid):
+    """Lower-case module names of pid (Toolhelp32), [] while the loader list is not readable yet (ERROR_BAD_LENGTH early)."""
+    if os.name != 'nt':
+        return []
+    import ctypes
+    from ctypes import wintypes
+    class ME(ctypes.Structure):
+        _fields_ = [('dwSize', wintypes.DWORD), ('id', wintypes.DWORD), ('pid', wintypes.DWORD), ('g', wintypes.DWORD),
+                    ('p', wintypes.DWORD), ('base', ctypes.c_void_p), ('size', wintypes.DWORD), ('h', wintypes.HMODULE),
+                    ('name', ctypes.c_wchar * 256), ('path', ctypes.c_wchar * 260)]
+    k = ctypes.windll.kernel32
+    k.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+    snap = k.CreateToolhelp32Snapshot(0x18, pid)  # TH32CS_SNAPMODULE | SNAPMODULE32
+    if not snap or snap == wintypes.HANDLE(-1).value:
+        return []
+    try:
+        e, out = ME(), []
+        e.dwSize = ctypes.sizeof(ME)
+        ok = k.Module32FirstW(snap, ctypes.byref(e))
+        while ok:
+            out.append(e.name.lower())
+            ok = k.Module32NextW(snap, ctypes.byref(e))
+        return out
+    finally:
+        k.CloseHandle(snap)
+
+
+def wait_for_crt(pid, limit=CRT_WAIT_S, modules=process_modules, sleep=time.sleep):
+    """Frida's injector resolves the agent's imports (strcspn from api-ms-win-crt-string-l1-1-0.dll = ucrtbase.dll) in the
+    target; attached before the target loaded ucrtbase (EA app start 2026-12-20, gapa2-holidaylights) it dies with
+    'Unable to resolve "strcspn"' and the attach never returns. Wait for ucrtbase.dll (loaded via gdi32full/combase),
+    at most limit s, then attach anyway (old behaviour). Returns the seconds waited, -1 on timeout."""
+    t0 = time.time()
+    while 'ucrtbase.dll' not in modules(pid):
+        if time.time() - t0 >= limit:
+            return -1
+        sleep(0.1)
+    return round(time.time() - t0, 2)
+
+
 def next_misses(misses, present):
     """Progress check of a long wait (docs/236 #18): a miss counts up, a hit resets; two in a row end the wait."""
     return 0 if present else misses + 1
@@ -224,12 +286,20 @@ class Probe:
             self.proc = subprocess.Popen(cmd, cwd=None if ea else GAME_BIN, env=env)
         for _ in range(120):  # the exe may hand over to another instance; wait for the process by name
             try:
+                waited = wait_for_crt(frida.get_local_device().get_process(GAME_EXE).pid)  # raises ProcessNotFoundError before start
+                if waited:
+                    print(f'[ts3probe] {GAME_EXE}: ucrtbase.dll ' + (f'loaded after {waited} s' if waited > 0 else f'not loaded after {CRT_WAIT_S} s, attaching anyway'), flush=True)
                 session = frida.attach(GAME_EXE)
                 try: self.game_pid = frida.get_local_device().get_process(GAME_EXE).pid
                 except Exception: self.game_pid = None
                 return session
             except frida.ProcessNotFoundError:
                 time.sleep(0.5)
+            except frida.ProcessNotRespondingError:  # names the next hit: game died at start (code) vs injection refused (running)
+                code = self.proc.poll() if self.proc else None
+                print(f'[ts3probe] FAIL: frida could not inject into {GAME_EXE}: game exit code '
+                      f'{"none (still running)" if code is None else hex(code & 0xFFFFFFFF)}', flush=True)
+                raise
         raise SystemExit(f'{GAME_EXE} did not start within 60 s')
 
     def start(self):
@@ -499,9 +569,12 @@ class Probe:
     def keep_window_place(self):
         """Records where Rodney puts the game window (probe-out/window.json) whenever he moves it, and moves a newly started
         game window there once, without focusing it (Rodney 2026-10-16 evening: runs go unattended; still never focus).
+        With a 4K monitor attached a new window goes to its top right instead (Rodney 2026-12-28); the saved place is the fallback.
         Also logs every minimize and restore (a minimized window pauses the sim clock, docs/85 §3)."""
         import ctypes
+        from ctypes import wintypes
         u = ctypes.windll.user32
+        u.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))  # this thread only: physical pixels on scaled monitors
         place = ROOT / 'probe-out' / 'window.json'
         saved = json.loads(place.read_text()) if place.exists() else None
         game_window = self.game_window
@@ -527,12 +600,16 @@ class Probe:
                 _, h, x, y, _ = w
                 if first is None:
                     first, t0 = (x, y), time.time()
-                    print(f'[ts3probe] game window at {first}; saved place {saved}', flush=True)
-                    if saved and first != (saved['x'], saved['y']):
+                    r = wintypes.RECT()
+                    u.GetWindowRect(h, ctypes.byref(r))
+                    corner = top_right(monitor_rects(), r.right - r.left)
+                    target = corner or (saved and (saved['x'], saved['y']))
+                    print(f'[ts3probe] game window at {first}; 4K top right {corner}; saved place {saved}', flush=True)
+                    if target and first != target:
                         # SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE: position only, no focus, no z-order change
-                        if u.SetWindowPos(h, None, saved['x'], saved['y'], 0, 0, 0x0001 | 0x0004 | 0x0010):
-                            first = (saved['x'], saved['y'])
-                            print(f'[ts3probe] moved game window to saved place {saved}', flush=True)
+                        if u.SetWindowPos(h, None, target[0], target[1], 0, 0, 0x0001 | 0x0004 | 0x0010):
+                            first = target
+                            print(f'[ts3probe] moved game window to {target}', flush=True)
                 if (x, y) != first and (not saved or (x, y) != (saved['x'], saved['y'])):
                     saved = {'x': x, 'y': y}  # moved by Rodney: remember it
                     place.parent.mkdir(exist_ok=True)
@@ -743,6 +820,11 @@ def ensure_selected_flags(path, flags=None):
 
 AUDIO_OFF = {**{k: '0' for k in ('voicelevel', 'soundfxlevel', 'ambientlevel', 'musiclevel')},
              **{k: '1' for k in ('voicemute', 'soundfxmute', 'ambientmute', 'musicmute')}}
+# EA laptop profile had enableintrotutorial = 1: a new Sunset Valley game ran the intro tutorial and travel_university refused
+# ("the intro tutorial is running", su-clouded-census-1208l-sp-ea 2026-12-09); every unattended launch starts with it off
+# enabletutorial = 1 also opens "Check Out Your Smart Phone!" right after Play (as-lottype-ref-sm2-ea 2026-12-09, EA laptop: camera world then
+# failed 'no pose kept the target', unproven link); off too
+UNATTENDED_OPTS = {**AUDIO_OFF, 'enableintrotutorial': '0', 'enabletutorial': '0'}
 
 
 def set_ini_keys(text, want):
@@ -759,6 +841,47 @@ def ini_values(text, keys):
     return {k: (m.group(1).strip() if (m := re.search(rf'(?im)^[ \t]*{re.escape(k)}[ \t]*=([^\r\n]*)', text)) else None) for k in keys}
 
 
+OPTIONS_STATE = ROOT / 'probe-out' / 'options-orig.json'
+
+
+def drop_ini_keys(text, keys):
+    import re
+    for k in keys:
+        text = re.sub(rf'(?im)^[ \t]*{re.escape(k)}[ \t]*=[^\r\n]*(\r?\n|$)', '', text)
+    return text
+
+
+def save_options_orig(path, text, state=OPTIONS_STATE):
+    """Records the player's own values of the keys unattended runs change (None = key absent) BEFORE the first change. An existing state
+    file is kept: it holds the true originals of a run that crashed before restoring (a later start would only see our values)."""
+    if state.exists():
+        print(f'[ts3probe] Options.ini originals already recorded in {state.name} (an earlier run did not restore): kept', flush=True)
+        return
+    state.parent.mkdir(parents=True, exist_ok=True)
+    orig = ini_values(text, list(UNATTENDED_OPTS))
+    if orig == UNATTENDED_OPTS:  # a past run without a record left our values: the true player values are unknowable, restore is a no-op
+        print('[ts3probe] WARN options-orig: originals equal forced values (a past run did not restore); the player values are unknown, check Options.ini by hand', flush=True)
+    state.write_text(json.dumps({'path': str(path), 'orig': orig}), encoding='utf-8')
+
+
+def restore_options(path=None, state=OPTIONS_STATE):
+    """Puts the recorded original values back (absent keys are removed again) and deletes the state file. True when something was restored.
+    The Steam machine's game folder is the player's setup; the EA laptop's recorded baseline is whatever was there before (muted on purpose)."""
+    if not state.exists():
+        return False
+    rec = json.loads(state.read_text(encoding='utf-8'))
+    path = Path(path or rec['path'])
+    if path.exists():
+        text = path.read_bytes().decode('latin-1')
+        have = {k: v for k, v in rec['orig'].items() if v is not None}
+        new = drop_ini_keys(set_ini_keys(text, have), [k for k, v in rec['orig'].items() if v is None])
+        if new != text:
+            path.write_bytes(new.encode('latin-1'))
+    state.unlink()
+    print(f'[ts3probe] Options.ini restored to the recorded originals ({path.name})', flush=True)
+    return True
+
+
 def ensure_audio_off(path):
     """Unattended runs are silent: audio levels 0, mutes 1 in Options.ini before every launch, read back from disk. The game itself
     rewrites Options.ini (a new `lastdevice` resets every option to its defaults, audio on: docs/236 round 4), so a one-time manual
@@ -768,14 +891,15 @@ def ensure_audio_off(path):
         print(f'[ts3probe] WARN: {path} missing (first start writes it): audio not set for this launch', flush=True)
         return
     old = path.read_bytes().decode('latin-1')  # bytes: keep the game's CRLF
-    new = set_ini_keys(old, AUDIO_OFF)
+    save_options_orig(path, old)
+    new = set_ini_keys(old, UNATTENDED_OPTS)
     if new != old:
         path.write_bytes(new.encode('latin-1'))
-    got = ini_values(path.read_bytes().decode('latin-1'), list(AUDIO_OFF) + ['resolution', 'lastdevice'])
-    bad = {k: got[k] for k in AUDIO_OFF if got[k] != AUDIO_OFF[k]}
+    got = ini_values(path.read_bytes().decode('latin-1'), list(UNATTENDED_OPTS) + ['resolution', 'lastdevice'])
+    bad = {k: got[k] for k in UNATTENDED_OPTS if got[k] != UNATTENDED_OPTS[k]}
     if bad:
         raise SystemExit(f'[ts3probe] Options.ini audio read-back failed: {bad}; launch refused')
-    print(f"[ts3probe] Options.ini audio off ({'set' if new != old else 'already'}, read back ok); resolution {got['resolution']}, "
+    print(f"[ts3probe] Options.ini audio off, intro tutorial off ({'set' if new != old else 'already'}, read back ok); resolution {got['resolution']}, "
           f"lastdevice {got['lastdevice']}", flush=True)
 
 
@@ -888,6 +1012,7 @@ def main():
     g.add_argument('path')
     g.add_argument('--port', type=int, default=47891)
     sub.add_parser('session-check', help='launch preflight only: prints the console session line; exit 3 + reason when no display; no game')
+    sub.add_parser('restore-options', help='puts the Options.ini values recorded before the unattended changes back (queue.ts calls it once the game is closed)')
     sub.add_parser('self-check', help='asserts the start-up dialog matcher; no game needed')
     args = ap.parse_args()
     if args.cmd == 'self-check':
@@ -903,10 +1028,14 @@ def main():
         out = set_ini_keys(ini, AUDIO_OFF)
         assert ini_values(out, list(AUDIO_OFF) + ['focusmute']) == {**AUDIO_OFF, 'focusmute': '1'} and out.count('musiclevel') == 1
         assert set_ini_keys(out, AUDIO_OFF) == out
+        tut = set_ini_keys('enableintrotutorial = 1\r\nenabletutorial = 1\r\n', UNATTENDED_OPTS)
+        assert ini_values(tut, ['enableintrotutorial', 'enabletutorial']) == {'enableintrotutorial': '0', 'enabletutorial': '0'}
         assert all(STATE_CMD.match(c) for c in ('travel_vacation', 'load_save', 'play_household', 'cas_open', 'main_menu', 'switch_household'))
         assert not any(STATE_CMD.match(c) for c in ('auto_dialog', 'autopilot', 'time', 'game_state', 'pending_dialogs', 'do_interaction'))
         assert [console_holder(*a) for a in ((2, 2), (2, 1), (2, 0xFFFFFFFF))] == ['our session', 'another user', 'nobody']
         assert [session_verdict(*a) for a in ((2, 1, 'Disconnected'), (1, 1, 'Active'), (1, 1, 'Active'), (2, 1, 'Active'), (2, 1, 'Idle'))] == [NO_DISPLAY, None, None, None, NO_DISPLAY]
+        assert top_right([(-1080, 240, 0, 2160), (0, 0, 3840, 2160)], 1930) == (1910, 0)
+        assert top_right([(0, 0, 2560, 1440)], 1930) is None  # no 4K: saved place
         assert [window_back_wanted(*a) for a in ((0.1, False, True), (30, False, True), (30, False, False), (30, True, False), (181, False, False), (20, False, True))] == [True, False, True, False, False, True]
         assert check_session()[0].startswith('console session state:')
         # -worldFile as Apex's launcher writes it (installer Launch.Args) and the Steam URL as its restart host does (restart_host_test.cpp)
@@ -920,7 +1049,50 @@ def main():
             raise AssertionError('a quote in a save name must be refused')
         except SystemExit:
             pass
+        # ucrt gate: ready at once, after loads, timeout; live Toolhelp read of this (ucrt-linked) python
+        seq = iter([[], ['ntdll.dll'], ['ntdll.dll', 'ucrtbase.dll']])
+        assert wait_for_crt(1, 5, lambda _: next(seq), lambda _: None) >= 0
+        assert wait_for_crt(1, 0, lambda _: ['ntdll.dll'], lambda _: None) == -1
+        assert wait_for_crt(1, 5, lambda _: ['ucrtbase.dll'], lambda _: None) == 0
+        if os.name == 'nt':
+            assert 'ucrtbase.dll' in process_modules(os.getpid()), process_modules(os.getpid())[:8]
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:  # change + restore, crash then restore on next start, key missing originally
+            td = Path(td)
+            ini, st = td / 'Options.ini', td / 'state.json'
+            orig = 'musicmute = 0\r\nsoundfxmute = 1\r\nenableintrotutorial = 1\r\nfocusmute = 1\r\n'  # voicemute etc. absent originally
+            ini.write_bytes(orig.encode())
+            def unattended():
+                save_options_orig(ini, ini.read_bytes().decode('latin-1'), st)
+                ini.write_bytes(set_ini_keys(ini.read_bytes().decode('latin-1'), UNATTENDED_OPTS).encode())
+            unattended()
+            assert ini_values(ini.read_bytes().decode(), ['musicmute', 'enableintrotutorial', 'voicemute']) == {'musicmute': '1', 'enableintrotutorial': '0', 'voicemute': '1'}
+            assert restore_options(ini, st) and not st.exists() and ini.read_bytes().decode() == orig  # byte-exact, added keys removed again
+            unattended(); unattended()  # crash: no restore; the next start must not record our values as the originals
+            assert json.loads(st.read_text())['orig']['musicmute'] == '0'
+            assert restore_options(ini, st) and ini.read_bytes().decode() == orig
+            assert not restore_options(ini, st)  # nothing recorded: no-op
+            # crash survival: a record from a crashed run exists while the file holds our values; the next run keeps it and restores the player's values
+            ini.write_bytes(orig.encode()); unattended()  # crashed run: forced values in the file, record kept
+            kept = st.read_text(); unattended()  # next run: record must be byte-identical, not overwritten with the forced values
+            assert st.read_text() == kept and ini_values(ini.read_bytes().decode(), ['musicmute']) == {'musicmute': '1'}
+            assert restore_options(ini, st) and ini.read_bytes().decode() == orig
+            # originals equal the forced values (past run without a record): recorded as is, restore changes nothing
+            ini.write_bytes(set_ini_keys(orig, UNATTENDED_OPTS).encode()); forced = ini.read_bytes()
+            save_options_orig(ini, forced.decode('latin-1'), st)
+            assert json.loads(st.read_text())['orig'] == UNATTENDED_OPTS
+            assert restore_options(ini, st) and ini.read_bytes() == forced
+        # ucrt gate: ready at once, after loads, timeout; live Toolhelp read of this (ucrt-linked) python
+        seq = iter([[], ['ntdll.dll'], ['ntdll.dll', 'ucrtbase.dll']])
+        assert wait_for_crt(1, 5, lambda _: next(seq), lambda _: None) >= 0
+        assert wait_for_crt(1, 0, lambda _: ['ntdll.dll'], lambda _: None) == -1
+        assert wait_for_crt(1, 5, lambda _: ['ucrtbase.dll'], lambda _: None) == 0
+        if os.name == 'nt':
+            assert 'ucrtbase.dll' in process_modules(os.getpid()), process_modules(os.getpid())[:8]
         print('self-check ok')
+        return
+    if args.cmd == 'restore-options':
+        restore_options()
         return
     if args.cmd == 'session-check':
         line, why = check_session()

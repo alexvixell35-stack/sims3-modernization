@@ -42,7 +42,7 @@ static class HouseboatNoDestTest
         for (ulong i = 10; i < 20; i++) HouseboatNoDestCore.AddTarget(ids, i);
         ck(HouseboatNoDestCore.AddTarget(ids, 99) == HouseboatNoDestCore.kMaxTargets, "full table stays at its size");
         ck(HouseboatNoDestCore.SameSpot(0.9f, 0.4f) && !HouseboatNoDestCore.SameSpot(1.1f, 0f) && !HouseboatNoDestCore.SameSpot(0f, -0.6f), "spot tolerance");
-        ck(HouseboatNoDestCore.kSlot == 9654 && HouseboatNoDestCore.kSlots == 8, "slots 9654-9661 (reservation fixes-9654)");
+        ck(HouseboatNoDestCore.kSlot == 119204 && HouseboatNoDestCore.kSlots == 8, "slots 119204-119211 (reservation fixes-119204)");
         return f;
     }
 

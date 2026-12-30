@@ -88,7 +88,7 @@ static void TestDoorMemoXGrow() {
 static void TestAskLent() {
     static_assert(offsetof(Ts3nCounters, auMode) == 0x4FFC && offsetof(Ts3nCounters, auStaleAfter) == 0x500C &&
                       offsetof(Ts3nCounters, dmxMode) == 0x5014 && offsetof(Ts3nCounters, dmxMismatch) == 0x5028 &&
-                      offsetof(Ts3nCounters, auSpare) == 0x5030 && sizeof(Ts3nCounters) == 6902 * 4,
+                      offsetof(Ts3nCounters, auSpare) == 0x5030 && sizeof(Ts3nCounters) == 6981 * 4,
                   "counters v126 layout (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     assert(k.version == 912);
@@ -114,7 +114,7 @@ static void TestAskLent() {
     assert(P5bAllowed(lock) == P5B_NO);
     g_auAsk = 1;
     assert(P5bAllowed(lock) == P5B_AU);
-    t_waitKey = 0x00760BFF;
+    t_waitKey = TS3A(0x00760BFF);
     assert(P5bAllowed(lock) == P5B_AU);
     t_waitKey = 0;
     g_auAsk = 0, g_inInvoke = 0;

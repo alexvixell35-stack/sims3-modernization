@@ -332,6 +332,57 @@ namespace Ts3Fixes
                 if (trip == UbCore.kHouseboat)
                 {
                     Houseboat h = goal.GetHouseboat();
+                    if (h == null || h.CurrentStatus == Houseboat.Status.Routing || TgRefuse(sim, dest, "unseenboat houseboat") || !h.PlaceSimAtEntrance(sim)) { c[840]++; if (leave) c[852]++; UbSample(sim, UbCore.LeaveReason(leave, "houseboat entrance"), goal, dest, start, colours, caller); return; }
+                    PlaceSim(sim, sim.Position, sim.ForwardVector, "unseenboat houseboat");  // footprint off and the moved list; same spot
+                    SetOption(RouteOption.EnableWaterPlanning, false);  // as Houseboat.cs after its own PlaceSimAtEntrance
+                    SetOption2(RouteOption2.EnablePlanningAsBoat, false);
+                    SetOption2(RouteOption2.DestinationMustBeInDeepWater, false);
+                    SetOption2(RouteOption2.EndAsBoat, false);
+                    c[843]++;
+                }
+                else
+                {
+                    if (!IsPointRoutable(place)) { c[840]++; if (leave) c[852]++; UbSample(sim, UbCore.LeaveReason(leave, "spot gone"), goal, dest, start, colours, caller); return; }
+                    Vector3 fwd = dest - start;
+                    fwd.y = 0f;
+                    fwd = fwd.LengthSqr() > 0.01f ? fwd / fwd.Length() : sim.ForwardVector;
+                    if (TgRefuse(sim, place, "unseenboat route goal")) { c[840]++; return; }   // docs/370 136
+                    PlaceSim(sim, place, fwd, "unseenboat route goal");
+                    if (sUrPlaced.Count >= 256) sUrPlaced.Clear();
+                    sUrPlaced[sim.ObjectId.Value] = true;  // §3.9.7 (D): checked when it is seen and plans again
+                    UbwPlaceParty(party, place, fwd, c);
+                }
+                c[839]++;
+                if (rules != 0) c[UbWideCore.kSlotShortcuts]++;
+                if (!leave) UbTripWhy(sim.ObjectId.Value, trip == UbCore.kHouseboat ? "trip: placed houseboat" : "trip: placed goal");  // the replans after our placement (EnterHouseboatThroughGangway) get their own row
+                if (leave)
+                {
+                    c[851]++;
+                    UbCheckLeft(sim, from, goal, dest, start, c, colours, caller);
+                    Houseboat left = UbBoatOf(from);
+                    UbSample(sim, UbCore.LeaveReason(true, "placed, " + (left != null ? left.CurrentStatus.ToString() : "?") + (left != null && left.GetPortGangway() == null ? ", no gangway" : "")), goal, dest, start, colours, caller);
+                }
+                ShortcutLog(sim.FullName + " => " + (trip == UbCore.kHouseboat ? "houseboat" : "route goal") + " (unseenboat" + (rules != 0 ? " wide " + UbWideCore.RuleText(rules) : "") + ", " + (int)dist + " m, held " + (int)minutes + " sim-min)");
+            }
+            // v0.3.5 body of UbGo, kept for saves with a Sim asleep in it (SsRemap lands the frame here by IL checksum; docs/1021 §5)
+            void UbGo_v035(Sim sim, int trip, Lot goal, Vector3 dest, Vector3 start, Vector3 place, int[] c, int colours, string caller, bool leave, int rules, System.Collections.Generic.List<Sim> party)
+            {
+                Lot from = sim.LotCurrent;
+                float dist = UbTripM(from, start, goal, dest), minutes = UbCore.HoldMinutes(dist);
+                bool ghost = UrGhostStart(sim), held;
+                try { held = UfHold(sim, dest, minutes); }
+                finally { if (ghost) UrGhostEnd(sim); }
+                if ((int)minutes > c[848]) c[848] = (int)minutes;
+                if (!held || sim.HasBeenDestroyed || UfWhy(sim) != 0 || !TownieUnseen(sim, null) || !UfGoalUnseen(dest) || !UbBoatUnseen(from) || !UbBoatUnseen(goal)) { c[846]++; UbSample(sim, UbCore.LeaveReason(leave, "seen or ended in the wait"), goal, dest, start, colours, caller); return; }
+                if (rules != 0 && (!UbwPartyStill(party) || !UfGoalUnseen(place) || ((rules & UbWideCore.kHhLot) != 0 && !FarFromViewers(place)))) { c[846]++; UbSample(sim, "wide: party or spot seen in the wait", goal, dest, start, colours, caller); return; }
+                if (leave)
+                {
+                    string lw = UbLeaveWhy(sim);  // the wait is minutes long: the boat may have left
+                    if (lw != null) { c[842]++; UbSample(sim, UbCore.LeaveReason(true, lw), goal, dest, start, colours, caller); return; }
+                }
+                if (trip == UbCore.kHouseboat)
+                {
+                    Houseboat h = goal.GetHouseboat();
                     if (h == null || h.CurrentStatus == Houseboat.Status.Routing || !h.PlaceSimAtEntrance(sim)) { c[840]++; if (leave) c[852]++; UbSample(sim, UbCore.LeaveReason(leave, "houseboat entrance"), goal, dest, start, colours, caller); return; }
                     PlaceSim(sim, sim.Position, sim.ForwardVector, "unseenboat houseboat");  // footprint off and the moved list; same spot
                     SetOption(RouteOption.EnableWaterPlanning, false);  // as Houseboat.cs after its own PlaceSimAtEntrance

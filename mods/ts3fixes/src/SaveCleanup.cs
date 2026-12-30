@@ -257,7 +257,7 @@ namespace Ts3Fixes
             if (!GameStates.IsInWorld() || GameStates.IsGameShuttingDown) return "no world";
             if (GameStates.IsTravelling || GameStates.IsOnVacation) return "travelling or on vacation";
             Sims3.Gameplay.UI.OptionsModel options = Sims3.Gameplay.UI.Responder.Instance != null ? Sims3.Gameplay.UI.Responder.Instance.OptionsModel as Sims3.Gameplay.UI.OptionsModel : null;
-            if (options != null && options.SaveGameInProgress) return "saving";
+            if (sSaveBarrier || (options != null && options.SaveGameInProgress)) return "saving";   // a save that does not go through OptionsModel
             if (Household.ActiveHousehold == null) return "no active household";
             return null;
         }

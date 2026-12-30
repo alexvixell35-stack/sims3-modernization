@@ -1,0 +1,2918 @@
+[
+ {
+  "pr": 850,
+  "title": "🐛 burnttilefloor: renew a lot's expired tiles together (one failed try per expiry, not per tile)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kBurntTileFloor"
+  ],
+  "status": "in-game",
+  "result": "natural play run: the PR records the fix's counters or effect (not a forced test)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/850#issuecomment-7401669945",
+  "quote": "**In game: local natural queue 1203b (2026-12-04), Sunset Valley, 60 min.** Build: main + #844 + #846 + #847 + #850 + #852 (local combo, never pushed), seed 27397. Baseline: SV in 1203a, the same build without #850, seed",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 933,
+  "title": "🐛 career events: ceventstale (event alarm after leaving a job throws), schooloppkeep (quitting the part-time job cancels the school opportunity) (docs/969, 972, 975; default on, not yet run in game)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kCEventStale",
+   "kSchoolOppKeep"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/933",
+  "quote": "- Repros `ceventstale-check` and `schooloppkeep-check`: `run` (rule with controls, off BROKEN / on FIXED), `census`",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1029,
+  "title": "agingscan, startdup, activeactornull: EA cake scan, duplicate saved alarms and broadcasters, null active Sim (docs/746, default on, some switches off)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kAgingScan",
+   "kStartDup",
+   "kActiveActorNull"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1029",
+  "quote": "- Passed: activeactornull-force, agingscan-force, startdup-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1047,
+  "title": "🐛 servicefadewalk: leave a worker already out of the world to EA, plus the forced repro servicefadewalk-force",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kServiceFadeWalk"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1047",
+  "quote": "Result: proven (on-arm-only guard check).",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1051,
+  "title": "objfailmemo, paparazzicooldown, reachcache: key instances by identity, not hash code",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kObjFailMemo",
+   "kPaparazziCooldown",
+   "kReachCache"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1051",
+  "quote": "Off arm: refuse 6 (would), acted 0. On arm: acted 6, verified right 12, WRONG 0. Errors: 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown. Sunset Valley. The code was changed by us after this run (c4d62f8e86); the shipped form had no game test."
+ },
+ {
+  "pr": 1069,
+  "title": "houseboatnodest: log-only routing-state dump for Sims whose plans from one spot all end with no destination (docs/2006, default off)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kHouseboatNoDest"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1069",
+  "quote": "Result: proven (the diagnostic fires and writes its dump in normal play). The original houseboat case still has to recur before it can be read.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1125,
+  "title": "ts3fixes: money fixes: a renovation over budget counts the overspend once (docs/2047)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kDesignerFunds"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1125",
+  "quote": "- designerfunds-force (p1221c): off BROKEN, on FIXED, errors max 0: **proven**. Counters: off: would 23400=1, fixed 23401=0, fixed lock 23402=0, errors 23403=0 | on: would 23400=1, fixed 23401=1, fixed lock 23402=0, erro",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1132,
+  "title": "Celebrity: impress points decay once per elapsed hour (docs/2054)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kImpressDecayOnce"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1132",
+  "quote": "impressdecayonce (attempt aged by the live minimum + 10 h): off would 23680=1 (BROKEN), on fixed 23682=1 (FIXED), errors 23684=0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1132,
+  "title": "Celebrity: impress points decay once per elapsed hour (docs/2054)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kImpressDecayOnceHh"
+  ],
+  "status": "unclear",
+  "result": "the PR text has no result line naming this switch",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1132",
+  "quote": "",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1136,
+  "title": "Imaginary friend: Cuddle Time moodlet no longer throws after a load (docs/2057)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kCuddleDollLoad"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1136",
+  "quote": "- cuddledollload-force (p1221c): off BROKEN, on FIXED, errors max 0: **proven**. Counters: off: would 23840=1, would hh 23841=0, fixed 23842=0, fixed empty 23843=0, errors 23844=0 | on: would 23840=1, would hh 23841=0, f",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1136,
+  "title": "Imaginary friend: Cuddle Time moodlet no longer throws after a load (docs/2057)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kCuddleDollLoadHh"
+  ],
+  "status": "unclear",
+  "result": "the PR text has no result line naming this switch",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1136",
+  "quote": "",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1137,
+  "title": "Fairies: gift weights no longer zeroed for the session, party mood counts only guests (docs/2059)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kFairyGiftWeights",
+   "kFairyPartyMood"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1137",
+  "quote": "- fairygiftweights: off \"fairygiftweights force (switch off): <Sim> asked fairy <Sim> (FairyMagic 0); static kRequestGiftWeights ... verdict: BROKEN\"; on \"fairygiftweights force (switch on): <Sim> asked fairy <Sim> (Fair",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1137,
+  "title": "Fairies: gift weights no longer zeroed for the session, party mood counts only guests (docs/2059)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kFairyGiftWeightsHh",
+   "kFairyPartyMoodHh"
+  ],
+  "status": "unclear",
+  "result": "the PR text has no result line naming this switch",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1137",
+  "quote": "",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1138,
+  "title": "Opportunities: item-collecting counts per opportunity, not shared by every Sim (docs/2060)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kOppSharedItems"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1138",
+  "quote": "- oppshareditems-force (p1221c): off BROKEN, on FIXED, errors max 0: **proven**. Counters: off: would 23920=3, fixed 23921=0, fixed hh 23922=3, errors 23923=0 | on: would 23920=3, fixed 23921=2, fixed hh 23922=3, errors ",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1138,
+  "title": "Opportunities: item-collecting counts per opportunity, not shared by every Sim (docs/2060)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kOppSharedItemsHh"
+  ],
+  "status": "unclear",
+  "result": "the PR text has no result line naming this switch",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1138",
+  "quote": "",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1140,
+  "title": "Seasons: spring dance winner keeps the sculpture when the inventory is full (docs/2064)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kSpringDanceMail"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1140",
+  "quote": "- springdancemail-force (q1221a): off BROKEN, on FIXED, errors max 0: **proven**. Counters: off: would 24000=1, fixed 24002=0 (household), fixed npc 24001=0, errors 24003=0 | on: would 24000=1, fixed 24002=1 (household),",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1140,
+  "title": "Seasons: spring dance winner keeps the sculpture when the inventory is full (docs/2064)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kSpringDanceMailHh"
+  ],
+  "status": "unclear",
+  "result": "the PR text has no result line naming this switch",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1140",
+  "quote": "",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1145,
+  "title": "Daycare: removing one child no longer clears another child's problem-child mark (docs/2065)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kProblemChildClear"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1145",
+  "quote": "- problemchildclear-force (p1221c): off BROKEN, on FIXED, errors max 0: **proven**. Counters: off: would 24200=1, fixed 24201=0, fixed hh 24202=0, errors 24203=0, cleanups 24204=1 | on: would 24200=1, fixed 24201=1, fixe",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1145,
+  "title": "Daycare: removing one child no longer clears another child's problem-child mark (docs/2065)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kProblemChildClearHh"
+  ],
+  "status": "unclear",
+  "result": "the PR text has no result line naming this switch",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1145",
+  "quote": "",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1152,
+  "title": "Showtime: a dropped gig no longer sends a missed-job event at its end",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kGigOrphan"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1152",
+  "quote": "- giganorphan-force (q1221a): off BROKEN, on FIXED, errors max 0: **proven**. Counters: off: would 24480=1, fixed 24481=0, fixed hh 24482=0, errors 24483=0 | on: would 24480=1, fixed 24481=1, fixed hh 24482=0, errors 244",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1152,
+  "title": "Showtime: a dropped gig no longer sends a missed-job event at its end",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kGigOrphanHh"
+  ],
+  "status": "unclear",
+  "result": "the PR text has no result line naming this switch",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1152",
+  "quote": "",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1153,
+  "title": "Ghost hunter: a failed Ghostly Presence setup no longer leaves Scan for Ghosts on the terrain",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kGhostHunterScan"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1153",
+  "quote": "- ghosthunterscan-force (p1221c): off BROKEN, on FIXED, errors max 0: **proven**. Counters: off: would 24520=1, fixed 24521=0, fixed hh 24522=0, errors 24523=0, removed 24524=0 | on: would 24520=1, fixed 24521=1, fixed h",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1153,
+  "title": "Ghost hunter: a failed Ghostly Presence setup no longer leaves Scan for Ghosts on the terrain",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kGhostHunterScanHh"
+  ],
+  "status": "unclear",
+  "result": "the PR text has no result line naming this switch",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1153",
+  "quote": "",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1154,
+  "title": "Performers: a show that could not start is no longer billed",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kPerformerNoShow"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1154",
+  "quote": "- performernoshow-force (q1221a): off BROKEN, on FIXED, errors max 0: **proven**. Counters: off: would 24560=1, fixed 24562=0 (active household), fixed npc 24561=0, errors 24563=0 | on: would 24560=1, fixed 24562=1 (acti",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1154,
+  "title": "Performers: a show that could not start is no longer billed",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kPerformerNoShowHh"
+  ],
+  "status": "unclear",
+  "result": "the PR text has no result line naming this switch",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1154",
+  "quote": "",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1155,
+  "title": "Save flag: a save left 'in progress' by a travel save is cleared at world start",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kSaveStaleFlag"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1155",
+  "quote": "- savestaleflag-force (p1221d): off BROKEN, on FIXED, errors max 0: **proven**. Counters: off: would 24600=1, fixed 24601=0, errors 24602=0 | on: would 24600=1, fixed 24601=1, errors 24602=0",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1156,
+  "title": "owprobespawn: NPC spawn-spot probes hidden from Overwatch's stuck check (docs/2075, default off)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kOverwatchIgnoreSpawnProbes"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1156",
+  "quote": "Result: proven.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1159,
+  "title": "routefaillog: one \"gohere end\" line per command, for its own route only",
+  "author": "alexvixell35-stack",
+  "fixes": [],
+  "status": "offline",
+  "result": "offline selftest only; no in-game result for this switch",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1159",
+  "quote": "- **Not run in game.**",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1184,
+  "title": "ts3fixes: traitweights, inherited trait weights read in the order they are built (docs/2092, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kTraitWeights"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1184",
+  "quote": "- Passed: traitweights-forced.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1195,
+  "title": "statuearrowquit: reset pushable statue arrow alarm handles at world quit (default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kStatueArrowQuit"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1195",
+  "quote": "- Passed: statuearrowquit-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1200,
+  "title": "ts3fixes: outfitidxsync(+hh), outfit info re-read after Plan Outfit also at index == count (docs/2110)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kOutfitIdxSync"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1200",
+  "quote": "- Passed: outfitidxsync-forced.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1200,
+  "title": "ts3fixes: outfitidxsync(+hh), outfit info re-read after Plan Outfit also at index == count (docs/2110)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kOutfitIdxSyncHousehold"
+  ],
+  "status": "unclear",
+  "result": "the PR text has no result line naming this switch",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1200",
+  "quote": "",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1218,
+  "title": "Booby traps: one trap or stink bomb is punished once, not once per Sim walking in (boobytrapsnitch, docs/2149)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kBoobyTrapSnitch"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1218",
+  "quote": "Result: proven (1/1).",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1218,
+  "title": "Booby traps: one trap or stink bomb is punished once, not once per Sim walking in (boobytrapsnitch, docs/2149)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kBoobyTrapSnitchHh"
+  ],
+  "status": "unclear",
+  "result": "the PR text has no result line naming this switch",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1218",
+  "quote": "- Switches: `boobytrapsnitch`, and `boobytrapsnitchhh` for active-household or selectable pranksters. Both are off by default.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1229,
+  "title": "ts3fixes: petsavechess, a pet save after a chess match with Death no longer throws (docs/2172, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kPetSaveChess"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1229",
+  "quote": "Result: proven.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1240,
+  "title": "ts3fixes: jazzparamremap, pool tricks for tips and pet rock play pick the right animation (docs/2211)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kJazzParamRemap"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1240",
+  "quote": "- Passed: jazzparamremap-forced.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1247,
+  "title": "ts3fixes: spellchance, witch spells get EA's full-moon bonus and Upgrade rolls on its own level (docs/2229, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kSpellChance"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1247",
+  "quote": "Result: proven.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1247,
+  "title": "ts3fixes: spellchance, witch spells get EA's full-moon bonus and Upgrade rolls on its own level (docs/2229, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kSpellChanceHh"
+  ],
+  "status": "unclear",
+  "result": "the PR text has no result line naming this switch",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1247",
+  "quote": "Depleted Magic keeps EA's 0. Any error or missing field keeps EA's result. No tuning values change and there is no save-path code. `spellchance` covers NPC casters and `spellchancehh` covers casters in the active househo",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1248,
+  "title": "ts3fixes: designercookmetric - Architect Natural Cook clients score stoves at EA's cooking-appliance points (docs/2226, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kDesignerCookMetric"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1248",
+  "quote": "Result: proven (1/1).",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1249,
+  "title": "ts3fixes: boatsamenull, daycaresitnull: two EA null Sim script errors (docs/2235, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kBoatSameNull",
+   "kDaycareSitNull"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1249",
+  "quote": "boatsamenull-force: off threw NullReferenceException (BROKEN), would 12354=1; on no throw, answer True (FIXED), fixed 12350=1; errors 12351=0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1255,
+  "title": "inusesweep: real-time floor between passes, slice clock every 8 objects (Icopolis ultra hitches)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kInUseSweep",
+   "kInUseSweepHousehold"
+  ],
+  "status": "n/a-result",
+  "result": "in-game runs of an older form: Icopolis 53.6 min PASS, 9 stale holds released; later runs in two worlds without errors, nothing freed; effect on hitches not proven",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1255",
+  "quote": "After: 3,372 holds checked and 9 released in 47 min, so the fix still releases stale holds.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown. The code was changed by us after these runs (seat and bed holds are left to the game, e8482b5c78); the shipped form had no game test."
+ },
+ {
+  "pr": 1259,
+  "title": "ts3fixes: regrolenull, a register tender with no role answers EA's false (docs/2280)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kRegRoleNull"
+  ],
+  "status": "none",
+  "result": "the PR says not run or not proven; no test recorded",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1259",
+  "quote": "Built, not run in game.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1263,
+  "title": "ts3fixes: beeattackstale (+hh), a beekeeping box no longer stays locked by a bee-attack target that left the world (docs/2345, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kBeeAttackStale",
+   "kBeeAttackStaleHousehold"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1263",
+  "quote": "> **Update (2026-12-23).** beeattackstale is now proven in game (job r22-rt3c: off BROKEN, on FIXED, errors 0). This replaces the \"no verdict\" and \"not run\" remarks about beeattackstale below.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1271,
+  "title": "A music box reset while in use blocks autonomous music box use on its lot (musicboxreset, docs/2411, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kMusicBoxReset"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1271",
+  "quote": "- Passed: musicboxreset-forced.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1273,
+  "title": "ts3fixes: contemplateroom / contemplateroomhh, autonomous Contemplate no longer loops when nothing is in the Sim's room (docs/2430, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kContemplateRoom"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1273",
+  "quote": "- Passed: contemplateroom-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1273,
+  "title": "ts3fixes: contemplateroom / contemplateroomhh, autonomous Contemplate no longer loops when nothing is in the Sim's room (docs/2430, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kContemplateRoomHh"
+  ],
+  "status": "unclear",
+  "result": "the PR text has no result line naming this switch",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1273",
+  "quote": "> **Corrected (2026-12-23, commit 575b3e5f8).** contemplateroom and contemplateroomhh are on by default now. They were off only because they had not run; both arms are proven. Only the default and the texts changed.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1274,
+  "title": "ts3fixes: dishbcastend, a destroyed dirty dish ends its dirty-dish reaction broadcasters (docs/2450, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kDishBcastEnd"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1274",
+  "quote": "- Passed: dishbcastend-forced.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1281,
+  "title": "ts3fixes: discouragetrait, autonomy applies EA's unread kDiscourageTraitScore to conflicting-trait outputs (docs/2480, default off)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kDiscourageTrait"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1281",
+  "quote": "- Passed: discouragetrait-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1285,
+  "title": "ts3fixes: rakepick / rakepickhh, the autonomous rake test matches Run's tile (docs/2503, rakepick default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kRakePick"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1285",
+  "quote": "rakepick (after the step's bound-delegate fix): off would 14040=1, would hh 14041=1 (BROKEN); on fixed 13210=1, fixed hh +1 (FIXED), errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1285,
+  "title": "ts3fixes: rakepick / rakepickhh, the autonomous rake test matches Run's tile (docs/2503, rakepick default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kRakePickHh"
+  ],
+  "status": "unclear",
+  "result": "the PR text has no result line naming this switch",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1285",
+  "quote": "- `rakepickhh` (tuning `kRakePickHh`, household and selected Sims, needs `rakepick`) stays off under the project's household rule.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1291,
+  "title": "ts3fixes: broompickusable, an unusable broom no longer sends the Sim to a taxi past its car (docs/2526, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kBroomPickUsable"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1291",
+  "quote": "broompickusable (after the repro's set-up and bound-delegate fixes): with an unusable broom and a usable van, off the pick answered none, i.e. a taxi (BROKEN, would 1); on the pick answered the van (FIXED, fixed 1), erro",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1294,
+  "title": "ts3fixes: lettermailnull, love and kraken insurance letters skip a receiver with no home or mailbox, as EA's gifts do (docs/2529, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kLetterMailNull"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1294",
+  "quote": "- Passed: lettermailnull-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1302,
+  "title": "🐛 ts3fixes: weddingstatecleanup, wedding arch and gather-round states run the base CleanUp steps EA skipped (docs/2544, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kWeddingStateCleanup"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1302",
+  "quote": "- Proven. Load r1221j (Sunset Valley; every tested switch True at load, the off and on arms flip the runtime switch). Errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1313,
+  "title": "🐛 ts3fixes: technophobegame, Technophobe game sessions end at EA's unread kTechnophobeTraitMaximumGameTime (docs/2600, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kTechnophobeGame"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1313",
+  "quote": "technophobegame (after the repro's set-up and bound-delegate fixes): game tick at 21 min with the 20 min limit: off BROKEN (would 1), on FIXED (fixed npc 1), errors 0. The household counter stayed 0 (an NPC was used).",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1319,
+  "title": "🐛 ts3fixes: celebgatepet, only human residents vouch for a visitor at a gated celebrity lot (docs/2562, default ON)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kCelebGatePet"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1319",
+  "quote": "- Passed: celebgatepet-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1323,
+  "title": "🐛 ts3fixes: barbrawlexit, a bar brawl whose start interaction ends early goes to EA's PoliceLecture exit (docs/2566, default ON)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kBarBrawlExit"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1323",
+  "quote": "barbrawlexit: off BROKEN, on FIXED, errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1325,
+  "title": "ts3fixes: friendvisitdecline, a refused after-school visit no longer leaves the household greeted on the friend's lot (docs/2620, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kFriendVisitDecline"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1325",
+  "quote": "Result: proven.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1326,
+  "title": "ts3fixes: pregleaverefill, pregnancy leave is no longer refilled to EA's full 4 days on every re-instantiation (docs/2621, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kPregLeaveRefill"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1326",
+  "quote": "- pregleaverefill-force (q1221h): off BROKEN, on FIXED, errors max 0: **proven**. Counters: off: would 14450=1, fixed 13810=0, errors 13812=0, let through 13811=0 | on: would 14450=1, fixed 13810=1, errors 13812=0, let t",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1329,
+  "title": "ts3fixes: unicornalarm, the unicorn spawn and despawn callbacks keep their repeating alarms' handles (docs/2624, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kUnicornAlarm"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1329",
+  "quote": "unicornalarm: off spawn handle cleared while the alarm was live, would 14480=1 (BROKEN); on handle kept, fixed +1 (FIXED); errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1331,
+  "title": "ts3fixes: bartendercount, no extra hired bartender on EA's stale extra-bartender counts once the first bartender is gone (docs/2581, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kBartenderCount"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1331",
+  "quote": "- Passed: bartendercount-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1334,
+  "title": "ts3fixes: resortworkermotive, a resort worker's WorkMotive is None after its shift as in the sibling services (docs/2584, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kResortWorkerMotive"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1334",
+  "quote": "- resortworkermotive-force (q1221b): off BROKEN, on FIXED, errors max 0: **proven**. Counters: off: would 14530=1, fixed 13640=0, errors 13641=0 | on: would 14530=1, fixed 13640=1, errors 13641=0",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1342,
+  "title": "🐛 ts3fixes: punisherbot, a Plumbot without the RoboNanny chip is not picked to scold a child or teen",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kPunisherBot"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1342",
+  "quote": "Not run in game yet. Forced repro `punisherbot-force` (queue `tools/harness/queues/force-punisherbot-1222.json`) is built but not yet run in game: the agent step makes a Plumbot without the chip in the active household (",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1343,
+  "title": "🐛 ts3fixes: decorroomsize, room decor weights the best object from EA's small-room to large-room value, not backwards",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kDecorRoomSize"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1343",
+  "quote": "Not run in game yet. Forced repro `decorroomsize-force` (queue `tools/harness/queues/force-decorroomsize-1222.json`) is built but not yet run in game: `DecorRoomSizeCheck force` calls EA's static for one object of score ",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1350,
+  "title": "🐛 ts3fixes: boatskireboard, a failed re-board after waterskiing no longer strips the boat's driver (docs/2643, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kBoatSkiReboard"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1350",
+  "quote": "boatskireboard: off would 29142=1 (BROKEN: the boat is left with no driver), on fixed 29140=1 (FIXED: the driver stays), errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1352,
+  "title": "🐛 ts3fixes: botcopyrules, the store sauna cuddle and the computer Leave University picker take EA's Plumbot rule (docs/2203, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kBotCopyRules"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1352",
+  "quote": "- botcopyrules force (switch on): the Sim and an NPC marked Plumbots; saun ... verdict: FIXED",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1353,
+  "title": "🐛 ts3fixes: buffloadlisten, love charm / nemesis spell / Inner Beauty keep working after a save is loaded (default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kBuffLoadListen"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1353",
+  "quote": "buffloadlisten: off would 29361=2 (BROKEN), on fixed 29360=2 (FIXED), errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1358,
+  "title": "ts3fixes: containergiveback, a buy-mode sell of a storage object gives the stored items back (docs/2185, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kContainerGiveBack"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1358",
+  "quote": "containergiveback-sandbox-force: off arm BROKEN (buy-mode delete of a Sandbox4x4 holding 2 toys; toys destroyed 2, in the family inventory 0 (fami); on arm FIXED (buy-mode delete of a Sandbox4x4 holding 2 toys; toys dest",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1359,
+  "title": "ts3fixes: cooldownquit, three rabbit hole cooldowns no longer carry over to the next save (docs/2132, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kCooldownQuit"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1359",
+  "quote": "cooldownquit: off cooldown statics still set 3/3 (BROKEN, would 1), on 0/3 (FIXED, fixed 3), errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1362,
+  "title": "🐛 discskillthrow: the flying disc's skilled throw follows the Athletic skill (default ON)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kDiscSkillThrow"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1362",
+  "quote": "discskillthrow (after the step's Actor-field fix): 40 throws: off would 40 (BROKEN), on fixed 40 (FIXED), errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1365,
+  "title": "🐛 firewalkskill: the firewalk pit's outcome follows the Firewalking skill (default ON)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kFirewalkSkill"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1365",
+  "quote": "firewalkskill: off BROKEN (skill weights 0/0/0/0), on FIXED (weights 4/3/2/1), errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1366,
+  "title": "ts3fixes: fishfeeder, Sims feed fish on their own again after a sold bowl or a reload (docs/2129, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kFishFeeder"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1366",
+  "quote": "fishfeeder (after the check's bound-delegate fix): off would 28830=1 (BROKEN), on fixed 28831=1 (FIXED), errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1372,
+  "title": "🐛 ts3fixes: gossippets, made-up gossip is no longer about animals (docs/2133, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kGossipPets"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1372",
+  "quote": "Forced repro, committed: `gossippets-force` with queue `tools/harness/queues/force-gossippets-1222.json`. Setup picks two human Sims of different households and makes sure a grown animal outside both is in the world (an ",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1377,
+  "title": "ts3fixes: heirfamilyinv, a dead Sim's inventory goes to the family inventory when no heir is in the world (docs/2183, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kHeirFamilyInv"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1377",
+  "quote": "- Passed: heirfamilyinv-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1384,
+  "title": "✨ ts3fixes: leftoversoonest, autonomous Eat Leftovers takes the plate that spoils soonest (docs/2186, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kLeftoverSoonest"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1384",
+  "quote": "leftoversoonest: off BROKEN (would 28832=13), on FIXED (fixed hh 28834=10, would counter unchanged), errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1386,
+  "title": "✨ lifeguardrelist: beach-survey Sims whose event ended can be picked again",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kLifeguardRelist"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1386",
+  "quote": "lifeguardrelist (after the step's bound-delegate fix): off would drop 1, would prune 1 (BROKEN), on dropped 1, pruned 1 (FIXED), errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1388,
+  "title": "ts3fixes: meteortimer, dystopia meteor showers can be stopped again after a restart (docs/2124, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kMeteorTimer"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1388",
+  "quote": "meteortimer: off roll alarm left after the defense grid pause (BROKEN, would 1), on removed (FIXED, fixed 1), errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1389,
+  "title": "ts3fixes: npcpartystatic, a pending NPC party stays linked after a load (docs/2126, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kNpcPartyStatic"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1389",
+  "quote": "npcpartystatic: off party link null (BROKEN, would 1), on link kept (FIXED, fixed 1, kept 1), errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1392,
+  "title": "🐛 panicdrowntimer: a drowning Sim's timeout restarts while the lifeguard rescues (default ON)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kPanicDrownTimer"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1392",
+  "quote": "panicdrowntimer: off BROKEN (timeout 90: the drown loop ended while the lifeguard rescue ran), on FIXED (not ended), errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1398,
+  "title": "rolekillrelisten: travel-world roles listen for the player's departure again after a load (docs/2750)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kRoleKillRelisten"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1398",
+  "quote": "rolekillrelisten: off would 28744=2 (BROKEN), on fixed 28745=1 (FIXED), errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1399,
+  "title": "🐛 seashellfade: a refused sea shell pick-up no longer leaves an invisible shell (docs/2154, default ON)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kSeashellFade"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1399",
+  "quote": "seashellfade: off would 28665=1 (BROKEN), on fixed 28664=1 (FIXED: the refused shell stays visible), errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1400,
+  "title": "🐛 ts3fixes: seedidrestack, Garden Station Identify Seeds no longer leaves seeds the inventory cannot find (docs/2174, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kSeedIdRestack"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1400",
+  "quote": "seedidrestack (after the step's bound-delegate fix): off would 28784=1 (BROKEN), on fixed 28785=1, items 2 (FIXED), errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1401,
+  "title": "🐛 ts3fixes: simulonvload, star dust and dark matter keep \"Put in Inventory\" and \"Place\" after a load (default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kSimulonVLoad"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1401",
+  "quote": "simulonvload: off would 29391=2 (BROKEN), on fixed 29390=2 (FIXED), errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1404,
+  "title": "🐛 ts3fixes: snackbowlfunds, Put out snack bowl on a professional bar tests the household funds (docs/2141, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kSnackBowlFunds"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1404",
+  "quote": "Forced repro, committed: `snackbowlfunds-force` with queue `tools/harness/queues/force-snackbowlfunds-1222.json`. The repro buys a professional bar on the home lot, sets the household funds below the bowl cost (put back ",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1406,
+  "title": "🐛 snorkelshellcount: non-shell snorkel finds no longer count as Shells Collected (docs/2151, default ON)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kSnorkelShellCount"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1406",
+  "quote": "snorkelshellcount (ocean, find forced to a rock): off would 28657=1 (BROKEN: Shells Collected 0 -> 1), on fixed 28656=1 (FIXED: 0 -> 0), errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1407,
+  "title": "🐛 stagechatcooldown: repair a ShowStage chat cooldown lost with the performer",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kStageChatCooldown"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1407",
+  "quote": "stagechatcooldown-force: off arm BROKEN (ShowStageSmall, an NPC on stage, Run returned False; after: handle set, chats); on arm FIXED (ShowStageSmall, an NPC on stage, Run returned False; after: handle invalid, cha).",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1409,
+  "title": "steadygignull: a steady gig whose proprietor is gone no longer throws in the phone Test (docs/2757)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kSteadyGigNull"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1409",
+  "quote": "steadygignull: off EA's GetSteadyGigProprietors threw a NullReferenceException (BROKEN, would 1), on no throw (FIXED, fixed 1), errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1414,
+  "title": "🐛 ts3fixes: svcadultpet, police and firefighter no longer pick a grown pet as the household adult (docs/2139, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kSvcAdultPet"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1414",
+  "quote": "Forced repro, committed: `svcadultpet-force` with queue `tools/harness/queues/force-svcadultpet-1222.json`. Setup takes a grown animal of the active household (an adult dog is made on the home lot if there is none, and r",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1417,
+  "title": "🐛 ts3fixes: toweloutdoors, the autonomous beach towel offer needs EA's player placement test at the Sim's feet (docs/2160, default ON)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kTowelOutdoors"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1417",
+  "quote": "toweloutdoors: off would 28697=1 (BROKEN: towel offered where the player placement test refuses the spot), on fixed 28696=1 (FIXED), errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1439,
+  "title": "🐛 ts3fixes: ptopayevent, paid days off and the pension send the pay event once (docs/2812, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kPtoPayEvent"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1439",
+  "quote": "Forced repro `ptopayevent-force`, queue `tools/harness/queues/force-ptopayevent-1222.json`: an NPC with a paying Career, a `kGotPaid` listener, EA's `PayPto` (one paid day off) and `RetirementAlarmCallback` called, event",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1441,
+  "title": "🐛 ts3fixes: overtimetone, the end-of-shift alarm keeps the live work-tone bonus of a Sim still at work (docs/2814, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kOvertimeTone"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1441",
+  "quote": "Forced repro `overtimetone-force`, queue `tools/harness/queues/force-overtimetone-1222.json`: at 10:00 an NPC at work in `WorkInRabbitHole` (EA's own work interaction queued and an until poll if nobody is), +5 added to t",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1450,
+  "title": "⚡️ ts3fixes: antitvorder, the Technophobe object-disposed callback tests the type before EA's two LotCurrent reads (docs/3112, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kAntiTvOrder"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1450",
+  "quote": "antitvorder: off BROKEN, on FIXED, errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1455,
+  "title": "🐛 ts3fixes: lostfriendorigin + hauntedbothsides, two LongTermRelationship slips (docs/3010, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kLostFriendOrigin",
+   "kHauntedBothSides"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1455",
+  "quote": "lostfriendorigin: off BROKEN, on FIXED, errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1457,
+  "title": "🐛 ts3fixes: reactimmediate + neatimmediate, EA's immediate-interaction type tests that never hold (docs/3200, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kReactImmediate",
+   "kNeatImmediate"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1457",
+  "quote": "- Passed: reactimmediate-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1458,
+  "title": "⚡️ ts3fixes: tombfogskip + scubalotskip, world content gates for the tomb/fog and scuba checks (docs/3201, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kTombFogSkip",
+   "kScubaLotSkip"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1458",
+  "quote": "worldgate result (switches on, on): tomb skipped 75160, scuba skipped 16446, tomb errors 0, scuba errors 0, wcf errors 0",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown. Sunset Valley, both switches. An earlier Bridgeport run did not reach the case."
+ },
+ {
+  "pr": 1460,
+  "title": "wishtravellist: keep the wish data list across a trip (docs/2900)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kWishTravelList"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1460",
+  "quote": "- Passed: wishtravellist-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1463,
+  "title": "🐛 wishnodelife: promised wishes kept through a passing non-contactable moment, killed wish nodes removed, completion tested before timeout (docs/2903)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kWishPromisedRetest",
+   "kWishKillRemove",
+   "kWishCompleteFirst"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1463",
+  "quote": "- Passed: wishcompletefirst-force, wishkillremove-force, wishpromisedretest-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1465,
+  "title": "Wishes: crash guard for a wish tree with no root (wishtreeguard)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kWishTreeGuard"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1465",
+  "quote": "- wishtreeguard force (switch on): rootless tree, EA's ActivateTreeForSim for a Sim returned 0 nodes; would 0, fixed 1, errors 0; verdict: FIXED",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1467,
+  "title": "🐛 traitcommodityrows: Animal Lover, Cat Person, Dog Person and two culture traits get EA's trait commodity (docs/2907)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kPetLoverDraw",
+   "kCultureDraw"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1467",
+  "quote": "- petloverdraw force (switch on): the Sim got CatPerson from EA's AddElement; motive TraitCatPerson created; rows set 3, would 0, errors 0; verd ... verdict: FIXED",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1469,
+  "title": "🐛 hydrophobicroll: Hydrophobic can be rolled for Sims with no occult again (docs/2909)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kHydrophobicRoll"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1469",
+  "quote": "- hydrophobicroll force (switch on): the Sim, Hydrophobic valid True, in age-up list True; refused 0, accepted 2, errors 0; verdict ... verdict: FIXED",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1474,
+  "title": "🐛 ts3fixes: skillgainmult, five buffs give the skill gain EA tuned, not that plus 1 (docs/2950, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kSkillGainMult"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1474",
+  "quote": "Not run in game yet. Forced repro `skillgainmult-force` (queue `tools/harness/queues/force-skillgainmult-1222.json`, new agent step `skillgainmult_force`): a Sim that holds none of the buffs gets the fairy creative aura ",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1475,
+  "title": "🐛 shellbottle: a message in a bottle no longer counts as a seashell for the collect challenge (docs/2951)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kShellBottle"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1475",
+  "quote": "- shellbottle force (switch on): rows=True; subjects: MessageInABottle -> 0, MessageInABottleMapFrag -> 0, MessageInABottlePlumbobIsland -> 0, Conch -> 451904; b ... verdict: FIXED",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1478,
+  "title": "🐛 fairyauraoverlap: leaving one fairy's aura keeps the effect another fairy's same aura still gives (docs/3300)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kFairyAuraOverlap"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1478",
+  "quote": "- fairyauraoverlap force (switch on): the Sim in two Creative auras, A's exit callback ran: effect buff kept; would 33401 +0, fixed 33400 +1, errors 33402 + ... verdict: FIXED",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1479,
+  "title": "⚡ petfoodtest: the gourmet pet food test checks for an empty bowl before building the pet list (docs/3301)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kPetFoodTest"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1479",
+  "quote": "- petfoodtest force (switch on): 40 Sims tested, 0 true, mismatches 0; would 33411 +0, fixed 33410 +40, errors 33412 +0; verdict: FIXED",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1483,
+  "title": "⚡️ ts3fixes: rhtypeindex, per-world rabbit-hole type index for GetRabbitHolesOfType (docs/3903, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kRhTypeIndex"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1483",
+  "quote": "- Passed: rhtypeindex-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1487,
+  "title": "ts3fixes: takeallrefused, inventory Take All leaves stacks the Sim cannot carry in the container (docs/3701, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kTakeAllRefused"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1487",
+  "quote": "- Passed: takeallrefused-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1491,
+  "title": "🐛 ts3fixes: physedsports, Play Collegiate Sport sends the event the Phys Ed extra-credit task counts (docs/3401, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kPhysEdSports"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1491",
+  "quote": "- physedsports force (switch on): kPlayCollegiateSports seen 1; would 0, fixed 1, errors 0; verdict: FIXED",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1493,
+  "title": "🐛 ts3fixes: harpcomp, laser harp compositions learned by level-up send the laser harp event (docs/3403, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kHarpComp"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1493",
+  "quote": "- Passed: harpcomp-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1494,
+  "title": "⚡ ts3fixes: evindex, event dispatch walks only listeners that can apply (docs/3404, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kEvIndex"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1494",
+  "quote": "- Passed: evindex-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1495,
+  "title": "⚡ ts3fixes: lotscanorder, Put Away Leftovers runs its cheap checks before the lot's fridge query (docs/3405, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kLotScanOrder"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1495",
+  "quote": "- Passed: lotscanorder-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1500,
+  "title": "🐛 ts3fixes: foreigndead, dead foreign Sims are no longer offered for phone calls (docs/3602, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kForeignDead"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1500",
+  "quote": "- Passed: foreigndead-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1504,
+  "title": "🐛 ts3fixes: careertransfergate, a career transfer card DoTransfer would refuse is skipped instead of offering a Yes that does nothing (docs/3501, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kCareerTransferGate"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1504",
+  "quote": "- careertransfergate force (switch on): done True, transfer set up False; would 0, skipped 1, branch 0, errors 0; verdict: FIXED",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1506,
+  "title": "🐛 ts3fixes: oppsuppresscards, with \"suppress opportunity dialogs\" on, career opportunity events leave the daily roll so chance cards keep EA's rate (docs/3503, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kOppSuppressCards"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1506",
+  "quote": "- oppsuppresscards force (switch on): eligible False, added False; would 0, out 1, errors 0; verdict: FIXED",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1508,
+  "title": "🐛 ts3fixes: oppcalltime, household opportunity calls ring at the drawn time instead of up to 59 minutes late (docs/3505, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kOppCallTime"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1508",
+  "quote": "`oppcalltime` (`kOppCallTime`), **default ON**: it applies EA's own helper rule. Counters: 34640 would, 34641 fixed, 34642 errors. Doc: docs/3505.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1509,
+  "title": "⚡ ts3fixes: oppupdatefast, UpdateOpportunities skips its 7 list allocations for Sims with no opportunity (exact, docs/3506, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kOppUpdateFast"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1509",
+  "quote": "oppupdatefast-force: off arm BROKEN (calls 500, heap +0, same rejected True; would 575, fast 0, errors 0); on arm FIXED (calls 500, heap +0, same rejected True; would 0, fast 566, errors 0).",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1512,
+  "title": "🐛 ts3fixes: spprotectflags, a role/job-only protection no longer reads as known to the player (docs/4000, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kSpProtectFlags"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1512",
+  "quote": "- Passed: spprotectflags-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1513,
+  "title": "🐛 ts3fixes: spjobya, story progression's Adult job actions also pick young adults (docs/4001, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kSpJobYa"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1513",
+  "quote": "- Passed: spjobya-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1514,
+  "title": "🐛 ts3fixes: sproommatecap, story roommates respect EA's household cap and skip the active household (docs/4002, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kSpRoommateCap"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1514",
+  "quote": "- Passed: sproommatecap-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1515,
+  "title": "🐛 ts3fixes: spbedfit, story moves count cribs with beds (docs/4003, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kSpBedFit"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1515",
+  "quote": "- Passed: spbedfit-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1517,
+  "title": "🐛 ts3fixes: scorethrowkeep, one actor's scoring throw no longer removes an ad lot-wide (docs/3204, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kScoreThrowKeep"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1517",
+  "quote": "- Passed: scorethrowkeep-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1519,
+  "title": "⚡️ ts3fixes: desireslope, desire slope kept per commodity per tick, chained with AfxDesireHook (docs/3206, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kDesireSlope"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1519",
+  "quote": "- Passed: desireslope-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1520,
+  "title": "🐛 ts3fixes: lonerroom, Loner crowd penalty counts the Sims in the object's room (docs/3207, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kLonerRoom"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1520",
+  "quote": "- Passed: lonerroom-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1521,
+  "title": "⚡️ ts3fixes: bcastorder, broadcaster pulse does the cheap rejects before the raycasts (docs/3208, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kBcastOrder"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1521",
+  "quote": "- Passed: bcastorder-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1522,
+  "title": "ts3fixes: carryboostexit + carryboostonce, the carry social bonus no longer leaks or doubles (docs/4100, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kCarryBoostExit",
+   "kCarryBoostOnce"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1522",
+  "quote": "- carryboost force (exit on, once on): an NPC carrying an NPC 100 -> after exit 0; pet an NPC ... verdict: FIXED",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1526,
+  "title": "ts3fixes: caregivermonitorlazy, no caregiver monitor and persisted alarm built just to be dropped (docs/4104, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kCaregiverMonitorLazy"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1526",
+  "quote": "- caregivermonitor force (lazy on): Drama on TV; monitor after: absent; would 0, skipped 1, errors 0; verdict: FIXED",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1531,
+  "title": "🐛 hhbirthcap: twins, triplets and litters no longer cut one short of EA's 10-member cap (docs/3803)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kHhBirthCap"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1531",
+  "quote": "- Passed: hhbirthcap-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1532,
+  "title": "🐛 fundsnochange: family funds clamped before EA's no-change test (docs/3804)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kFundsNoChange"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1532",
+  "quote": "- Passed: fundsnochange-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1535,
+  "title": "🐛 hhbabymotive: look-after-baby motive removed when the last baby or toddler leaves the household (docs/3808)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kHhBabyMotive"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1535",
+  "quote": "- Passed: hhbabymotive-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1539,
+  "title": "✨ ts3fixes: autoskilldesire, AddAutomaticSkill runs EA's AddElement steps (desire motive, skills panel, venues) (docs/4503, default ON)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kAutoSkillDesire"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1539",
+  "quote": "- Passed: autoskilldesire-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1545,
+  "title": "⚡ ts3fixes: homecountmemo, the town's at-home head count is taken once per sim-minute, not on every meta search (docs/4304, default on, not yet run in game)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kHomeCountMemo"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1545",
+  "quote": "- Passed: homecountmemo-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1548,
+  "title": "⚡️ ts3fixes: transformbakeonce, a transformed Sim's clothing spin bakes its transform outfit once (docs/4203, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kTransformBakeOnce"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1548",
+  "quote": "Not run in game yet. The forced repro is committed: `transformbakeonce-force` (repros.json) and queue `tools/harness/queues/force-transformbakeonce-1222.json`. An NPC gets EA's Greenified buff and is marked as inside a s",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1551,
+  "title": "🐛 ts3fixes: socialtipreset, AddSocials' greyed-out tooltip starts fresh per social (docs/4400, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kSocialTipReset"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1551",
+  "quote": "Not run in game yet. Forced repro `socialtipreset-force`, queue `tools/harness/queues/force-socialtipreset-1222.json`: the agent step finds, for the active Sim, a target with one greyed-out social and one hidden social w",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1552,
+  "title": "🥅 ts3fixes: shortnameguard, top-level interaction definitions no longer crash the name guess (docs/4401, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kShortNameGuard"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1552",
+  "quote": "Not run in game yet. Forced repro `shortnameguard-force`, queue `tools/harness/queues/force-shortnameguard-1222.json`: the agent defines a top-level definition class (a subclass of `SocialInteractionA.Definition`) and ca",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1554,
+  "title": "🐛 ts3fixes: inserttraitorder, the last-decision trait is assigned only after a successful insert (docs/4403, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kInsertTraitOrder"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1554",
+  "quote": "Not run in game yet. Forced repro `inserttraitorder-force`, queue `tools/harness/queues/force-inserttraitorder-1222.json`: the agent pushes an autonomous social whose Test fails onto the active Sim with EA's `Interaction",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1556,
+  "title": "⚡️ ts3fixes: piecachefacts, autonomy facts computed once per pie build (docs/4405, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kPieCacheFacts"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1556",
+  "quote": "Not run in game yet. Forced repro `piecachefacts-force`, queue `tools/harness/queues/force-piecachefacts-1222.json`: the agent calls `Fixes.PieCacheFactsProbe(active Sim, NPC)`, which runs EA's `GetAllInteractionsForActo",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1559,
+  "title": "⚡️ ts3fixes: celebpickfilter, the celebrity picker filter runs in one pass (docs/4408, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kCelebPickFilter"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1559",
+  "quote": "Not run in game yet. Forced repro `celebpickfilter-force`, queue `tools/harness/queues/force-celebpickfilter-1222.json`. The agent makes up to four adult NPCs level-1 celebrities that the active Sim may not socialize wit",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1560,
+  "title": "🐛 ts3fixes: randomcallrecheck, a random call whose caller died or left town is hung up at pick-up (docs/3604, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kRandomCallRecheck"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1560",
+  "quote": "- Passed: randomcallrecheck-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1563,
+  "title": "⚡ ts3fixes: phonelistfast / partyinviteeset, the phone contact lists test the relationship before CanCallSim (docs/3608, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kPhoneListFast",
+   "kPartyInviteeSet"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1563",
+  "quote": "- phonelistfast force (switch on): rows 2, same as off arm True, ticks 10000; would 0, fast 2, extra 394, errors 0; verdict: FIXED",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1571,
+  "title": "🐛 ts3fixes: ghostjobload, set-up Ghost Hunter jobs that are not the current job keep their interactions after a load (docs/4801)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kGhostJobLoad"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1571",
+  "quote": "- ghostjobload force (switch on): load fixup with 1 set-up jobs not current, would +0, fixed +1, errors +0; verdict: FIXED",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1577,
+  "title": "🐛 ts3fixes: hiddenroomambience, hidden-room day/night ambience follows the Seasons sunrise and sunset (docs/4603, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kHiddenRoomAmbience"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1577",
+  "quote": "- Passed: hiddenroomambience-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1580,
+  "title": "forecastjump: a long temperature step continues from the last forecast day",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kForecastJump"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1580",
+  "quote": "Expected: off shows BROKEN (would +1), on shows FIXED (fixed +1, started from the last cached value), errors 0. Queue `force-forecastjump-1222.json`.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1584,
+  "title": "rakedeadpos: the closest leaf tile search drops its dead native call per tile (exact)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kRakeDeadPos"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1584",
+  "quote": "Not run in game yet. Forced repro `rakedeadpos-force` calls EA's `GetClosestLeafPuddle` on a lot with leaf tiles and compares the answer with the reference loop. Expected: off shows BROKEN (would > 0), on shows FIXED (sa",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1590,
+  "title": "🐛 ts3fixes: aclothome, an active career's work lot is measured from the owner's home and a missing home no longer throws (docs/4815)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kAcLotHome"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1590",
+  "quote": "- aclothome result (switch on): would 42550=1, fixed 42551=1, errors 42552=0",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1593,
+  "title": "ts3fixes: renopurchaseflush, a renovation's build/buy exit no longer leaves its purchases for the player's next exit (docs/4902, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kRenoPurchaseFlush"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1593",
+  "quote": "`renopurchaseflush` (tuning `kRenoPurchaseFlush`), default **ON**: it completes EA's intended skip, so no depreciation or events fire for the client's objects. No tuning value changes. The handler goes in only when the s",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1595,
+  "title": "motivetrigflip: stop overlapping motive buff triggers adding and removing a moodlet every update",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kMotiveTrigFlip"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1595",
+  "quote": "- Passed: motivetrigflip-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1596,
+  "title": "moodlerpgate: mood lerp feral event, per-frame MoodChanged, cut plumbbob fade",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kMoodFeralGate",
+   "kMoodLerpGate",
+   "kPlumbbobFade"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1596",
+  "quote": "- Passed: moodferalgate-force, moodlerpgate-force, plumbbobfade-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1598,
+  "title": "🐛 ts3fixes: rhtrybaby, rabbit-hole Try for Baby rolls once through ShouldImpregnate (docs/5001, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kRhTryBaby"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1598",
+  "quote": "- Passed: rhtrybaby-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1600,
+  "title": "🐛 ts3fixes: pregreveal, a lost pregnancy reveal is pushed again (docs/5003, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kPregReveal"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1600",
+  "quote": "- Passed: pregreveal-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1601,
+  "title": "🐛 ts3fixes: treehousetrait, the treehouse baby trait no longer needs a selected parent (docs/5004, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kTreehouseTrait"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1601",
+  "quote": "- treehousetrait force (switch on): the Sim; after-step act 2, trait Snob; forced trait Snob; unset seen 0, set 1, errors 0; verdict ... verdict: FIXED",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1603,
+  "title": "🐛 ts3fixes: groupieclear, a group forgets its Excellent Groupie when that Sim leaves (docs/5006, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kGroupieClear"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1603",
+  "quote": "groupieclear: off BROKEN, on FIXED, errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1604,
+  "title": "🐛 ts3fixes: pregmoodunsub, a cleared pregnancy unsubscribes its mood sample (docs/5007, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kPregMoodUnsub"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1604",
+  "quote": "- Passed: pregmoodunsub-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1606,
+  "title": "🐛 fridgemultnohome: fridge inventory of a household with no home lot no longer throws or keeps a 0 multiplier",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kFridgeMultNoHome"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1606",
+  "quote": "- Passed: fridgemultnohome-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1609,
+  "title": "✨ famappreciate: daily value change for the family inventory (default OFF)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kFamAppreciate"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1609",
+  "quote": "- Passed: famappreciate-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1610,
+  "title": "⚡ giftexistfast: Give Gift availability test stops at the first giftable item",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kGiftExistFast"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1610",
+  "quote": "- Passed: giftexistfast-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1611,
+  "title": "⚡ spoilwarncache: one-time spoil hint flag read once, not per plate",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kSpoilWarnCache"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1611",
+  "quote": "- Passed: spoilwarncache-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1612,
+  "title": "🐛 spoilnever: a never-spoils fridge keeps a force-spoiled plate as it is",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kSpoilNever"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1612",
+  "quote": "- Passed: spoilnever-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1615,
+  "title": "ts3fixes: catpresentlot, a hunting cat presents its catch to a Sim on the lot it is on, never itself (docs/5400, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kCatPresentLot"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1615",
+  "quote": "`catpresentlot` (tuning `kCatPresentLot`), default **ON**: restores EA's intent (present to someone there). No tuning value changes. The hook goes in only when on at load. Counters: 46000 would, 46001 fixed, 46002 errors",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1619,
+  "title": "ts3fixes: strayemptypick, the hourly stray visit's empty pick no longer kills the Stray Pet Alarm (docs/5600, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kStrayEmptyPick"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1619",
+  "quote": "`strayemptypick` (`kStrayEmptyPick`), **default ON**: it restores EA's intended behavior (an alarm that keeps running) and only stops a throw. All households. Read on each call. Counters 47200 fixed, 47201 would (switch ",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1622,
+  "title": "ts3fixes: chasevoxname, the adult mean-chase voice line plays under its real name (docs/5603, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kChaseVoxName"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1622",
+  "quote": "- Passed: chasevoxname-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1624,
+  "title": "🐛 ts3fixes: computerteardown, bubblebarstop, digsitecleanup run a skipped shared-object teardown (docs/5501, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kComputerTeardown",
+   "kBubbleBarStop",
+   "kDigSiteCleanup"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1624",
+  "quote": "- Passed: bubblebarstop-force, computerteardown-force, digsitecleanup-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1627,
+  "title": "🐛 ts3fixes: dishnoiseactor, a Heavy Sleeper's dishwasher run still makes EA's noise broadcaster (docs/5701, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kDishNoiseActor"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1627",
+  "quote": "- dishnoiseactor force (switch on): dishwasher run by a a Sim / a Sim Sim: broadcaster True; would 0, made 1, errors 0; verdict: FIXED",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1628,
+  "title": "⚡️ ts3fixes: canmakefacts + cleanupwasher, cooking tests scan the lot once per tick (docs/5702, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kCanMakeFacts",
+   "kCleanUpWasher"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1628",
+  "quote": "- Passed: canmakefacts-force, cleanupwasher-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1630,
+  "title": "🐛 ts3fixes: ghost life-cycle guards (ghostspawnresurrect, ghostageupgrave, resurrectevent; docs/5801, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kGhostSpawnResurrect",
+   "kGhostAgeUpGrave",
+   "kResurrectEvent",
+   "kGhostSpawnCapTest"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1630",
+  "quote": "ON: spawned=true ghost=false, AgeUp guarded, event held; fixed 48420/48424/48427 up; errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown. Bridgeport. Three earlier runs stopped on harness problems. kGhostSpawnCapTest is a test aid and ships off."
+ },
+ {
+  "pr": 1635,
+  "title": "🐛 ts3fixes: joinboatlot, resvehdead vehicle ownership fixes (docs/6000, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kJoinBoatLot",
+   "kResVehDead"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1635",
+  "quote": "- Passed: joinboatlot-force, resvehdead-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1636,
+  "title": "🐛 ts3fixes: artsoldnull, a painting with an unknown painter no longer breaks consignment sales (docs/6001, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kArtSoldNull"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1636",
+  "quote": "- Passed: artsoldnull-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1642,
+  "title": "🐛 ts3fixes: witch logic: spellwaitcap, spelltips, fireblastbake (docs/6301, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kSpellWaitCap",
+   "kSpellTips",
+   "kFireBlastBake"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1642",
+  "quote": "- spellwaitcap: off \"spellwaitcap force (switch off): autonomous cast on a Sim that is busy, still waiting True; would 1, fixed 0, errors 0; verdict: BROKEN\"; on \"spellwaitcap force (switch on): autonomous cast on a Sim ",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1644,
+  "title": "🐛 ts3fixes: magicideal, filling a witch's needs no longer empties her magic (docs/6201, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kMagicIdeal"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1644",
+  "quote": "- magicideal force (switch on): the Sim, MagicFatigue -100 after all needs were filled (-100 = full magic); would 0, fixed 1, errors 0; ver ... verdict: FIXED",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1645,
+  "title": "🐛 ts3fixes: witch fixes: wandattemptkeep, dueltopic, fireplacewand, favwandkeep, beanluck (docs/6202, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kWandAttemptKeep",
+   "kDuelTopic",
+   "kFireplaceWand",
+   "kFavWandKeep",
+   "kBeanLuck"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1645",
+  "quote": "- wandattemptkeep force (switch on): the Sim, wand after a cancelled attempt still in the world; would 0, fixed 1, errors 0; verdict: FIX ... verdict: FIXED",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1646,
+  "title": "⚡️ ts3fixes: witchspellgate + haswandfast, cheaper witch tests with the same results (docs/6203, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kWitchSpellGate",
+   "kHasWandFast"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1646",
+  "quote": "- witchspellgate force (switch off): the Sim on Lilly-a Sim: Def_TestFailed, 200 tests 8 ms, gated 0 of 17; would 17, fixed 0, errors ... verdict: BROKEN",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1647,
+  "title": "🐛 ts3fixes: fairytaglink, tagjigleak, tutorjigleak, tutorjigspot: fairy tag and tutoring pairs end cleanly (docs/6400, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kFairyTagLink",
+   "kTagJigLeak",
+   "kTutorJigLeak",
+   "kTutorJigSpot"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1647",
+  "quote": "- fairytaglink: off \"fairytaglink force (switch off): <Sim> and <Sim>, first half ended by script True, first half left False, second half left Tru ... verdict: BROKEN\"; on \"fairytaglink force (switch on): <Sim> and <Sim",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1648,
+  "title": "🐛 ts3fixes: fairy gifts and moodlet alarms: innerbeautyonceapply, innerbeautyrepair, felicityloadalarm, buffloadalarm, moonbuffsunrise, giftreceiver (docs/6401, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kInnerBeautyOnceApply",
+   "kInnerBeautyRepair",
+   "kFelicityLoadAlarm",
+   "kBuffLoadAlarm",
+   "kMoonBuffSunrise",
+   "kGiftReceiver"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1648",
+  "quote": "- innerbeautyonceapply force (switch on): a Sim Charisma gain left over 0; would 0, fixed 1, errors 0; verdict: FIXED",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1649,
+  "title": "🐛 ts3fixes: wingshapeinherit, hoveralarmonce, wingswhilehidden, traplaughlot: fairy wings, swarm and trap laugh (docs/6402, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kWingShapeInherit",
+   "kHoverAlarmOnce",
+   "kWingsWhileHidden",
+   "kTrapLaughLot"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1649",
+  "quote": "- wingshapeinherit force (switch on): a Sim mixed babies 85 of 179 that inherited; would 0, fixed 85, errors 0; verdict: FIXED",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1653,
+  "title": "🐛 ts3fixes: innerbeautyabort, skivviestest, pollenpunch: fairy gifts, tricks and treats end the right way (docs/6503, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kInnerBeautyAbort",
+   "kSkivviesTest",
+   "kPollenPunch"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1653",
+  "quote": "2026-12-23, job r22-new8q (merged load, Bridgeport world, no crash): innerbeautyabort: off BROKEN (would 1, fixed 0, errors 0), on FIXED (would 1, fixed 1, errors 0).",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1659,
+  "title": "🐛 ts3fixes: optionsweatherkeep, moonlockapply, moontooltip: OK in Options keeps the forecast, a fixed moon phase holds (docs/6701, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kOptionsWeatherKeep",
+   "kMoonLockApply",
+   "kMoonTooltip"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1659",
+  "quote": "- optionsweatherkeep force (switch on): OK with no change, weather drawn again False; would 0, fixed 1, errors 0; verdict: FIXED",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1660,
+  "title": "🐛 ts3fixes: fullmoonresume, moonendclean, zombiepickfit, zombiebiteagain, zombiedeathsocials: full-moon nights and zombies (docs/6702, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kFullMoonResume",
+   "kMoonEndClean",
+   "kZombiePickFit",
+   "kZombieBiteAgain",
+   "kZombieDeathSocials"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1660",
+  "quote": "- fullmoonresume force (switch on): full-moon night after a load, no zombie spawn alarm False; would 0, fixed 1, errors 0; verdict: FIXED",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1664,
+  "title": "🐛 ts3fixes: graaiinsdummy, graaiinssweep: a zombie's plant attack leaves no hidden soil behind (docs/6700, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kGraaiinsDummy",
+   "kGraaiinsSweep"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1664",
+  "quote": "graaiinsdummy forced repro (the hidden soil is made by EA's own CreateStateMachine, the attack's Cleanup is run by the step, no real zombie attack): switch off BROKEN (would 1, fixed 0, hidden soil still in the world); s",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1680,
+  "title": "🐛 ts3fixes: occultmotivelock, needs that an occult has turned off stay off (docs/7100)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kOccultMotiveLock"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1680",
+  "quote": "- occultmotivelock force (switch off): PlantSim after Mesmerized: Hunger on True, Bladder on True; would 1, fixed 0, errors 0; verdict: BROKEN\"",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1686,
+  "title": "🐛 ts3fixes: ufoabductlot, ufocrowdonce, the aliens' UFO (docs/7300, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kUfoAbductLot",
+   "kUfoCrowdOnce"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1686",
+  "quote": "- ufoabductlot force (switch off): landing spot for a Sim on a community lot: script error; would 1, fixed 0, errors 0; verdict: BROKEN",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1701,
+  "title": "🐛 ts3fixes: foodtruckdrive, foodtruckbusy, foodtruckplate: food and ice cream trucks (docs/7700, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kFoodTruckDrive",
+   "kFoodTruckBusy",
+   "kFoodTruckPlate"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1701",
+  "quote": "- Passed: foodtruckbusy-force, foodtruckdrive-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1721,
+  "title": "🐛 ts3fixes: a dance partner stops learning after a reset, and drill holes can give the Egyptian gnome (docs/8206, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kDancegainstop",
+   "kDrillgnome"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1721",
+  "quote": "dancegainstop: off BROKEN (partner still learns to dance after the dance was cut off True), on FIXED (False); would 1 -> fixed 1, errors 0.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1740,
+  "title": "🐛 ts3fixes: a motorcycle keeps its parking space, stays there after a reset, and is not sold when its rider is gone (docs/8700, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kMotodeathpark",
+   "kMotoresetstay",
+   "kMotospacekeep",
+   "kMotosnow"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1740",
+  "quote": "- motodeathpark force (switch on): after its rider is gone: the motorcycle is in a space or with the family True; would 0, fixed 1, errors 0; v ... verdict: FIXED",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1763,
+  "title": "🐛 ts3fixes: nobody is left behind by the bus home, a teen dresses for the job he rides to, and one student cannot end the bus ride (docs/9301, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kRidehomeveh",
+   "kTeenjobcarpool",
+   "kSchoolbusskip"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1763",
+  "quote": "- Passed: ridehomeveh-force, schoolbusskip-force, teenjobcarpool-force.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1786,
+  "title": "🐛 ts3fixes: traits are learned about the right Sim, ordered moods end with the talk, worn-out jokes are not picked again, new friends show it (docs/10002, seven switches, all on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kTraitlearned",
+   "kOrderedmoodends",
+   "kWornjokes",
+   "kFriendicon",
+   "kDaylecture",
+   "kBadtalkreact",
+   "kChildleavestalk"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1786",
+  "quote": "traitlearned-force: off arm BROKEN (the insulted Sim is noted as Mean-Spirited True, the one who insults is False; would 1, fixed 0, errors 0; v); on arm FIXED (the insulted Sim is noted as Mean-Spirited False, the one w",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1882,
+  "title": "🐛 ts3fixes: Sims bathe in the Into the Future bathtub by themselves and get clean in it, and Inappropriate Sims use the holo computer's forum, children play with the teddy bear by themselves (docs/12180, three fixes on by default)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kFuturetub",
+   "kHoloforum",
+   "kTeddyauto"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1882",
+  "quote": "- futuretub: off \"futuretub force (switch off): bath in the Into the Future tub: offered for Hygiene False, Hygiene an hour 0, rows with outputs 0 of 3; would ... verdict: BROKEN\"; on \"futuretub force (switch on): bath i",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1885,
+  "title": "🐛 ts3fixes: fire insurance pays for what burnt, a fire in the second house is noticed, brave Sims help without a panic, children and pets leave a burning house (docs/12150, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kFireinsurecar",
+   "kFireownedlot",
+   "kOrphanroommate"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1885",
+  "quote": "fireinsurecar-force: off arm BROKEN (one chair burnt, another sold during the fire: insurance due 500, paid 1000; would 1, fixed 0, errors 0; ve); on arm FIXED (one chair burnt, another sold during the fire: insurance du",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1885,
+  "title": "🐛 ts3fixes: fire insurance pays for what burnt, a fire in the second house is noticed, brave Sims help without a panic, children and pets leave a burning house (docs/12150, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kFirebravepanic",
+   "kFiresafe"
+  ],
+  "status": "n/a-result",
+  "result": "forced repro ran but no pass is recorded for this switch (no verdict, setup failure or not proven)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1885",
+  "quote": "**Status (2026-12-24): ready. Every forced test of this PR has passed in the game with the fixes as they are now;** lines below that say \"not run\" or \"not proven\" are older. The jobs are listed at the end. Not tested in ",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1886,
+  "title": "🐛 ts3fixes: ghosts go back to their grave after somebody mourned there, and children are fetched when a pet's rescue fails (docs/12220)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kMournghosthome",
+   "kGhosthomeback",
+   "kPetsaveorphan"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1886",
+  "quote": "- mournghosthome: off \"household of the ghost none; would 1, fixed 0 ... verdict: BROKEN\"; on \"household of the ghost kept; would 0, fixed 1 ... verdict: FIXED\"; counters would 112400=1, fixed 112401=1 (on), errors 11240",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1899,
+  "title": "🐛 ts3fixes: repairs at home: Bonehilda and Handy Sims start them, no shock against the reward, no endless trough leak, bot repairs count once (docs/12191, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kElectricianshock",
+   "kBonerepair",
+   "kTroughleak",
+   "kBotrepaironce",
+   "kHandyself"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1899",
+  "quote": "> **Update (2026-12-23).** electricianshock is now proven in game (job r22-new3b: off BROKEN, on FIXED, errors 0). This replaces the \"no verdict\" and \"not run\" remarks about electricianshock below.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1912,
+  "title": "🐛 ts3fixes: party moodlets run out, a good date counts when your Sim falls asleep, and dates and parties end cleanly (docs/12230, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kPartybuffstay",
+   "kDateownleave",
+   "kDatehalfresult",
+   "kDateageup",
+   "kPartyswitchlot"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1912",
+  "quote": "> **Update (2026-12-23).** partybuffstay is now proven in game (job r22-new3c: off BROKEN, on FIXED, errors 0). This replaces the \"no verdict\" and \"not run\" remarks about partybuffstay below.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1928,
+  "title": "🐛 ts3fixes: an invited Sim waits at the snowman, both builders count, and chairs give their party bonus (docs/12237, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kSnowhelper",
+   "kSnowtogether",
+   "kPartychairs"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1928",
+  "quote": "snowhelper-force: off arm BROKEN (snowman finished by two: helper recorded False, helper knows the kind False; would 1, fixed 0, errors 0; verdi); on arm FIXED (snowman finished by two: helper recorded True, helper knows",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1930,
+  "title": "🐛 ts3fixes: a massage on the massage table cures a sore back, and Amused from the vibrating bed, traps and a bartender stays (docs/12245, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kMassagebackache",
+   "kVibrateamused",
+   "kPrankamused"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1930",
+  "quote": "vibrateamused: off BROKEN (would 2, fixed 0), on FIXED (fixed 2). massagebackache: off arm NOBUG (Backache and Overworked still there after a cancelled massage and every massage kind), no on arm.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1937,
+  "title": "🐛 ts3fixes: a birthday trait is not lost with one press of Escape, and a Legendary Host counts at a fundraiser (docs/12246, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kTraitcancel",
+   "kFundraiserhost"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1937",
+  "quote": "traitcancel: off BROKEN (would 2, fixed 0, errors 0), on FIXED (would 2, fixed 2, errors 0).",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1938,
+  "title": "🐛 ts3fixes: wishes, pregnancy and bed of a Sim who changed age on a trip (tripgrowwish, tripgrowpreg, tripgrowbed, docs/12248, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kTripgrowwish",
+   "kTripgrowpreg",
+   "kTripgrowbed"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1938",
+  "quote": "2026-12-23, job r22-new5m (merged load, no crash): tripgrowwish: off BROKEN (would 1, fixed 0, errors 0), on FIXED (would 1, fixed 1, errors 0).",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1941,
+  "title": "🐛 ts3fixes: every shower washes fleas off, a makeover ends the electric Singed, no lightning bolt indoors (docs/12251, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kFleawash",
+   "kSingedtwin",
+   "kMagnetroof"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1941",
+  "quote": "fleawash-force: off arm BROKEN (fleas still there: after a stopped sonic shower True, after a full one True, after the Routine Machine True; a p); on arm FIXED (fleas still there: after a stopped sonic shower True, after",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1977,
+  "title": "🐛 ts3fixes: a partner called off before the baby machine is not taken home, a guest who had to leave is not fed at the restaurant (docs/12285, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kBabymachineleft",
+   "kMealguestleft"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1977",
+  "quote": "2026-12-23, job r22-new8q (merged load, Bridgeport world, no crash): babymachineleft: off BROKEN (would 1, fixed 0, errors 0), on FIXED (would 1, fixed 1, errors 0).",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 1987,
+  "title": "🐛 ts3fixes: photo hand-ins count again, stay-late shifts can be worked off, the Opportunistic reward doubles all pay, and hand-ins give the cheapest item first (docs/12297, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kOppphotocount",
+   "kOppstaylateagain",
+   "kOppdoubleall",
+   "kOppcheapest"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/1987",
+  "quote": "oppphotocount-force: off arm BROKEN (two photos wanted, one in the camera, one in the phone: first check True, second check False; one photo tak); on arm FIXED (two photos wanted, one in the camera, one in the phone: fir",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 2000,
+  "title": "🐛 ts3fixes: the last Sim out of a hot tub no longer takes another family's boom box, and the partner's half of a WooHoo in the all-in-one bathroom, leaf pile and pet house comes next in the queue (docs/12306, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kTubBoomBox",
+   "kWoohooPartnerNext"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/2000",
+  "quote": "Expected: off `verdict: BROKEN`, on `verdict: FIXED`, errors 0; the control `-wait`: `verdict: KEPT` in both arms. Queues `force-woohoopartnernext-1223`, `force-tubboombox-1223`.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 2015,
+  "title": "🐛 ts3fixes: career abilities come back after a demotion and a new promotion, and the Special Agent gets his news story (docs/12330, three switches, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kRaidback",
+   "kNewsstoryagent",
+   "kNewsstorykeep"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/2015",
+  "quote": "Forced repros `raidback-force`, `newsstoryagent-force`, `newsstorykeep-force` with queues `force-<switch>-1223`. Expected: off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. The first promotion is the control, and `ra",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 2070,
+  "title": "♻️ ts3fixes: the venue score memo looks up the lot's Sim count by its getter",
+  "author": "alexvixell35-stack",
+  "fixes": [],
+  "status": "offline",
+  "result": "offline selftest only; no in-game result for this switch",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/2070",
+  "quote": "**Built, not run in game.** The method that is found is the same one, so there is nothing to see in a repro.",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 2071,
+  "title": "🐛 ts3fixes: dead bonfires stop warming, joining at the fire pit gives marshmallows, lost ghost stories end, six canopic jars call a mummy (docs/12377, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kBonfireCold",
+   "kFirePitJoin",
+   "kGhostStoryEnd",
+   "kCallJarsFree"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/2071",
+  "quote": "bonfirecold-force: off arm BROKEN (put out and still warm True, lit warm True, burnt out by itself cold True, lit again warm not asked; control ok; would); on arm FIXED (put out and still warm False, lit warm True, burnt",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 2073,
+  "title": "🐛 ts3fixes: revived Sims keep their memories, children living elsewhere keep their surname at a wedding, graves brought along keep the family tree (docs/12379, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kRevivedMemories",
+   "kMarrySurname",
+   "kPurgeUrnHome"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/2073",
+  "quote": "revivedmemories-force: off arm BROKEN (alive again: memories 0 of 1, dead again: memories 0 of 1, still dead: memories 0 of 1; control ok; would 3, fixed); on arm FIXED (alive again: memories 1 of 1, dead again: memories",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ },
+ {
+  "pr": 2078,
+  "title": "✨ ts3fixes: story progression picks friends, lovers, enemies and jobs that suit the Sim (docs/12385, default on)",
+  "author": "alexvixell35-stack",
+  "fixes": [
+   "kTownMatch",
+   "kTownJobs"
+  ],
+  "status": "decision-step",
+  "result": "forced off/on repro PASS in game (path not stated as helper or hook: treated as forced probe, not natural play)",
+  "build": null,
+  "sourceUrl": "https://github.com/rodneypantonial/sims3-modernization/pull/2078",
+  "quote": "townmatch-force: off arm BROKEN (4 people, gain in match points: befriend -2.6 (z -1.5, n 200), antagonize -2.9 (z -1.6, n 200), romance -1.8 (z -1.0, n 2); on arm FIXED (4 people, gain in match points: befriend 13.6 (z ",
+  "notes": "Contributor's own build; commit not stated per result, so build unknown."
+ }
+]

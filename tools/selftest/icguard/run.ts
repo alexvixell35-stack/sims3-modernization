@@ -36,12 +36,22 @@ let fail = process.argv.includes('--self-test') ? selfTest() : 0;
 const cs = readFileSync(join(ROOT, 'mods', 'ts3fixes', 'src', 'AutShadow.cs'), 'utf8');
 const inl = stubRows(readFileSync(join(ROOT, 'native', 'ts3native', 'icguard.inl'), 'utf8'));
 const run = realRows(readFileSync(join(ROOT, 'native', 'ts3native', 'autshadow-run.cpp'), 'utf8'));
+// every ts3fixes extern outside AutShadow/Clouded must have a trap row (new extern group fails here)
+import { readdirSync } from 'node:fs';
+const src = join(ROOT, 'mods', 'ts3fixes', 'src');
+const other: string[] = [];
+for (const f of readdirSync(src).filter(f => f.endsWith('.cs'))) {
+  const tx = readFileSync(join(src, f), 'utf8');
+  for (const m of tx.matchAll(/class\s+(\w+Native)\b[^{]*\{([\s\S]*?)\n    \}/g)) if (m[1] !== 'AutShadowNative' && m[1] !== 'CloudedNative') for (const n of externs(m[2])) other.push(m[1] + '::' + n);
+}
 const inlText = readFileSync(join(ROOT, 'native', 'ts3native', 'icguard.inl'), 'utf8');
-const bad = [...diff(externs(cs), inl, 'AutShadow.cs', 'icguard.inl'), ...diff(run, inl, 'AsRegisterIcs', 'icguard.inl')];
+const traps = [...inlText.matchAll(/"Ts3Fixes\.(\w+::\w+)"/g)].map(m => m[1]);
+const bad = [...diff(other, traps, 'ts3fixes externs', 'icguard.inl traps'), ...diff(externs(cs), inl, 'AutShadow.cs', 'icguard.inl'), ...diff(run, inl, 'AsRegisterIcs', 'icguard.inl')];
 // docs/67 §51.4: the EA app game host is Sims3Launcher.exe (a TS3* only name test never registered there) and a load-time call site exists
 if (!/L"Sims3Launcher\.exe"/.test(inlText)) bad.push('icguard.inl host test lacks Sims3Launcher.exe (EA app host)');
 if (!/SimLoopAdd\(IcGuardTick/.test(inlText)) bad.push('icguard.inl has no load-time SimLoopAdd call site');
 if (!/ApplyIcGuard\(\);/.test(readFileSync(join(ROOT, 'native', 'ts3native', 'ts3native.cpp'), 'utf8'))) bad.push('ts3native.cpp does not call ApplyIcGuard()');
+if (other.length !== 9) bad.push(`expected 9 non-Clouded/AutShadow externs, found ${other.length}`);
 for (const b of bad) console.log(`FAIL ${b}`);
 fail += bad.length;
 console.log(`icguard: ${inl.length} stub rows, ${externs(cs).length} externs, ${run.length} real icalls, ${bad.length} mismatches`);

@@ -12124,7 +12124,7 @@
       "id": "fixes-6029",
       "kind": "fixes",
       "from": 6029,
-      "to": 6040,
+      "to": 6035,
       "by": "clouded-l1-1207",
       "what": "L1 lane: prosports readers(3) h3 route hook(2) lever3c statue(2) rhq class1(2) holders(3); docs/370 §130-§134 claimed by L1",
       "at": "2026-12-07T06:45:53.380Z",
@@ -14143,6 +14143,388 @@
       "worktree": "/home/<user>/dev/s3m-npcloopexit"
     },
     {
+      "id": "ledger-696",
+      "kind": "ledger",
+      "from": 696,
+      "to": 696,
+      "by": "merge-clouded-1207",
+      "what": "bp-tree-drop-who §694 (who drops the BP trees, docs/370 §119) renumbered: 694 was reserved by pagein-cost-1207",
+      "at": "2026-12-07T06:31:37.401Z",
+      "worktree": "merge-clouded-1207"
+    },
+    {
+      "id": "fixes-5160",
+      "kind": "fixes",
+      "from": 5160,
+      "to": 5179,
+      "by": "alexvixell35-stack",
+      "what": "far-Sim FS-6 farsimt3 ownership table, dwell clock, clamps (FarSimOwn.cs, 5160-5169) + FS-7 go-far / go-live park point (FarSimPark.cs, 5170-5179), docs/340, reserved by hand: free in source, registry, reservations and open PRs",
+      "at": "2026-12-04T13:00:00.000Z"
+    },
+    {
+      "id": "fixes-5142",
+      "kind": "fixes",
+      "from": 5142,
+      "to": 5149,
+      "by": "alexvixell35-stack",
+      "what": "farsurface (FarSurface.cs, docs/900 FX-1), reserved by hand: free in main source, registry rows, reservations and open PR diffs",
+      "at": "2026-12-04T12:00:00.000Z"
+    },
+    {
+      "id": "fixes-5180",
+      "kind": "fixes",
+      "from": 5180,
+      "to": 5199,
+      "by": "alexvixell35-stack",
+      "what": "far-object FarParked + sidecar / flush / shadow (FarObj.cs, FarSidecar.cs; FO-4 5180-5191, FO-5 5192-5199; docs/358 §9, §10), reserved by hand: free in source, registry, reservations and open PRs",
+      "at": "2026-12-04T12:00:00.000Z"
+    },
+    {
+      "id": "fixes-4840",
+      "kind": "fixes",
+      "from": 4840,
+      "to": 4859,
+      "by": "alexvixell35-stack",
+      "what": "far-object named models (FarObjClasses.cs, FarObj.cs; FO-6, docs/358 §11): park refusals by named class of the due timer, unread callbacks, built classes, in-game vector check; reserved by hand: free in source, registry, reservations and open PRs; outside the contributor range, owner approval pending",
+      "at": "2026-12-04T18:00:00.000Z"
+    },
+    {
+      "id": "fixes-5200",
+      "kind": "fixes",
+      "from": 5200,
+      "to": 5219,
+      "by": "alexvixell35-stack",
+      "what": "far-Sim FS-8 hold (FarHoldSims.cs, 5200-5210) + FS-9 (5211-5219), docs/340, reserved by hand: free in source, registry, reservations and open PRs",
+      "at": "2026-12-04T18:00:00.000Z"
+    },
+    {
+      "id": "fixes-4870",
+      "kind": "fixes",
+      "from": 4870,
+      "to": 4879,
+      "by": "alexvixell35-stack",
+      "what": "far-object apply at promote (FarApply.cs, FarObjApply.cs; FO-7, docs/358 §12): skipped rows, lots applied, replays, re-arms, bracket removals, fallbacks, model / EA disagreements, rows left to EA, lots applied by the save flush, reader refusals; reserved by hand: free in source, registry, reservations and open PRs; outside the contributor range, owner approval pending",
+      "at": "2026-12-04T22:00:00.000Z"
+    },
+    {
+      "id": "fixes-5300",
+      "kind": "fixes",
+      "from": 5300,
+      "to": 5309,
+      "by": "alexvixell35-stack",
+      "what": "far-Sim FS-11 ring, spread queue, place move (FarSimRing.cs), docs/340, reserved by hand: free in source, registry, reservations and open PRs",
+      "at": "2026-12-04T22:00:00.000Z"
+    },
+    {
+      "id": "fixes-5320",
+      "kind": "fixes",
+      "from": 5320,
+      "to": 5329,
+      "by": "alexvixell35-stack",
+      "what": "far-Sim FS-10 correctness checks (FarSimCorrect.cs), docs/340, reserved by hand: free in source, registry, reservations and open PRs | moved from 5230-5239 on 2026-12-06 (clashed with main cloudedrecloud / streetcloud) into the 5320-5519 block given on #841",
+      "at": "2026-12-04T20:00:00.000Z"
+    },
+    {
+      "id": "fixes-5330",
+      "kind": "fixes",
+      "from": 5330,
+      "to": 5333,
+      "by": "alexvixell35-stack",
+      "what": "ME-7 createsplit (InstProbe.cs, docs/340, docs/325 §4): windows opened / closed inside / closed over / native seen; was 6000-6003 (no reservation), moved 2026-12-06 into the 5320-5519 block given on #841",
+      "at": "2026-12-06T12:00:00.000Z"
+    },
+    {
+      "id": "fixes-4909",
+      "kind": "fixes",
+      "from": 4909,
+      "to": 4919,
+      "by": "alexvixell35-stack",
+      "what": "far-Sim FS-14 NRaas StoryProgression precedence (FarSimNraas.cs), docs/340, reserved by hand: free in source, registry, reservations and open PRs",
+      "at": "2026-12-04T22:00:00.000Z"
+    },
+    {
+      "id": "fixes-5540",
+      "kind": "fixes",
+      "from": 5540,
+      "to": 5559,
+      "by": "alexvixell35-stack",
+      "what": "moved from 5360-5379 on 2026-12-12 at the integration-1212 merge (clashed with master CastFill 5360-5367); far-Sim FS-16 T4 placeholder (FarSimT4.cs), docs/340, pending RX-9 sign-off, reserved by hand: free in source, registry, reservations and open PRs | moved from 6040-6059 on 2026-12-06 (inside the maintainer block 6000-6999) into the 5320-5519 block given on #841",
+      "at": "2026-12-04T23:00:00.000Z"
+    },
+    {
+      "id": "fixes-5450",
+      "kind": "fixes",
+      "from": 5450,
+      "to": 5461,
+      "by": "alexvixell35-stack",
+      "what": "far-Sim FS-12 prebuild, loading-screen batching, visits live (FarSimVisit.cs), docs/340, reserved by hand: free in source, registry, reservations and open PRs (4328-4329 sit in FailReplanBoat's block note 4320-4329, unused there) | moved from 4328-4339 on 2026-12-06 (hand-picked in the fork-local area, not approved) into the 5320-5519 block given on #841",
+      "at": "2026-12-04T23:00:00.000Z"
+    },
+    {
+      "id": "fixes-4722",
+      "kind": "fixes",
+      "from": 4722,
+      "to": 4739,
+      "by": "alexvixell35-stack",
+      "what": "far-object FO-8 queue and FO-9 apply (FarApply.cs, FarObjApply.cs; docs/358 §13): replays by class, forced seed, seed mismatches; 4727-4739 spare for FO-9; reserved by hand: free in source, registry, reservations and open PRs; outside the contributor range, owner approval pending",
+      "at": "2026-12-04T23:30:00.000Z"
+    },
+    {
+      "id": "fixes-5420",
+      "kind": "fixes",
+      "from": 5420,
+      "to": 5430,
+      "by": "alexvixell35-stack",
+      "what": "far-object FO-9 exposure tables (FarObjChecks.cs, FarObjExposure.cs; docs/358 §14): reads, rows, lots, bad rows; 4263-4269 spare; reserved by hand: free in source, registry and reservations; outside the contributor range, owner approval pending | moved from 4259-4269 on 2026-12-06 (hand-picked in the fork-local area, not approved) into the 5320-5519 block given on #841",
+      "at": "2026-12-04T14:00:00.000Z"
+    },
+    {
+      "id": "fixes-5440",
+      "kind": "fixes",
+      "from": 5440,
+      "to": 5449,
+      "by": "alexvixell35-stack",
+      "what": "far-object FO-10 door privacy wake, own-thread park block, forced checks (FarObjChecks.cs; docs/358 §15); 4296-4299 spare; reserved by hand: free in source, registry and reservations; outside the contributor range, owner approval pending | moved from 4290-4299 on 2026-12-06 (hand-picked in the fork-local area, not approved) into the 5320-5519 block given on #841",
+      "at": "2026-12-04T14:10:00.000Z"
+    },
+    {
+      "id": "fixes-5560",
+      "kind": "fixes",
+      "from": 5560,
+      "to": 5579,
+      "by": "alexvixell35-stack",
+      "what": "moved from 5380-5399 on 2026-12-12 at the integration-1212 merge (clashed with master PetLock 5380-5389); far-object FO-12 traffic and seasons lot effects (FarTraffic.cs, FarTrafficCore.cs; docs/358 §16): wake before the nightly clean-up, X5 vehicles, refusals by kind; 6103-6109 spare; assigned by the coordinator, outside the contributor range, owner approval pending | moved from 6090-6109 on 2026-12-06 (inside the maintainer block 6000-6999) into the 5320-5519 block given on #841",
+      "at": "2026-12-04T23:59:00.000Z"
+    },
+    {
+      "id": "fixes-5580",
+      "kind": "fixes",
+      "from": 5580,
+      "to": 5599,
+      "by": "alexvixell35-stack",
+      "what": "moved from 5400-5419 on 2026-12-12 at the integration-1212 merge (clashed with master OwIdleHome 5400-5405); far-object FO-15 world-lot and lot-less objects (FarWorldLot.cs, FarWorldLotCore.cs; docs/358 §17): census of AlarmManager.Global by owner kind, world-lot invariants, lot-less vehicles; 6126-6129 spare; assigned by the coordinator, outside the contributor range, owner approval pending | moved from 6110-6129 on 2026-12-06 (inside the maintainer block 6000-6999) into the 5320-5519 block given on #841",
+      "at": "2026-12-04T23:59:30.000Z"
+    },
+    {
+      "id": "fixes-5520",
+      "kind": "fixes",
+      "from": 5520,
+      "to": 5539,
+      "by": "alexvixell35-stack",
+      "what": "moved from 5340-5359 on 2026-12-12 at the integration-1212 merge (clashed with master WildStuck 5340-5344); far-object FO-11 fire model (FarFire.cs, FarObjFire.cs; docs/358 §18): fire rows skipped / kept / kept for a household near, fireNearHousehold (must be 0), rows left to EA at promote, checks covered, forced seeds, seed mismatches (must be 0), test fires, errors; 6030-6039 spare; inside the far block 6000-6199 (checked free in source, registry, reservations and open PRs), owner approval pending | moved from 6020-6039 on 2026-12-06 (inside the maintainer block 6000-6999) into the 5320-5519 block given on #841",
+      "at": "2026-12-04T23:59:00.000Z"
+    },
+    {
+      "id": "fixes-9246",
+      "kind": "fixes",
+      "from": 9246,
+      "to": 9247,
+      "by": "clouded-rabbithole-1211",
+      "what": "rabbit-hole re-cloud churn: kept-row page-ins, of those for a Sim on the lot or on its way (docs/1003)",
+      "at": "2026-12-11T12:35:33.302Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\clouded-rabbithole-1211"
+    },
+    {
+      "id": "ledger-840",
+      "kind": "ledger",
+      "from": 840,
+      "to": 840,
+      "by": "clouded-1208z-regex-1212",
+      "what": "busker tip jar census (1208z triage)",
+      "at": "2026-12-11T22:23:05.906Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\clouded-1208z-regex-1212"
+    },
+    {
+      "id": "ledger-841",
+      "kind": "ledger",
+      "from": 841,
+      "to": 841,
+      "by": "clouded-query-1212",
+      "what": "clouded lot query exports",
+      "at": "2026-12-11T22:49:46.554Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-842",
+      "kind": "ledger",
+      "from": 842,
+      "to": 842,
+      "by": "keepset-recloud-drop-1212",
+      "what": "keepset-recloud-drop-1212 inferences",
+      "at": "2026-12-12T09:10:55.414Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\keepset-recloud-drop-1212"
+    },
+    {
+      "id": "ledger-843",
+      "kind": "ledger",
+      "from": 843,
+      "to": 843,
+      "by": "merge-integration-1212d",
+      "what": "re-cloud trigger: 300 s live after a page-in, 3 outs per lot and hour",
+      "at": "2026-12-12T11:49:05.913Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\merge-integration-1212d"
+    },
+    {
+      "id": "ledger-844",
+      "kind": "ledger",
+      "from": 844,
+      "to": 844,
+      "by": "folds-1212d",
+      "what": "burnttilefloor design 3 (docs/277 8.5)",
+      "at": "2026-12-12T11:58:21.538Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\folds-1212d"
+    },
+    {
+      "id": "ledger-845",
+      "kind": "ledger",
+      "from": 845,
+      "to": 845,
+      "by": "folds-1212d",
+      "what": "owresethidden",
+      "at": "2026-12-12T12:00:28.312Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\folds-1212d"
+    },
+    {
+      "id": "fixes-9248",
+      "kind": "fixes",
+      "from": 9248,
+      "to": 9255,
+      "by": "desim-return-1212",
+      "what": "unload stub return (DesimReturn.cs): removed, returned, returned by others, waiting (gauge), gave up, load entries made, home page-ins, homes kept loaded",
+      "at": "2026-12-12T12:09:40.262Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\desim-return-1212"
+    },
+    {
+      "id": "ledger-846",
+      "kind": "ledger",
+      "from": 846,
+      "to": 846,
+      "by": "folds-1212d",
+      "what": "Generic object catch-up G1-G3",
+      "at": "2026-12-12T12:10:09.676Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\folds-1212d"
+    },
+    {
+      "id": "fixes-9256",
+      "kind": "fixes",
+      "from": 9256,
+      "to": 9282,
+      "by": "far-search-1212",
+      "what": "far opportunity search (FarSimSearch.cs) 10 slots + far refusals per reason (FarSimWho.cs)",
+      "at": "2026-12-12T12:47:25.725Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\far-search-1212"
+    },
+    {
+      "id": "fixes-9290",
+      "kind": "fixes",
+      "from": 9290,
+      "to": 9299,
+      "by": "far-search-1212",
+      "what": "far-search tail: 9290 paged-in during build, 9291 failed refusal count (FarSimWho.cs), 9292-9298 venue gate (CloudedVenueGate.cs)",
+      "at": "2026-12-12T12:47:25.725Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\far-search-1212"
+    },
+    {
+      "id": "fixes-9300",
+      "kind": "fixes",
+      "from": 9300,
+      "to": 9307,
+      "by": "far-rebuild-1212",
+      "what": "unseen rebuild spot, waits, least visible spot, wakes of stub-removed NPCs, failed wakes, lots kept for pregnant or tied Sims, elders back, elders listed again",
+      "at": "2026-12-12T12:47:50.349Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\far-rebuild-1212"
+    },
+    {
+      "id": "fixes-9308",
+      "kind": "fixes",
+      "from": 9308,
+      "to": 9323,
+      "by": "event-crowds-1212",
+      "what": "event crowds (EventCrowd.cs): festival checks, short, brought far, brought removed, no spot, push, push refused, held, hosts put back, fiance kept, events, at opening, errors, player",
+      "at": "2026-12-12T12:57:33.872Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\event-crowds-1212"
+    },
+    {
+      "id": "fixes-9324",
+      "kind": "fixes",
+      "from": 9324,
+      "to": 9329,
+      "by": "far-buff-rule-1212",
+      "what": "far-Sim timed moodlets (FarBuff.cs): takes saved, refused for an end effect, refused other, put back, ran out while away, errors",
+      "at": "2026-12-12T13:03:39.242Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-9330",
+      "kind": "fixes",
+      "from": 9330,
+      "to": 9332,
+      "by": "generic-catchup-1212",
+      "what": "generic catch-up G1-G3 calls per family: R producers, D decay, T processes (docs/403 §4.8); was 9248-9250, taken by desim-return",
+      "at": "2026-12-12T13:15:29.389Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-9333",
+      "kind": "fixes",
+      "from": 9333,
+      "to": 9334,
+      "by": "save-paged-empty-1212",
+      "what": "save guard: lots short of their page census before the write; travel saves written with a lot still out",
+      "at": "2026-12-12T15:13:23.351Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\save-paged-empty-1212"
+    },
+    {
+      "id": "fixes-9335",
+      "kind": "fixes",
+      "from": 9335,
+      "to": 9335,
+      "by": "save-paged-empty-fix2-1212",
+      "what": "save guard: page-ins outside a save that lost objects",
+      "at": "2026-12-12T16:52:19.376Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-847",
+      "kind": "ledger",
+      "from": 847,
+      "to": 847,
+      "by": "device-listener-lock-1213",
+      "what": "device listener list lock (stale-device-listener-1213)",
+      "at": "2026-12-12T19:27:55.337Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\device-listener-lock-1213"
+    },
+    {
+      "id": "fixes-9336",
+      "kind": "fixes",
+      "from": 9336,
+      "to": 9338,
+      "by": "recloud-short-1213",
+      "what": "clouding: page-ins found short, shorts repaired by a retry, lots given up on",
+      "at": "2026-12-12T22:58:53.880Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\recloud-drop-settle-1213"
+    },
+    {
+      "id": "fixes-9339",
+      "kind": "fixes",
+      "from": 9339,
+      "to": 9339,
+      "by": "short-pagein-rootcause-1213",
+      "what": "page-ins refused because a dropped object's script handle stayed (stuck drop)",
+      "at": "2026-12-12T23:09:18.567Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\short-pagein-rootcause-1213"
+    },
+    {
+      "id": "fixes-9552",
+      "kind": "fixes",
+      "from": 9552,
+      "to": 9576,
+      "by": "integration/clouding-1216-main",
+      "what": "far refusal counters (FarSimWho kFwho, 23 slots) + far search needs-a-page-in + re-cloud reslot failed, moved off buffgridtick/buffgridreuse 9283-9289 and readyowndone 6036 at the clouding-1216-main merge",
+      "at": "2026-12-15T21:58:27.742Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\merge-clouding-1216-main"
+    },
+    {
       "id": "doc-1023",
       "kind": "doc",
       "from": 1023,
@@ -14153,6 +14535,576 @@
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
     },
     {
+      "id": "fixes-6100",
+      "kind": "fixes",
+      "from": 6100,
+      "to": 6105,
+      "by": "clouded-festival-1209",
+      "what": "festival lots clouding (kCloudedFestivalLots, docs/370)",
+      "at": "2026-12-09T05:07:19.430Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\clouded-festival-1209"
+    },
+    {
+      "id": "fixes-6106",
+      "kind": "fixes",
+      "from": 6106,
+      "to": 6110,
+      "by": "merge-clouded-cost-1208p",
+      "what": "kCloudedMasterPush counters (moved from colliding 1952-1956 at the 1208p fold)",
+      "at": "2026-12-09T06:48:31.144Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-6111",
+      "kind": "fixes",
+      "from": 6111,
+      "to": 6112,
+      "by": "festival-followups-1209",
+      "what": "festival followups: 1 deferred kick (not yielding), 2 lead widened by game speed",
+      "at": "2026-12-09T11:23:30.849Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\festival-followups-1209"
+    },
+    {
+      "id": "fixes-6113",
+      "kind": "fixes",
+      "from": 6113,
+      "to": 6124,
+      "by": "frozen-s1-1209",
+      "what": "FrozenPageOut S1 counters (docs/399)",
+      "at": "2026-12-09T14:42:34.822Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\frozen-s1-1209"
+    },
+    {
+      "id": "fixes-6125",
+      "kind": "fixes",
+      "from": 6125,
+      "to": 6144,
+      "by": "frozen-s2-1209",
+      "what": "FrozenPageOut S1 (12, renumbered from 6113) + S2 (8) counters, docs/399",
+      "at": "2026-12-09T15:20:12.494Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\frozen-s2-1209"
+    },
+    {
+      "id": "fixes-6145",
+      "kind": "fixes",
+      "from": 6145,
+      "to": 6152,
+      "by": "frozen-s3-1209",
+      "what": "frozen page-out S3 (docs/399 sec. 13)",
+      "at": "2026-12-09T21:14:13.163Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\frozen-s3-1209"
+    },
+    {
+      "id": "fixes-6153",
+      "kind": "fixes",
+      "from": 6153,
+      "to": 6156,
+      "by": "frozen-s4-1210",
+      "what": "frozen page-out S4: game-destroyed census ids, end-check lines, arrive-during-F harness op",
+      "at": "2026-12-09T21:37:40.971Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\frozen-s4-1210"
+    },
+    {
+      "id": "fixes-6157",
+      "kind": "fixes",
+      "from": 6157,
+      "to": 6161,
+      "by": "frozen-s5-1210",
+      "what": "frozen page-out S5: dirty marks (arrival, interaction, build/buy), clean path, dirty-forced",
+      "at": "2026-12-09T22:15:12.767Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\frozen-s5-1210"
+    },
+    {
+      "id": "fixes-6178",
+      "kind": "fixes",
+      "from": 6178,
+      "to": 6189,
+      "by": "mod-guard-1210",
+      "what": "docs/402 frozen-lot mod guard: M dirty-why counters, G1 cancel/flush per entry, G2 tombstones",
+      "at": "2026-12-10T07:01:05.828Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-6190",
+      "kind": "fixes",
+      "from": 6190,
+      "to": 6197,
+      "by": "catchup-cost-1210",
+      "what": "docs/370 §54.10 catch-up cost: resumable CatchUpRun + timer-list cache (runs deferred, frames, cache hit/read/evict, drains, cancels, leak)",
+      "at": "2026-12-10T07:07:42.021Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-6198",
+      "kind": "fixes",
+      "from": 6198,
+      "to": 6200,
+      "by": "coop-eggs-catchup-1210",
+      "what": "coop eggs catch-up (docs/403): coops paged in, egg batches set, coops exempt (household/unknown)",
+      "at": "2026-12-10T07:28:55.159Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-6219",
+      "kind": "fixes",
+      "from": 6219,
+      "to": 6223,
+      "by": "frozen-pageout-gaps-1210",
+      "what": "docs/399 sec. 10.3: O3-b kill-after-page-in ids noted / killed, O4 handles shifted from their own start, O2 threaded objects refused, cascade owner pre-pass runs",
+      "at": "2026-12-10T08:54:32.406Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-6224",
+      "kind": "fixes",
+      "from": 6224,
+      "to": 6231,
+      "by": "far-rh-l1-1210",
+      "what": "far-rh L1 strip/rearm (FarCareerL1.cs): stripped, gameday rearmed, demotion rearmed, gotowork rearmed, carpool, doubles, must0, errors",
+      "at": "2026-12-10T09:13:38.906Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-1003",
+      "kind": "doc",
+      "from": 1003,
+      "to": 1003,
+      "by": "clouded-rabbithole-1211",
+      "what": "clouded rabbit-hole re-cloud by far-sim (RabbitHoleCloud)",
+      "at": "2026-12-11T11:15:42.118Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\clouded-rabbithole-1211"
+    },
+    {
+      "id": "ledger-831",
+      "kind": "ledger",
+      "from": 831,
+      "to": 831,
+      "by": "clouded-rabbithole-1211",
+      "what": "clouded rabbit-hole re-cloud far-sim",
+      "at": "2026-12-11T11:15:42.580Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\clouded-rabbithole-1211"
+    },
+    {
+      "id": "ledger-832",
+      "kind": "ledger",
+      "from": 832,
+      "to": 832,
+      "by": "nraas-compat-1211",
+      "what": "nraas-compat-1211",
+      "at": "2026-12-11T11:18:50.602Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-9232",
+      "kind": "fixes",
+      "from": 9232,
+      "to": 9235,
+      "by": "nraas-compat-1211",
+      "what": "NRaas compat shims (docs/386 L3/L4, NraasCompat.cs): overwatch-stuck skips, overwatch-stuck household-parked (must be 0), sp-inspect clouded passes, sp-inspect household moves kept",
+      "at": "2026-12-11T11:29:01.062Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\nraas-compat-1211"
+    },
+    {
+      "id": "fixes-9236",
+      "kind": "fixes",
+      "from": 9236,
+      "to": 9243,
+      "by": "clouded-rabbithole-1211",
+      "what": "rabbit-hole partial re-cloud counters (CloudedRabbitHoleLive rh-keep, docs/1003)",
+      "at": "2026-12-11T11:32:09.362Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\clouded-rabbithole-1211"
+    },
+    {
+      "id": "ledger-833",
+      "kind": "ledger",
+      "from": 833,
+      "to": 833,
+      "by": "gangway-fix-1211",
+      "what": "gangway r2: empty port heading read (370 217.7)",
+      "at": "2026-12-11T13:38:37.167Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-834",
+      "kind": "ledger",
+      "from": 834,
+      "to": 834,
+      "by": "stone-fix-1211",
+      "what": "stone r5: calm kept stone (370 215.8)",
+      "at": "2026-12-11T13:38:37.466Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-1004",
+      "kind": "doc",
+      "from": 1004,
+      "to": 1004,
+      "by": "direct-sim-save-1211",
+      "what": "direct sim save: write far-held NPCs without building Sims",
+      "at": "2026-12-11T15:17:39.419Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-835",
+      "kind": "ledger",
+      "from": 835,
+      "to": 835,
+      "by": "direct-sim-save-1211",
+      "what": "direct sim save",
+      "at": "2026-12-11T15:17:39.906Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-836",
+      "kind": "ledger",
+      "from": 836,
+      "to": 836,
+      "by": "desimsave-1211",
+      "what": "desimsave-1211",
+      "at": "2026-12-11T15:18:30.429Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\desimsave-1211"
+    },
+    {
+      "id": "doc-1005",
+      "kind": "doc",
+      "from": 1005,
+      "to": 1005,
+      "by": "sims-3-modernization",
+      "what": "offproc-save-1211",
+      "at": "2026-12-11T15:35:00.480Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-837",
+      "kind": "ledger",
+      "from": 837,
+      "to": 837,
+      "by": "sims-3-modernization",
+      "what": "offproc-save-1211",
+      "at": "2026-12-11T15:35:00.893Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-838",
+      "kind": "ledger",
+      "from": 838,
+      "to": 838,
+      "by": "direct-sim-save-1211",
+      "what": "direct-sim-items",
+      "at": "2026-12-11T16:05:35.294Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\direct-sim-save-1211"
+    },
+    {
+      "id": "doc-1006",
+      "kind": "doc",
+      "from": 1006,
+      "to": 1006,
+      "by": "leaks-1212",
+      "what": "process-leaks-1212",
+      "at": "2026-12-11T19:27:18.243Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\leaks-1212"
+    },
+    {
+      "id": "ledger-839",
+      "kind": "ledger",
+      "from": 839,
+      "to": 839,
+      "by": "clouded-1208z-fixes",
+      "what": "docs/370 s220 1208z fixes (hh career, movieset)",
+      "at": "2026-12-11T19:38:38.372Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\clouded-1208z-fixes-1212"
+    },
+    {
+      "id": "doc-1007",
+      "kind": "doc",
+      "from": 1007,
+      "to": 1007,
+      "by": "clouding-apex-1212",
+      "what": "clouding vs Apex lot streaming",
+      "at": "2026-12-11T22:40:42.078Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-1008",
+      "kind": "doc",
+      "from": 1008,
+      "to": 1008,
+      "by": "clouded-query-1212",
+      "what": "clouded lot query exports for Apex lot streaming",
+      "at": "2026-12-11T22:49:46.296Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-1009",
+      "kind": "doc",
+      "from": 1009,
+      "to": 1009,
+      "by": "managed-waits-1212",
+      "what": "managed waits (waitfor.ts)",
+      "at": "2026-12-12T00:01:05.976Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-1010",
+      "kind": "doc",
+      "from": 1010,
+      "to": 1010,
+      "by": "auto-repin-1212",
+      "what": "auto-repin on build registration",
+      "at": "2026-12-12T01:10:24.357Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\auto-repin-1212"
+    },
+    {
+      "id": "doc-1011",
+      "kind": "doc",
+      "from": 1011,
+      "to": 1011,
+      "by": "test-harness-audit-1212",
+      "what": "test harness audit: deterministic rules",
+      "at": "2026-12-12T01:17:57.794Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\test-harness-audit-1212"
+    },
+    {
+      "id": "doc-1012",
+      "kind": "doc",
+      "from": 1012,
+      "to": 1012,
+      "by": "audit-history-1212",
+      "what": "test-audit history index + hollow risk (docs/1011 packages 5-6)",
+      "at": "2026-12-12T01:41:33.435Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\audit-history-1212"
+    },
+    {
+      "id": "doc-1014",
+      "kind": "doc",
+      "from": 1014,
+      "to": 1014,
+      "by": "harness-verify-1212",
+      "what": "harness-verify",
+      "at": "2026-12-12T03:02:50.667Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\wt-harness-verify-1212"
+    },
+    {
+      "id": "doc-1015",
+      "kind": "doc",
+      "from": 1015,
+      "to": 1015,
+      "by": "pipeline-gaps-1212",
+      "what": "pipeline gaps (build/merge/stamp and agent workflow)",
+      "at": "2026-12-12T04:23:11.371Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-1016",
+      "kind": "doc",
+      "from": 1016,
+      "to": 1016,
+      "by": "sims-3-modernization",
+      "what": "cloud distance design: shared Atlas/Modernization distances + camera measurement",
+      "at": "2026-12-12T12:06:37.891Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-9340",
+      "kind": "fixes",
+      "from": 9340,
+      "to": 9342,
+      "by": "recloud-wait-count-1213",
+      "what": "page-in waits for the script handles of a dropped lot: waits released, longest wait ms, page-in reads kept from the load-reference listeners",
+      "at": "2026-12-13T04:07:34.557Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-848",
+      "kind": "ledger",
+      "from": 848,
+      "to": 848,
+      "by": "twin-slot-overwrite-1213",
+      "what": "twin-slot-overwrite-1213",
+      "at": "2026-12-13T05:07:38.437Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\twin-slot-overwrite-1213"
+    },
+    {
+      "id": "ledger-849",
+      "kind": "ledger",
+      "from": 849,
+      "to": 849,
+      "by": "bugfix/held-sim-leak-sweeps-1213",
+      "what": "held Sims and the leak sweeps",
+      "at": "2026-12-13T05:28:29.853Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\held-sim-leak-sweeps-1213"
+    },
+    {
+      "id": "ledger-850",
+      "kind": "ledger",
+      "from": 850,
+      "to": 850,
+      "by": "recloud-route-refusal-1213",
+      "what": "recloud-route-cross",
+      "at": "2026-12-13T06:57:51.752Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\recloud-route-refusal-1213"
+    },
+    {
+      "id": "ledger-852",
+      "kind": "ledger",
+      "from": 852,
+      "to": 852,
+      "by": "child-placeholder",
+      "what": "child-placeholder-1213",
+      "at": "2026-12-13T09:32:07.640Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\child-placeholder-1213"
+    },
+    {
+      "id": "ledger-853",
+      "kind": "ledger",
+      "from": 853,
+      "to": 853,
+      "by": "retired-module-cleanup-1217",
+      "what": "retired module cleanup order vs package scan",
+      "at": "2026-12-17T06:06:38.771Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-1024",
+      "kind": "doc",
+      "from": 1024,
+      "to": 1024,
+      "by": "household-exemption-audit-1217",
+      "what": "household exemption audit 12-17 (narrowed rule)",
+      "at": "2026-12-17T06:48:29.707Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-854",
+      "kind": "ledger",
+      "from": 854,
+      "to": 854,
+      "by": "household-exemption-audit-1217",
+      "what": "household exemption audit 12-17",
+      "at": "2026-12-17T06:48:30.026Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-9577",
+      "kind": "fixes",
+      "from": 9577,
+      "to": 9577,
+      "by": "rc1219-pagein-recloud",
+      "what": "sliced flights requeued after a settle wait (AW34)",
+      "at": "2026-12-17T08:05:13.458Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\rc1219-pagein-recloud"
+    },
+    {
+      "id": "doc-1025",
+      "kind": "doc",
+      "from": 1025,
+      "to": 1025,
+      "by": "merge-retired-module-cleanup-1217",
+      "what": "retired module cleanup (was 1017, clash with save-removal-test)",
+      "at": "2026-12-17T08:06:08.199Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\merge-retired-module-cleanup-1217"
+    },
+    {
+      "id": "fixes-9578",
+      "kind": "fixes",
+      "from": 9578,
+      "to": 9579,
+      "by": "rc1219-recloud-census",
+      "what": "ModGuard E5 own-cascade skip (MgDestroy), docs/402",
+      "at": "2026-12-17T08:09:33.549Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\rc1219-recloud-census"
+    },
+    {
+      "id": "ledger-864",
+      "kind": "ledger",
+      "from": 864,
+      "to": 864,
+      "by": "rc1219-golive-hold",
+      "what": "rc1219 play pick: born home, residents held, no Sim at PlayExisting",
+      "at": "2026-12-17T08:13:04.452Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\rc1219-golive-hold"
+    },
+    {
+      "id": "ledger-865",
+      "kind": "ledger",
+      "from": 865,
+      "to": 865,
+      "by": "rc1219-saves",
+      "what": "rc1219-saves SoilAutoPlant short page-in",
+      "at": "2026-12-17T09:05:40.803Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\rc1219-saves"
+    },
+    {
+      "id": "doc-1026",
+      "kind": "doc",
+      "from": 1026,
+      "to": 1026,
+      "by": "subagent-proc-cleanup-1217",
+      "what": "subagent-proc-cleanup",
+      "at": "2026-12-17T11:17:04.311Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-1027",
+      "kind": "doc",
+      "from": 1027,
+      "to": 1027,
+      "by": "A1",
+      "what": "rc1219-pagein-recloud",
+      "at": "2026-12-17T13:21:35.891Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\rc1219-pagein-recloud"
+    },
+    {
+      "id": "ledger-866",
+      "kind": "ledger",
+      "from": 866,
+      "to": 866,
+      "by": "A1",
+      "what": "rc1219-pagein-recloud",
+      "at": "2026-12-17T13:21:36.358Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\rc1219-pagein-recloud"
+    },
+    {
+      "id": "doc-1028",
+      "kind": "doc",
+      "from": 1028,
+      "to": 1028,
+      "by": "U1",
+      "what": "rc1219-lotlimit-wait",
+      "at": "2026-12-17T13:47:25.440Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\rc1219-lotlimit-wait"
+    },
+    {
+      "id": "doc-1029",
+      "kind": "doc",
+      "from": 1029,
+      "to": 1029,
+      "by": "A2",
+      "what": "rc1219-recloud-census",
+      "at": "2026-12-17T13:47:30.680Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\rc1219-recloud-census"
+    },
+    {
+      "id": "ledger-867",
+      "kind": "ledger",
+      "from": 867,
+      "to": 867,
+      "by": "merger-fold-1218",
+      "what": "retired-module cleanup (was 853, clash with fold)",
+      "at": "2026-12-17T18:21:08.737Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\fold-rc1219-1217"
+    },
+    {
+      "id": "ledger-868",
+      "kind": "ledger",
+      "from": 868,
+      "to": 868,
+      "by": "s3-duet-reads-1218",
+      "what": "Duet reads 12-18 rows",
+      "at": "2026-12-18T10:35:51.958Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\s3-duet-reads-1218"
+    },
+    {
       "id": "fixes-7980",
       "kind": "fixes",
       "from": 7980,
@@ -14161,6 +15113,456 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-1030",
+      "kind": "doc",
+      "from": 1030,
+      "to": 1030,
+      "by": "npchome-fartake-gate",
+      "what": "npchome-fartake-1218",
+      "at": "2026-12-18T23:10:50.295Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\npchome-fartake-1218"
+    },
+    {
+      "id": "doc-1031",
+      "kind": "doc",
+      "from": 1031,
+      "to": 1031,
+      "by": "dxvk321-live-1219",
+      "what": "per-job bridge DXVK swap + 3.2.1 smoke",
+      "at": "2026-12-19T04:04:16.567Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\dxvk321-live-1219"
+    },
+    {
+      "id": "doc-1034",
+      "kind": "doc",
+      "from": 1034,
+      "to": 1034,
+      "by": "lane-builder",
+      "what": "clouded-recloud-farobj-1219",
+      "at": "2026-12-19T05:26:16.719Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\clouded-recloud-farobj-1219"
+    },
+    {
+      "id": "doc-1035",
+      "kind": "doc",
+      "from": 1035,
+      "to": 1035,
+      "by": "moveapply-repair-1219",
+      "what": "moveapply rollback repair",
+      "at": "2026-12-19T05:45:46.402Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\moveapply-repair-1219"
+    },
+    {
+      "id": "doc-1036",
+      "kind": "doc",
+      "from": 1036,
+      "to": 1036,
+      "by": "meteor-target-tool-1219",
+      "what": "meteor-target-tool",
+      "at": "2026-12-19T11:01:24.540Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-869",
+      "kind": "ledger",
+      "from": 869,
+      "to": 869,
+      "by": "meteor-target-tool-1219",
+      "what": "meteor-target-tool",
+      "at": "2026-12-19T11:01:24.871Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-1037",
+      "kind": "doc",
+      "from": 1037,
+      "to": 1037,
+      "by": "save-target-preflight",
+      "what": "save-target-preflight-1219",
+      "at": "2026-12-19T12:25:35.112Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\save-target-preflight-1219"
+    },
+    {
+      "id": "ledger-870",
+      "kind": "ledger",
+      "from": 870,
+      "to": 870,
+      "by": "save-target-preflight",
+      "what": "save-target-preflight-1219",
+      "at": "2026-12-19T12:38:32.383Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\save-target-preflight-1219"
+    },
+    {
+      "id": "doc-1038",
+      "kind": "doc",
+      "from": 1038,
+      "to": 1038,
+      "by": "clouding-worldquit-diag-1220",
+      "what": "wqdiag",
+      "at": "2026-12-19T23:07:00.235Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\clouding-worldquit-diag-1220"
+    },
+    {
+      "id": "ledger-871",
+      "kind": "ledger",
+      "from": 871,
+      "to": 871,
+      "by": "save-path-root-cause-1220",
+      "what": "save-path-root-cause",
+      "at": "2026-12-19T23:36:34.917Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\docs-save-path-root-cause-1220"
+    },
+    {
+      "id": "doc-1041",
+      "kind": "doc",
+      "from": 1041,
+      "to": 1041,
+      "by": "save-stack-root-fix-1220",
+      "what": "save-stack-root-fix-1220",
+      "at": "2026-12-19T23:44:31.011Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\save-stack-root-fix-1220"
+    },
+    {
+      "id": "ledger-872",
+      "kind": "ledger",
+      "from": 872,
+      "to": 872,
+      "by": "save-stack-root-fix-1220",
+      "what": "save-stack-root-fix-1220",
+      "at": "2026-12-19T23:44:31.538Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\save-stack-root-fix-1220"
+    },
+    {
+      "id": "ledger-873",
+      "kind": "ledger",
+      "from": 873,
+      "to": 873,
+      "by": "save-stack-check-1220",
+      "what": "save-stack-check-1220",
+      "at": "2026-12-20T00:13:52.712Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\save-stack-check-1220"
+    },
+    {
+      "id": "ledger-874",
+      "kind": "ledger",
+      "from": 874,
+      "to": 874,
+      "by": "recskip-reconcile-1220",
+      "what": "recskip reconcile 1220: children of skipped parents dropped, one refusal",
+      "at": "2026-12-20T00:21:16.836Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\recskip-reconcile-1220"
+    },
+    {
+      "id": "fixes-9581",
+      "kind": "fixes",
+      "from": 9581,
+      "to": 9581,
+      "by": "recskip-copyfail-1220",
+      "what": "RecordSkip: save refused when the full copy of the old save fails (count)",
+      "at": "2026-12-20T06:50:35.831Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\recskip-copyfail-1220"
+    },
+    {
+      "id": "fixes-9582",
+      "kind": "fixes",
+      "from": 9582,
+      "to": 9582,
+      "by": "recskip-copyfail-1220",
+      "what": "RecordSkip: travel save or unarmed copy written with a warning instead of refused (count)",
+      "at": "2026-12-20T07:07:08.640Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\recskip-copyfail-1220"
+    },
+    {
+      "id": "doc-1042",
+      "kind": "doc",
+      "from": 1042,
+      "to": 1042,
+      "by": "rules-l3-memory-1221",
+      "what": "rules-l3-memory-decisions-1221",
+      "at": "2026-12-21T03:06:45.445Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\rules-l3-memory-1221"
+    },
+    {
+      "id": "doc-1043",
+      "kind": "doc",
+      "from": 1043,
+      "to": 1043,
+      "by": "rules-l6-1221",
+      "what": "rules-l6 mutation store",
+      "at": "2026-12-21T04:07:11.189Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\rules-l6-1221"
+    },
+    {
+      "id": "doc-1044",
+      "kind": "doc",
+      "from": 1044,
+      "to": 1044,
+      "by": "merge-rules-l5l8",
+      "what": "frida ucrt readback 1220",
+      "at": "2026-12-21T06:19:15.888Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\merge-rules-l5l8-1221"
+    },
+    {
+      "id": "doc-1045",
+      "kind": "doc",
+      "from": 1045,
+      "to": 1045,
+      "by": "clouding-all-on-1221",
+      "what": "clouding all-on 1221",
+      "at": "2026-12-21T09:21:34.394Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\clouding-all-on-1221"
+    },
+    {
+      "id": "ledger-875",
+      "kind": "ledger",
+      "from": 875,
+      "to": 875,
+      "by": "merge-clouding-fold-1221",
+      "what": "situation_clear preconditions (was a second 869)",
+      "at": "2026-12-21T23:16:52.393Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\merge-clouding-fold-1221"
+    },
+    {
+      "id": "fixes-9591",
+      "kind": "fixes",
+      "from": 9591,
+      "to": 9609,
+      "by": "dalexlol-proven-1222",
+      "what": "contributor fixes proof counters: lazyracing 4 (would, fixed, errors, repaired), zombieflagswap 4 and werewolfvoice 4 (would, fixed NPC, fixed household, errors), werewolfvoice pitch writes undone 1, resurrectmarryable 3 and lifefruitextend 3 (would, fixed, errors)",
+      "at": "2026-12-22T03:03:07.282Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\dalexlol-proven-1222"
+    },
+    {
+      "id": "fixes-9610",
+      "kind": "fixes",
+      "from": 9610,
+      "to": 9613,
+      "by": "clear-npc-gametest-1222",
+      "what": "clearnpc (kClearLostNpc, ClearNpc.cs): copies made, NPCs cleared, clears blocked, Broken",
+      "at": "2026-12-22T03:44:25.521Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\clear-npc-gametest-1222"
+    },
+    {
+      "id": "fixes-9661",
+      "kind": "fixes",
+      "from": 9661,
+      "to": 9664,
+      "by": "recloud-slice-1222",
+      "what": "save-complete re-cloud step cost: max step us, total us, steps, walk retries",
+      "at": "2026-12-22T09:36:34.615Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\recloud-slice-1222"
+    },
+    {
+      "id": "ledger-876",
+      "kind": "ledger",
+      "from": 876,
+      "to": 876,
+      "by": "route-landmarks-1222",
+      "what": "WorldAlt: what the world route search writes outside our saved context",
+      "at": "2026-12-22T00:01:49.261Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\route-landmarks-1222"
+    },
+    {
+      "id": "ledger-877",
+      "kind": "ledger",
+      "from": 877,
+      "to": 877,
+      "by": "rea-clouding-facts-1222",
+      "what": "clouding engine facts re-check 1222",
+      "at": "2026-12-22T08:55:52.130Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\rea-clouding-facts-1222"
+    },
+    {
+      "id": "fixes-9657",
+      "kind": "fixes",
+      "from": 9657,
+      "to": 9657,
+      "by": "recloud-scripttask",
+      "what": "re-cloud refused: lot holds a script-task object",
+      "at": "2026-12-22T09:56:33.298Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\recloud-scripttask-1222"
+    },
+    {
+      "id": "fixes-9658",
+      "kind": "fixes",
+      "from": 9658,
+      "to": 9660,
+      "by": "recloud-scripttask",
+      "what": "re-cloud script-task walk: count, max us, total us (docs/handoff/recloud-scripttask-refuse-1222.md)",
+      "at": "2026-12-22T10:35:17.484Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\recloud-scripttask-1222"
+    },
+    {
+      "id": "fixes-9680",
+      "kind": "fixes",
+      "from": 9680,
+      "to": 9687,
+      "by": "lostsim-recreate",
+      "what": "desimsave recreatelostsim and lost-Sim drop/refusal counters (DesimSave.cs kDsRe)",
+      "at": "2026-12-22T13:21:54.067Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-9688",
+      "kind": "fixes",
+      "from": 9688,
+      "to": 9690,
+      "by": "save-trip-hold-1222",
+      "what": "urn trip hold: trips cancelled, urns without proxy, restores failed",
+      "at": "2026-12-22T13:35:53.454Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\save-audit-1222"
+    },
+    {
+      "id": "fixes-9691",
+      "kind": "fixes",
+      "from": 9691,
+      "to": 9693,
+      "by": "save-trip-hold-1222",
+      "what": "trip hold: visa days held back, urn check gave way on the trip home, travel fare refunded",
+      "at": "2026-12-22T13:55:15.275Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\save-audit-1222"
+    },
+    {
+      "id": "fixes-9694",
+      "kind": "fixes",
+      "from": 9694,
+      "to": 9696,
+      "by": "save-trip-hold-1222",
+      "what": "urn trip home last try: urns repaired, left broken, deleted",
+      "at": "2026-12-22T14:03:10.940Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\save-audit-1222"
+    },
+    {
+      "id": "doc-1046",
+      "kind": "doc",
+      "from": 1046,
+      "to": 1046,
+      "by": "lot-routing-census-1222",
+      "what": "lot-routing-census",
+      "at": "2026-12-22T14:44:36.632Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\lot-routing-census-1222"
+    },
+    {
+      "id": "ledger-952",
+      "kind": "ledger",
+      "from": 952,
+      "to": 952,
+      "by": "route-landmarks-1222",
+      "what": "WorldAlt 0xC4 search context (was 875; the fold uses 875)",
+      "at": "2026-12-21T23:52:53.064Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\route-landmarks-1222"
+    },
+    {
+      "id": "doc-1056",
+      "kind": "doc",
+      "from": 1056,
+      "to": 1056,
+      "by": "ts3-merger",
+      "what": "far-take-teen-elder",
+      "at": "2026-12-24T00:12:48.358Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\merge-third-fold-1223"
+    },
+    {
+      "id": "fixes-9588",
+      "kind": "fixes",
+      "from": 9588,
+      "to": 9589,
+      "by": "far-take-child-beeper-build-1222",
+      "what": "far take children refusals (FarChildBeeper.cs, docs/1041 §4), moved from 9831-9832",
+      "at": "2026-12-23T06:40:10.527Z",
+      "worktree": "merge-farsim-live-duet-1223"
+    },
+    {
+      "id": "fixes-9831",
+      "kind": "fixes",
+      "from": 9831,
+      "to": 9837,
+      "by": "duet/farsim-live-view-scene",
+      "what": "farview (FarView.cs, F1 far-Sim liveness): FarViewCore.K mirrored, kVwSlots; picked past every origin branch (highest 9830, redemptor/clouding-1217-fixes)",
+      "at": "2026-12-18T22:30:11.970Z",
+      "worktree": "/home/<user>/w10/L1"
+    },
+    {
+      "id": "fixes-119131",
+      "kind": "fixes",
+      "from": 119131,
+      "to": 119152,
+      "by": "duet/farsim-live-view-scene",
+      "what": "farscene (FarScene.cs, F2 far-Sim liveness): FarSceneCore.K mirrored (21 + held), kScnSlots (moved from 9838-9859, slot collision at the v0.3.7 merge)",
+      "at": "2026-12-18T22:30:18.516Z",
+      "worktree": "/home/<user>/w10/L1"
+    },
+    {
+      "id": "fixes-119153",
+      "kind": "fixes",
+      "from": 119153,
+      "to": 119176,
+      "by": "duet/farsim-live-walk-cars",
+      "what": "farwalk / farviewcars (FarWalk.cs, F3/F6 far-Sim liveness): FarWalkCore.K mirrored, kFwkSlots (was the provisional 9640-9663, which an open contributor branch uses) (moved from 9860-9883, slot collision at the v0.3.7 merge)",
+      "at": "2026-12-18T22:31:06.721Z",
+      "worktree": "/home/<user>/w10/L2"
+    },
+    {
+      "id": "fixes-9884",
+      "kind": "fixes",
+      "from": 9884,
+      "to": 9899,
+      "by": "duet/farsim-live-lease-group",
+      "what": "farscenelease (FarLease.cs, F4 far-Sim liveness): FarLeaseCore.K mirrored, kFlsSlots",
+      "at": "2026-12-18T22:32:29.352Z",
+      "worktree": "/home/<user>/w10/L3"
+    },
+    {
+      "id": "fixes-9900",
+      "kind": "fixes",
+      "from": 9900,
+      "to": 9921,
+      "by": "duet/farsim-live-lease-group",
+      "what": "farscenegroup (FarGroup.cs, F5 far-Sim liveness): FarGroupCore.K mirrored, kFsgSlots",
+      "at": "2026-12-18T22:32:37.147Z",
+      "worktree": "/home/<user>/w10/L3"
+    },
+    {
+      "id": "fixes-9922",
+      "kind": "fixes",
+      "from": 9922,
+      "to": 9940,
+      "by": "duet/farsim-live-act-packs",
+      "what": "farsceneact / farscenepacks (FarSceneAct.cs, F7/F8 far-Sim liveness): FarSceneActCore.K mirrored, kFsaSlots",
+      "at": "2026-12-18T22:38:09.626Z",
+      "worktree": "/home/<user>/w10/L4"
+    },
+    {
+      "id": "fixes-9941",
+      "kind": "fixes",
+      "from": 9941,
+      "to": 9961,
+      "by": "duet/farsim-live-yard",
+      "what": "farsceneyard (FarSceneYard.cs, F12 far-Sim liveness): FarSceneYardCore.K mirrored, kYrdSlots",
+      "at": "2026-12-18T22:38:56.380Z",
+      "worktree": "/home/<user>/w10/L6"
+    },
+    {
+      "id": "fixes-119177",
+      "kind": "fixes",
+      "from": 119177,
+      "to": 119203,
+      "by": "duet/farsim-live-schoolbus",
+      "what": "farschoolbus (FarSchoolBus.cs, F9 far-Sim liveness): FarSchoolBusCore.K mirrored, kFsbSlots (moved from 9962-9988, slot collision at the v0.3.7 merge)",
+      "at": "2026-12-18T22:39:10.176Z",
+      "worktree": "/home/<user>/w10/L5"
+    },
+    {
+      "id": "fixes-9989",
+      "kind": "fixes",
+      "from": 9989,
+      "to": 9997,
+      "by": "duet/farsim-live-act-packs",
+      "what": "farsceneact watch of non-autonomous pushes (FarSceneAct.cs, F8 dance floor, PR #3 comment 7861463747): FarSceneActCore.D mirrored, kFsaSlots2",
+      "at": "2026-12-19T05:30:46.648Z",
+      "worktree": "/home/<user>/w10/L4"
     },
     {
       "id": "doc-12385",
@@ -17513,6 +18915,423 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-9875",
+      "kind": "fixes",
+      "from": 9875,
+      "to": 9876,
+      "by": "ageup-leftover-1224",
+      "what": "v0.3.7 (published): ageupabort leftover aging alarm, cancelled / failed cancels (AgeUpAbort.cs, docs/512)",
+      "at": "2026-12-24T00:00:00.000Z"
+    },
+    {
+      "id": "fixes-9970",
+      "kind": "fixes",
+      "from": 9970,
+      "to": 9984,
+      "by": "lifeevents1218",
+      "what": "v0.3.7 (published): revivemarry 9970-9972, cakecarrier 9973-9976, traitweights 9977-9980, adoptexit 9981-9984",
+      "at": "2026-12-18T00:00:00.000Z"
+    },
+    {
+      "id": "fixes-119204",
+      "kind": "fixes",
+      "from": 119204,
+      "to": 119211,
+      "by": "merge/v037-into-master-1227",
+      "what": "houseboatnodest (HouseboatNoDest.cs, docs/2006) (moved from 9654-9661, slot collision at the v0.3.7 merge)",
+      "at": "2026-12-27T03:37:23.929Z"
+    },
+    {
+      "id": "fixes-9998",
+      "kind": "fixes",
+      "from": 9998,
+      "to": 9998,
+      "by": "lot-repair-page-1228",
+      "what": "docs/1074 lot repair from an older page: counter lots repaired; CloudedIc.Mark op 26 (source check + one-load switch, was 20 in 5995ee896)",
+      "at": "2026-12-28T00:53:16.059Z",
+      "worktree": "C:\\ts3wt\\lot-repair-page-1228"
+    },
+    {
+      "id": "doc-1074",
+      "kind": "doc",
+      "from": 1074,
+      "to": 1074,
+      "by": "lot-repair-page-1228",
+      "what": "lot-repair-page-1228",
+      "at": "2026-12-28T01:13:05.070Z",
+      "worktree": "C:\\ts3wt\\lot-repair-page-1228"
+    },
+    {
+      "id": "doc-12389",
+      "kind": "doc",
+      "from": 12389,
+      "to": 12389,
+      "by": "quit-sim-reset-1228",
+      "what": "quit-sim-reset-1228",
+      "at": "2026-12-28T02:50:23.888Z",
+      "worktree": "C:\\ts3wt\\quit-sim-reset-1228"
+    },
+    {
+      "id": "doc-1047",
+      "kind": "doc",
+      "from": 1047,
+      "to": 1047,
+      "by": "fn-names-map-1224",
+      "what": "exe subsystem map and first deeper names (lane B)",
+      "at": "2026-12-24T00:22:46.978Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-9705",
+      "kind": "fixes",
+      "from": 9705,
+      "to": 9707,
+      "by": "epvenue-slice-1222",
+      "what": "ep-venue and in-play re-cloud slices: walk steps ended by the budget, slices used up, freeze-cap cuts (docs/405 sec. 27); moved from 9690-9692, taken by save-trip-hold",
+      "at": "2026-12-24T02:21:04.510Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\recloud-slice-inplay-1223"
+    },
+    {
+      "id": "fixes-9708",
+      "kind": "fixes",
+      "from": 9708,
+      "to": 9710,
+      "by": "recskip-player-path-1224",
+      "what": "RecordSkip player path: records skipped at load / paged in later / rejected (counts)",
+      "at": "2026-12-24T02:27:35.638Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-1057",
+      "kind": "doc",
+      "from": 1057,
+      "to": 1057,
+      "by": "bodiless-sim-keep-1224",
+      "what": "bodiless-sim-keep-1224",
+      "at": "2026-12-24T04:45:12.446Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\bodiless-sim-keep-1224"
+    },
+    {
+      "id": "doc-1058",
+      "kind": "doc",
+      "from": 1058,
+      "to": 1058,
+      "by": "fn-names-chain-resource",
+      "what": "plain resource load repeats (measurement design)",
+      "at": "2026-12-24T05:28:46.825Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\fn-names-regrade-routing1-1224"
+    },
+    {
+      "id": "ledger-878",
+      "kind": "ledger",
+      "from": 878,
+      "to": 878,
+      "by": "merge-follow-up-fold-1224",
+      "what": "waitinglocals released Gate and PenWait frames",
+      "at": "2026-12-25T14:57:13.593Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\merge-follow-up-fold-1224"
+    },
+    {
+      "id": "ledger-879",
+      "kind": "ledger",
+      "from": 879,
+      "to": 879,
+      "by": "follow-up-fold-1224",
+      "what": "save writer refusal, verified frame rules",
+      "at": "2026-12-25T15:43:45.223Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\merge-follow-up-fold-1224"
+    },
+    {
+      "id": "ledger-881",
+      "kind": "ledger",
+      "from": 881,
+      "to": 881,
+      "by": "merge-follow-up-fold-1224",
+      "what": "waitinglocals save writer rows, was I-879",
+      "at": "2026-12-26T00:49:15.434Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\merge-follow-up-fold-1224"
+    },
+    {
+      "id": "doc-1060",
+      "kind": "doc",
+      "from": 1060,
+      "to": 1060,
+      "by": "lenovo-doc-1060",
+      "what": "held: number in use on the Lenovo's unmerged branch",
+      "at": "2026-12-26T13:14:54.492Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\post-fold-docs-1226"
+    },
+    {
+      "id": "doc-1061",
+      "kind": "doc",
+      "from": 1061,
+      "to": 1061,
+      "by": "yumi-vanish-log-1226",
+      "what": "Yumi Sekemoto removal trace logger",
+      "at": "2026-12-26T13:14:54.790Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\post-fold-docs-1226"
+    },
+    {
+      "id": "doc-1062",
+      "kind": "doc",
+      "from": 1062,
+      "to": 1062,
+      "by": "selftest-incremental-1226",
+      "what": "incremental selftests: record and shadow mode",
+      "at": "2026-12-26T13:17:32.948Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\selftest-incremental-1226"
+    },
+    {
+      "id": "doc-1063",
+      "kind": "doc",
+      "from": 1063,
+      "to": 1063,
+      "by": "bugfix/farwalk-fix-1226",
+      "what": "farroadpause: one road search per check and a growing pause",
+      "at": "2026-12-26T14:02:02.938Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\farwalk-fix-1226"
+    },
+    {
+      "id": "fixes-9387",
+      "kind": "fixes",
+      "from": 9387,
+      "to": 9388,
+      "by": "bugfix/held-job-port-1226",
+      "what": "held-job port: replaces 9882/9883, which belong to farwalk (CTransitPush/CNoTransit)",
+      "at": "2026-12-26T15:58:59.926Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-9383",
+      "kind": "fixes",
+      "from": 9383,
+      "to": 9386,
+      "by": "bugfix/farwalk-fix-1226",
+      "what": "FarRoadPause mirror kRpSlots (docs/1063)",
+      "at": "2026-12-26T15:59:48.161Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-9999",
+      "kind": "fixes",
+      "from": 9999,
+      "to": 9999,
+      "by": "recordskip-refuse-travel-1227",
+      "what": "travel copy owed to the next save (branch not merged; was 9998-9999: its trip-refused counter at 9998 is now lot repair's and needs a new slot at merge)",
+      "at": "2026-12-27T03:33:01.096Z",
+      "worktree": "C:\\ts3wt\\recordskip-refuse-travel-1227"
+    },
+    {
+      "id": "doc-1064",
+      "kind": "doc",
+      "from": 1064,
+      "to": 1064,
+      "by": "feature/far-events-core-1227",
+      "what": "far events (docs/1064)",
+      "at": "2026-12-27T05:09:05.538Z",
+      "worktree": "C:\\ts3wt\\far-events-core-1227"
+    },
+    {
+      "id": "fixes-6320",
+      "kind": "fixes",
+      "from": 6320,
+      "to": 6339,
+      "by": "far-events-core-1227",
+      "what": "far events F13b, F13c (ten each), docs/1067",
+      "at": "2026-12-27T05:38:21.725Z",
+      "worktree": "C:\\ts3wt\\far-events-core-1227"
+    },
+    {
+      "id": "fixes-6393",
+      "kind": "fixes",
+      "from": 6393,
+      "to": 6407,
+      "by": "far-events-core-1227",
+      "what": "far events F13d (10) and F13e (6403-6407), docs/1067",
+      "at": "2026-12-27T05:39:57.801Z",
+      "worktree": "C:\\ts3wt\\far-events-core-1227"
+    },
+    {
+      "id": "fixes-9463",
+      "kind": "fixes",
+      "from": 9463,
+      "to": 9512,
+      "by": "far-events-core-1227",
+      "what": "far events F0 (20: 9463-9482) and F1-F3 (ten each), docs/1064",
+      "at": "2026-12-27T05:41:17.119Z",
+      "worktree": "C:\\ts3wt\\far-events-core-1227"
+    },
+    {
+      "id": "fixes-9766",
+      "kind": "fixes",
+      "from": 9766,
+      "to": 9805,
+      "by": "far-events-core-1227",
+      "what": "far events F4-F7 (ten each), docs/1064",
+      "at": "2026-12-27T05:42:39.812Z",
+      "worktree": "C:\\ts3wt\\far-events-core-1227"
+    },
+    {
+      "id": "fixes-9420",
+      "kind": "fixes",
+      "from": 9420,
+      "to": 9459,
+      "by": "far-events-core-1227",
+      "what": "far events F8, F10, F11, F12 (ten each), docs/1064, 1067",
+      "at": "2026-12-27T05:43:36.860Z",
+      "worktree": "C:\\ts3wt\\far-events-core-1227"
+    },
+    {
+      "id": "doc-12386",
+      "kind": "doc",
+      "from": 12386,
+      "to": 12386,
+      "by": "no-refusals-1227",
+      "what": "no refusals: player actions go through",
+      "at": "2026-12-27T07:22:19.122Z",
+      "worktree": "C:\\ts3wt\\no-refusals-1227"
+    },
+    {
+      "id": "doc-12387",
+      "kind": "doc",
+      "from": 12387,
+      "to": 12387,
+      "by": "clouded-lot-visitors-1227",
+      "what": "clouded-lot-visitors",
+      "at": "2026-12-27T09:23:45.875Z",
+      "worktree": "C:\\ts3wt\\clouded-lot-visitors-1227"
+    },
+    {
+      "id": "ledger-882",
+      "kind": "ledger",
+      "from": 882,
+      "to": 882,
+      "by": "clouded-lot-visitors-1227",
+      "what": "clouded-lot-visitors",
+      "at": "2026-12-27T09:23:47.142Z",
+      "worktree": "C:\\ts3wt\\clouded-lot-visitors-1227"
+    },
+    {
+      "id": "ledger-883",
+      "kind": "ledger",
+      "from": 883,
+      "to": 883,
+      "by": "fvcroad-stall-1228",
+      "what": "fvcroad stall road view (docs/handoff/fvcroad-stall-1228)",
+      "at": "2026-12-27T18:30:33.791Z",
+      "worktree": "C:\\ts3wt\\fvcroad-stall-1228"
+    },
+    {
+      "id": "doc-12388",
+      "kind": "doc",
+      "from": 12388,
+      "to": 12388,
+      "by": "quit-stall-1228",
+      "what": "quit-stall",
+      "at": "2026-12-27T23:20:05.977Z",
+      "worktree": "C:\\ts3wt\\quit-stall-1228"
+    },
+    {
+      "id": "doc-12390",
+      "kind": "doc",
+      "from": 12390,
+      "to": 12390,
+      "by": "movein-less-refusal-1228",
+      "what": "clouded move-in: fewer refusals",
+      "at": "2026-12-28T03:39:34.995Z",
+      "worktree": "C:\\ts3wt\\movein-less-refusal-1228"
+    },
+    {
+      "id": "ledger-884",
+      "kind": "ledger",
+      "from": 884,
+      "to": 884,
+      "by": "trip-save-frame",
+      "what": "trip save fault: task asleep in SafeSpot, by-ref args",
+      "at": "2026-12-28T13:37:59.620Z",
+      "worktree": "C:\\ts3wt\\trip-save-frame"
+    },
+    {
+      "id": "doc-12391",
+      "kind": "doc",
+      "from": 12391,
+      "to": 12391,
+      "by": "far-visit-handover-design-1229",
+      "what": "far visit handover design",
+      "at": "2026-12-28T16:08:24.520Z",
+      "worktree": "C:\\ts3wt\\far-visit-handover-design-1229"
+    },
+    {
+      "id": "doc-12392",
+      "kind": "doc",
+      "from": 12392,
+      "to": 12392,
+      "by": "clouded-four-on-1229",
+      "what": "clouded-four-on-1229: proof queue for four clouding switches",
+      "at": "2026-12-29T02:17:39.703Z",
+      "worktree": "C:\\ts3wt\\clouded-four-on-1229"
+    },
+    {
+      "id": "doc-12394",
+      "kind": "doc",
+      "from": 12394,
+      "to": 12394,
+      "by": "clouded-four-on-1229",
+      "what": "clouded-four-on-proof",
+      "at": "2026-12-29T02:28:36.928Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12395",
+      "kind": "doc",
+      "from": 12395,
+      "to": 12395,
+      "by": "fade-lot-clear-1229",
+      "what": "fade-lot-clear-1229 ClearArea fading body",
+      "at": "2026-12-29T02:29:04.075Z",
+      "worktree": "C:\\ts3wt\\fade-lot-clear-1229"
+    },
+    {
+      "id": "doc-12396",
+      "kind": "doc",
+      "from": 12396,
+      "to": 12396,
+      "by": "merger",
+      "what": "batch-tooling-1229",
+      "at": "2026-12-29T05:36:09.186Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12397",
+      "kind": "doc",
+      "from": 12397,
+      "to": 12397,
+      "by": "bugfix/trip-reload-world-1229",
+      "what": "trip-reload-world-1229",
+      "at": "2026-12-29T09:51:07.463Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12398",
+      "kind": "doc",
+      "from": 12398,
+      "to": 12398,
+      "by": "reset-save-fix-1229",
+      "what": "reset-save-fix-1229",
+      "at": "2026-12-29T09:59:20.238Z",
+      "worktree": "C:\\ts3wt\\reset-save-fix-1229"
+    },
+    {
+      "id": "ledger-885",
+      "kind": "ledger",
+      "from": 885,
+      "to": 885,
+      "by": "msp-join-1230",
+      "what": "msp-reroll-saved-id",
+      "at": "2026-12-30T08:39:13.828Z",
+      "worktree": "C:\\ts3wt\\msp-audit-1230"
     }
   ]
 }

@@ -1,3 +1,23 @@
+// mutant: ["household Sim gets the NPC limit","household && npc < kHouseholdHours ? kHouseholdHours : npc","npc"]
+// mutant: ["ordered household interaction ended","if (household && ordered) return kExempt;","if (false) return kExempt;"]
+// mutant: ["ordered NPC interaction kept","if (household && ordered) return kExempt;","if (ordered) return kExempt;"]
+// mutant: ["unreadable priority not ordered","return !readable || level","return level"]
+// mutant: ["UserDirected flag ignored"," || userDirectedFlag;",";"]
+// mutant: ["UserDirected level not ordered","level >= userDirectedLevel","level > userDirectedLevel"]
+// mutant: ["unreadable link not household","if (link == kLinkUnreadable) { household = true; ordered = true; }","if (link == kLinkUnreadable) { ordered = true; }"]
+// mutant: ["player partner does not make the case household","linkOrdered; household = true; }","linkOrdered; }"]
+// mutant: ["partner's order ignored","(household && ordered) || linkOrdered","household && ordered"]
+// mutant: ["NPC's own order kept with a player partner","(household && ordered) || linkOrdered","ordered || linkOrdered"]
+// mutant: ["cancel tried twice","if (tried) return kTried;","if (false) return kTried;"]
+// mutant: ["busy Sim ended","if (busy || kind != null)","if (kind != null)"]
+// mutant: ["outfit wait ended here","if (outfitWait) return kSkipOutfit;","if (false) return kSkipOutfit;"]
+// mutant: ["Sim at the limit ended","stillHours <= LimitFor","stillHours < LimitFor"]
+// mutant: ["head change not progress","return !sameHead || movedMeters","return movedMeters"]
+// mutant: ["limit below 1 sim-hour","limitHours < 1 ? 1 : limitHours","limitHours"]
+// mutant: ["absurd tuning kept"," || limitHours > 1000",""]
+// mutant: ["cleared wait ended on screen"," && !onScreen",""]
+// mutant: ["cleared wait ended inside ChangeOutfit"," && !inChangeOutfit",""]
+// mutant: ["no kind matched","return kKinds[i][0];","return null;"]
 namespace Ts3Fixes
 {
     // Game-independent rule of npcstallend (NpcStallEnd.cs, docs/649). Self-check: tools/selftest/npcstallend.

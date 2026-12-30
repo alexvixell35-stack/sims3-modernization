@@ -83,8 +83,28 @@ namespace Ts3Fixes
             if (sCbVenueBypass || lot == null || !CbLive()) return 0;
             if (lot.LotType == LotType.Residential || lot.CommercialLotSubType != CommercialLotSubType.kCommercialUndefined) return 0;
             uint lo = Lo(lot.LotId), hi = Hi(lot.LotId);
-            if (CloudedNative.Expect(lo, hi, 0) == 0) return 0;   // not born
-            return CloudedCore.StoredVenue(CloudedNative.Expect(lo, hi, 3));
+            if (CloudedIc.Expect(lo, hi, 0) == 0) return 0;   // not born
+            return CloudedCore.StoredVenue(CloudedIc.Expect(lo, hi, 3));
+        }
+
+        // an owed list opened: EA typed these lots empty; its own update asks the hook again
+        static void CbVenueLate()
+        {
+            for (int i = 0; i < CloudedIc.Count(); i++)
+            {
+                Lot lot = LotManager.GetLot(CloudedIc.Id(i));
+                int t = lot == null ? 0 : CbStoredVenue(lot);
+                if (t > 0) CbVenuePut(lot, t);   // EA's update is private and swapped: not invoked, the hook's own step is used
+            }
+        }
+
+        static void CbVenuePut(Lot lot, int t)
+        {
+            if (sCbVenueField == null) sCbVenueField = typeof(Lot).GetField("mMetaAutonomyType", kCbAny);
+            Lot.MetaAutonomyType old = lot.GetMetaAutonomyType;
+            sCbVenueField.SetValue(lot, (Lot.MetaAutonomyType)t);
+            sCbVenueSet++;
+            if (old != (Lot.MetaAutonomyType)t) RealEstateManager.OnLotUpdateType(lot);   // EA's own tail when the type changes
         }
 
         // page-in: EA's count on the real objects (hook bypassed) against the stored type; the queue's B3 equality line
@@ -103,6 +123,15 @@ namespace Ts3Fixes
         public class CbVenueTypeHook
         {
             public void UpdateHook()
+            {
+                Lot lot = (Lot)(object)this;
+                int t = 0;
+                try { t = CbStoredVenue(lot); } catch (Exception) { t = 0; }
+                if (t <= 0) { UpdateOrig(); return; }
+                CbVenuePut(lot, t);
+            }
+            // Released v0.3.5 to v0.3.7 body, kept for saved frames (docs/1021). Do not change.
+            public void UpdateHook_v037()
             {
                 Lot lot = (Lot)(object)this;
                 int t = 0;

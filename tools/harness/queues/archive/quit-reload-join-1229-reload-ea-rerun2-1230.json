@@ -1,0 +1,128 @@
+{
+ "note": "rerun2 12-30: compaction job only. Harness fix: agent save_game used the synchronous SaveGame, which never runs the SaveGameTask that compaction wraps; now task=true. Fails within 3 min of the save when compaction does not begin.",
+ "edition": "ea",
+ "agentPackage": "game-copy/ts3agent.package.quit-reload-join-1229b-ea169",
+ "gateBranch": "bugfix/quit-reload-join-1229",
+ "rewind": "off",
+ "rewindReason": "two jobs that each start from the baseline save",
+ "regexCases": {
+  "saveload source open Bridgeport_0x[0-9a-f]+\\.nhd \\(read, no world up\\)": {
+   "match": [
+    "clouded: saveload source open Bridgeport_0x0859db3c.nhd (read, no world up): the page-in source of this load's deferred lots"
+   ],
+   "noMatch": [
+    "clouded: saveload source open France_0x0859db3c.nhd (read, no world up): the page-in source of this load's deferred lots"
+   ]
+  },
+  "\"world_file\":\"[^\"]*France": {
+   "match": [
+    "{\"world_file\":\"France.world\",\"away\":false}"
+   ],
+   "noMatch": [
+    "{\"world_file\":\"Bridgeport.world\",\"away\":false}"
+   ]
+  },
+  "^(?=.*\"world_file\":\"[^\"]*Bridgeport)(?=.*\"away\":false)": {
+   "match": [
+    "{\"away\":false,\"world_file\":\"Bridgeport.world\"}",
+    "{\"world_file\":\"Bridgeport.world\",\"away\":false}"
+   ],
+   "noMatch": [
+    "{\"world_file\":\"China.world\",\"away\":false}",
+    "{\"world_file\":\"Bridgeport.world\",\"away\":true}"
+   ]
+  },
+  "^compaction: verdict COMPACT ": {
+   "match": [
+    "compaction: verdict COMPACT after save #1"
+   ],
+   "noMatch": [
+    "compaction: verdict no after save #2"
+   ]
+  },
+  "^compaction: begin #1 \\(main menu route\\)": {
+   "match": [
+    "compaction: begin #1 (main menu route), largest free before 500 MB"
+   ],
+   "noMatch": [
+    "compaction: begin #2 (main menu route), x"
+   ]
+  },
+  "^compaction: done #1 ": {
+   "match": [
+    "compaction: done #1 after 60 s"
+   ],
+   "noMatch": [
+    "compaction: done #2 after 60 s"
+   ]
+  },
+  "^ts3fixes: compaction: restored ": {
+   "match": [
+    "ts3fixes: compaction: restored 3 entries"
+   ],
+   "noMatch": [
+    "ts3fixes: compaction: restore failed"
+   ]
+  },
+  "^compaction: skipped or failed": {
+   "match": [
+    "compaction: skipped or failed (reload threw): off for this session"
+   ],
+   "noMatch": [
+    "compaction: done #1 after 60 s"
+   ]
+  },
+  "^compaction: begin #2 ": {
+   "match": [
+    "compaction: begin #2 (main menu route)"
+   ],
+   "noMatch": [
+    "compaction: begin #1 (main menu route)"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "quit-reload-join-world-compaction",
+   "note": "[est 14 min] repro bp-reload-world-compaction-1229, [Compaction] on in this job ini only. Pass: exit 0, begin/done/restored lines, home world after the reload. A menu that never appears fails the compaction_restored wait (600 s).",
+   "asi": "game-copy/ts3native.asi.quit-reload-join-1229-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "callSites": false,
+   "save": "Baseline-BP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "ini": {
+    "UserDiag.Enabled": 1,
+    "SaveWrite.Enabled": 1,
+    "Compaction.Enabled": 1,
+    "Compaction.ThresholdMB": 4000,
+    "Compaction.MinMinutes": 0
+   },
+   "logRequire": {
+    "^compaction: verdict COMPACT ": 1,
+    "^compaction: begin #1 \\(main menu route\\)": 1,
+    "^compaction: done #1 ": 1,
+    "^ts3fixes: compaction: restored ": 1
+   },
+   "logForbid": {
+    "^compaction: skipped or failed": 0,
+    "^compaction: begin #2 ": 0
+   },
+   "run": {
+    "profile": {
+     "minutes": 14,
+     "seed": 12345,
+     "noSamplers": true,
+     "repro": "quit-reload-join-world-compaction",
+     "noProf": true
+    }
+   },
+   "timeoutMin": 35,
+   "iniBase": "game-copy/ts3native.ini.v037-ea-smoke-1228-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.quit-reload-join-1229-ea169"
+  }
+ ]
+}

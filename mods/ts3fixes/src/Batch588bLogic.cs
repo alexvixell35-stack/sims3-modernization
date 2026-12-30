@@ -40,6 +40,22 @@ namespace Ts3Fixes
         {
             public void DisposeHook()
             {
+                try { UdHouseGone((Household)(object)this); } catch (Exception) { }   // items of NPCs without a body that moved out of it
+                try
+                {
+                    Household h = (Household)(object)this;
+                    if (DvLeaves(h.LotHome != null, h.VirtualLotHome != null))
+                    {
+                        if (ShortcutOn("disposevirtualslot")) { h.VirtualLotHome.VirtualMoveOut(h); PatchCounters()[2974]++; }
+                        else PatchCounters()[2975]++;
+                    }
+                }
+                catch (Exception) { }
+                DisposeOrig();
+            }
+            // Released v0.3.7 body, kept for saved frames (docs/1021). Do not change.
+            public void DisposeHook_v037()
+            {
                 try
                 {
                     Household h = (Household)(object)this;

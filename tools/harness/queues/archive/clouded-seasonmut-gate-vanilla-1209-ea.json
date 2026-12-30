@@ -1,0 +1,74 @@
+{
+ "note": "docs/370 sec. 157 M18 gate, EA reference arm (Clouded.Born=0), build set clouded-1208l-ea169-sp-fix1-sm. EA laptop: TS3_MACHINE=ea-laptop TS3_LAUNCH=ea (TS3_EXE/TS3_BIN as for the EA runs); correctness only, plain DXVK, no Apex / bridge. Needs no TS3_AGENT_PACKAGE (the queue pins agentPackage game-copy/ts3agent.package.clouded-1208l-ea169-sp-fix1-sm and runs ts3fixes for the harness op); only if a true vanilla mode run (queue \"vanilla\": true, no ts3fixes) is wanted, set TS3_AGENT_PACKAGE=game-copy/ts3agent.package.clouded-1208l-ea169-sp-fix1-sm, but the recloud-lottype op then does not exist. NOT RUN.",
+ "stopQueueOnFail": false,
+ "repin": false,
+ "agentPackage": "game-copy/ts3agent.package.clouded-1208l-ea169-sp-fix1-sm",
+ "jobs": [
+  {
+   "id": "as-lottype-vanilla-sm-ea",
+   "note": "Reference arm: same op on a loaded furnished vacant home with Clouded.Born=0 (nothing clouds; ts3fixes present for the harness op only). Compare objects-before / objects-after / ensure-delta with the fix arm by hand (fix arm: objects-before is read right after the hook page-in).",
+   "asi": "game-copy/ts3native.asi.clouded-1208l-ea169-sp-fix1-sm",
+   "iniBase": "game-copy/ts3native.ini.clouded-1208l-ea169-sp-fix1-sm",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-1208l-ea169-sp-fix1-sm",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "scriptErrorsMax": 0,
+   "timeoutMin": 30,
+   "ini": {
+    "Clouded.Born": 0,
+    "Startup.DxDiagCache": 1,
+    "Clouded.SlicedPageIn": 1
+   },
+   "run": {
+    "repro": "clouded-lottype-vanilla-as"
+   },
+   "logRequire": {
+    "^ts3fixes: recloud-lottype: lot=0x[0-9A-F]{16} to=kMisc_NoVisitors ok=1 was-out=0 out-now=0 forbidden-left=0 ": 1,
+    "^ts3native 0.36.322-cc1208k ": 1
+   },
+   "logForbid": {
+    "cloudedborn: .* threw": 0,
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "census=differs": 0,
+    "^ts3fixes: cloudedborn: differs lot=": 0,
+    "^ts3fixes: recloud.* (FAIL|fail) ": 0,
+    "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": 0,
+    "clouded-desim: household-touched": 0,
+    "[/]Users[/][^<]": 0,
+    "ChangeLotTypeHelper.*(REFUSED|not patched|PATCHED TWICE)": 0,
+    "lot-type page-in": 0,
+    "sliced-pagein: fault": 0,
+    "^OK   pkglock: ": 0
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ]
+  }
+ ],
+ "regexCases": {
+  "^ts3native 0.36.322-cc1208k ": {
+   "match": [
+    "ts3native 0.36.322-cc1208k 2026-12-09 18:00:00"
+   ],
+   "noMatch": [
+    "ts3native 0.36.319-b3r1f1208fe 2026-12-08 18:00:00",
+    "ts3native 0.36.319-b3r1f1208fe 2026-12-06 03:30:00",
+    "ts3native 0.36.312-c1205b 2026-12-05 18:00:00",
+    "ts3native 0.36.312-c1205cx 2026-12-05",
+    "ts3native 0.36.312-c1205c 2026-12-05 18:00:00",
+    "ts3native 0.36.312-c1205c1 2026-12-05 18:00:00",
+    "ts3native 0.36.319-b3r1f1208e 2026-12-08 11:07:08"
+   ]
+  },
+  "^ts3fixes: recloud-lottype: lot=0x[0-9A-F]{16} to=kMisc_NoVisitors ok=1 was-out=0 out-now=0 forbidden-left=0 ": {
+   "match": [
+    "ts3fixes: recloud-lottype: lot=0x0908001F397A8970 to=kMisc_NoVisitors ok=1 was-out=0 out-now=0 forbidden-left=0 objects-before=212 forbidden-before=14 objects-after=197 ensure-delta=-1"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud-lottype: lot=0x0908001F397A8970 to=kMisc_NoVisitors ok=1 was-out=1 out-now=0 forbidden-left=0 objects-before=212 forbidden-before=14 objects-after=197 ensure-delta=-1"
+   ]
+  }
+ }
+}

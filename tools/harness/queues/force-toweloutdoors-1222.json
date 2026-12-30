@@ -1,4 +1,5 @@
 {
+  "gateBranch": "merge/v037-into-master-1227",
   "note": "Forced repro of toweloutdoors (2026-12-22, docs/2160): off then on at runtime on one load, EA's autonomous AutonomousEnterBeachTowel test per arm on a refused spot and a control spot; would / fixed / kept / errors counters logged by TowelOutdoorsCheck. Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
@@ -13,8 +14,7 @@
       ],
       "scriptErrorsMax": 0,
       "save": "Baseline-IP-Spring",
-      "fixesPackage": "build/ts3fixes.package",
-      "pinReason": "default package: kTowelOutdoors is True in TUNING_XML (default ON), so the hook installs at load and the settings-on line reads it back",
+      "fixesPackage": "game-copy/ts3fixes.package.v037into-1227-steam167",
       "run": {
         "repro": "toweloutdoors-force"
       },

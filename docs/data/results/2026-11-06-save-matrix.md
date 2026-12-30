@@ -118,7 +118,7 @@ Tool: `tools/harness/save-matrix.ts` (docs/TESTING.md). Times UTC. Save ms = ts3
 
 | time | case | result | saves | save ms | failed checks / notes |
 |---|---|---|---|---|---|
-| 21:27:31 | reload | pending |  |  | info sims in world: 259 before save, 259 after load (NPCs come and go)<br>info ScriptError files (ON): ScriptError_<pc>__11-07-2026__05-27-30__96349617.xml |
+| 21:27:31 | reload | pending |  |  | info sims in world: 259 before save, 259 after load (NPCs come and go)<br>info ScriptError files (ON): ScriptError_LAPTOP-M15__11-07-2026__05-27-30__96349617.xml |
 
 0 cases, 0 passed, 0 failed, pending: reload
 
@@ -150,7 +150,7 @@ Tool: `tools/harness/save-matrix.ts` (docs/TESTING.md). Times UTC. Save ms = ts3
 
 | time | case | result | saves | save ms | failed checks / notes |
 |---|---|---|---|---|---|
-| 21:38:57 | reload | pending |  |  | info sims in world: 246 before save, 246 after load (NPCs come and go)<br>info ScriptError files (ON): ScriptError_<pc>__11-07-2026__05-37-57__6C09B228.xml |
+| 21:38:57 | reload | pending |  |  | info sims in world: 246 before save, 246 after load (NPCs come and go)<br>info ScriptError files (ON): ScriptError_LAPTOP-M15__11-07-2026__05-37-57__6C09B228.xml |
 
 0 cases, 0 passed, 0 failed, pending: reload
 
@@ -158,7 +158,7 @@ Tool: `tools/harness/save-matrix.ts` (docs/TESTING.md). Times UTC. Save ms = ts3
 
 | time | case | result | saves | save ms | failed checks / notes |
 |---|---|---|---|---|---|
-| 21:41:37 | reload | PASS |  |  | info sims in world: 246 before save, 246 after load (NPCs come and go)<br>info ScriptError files (OFF): ScriptError_<pc>__11-07-2026__05-40-37__FC358947.xml<br>info ScriptError files per save: ON 1, OFF 1 |
+| 21:41:37 | reload | PASS |  |  | info sims in world: 246 before save, 246 after load (NPCs come and go)<br>info ScriptError files (OFF): ScriptError_LAPTOP-M15__11-07-2026__05-40-37__FC358947.xml<br>info ScriptError files per save: ON 1, OFF 1 |
 
 1 cases, 1 passed, 0 failed
 
@@ -198,6 +198,6 @@ Tool: `tools/harness/save-matrix.ts` (docs/TESTING.md). Times UTC. Save ms = ts3
 
 | time | case | result | saves | save ms | failed checks / notes |
 |---|---|---|---|---|---|
-| 21:59:10 | reload | PASS |  |  | info sims in world: 258 before save, 258 after load (NPCs come and go)<br>info ScriptError files (OFF): ScriptError_<pc>__11-07-2026__05-59-07__92DB2941.xml<br>info ScriptError files per save: ON 0, OFF 1<br>info known EA errors: known EA error nraas-errortrap-correction-log x1 (ignored): ON 0, OFF 1 |
+| 21:59:10 | reload | PASS |  |  | info sims in world: 258 before save, 258 after load (NPCs come and go)<br>info ScriptError files (OFF): ScriptError_LAPTOP-M15__11-07-2026__05-59-07__92DB2941.xml<br>info ScriptError files per save: ON 0, OFF 1<br>info known EA errors: known EA error nraas-errortrap-correction-log x1 (ignored): ON 0, OFF 1 |
 
 1 cases, 1 passed, 0 failed

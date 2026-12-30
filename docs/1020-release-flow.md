@@ -460,3 +460,123 @@ The session note puts publishing at "~06:45Z". The public API says 06:14Z, and t
 ## v0.3.6 PLAYERS.md fix (92dcc0146e)
 - Pre-mortem: the change is one docs line. The only way it fails is a wrong player-facing description of a tunable, or the public sync check (step 15) still missing a name.
 - Static review: the five PLAYERS.md entries (`kNoTraitTips`, `kMarryMoveFunds`, `kMarryMoveFundsHh`, `kMoveShareGiver`, `kMoveShareGiverHh`) were checked against their `Instantiator.cs` comments and against `tools/setup/build-fixes.ts`, which sets all five to True in the release package.
+
+## Release queues 2026-12-30 (NOT RUN)
+
+Branch `feature/release-queues-1230`: seven `tools/harness/queues/release-*-ea.json` queues for the clouding release, on the shipped EA rc ini with harness keys only. Details, pins and open items: `docs/handoff/release-queues-1230.md`.
+
+### Static review
+
+- Diff against `merge/clouding-final-1229` @ 9d798dd773: queues, harness (`save-matrix.ts`, `page-files.ts`, `repros.json`), `builds.json` ini row, docs. No product code.
+- Each job needs its scenario: `logRequire` lines or repro steps with `mustMatch`, `value_check` or `hh_check`. `save-own-b` and `save-own-c` have no `logRequire`; their repro requires the Sim away from home with Work queued.
+- Switches the repros name (`saveown`, `hhcleanupdup`, `cloudedresortstaff`) ship ON. No personal paths; save names are harness test names.
+
+### Pre-mortem
+
+- A queue passes on old builds: pins are placeholders, so repin every job (asi, fixes, agent, `iniBase`) and read the dry run before the final run.
+- `save-own-b` and `save-own-c` load `SvOwnQ-1230`: a copy left by an earlier run would hide a failed `save-own-a`. Check that no such save exists before the run.
+- The matrix proves the page-in path only: with shipped `CarrySaveArmed=0` no lot is carried through a save.
+- `trip` matrix job asks for one save page-in line: the travel leg itself is judged by the `save-matrix.ts` case verdict.
+- The missing-grave path has no job.
+
+## Trip smoke 2026-12-30 (NOT RUN)
+
+`release-0-trip-smoke-ea.json` runs the travel case alone before release queue 1, with `save-matrix.ts` re-clouding a lot before every trip save.
+
+### Pre-mortem
+
+- The away world refuses the re-cloud: the job FAILs and names each refusal.
+- The interim packages differ from the final build: a PASS proves the harness path only, not the release set.
+
+### Static review
+
+- Harness, queue and docs only. Each required log string is present in the source of both pinned package commits.
+
+## Trip smoke chain187 and the re-cloud rounds (2026-12-30, `1a34ec5852`, `8ccff38413`, NOT RUN in game)
+
+chain187 (14:34 PHT) was HOLLOW back in the home world: 32-78 s after arrival the first ask and 4 more of 82 lots were refused, and the case ended. France worked (1 lot out and loaded back). 2 of 5 matrix saves are proven (travel-start, travel-away).
+
+Change: `recloud-first` asks lots that went out earlier first, then all others (community lots, accepted homes), in new rounds every 30 s until 360 s. HOLLOW lists one reason per lot. `release-1-matrix-ea.json` uses the same `save-matrix.ts` code. Rerun: `release-0-trip-smoke-rerun1-1230-ea.json`.
+
+### Pre-mortem
+
+- One ask can hold up to 600 s (`maxS: 600`). The 360 s budget is checked between asks only, so one re-cloud can take about 960 s.
+- No lot is free within 360 s: the job FAILs as hollow with one reason per lot.
+- The lot that is out is not the one its save loads back: the save must log `recloud save page-in` for that lot, so the job FAILs.
+- Queue time limit: several slow re-clouds in one job can pass `timeoutMin`. The job then fails on time, it does not pass.
+
+### Static review
+
+- One re-cloud, 360 + 600 = 960 s: covered. Smoke job `timeoutMin` is 90 (`release-0-trip-smoke-rerun1-1230-ea.json`, 5400 s), trip case budget `timeoutS` is 3600 (`tools/harness/save-matrix.ts:1233`).
+- Every re-cloud at the 960 s worst: the smoke job has 4 (`save-matrix.ts:1427`, `:1239`, `:1282`, `:1289`), 3840 s plus est 14 min = 4680 s of 5400 s, covered. `release-matrix-bp-trip-ea` has 5 (also `:1111`), 4800 s plus est 25 min = 6300 s, NOT covered by its `timeoutMin` 90 (`release-1-matrix-ea.json`). It needs all five to use the full 960 s and still pass.
+- The case deadline (`save-matrix.ts:1441`) is checked in `until` waits (`:601`), not inside `recloudFirst`.
+- A job still running after 600 s ends the rounds with FAIL (`save-matrix.ts:110`). The clock checks are `:114` and `:122`. The reason map keeps one entry per lot (`:111`).
+- `save-matrix.ts:87` takes the pick from the newest `recloud pick` log line. If the first ask is refused without a new pick line, the reason can carry an older lot id (label only, the verdict does not change) [inferred].
+
+## Trip smoke: rc-fail judge, reload verdict and travel reload (2026-12-30, `c8f1cc4b6b` and later, NOT RUN in game)
+
+- `c8f1cc4b6b`: the chain190 FAIL was a harness fault. A travel home logged `rc-fail` page-ins and a later `born pagein-native rc=0` with `census=equal`. `save-matrix.ts` now asks for that success before the save that follows, and the queues forbid only `threw`.
+- A failed check on a pending reload case (the first run, or the first load) now prints `FAIL:` lines and counts as failed. Before, the later load's PASS hid it. A failed first load still gets the second load. A missing second load stays FAIL.
+- The OFF load is judged against the world at the OFF save (`3d5024aac0`, cherry-picked).
+- `--trip-reload`: after the trip the queue loads travel-home, then travel-away, each against the snapshot taken at its own save. travel-home also compares every stable object of the re-clouded lot, Rocks included.
+- Rerun2 (chain195) false alarm: a page-in with rc=-21 (in; a native-only effect is remade by its owner) now passes with `census=equal objects=N/N`. Open: travel-home put no lot out in the 360 s budget; 8 of the refusals were `household`, mixed with jobs that got further, so a household not yet active is not the cause.
+- Rerun: `release-0-trip-smoke-rerun3-1230-ea.json` (130 min). The `release-1-matrix-ea.json` trip job has the same case (160 min).
+- Not covered: a save less than 1 s after `recloud: sliced`. The re-cloud job is polled, so the harness cannot force that timing in a small step.
+
+### Pre-mortem
+
+- The vacation save does not load, or the agent does not answer in the vacation world: the job FAILs. Loading a vacation save is untested.
+- An error that only the home load has (not the vacation load) FAILs "new errors with fixes on", although the fix is on in both loads.
+- Lot objects change while the re-cloud waits for a free lot: the object compare FAILs although nothing was lost.
+- The re-clouded lot is not in `list_lots`: the compare has 0 objects and FAILs.
+
+### Static review
+
+- `tools/harness/save-matrix.ts:1393`: the ScriptError compare of the two loads spans two worlds (marked `shortcut:`).
+- `save-matrix.ts:1375`: lot objects are read before the re-cloud, which can run the game for up to 960 s before the save.
+- `save-matrix.ts:1380`: without `--recloud-first` there is no lot, and the object compare is a `skip`, not a FAIL. Both trip queues pass the flag.
+- `save-matrix.ts:1365`: `--stay` returns before the snapshots, so `--trip-reload` then does nothing and says nothing.
+- `save-matrix.ts:1369` and `:1379`: with `--trips` above 1 only the last trip's saves are reloaded.
+- `tools/harness/queue.ts:5278`: the reload loads run unpinned. No timing is measured there.
+- The 130 and 160 min limits use an estimated 5 min per restart. A slower run fails on time, it does not pass.
+
+## travel-home re-cloud (2026-12-30)
+
+- `save-matrix.ts --recloud-first` orders the lots by `lot_objects`, the camera and the household Sims; the household's home lot is not asked.
+- A role refusal drops the lot. A household refusal holds it until the list runs out, then 60 s without agent calls and those lots again. Any other refusal asks the same lot again after 10 s without agent calls, 5 tries.
+- Before travel-home the limit is 900 s; no lot out is HOLLOW with a count per refusal reason. Page-in proof unchanged.
+- The trip smoke job limit is 140 min. Not game-tested. Role Sims are read only as Sims on the lot; owned lots other than the home lot are left to the product.
+
+## Trip smoke rerun3: a lot with nothing to compare (2026-12-30, harness only, NOT RUN in game)
+
+- Rerun3 (chain205) FAIL "0 objects before, 0 after": no object loss. Lot `0xF5900033F11ED760` had 1 object, a `Wildflower` (stored in `reload-pending.json`); `MOVING_OBJECT` excludes it, so both counts were 0. The page-ins logged `objects=1/1`.
+- Before travel-home and reload-on, `recloudFirst` now passes over a lot with no comparable object in the census taken before the re-cloud. No such lot left is HOLLOW. `lotObjectCheck` is unchanged: 0 comparable objects is still a FAIL.
+- Rerun: `release-0-trip-smoke-rerun4-1230-ea.json`.
+
+### Pre-mortem
+
+- Every other lot is refused at the first pick (for example a household near): the save is HOLLOW at once, without the later rounds that wait for Sims to move.
+- The only stable object leaves the lot while the re-cloud waits: the compare FAILs, as before.
+
+### Static review
+
+- `save-matrix.ts` `recloudFirst`: with `compare` given the product's own pick is never used, since it cannot be held to the filter.
+- The travel-away lot is not compared by id (that load is the OFF side), so it is not filtered.
+
+## Trip smoke rerun4: rounds for a compared save, travel-away by id (2026-12-30, harness only, NOT RUN in game)
+
+Replaces the first pre-mortem point and the travel-away point of the section above.
+
+- With the lot compare on, a first pick with every candidate refused now waits and asks again in rounds until the step's time limit. Only object-less lots and role refusals are dropped for good.
+- Of lots that are equally free, one with more than one comparable object is asked first.
+- The travel-away lot is census-read before the re-cloud and compared by id on the `--off` load.
+- The reload check writes a `lots by id` info line: saves with a lot out, and loads compared by id with their result. travel-start has a lot out and is never reloaded.
+
+### Pre-mortem
+
+- No lot with an object is let out within the limit: the step is HOLLOW with each lot's last reason.
+- The away world has only object-less lots: travel-away is HOLLOW, where it passed before without a compare.
+
+### Static review
+
+- `save-matrix.ts` `recloudFirst`: first pick and later picks share `nextRound`; it ends when nothing but dropped lots was refused, or at the limit.

@@ -26,7 +26,7 @@ namespace Ts3Fixes
     //          houseboat rewrite once Houseboat.sHouseboatStackDepth passes 10; EA raises and lowers it with no finally);
     //   goal:  the goal object's position, its lot, room and level, routable for the route, its RoutingSlot_0.
     // Called from RouteFailLog.RflPlan (every plan through the plan hooks); one dictionary test when the switch is off.
-    // Counters 9654-9661 (HouseboatNoDestCore.kC*).
+    // Counters 119204-119211 (HouseboatNoDestCore.kC*).
     public static partial class Fixes
     {
         sealed class HbndRec

@@ -38,6 +38,8 @@ namespace Ts3Fixes
             SnRetired(typeof(Sims3.Gameplay.Careers.Gig), "PrepareVenueForShow", "VnGig");
             // UnseenFallbackFinish.cs: in every build up to v0.3.5, since then only with unseenfbfinish on (docs/1016 §13.1)
             SnRetired(typeof(Sims3.Gameplay.Routing.FollowSubPathRouteAction), "PerformAction", "UfFinishActionHook");
+            // BurntTileFloor.cs: released builds up to v0.3.5 hooked GetMoppableLocations, design 3 (docs/277 §8.5) moved to MopUnreachable's MopFloorHook
+            SnRetired(typeof(Sims3.Gameplay.Actors.Sim.MopBurntTiles).GetNestedType("Definition", BindingFlags.Public | BindingFlags.NonPublic), "GetMoppableLocations", "BurntTileHook");  // Definition is not public
         }
 
         // A game test fails on this line: without all four hooks a save can hold names only our package knows.

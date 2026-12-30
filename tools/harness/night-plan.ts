@@ -312,7 +312,7 @@ export function preflight(plan: Plan, now = new Date()): { problems: string[]; n
     const unmarked = expectFailUnmarked(q);
     if (unmarked.length) problems.push(`${at}: note says FAIL by design but no expectFail: true: ${unmarked.join(', ')}`);
     try {
-      const out = execFileSync(process.execPath, ['tools/harness/queue.ts', qf, '--dry-run'], { windowsHide: true, cwd: wt, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 180000 });
+      const out = execFileSync(process.execPath, ['tools/harness/queue.ts', qf, '--dry-run', ...(agent && readFileSync(join(wt, 'tools', 'harness', 'queue.ts'), 'utf8').includes("'agent-package'") ? ['--agent-package', agent] : [])], { windowsHide: true, cwd: wt, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 180000 });
       const bad = out.split(/\r?\n/).filter(l => /\*\*[^*]*(MISSING|REFUSED|refuses)[^*]*\*\*/.test(l));
       if (bad.length) problems.push(`${at}: dry-run: ${bad.length} refusal line(s): ${bad[0].trim().slice(0, 160)}`);
     } catch (e: any) { problems.push(`${at}: dry-run refused: ${String(e.stderr ?? e.stdout ?? e.message).trim().split('\n').slice(-1)[0].slice(0, 200)}`); }
@@ -368,7 +368,7 @@ node --no-warnings tools/harness/cleanup.ts gate </dev/null >> $L 2>&1 || { mk "
 [ -e "$D" ] && { mk "CHAIN STOP: $D already exists"; wake "STOP snapshot dir exists"; exit 1; }
 $TC snapshot $D > $O/$C-snapshot.out 2>&1 < /dev/null || { mk "CHAIN STOP: snapshot failed, Bin unchanged"; wake "STOP snapshot"; exit 1; }
 # the trap ignores INT / TERM / HUP: a signal during its nogame / sleep would end bash before the restore (2026-11-27 track stop)
-restore() { trap '' INT TERM HUP; [ -n "$RGBPID" ] && kill $RGBPID 2>/dev/null; nogame; sleep 5; $TC restore $D > $O/$C-restore.out 2>&1 < /dev/null && mk "Bin restored" || mk "WARN: Bin restore failed";
+restore() { trap '' INT TERM HUP; [ -n "$RGBPID" ] && kill $RGBPID 2>/dev/null; nogame; sleep 5; $TC restore $D > $O/$C-restore.out 2>&1 < /dev/null && mk "Bin restored" && mv -f $D/snapshot.json $D/snapshot.restored.json || mk "WARN: Bin restore failed";
   for k in $D/agent-*.wt; do [ -f "$k" ] && agentout "$(cat "$k")" "$(basename "$k" .wt | sed 's/^agent-//')"; done
   $NP --unlock $N </dev/null >/dev/null 2>&1; mk "CHAIN END"; wake "DONE $N"; }
 trap restore EXIT
@@ -378,6 +378,7 @@ agentin() { # worktree agent tag: back up the worktree's build/ts3agent.package 
   [ -f "$b" ] && cp -p "$b" "$bak" && echo "$1" > $D/agent-$3.wt
   cp "$2" "$b" && cmp -s "$b" "$2"; }
 agentout() { local b=$1/build/ts3agent.package bak=$D/agent-$2.bak; [ -f "$bak" ] && ! cmp -s "$bak" "$b" && cp -p "$bak" "$b" && mk "agent put back in $1"; }
+agentopt() { grep -q "'agent-package'" $1/tools/harness/queue.ts && echo "--agent-package $2"; } # a worktree on an older branch has no such option
 runq() { # worktree queue agent est timeout tag [--only ids]
   local w=$1 q=$2 a=$3 e=$4 to=$5 tag=$6 name=$(basename $2 .json); shift 6
   local st; st=$($NP --bin-state $q --wt $w --stage < /dev/null 2>&1) || { mk "SKIPPED $name$tag: Bin state refused ($(echo "$st" | tail -1 | cut -c1-140))"; return 1; }; st=$(echo "$st" | tail -1)
@@ -385,7 +386,7 @@ runq() { # worktree queue agent est timeout tag [--only ids]
   agentin $w $a $name || { mk "SKIPPED $name$tag: agent install failed ($a)"; return 1; }
   mk "queue $name$tag start ($(basename $w), agent $(basename $a), est \${e}m, timeout \${to}m, Bin $st)"
   local t0=$(date +%s)
-  (cd $w && timeout \${to}m node --no-warnings tools/harness/queue.ts $q "$@" > $O/$C-$name$tag.out 2>&1 < /dev/null)
+  (cd $w && timeout \${to}m node --no-warnings tools/harness/queue.ts $q "$@" $(agentopt $w $a) > $O/$C-$name$tag.out 2>&1 < /dev/null)
   local rc=$? min=$(( ($(date +%s) - t0) / 60 ))
   [ $rc -ne 0 ] && { taskkill //F //T //IM ${GAME_EXE} < /dev/null > /dev/null 2>&1; nogame; }
   agentout $w $name
@@ -398,7 +399,7 @@ echo "$RUNS" | while IFS='|' read -r w q a e to xf g h; do
   name=$(basename $q .json)
   [ $(date +%s) -ge $CUT ] && { mk "SKIPPED $name: past the ${plan.cutoff} cutoff"; continue; }
   [ $(( $(date +%s) + e * 60 )) -gt $(( CUT + 1800 )) ] && { mk "SKIPPED $name: est \${e}m runs > 30 min past the cutoff"; continue; }
-  (cd $w && timeout 180 node --no-warnings tools/harness/queue.ts $q --dry-run < /dev/null > $O/$C-dry-$name.out 2>&1) || { mk "SKIPPED $name: dry-run refused ($(tail -1 $O/$C-dry-$name.out | cut -c1-100))"; wake "FAIL $name dry-run refused"; continue; }
+  (cd $w && timeout 180 node --no-warnings tools/harness/queue.ts $q --dry-run $(agentopt $w $a) < /dev/null > $O/$C-dry-$name.out 2>&1) || { mk "SKIPPED $name: dry-run refused ($(tail -1 $O/$C-dry-$name.out | cut -c1-100))"; wake "FAIL $name dry-run refused"; continue; }
   runq $w $q $a $e $to ""; rc=$?
   if [ "$h" = 1 ] && [ $rc -ne 0 ]; then # holdOnFail: no auto rerun, nothing after it; the .held file names what failed
     echo "$(ts) $name rc $rc: $(grep -oE 'queue: \\S+: (FAIL|N/A|VOID|CRASH|KILLED) in' $O/$C-$name.out | cut -d' ' -f2 | tr -d ':' | tr '\\n' ' ')" > $O/$N.held
@@ -455,6 +456,12 @@ async function watchCmd(n: string) {
   }
 }
 
+// bash -n on a script text: false = no bash here. 180 s: bash took over 30 s to start with the CPU at 100% (2026-12-28).
+function bashNOk(input: string, timeout = 180_000): boolean {
+  try { execFileSync('bash', ['-n'], { windowsHide: true, input, stdio: ['pipe', 'ignore', 'pipe'], timeout }); return true; }
+  catch (e: any) { if (e.code === 'ENOENT') return false; assert.fail(`bash -n: ${e.code === 'ETIMEDOUT' ? `timed out after ${timeout / 1000} s` : e.stderr}`); }
+}
+
 function selfCheck() {
   // repro lint: the vbowner 11-24 miss (place_objects, no timeoutS) and a travel step
   assert.deepEqual(slowStepsWithoutTimeout({ steps: [{ cmd: 'place_objects', args: {} }, { cmd: 'place_objects', timeoutS: 120 }, { cmd: 'time' }], loop: { steps: [{ cmd: 'travel_home' }] } }), ['place_objects', 'travel_home']);
@@ -496,10 +503,10 @@ function selfCheck() {
     assert.ok(h.includes('> $O/$N.held') && h.includes("grep -oE 'queue: \\S+: (FAIL|N/A|VOID|CRASH|KILLED) in'"), '.held file with the failed ids');
     assert.match(chainScript({ night: 'night-test', cutoff: '07:45', runs: [] }, runs, now, ''), /RUNS=".*\|off\|0\|0"/, 'no hold: 0');
     assert.deepEqual(scriptProblems(h), []);
-    try { execFileSync('bash', ['-n'], { windowsHide: true, input: h, stdio: ['pipe', 'ignore', 'pipe'], timeout: 30000 }); } catch (e: any) { if (e.code !== 'ENOENT') assert.fail(`bash -n: ${e.stderr}`); }
+    bashNOk(h);
     // the .held id list from real queue.ts rows: FAIL ids only (an N/A row has no " in "), never PASS
     const rows = '11:01:04 queue: atlas-sealocal-load-a-8192: FAIL in 6.6 min | FAIL: step failed\n11:08:04 queue: atlas-sealocal-frames-a-8192: N/A: save AtlasSea-8192-1127 missing in Saves/\n11:09:00 queue: ok-sv: PASS in 1 min\n';
-    try { const o = execFileSync('bash', ['-c', "grep -oE 'queue: \\S+: (FAIL|N/A|VOID|CRASH|KILLED) in' | cut -d' ' -f2 | tr -d ':' | tr '\\n' ' '"], { windowsHide: true, input: rows, encoding: 'utf8', timeout: 30000 });
+    try { const o = execFileSync('bash', ['-c', "grep -oE 'queue: \\S+: (FAIL|N/A|VOID|CRASH|KILLED) in' | cut -d' ' -f2 | tr -d ':' | tr '\\n' ' '"], { windowsHide: true, input: rows, encoding: 'utf8', timeout: 180_000 });
       assert.equal(o.trim(), 'atlas-sealocal-load-a-8192', 'FAIL id only'); } catch (e: any) { if (e.code !== 'ENOENT') throw e; }
   }
   // Bin state per queue: declared, unknown, staged, undeclared; the chain asks night-plan and puts apex back after a queue
@@ -530,7 +537,7 @@ function selfCheck() {
   assert.match(sh, /st=\$\(\$NP --bin-state \$q --wt \$w --stage < \/dev\/null 2>&1\) \|\| \{ mk "SKIPPED/, 'state from night-plan, refused = skipped');
   assert.ok(!/case "\$st"/.test(sh), 'no apex|apex-rewind whitelist forcing apex');
   assert.ok(sh.indexOf('$TC state $D $st') < sh.indexOf('queue.ts $q "$@"') && sh.indexOf('queue.ts $q "$@"') < sh.indexOf('$TC state $D apex >'), 'state before the queue, apex after');
-  assert.match(sh, /RUNS=".*\|20\|40\|off\|0\|0"/); assert.match(sh, /setall=0,0,0 setdim=0/); assert.match(sh, /trap restore EXIT/); assert.match(sh, /--rerun-ids "\$xf"/); assert.ok(sh.includes('queue.ts $q "$@" > $O/$C-$name$tag.out 2>'), 'fresh .out per run: a rerun chain of the same night must not rerun old FAIL ids');
+  assert.match(sh, /RUNS=".*\|20\|40\|off\|0\|0"/); assert.match(sh, /setall=0,0,0 setdim=0/); assert.match(sh, /trap restore EXIT/); assert.match(sh, /--rerun-ids "\$xf"/); assert.ok(sh.includes('queue.ts $q "$@" $(agentopt $w $a) > $O/$C-$name$tag.out 2>'), 'fresh .out per run: a rerun chain of the same night must not rerun old FAIL ids');
   // nogame is one managed wait (docs/1009), never a tasklist/sleep shell loop
   assert.ok(/\nnogame\(\) \{ node [^\n]*waitfor\.ts no-proc (\S+) --image /.exec(sh)?.[1] === GAME_EXE && !/grep -qi \S+\.exe; do sleep/.test(sh), 'nogame = waitfor.ts on the game of this machine');
   assert.ok(sh.includes(`taskkill //F //T //IM ${GAME_EXE} <`), 'a failed queue ends the game of this machine');
@@ -554,7 +561,11 @@ function selfCheck() {
     assert.deepEqual(tryLock(lf, 'night-d', 101, al), { ok: true }, 'unreadable lock: taken over');
     assert.ok(pidAlive(process.pid));
   } finally { rmSync(td, { recursive: true, force: true }); }
-  try { execFileSync('bash', ['-n'], { windowsHide: true, input: sh, stdio: ['pipe', 'ignore', 'pipe'], timeout: 30000 }); } catch (e: any) { if (e.code !== 'ENOENT') assert.fail(`bash -n: ${e.stderr}`); }
+  bashNOk(sh);
+  if (bashNOk('true\n')) { // a broken script and a cut-off bash both fail, each with its own message
+    assert.throws(() => bashNOk('if [ x; then\n'), /bash -n: .*syntax error/);
+    assert.throws(() => bashNOk('true\n', 1), /bash -n: timed out after 0\.001 s/);
+  }
   // triage: the night-all-1124 lines
   { const o = '08:45:11 queue: atlas-main-smoke-on-sv: FAIL in 2.3 min | FAIL: reflect_call failed: {"result":"p1: RESULT FAIL native inspect -99, inspect lots 93 pageable 0"}\n08:12:39 queue: atlas-main20c-smoke-lotseam-sv: FAIL in 2.8 min | FAIL: atlas.log log rules: x\n08:13:00 queue: ok-job: PASS in 1 min\n';
     assert.deepEqual(noRerunJobs(o), ['atlas-main-smoke-on-sv'], 'the P1 inspect fault row is not rerun');

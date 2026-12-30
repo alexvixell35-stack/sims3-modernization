@@ -137,7 +137,8 @@
             "ts3fixes: savefail_ours 0 savefail_game 0"
           ]
         }
-      }
+      },
+      "pinReason": "v0.3.6 release candidate queue, superseded: kept as the record of the build it pins (predates the lostsim repair); repin before any rerun"
     },
     {
       "asi": "game-copy/ts3native.asi.v036final3-1221-steam167",

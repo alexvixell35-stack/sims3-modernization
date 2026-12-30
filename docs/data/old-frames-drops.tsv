@@ -1,0 +1,532 @@
+method	hook class	drops frames of	new since 20b72d2f94	can sleep	shortest path
+<>c__DisplayClass*.<CheckHook>b__38b	helper	v0.3.5	-	yes	<CheckHook>b__38b > EtRun > EtPass > EtSleep > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<CheckHook_v035>b__3bb	helper	v0.3.6	-	yes	<CheckHook_v035>b__3bb > EtRun > EtPass > EtSleep > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<CleanHook>b__382	helper	v0.3.5	-	yes	<CleanHook>b__382 > LotCleanupTask > RunUnits > WaitWhileFrozen > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<CleanHook>b__3b2	helper	v0.3.6	-	yes	<CleanHook>b__3b2 > LotCleanupTask > RunUnits > WaitWhileFrozen > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<CompactionWorldLoad>b__93	helper	v0.3.5+v0.3.6	-	yes	<CompactionWorldLoad>b__93 > CompactRestore > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<Core>b__394	helper	v0.3.6	-	yes	<Core>b__394 > Watch > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<CxRun>b__65	helper	v0.3.5+v0.3.6	-	yes	<CxRun>b__65 > AlarmManager::RemoveAlarm > AlarmManager+AlarmOneShot::TryDestroyIfNotStarted > ..2 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<DdpRun>b__26a	helper	v0.3.5	-	yes	<DdpRun>b__26a > Inventory::TryToRemove > Inventory::RemoveInternal > ..7 > Harvester+Harvest::Cleanup > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<DdpRun>b__26b	helper	v0.3.5	-	yes	<DdpRun>b__26b > Inventory::TryToAdd > Inventory::TryToAdd > ..4 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<DdpRun>b__26c	helper	v0.3.5	-	yes	<DdpRun>b__26c > Inventory::TryToAdd > Inventory::TryToAdd > ..4 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<DdpRun>b__281	helper	v0.3.6	-	yes	<DdpRun>b__281 > Inventory::TryToRemove > Inventory::RemoveInternal > ..7 > Harvester+Harvest::Cleanup > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<DdpRun>b__282	helper	v0.3.6	-	yes	<DdpRun>b__282 > Inventory::TryToAdd > Inventory::TryToAdd > ..4 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<DdpRun>b__283	helper	v0.3.6	-	yes	<DdpRun>b__283 > Inventory::TryToAdd > Inventory::TryToAdd > ..4 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<DeadRefSweepRun>b__a3	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.AutShadowCore+TokenName::Invoke(int)
+<>c__DisplayClass*.<DeletedHook>b__388	helper	v0.3.5	-	yes	<DeletedHook>b__388 > VacTeenCheck > ParentsLeavingTownSituation::BringParentsBack > ParentsLeavingTownSituation+ParentsAreAway::ParentsNeedToReturn > ..2 > SkillMeter::Dispose > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<DeletedHook>b__3b8	helper	v0.3.6	-	yes	<DeletedHook>b__3b8 > VacTeenCheck > ParentsLeavingTownSituation::BringParentsBack > ParentsLeavingTownSituation+ParentsAreAway::ParentsNeedToReturn > ..2 > SkillMeter::Dispose > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<EhdSchedule>b__102	helper	v0.3.5+v0.3.6	-	yes	<EhdSchedule>b__102 > EhdTick > EhdDrop > GameObject::RemoveAlarm > AlarmManager::RemoveAlarm > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<ErrorTrapLoopCheck>b__10d	helper	v0.3.5+v0.3.6	-	yes	<ErrorTrapLoopCheck>b__10d > ErrorTrapLoopRun > ScriptProxy::Simulate > ScriptProxy::PreSimulate > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<EtStart>b__3be	helper	v0.3.6	-	yes	<EtStart>b__3be > EtRun > EtPass > EtSleep > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<FacilitySlotCheck>b__127	helper	v0.3.5+v0.3.6	-	yes	<FacilitySlotCheck>b__127 > FsLoop > Lot::get_Name > Lot::get_RawName > ..8 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<FireworksWatchLateCheck>b__143	helper	v0.3.5+v0.3.6	-	yes	<FireworksWatchLateCheck>b__143 > FireworksWatchLateRun > FwMakeOutOfWorld > GlobalFunctions::CreateObjectOutOfWorld > GlobalFunctions::CreateObjectOutOfWorld > ..2 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<FwAdd>b__149	helper	v0.3.6	-	yes	<FwAdd>b__149 > FwWatch > FwPass > GameObject::UnParent > Vehicle::OnUnParent > ..8 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+<>c__DisplayClass*.<HbwBegin>b__183	helper	v0.3.5	-	yes	<HbwBegin>b__183 > HbwCheck > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<HbwBegin>b__186	helper	v0.3.6	-	yes	<HbwBegin>b__186 > HbwCheck > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<Hook>b__392	helper	v0.3.5	v0.3.5	unknown	delegate invoke System.Predicate`1<Sims3.Gameplay.Interactions.InteractionInstance>::Invoke(!0)
+<>c__DisplayClass*.<Hook>b__394	helper	v0.3.5	v0.3.5	yes	<Hook>b__394 > InteractionQueue::CancelInteraction > InteractionQueue::CancelNthInteraction > ..3 > Harvester+Harvest::Cleanup > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<Hook>b__3a2	helper	v0.3.5	-	unknown	delegate invoke System.Predicate`1<Sims3.Gameplay.Interactions.InteractionInstance>::Invoke(!0)
+<>c__DisplayClass*.<Hook_v035>b__3c5	helper	v0.3.6	v0.3.6	unknown	delegate invoke System.Predicate`1<Sims3.Gameplay.Interactions.InteractionInstance>::Invoke(!0)
+<>c__DisplayClass*.<Hook_v035>b__3c7	helper	v0.3.6	v0.3.6	yes	<Hook_v035>b__3c7 > InteractionQueue::CancelInteraction > InteractionQueue::CancelNthInteraction > ..3 > Harvester+Harvest::Cleanup > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<Hook_v035>b__3d5	helper	v0.3.6	-	unknown	delegate invoke System.Predicate`1<Sims3.Gameplay.Interactions.InteractionInstance>::Invoke(!0)
+<>c__DisplayClass*.<HrEaSpots>b__166	helper	v0.3.5	-	yes	<HrEaSpots>b__166 > HrElevatorSpot > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<HrEaSpots>b__169	helper	v0.3.6	-	yes	<HrEaSpots>b__169 > HrElevatorSpot > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<HrFallbackCheck>b__178	helper	v0.3.5	-	yes	<HrFallbackCheck>b__178 > HrElevatorSpot > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<HrFallbackCheck>b__17b	helper	v0.3.6	-	yes	<HrFallbackCheck>b__17b > HrElevatorSpot > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<HskKeep>b__191	helper	v0.3.5	-	unknown	unresolved call below Sims3.Gameplay.Inventory::Find`1
+<>c__DisplayClass*.<HskKeep>b__194	helper	v0.3.6	-	unknown	unresolved call below Sims3.Gameplay.Inventory::Find`1
+<>c__DisplayClass*.<InitHook>b__3a9	helper	v0.3.5	-	yes	<InitHook>b__3a9 > PvTick > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<InitHook>b__3c5	helper	v0.3.5	-	yes	<InitHook>b__3c5 > SocialWorkerChildAbuseSituation+WaitToRoute::Init > Situation::SetState > PromSituation::CleanUp > SkillMeter::Dispose > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<InitHook>b__3c9	helper	v0.3.5	-	yes	<InitHook>b__3c9 > SocialWorkerAdoptionSituation+WaitToRoute::Init > Situation::Exit > PromSituation::CleanUp > SkillMeter::Dispose > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<InitHook>b__3cd	helper	v0.3.5	-	yes	<InitHook>b__3cd > SocialWorkerPetAdoptionSituation+WaitToRoute::Init > Situation::Exit > PromSituation::CleanUp > SkillMeter::Dispose > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<InitHook>b__3d1	helper	v0.3.5	-	yes	<InitHook>b__3d1 > SocialWorkerPetPutUpSituation+WaitToRoute::Init > Situation::SetState > PromSituation::CleanUp > SkillMeter::Dispose > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<InitHook>b__3dc	helper	v0.3.6	-	yes	<InitHook>b__3dc > PvTick > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<InitHook>b__3f8	helper	v0.3.6	-	yes	<InitHook>b__3f8 > SocialWorkerChildAbuseSituation+WaitToRoute::Init > Situation::SetState > PromSituation::CleanUp > SkillMeter::Dispose > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<InitHook>b__3fc	helper	v0.3.6	-	yes	<InitHook>b__3fc > SocialWorkerAdoptionSituation+WaitToRoute::Init > Situation::Exit > PromSituation::CleanUp > SkillMeter::Dispose > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<InitHook>b__400	helper	v0.3.6	-	yes	<InitHook>b__400 > SocialWorkerPetAdoptionSituation+WaitToRoute::Init > Situation::Exit > PromSituation::CleanUp > SkillMeter::Dispose > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<InitHook>b__404	helper	v0.3.6	-	yes	<InitHook>b__404 > SocialWorkerPetPutUpSituation+WaitToRoute::Init > Situation::SetState > PromSituation::CleanUp > SkillMeter::Dispose > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<LnSchedule>b__2be	helper	v0.3.5	-	yes	<LnSchedule>b__2be > LnFire > BuffLunacy::AddRandomSocial > InteractionQueue::AddNext > ..5 > Sim::RouteFailure > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<LnSchedule>b__2e1	helper	v0.3.6	-	yes	<LnSchedule>b__2e1 > LnFire > BuffLunacy::AddRandomSocial > InteractionQueue::AddNext > ..5 > Sim::RouteFailure > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<LoopIdleBridgeCheck>b__19d	helper	v0.3.5	-	yes	<LoopIdleBridgeCheck>b__19d > LoopIdleBridgeRun > InteractionQueue::CancelAllInteractions > InteractionQueue::CancelNthInteraction > ..4 > Harvester+Harvest::Cleanup > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<LoopIdleBridgeCheck>b__1a0	helper	v0.3.6	-	yes	<LoopIdleBridgeCheck>b__1a0 > LoopIdleBridgeRun > InteractionQueue::CancelAllInteractions > InteractionQueue::CancelNthInteraction > ..4 > Harvester+Harvest::Cleanup > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<LotCleanupTask>b__ea	helper	v0.3.5+v0.3.6	-	yes	<LotCleanupTask>b__ea > ActorStep > Sim::SeedNpcInventoryIfNeeded > Sim::SeedNPCInventory > ..3 > Sim::PushCanePostureIfNecessary > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<LotUnits>b__d5	helper	v0.3.5+v0.3.6	-	yes	<LotUnits>b__d5 > Lot::MagicallyChangeSeason > Lot::ChangeSeason > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<LswRaceStart>b__19a	helper	v0.3.5	-	yes	<LswRaceStart>b__19a > LswRaceOne > LswFind > LswFind > LswFind > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<LswRaceStart>b__19d	helper	v0.3.6	-	yes	<LswRaceStart>b__19d > LswRaceOne > LswFind > LswFind > LswFind > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<OnLotChosenForActive>b__201	helper	v0.3.5	-	yes	<OnLotChosenForActive>b__201 > PlayWatch > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<OnLotChosenForActive>b__218	helper	v0.3.6	-	yes	<OnLotChosenForActive>b__218 > PlayWatch > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<OnVlSimDestroyed>b__2f7	helper	v0.3.5	-	yes	<OnVlSimDestroyed>b__2f7 > VlSeatFix > VlRelease > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<OnVlSimDestroyed>b__316	helper	v0.3.6	-	yes	<OnVlSimDestroyed>b__316 > VlSeatFix > VlRelease > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<OwInventoryPass>b__1d4	helper	v0.3.5	-	unknown	no body Ts3Fixes.ListCount::Invoke()
+<>c__DisplayClass*.<OwInventoryPass>b__1d9	helper	v0.3.6	-	unknown	no body Ts3Fixes.ListCount::Invoke()
+<>c__DisplayClass*.<OwInventoryUnits>b__1cc	helper	v0.3.5	-	unknown	not in callgraph: Sims3.Gameplay.Utilities.ListSorted`1<Sims3.Gameplay.InventoryItem>::get_Item(int)
+<>c__DisplayClass*.<OwInventoryUnits>b__1d1	helper	v0.3.6	-	unknown	not in callgraph: Sims3.Gameplay.Utilities.ListSorted`1<Sims3.Gameplay.InventoryItem>::get_Item(int)
+<>c__DisplayClass*.<OwSpread>b__1c7	helper	v0.3.5	-	yes	<OwSpread>b__1c7 > OwStartTask > Simulator::AddObject > Simulator::AddObject > ..3 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+<>c__DisplayClass*.<OwSpread>b__1cc	helper	v0.3.6	-	yes	<OwSpread>b__1cc > OwStartTask > Simulator::AddObject > Simulator::AddObject > ..3 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+<>c__DisplayClass*.<PenPickBegin>b__1eb	helper	v0.3.6	v0.3.6	unknown	delegate invoke System.Predicate`1<Sims3.Gameplay.Interactions.InteractionInstance>::Invoke(!0)
+<>c__DisplayClass*.<PenPickBegin>b__1ed	helper	v0.3.6	v0.3.6	yes	<PenPickBegin>b__1ed > InteractionQueue::CancelInteraction > InteractionQueue::CancelNthInteraction > ..3 > Harvester+Harvest::Cleanup > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<PenWkPickBegin>b__1fc	helper	v0.3.6	-	unknown	delegate invoke System.Predicate`1<Sims3.Gameplay.Interactions.InteractionInstance>::Invoke(!0)
+<>c__DisplayClass*.<RaNear>b__20c	helper	v0.3.5	-	unknown	no body Ts3Fixes.PlaceTest::Invoke(float,float,float)
+<>c__DisplayClass*.<RaNear>b__223	helper	v0.3.6	-	unknown	no body Ts3Fixes.PlaceTest::Invoke(float,float,float)
+<>c__DisplayClass*.<RdNearPlaces>b__212	helper	v0.3.5	-	unknown	no body Ts3Fixes.Fixes+RuStandAt::Invoke(Sims3.SimIFace.Vector3)
+<>c__DisplayClass*.<RdNearPlaces>b__229	helper	v0.3.6	-	unknown	no body Ts3Fixes.Fixes+RuStandAt::Invoke(Sims3.SimIFace.Vector3)
+<>c__DisplayClass*.<RuPlace>b__21a	helper	v0.3.5	-	yes	<RuPlace>b__21a > RuStand > RdWall > RaOpenings > CommonDoor::IsAllowedThrough > DoorSingleGender::IsAllowedThrough > ..12 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+<>c__DisplayClass*.<RuPlace>b__231	helper	v0.3.6	-	yes	<RuPlace>b__231 > RuStand > RdWall > RaOpenings > CommonDoor::IsAllowedThrough > DoorSingleGender::IsAllowedThrough > ..12 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+<>c__DisplayClass*.<RunHook>b__385	helper	v0.3.5	-	yes	<RunHook>b__385 > DecayStep > DecayPair > Relationship::LearnInfoAboutEachOther > InformationLearnedAboutSim::LearnInfoAboutHouseholdMember > ..7 > OutfitUtils::SetOutfit > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<RunHook>b__3b5	helper	v0.3.6	-	yes	<RunHook>b__3b5 > DecayStep > DecayPair > Relationship::LearnInfoAboutEachOther > InformationLearnedAboutSim::LearnInfoAboutHouseholdMember > ..7 > OutfitUtils::SetOutfit > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<SfwWalkOff>b__2fe	helper	v0.3.5	v0.3.5	yes	<SfwWalkOff>b__2fe > SfwPoll > VfwSeen > UfWhy > UfWhyBody > UfHbvSeen > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<SfwWalkOff>b__31d	helper	v0.3.6	v0.3.6	yes	<SfwWalkOff>b__31d > SfwPoll > VfwSeen > UfWhy > UfWhyBody > UfHbvSeen > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<SnrResetArm>b__2b5	helper	v0.3.5	-	yes	<SnrResetArm>b__2b5 > SnrResetTick > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<SnrResetArm>b__2d6	helper	v0.3.6	-	yes	<SnrResetArm>b__2d6 > SnrResetTick > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<SocialNoEffectGuardCheck>b__2a2	helper	v0.3.5	-	yes	<SocialNoEffectGuardCheck>b__2a2 > SocialNoEffectGuardRun > InteractionDefinition`3::CreateInstance > SingingInfo+TeachSongInteraction::ConfigureInteraction > ..4 > ProgressMeter::ShowMeter > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<SocialNoEffectGuardCheck>b__2b9	helper	v0.3.6	-	yes	<SocialNoEffectGuardCheck>b__2b9 > SocialNoEffectGuardRun > InteractionDefinition`3::CreateInstance > SingingInfo+TeachSongInteraction::ConfigureInteraction > ..4 > ProgressMeter::ShowMeter > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<StartHook>b__3c0	helper	v0.3.5	-	yes	<StartHook>b__3c0 > SweFire > GameObject::SetObjectToReset > GameObject::SetObjectToReset > ..2 > WashingMachine::StopWashCycle > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<StartHook_v035>b__3f3	helper	v0.3.6	-	yes	<StartHook_v035>b__3f3 > SweFire > GameObject::SetObjectToReset > GameObject::SetObjectToReset > ..2 > WashingMachine::StopWashCycle > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<StartPlayTrace>b__1fe	helper	v0.3.5	-	yes	<StartPlayTrace>b__1fe > ActionWatch > Household::get_Name > Localization::LocalizeString > ..7 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<StartPlayTrace>b__215	helper	v0.3.6	-	yes	<StartPlayTrace>b__215 > ActionWatch > Household::get_Name > Localization::LocalizeString > ..7 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<StartUfSitesPush>b__2d7	helper	v0.3.5	-	yes	<StartUfSitesPush>b__2d7 > UfSitesLoop > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<StartUfSitesPush>b__2f6	helper	v0.3.6	-	yes	<StartUfSitesPush>b__2f6 > UfSitesLoop > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<StartUrEditWatch>b__2d1	helper	v0.3.5	-	yes	<StartUrEditWatch>b__2d1 > UrEditLoop > UrPlacedSweep > UfWhy > UfWhyBody > UfHbvSeen > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<StartUrEditWatch>b__2f0	helper	v0.3.6	-	yes	<StartUrEditWatch>b__2f0 > UrEditLoop > UrPlacedSweep > UfWhy > UfWhyBody > UfHbvSeen > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<StartViewerPush>b__2e4	helper	v0.3.5	-	yes	<StartViewerPush>b__2e4 > ViewerPushLoop > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<StartViewerPush>b__303	helper	v0.3.6	-	yes	<StartViewerPush>b__303 > ViewerPushLoop > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<SwArm>b__29d	helper	v0.3.5	-	yes	<SwArm>b__29d > SwTick > Situation::Exit > PromSituation::CleanUp > SkillMeter::Dispose > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<SwArm>b__2b4	helper	v0.3.6	-	yes	<SwArm>b__2b4 > SwTick > Situation::Exit > PromSituation::CleanUp > SkillMeter::Dispose > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<SweArm>b__2b0	helper	v0.3.5	-	yes	<SweArm>b__2b0 > SweFire > GameObject::SetObjectToReset > GameObject::SetObjectToReset > ..2 > WashingMachine::StopWashCycle > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<SweArm>b__2c7	helper	v0.3.6	-	yes	<SweArm>b__2c7 > SweFire > GameObject::SetObjectToReset > GameObject::SetObjectToReset > ..2 > WashingMachine::StopWashCycle > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<SweArmDeadline>b__2d1	helper	v0.3.6	v0.3.6	yes	<SweArmDeadline>b__2d1 > SweFire > GameObject::SetObjectToReset > GameObject::SetObjectToReset > ..2 > WashingMachine::StopWashCycle > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<VacationWorldLoad>b__fb	helper	v0.3.5+v0.3.6	-	yes	<VacationWorldLoad>b__fb > VacTeenCheck > ParentsLeavingTownSituation::BringParentsBack > ParentsLeavingTownSituation+ParentsAreAway::ParentsNeedToReturn > ..2 > SkillMeter::Dispose > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<VlGiLeft>b__2f1	helper	v0.3.5	-	yes	<VlGiLeft>b__2f1 > VlGiFix > VlRelease > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<VlGiLeft>b__310	helper	v0.3.6	-	yes	<VlGiLeft>b__310 > VlGiFix > VlRelease > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+<>c__DisplayClass*.<VlLot>b__308	helper	v0.3.5	-	yes	<VlLot>b__308 > VlStand > RdWall > RaOpenings > CommonDoor::IsAllowedThrough > DoorSingleGender::IsAllowedThrough > ..12 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+<>c__DisplayClass*.<VlLot>b__327	helper	v0.3.6	-	yes	<VlLot>b__327 > VlStand > RdWall > RaOpenings > CommonDoor::IsAllowedThrough > DoorSingleGender::IsAllowedThrough > ..12 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+<>c__DisplayClass*.<VlPlace>b__305	helper	v0.3.5	-	yes	<VlPlace>b__305 > VlStand > RdWall > RaOpenings > CommonDoor::IsAllowedThrough > DoorSingleGender::IsAllowedThrough > ..12 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+<>c__DisplayClass*.<VlPlace>b__324	helper	v0.3.6	-	yes	<VlPlace>b__324 > VlStand > RdWall > RaOpenings > CommonDoor::IsAllowedThrough > DoorSingleGender::IsAllowedThrough > ..12 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+<>c__DisplayClass*.<VwfPass>b__2ec	helper	v0.3.5	-	yes	<VwfPass>b__2ec > VwfInterrupt > TownieUnseen > TownieUnseen > TownieUnseenBody > UfHbvTownie > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+<>c__DisplayClass*.<VwfPass>b__30b	helper	v0.3.6	-	yes	<VwfPass>b__30b > VwfInterrupt > TownieUnseen > TownieUnseen > TownieUnseenBody > UfHbvTownie > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+BCsHook.CsRun	hook	v0.3.5	v0.3.5	yes	CsRun > CarNpcManager::DriveToLotInServiceCarWithinTime > CarNpcManager::InitCarForLotRoute > Vehicle::PutInDriver > Vehicle::PutIn > Sims3.SimIFace.StateMachineClient::RequestState
+BDlHook.RemoveHook	hook	v0.3.5+v0.3.6	-	yes	RemoveHook > Household::Remove > Household::Remove > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+BDvHook.DisposeHook	hook	v0.3.5+v0.3.6	-	yes	DisposeHook > Lot::VirtualMoveOut > Household::SetVirtualLot > ..5 > SearchLight::TurnOn > Sims3.SimIFace.StateMachineClient::RequestState
+BSpAcquireHook.AcquireHook	hook	v0.3.5+v0.3.6	-	yes	AcquireHook > SpPensionText > SimDescription::get_IsFemale > Localization::LocalizeString > ..7 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+BfxSingedHook.AddHook	hook	v0.3.5+v0.3.6	v0.3.5+v0.3.6	yes	AddHook > BuffSinged::OnAddition > Sim::PlayReaction > ..2 > Harvester+Harvest::Cleanup > Sims3.SimIFace.StateMachineClient::RequestState
+BuffGridTickHook.Run	hook	v0.3.5	v0.3.5	yes	Run > HudModel::UpdateSimInfo > HudModel::UpdateSimInfo > ..10 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+BurntTileHook.LocHook	hook	v0.3.5+v0.3.6	-	unknown	stub without a Patch site: LocOrig
+CbEpVenueHook.RequiredHook	hook	v0.3.5+v0.3.6	-	yes	RequiredHook > CbEpVenues > CbPageAll > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+CbHooks.WbCompleteHook	hook	v0.3.5+v0.3.6	-	yes	WbCompleteHook > WorldBuilderData::StartupComplete > WorldBuilderData::PreWorldBuilderSaveWorld > Sims3.SimIFace.Simulator::Sleep
+CbLotHook.MoveInHook	hook	v0.3.5+v0.3.6	-	yes	MoveInHook > CbFirst > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+CbLotHook.MoveOutHook	hook	v0.3.5+v0.3.6	-	yes	MoveOutHook > CbFirst > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+CbStoneHook.SpawnHook	hook	v0.3.5+v0.3.6	-	yes	SpawnHook > CbStoneSpawn > WeatherStone::get_ShouldSpawn > SeasonsManager::get_Enabled > ..7 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+CdHooks.CloneHook	hook	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::Version()
+CdHooks.CreateHook	hook	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::Version()
+CloudedCore.CatchUpRun	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedCore+CatchUpSnapshot::Invoke()
+CrSwe0.StartHook	helper	v0.3.5	v0.3.5	unknown	stub without a Patch site: StartOrig
+CwtHook.PassHook	hook	v0.3.5+v0.3.6	-	yes	PassHook > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+DoorGenHouseholdHook.AddHook	hook	v0.3.5+v0.3.6	-	yes	AddHook > Household::Add > Situation::Exit > PromSituation::CleanUp > SkillMeter::Dispose > Sims3.SimIFace.StateMachineClient::RequestState
+DrPlDestroyHook.DestroyHook	hook	v0.3.5+v0.3.6	-	yes	DestroyHook > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+EtdHook.PerformHook	hook	v0.3.5+v0.3.6	-	yes	PerformHook > EtdLog > Lot::get_Name > Lot::get_RawName > ..8 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+FarSimModel.BuildPlan	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.FarSimModel+IInputs::WakeMin(ulong)
+Fixes.<.cctor>b__322	helper	v0.3.5	-	yes	<.cctor>b__322 > FarHubEnsure > Simulator::AddObject > Simulator::AddObject > ..3 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.<.cctor>b__323	helper	v0.3.5	-	yes	<.cctor>b__323 > FoRefresh > FarHubWant > FarHubEnsure > Simulator::AddObject > Simulator::AddObject > ..3 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.<.cctor>b__341	helper	v0.3.6	-	yes	<.cctor>b__341 > FarHubEnsure > Simulator::AddObject > Simulator::AddObject > ..3 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.<.cctor>b__342	helper	v0.3.6	-	yes	<.cctor>b__342 > FoRefresh > FarHubWant > FarHubEnsure > Simulator::AddObject > Simulator::AddObject > ..3 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.<ApplyExactMemos>b__11f	helper	v0.3.5+v0.3.6	-	unknown	own virtual/interface/unresolved: Ts3Fixes.DirectMemo`1<Ts3Fixes.CatalogNameMemo+Entry>::Wipe()
+Fixes.<ApplyExactMemos>b__120	helper	v0.3.5+v0.3.6	-	unknown	own virtual/interface/unresolved: Ts3Fixes.DirectMemo`1<Ts3Fixes.CatalogNameMemo+Entry>::Wipe()
+Fixes.<ApplyFarSim>b__12b	helper	v0.3.5+v0.3.6	-	yes	<ApplyFarSim>b__12b > FsStart > Simulator::AddObject > Simulator::AddObject > ..3 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.<ApplyInstProbe>b__195	helper	v0.3.5	-	yes	<ApplyInstProbe>b__195 > IpWorldLoaded > IpEnsureTask > Simulator::AddObject > Simulator::AddObject > ..3 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.<ApplyInstProbe>b__198	helper	v0.3.6	-	yes	<ApplyInstProbe>b__198 > IpWorldLoaded > IpEnsureTask > Simulator::AddObject > Simulator::AddObject > ..3 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.<FireGreetWorldLoad>b__13e	helper	v0.3.5+v0.3.6	-	yes	<FireGreetWorldLoad>b__13e > FireGreetTick > FireLeftoverTick > FloDropTasks > Job::OnTaskComplete > Job::OnCompletion > GhostHunter+GhostHunterJob::ShutDown > GhostHunter+GhostHunterJob+PossessedObjectInfo::Dispose > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.<FsStart>b__12d	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.FarSimModel+DropSink::Invoke(ulong)
+Fixes.<HorseshoeSoloWorldLoad>b__17c	helper	v0.3.5	-	unknown	unresolved call below Sims3.Gameplay.Actors.Sim::AddExitReason
+Fixes.<HorseshoeSoloWorldLoad>b__17f	helper	v0.3.6	-	unknown	unresolved call below Sims3.Gameplay.Actors.Sim::AddExitReason
+Fixes.<HrWatchStart>b__16d	helper	v0.3.5	-	yes	<HrWatchStart>b__16d > HrWatchTick > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.<HrWatchStart>b__170	helper	v0.3.6	-	yes	<HrWatchStart>b__170 > HrWatchTick > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.<MoveHangWorldLoad>b__1ad	helper	v0.3.6	-	yes	<MoveHangWorldLoad>b__1ad > MvhPass > MvhFinishOrphan > MvhSweep > GoHereWithSituation::PlaceSimInSafeLocation > GameObject::FadeOut > Sims3.SimIFace.Simulator::Sleep
+Fixes.<PartnerPullWorldLoad>b__1dd	helper	v0.3.5	-	yes	<PartnerPullWorldLoad>b__1dd > PpPass > PpDecide > PpName > Interaction`2::GetInteractionName > InteractionDefinition`3::GetInteractionName > ..5 > SearchLight::TurnOn > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.<PartnerPullWorldLoad>b__1e2	helper	v0.3.6	-	yes	<PartnerPullWorldLoad>b__1e2 > PpPass > PpDecide > PpName > Interaction`2::GetInteractionName > InteractionDefinition`3::GetInteractionName > ..5 > SearchLight::TurnOn > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.<ReactOverlayWorldLoad>b__21d	helper	v0.3.5	-	yes	<ReactOverlayWorldLoad>b__21d > RovPass > RovHead > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.<ReactOverlayWorldLoad>b__234	helper	v0.3.6	-	yes	<ReactOverlayWorldLoad>b__234 > RovPass > RovHead > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.<StartDeadRefSweep>b__99	helper	v0.3.5+v0.3.6	-	yes	<StartDeadRefSweep>b__99 > DeadRefSweepStart > Simulator::AddObject > Simulator::AddObject > ..3 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.<StartHiddenRoomNpc>b__15e	helper	v0.3.5	-	yes	<StartHiddenRoomNpc>b__15e > HrPass > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.<StartHiddenRoomNpc>b__161	helper	v0.3.6	-	yes	<StartHiddenRoomNpc>b__161 > HrPass > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.<StartModTime>b__1a7	helper	v0.3.5	-	yes	<StartModTime>b__1a7 > MtTick > MtShowReport > StyledNotification::Show > StyledNotification::Show > ..7 > OnlineFeatures::WaitForDownload > ScriptCore.OnlineFeatures::OnlineFeaturesHost_WaitForDownload
+Fixes.<StartModTime>b__1aa	helper	v0.3.6	-	yes	<StartModTime>b__1aa > MtTick > MtShowReport > StyledNotification::Show > StyledNotification::Show > ..7 > OnlineFeatures::WaitForDownload > ScriptCore.OnlineFeatures::OnlineFeaturesHost_WaitForDownload
+Fixes.<StartPcCheck>b__1e3	helper	v0.3.5	-	yes	<StartPcCheck>b__1e3 > PcTick > PcMaybeNotice > StyledNotification::Show > StyledNotification::Show > ..7 > OnlineFeatures::WaitForDownload > ScriptCore.OnlineFeatures::OnlineFeaturesHost_WaitForDownload
+Fixes.<StartPcCheck>b__1e8	helper	v0.3.6	-	yes	<StartPcCheck>b__1e8 > PcTick > PcMaybeNotice > StyledNotification::Show > StyledNotification::Show > ..7 > OnlineFeatures::WaitForDownload > ScriptCore.OnlineFeatures::OnlineFeaturesHost_WaitForDownload
+Fixes.<VwfEnsureAlarm>b__2ea	helper	v0.3.5	-	yes	<VwfEnsureAlarm>b__2ea > VwfPass > TownieUnseen > TownieUnseen > TownieUnseenBody > UfHbvTownie > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.<VwfEnsureAlarm>b__309	helper	v0.3.6	-	yes	<VwfEnsureAlarm>b__309 > VwfPass > TownieUnseen > TownieUnseen > TownieUnseenBody > UfHbvTownie > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.AfcDeQueue	helper	v0.3.5	-	yes	AfcDeQueue > AfcRoleBreak > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.AfcRoleBreak	helper	v0.3.5	-	yes	AfcRoleBreak > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.AlwBefore	helper	v0.3.5+v0.3.6	-	yes	AlwBefore > UfHeld > UfCarrying > SwimmingInPool::Satisfaction > SwimmingInPool::StandingSatisfaction > ..13 > Harvester+Harvest::Cleanup > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.Apply	helper	v0.3.5+v0.3.6	-	unknown	unresolved call below ScriptCore.PersistWriter::End
+Fixes.ApplyCloudedRabbitHoleHousehold	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.Fixes+RhHhInstall::Invoke()
+Fixes.AsGypsyEnd	helper	v0.3.5	-	yes	AsGypsyEnd > AlarmManager::RemoveAlarm > AlarmManager+AlarmOneShot::TryDestroyIfNotStarted > ..2 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.AsRabbitHoleEnd	helper	v0.3.5	-	yes	AsRabbitHoleEnd > GameObject::RemoveAlarm > AlarmManager::RemoveAlarm > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.BcScopeOf	helper	v0.3.5	-	yes	BcScopeOf > SafeUfWhy > UfWhy > UfWhyBody > UfHbvSeen > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.BcoSkip	helper	v0.3.5	-	yes	BcoSkip > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.BeforeEnter	helper	v0.3.5+v0.3.6	-	yes	BeforeEnter > CbFirst > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.BouncerPlace	helper	v0.3.5+v0.3.6	-	yes	BouncerPlace > TownieUnseen > TownieUnseen > TownieUnseenBody > UfHbvTownie > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.BrHave	helper	v0.3.5	-	yes	BrHave > BuffManager::AddElement > BuffManager::AddBuff > ..2 > BuffHeartOfGold::LowLODPose > Sims3.SimIFace.Simulator::Sleep
+Fixes.BrPlaceNearHospital	helper	v0.3.5	-	yes	BrPlaceNearHospital > GlobalFunctions::PlaceAtGoodLocation > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.BrcBefore	helper	v0.3.5	-	yes	BrcBefore > BrcServiceNote > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.BsBind	helper	v0.3.5+v0.3.6	-	yes	BsBind > Simulator::AddObjectPostLoad > Simulator::AddObject > ..3 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.BsSavePageIn	helper	v0.3.5+v0.3.6	-	yes	BsSavePageIn > CbPageAll > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.BsWorldLoaded	helper	v0.3.5+v0.3.6	-	yes	BsWorldLoaded > AlarmManager::RemoveAlarm > AlarmManager+AlarmOneShot::TryDestroyIfNotStarted > ..2 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.BtSpot	helper	v0.3.5+v0.3.6	-	yes	BtSpot > BtStepAside > StepAside > Sims3.SimIFace.Simulator::Sleep
+Fixes.BtSweep	helper	v0.3.5+v0.3.6	-	yes	BtSweep > RoutingComponent::UpdateDynamicFootprint > SimRoutingComponent::EnableDynamicFootprint > ..18 > Harvester+Harvest::Cleanup > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.BuAfterPlan	helper	v0.3.5	v0.3.5	yes	BuAfterPlan > RpTagPlan > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.BuApproach	helper	v0.3.5	v0.3.5	yes	BuApproach > SrGrace > Sims3.SimIFace.Simulator::Sleep
+Fixes.BuParkOne	helper	v0.3.5+v0.3.6	-	yes	BuParkOne > AlarmManager::RemoveAlarm > AlarmManager+AlarmOneShot::TryDestroyIfNotStarted > ..2 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.BuReattach	helper	v0.3.5+v0.3.6	-	yes	BuReattach > SimDescription::Fixup > OccultManager::OnLoadFixup > OccultManager::RestoreOccultsOneShot > Sims3.SimIFace.Simulator::Sleep
+Fixes.BuWorldLoaded	helper	v0.3.5+v0.3.6	-	yes	BuWorldLoaded > BuParkOne > AlarmManager::RemoveAlarm > AlarmManager+AlarmOneShot::TryDestroyIfNotStarted > ..2 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.BuffGridTickCheck	helper	v0.3.5	v0.3.5	yes	BuffGridTickCheck > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.BuffStatePass	helper	v0.3.5+v0.3.6	-	yes	BuffStatePass > GameObject::RemoveAlarm > AlarmManager::RemoveAlarm > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.BurntTileCheck	helper	v0.3.5+v0.3.6	-	yes	BurntTileCheck > InteractionDefinition`3::CreateInstance > SingingInfo+TeachSongInteraction::ConfigureInteraction > ..4 > ProgressMeter::ShowMeter > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbAdvKeysDemand	helper	v0.3.5+v0.3.6	-	yes	CbAdvKeysDemand > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbAdvKeysLoad	helper	v0.3.5+v0.3.6	v0.3.5+v0.3.6	unknown	no body Ts3Fixes.CloudedNative::AdvKeyCount()
+Fixes.CbCleanupReplay	helper	v0.3.5+v0.3.6	-	yes	CbCleanupReplay > Lot::FindAllObjectsToClean > Lot::DoesObjectNeedCleaning > ..4 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbClearEnsure	helper	v0.3.5+v0.3.6	-	yes	CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbCountPendingSituations	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::Count()
+Fixes.CbDayReplay	helper	v0.3.5+v0.3.6	-	yes	CbDayReplay > CbCleanupReplay > Lot::FindAllObjectsToClean > Lot::DoesObjectNeedCleaning > ..4 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbDropArchTwins	helper	v0.3.5+v0.3.6	-	yes	CbDropArchTwins > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbEpVenues	helper	v0.3.5+v0.3.6	-	yes	CbEpVenues > CbPageAll > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbFinish	helper	v0.3.5+v0.3.6	-	yes	CbFinish > Lot::EnsureLotObjects > Lot::EnsureLotObjects > ..2 > ScubaBuoy::StartUpStateMachine > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbFirst	helper	v0.3.5+v0.3.6	-	yes	CbFirst > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbHolderFind	helper	v0.3.5+v0.3.6	-	yes	CbHolderFind > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbIndex	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::Count()
+Fixes.CbLive	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::Version()
+Fixes.CbMark	helper	v0.3.5+v0.3.6	-	yes	CbMark > HbBuildUnits > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbOwnablesReplay	helper	v0.3.5+v0.3.6	-	yes	CbOwnablesReplay > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbPageAll	helper	v0.3.5+v0.3.6	-	yes	CbPageAll > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbPageIn	helper	v0.3.5+v0.3.6	-	yes	CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbProxyMust	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::Expect(uint,uint,int)
+Fixes.CbProxyRecord	helper	v0.3.5+v0.3.6	-	yes	CbProxyRecord > CbRoleWindow > BotShopRegister::GetRoleTimes > Lot::GetMetaAutonomyVenueType > ..8 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.CbReplayEpB	helper	v0.3.5+v0.3.6	-	yes	CbReplayEpB > BuffetTable::OnLoadFixup > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbRoundTrip	helper	v0.3.5+v0.3.6	-	yes	CbRoundTrip > CbState > GameObject::get_Value > InteriorDesigner::ShouldApplyDefaultBuybackFactor > ..8 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.CbRunChecks	helper	v0.3.5+v0.3.6	-	yes	CbRunChecks > CbWbdSweep > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbSaveFlush	helper	v0.3.5+v0.3.6	-	yes	CbSaveFlush > CtsTick > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbScan	helper	v0.3.5+v0.3.6	-	yes	CbScan > UdLive > ClearArea > TownieUnseen > TownieUnseen > TownieUnseenBody > UfHbvTownie > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.CbSpecialMust	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::Expect(uint,uint,int)
+Fixes.CbSpecialReplay	helper	v0.3.5+v0.3.6	-	yes	CbSpecialReplay > SeasonalLotMarker::UpdateSeason > SeasonalLotMarker::SetSeason > Sims3.SimIFace.Simulator::Sleep
+Fixes.CbState	helper	v0.3.5+v0.3.6	-	yes	CbState > GameObject::get_Value > InteriorDesigner::ShouldApplyDefaultBuybackFactor > ..8 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.CbStep	helper	v0.3.5+v0.3.6	-	yes	CbStep > RcStep > RcRun > RcPickKind > RcFacts > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbStoneSpawn	helper	v0.3.5+v0.3.6	-	yes	CbStoneSpawn > WeatherStone::get_ShouldSpawn > SeasonsManager::get_Enabled > ..7 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.CbTombAfter	helper	v0.3.5+v0.3.6	-	yes	CbTombAfter > KeystonePanel::OnAdventureReset > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbTombWb	helper	v0.3.5+v0.3.6	-	yes	CbTombWb > TombRoomMarker::LoadWorldBuilderData > WorldBuilderData::Get`1 > ..8 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbTreasureReplay	helper	v0.3.5+v0.3.6	-	yes	CbTreasureReplay > TreasureSpawnPoint::SpawnTreasure > TreasureSpawnPoint::PlaceTreasure > ScubaBuoy::AddToWorld > ScubaBuoy::StartUpStateMachine > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbVacationPreSpawn	helper	v0.3.5+v0.3.6	-	yes	CbVacationPreSpawn > ObjectSpawner::ForceAnUnscheduledSpawnAttempt > ObjectSpawner::TrySpawnObject > ..2 > MinorPet::StartBehaviorSMC > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbVenueReplay	helper	v0.3.5+v0.3.6	-	yes	CbVenueReplay > Lot::CalculateMetaAutonomyTypeAndConsiderAddingToPublicMetaObjects > GameObject::OnHandToolPlacementOnTerrainBase > ..2 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbWbdSweep	helper	v0.3.5+v0.3.6	-	yes	CbWbdSweep > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbWorldBuilderReplay	helper	v0.3.5+v0.3.6	-	yes	CbWorldBuilderReplay > CbReadKeyed > GameObject::AddComponent`1 > GameObject::AddComponentInternal > ..4 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbWorldLoaded	helper	v0.3.5+v0.3.6	-	yes	CbWorldLoaded > BsWorldLoaded > AlarmManager::RemoveAlarm > AlarmManager+AlarmOneShot::TryDestroyIfNotStarted > ..2 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CbWorldQuit	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::Version()
+Fixes.CbWorldStartReplay	helper	v0.3.5+v0.3.6	-	yes	CbWorldStartReplay > GameObject::UnParent > Vehicle::OnUnParent > ..8 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.CcIgnorable	helper	v0.3.5	v0.3.5	unknown	delegate invoke System.Predicate`1<Sims3.Gameplay.Abstracts.GameObject>::Invoke(!0)
+Fixes.CcNearDoors	helper	v0.3.5	v0.3.5	unknown	delegate invoke System.Predicate`1<Sims3.Gameplay.Abstracts.GameObject>::Invoke(!0)
+Fixes.CcNextBlocker	helper	v0.3.5	v0.3.5	unknown	delegate invoke System.Predicate`1<Sims3.Gameplay.Abstracts.GameObject>::Invoke(!0)
+Fixes.CcPlan	helper	v0.3.5	v0.3.5	yes	CcPlan > CcGrace > Sims3.SimIFace.Simulator::Sleep
+Fixes.CcPlan	helper	v0.3.6	v0.3.6	yes	CcPlan > CcGrace > Sims3.SimIFace.Simulator::Sleep
+Fixes.CdClouded	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::Version()
+Fixes.CdHit	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::Seen(string)
+Fixes.CdPageOne	helper	v0.3.5+v0.3.6	-	yes	CdPageOne > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CdSaw	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::Version()
+Fixes.CdStep	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::Version()
+Fixes.CdVector	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::Version()
+Fixes.CiCheckOp	helper	v0.3.5+v0.3.6	-	yes	CiCheckOp > CbState > GameObject::get_Value > InteriorDesigner::ShouldApplyDefaultBuybackFactor > ..8 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.CiGhostStep	helper	v0.3.5+v0.3.6	-	yes	CiGhostStep > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.CiResPageIn	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::Reserve(int,uint,uint)
+Fixes.CiResWorld	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::Reserve(int,uint,uint)
+Fixes.CiStaticAfterDrop	helper	v0.3.5+v0.3.6	-	unknown	delegate invoke System.Predicate`1<System.Reflection.FieldInfo>::Invoke(!0)
+Fixes.CiStaticScan	helper	v0.3.5+v0.3.6	-	unknown	delegate invoke System.Predicate`1<System.Reflection.FieldInfo>::Invoke(!0)
+Fixes.CiUrnsOf	helper	v0.3.5+v0.3.6	-	yes	CiUrnsOf > CiGhostOut > CiGhostOut > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.CiUrnsReattach	helper	v0.3.5+v0.3.6	-	yes	CiUrnsReattach > BuReattach > SimDescription::Fixup > OccultManager::OnLoadFixup > OccultManager::RestoreOccultsOneShot > Sims3.SimIFace.Simulator::Sleep
+Fixes.CldRun	helper	v0.3.5+v0.3.6	-	yes	CldRun > Lot::get_Name > Lot::get_RawName > ..8 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.ClearArea	helper	v0.3.5+v0.3.6	-	yes	ClearArea > TownieUnseen > TownieUnseen > TownieUnseenBody > UfHbvTownie > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.CloudedBornCheck	helper	v0.3.5+v0.3.6	-	yes	CloudedBornCheck > RhHhCheck > XpBasedCareer::get_CurLevelJobTitle > Localization::LocalizeString > ..7 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.CloudedBornLeft	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::Version()
+Fixes.CloudedHolderCheck	helper	v0.3.5+v0.3.6	-	yes	CloudedHolderCheck > CbHolderFind > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CloudedRecSkip	helper	v0.3.5+v0.3.6	-	yes	CloudedRecSkip > RsPick > RsObjOk > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CpElevatorLine	helper	v0.3.5+v0.3.6	-	yes	CpElevatorLine > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CpExitWait	helper	v0.3.5	v0.3.5	yes	CpExitWait > Sims3.SimIFace.Simulator::Sleep
+Fixes.CpRhIn	helper	v0.3.5+v0.3.6	-	yes	CpRhIn > Sim::LoopIdle > Sim::PostureIdle > BoxStall+AtBoxStallGatePosture::Idle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CpRhInT	helper	v0.3.6	-	yes	CpRhInT > Sim::LoopIdle > Sim::PostureIdle > BoxStall+AtBoxStallGatePosture::Idle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CwtReplay	helper	v0.3.5+v0.3.6	-	yes	CwtReplay > GameObject::RemoveFromWorld > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CxCatchUp	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedCore+CatchUpSnapshot::Invoke()
+Fixes.CxCatchUp	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedCore+CatchUpSnapshot::Invoke()
+Fixes.CxCheck	helper	v0.3.5+v0.3.6	-	yes	CxCheck > CbFirst > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.CxRun	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedCore+CatchUpSnapshot::Invoke()
+Fixes.DeadRefSweepRun	helper	v0.3.5+v0.3.6	-	yes	DeadRefSweepRun > DrPartition > Sims3.SimIFace.Simulator::Sleep
+Fixes.DiagWorldLoad	helper	v0.3.5+v0.3.6	-	yes	DiagWorldLoad > LotHubWorldLoad > LhEnsureTask > Simulator::AddObject > Simulator::AddObject > ..3 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.DiagWorldQuit	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.LotHubCore+WorldFn::Invoke(bool)
+Fixes.DoorGenNote	helper	v0.3.5+v0.3.6	-	yes	DoorGenNote > SimDescriptionCore::get_FullName > SimDescriptionCore::get_FirstName > ..8 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.DrDeltaStep	helper	v0.3.5+v0.3.6	-	yes	DrDeltaStep > UseListBody > BunkBedBunk::RemoveFromUseList > MusicBox::RemoveFromUseList > ..4 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.DrObjectStep	helper	v0.3.5+v0.3.6	-	yes	DrObjectStep > UseListBody > BunkBedBunk::RemoveFromUseList > MusicBox::RemoveFromUseList > ..4 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.DrObjectStepExact	helper	v0.3.5+v0.3.6	-	yes	DrObjectStepExact > UseListBody > BunkBedBunk::RemoveFromUseList > MusicBox::RemoveFromUseList > ..4 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.EvrClear	helper	v0.3.5	v0.3.5	yes	EvrClear > EvrPush > RoutingComponent::PushSimsStatic > Sims3.SimIFace.Simulator::Sleep
+Fixes.FarHoldDiag	helper	v0.3.5+v0.3.6	-	yes	FarHoldDiag > FhRefresh > FarHubWant > FarHubEnsure > Simulator::AddObject > Simulator::AddObject > ..3 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.FarObjDiag	helper	v0.3.5+v0.3.6	-	yes	FarObjDiag > FoRefresh > FarHubWant > FarHubEnsure > Simulator::AddObject > Simulator::AddObject > ..3 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.FarSimShadow	helper	v0.3.5+v0.3.6	-	yes	FarSimShadow > FsStart > Simulator::AddObject > Simulator::AddObject > ..3 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.FcpFallback	helper	v0.3.5	v0.3.5	yes	FcpFallback > FcpPickTile > HhDoorLockedAgainst > CommonDoor::IsAllowedThrough > DoorSingleGender::IsAllowedThrough > ..12 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.FcrRepair	helper	v0.3.5	v0.3.5	yes	FcrRepair > HhDoorLockedAgainst > CommonDoor::IsAllowedThrough > DoorSingleGender::IsAllowedThrough > ..12 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.FglRetry	helper	v0.3.5	v0.3.5	yes	FglRetry > FglFill > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.FireReachResolve	helper	v0.3.5	v0.3.5	yes	FireReachResolve > GameObject::CreateRoute > SimRoutingComponent::CreateRoute > ..6 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.FoRefresh	helper	v0.3.5+v0.3.6	-	yes	FoRefresh > FarHubWant > FarHubEnsure > Simulator::AddObject > Simulator::AddObject > ..3 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.FrSnap	helper	v0.3.5	v0.3.5	yes	FrSnap > HhDoorLockedAgainst > CommonDoor::IsAllowedThrough > DoorSingleGender::IsAllowedThrough > ..12 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.FsAfter	helper	v0.3.5+v0.3.6	-	yes	FsAfter > FsDriftCompare > Relationship::Get > Relationship::Get > ..7 > OutfitUtils::SetOutfit > Sims3.SimIFace.Simulator::Sleep
+Fixes.FsDriftCompare	helper	v0.3.5+v0.3.6	-	yes	FsDriftCompare > Relationship::Get > Relationship::Get > ..7 > OutfitUtils::SetOutfit > Sims3.SimIFace.Simulator::Sleep
+Fixes.FsExcl	helper	v0.3.5+v0.3.6	-	yes	FsExcl > Relationship::Get > Relationship::Get > ..7 > OutfitUtils::SetOutfit > Sims3.SimIFace.Simulator::Sleep
+Fixes.FsFinishPending	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.FarSimModel+DropSink::Invoke(ulong)
+Fixes.FsFrame	helper	v0.3.5+v0.3.6	-	yes	FsFrame > FsOne > FsExcl > Relationship::Get > Relationship::Get > ..7 > OutfitUtils::SetOutfit > Sims3.SimIFace.Simulator::Sleep
+Fixes.FsGonePoll	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.FarSimModel+DropSink::Invoke(ulong)
+Fixes.FsOne	helper	v0.3.5+v0.3.6	-	yes	FsOne > FsExcl > Relationship::Get > Relationship::Get > ..7 > OutfitUtils::SetOutfit > Sims3.SimIFace.Simulator::Sleep
+Fixes.FsPassEnd	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.FarSimModel+DropSink::Invoke(ulong)
+Fixes.FsReset	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.FarSimModel+DropSink::Invoke(ulong)
+Fixes.FsScopePoll	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.FarSimModel+IInputs::Excl(ulong)
+Fixes.FsSnapTake	helper	v0.3.5+v0.3.6	-	yes	FsSnapTake > Relationship::Get > Relationship::Get > ..7 > OutfitUtils::SetOutfit > Sims3.SimIFace.Simulator::Sleep
+Fixes.FsStart	helper	v0.3.5+v0.3.6	-	yes	FsStart > Simulator::AddObject > Simulator::AddObject > ..3 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.FwAdd	helper	v0.3.5	v0.3.5	yes	FwAdd > Simulator::AddObject > Simulator::AddObject > ..3 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.FwWatch	helper	v0.3.5	v0.3.5	yes	FwWatch > FwPass > GameObject::UnParent > Vehicle::OnUnParent > ..8 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.HbBuildUnits	helper	v0.3.5+v0.3.6	-	yes	HbBuildUnits > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.HbMarkUnits	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::Mark(int,uint,uint,uint,uint,uint,uint)
+Fixes.HbPageUnit	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::Id(int)
+Fixes.HgrAfterGoHome	helper	v0.3.5+v0.3.6	-	yes	HgrAfterGoHome > HgrBusy > UfHeld > UfCarrying > SwimmingInPool::Satisfaction > SwimmingInPool::StandingSatisfaction > ..13 > Harvester+Harvest::Cleanup > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.HiddenSafeSpotCheck	helper	v0.3.5+v0.3.6	-	yes	HiddenSafeSpotCheck > HssScan > Sim::IsPointInLotSafelyRoutable > SimRoutingComponent::CreateRouteAsAdult > ..6 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.HoldBack	helper	v0.3.5	-	yes	HoldBack > Simulator::AddObject > Simulator::AddObject > ..3 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.HssOwReset	helper	v0.3.5+v0.3.6	-	yes	HssOwReset > HssScan > Sim::IsPointInLotSafelyRoutable > SimRoutingComponent::CreateRouteAsAdult > ..6 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.LegSnap	helper	v0.3.5+v0.3.6	-	yes	LegSnap > LaneSnapUnseen > SafeUfWhy > UfWhy > UfWhyBody > UfHbvSeen > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.LocalAfterB9	helper	v0.3.5	-	yes	LocalAfterB9 > SafeUfWhy > UfWhy > UfWhyBody > UfHbvSeen > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.LocalRequest	helper	v0.3.5	-	yes	LocalRequest > Ready > AutFinish > FreshCheck > ScoreMeta > BakeSaleTable::HowMuchItWantsSimToCome > MetaAutonomyTuning::DesiredNumSims > ..10 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.MtAddPending	helper	v0.3.5+v0.3.6	-	unknown	unresolved call below Sims3.Gameplay.MapTags.MapTagManager::AddTag
+Fixes.MtNeed	helper	v0.3.5+v0.3.6	-	yes	MtNeed > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.MtSweep	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.AutShadowNative::IsWorker()
+Fixes.NpPass	helper	v0.3.5	v0.3.5	yes	NpPass > Autonomy::get_IsRunningHighLODSimulation > Autonomy::get_IsSufficientlyOnScreenForHighLODSimulation > ..9 > OutfitUtils::SetOutfit > Sims3.SimIFace.Simulator::Sleep
+Fixes.NsWhy	helper	v0.3.5	-	yes	NsWhy > SimDescriptionCore::GetOutfit > SimDescriptionCore::BuildPregnantOutfit > ..2 > OutfitUtils::SetOutfit > Sims3.SimIFace.Simulator::Sleep
+Fixes.NseSim	helper	v0.3.5	-	yes	NseSim > HbhStall > HbhLine > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.OdRefuse	helper	v0.3.5	-	yes	OdRefuse > SafeUfWhy > UfWhy > UfWhyBody > UfHbvSeen > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.OdTick	helper	v0.3.5	-	yes	OdTick > SafeUfWhy > UfWhy > UfWhyBody > UfHbvSeen > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.OeiPass	helper	v0.3.5	-	yes	OeiPass > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.OjsRhShare	helper	v0.3.5	v0.3.5	yes	OjsRhShare > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.OnLotChosenForActive	helper	v0.3.5+v0.3.6	-	yes	OnLotChosenForActive > Lot::get_Name > Lot::get_RawName > ..8 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.OnVlSimDestroyed	helper	v0.3.5	-	yes	OnVlSimDestroyed > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.OsSnoopEnd	helper	v0.3.5	-	yes	OsSnoopEnd > OsSnoopAlarms > AlarmManager::RemoveAlarm > AlarmManager+AlarmOneShot::TryDestroyIfNotStarted > ..2 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.OutfitWaitEndTry	helper	v0.3.5	-	yes	OutfitWaitEndTry > Sim::SwitchToOutfitWithoutSpin > SimDescriptionCore::GetOutfit > ..3 > OutfitUtils::SetOutfit > Sims3.SimIFace.Simulator::Sleep
+Fixes.OwIdleHomeSkip	helper	v0.3.5	-	yes	OwIdleHomeSkip > Sim::IsPointInLotSafelyRoutable > SimRoutingComponent::CreateRouteAsAdult > ..6 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.OwResetHiddenAfter	helper	v0.3.5+v0.3.6	-	yes	OwResetHiddenAfter > GameObject::AttemptToPutInSafeLocation > ScubaBuoy::AddToWorld > ScubaBuoy::StartUpStateMachine > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.OwResetHiddenBefore	helper	v0.3.5+v0.3.6	-	yes	OwResetHiddenBefore > Sim::IsPointInLotSafelyRoutable > SimRoutingComponent::CreateRouteAsAdult > ..6 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.OwnerBody	helper	v0.3.5+v0.3.6	-	yes	OwnerBody > GameObject::RemoveComponent`1 > GameObject::RemoveComponentInternal > ..3 > SkillMeter::HideMeter > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.OwnerHolders	helper	v0.3.5+v0.3.6	-	yes	OwnerHolders > OwnerBody > GameObject::RemoveComponent`1 > GameObject::RemoveComponentInternal > ..3 > SkillMeter::HideMeter > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.PapPlan	helper	v0.3.5	-	yes	PapPlan > CommonDoor::IsAllowedThrough > DoorSingleGender::IsAllowedThrough > ..12 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.PlaceSim	helper	v0.3.5+v0.3.6	-	yes	PlaceSim > PlaceSim > SimRoutingComponent::DisableDynamicFootprint > DynamicSimFootprint::set_Enabled > ..17 > Harvester+Harvest::Cleanup > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.PlayWatch	helper	v0.3.5+v0.3.6	-	yes	PlayWatch > Sims3.SimIFace.Simulator::Sleep
+Fixes.PlhBefore	helper	v0.3.5+v0.3.6	-	yes	PlhBefore > UfHeld > UfCarrying > SwimmingInPool::Satisfaction > SwimmingInPool::StandingSatisfaction > ..13 > Harvester+Harvest::Cleanup > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.PpDecide	helper	v0.3.5	-	yes	PpDecide > PpName > Interaction`2::GetInteractionName > InteractionDefinition`3::GetInteractionName > ..5 > SearchLight::TurnOn > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.PvTick	helper	v0.3.5	-	yes	PvTick > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.RaFinish	helper	v0.3.5	v0.3.5	yes	RaFinish > HhSnap > GameObject::FadeOut > GameObject::FadeOut > GameObject::FadeOut > Sims3.SimIFace.Simulator::Sleep
+Fixes.RaResolve	helper	v0.3.5	v0.3.5	yes	RaResolve > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.RcBefore	helper	v0.3.5	-	yes	RcBefore > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.RcBeforePageIn	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::Version()
+Fixes.RcBornPassed	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::Version()
+Fixes.RcBuildStatics	helper	v0.3.5+v0.3.6	-	unknown	delegate invoke System.Predicate`1<System.Reflection.FieldInfo>::Invoke(!0)
+Fixes.RcCensus	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::LotCount(uint,uint)
+Fixes.RcDetach	helper	v0.3.5+v0.3.6	-	yes	RcDetach > GameObject::UnParent > Vehicle::OnUnParent > ..8 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.RcFacts	helper	v0.3.5+v0.3.6	-	yes	RcFacts > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.RcFinish	helper	v0.3.5+v0.3.6	-	yes	RcFinish > RcReattach > GameObject::ParentToSlot > GameObject::ParentToSlot > ..2 > ScubaBuoy::StartUpStateMachine > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.RcHarness	helper	v0.3.5+v0.3.6	-	yes	RcHarness > RcHarnessOp > RcSpawn > RcFacts > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.RcHarnessOp	helper	v0.3.5+v0.3.6	-	yes	RcHarnessOp > RcSpawn > RcFacts > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.RcObjectsRefusal	helper	v0.3.5+v0.3.6	-	yes	RcObjectsRefusal > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.RcOut	helper	v0.3.5+v0.3.6	-	yes	RcOut > RcFacts > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.RcPick	helper	v0.3.5+v0.3.6	-	yes	RcPick > RcFacts > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.RcPickKind	helper	v0.3.5+v0.3.6	-	yes	RcPickKind > RcFacts > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.RcPickNpc	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::Count()
+Fixes.RcPose	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::LotCount(uint,uint)
+Fixes.RcRun	helper	v0.3.5+v0.3.6	-	yes	RcRun > RcPickKind > RcFacts > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.RcSavePageInLot	helper	v0.3.5+v0.3.6	-	yes	RcSavePageInLot > RcSavePageInOne > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.RcSavePageInOne	helper	v0.3.5+v0.3.6	-	yes	RcSavePageInOne > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.RcSeed	helper	v0.3.5+v0.3.6	-	unknown	delegate invoke System.Predicate`1<System.Reflection.FieldInfo>::Invoke(!0)
+Fixes.RcStatus	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::Count()
+Fixes.RcStep	helper	v0.3.5+v0.3.6	-	yes	RcStep > RcRun > RcPickKind > RcFacts > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.RecloudSavePageIn	helper	v0.3.5+v0.3.6	-	yes	RecloudSavePageIn > RcSavePageInLot > RcSavePageInOne > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.RhExitUnseenCheck	helper	v0.3.5	-	yes	RhExitUnseenCheck > RhxUnseen > Autonomy::get_IsSufficientlyOnScreenForHighLODSimulation > Autonomy::SetIsHighAutonomyLOD > ..8 > OutfitUtils::SetOutfit > Sims3.SimIFace.Simulator::Sleep
+Fixes.RhHhLend	helper	v0.3.5+v0.3.6	v0.3.5+v0.3.6	yes	RhHhLend > RhHhLendCore > RhHhDemand > RhPageRows > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.RhHhLendCore	helper	v0.3.5+v0.3.6	-	yes	RhHhLendCore > RhHhDemand > RhPageRows > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.RhHhLendFor	helper	v0.3.5+v0.3.6	-	yes	RhHhLendFor > RhHhLendCore > RhHhDemand > RhPageRows > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.RhHhLotOf	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::Version()
+Fixes.RhHhMaskAll	helper	v0.3.5+v0.3.6	-	yes	RhHhMaskAll > SimDescriptionCore::get_FullName > SimDescriptionCore::get_FirstName > ..8 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.RhHhTick	helper	v0.3.5+v0.3.6	-	yes	RhHhTick > RhHhPerfTick > Career::AddPerformance > EventTracker::SendEvent > ..7 > BuffHeartOfGold::LowLODPose > Sims3.SimIFace.Simulator::Sleep
+Fixes.RhHhUnmask	helper	v0.3.5+v0.3.6	-	yes	RhHhUnmask > SimDescriptionCore::get_FullName > SimDescriptionCore::get_FirstName > ..8 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.RhHhWaitBound	helper	v0.3.5+v0.3.6	-	yes	RhHhWaitBound > RhHhDemand > RhPageRows > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.RhPageRows	helper	v0.3.5+v0.3.6	-	yes	RhPageRows > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.RhTick	helper	v0.3.5+v0.3.6	-	yes	RhTick > RhHhAfterRebind > SimDescriptionCore::get_FullName > SimDescriptionCore::get_FirstName > ..8 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.RhqPageOne	helper	v0.3.5+v0.3.6	-	yes	RhqPageOne > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.RmdBefore	helper	v0.3.5	-	unknown	no body Ts3Fixes.ReachMemoCore+RoomLinks::Invoke(int)
+Fixes.RsCensusAll	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.RecSkipNative::Pick(int,uint,uint,uint,uint)
+Fixes.RsObjOk	helper	v0.3.5+v0.3.6	-	yes	RsObjOk > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.RsPageInAll	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.RecSkipNative::Pick(int,uint,uint,uint,uint)
+Fixes.RsPageOutOne	helper	v0.3.5+v0.3.6	-	yes	RsPageOutOne > RsObjOk > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.RsPick	helper	v0.3.5+v0.3.6	-	yes	RsPick > RsObjOk > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.SafeSpotBody	helper	v0.3.5	v0.3.5	yes	SafeSpotBody > ProfileOf > SimRoutingComponent::CreateRouteAsAdult > SimRoutingComponent::SetRouteOptions > ..5 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.ScAfterSave	helper	v0.3.5+v0.3.6	-	yes	ScAfterSave > CbEnsureTask > Simulator::AddObject > Simulator::AddObject > ..3 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.ScPageInAll	helper	v0.3.5+v0.3.6	-	yes	ScPageInAll > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.ScTakenEarly	helper	v0.3.5	v0.3.5	yes	ScTakenEarly > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.SfwDecide	helper	v0.3.5	-	yes	SfwDecide > UfWhy > UfWhyBody > UfHbvSeen > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.ShFbOffspring	helper	v0.3.5	v0.3.5	yes	ShFbOffspring > TraitManager::RemoveElement > GenericManager`3::RemoveElement > ..4 > Sim::FadeInSkinColoration > Sims3.SimIFace.Simulator::Sleep
+Fixes.ShortcutToLot	helper	v0.3.5+v0.3.6	-	yes	ShortcutToLot > TownieUnseen > TownieUnseen > TownieUnseenBody > UfHbvTownie > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.ShpNote	helper	v0.3.5	v0.3.5	yes	ShpNote > ShpToiletOnLot > ShpToiletUsable > Sim::get_IsFemale > SimDescription::get_IsFemale > ..8 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.ShpPush	helper	v0.3.5	v0.3.5	yes	ShpPush > ShpToiletOnLot > ShpToiletUsable > Sim::get_IsFemale > SimDescription::get_IsFemale > ..8 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.ShsWaitPartnerOut	helper	v0.3.5	v0.3.5	yes	ShsWaitPartnerOut > Sim::LoopIdle > Sim::PostureIdle > BoxStall+AtBoxStallGatePosture::Idle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.SimUnseenBody	helper	v0.3.5	-	unknown	no body Ts3Fixes.UnseenTableNative::Fetch(ulong[],int[])
+Fixes.SjcBegin	helper	v0.3.5	-	yes	SjcBegin > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.SlScan	helper	v0.3.5	-	yes	SlScan > SlBusy > UfHeld > UfCarrying > SwimmingInPool::Satisfaction > SwimmingInPool::StandingSatisfaction > ..13 > Harvester+Harvest::Cleanup > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.SlvPlan	helper	v0.3.5	-	yes	SlvPlan > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.SnfTryJoin	helper	v0.3.5	v0.3.5	yes	SnfTryJoin > SnfPrune > SnfSettle > Soil::get_InUse > GameObject::ContainsObjectInUse > ..3 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.SpotVerdict	helper	v0.3.5	v0.3.5	yes	SpotVerdict > SpotAsyncWould > UfWhy > UfWhyBody > UfHbvSeen > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.SrBegin	helper	v0.3.5	-	yes	SrBegin > SrStand > RdWall > RaOpenings > CommonDoor::IsAllowedThrough > DoorSingleGender::IsAllowedThrough > ..12 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.SrGrace	helper	v0.3.5	v0.3.5	yes	SrGrace > Sims3.SimIFace.Simulator::Sleep
+Fixes.SrPlace	helper	v0.3.5	-	yes	SrPlace > PrsPlace > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.SsrAfterCleanup	helper	v0.3.5	-	yes	SsrAfterCleanup > SsrRelease > ShowStage::PostEvent > FXObject::ProcessEvent > StageLightObject::EndSequence > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.StageNear	helper	v0.3.5+v0.3.6	-	yes	StageNear > TownieUnseen > TownieUnseen > TownieUnseenBody > UfHbvTownie > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.SueCannotSync	helper	v0.3.5	-	yes	SueCannotSync > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.SwfCycle	helper	v0.3.5	-	yes	SwfCycle > SwlCycle > SwlLockKind > SwlRoom > Bathtub+BathtubPrivacySituation::OtherSimCanIgnorePrivacy > Sim::CanIgnoreNormalPrivacySituationsWith > ..11 > OutfitUtils::SetOutfit > Sims3.SimIFace.Simulator::Sleep
+Fixes.SwlCycle	helper	v0.3.5	-	yes	SwlCycle > SwlLockKind > SwlRoom > Bathtub+BathtubPrivacySituation::OtherSimCanIgnorePrivacy > Sim::CanIgnoreNormalPrivacySituationsWith > ..11 > OutfitUtils::SetOutfit > Sims3.SimIFace.Simulator::Sleep
+Fixes.TcRoute	helper	v0.3.5	v0.3.5	yes	TcRoute > TcPlantRoute > GameObject::CreateRoute > SimRoutingComponent::CreateRoute > ..6 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.TipsNpcEndCheck	helper	v0.3.5	-	yes	TipsNpcEndCheck > RhxUnseen > Autonomy::get_IsSufficientlyOnScreenForHighLODSimulation > Autonomy::SetIsHighAutonomyLOD > ..8 > OutfitUtils::SetOutfit > Sims3.SimIFace.Simulator::Sleep
+Fixes.TownieUnseen	helper	v0.3.5	-	yes	TownieUnseen > TownieUnseenBody > UfHbvTownie > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.TownieUnseenBody	helper	v0.3.5	-	yes	TownieUnseenBody > UfHbvTownie > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.TryRequest	helper	v0.3.5	-	yes	TryRequest > Ready > AutFinish > FreshCheck > ScoreMeta > BakeSaleTable::HowMuchItWantsSimToCome > MetaAutonomyTuning::DesiredNumSims > ..10 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+Fixes.TsBefore	helper	v0.3.5	-	yes	TsBefore > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.UdFade	helper	v0.3.5+v0.3.6	-	yes	UdFade > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.UdHomeCheck	helper	v0.3.5+v0.3.6	-	yes	UdHomeCheck > SimDescription::Instantiate > SimDescription::Instantiate > ..3 > AgingState::PreInstantiateSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.UdKeepState	helper	v0.3.5+v0.3.6	-	yes	UdKeepState > Inventory::TryToRemove > Inventory::RemoveInternal > ..7 > Harvester+Harvest::Cleanup > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.UdLive	helper	v0.3.5+v0.3.6	-	yes	UdLive > ClearArea > TownieUnseen > TownieUnseen > TownieUnseenBody > UfHbvTownie > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.UdRestore	helper	v0.3.5+v0.3.6	-	yes	UdRestore > Inventory::TryToRemove > Inventory::RemoveInternal > ..7 > Harvester+Harvest::Cleanup > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.UdTick	helper	v0.3.5+v0.3.6	-	yes	UdTick > TownieUnseen > TownieUnseen > TownieUnseenBody > UfHbvTownie > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.UfFinishPlace	helper	v0.3.5+v0.3.6	-	yes	UfFinishPlace > UfWhy > UfWhyBody > UfHbvSeen > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.UfGhostSnap	helper	v0.3.5+v0.3.6	-	yes	UfGhostSnap > PlaceSim > PlaceSim > SimRoutingComponent::DisableDynamicFootprint > DynamicSimFootprint::set_Enabled > ..17 > Harvester+Harvest::Cleanup > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.UfGhostStep	helper	v0.3.5+v0.3.6	-	yes	UfGhostStep > PlaceSim > PlaceSim > SimRoutingComponent::DisableDynamicFootprint > DynamicSimFootprint::set_Enabled > ..17 > Harvester+Harvest::Cleanup > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.UfHold	helper	v0.3.5	v0.3.5	yes	UfHold > UfHold > UfHoldLog > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.UfHold	helper	v0.3.5	v0.3.5	yes	UfHold > UfHoldLog > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.UfSitesSendList	helper	v0.3.5	-	yes	UfSitesSendList > UfFinishable > UfFinishRoute > UfFinishSim > UfHeld > UfCarrying > SwimmingInPool::Satisfaction > SwimmingInPool::StandingSatisfaction > ..13 > Harvester+Harvest::Cleanup > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.UfTpCleanupWorldLoad	helper	v0.3.5	v0.3.5	yes	UfTpCleanupWorldLoad > AlarmManager::RemoveAlarm > AlarmManager+AlarmOneShot::TryDestroyIfNotStarted > ..2 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.UfVehicleNpcOnly	helper	v0.3.5	-	yes	UfVehicleNpcOnly > UfCarrying > SwimmingInPool::Satisfaction > SwimmingInPool::StandingSatisfaction > ..13 > Harvester+Harvest::Cleanup > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.UfWhy	helper	v0.3.5	-	yes	UfWhy > UfWhyBody > UfHbvSeen > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.UfWhyBody	helper	v0.3.5	-	yes	UfWhyBody > UfHbvSeen > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.UnBegin	helper	v0.3.5	-	yes	UnBegin > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.UnsBookDecide	helper	v0.3.5	-	yes	UnsBookDecide > UnsScopeUnseen > TownieUnseen > TownieUnseen > TownieUnseenBody > UfHbvTownie > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.UnsRhSkip	helper	v0.3.5	-	yes	UnsRhSkip > UnsScopeUnseen > TownieUnseen > TownieUnseen > TownieUnseenBody > UfHbvTownie > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.UnsScopeUnseen	helper	v0.3.5	-	yes	UnsScopeUnseen > TownieUnseen > TownieUnseen > TownieUnseenBody > UfHbvTownie > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.UnsSlideCheck	helper	v0.3.5	-	yes	UnsSlideCheck > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.UrRepairSim	helper	v0.3.5+v0.3.6	-	yes	UrRepairSim > ProfileOf > SimRoutingComponent::CreateRouteAsAdult > SimRoutingComponent::SetRouteOptions > ..5 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.UtLeg	helper	v0.3.5+v0.3.6	-	yes	UtLeg > Vehicle::PlaceAt > Vehicle::PlaceVehicleAt > GameObject::FadeIn > GameObject::FadeIn > Sims3.SimIFace.Simulator::Sleep
+Fixes.VfwAfterFail	helper	v0.3.5	-	yes	VfwAfterFail > VfwSeen > UfWhy > UfWhyBody > UfHbvSeen > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.VfwOuterFade	helper	v0.3.5	-	yes	VfwOuterFade > VfwSeen > UfWhy > UfWhyBody > UfHbvSeen > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.VisitTripBegin	helper	v0.3.5+v0.3.6	-	yes	VisitTripBegin > TownieUnseen > TownieUnseen > TownieUnseenBody > UfHbvTownie > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.VlBegin	helper	v0.3.5	-	yes	VlBegin > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.VlSeatFix	helper	v0.3.5	-	yes	VlSeatFix > VlRelease > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.VnDest	helper	v0.3.5+v0.3.6	-	yes	VnDest > CbFirst > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Fixes.VpYield	helper	v0.3.5	-	yes	VpYield > Sims3.SimIFace.Simulator::Sleep
+Fixes.VwfInterrupt	helper	v0.3.5+v0.3.6	-	yes	VwfInterrupt > TownieUnseen > TownieUnseen > TownieUnseenBody > UfHbvTownie > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.VwfPass	helper	v0.3.5+v0.3.6	-	yes	VwfPass > TownieUnseen > TownieUnseen > TownieUnseenBody > UfHbvTownie > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+Fixes.WlsAnimalPick	helper	v0.3.5	v0.3.5	yes	WlsAnimalPick > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+FoLotHook.DoorHook	hook	v0.3.5+v0.3.6	-	yes	DoorHook > FoRefresh > FarHubWant > FarHubEnsure > Simulator::AddObject > Simulator::AddObject > ..3 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+FoLotHook.ReactHook	hook	v0.3.5+v0.3.6	-	yes	ReactHook > FoRefresh > FarHubWant > FarHubEnsure > Simulator::AddObject > Simulator::AddObject > ..3 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+FsInputs.Excl	helper	v0.3.5+v0.3.6	-	yes	Excl > FsExcl > Relationship::Get > Relationship::Get > ..7 > OutfitUtils::SetOutfit > Sims3.SimIFace.Simulator::Sleep
+HbwHook.WaitHook	hook	v0.3.5	v0.3.5	yes	WaitHook > HbwBegin > HbwEnd > AlarmManager::RemoveAlarm > AlarmManager+AlarmOneShot::TryDestroyIfNotStarted > ..2 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+HbwHook.WaitHook_v035	hook	v0.3.6	v0.3.6	yes	WaitHook_v035 > HbwBegin > HbwEnd > AlarmManager::RemoveAlarm > AlarmManager+AlarmOneShot::TryDestroyIfNotStarted > ..2 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+HjJumpHook.CleanupHook	hook	v0.3.5	-	yes	CleanupHook > InteractionInstance::Cleanup > ProgressMeter::CleanupProgressMeter > ProgressMeter::HideMeter > Sims3.SimIFace.StateMachineClient::RequestState
+Instantiator..cctor	helper	v0.3.5+v0.3.6	-	unknown	unresolved call below ScriptCore.PersistWriter::End
+Instantiator.<.cctor>b__1	helper	v0.3.5+v0.3.6	-	yes	<.cctor>b__1 > AlarmQuitRemove > AqrOne > AlarmManager::RemoveAlarm > AlarmManager+AlarmOneShot::TryDestroyIfNotStarted > ..2 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+Instantiator.<.cctor>b__2	helper	v0.3.5+v0.3.6	-	yes	<.cctor>b__2 > StartWatchdog > Simulator::AddObject > Simulator::AddObject > ..3 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+IpSimHook.CreHook	hook	v0.3.5+v0.3.6	-	yes	CreHook > Sim::OnCreation > Sim::SacsInit > Sim::set_Posture > Backpack+HoldingBackpackPosture::OnExitPosture > Sims3.SimIFace.StateMachineClient::RequestState
+IpSimHook.StartHook	hook	v0.3.5+v0.3.6	-	yes	StartHook > Sim::OnStartup > OverlayData::GetGenericStateMachine > StateMachineClient::Acquire > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+LeaveJobDisposeHook.LeaveHook	hook	v0.3.5+v0.3.6	-	yes	LeaveHook > Career::LeaveJob > ActiveFireFighter::LeaveJobNow > ..2 > Boat::GetOut > Sims3.SimIFace.StateMachineClient::RequestState
+LsfGhostHook.GhostHook	hook	v0.3.6	v0.3.6	yes	GhostHook > Urnstone::GhostToSim > PetPoolManager::AddPet > ..3 > WildHorsePool::HerdBehaviorCallback > Sims3.SimIFace.Simulator::Sleep
+Machine.Audit	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.FarSimModel+IInputs::Excl(ulong)
+Machine.Boundary	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.FarSimModel+DropSink::Invoke(ulong)
+Machine.Drain	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.FarSimModel+DropSink::Invoke(ulong)
+Machine.DueOne	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.FarSimModel+DropSink::Invoke(ulong)
+Machine.Forced	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.FarSimModel+DropSink::Invoke(ulong)
+Machine.PlanChanged	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.FarSimModel+DropSink::Invoke(ulong)
+Machine.PlanFor	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.FarSimModel+IInputs::WakeMin(ulong)
+Machine.StandDown	helper	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.FarSimModel+DropSink::Invoke(ulong)
+MtHooks.AddSupHook	hook	v0.3.5+v0.3.6	-	unknown	unresolved call below Sims3.Gameplay.MapTags.MapTagManager::AddTag
+MtHooks.AddrHook	hook	v0.3.5+v0.3.6	-	yes	AddrHook > RabbitHoleMapTag::get_LotAddress > Lot::get_Address > ..8 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+MtHooks.AlwaysHook	hook	v0.3.5+v0.3.6	-	unknown	unresolved call below Sims3.Gameplay.MapTags.RabbitHoleMapTag::get_AlwaysShow
+MtHooks.IconHook	hook	v0.3.5+v0.3.6	v0.3.5+v0.3.6	yes	IconHook > OpportunityMapTag::get_TagType > Opportunity::get_ShouldShowMaptagDisabled > ..10 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+MtHooks.IconsHook	hook	v0.3.5+v0.3.6	v0.3.5+v0.3.6	yes	IconsHook > OpportunityMapTag::get_TagType > Opportunity::get_ShouldShowMaptagDisabled > ..10 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+MtHooks.ResetHook	hook	v0.3.5+v0.3.6	-	yes	ResetHook > MapTagManager::Reset > SeasonsManager::get_Enabled > ..7 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+MtHooks.TargetHook	hook	v0.3.5+v0.3.6	-	yes	TargetHook > MtNeed > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+MtHooks.WinHook	hook	v0.3.5+v0.3.6	v0.3.5+v0.3.6	yes	WinHook > MapTagWin::Update > HudModel::GetThumbnailForGameObject > ..6 > OutfitUtils::SetOutfit > Sims3.SimIFace.Simulator::Sleep
+MtShellHooks.AddrHook	hook	v0.3.5+v0.3.6	-	yes	AddrHook > Lot::get_Address > Localization::LocalizeString > ..7 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+MtShellHooks.GlowHook	hook	v0.3.5+v0.3.6	-	unknown	not in callgraph: Sims3.Gameplay.Utilities.PairedListDictionary`2<Sims3.Gameplay.Interfaces.IMetaObject,Sims3.Gameplay.Autonomy.HotSpotNotification>::TryGetValue(!0,!1&)
+MtShellHooks.HoursHook	hook	v0.3.5+v0.3.6	-	yes	HoursHook > ShellMapTag::get_Hours > Localization::LocalizeString > ..7 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+MtShellHooks.NameHook	hook	v0.3.5+v0.3.6	-	yes	NameHook > Lot::get_Name > Lot::get_RawName > ..8 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+OccWolfRevertHook.RevertHook	hook	v0.3.6	-	yes	RevertHook > OccultWerewolf+TransformationBase::RemoveWerewolfFormEffects > BuffManager::AddElement > ..3 > BuffHeartOfGold::LowLODPose > Sims3.SimIFace.Simulator::Sleep
+PaPlanHook.PlanHook	hook	v0.3.5	-	yes	PlanHook > Sim::OnPortalPathPlan > DoorSingleGender::IsAllowedThrough > ..12 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+PfLazyHook.AddHook	hook	v0.3.6	-	yes	AddHook > Racing::OnSkillAddition > Skill::OnSkillAddition > ..8 > BuffHeartOfGold::LowLODPose > Sims3.SimIFace.Simulator::Sleep
+PlayHooks.PlayBinHook	hook	v0.3.5+v0.3.6	-	yes	PlayBinHook > PlayFlowModel::PlayBinHousehold > PlayFlowModel::PlayBinHouseholdScreenMaskedFunc > BinCommon::KickSimsOffLot > Sims3.SimIFace.Simulator::Sleep
+PlayHooks.PlayExistingHook	hook	v0.3.5+v0.3.6	-	yes	PlayExistingHook > PlayFlowModel::PlayExisting > PlayFlowModel::ActivateExisting > PlayFlowModel::LotsLoadedFunc > PlayFlowModel::Sleep > Sims3.SimIFace.Simulator::Sleep
+PoolNoLaneHook.DTestHook	hook	v0.3.5	-	unknown	stub without a Patch site: DTestOrig
+PoolNoLaneHook.TestHook	hook	v0.3.5	-	unknown	stub without a Patch site: TestOrig
+PrHook.RouteHook	hook	v0.3.5	-	yes	RouteHook > RolePaparazzi+FollowCelebrity::RouteCloseToSim > ScubaBuoy::AddToWorld > ScubaBuoy::StartUpStateMachine > Sims3.SimIFace.StateMachineClient::RequestState
+QwAddHook.AddedHook	hook	v0.3.5+v0.3.6	-	yes	AddedHook > InteractionInstance::OnAddedToQueue > BBallHoop+BBallHoopBall::get_InUse > ..2 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+RabbitHoleHook.EnterPre	hook	v0.3.5+v0.3.6	-	yes	EnterPre > RhDirect > UfHeld > UfCarrying > SwimmingInPool::Satisfaction > SwimmingInPool::StandingSatisfaction > ..13 > Harvester+Harvest::Cleanup > Sims3.SimIFace.StateMachineClient::RequestState
+RabbitHoleHook.RhDirect	hook	v0.3.5+v0.3.6	-	yes	RhDirect > UfHeld > UfCarrying > SwimmingInPool::Satisfaction > SwimmingInPool::StandingSatisfaction > ..13 > Harvester+Harvest::Cleanup > Sims3.SimIFace.StateMachineClient::RequestState
+RabbitHoleHook.RhOutside	hook	v0.3.5+v0.3.6	-	yes	RhOutside > TownieUnseen > TownieUnseen > TownieUnseenBody > UfHbvTownie > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+ReachAssist.TryResolve	helper	v0.3.5	v0.3.5	yes	TryResolve > RaResolve > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+RhHhCarMenuHook.AddHook	hook	v0.3.5+v0.3.6	v0.3.5+v0.3.6	yes	AddHook > RhHhLend > RhHhLendCore > RhHhDemand > RhPageRows > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+RhHhCareerHook.HolidayHook	hook	v0.3.5+v0.3.6	v0.3.5+v0.3.6	yes	HolidayHook > RhHhLend > RhHhLendCore > RhHhDemand > RhPageRows > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+RhHhCareerHook.LeaveHook	hook	v0.3.5+v0.3.6	-	yes	LeaveHook > RhHhLend > RhHhLendCore > RhHhDemand > RhPageRows > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+RhHhCarpoolHook.EndHook	hook	v0.3.5+v0.3.6	-	unknown	no body Ts3Fixes.CloudedNative::Version()
+RhHhCostHook.CostHook	hook	v0.3.5+v0.3.6	v0.3.5	yes	CostHook > RhHhLend > RhHhLendCore > RhHhDemand > RhPageRows > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+RhHhManagerHook.JobHook	hook	v0.3.5+v0.3.6	-	yes	JobHook > RhHhLendFor > RhHhLendCore > RhHhDemand > RhPageRows > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+RhHhManagerHook.SchoolHook	hook	v0.3.5+v0.3.6	-	yes	SchoolHook > RhHhLendFor > RhHhLendCore > RhHhDemand > RhPageRows > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+RhHhOfficeHook.OfficeHook	hook	v0.3.5+v0.3.6	v0.3.5+v0.3.6	yes	OfficeHook > RhHhLend > RhHhLendCore > RhHhDemand > RhPageRows > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+RhHhOppHook.ReqHook	hook	v0.3.5+v0.3.6	v0.3.5+v0.3.6	yes	ReqHook > RhHhLend > RhHhLendCore > RhHhDemand > RhPageRows > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+RhHhOppMgrHook.DoneHook	hook	v0.3.5+v0.3.6	v0.3.5+v0.3.6	yes	DoneHook > RhHhLend > RhHhLendCore > RhHhDemand > RhPageRows > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+RhHhOppMgrHook.SetupHook	hook	v0.3.5+v0.3.6	v0.3.5+v0.3.6	yes	SetupHook > RhHhLend > RhHhLendCore > RhHhDemand > RhPageRows > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+RhHhOppMgrHook.TargetHook	hook	v0.3.5+v0.3.6	v0.3.5+v0.3.6	yes	TargetHook > RhHhLend > RhHhLendCore > RhHhDemand > RhPageRows > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+RhHhSchoolHook.AssignHook	hook	v0.3.5+v0.3.6	-	yes	AssignHook > SimDescription::AssignSchool > SimDescription::AssignSchool > ..4 > CareerSelectionModel::ShowCareerSelection > Sims3.SimIFace.Simulator::Sleep
+RhHhSchoolLeaveHook.LeaveHook	hook	v0.3.5+v0.3.6	-	yes	LeaveHook > RhHhLend > RhHhLendCore > RhHhDemand > RhPageRows > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+RhHhSimHook.GradHook	hook	v0.3.5+v0.3.6	v0.3.5+v0.3.6	yes	GradHook > RhHhLend > RhHhLendCore > RhHhDemand > RhPageRows > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+RhHhSimHook.LocHook	hook	v0.3.5+v0.3.6	v0.3.5+v0.3.6	yes	LocHook > RhHhLend > RhHhLendCore > RhHhDemand > RhPageRows > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+RhHhSimHook.WorklotHook	hook	v0.3.5+v0.3.6	v0.3.5+v0.3.6	yes	WorklotHook > RhHhLend > RhHhLendCore > RhHhDemand > RhPageRows > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+RhHhStaticHooks.GradHook	hook	v0.3.5+v0.3.6	v0.3.5+v0.3.6	yes	GradHook > RhHhLend > RhHhLendCore > RhHhDemand > RhPageRows > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+RhHook.FixHook	hook	v0.3.5+v0.3.6	-	yes	FixHook > RhHhMaskAll > SimDescriptionCore::get_FullName > SimDescriptionCore::get_FirstName > ..8 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+RhLiveLocHook.LocHook	hook	v0.3.5+v0.3.6	-	yes	LocHook > RhPageRows > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+RhLiveQueryHook.GetObjectsHook	hook	v0.3.5+v0.3.6	-	yes	GetObjectsHook > RhqStations > RhqPageOne > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+RhqHelperHook.OfTypeHook	hook	v0.3.5+v0.3.6	-	yes	OfTypeHook > RhqPadH3 > RhqPadWinner > RhqLiveOf > RhqPageOne > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+RhxSkipHook.SkipHook	hook	v0.3.5	-	yes	SkipHook > RhxUnseen > Autonomy::get_IsSufficientlyOnScreenForHighLODSimulation > Autonomy::SetIsHighAutonomyLOD > ..8 > OutfitUtils::SetOutfit > Sims3.SimIFace.Simulator::Sleep
+RideRunHook.MountHook	hook	v0.3.5	v0.3.5	yes	MountHook > Sim+Mount::Run > RidingPosture::AnimateAndStartRiding > Sims3.SimIFace.StateMachineClient::RequestState
+RmFireHook.PlanHook	hook	v0.3.5	-	yes	PlanHook > RmFailed > GameObject::CreateRoute > SimRoutingComponent::CreateRoute > ..6 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+RouteBackoffHook.AsyncEligible	hook	v0.3.5+v0.3.6	-	unknown	delegate invoke System.Predicate`1<object>::Invoke(!0)
+RouteBackoffHook.BtStart	hook	v0.3.5+v0.3.6	-	yes	BtStart > UfWhy > UfWhyBody > UfHbvSeen > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+RouteBackoffHook.BtmPre	hook	v0.3.5	-	yes	BtmPre > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+RouteBackoffHook.UblRefused	hook	v0.3.5	-	yes	UblRefused > UfWhy > UfWhyBody > UfHbvSeen > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+RouteBackoffHook.UfArrive	hook	v0.3.6	-	yes	UfArrive > ProfileOf > SimRoutingComponent::CreateRouteAsAdult > SimRoutingComponent::SetRouteOptions > ..5 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+RouteBackoffHook.UfGhostCut	hook	v0.3.6	-	yes	UfGhostCut > UfGhostHandOff > UfGoalUnseen > UfGoalUnseenBody > UfGoalUnseenCalc > UfHbvGoal > Lot::get_Name > Lot::get_RawName > ..8 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+RouteBackoffHook.UfPlanBody	hook	v0.3.5	-	yes	UfPlanBody > SafeUfWhy > UfWhy > UfWhyBody > UfHbvSeen > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+RouteBackoffHook.UfPre	hook	v0.3.6	-	yes	UfPre > UfPreSim > UfHeld > UfCarrying > SwimmingInPool::Satisfaction > SwimmingInPool::StandingSatisfaction > ..13 > Harvester+Harvest::Cleanup > Sims3.SimIFace.StateMachineClient::RequestState
+RouteBackoffHook.UrxBegin	hook	v0.3.5	-	yes	UrxBegin > UfWhy > UfWhyBody > UfHbvSeen > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+SeasonImposterHook.RegenHook	hook	v0.3.5+v0.3.6	-	yes	RegenHook > SeasonImposterDefer > Simulator::AddObject > Simulator::AddObject > ..3 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+ShFbHook.AddHook	hook	v0.3.5	-	yes	AddHook > TraitManager::AddElement > TraitManager::AddElement > ..7 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+ShFryerHook.GotHook	hook	v0.3.5	-	yes	GotHook > DeepFryerVegas::OnFritterGotIceCream > ServingContainer::DestroyContainedFood > ..2 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+ShWsHook.ShWsCheck	hook	v0.3.5	-	yes	ShWsCheck > SeasonsManager::get_Enabled > SeasonsManager::LazyAllocateManager > ..6 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+SpawnFixHook.TrySpawnHook	hook	v0.3.5+v0.3.6	-	yes	TrySpawnHook > ObjectSpawner::TrySpawnObject > MinorPetSpawner::SpawnObject > MinorPet::Make > MinorPet::StartBehaviorSMC > Sims3.SimIFace.StateMachineClient::RequestState
+SpkPlaceHook.PlaceHook	hook	v0.3.6	-	yes	PlaceHook > ObjectSpawner::TryPlaceSpawnedObjectInWorld > ObjectSpawner::TryPlaceSpawnedObjectInWorld > ScubaBuoy::AddToWorld > ScubaBuoy::StartUpStateMachine > Sims3.SimIFace.StateMachineClient::RequestState
+SraHook.ResetHook	hook	v0.3.5	-	yes	ResetHook > AlarmManager::OnReset > AlarmManager::RemoveOneShotIfNeeded > ..2 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+StuckWatchdog.CheckIdle	helper	v0.3.5	v0.3.5	yes	CheckIdle > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+TneLoopHook.LoopHook	hook	v0.3.5	-	yes	LoopHook > RhxUnseen > Autonomy::get_IsSufficientlyOnScreenForHighLODSimulation > Autonomy::SetIsHighAutonomyLOD > ..8 > OutfitUtils::SetOutfit > Sims3.SimIFace.Simulator::Sleep
+TofPutHook.PutHook	hook	v0.3.5	-	yes	PutHook > TrashPile::PutHeldTrashInCan > TrashPile::PutHeldTrashInCan > TrashPile::PlaceTrashInCan > Sims3.SimIFace.StateMachineClient::RequestState
+TofTestHook.TestHook	hook	v0.3.5	-	unknown	stub without a Patch site: TestOrig
+UdDescHook.InstHook	hook	v0.3.5+v0.3.6	-	yes	InstHook > CbProxyHome > CbFirst > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+UdDescHook.OffHook	hook	v0.3.5+v0.3.6	-	yes	OffHook > CbProxyHome > CbFirst > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+UdDescHook.PosHook	hook	v0.3.5+v0.3.6	-	yes	PosHook > CbProxyHome > CbFirst > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+UdHooks.GoHomeHook	hook	v0.3.5+v0.3.6	-	yes	GoHomeHook > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+UnseenParkHook.AddHook	hook	v0.3.5	-	yes	AddHook > SafeUfWhy > UfWhy > UfWhyBody > UfHbvSeen > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+VenueIntensityHook.IntensityHook	hook	v0.3.5	-	yes	IntensityHook > MetaAutonomyTuning::GetIntensity > Sim::get_IsRich > ..12 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+VnImmediate.EnteredHook	helper	v0.3.5+v0.3.6	-	yes	EnteredHook > VnDest > CbFirst > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+VnQueue.InsertHook	helper	v0.3.5+v0.3.6	-	yes	InsertHook > VnDest > CbFirst > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+VnRun.RunningHook	helper	v0.3.5+v0.3.6	-	yes	RunningHook > VnDest > CbFirst > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+VnService.CreateHook	helper	v0.3.5+v0.3.6	-	yes	CreateHook > VnDest > CbFirst > CbPageIn > CbClearEnsure > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState
+VnSim.SetLotHook	helper	v0.3.5+v0.3.6	-	yes	SetLotHook > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > CauseEffectService::CreateTimeTravelerSim > Sims3.SimIFace.Simulator::Sleep
+WildflowerTaskHook.GrowHook	hook	v0.3.5+v0.3.6	-	yes	GrowHook > CbWildflowerPick > Wildflower::CanSpawnWildflowers > SeasonsManager::get_Enabled > ..7 > SACS::AcquireDriver > ScriptCore.SACS::SACS_AcquireDriverImpl
+WrmHook.PlanHook	hook	v0.3.5	-	yes	PlanHook > RmFailed > GameObject::CreateRoute > SimRoutingComponent::CreateRoute > ..6 > Boat::StopBoatIdle > Sims3.SimIFace.StateMachineClient::RequestState

@@ -32,7 +32,7 @@ static void TestSlotGuard() {
     assert(SgBadPtr(kSgF5) && SgBadPtr((DWORD)(uintptr_t)noVt) && SgBadPtr((DWORD)(uintptr_t)good + 2) && SgBadPtr(0x1000));
     assert(SgBadPtr((DWORD)(uintptr_t)hole + 0x10) && !strcmp(SgBadPtr((DWORD)(uintptr_t)hole + 0x10), "unreadable"));
     assert(SgOwner((DWORD)(uintptr_t)comp) == (DWORD)(uintptr_t)obj && SgOwner((DWORD)(uintptr_t)(mem + 0x2000)) == 0);
-    assert(!strcmp(SgWhen(0x00952D2F, false), "teardown (SlotComponent dtor 0x952D20)") && !strncmp(SgWhen(0, true), "clone", 5));
+    assert(!strcmp(SgWhen(TS3A(0x00952D2F), false), "teardown (SlotComponent dtor 0x952D20)") && !strncmp(SgWhen(0, true), "clone", 5));
 
     g_sgClear = SgtClear, g_sgLoad = SgtLoad, g_sgClone = SgtClone;
     // Guard 0: logged, nothing changed, EA still called
@@ -45,7 +45,7 @@ static void TestSlotGuard() {
     pairs[3] = 0, pairs[9] = 0;
     assert(SgLoadHook(comp, NULL, NULL, 1) == 7 && SgSlot((DWORD)(uintptr_t)comp).comp == (DWORD)(uintptr_t)comp);
     fill();
-    assert(SgCheck(comp, "teardown (SlotComponent dtor 0x952D20)", 0x00952D2F, NULL) == 2);
+    assert(SgCheck(comp, "teardown (SlotComponent dtor 0x952D20)", TS3A(0x00952D2F), NULL) == 2);
     assert(g_sgFixed == fix0 + 2 && pairs[2] == 0 && pairs[3] == 0 && pairs[8] == 0 && pairs[9] == 0);
     assert(pairs[1] == (DWORD)(uintptr_t)good && pairs[5] == (DWORD)(uintptr_t)zeroCookie && SgSlot((DWORD)(uintptr_t)comp).comp == 0);
     // clone end with a bad pair: not remembered as good
@@ -54,7 +54,7 @@ static void TestSlotGuard() {
     g_sgClear = NULL, g_sgLoad = NULL, g_sgClone = NULL, g_sgGuard = false;
 
     // [UafCheck] Object frees: ICoreAllocator Free 0x4E3EF0's return 0x4E3EFD, two dwords up Object_DeletingDtor's 0x935E1B
-    const DWORD raObj[3] = {0x004E3EFD, 0x11, 0x00935E1B}, raOther[3] = {0x004E3F84, 0x11, 0x00935E1B};
+    const DWORD raObj[3] = {TS3A(0x004E3EFD), 0x11, TS3A(0x00935E1B)}, raOther[3] = {TS3A(0x004E3F84), 0x11, TS3A(0x00935E1B)};
     assert(UafObjFree(raObj) && !UafObjFree(raOther));
     // a jmp at 0x4E5920 into another module is refused, one into ours chains
     u8 j[5] = {0xE9};

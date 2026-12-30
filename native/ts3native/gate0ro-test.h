@@ -62,7 +62,7 @@ static void TestGate0Ro() {
     static_assert(offsetof(Ts3nCounters, g0Mode) == 0x3998 && offsetof(Ts3nCounters, g0Shadow) == 0x399C &&
                   offsetof(Ts3nCounters, g0Calls) == 0x39A4 && offsetof(Ts3nCounters, g0Fb) == 0x39AC &&
                   offsetof(Ts3nCounters, g0Checks) == 0x39BC && offsetof(Ts3nCounters, g0Other) == 0x39C4 &&
-                  sizeof(Ts3nCounters) == 6902 * 4, "counters v91 layout after v90 (docs/registry.md)");
+                  sizeof(Ts3nCounters) == 6981 * 4, "counters v91 layout after v90 (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     memset(&k.g0Mode, 0, sizeof(Ts3nCounters) - offsetof(Ts3nCounters, g0Mode));
     const DWORD me = GetCurrentThreadId();
@@ -135,7 +135,7 @@ static void TestGate0Ro() {
 
     // off (not installed): a G-a hit during a job waits as today
     g_g0On = 0;
-    frame(0x00846E0E, 0x12);
+    frame(TS3A(0x00846E0E), 0x12);
     {
         HANDLE w = startJob();
         HANDLE rel = CreateThread(NULL, 0, [](void*) -> DWORD { Sleep(20); SetEvent(g_g0Go); return 0; }, NULL, 0, NULL);
@@ -168,11 +168,11 @@ static void TestGate0Ro() {
         }
         assert(k.g0Calls == 4 && k.g0Served == 4 && k.g0Checks == 4 && k.g0Mismatch == 0);
         // the returned eax differs from the prediction: counted (an insert ran)
-        frame(0x0085B57E, 0x12);
+        frame(TS3A(0x0085B57E), 0x12);
         RgEnter(0, slot);
         assert(RgLeave(hit + 0x40) == G0_WRAP_RET && k.g0Mismatch == 1 && k.g0Checks == 5 && qlFree());
         // an unwind leaves the frame: dropped at the next entry, QL back
-        frame(0x0085F76D, 0x12);
+        frame(TS3A(0x0085F76D), 0x12);
         RgEnter(0, slot);
         assert(t_qlShared == 1);
         RgDrop(t_rg, slot);
@@ -180,7 +180,7 @@ static void TestGate0Ro() {
         // a full frame stack: no frame, nothing kept
         for (int i = 0; i < 16; i++) t_rg.f[i] = RgFrame{slot + 20, 0, 1, 0, NULL};  // reader frames of outer callers
         t_rg.n = 16, t_rg.readers = 16;
-        frame(0x00846E0E, 0x12);
+        frame(TS3A(0x00846E0E), 0x12);
         RgEnter(0, slot);
         assert(t_rg.n == 16 && t_qlShared == 0 && qlFree() && g_rgOffSimOpen == 0);
         t_rg.n = 0, t_rg.readers = 0;
@@ -189,9 +189,9 @@ static void TestGate0Ro() {
 
     // not ours: each waits for the job (G-b, miss, active lot, odd table, pieces off, busy QL, not the owner, a callback)
     struct Case { DWORD ret2, lot; int fb; };  // fb -1 = G-b (g0Other)
-    const Case cases[] = {{0x0075167F, 0x12, -1}, {0x00846E0E, 0x44, G0_FB_TABLE}, {0x00846E0E, 0x99, G0_FB_TABLE},
-                          {0x00846E0E, 0x12, G0_FB_PIECES}, {0x00846E0E, 0x12, G0_FB_QL}, {0x00846E0E, 0x12, G0_FB_STATE},
-                          {0x00846E0E, 0x12, G0_FB_TABLE}};
+    const Case cases[] = {{0x0075167F, 0x12, -1}, {TS3A(0x00846E0E), 0x44, G0_FB_TABLE}, {TS3A(0x00846E0E), 0x99, G0_FB_TABLE},
+                          {TS3A(0x00846E0E), 0x12, G0_FB_PIECES}, {TS3A(0x00846E0E), 0x12, G0_FB_QL}, {TS3A(0x00846E0E), 0x12, G0_FB_STATE},
+                          {TS3A(0x00846E0E), 0x12, G0_FB_TABLE}};
     for (int c = 0; c < 7; c++) {
         const LONG fb0 = cases[c].fb < 0 ? k.g0Other : k.g0Fb[cases[c].fb];
         HANDLE ex = NULL;
@@ -231,7 +231,7 @@ static void TestGate0Ro() {
         HANDLE w = startJob();
         g_async.owner = me;
         g_inInvoke = 1;
-        frame(0x00846E0E, 0x12);
+        frame(TS3A(0x00846E0E), 0x12);
         const LONG b0 = k.rgBorrows, fb3 = k.g0Fb[G0_FB_STATE];
         RgEnter(0, slot);
         assert(k.rgBorrows == b0 + 1 && k.g0Fb[G0_FB_STATE] == fb3 + 1 && t_qlShared == 0);
@@ -242,12 +242,12 @@ static void TestGate0Ro() {
 
     // shadow, no job: prediction compared, no QL kept, no wait; off: nothing
     k.g0Mode = 0;
-    frame(0x00846E0E, 0x12);
+    frame(TS3A(0x00846E0E), 0x12);
     RgEnter(0, slot);
     assert(t_rg.n == 1 && t_qlShared == 0 && k.g0Checks == 5);
     RgLeave(hit);
     k.g0Shadow = 1;
-    frame(0x00846E0E, 0x12);  // the push left the leave thunk in the slot
+    frame(TS3A(0x00846E0E), 0x12);  // the push left the leave thunk in the slot
     RgEnter(0, slot);
     assert(t_rg.n == 1 && t_qlShared == 0 && qlFree() && g_rgOffSimOpen == 1);
     assert(RgLeave(hit) == G0_WRAP_RET && k.g0Checks == 6 && k.g0Mismatch == 1 && g_rgOffSimOpen == 0);

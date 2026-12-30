@@ -1,0 +1,221 @@
+{
+ "note": "Rerun 2 of save-join-1229 (bugfix/save-join-1228, EA 1.69). Each job puts a lot out with recloud_free before its saves (HOLLOW if none goes out) and requires save-barrier paged>=1. Not run.",
+ "edition": "ea",
+ "auditWaive": {
+  "wait-progress": "save-join repros: dialog, load and travel polls are bounded by maxS (<=900 s) and print no progress signal; a stall costs at most the step cap, then FAIL"
+ },
+ "gateBranch": "bugfix/save-join-1228",
+ "rewind": "off",
+ "rewindReason": "each job starts from a fresh load or a new game",
+ "stopQueueOnFail": true,
+ "repin": false,
+ "agentPackage": "game-copy/ts3agent.package.save-join-1228-ea169",
+ "jobs": [
+  {
+   "id": "save-join-overwrite3-sv",
+   "asi": "game-copy/ts3native.asi.save-join-1228-ea169",
+   "iniBase": "game-copy/ts3native.ini.save-join-1229-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.save-join-1228-ea169",
+   "pinReason": "bugfix/save-join-1228 build from 574171017, ini from 7aefc363c",
+   "releaseDefaults": true,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "ini": {
+    "Clouded.Born": 1,
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "run": {
+    "repro": "save-join-overwrite-sv"
+   },
+   "timeoutMin": 50,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "diag: ts3native [^ ]*savejoin1229 \\(built": 1,
+    "ts3fixes: settings on: [^\\r\\n]*kCloudedSeparateSave\\b": 1,
+    "ts3fixes: settings on: [^\\r\\n]*kCloudedSaveQueue\\b": 1,
+    "save-barrier: passes=\\d+ ms=[\\d.]+ paged=[1-9]": 3,
+    "save: result 0 ": 4,
+    "save: result 0 [^\\r\\n]*\\(worker copy,": 2
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "save backup: worker copy not used": 0,
+    "save backup: rename to": 0
+   }
+  },
+  {
+   "id": "save-join-saveas3-sv",
+   "asi": "game-copy/ts3native.asi.save-join-1228-ea169",
+   "iniBase": "game-copy/ts3native.ini.save-join-1229-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.save-join-1228-ea169",
+   "pinReason": "bugfix/save-join-1228 build from 574171017, ini from 7aefc363c",
+   "releaseDefaults": true,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "ini": {
+    "Clouded.Born": 1,
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "run": {
+    "repro": "save-join-saveas3-sv"
+   },
+   "timeoutMin": 55,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "diag: ts3native [^ ]*savejoin1229 \\(built": 1,
+    "ts3fixes: settings on: [^\\r\\n]*kCloudedSeparateSave\\b": 1,
+    "ts3fixes: settings on: [^\\r\\n]*kCloudedSaveQueue\\b": 1,
+    "save-barrier: passes=\\d+ ms=[\\d.]+ paged=[1-9]": 4,
+    "save: result 0 ": 5,
+    "save keep: the replaced save renamed [^\\r\\n]*Repro-JoinA-1230": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "save backup: worker copy not used": 0,
+    "save backup: rename to": 0
+   }
+  },
+  {
+   "id": "save-join-travel3-sv",
+   "asi": "game-copy/ts3native.asi.save-join-1228-ea169",
+   "iniBase": "game-copy/ts3native.ini.save-join-1229-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.save-join-1228-ea169",
+   "pinReason": "bugfix/save-join-1228 build from 574171017, ini from 7aefc363c",
+   "releaseDefaults": true,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "ini": {
+    "Clouded.Born": 1,
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "run": {
+    "repro": "save-join-travel-sv"
+   },
+   "timeoutMin": 75,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "diag: ts3native [^ ]*savejoin1229 \\(built": 1,
+    "ts3fixes: settings on: [^\\r\\n]*kCloudedSeparateSave\\b": 1,
+    "ts3fixes: settings on: [^\\r\\n]*kCloudedSaveQueue\\b": 1,
+    "save-barrier: passes=\\d+ ms=[\\d.]+ paged=[1-9]": 3,
+    "save: result 0 ": 6,
+    "save: result 0 travel 1/1 ": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "save backup: worker copy not used": 0,
+    "save backup: rename to": 0
+   }
+  }
+ ],
+ "regexCases": {
+  "diag: ts3native [^ ]*savejoin1229 \\(built": {
+   "match": [
+    "diag: ts3native 0.36.380-savejoin1229 (built x)"
+   ],
+   "noMatch": [
+    "diag: ts3native 0.36.376-pagecopy1228 (built x)"
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault 0xC0000005"
+   ],
+   "noMatch": [
+    "clouded: no fault"
+   ]
+  },
+  "clouded: fault in": {
+   "match": [
+    "clouded: fault in x"
+   ],
+   "noMatch": [
+    "clouded: no fault"
+   ]
+  },
+  "ts3fixes: settings on: [^\\r\\n]*kCloudedSeparateSave\\b": {
+   "match": [
+    "ts3fixes: settings on: kA, kCloudedSeparateSave, kB"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kA, kB"
+   ]
+  },
+  "ts3fixes: settings on: [^\\r\\n]*kCloudedSaveQueue\\b": {
+   "match": [
+    "ts3fixes: settings on: kA, kCloudedSaveQueue, kB"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kA, kB"
+   ]
+  },
+  "save: result 0 ": {
+   "match": [
+    "save: result 0 travel 0/0 total 1 ms"
+   ],
+   "noMatch": [
+    "save: result 1 travel 0/0 total 1 ms"
+   ]
+  },
+  "save: result 0 [^\\r\\n]*\\(worker copy,": {
+   "match": [
+    "save: result 0 travel 0/0 total 4100 ms: info 10, write 3000, backup 200 (worker copy, worker 150, wait 0), copy 5"
+   ],
+   "noMatch": [
+    "save: result 0 travel 0/0 total 4100 ms: info 10, write 3000, backup 200 (game, worker 0, wait 0), copy 5"
+   ]
+  },
+  "save backup: worker copy not used": {
+   "match": [
+    "save backup: worker copy not used (ok 0, same folder 1), game copies"
+   ],
+   "noMatch": [
+    "save backup: ok"
+   ]
+  },
+  "save backup: rename to": {
+   "match": [
+    "save backup: rename to x failed (err 5), game copies"
+   ],
+   "noMatch": [
+    "save backup: ok"
+   ]
+  },
+  "save-barrier: passes=\\d+ ms=[\\d.]+ paged=[1-9]": {
+   "match": [
+    "ts3fixes: save-barrier: passes=2 ms=15.3 paged=1 kind=save r=0"
+   ],
+   "noMatch": [
+    "ts3fixes: save-barrier: passes=1 ms=0.4 paged=0 kind=save r=0"
+   ]
+  },
+  "save keep: the replaced save renamed [^\\r\\n]*Repro-JoinA-1230": {
+   "match": [
+    "save keep: the replaced save renamed Repro-JoinA-1230.sims3 -> Repro-JoinA-1230.sims3.keep-1 (err 0)"
+   ],
+   "noMatch": [
+    "save keep: the replaced save NOT renamed Repro-JoinA-1230.sims3 -> x (err 5)"
+   ]
+  },
+  "save: result 0 travel 1/1 ": {
+   "match": [
+    "save: result 0 travel 1/1 total 9000 ms: x"
+   ],
+   "noMatch": [
+    "save: result 0 travel 0/0 total 9000 ms: x"
+   ]
+  }
+ }
+}

@@ -15,6 +15,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { CODE_READ, traceValid, treeIndex, unitOf, type TraceEntry, type TreeIdx } from './selftest-cache.ts';
 import { acquireLock, classOf, loadClasses, sharedDir } from './selftest-lock.ts';
+import { cleanGitEnv } from './git-env.ts';
 
 export type Inputs = Record<string, TraceEntry>;
 const HOOK = join(import.meta.dirname, 'selftest-trace-hook.mjs');
@@ -86,6 +87,7 @@ async function generate(root: string, only: string[], staleOnly: boolean, dry: b
 
 // ---------------------------------------------------------------- self-check
 async function selfCheck() {
+  cleanGitEnv();
   const ok = (c: boolean, w: string) => { if (!c) { console.error(`self-check FAILED: ${w}`); process.exit(1); } };
   ok(LIST_LINE.exec('a.ts  self-check: node a.ts --self-check  [local-only: x]')?.[3].trim() === '--self-check', 'list note is not an arg');
   ok(!LIST_LINE.test('a.ts  no self-check listed'), 'non-list line does not match');
@@ -99,8 +101,8 @@ async function selfCheck() {
     w('tools/t.mjs', [
       "import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import './lib.mjs';",
       "fs.readFileSync('docs/a.md'); await fs.promises.readFile('docs/p.md'); fs.readdirSync('docs/sub');",
-      "execFileSync('git', ['ls-files', 'docs/gl']); execFileSync('git', ['show', 'HEAD:docs/q.md']);",
-      "execFileSync(process.execPath, ['tools/kid.mjs']);",
+      "execFileSync('git', ['ls-files', 'docs/gl']); execFileSync('git', ['show', 'HEAD:docs/q.md']);", // hide-ok: fixture text for the trace hook
+      "execFileSync(process.execPath, ['tools/kid.mjs']);", // hide-ok: fixture text for the trace hook
       "const { promisify } = await import('node:util'), cp = await import('node:child_process'); if (!(await promisify(cp.execFile)(process.execPath, ['-v'])).stdout || !(await promisify(cp.exec)('git --version')).stdout) process.exit(3);",
     ].join('\n'));
     g('add', '-A'); g('commit', '-q', '-m', 'one');

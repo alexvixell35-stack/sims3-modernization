@@ -3,6 +3,7 @@
 //   node tools/harness/save-stackmap-verdict.ts [--household=<name>,<name>] <van make> <van load> <off make> <off removed> <off kept> <on make> <on removed> <on kept> <off ts3native> <on ts3native>
 //   node tools/harness/save-stackmap-verdict.ts --dump <off make> <off ts3native>    our frames on the stacks, right after that job
 //   node tools/harness/save-stackmap-verdict.ts --walkhand <on make ts3native> <on kept ts3native>    did a handed walk style survive the save (docs/1016 section 15.4); exit 0 found, 1 lost, 2 nobody walked home
+//   node tools/harness/save-stackmap-verdict.ts --gate <ts3native> [--arm pick|fallback]    R12 venue gate (repro venue-gate-save): no gate frame on the saved stacks
 //   node tools/harness/save-stackmap-verdict.ts --self-check
 // The arguments are the queue's job logs (probe-out/queue/<queue>-<date>-<job>.log) and, of the two make jobs of our mod, the *-ts3native.log. van = never our mod, off = our mod with savestackmap off,
 // on = switch on; removed = loaded without our mod, kept = loaded with it. Everything is read at pause right before the save and after the load.
@@ -196,6 +197,59 @@ export function walkhand(save: string, load: string): { code: 0 | 1 | 2; line: s
   return { code: 1, line: `walkhand: handed ${h}, found after the load ${f}: a request was lost, or its walk had ended or was reset before the world load finished` };
 }
 
+// --gate: the R12 venue gate (CloudedVenueGate.cs, docs/370 section 237 PROPOSED). The repro venue-gate-save forces one refusal and
+// saves at once with savestackdump on; this reads that job's ts3native log.
+// pick (default, kCloudedVenueRunGate off): FAIL = a frame of VnRunGate, VnInst, VnRun or VnImmediate on any saved stack (none of them may
+//   be on a stack: the fallback is off and the other two cannot yield), or a frame of any venue gate class on the refused Sim's stack.
+//   VnTestGate and VnQueue frames on another Sim's stack are listed, not judged: their pass path runs EA's body, which can sleep in a
+//   Test override, and savestackmap maps them (sSmAllowed). NOT PROVEN = no refusal before the first dumped stack, no dump, a cut dump,
+//   or the refused Sim's stack is not in the dump.
+// fallback (kCloudedVenueRunGate on, the negative control): PASS = some stack holds a VnRunGate frame (the dump sees the frame that the
+//   pick removes); none = NOT PROVEN (no venue interaction was running at the save).
+// mutant: ["gate: a fallback frame passes","if (FORBID.test(n)) bad.push","if (false) bad.push"]
+// mutant: ["gate: a gate frame on the refused stack passes","for (const n of s.gate) bad.push","for (const n of []) bad.push"]
+// mutant: ["gate: no refusal passes","if (!refused.length) hollow.push","if (false) hollow.push"]
+// mutant: ["gate: refused Sim without a stack passes","if (!mine.length) hollow.push","if (false) hollow.push"]
+// mutant: ["gate: a refusal after the save counts","(firstStack < 0 || l < firstStack)","true"]
+// mutant: ["gate: a pass line counts as a refusal","(refuse|far-take) stage=","(refuse|far-take|pass|pagein) stage="]
+// mutant: ["gate: cut dump accepted","if (st.length >= DUMP_MAX) hollow.push","if (false) hollow.push"]
+// mutant: ["gate: fallback without its frame passes","if (!st.some(s => s.gate.some(n => /VnRunGate/.test(n)))) hollow.push","if (false) hollow.push"]
+// mutant: ["gate: the game's frames counted as ours","ours = names.filter(n => /^Ts3Fixes\\./.test(n))","ours = names"]
+export const GATE = /^Ts3Fixes\.\S*\b(VnTestGate|VnRunGate|VnInst|VnQueue|VnRun|VnImmediate)\b/;
+const FORBID = /^Ts3Fixes\.\S*\b(VnRunGate|VnInst|VnRun|VnImmediate)\b/;
+export const REFUSE = /venue-gate: (refuse|far-take) stage=(insert|test) why=(frozen|loading|far) sim=(.+) simid=0x([0-9A-F]{16}) lot=0x[0-9A-F]{16} ia=\S+/;
+export type GateStack = { task: string; ours: string[]; gate: string[] };
+export function gateVerdict(native: string, armName: 'pick' | 'fallback'): { code: 0 | 1 | 2; lines: string[] } {
+  const st: GateStack[] = [], refused: { sim: string; id: string }[] = [];
+  let names: string[] = [], firstStack = -1;
+  native.split(/\r?\n/).forEach((x, l) => {
+    const f = /savestackdump: #\d+ (\w+),.*? (?:instance|static) (.*?) ip=/.exec(x), e = /savestackdump: stack \d+ task=(\w+) /.exec(x), r = REFUSE.exec(x);
+    if (f) { names.push(f[2]!); if (firstStack < 0) firstStack = l; }
+    if (e) { const ours = names.filter(n => /^Ts3Fixes\./.test(n)); st.push({ task: e[1]!.toLowerCase(), ours, gate: ours.filter(n => GATE.test(n)) }); names = []; }
+    if (r && (firstStack < 0 || l < firstStack)) refused.push({ sim: r[4]!, id: BigInt('0x' + r[5]!).toString(16) });
+  });
+  const bad: string[] = [], hollow: string[] = [], info: string[] = [];
+  if (!st.length) hollow.push('no stack dump in the log (savestackdump off, or no save)');
+  if (st.length >= DUMP_MAX) hollow.push(`the dump is cut at ${DUMP_MAX} stacks`);
+  if (armName === 'fallback') {
+    if (!st.some(s => s.gate.some(n => /VnRunGate/.test(n)))) hollow.push('fallback: no VnRunGate frame on any stack (no venue interaction was running at the save)');
+  } else {
+    if (!refused.length) hollow.push('no venue-gate refusal before the save');
+    const ids = new Set(refused.map(r => r.id));
+    for (const s of st) {
+      if (ids.has(s.task)) { for (const n of s.gate) bad.push(`task ${s.task} (refused Sim): venue gate frame on the saved stack: ${n}`); continue; }
+      for (const n of s.gate) { if (FORBID.test(n)) bad.push(`task ${s.task}: ${n} on a saved stack (fallback off, or a hook that cannot yield)`); else info.push(`task ${s.task}: ${n} (pass path, mapped by savestackmap; listed)`); }
+    }
+    for (const r of refused) {
+      const mine = st.filter(s => s.task === r.id);
+      if (!mine.length) hollow.push(`refused Sim ${r.sim} (${r.id}): no stack in the dump`);
+      else info.push(`refused Sim ${r.sim}: frames of ours on its stack: ${mine[0]!.ours.length ? mine[0]!.ours.join(', ') : 'none'}`);
+    }
+  }
+  const code = bad.length ? 1 : hollow.length ? 2 : 0;
+  return { code, lines: [`venue-gate verdict (${armName}): ${['PASS', 'FAIL', 'NOT PROVEN'][code]}; stacks ${st.length}, refusals ${refused.length}`, ...bad.map(x => 'FAIL ' + x), ...hollow.map(x => 'NOT PROVEN ' + x), ...info] };
+}
+
 function selfCheck() {
   const log = (o: any = {}) => {
     const sims = Array.from({ length: o.sims ?? 30 }, (_, i) => ({ id: String(1000 + i), name: `S${i}`, interaction: `S${i}` in (o.acts ?? {}) ? o.acts[`S${i}`] : i < (o.busy ?? 25) ? 'Read' : null, active_household: i < 2 })).filter(s => !(o.gone ?? []).includes(s.name));
@@ -274,14 +328,41 @@ function selfCheck() {
   assert.equal(judge(van, off, on({ hh: 1 }), d, d, stacks(sum())).code, 1, 'a fault counts without stack lines too');
   const hs = (g: number, v: number) => `12:00 ts3fixes: walkhand: save: handed gohome=${g} vhome=${v}\n`, hl = (g: number, v: number) => `12:09 ts3fixes: walkhand: load: handed found gohome=${g} vhome=${v}\n`;
   assert.deepEqual([walkhand(hs(1, 1), hl(1, 1)), walkhand(hs(1, 1), hl(1, 0)), walkhand(hs(0, 1), ''), walkhand('', hl(1, 0)), walkhand('', ''), walkhand(hs(3, 0) + hs(1, 0), hl(1, 0))].map(x => x.code), [0, 1, 1, 2, 2, 0], 'walkhand lines');
+  // --gate (R12 venue gate)
+  const gfr = (i: number, n: string) => `ts3fixes: savestackdump: #${i} fits, ret=8 args=8 depth=1 area=0 params=0 instance ${n} ip=12 vts=0 sum=1 this=Sim stack=[] fields=[]`;
+  const gst = (i: number, t: string) => `ts3fixes: savestackdump: stack ${i} task=${t} frames=2, session: fits=4 off=0 unknown=0`;
+  const gref = 'ts3fixes: venue-gate: refuse stage=test why=frozen sim=Bo Npc simid=0x0908001F824947A0 lot=0x6C11001C113080A0 ia=VisitCommunityLot';
+  const SIMDO = 'Sims3.Gameplay.Actors.Sim::DoInteraction()', LOOP = 'Ts3Fixes.Fixes+LoopIdleHook::IdleHook()';
+  const clean = [gref, gfr(0, SIMDO), gfr(1, LOOP), gst(0, '908001f824947a0'), gfr(0, SIMDO), gst(1, '1f')].join('\n');
+  const gv = (t: string, a: 'pick' | 'fallback' = 'pick') => gateVerdict(t, a);
+  assert.equal(gv(clean).code, 0, 'gate: clean save passes'); assert.ok(gv(clean).lines.some(l => l.includes('frames of ours on its stack: ' + LOOP)), 'gate: other frames of ours listed');
+  for (const n of ['VnTestGate::TestHook(InteractionInstance)', 'VnQueue::InsertHook(InteractionInstance,Boolean)', 'VnRun::RunningHook(InteractionInstance)'])
+    assert.equal(gv(clean.replace(LOOP, 'Ts3Fixes.Fixes+' + n)).code, 1, 'gate: a gate frame on the refused stack fails: ' + n);
+  const other = (n: string) => clean.replace(gst(1, '1f'), gfr(1, 'Ts3Fixes.Fixes+' + n) + '\n' + gst(1, '1f'));
+  assert.equal(gv(other('VnTestGate::TestHook(InteractionInstance)')).code, 0, 'gate: a pass-path frame on another stack is listed');
+  assert.ok(gv(other('VnQueue::InsertHook(InteractionInstance,Boolean)')).lines.some(l => /task 1f: .*VnQueue.*listed/.test(l)));
+  for (const n of ['VnRunGate::RunHook()', 'VnInst::RunHook()', 'VnImmediate::EnteredHook()']) assert.equal(gv(other(n)).code, 1, 'gate: forbidden frame on another stack: ' + n);
+  assert.equal(gv(other('VnRunner::X()')).code, 0, 'gate: VnRunner is not a gate class'); assert.equal(gv(clean.replace(LOOP, 'Sims3.Gameplay.VnQueue::X()')).code, 0, 'gate: EA frame named alike');
+  assert.equal(gv(clean.replace(gref, 'nothing')).code, 2, 'gate: no refusal'); assert.equal(gv(clean.replace('refuse stage', 'pass stage')).code, 2, 'gate: a pass line is no refusal');
+  assert.equal(gv(clean.replace('refuse stage', 'far-take stage').replace('why=frozen', 'why=far')).code, 0, 'gate: far-take counts');
+  assert.equal(gv([gfr(0, SIMDO), gst(0, '908001f824947a0'), gref].join('\n')).code, 2, 'gate: a refusal after the save does not count');
+  assert.equal(gv(clean.replace('task=908001f824947a0', 'task=2a')).code, 2, 'gate: refused Sim without a stack'); assert.equal(gv(gref).code, 2, 'gate: no dump');
+  assert.equal(gv([gref, ...Array.from({ length: 300 }, (_, i) => gfr(0, SIMDO) + '\n' + gst(i, i === 0 ? '908001f824947a0' : (i + 16).toString(16)))].join('\n')).code, 2, 'gate: cut dump');
+  assert.equal(gv(clean, 'fallback').code, 2, 'gate fallback: no VnRunGate frame'); assert.equal(gv(other('VnRunGate::RunHook()'), 'fallback').code, 0, 'gate fallback: sees its frame');
+  assert.equal(gv(other('VnRunGate::RunHook()').replace(gref, ''), 'fallback').code, 0, 'gate fallback: needs no refusal');
   console.log('save-stackmap-verdict self-check ok');
 }
 
 if (import.meta.main) {
   const hhArg = process.argv.slice(2).find(x => x.startsWith('--household=')), a = process.argv.slice(2).filter(x => x !== hhArg);
   if (a.includes('--self-check')) selfCheck();
+  else if (a[0] === '--gate') {
+    const ai = a.indexOf('--arm'), armArg = ai >= 0 ? a[ai + 1] : 'pick', file = a.find((x, i) => i > 0 && !x.startsWith('--') && (ai < 0 || i !== ai + 1));
+    if (!file || (armArg !== 'pick' && armArg !== 'fallback') || a.length !== (ai >= 0 ? 4 : 2)) { console.error('usage: save-stackmap-verdict.ts --gate <ts3native> [--arm pick|fallback]'); process.exit(2); }
+    const r = gateVerdict(readFileSync(file, 'latin1'), armArg); console.log(r.lines.join('\n')); process.exit(r.code);
+  }
   else if (a[0] === '--walkhand' && a.length === 3) { const r = walkhand(readFileSync(a[1]!, 'utf8'), readFileSync(a[2]!, 'utf8')); console.log(r.line); process.exit(r.code); }
-  else if (a[0] === '--dump' ? a.length !== 3 : a.length !== 10) { console.error('usage: save-stackmap-verdict.ts [--household=<name>,<name>] <van make> <van load> <off make> <off removed> <off kept> <on make> <on removed> <on kept> <off ts3native> <on ts3native> | --dump <off make> <off ts3native> | --walkhand <on make ts3native> <on kept ts3native> | --self-check'); process.exit(2); }
+  else if (a[0] === '--dump' ? a.length !== 3 : a.length !== 10) { console.error('usage: save-stackmap-verdict.ts [--household=<name>,<name>] <van make> <van load> <off make> <off removed> <off kept> <on make> <on removed> <on kept> <off ts3native> <on ts3native> | --dump <off make> <off ts3native> | --walkhand <on make ts3native> <on kept ts3native> | --gate <ts3native> [--arm pick|fallback] | --self-check'); process.exit(2); }
   else {
     try {
       const t = a.filter(x => x !== '--dump').map(x => readFileSync(x, 'utf8'));

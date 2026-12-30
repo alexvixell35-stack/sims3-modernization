@@ -1,5 +1,5 @@
 {
-  "gateBranch": "merge/v037-final-1224",
+  "gateBranch": "merge/v037-into-master-1227",
   "note": "Forced repro of famappreciate (2026-12-22, docs/5104; default OFF, package built with --on famappreciate): the family-inventory part of the daily value change; EA skips it, the switch runs EA's AppreciateDepreciateInventoryItems on it. Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
@@ -63,7 +63,7 @@
           ]
         }
       },
-      "fixesPackage": "game-copy/ts3fixes.package.v037-1225-steam167-famappreciate"
+      "fixesPackage": "game-copy/ts3fixes.package.v037into-1227-steam167-famappreciate"
     }
   ]
 }

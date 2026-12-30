@@ -221,48 +221,34 @@ namespace Ts3Fixes
         }
 
         // The best free object of the same kind with a replacement instance that passes its test, or null.
-        static GameObject LswFind(Sim sim, LswWait w, out InteractionInstance repl, out bool refused)
+        // None of these takes the LswWait: the plan sleeps, and the game saves no task with a class of ours in a frame.
+        static GameObject LswFind(Sim sim, GameObject t, InteractionInstance ia, out InteractionInstance repl, out bool refused)
         {
-            return LswFind(sim, w, LswKind(w.Target, w.Ia), out repl, out refused);
+            return LswFind(sim, t, ia, LswKind(t, ia), out repl, out refused);
         }
 
         // kind: the object kind to search (BathTwin.cs passes the two kinds LswKind leaves out).
-        static GameObject LswFind(Sim sim, LswWait w, Type kind, out InteractionInstance repl, out bool refused)
+        static GameObject LswFind(Sim sim, GameObject t, InteractionInstance ia, Type kind, out InteractionInstance repl, out bool refused)
         {
-            return LswFind(sim, w, kind, false, out repl, out refused);
+            return LswFind(sim, t, ia, kind, false, out repl, out refused);
         }
 
         // otherRoomOnly: bathtwin (BathTwinCore.Candidate) leaves the objects of the target's own room out before the plan cap.
-        static GameObject LswFind(Sim sim, LswWait w, Type kind, bool otherRoomOnly, out InteractionInstance repl, out bool refused)
+        static GameObject LswFind(Sim sim, GameObject t, InteractionInstance ia, Type kind, bool otherRoomOnly, out InteractionInstance repl, out bool refused)
         {
             repl = null; refused = false;
-            GameObject t = w.Target;
             Lot lot = t.LotCurrent;
             if (lot == null || lot.IsWorldLot) return null;
             GameObject[] objs = kind == null ? null : LswObjects(lot, kind);
             if (objs == null || objs.Length < 2) return null;
             // A list of this call's own: the plan below is async and yields, and another waiter's check runs LswFind meanwhile
             // (a shared buffer threw "Collection was modified" here, SU dorm toilet stalls, s941 2026-12-02).
-            List<GameObject> free = new List<GameObject>(objs.Length);
-            foreach (GameObject o in objs)
-            {
-                if (o == null || object.ReferenceEquals(o, t) || o.HasBeenDestroyed || !o.InWorld || o.InUse || o.ActorsUsingMe.Count > 0) continue;
-                SimQueue line = o.SimLine;
-                if (line != null && line.HasMembers()) continue;
-                if (otherRoomOnly && !BathTwinCore.Candidate(o.RoomId == t.RoomId)) continue;
-                free.Add(o);
-            }
-            // best first; at most two plans per check
-            free.Sort(delegate (GameObject a, GameObject b)
-            {
-                return LineSwitchCore.Rank(a.RoomId == t.RoomId, a.Level == t.Level, (a.Position - sim.Position).Length())
-                    .CompareTo(LineSwitchCore.Rank(b.RoomId == t.RoomId, b.Level == t.Level, (b.Position - sim.Position).Length()));
-            });
+            List<GameObject> free = LswFree(sim, t, objs, otherRoomOnly);
             int plans = 0;
             foreach (GameObject o in free)
             {
                 if (o.HasBeenDestroyed || LswClaimed(o, sim)) continue;
-                InteractionInstance ni = w.Ia.InteractionDefinition.CreateInstance(o, sim, w.Ia.GetPriority(), w.Ia.Autonomous, w.Ia.CancellableByPlayer);
+                InteractionInstance ni = ia.InteractionDefinition.CreateInstance(o, sim, ia.GetPriority(), ia.Autonomous, ia.CancellableByPlayer);
                 if (ni == null || !ni.Test()) { refused = true; continue; }
                 if (plans++ >= 2) break;
                 PatchCounters()[kLswPlans]++;
@@ -278,25 +264,64 @@ namespace Ts3Fixes
             return null;
         }
 
+        // Never sleeps: the sort closure is a class of ours and stays in this frame.
+        static List<GameObject> LswFree(Sim sim, GameObject t, GameObject[] objs, bool otherRoomOnly)
+        {
+            List<GameObject> free = new List<GameObject>(objs.Length);
+            foreach (GameObject o in objs)
+            {
+                if (o == null || object.ReferenceEquals(o, t) || o.HasBeenDestroyed || !o.InWorld || o.InUse || o.ActorsUsingMe.Count > 0) continue;
+                SimQueue line = o.SimLine;
+                if (line != null && line.HasMembers()) continue;
+                if (otherRoomOnly && !BathTwinCore.Candidate(o.RoomId == t.RoomId)) continue;
+                free.Add(o);
+            }
+            // best first; at most two plans per check
+            free.Sort(delegate (GameObject a, GameObject b)
+            {
+                return LineSwitchCore.Rank(a.RoomId == t.RoomId, a.Level == t.Level, (a.Position - sim.Position).Length())
+                    .CompareTo(LineSwitchCore.Rank(b.RoomId == t.RoomId, b.Level == t.Level, (b.Position - sim.Position).Length()));
+            });
+            return free;
+        }
+
         // One per-minute check of the wait loop. True: the replacement is pushed, the loop breaks.
         static bool LswCheck(object queue, Sim sim)
         {
-            LswWait w;
-            if (sim == null || !sLswWaits.TryGetValue(sim, out w) || !object.ReferenceEquals(w.Queue, queue) || w.Done) return false;
-            float waited = OjsMinutes(w.Start);
-            if (!(waited >= UnseenSkipCore.SwitchAfter(w.Group, w.Unseen, Instantiator.kLineSwitchMinutes))) return false;
-            w.Due = true;
-            if (w.Target.HasBeenDestroyed || sim.HasExitReason()) return false;  // the game's own exit comes first
-            bool on = ShortcutOn(w.Group == UnseenSkipCore.kGroupPc ? "lineswitchpc" : w.Group == UnseenSkipCore.kGroupGym ? "gymtwin"
-                : SibHitsCore.SwitchFor(w.Future ? SibHitsCore.kKindFuture : SibHitsCore.kKindBath) == 1 ? "lineswitchaio" : "lineswitch");
-            bool human = LswHuman(sim), auto = !HhDirected(w.Ia);  // an ordered action keeps its object (HhShared.cs)
+            GameObject target; InteractionInstance ia; float waited; bool on, human, auto, inScope;
+            if (!LswPre(queue, sim, out target, out ia, out waited, out on, out human, out auto, out inScope)) return false;
             InteractionInstance repl = null;
             bool refused = false;
-            bool inScope = UnseenSkipCore.InScope(w.Group, !IsPlayerSim(sim), ShortcutOn("lineswitchhh"));
             // on and out of scope (household without lineswitchhh): kept whatever the search finds, so no search (it plans up
             // to two async routes per minute of waiting)
             bool search = human && auto && (!on || inScope);
-            GameObject to = search ? LswFind(sim, w, out repl, out refused) : null;
+            GameObject to = search ? LswFind(sim, target, ia, out repl, out refused) : null;
+            return LswApply(queue, sim, ia, waited, on, human, auto, inScope, search, to, repl, refused);
+        }
+
+        static bool LswPre(object queue, Sim sim, out GameObject target, out InteractionInstance ia, out float waited, out bool on, out bool human, out bool auto, out bool inScope)
+        {
+            target = null; ia = null; waited = 0f; on = human = auto = inScope = false;
+            LswWait w;
+            if (sim == null || !sLswWaits.TryGetValue(sim, out w) || !object.ReferenceEquals(w.Queue, queue) || w.Done) return false;
+            waited = OjsMinutes(w.Start);
+            if (!(waited >= UnseenSkipCore.SwitchAfter(w.Group, w.Unseen, Instantiator.kLineSwitchMinutes))) return false;
+            w.Due = true;
+            if (w.Target.HasBeenDestroyed || sim.HasExitReason()) return false;  // the game's own exit comes first
+            on = ShortcutOn(w.Group == UnseenSkipCore.kGroupPc ? "lineswitchpc" : w.Group == UnseenSkipCore.kGroupGym ? "gymtwin"
+                : SibHitsCore.SwitchFor(w.Future ? SibHitsCore.kKindFuture : SibHitsCore.kKindBath) == 1 ? "lineswitchaio" : "lineswitch");
+            human = LswHuman(sim); auto = !HhDirected(w.Ia);  // an ordered action keeps its object (HhShared.cs)
+            inScope = UnseenSkipCore.InScope(w.Group, !IsPlayerSim(sim), ShortcutOn("lineswitchhh"));
+            target = w.Target; ia = w.Ia;
+            return true;
+        }
+
+        // After the plan: the wait is read again by Sim; gone or another one (a load, a reset) = no switch.
+        static bool LswApply(object queue, Sim sim, InteractionInstance ia, float waited, bool on, bool human, bool auto, bool inScope, bool search,
+            GameObject to, InteractionInstance repl, bool refused)
+        {
+            LswWait w;
+            if (!sLswWaits.TryGetValue(sim, out w) || !object.ReferenceEquals(w.Queue, queue) || !object.ReferenceEquals(w.Ia, ia)) return false;
             int why;
             int d = LineSwitchCore.Decide(on, human, auto, to != null || (human && auto && !search), inScope, out why);
             if (why == LineSwitchCore.kWhyNoFree && refused) why = LineSwitchCore.kWhyRefused;
@@ -344,8 +369,7 @@ namespace Ts3Fixes
                     // lineswitch's free-twin rule after it
                     try
                     {
-                        LswWait fw;
-                        if (sim != null && sLswWaits.TryGetValue(sim, out fw) && object.ReferenceEquals(fw.Queue, this) && FpWait(this, sim, fw)) return true;
+                        if (FpWait(this, sim)) return true;
                     }
                     catch (ResetException) { throw; }
                     catch (Exception e) { FpError(e); }
@@ -424,10 +448,8 @@ namespace Ts3Fixes
                 Sim s = sims[i];
                 InteractionInstance ia = LswRaceIa(t, s);
                 if (ia == null) continue;
-                LswWait w = new LswWait();
-                w.Ia = ia; w.Target = t; w.Start = SimClock.CurrentTicks; w.Group = UnseenSkipCore.kGroupBath;
                 sLswRaceStarted++;
-                Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate { LswRaceOne(s, w); }));
+                Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate { LswRaceOne(s, t, ia); }));
             }
             sLswRaceWhere = best.Name + ", " + objs.Length + " toilets (" + t.GetType().Name + ")";
             return "race: " + sLswRaceWhere + ", " + sLswRaceStarted + " searches started on one tick";
@@ -446,7 +468,7 @@ namespace Ts3Fixes
             return any == null ? null : any.CreateInstance(t, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
         }
 
-        static void LswRaceOne(Sim s, LswWait w)
+        static void LswRaceOne(Sim s, GameObject t, InteractionInstance ia)
         {
             for (int round = 0; round < 3; round++)
             {
@@ -456,7 +478,7 @@ namespace Ts3Fixes
                 {
                     InteractionInstance repl;
                     bool refused;
-                    if (LswFind(s, w, out repl, out refused) != null) sLswRaceFound++;
+                    if (LswFind(s, t, ia, out repl, out refused) != null) sLswRaceFound++;
                 }
                 catch (ResetException) { sLswRaceInside--; throw; }
                 catch (Exception e) { sLswRaceErrors++; LswError(e); sLswRaceLast = e.GetType().Name + ": " + e.Message; }

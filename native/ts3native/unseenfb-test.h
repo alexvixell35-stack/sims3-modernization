@@ -9,6 +9,10 @@ static void TestUfCam() {
         GetOptionHook(0, F(x), 0x83030000, 1), GetOptionHook(0, F(y), 0x83040000, 1), GetOptionHook(0, F(z), 0x83050000, 1);
         return GetOptionHook(0, F(r), 0x83060000, 1);
     };
+    auto InView = [&](float x, float y, float z, float r) {  // farview code 41 (0x29): the frustum alone
+        GetOptionHook(0, F(x), 0x83030000, 1), GetOptionHook(0, F(y), 0x83040000, 1), GetOptionHook(0, F(z), 0x83050000, 1);
+        return GetOptionHook(0, F(r), 0x83290000, 1);
+    };
     // camera 30 m above its target at the origin: reach 80 m
     g_unFakeCam[0][0] = 0, g_unFakeCam[0][1] = 30, g_unFakeCam[0][2] = 0;
     g_unFakeCam[1][0] = 0, g_unFakeCam[1][1] = 0, g_unFakeCam[1][2] = 0;
@@ -21,10 +25,14 @@ static void TestUfCam() {
     GetOptionHook(0, F(200), 0x83030000, 1);
     assert(GetOptionHook(0, F(3), 0x83060000, 1) == 0);  // centre incomplete: seen (unknown)
     assert(Ask(200, 0, 0, -1) == 0);      // bad radius: seen
+    assert(InView(5, 0, 300, 3) == 1);    // farview: inside the frustum
+    assert(InView(60, 0, 0, 3) == 0);     // inside the reach, outside the frustum: not in view
+    assert(InView(5, 0, 0, -1) == 0);     // bad radius: not in view
     // zoomed out: camera 130 m above the target, reach 260 m >= the 240 m wide limit: everything seen
     g_unFakeCam[0][1] = 130;
     g_unCam.ok = false;
     assert(Ask(2000, 0, 0, 3) == 0);
+    assert(InView(5, 0, 0, 3) == 0);      // farview: wide camera = unknown, not in view
     // no camera: seen
     g_unFakeCam[0][1] = 30;
     g_unFrustum = []() -> void* { return NULL; };
@@ -32,7 +40,7 @@ static void TestUfCam() {
     assert(Ask(2000, 0, 0, 3) == 0);
     g_unFrustum = frSave, g_unInFrustum = inSave, g_unCamPos = cpSave, g_unCamTgt = ctSave;
     g_unCam.ok = false;
-    printf("unseen fallback camera queries (docs/202 §2.1): frustum, reach with radius, wide camera, no camera, partial query ok\n");
+    printf("unseen fallback camera queries (docs/202 §2.1): frustum, reach with radius, wide camera, no camera, partial query, farview in-view ok\n");
 }
 
 // TestUfColour: docs/202 §3.5 (1) colour queries (unseenfb.cpp UfColourAt / UfColourMsg) on a fake routing world: R at

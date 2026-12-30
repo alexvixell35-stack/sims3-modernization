@@ -9,6 +9,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmdirSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
+import { cleanGitEnv } from './git-env.ts';
 
 const win = process.platform === 'win32';
 const norm = (p: string) => { const r = resolve(p); return win ? r.toLowerCase() : r; };
@@ -29,6 +30,8 @@ function scan(dir: string, out = { links: [] as string[], files: 0 }) {
   return out;
 }
 
+// mutant: ["--all-merged takes unmerged", "else if (all) targets = wts.filter(merged);", "else if (all) targets = wts;"]
+// mutant: ["dirty worktree removed", "if (all && (w.locked || git(w.path, 'status', '--porcelain'))) {", "if (false) {"]
 function run(args: string[], cwd = process.cwd()): number {
   const yes = args.includes('--yes'), all = args.includes('--all-merged');
   const bi = args.indexOf('--base'), pathArg = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--base');
@@ -63,6 +66,11 @@ function run(args: string[], cwd = process.cwd()): number {
 
 // One worktree of the repo at `main`: unlink its game-copy link(s) (link only, verified), then `git worktree remove --force`.
 // Shared with tools/harness/cleanup.ts. 'refused' = left alone (real files or other links); 'stop' = a link removal touched its target.
+// mutant: ["real game-copy dir removed", "if (s.files) { console.log(`REFUSED ${w.path}: game-copy is a real directory", "if (false) { console.log(`REFUSED ${w.path}: game-copy is a real directory"]
+// mutant: ["links inside game-copy dir not unlinked", "gcLinks = s.links;", "gcLinks = [];"]
+// mutant: ["vcpkg_installed link not unlinked", "for (const n of ['vcpkg_installed'])", "for (const n of [] as string[])"]
+// mutant: ["other link accepted", "if (other.length) { console.log(`REFUSED", "if (false) { console.log(`REFUSED"]
+// mutant: ["dry run removes", "if (!yes) { console.log(`would ", "if (false) { console.log(`would "]
 export function removeWorktree(main: string, w: { path: string; branch: string }, yes: boolean): 'ok' | 'refused' | 'stop' {
   const gc = join(w.path, 'game-copy');
   // game-copy is either a link, or a real directory holding only links (e.g. assemblies -> main game-copy)
@@ -98,6 +106,7 @@ export function removeWorktree(main: string, w: { path: string; branch: string }
 }
 
 function selfCheck(): number {
+  cleanGitEnv();
   const d = mkdtempSync(join(tmpdir(), 'wt-clean-check-')), repo = join(d, 'repo'), target = join(d, 'real-game-copy');
   let bad = 0; const ok = (c: unknown, m: string) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) bad++; };
   const g = (cwd: string, ...a: string[]) => git(cwd, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...a);

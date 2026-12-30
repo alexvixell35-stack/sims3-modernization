@@ -1,0 +1,12 @@
+# Queue quit-reload-join-1229-reload-ea-rerun1-1230 2026-12-29
+
+Tool: `tools/harness/queue.ts` (docs/TESTING.md). Times UTC (PHT in brackets). Rows: `probe-out/queue/quit-reload-join-1229-reload-ea-rerun1-1230-2026-12-29.jsonl`.
+
+Machine: ea-laptop
+
+## 2026-12-29T16:52 UTC, build 9ce1b32de4, jobs quit-reload-join-world, quit-reload-join-world-compaction
+
+| job | start | min | result | verdict | exit | commit / private / largest free MB (before -> after) | counters changed | note | machine |
+|---|---|---|---|---|---|---|---|---|---|
+| quit-reload-join-world | 16:53 (00:53) | 12.3 | PASS | PASS: profile 8 min, seed 12345 (rng-compare.ts)<br>ts3fixes activity: ts3fixes overwatchchain: not reached (sim 11:53 +493 min, no 03:00); ts3fixes stuckcheckasync: not reached (easpread_lots_passes rose 0: the 3 AM venue cleanup had not armed the stuck checks yet); ts3fixes errortrapspread: stood down (errortrapspread: ErrorTrap not loaded, off)<br>PASS: repro events fired [cut: full row in the jsonl] | 0 | 2084.4/1740.1/1756.4 -> 2198.5/1882.5/1585 | - | timing: invalid (noise high); build: asi 5635a849c9fb ts3native.asi.quit-reload-join-1229-ea169 ts3native 0.36.379-clrel1228 (log ok); ts3fixes tuning 64b54f3b8745 ts3fixes.package.quit-reload-join-1229-steam167/ts3fixes.package.quit-reload-join-1229-ea169 (expected game-copy/ts3fixes.package.quit-reload-join-1229-ea169); noise: high (other apps 72.9% of game CPUs, NOT comparable (load or clock) [cut: full row in the jsonl] | ea-laptop |
+| quit-reload-join-world-compaction | 17:07 (01:07) | 17.9 | **FAIL** | FAIL: profile 14 min, seed 12345 (rng-compare.ts)<br>repro quit-reload-join-world-compaction step time [save + main menu + load + restore; no menu = FAIL after maxS]: {"id":123,"ok":true,"result":{"minutes_total":21297.30078125,"day":"Sunday","clock":"18:57","speed_locked":false,"speed":"Triple","day_number":15,"hour":19}} [cut: full row in the jsonl] | 1 | 2091.4/1745.5/1741.5 -> 2350.5/2042.8/1455.3 | saveJobs +1, savePromoted +1, saveCount +3, saveLastUs +21586701, saveLastWriteUs +20973023, saveLastBackupUs +2401, saveLastCopyUs +131497, saveLastFinalUs +2227 | timing: invalid (job FAIL: FAIL: profile 14 min, seed 12345 (rng-compare.ts); FAIL: repro step time: patches until [{"path":"compaction_restored","; noise high); build: asi 5635a849c9fb ts3native.asi.quit-reload-join-1229-ea169 ts3native 0.36.379-clrel1228 (log ok) [cut: full row in the jsonl] | ea-laptop |

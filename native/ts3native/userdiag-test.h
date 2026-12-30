@@ -115,6 +115,14 @@ static void TestUserDiag() {
         UdtLog(buf, sizeof(buf), h);
         assert(strstr(buf, "ts3fixes: chatty: 2\r\n") && !strstr(buf, "chatty: 3") && !strstr(buf, "chatty: 4"));
         assert(strstr(buf, "ts3fixes: chatty lines capped at 2\r\n") && strstr(buf, "ts3fixes: quiet: kept\r\n"));
+        // key table: a session's ~200 prefixes (sv-smoke-c1205c had 184) must not share the overflow bucket's cap,
+        // or a late check line (clouded summary) is dropped
+        g_udPerKey = 1;
+        for (int i = 0; i < 250; i++) { char k[16]; sprintf_s(k, "k%d: x", i); send(k); }
+        send("late check: kept");
+        g_udPerKey = perKey;
+        UdtLog(buf, sizeof(buf), h);
+        assert(strstr(buf, "ts3fixes: late check: kept\r\n") && !strstr(buf, "(overflow keys)"));
         g_udTxtLines = kUdTxtTotal;  // total disk guard
         send("play: past the cap");
         ts3native_ab_arm = 2;
@@ -144,6 +152,15 @@ static void TestUserDiag() {
         assert(!UdMemLow(mline, sizeof(mline), 256) && UdMemLow(mline, sizeof(mline), 255));
         assert(!strcmp(mline, "diag: low address space: largest free block 255 MB (under 256) - risk of Error 12 / crash on save"));
         g_udLowMB = 300;  // [UserDiag] LowSpaceMB
+        {   // [UserDiag] SaveMemPeakMs: before > worst > after
+            UdPeak pk = {};
+            const DWORD rows[3][3] = {{1200, 800, 2100}, {900, 500, 2500}, {1100, 700, 2200}};
+            for (auto& r : rows) { UdMemStat ps = {}; ps.freeB = (u64)r[0] << 20, ps.big1 = (u64)r[1] << 20, ps.commit = (u64)r[2] << 20; UdPeakAdd(pk, ps); }
+            char pl[300];
+            UdPeakFormat(pl, sizeof(pl), pk);
+            assert(!strcmp(pl, "save: memory peak: free 1200 > 900 > 1100 MB, largest free 800 > 500 > 700 MB, committed 2100 > 2500 > 2200 MB (before > worst > after), 3 samples"));
+            assert(!UdSavePeak(true));  // default off
+        }
         assert(UdMemLow(mline, sizeof(mline), 299) && !UdMemLow(mline, sizeof(mline), 300) && strstr(mline, "(under 300)"));
         g_udLowMB = 256;
         UdMemFormat(mline, sizeof(mline), "save: memory at start #3", s, 0x100000000ull, 1851ull << 20, 120, 410);

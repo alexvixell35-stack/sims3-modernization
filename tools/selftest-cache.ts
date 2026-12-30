@@ -23,6 +23,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, posix, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { carrySelect, timingHits } from './selftest-lock.ts';
+import { cleanGitEnv } from './git-env.ts';
 
 export const CACHE_VERSION = 1;   // bump when selftest-all.ts changes what PASS means
 const MUT = process.env.SELFTEST_CACHE_MUTANT ?? '';   // self-check mutants only
@@ -219,6 +220,7 @@ export function put(dir: string, e: Omit<Entry, 'status'> & { status: string }):
 
 // ---------------------------------------------------------------- self-check
 async function selfCheck() {
+  cleanGitEnv();
   const ok = (c: boolean, w: string) => { if (!c) { console.error(`self-check FAILED: ${w}`); process.exit(1); } };
   const tmp = mkdtempSync(join(tmpdir(), 'selftest-cache-sc-'));
   try {
@@ -239,7 +241,7 @@ async function selfCheck() {
     w('tools/selftest/x/XTest.cs', 'class XTest {}');
     w('tools/game.ts', "const p = join(ROOT, 'game-copy', 'assemblies', 'ScriptCore.dll');\n");
     w('tools/clock.ts', "const t0 = Date.now();\nwork();\nconsole.assert(Date.now() - t0 < 50);\n");
-    w('tools/timeout.ts', "execFileSync('x', [], { timeout: 5000 });\n");
+    w('tools/timeout.ts', "execFileSync('x', [], { windowsHide: true, timeout: 5000 });\n");
     w('tools/bare.ts', "import x from 'left-pad';\n");
     w('tools/dyn.ts', 'const m = await import(name);\n');
     w('tools/missing.ts', "import { q } from './nope.ts';\n");

@@ -270,26 +270,32 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[2503]++; }
         }
 
+        // Never sleeps: no PeLock in the frame of the break-in, which does.
+        static void PeNoteLock(object ia0)
+        {
+            if (ShortcutOn("privateeyecase"))
+            {
+                try
+                {
+                    PrivateEyeInteractions.BreakIntoHouse ia = ia0 as PrivateEyeInteractions.BreakIntoHouse;
+                    Lot lot = ia == null ? null : ia.Target;
+                    Door d = lot == null ? null : (lot.HasVirtualResidentialSlots ? lot.FindApartmentDoor() : lot.FindFrontDoor());
+                    if (d != null)
+                    {
+                        PeLock l = new PeLock { Door = d, Type = d.LockType, Owner = d.LockOwner, OneWay = d.OneWayRoomDestinationId };
+                        lock (sPeLocks) sPeLocks[ia0] = l;
+                    }
+                }
+                catch (Exception) { PatchCounters()[2503]++; }
+            }
+        }
+
         // (d)
         public class PeBreakHook
         {
             public bool RunHook()
             {
-                if (ShortcutOn("privateeyecase"))
-                {
-                    try
-                    {
-                        PrivateEyeInteractions.BreakIntoHouse ia = (object)this as PrivateEyeInteractions.BreakIntoHouse;
-                        Lot lot = ia == null ? null : ia.Target;
-                        Door d = lot == null ? null : (lot.HasVirtualResidentialSlots ? lot.FindApartmentDoor() : lot.FindFrontDoor());
-                        if (d != null)
-                        {
-                            PeLock l = new PeLock { Door = d, Type = d.LockType, Owner = d.LockOwner, OneWay = d.OneWayRoomDestinationId };
-                            lock (sPeLocks) sPeLocks[this] = l;
-                        }
-                    }
-                    catch (Exception) { PatchCounters()[2503]++; }
-                }
+                PeNoteLock(this);
                 return RunOrig();
             }
             public bool RunOrig() { return false; } // receives PrivateEyeInteractions.BreakIntoHouse.Run's original body

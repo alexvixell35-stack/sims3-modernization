@@ -1,5 +1,18 @@
 using System;
 
+// mutant: ["apartment home value credited twice","hasTargetLot && !apartment","hasTargetLot"]
+// mutant: ["home value credited when the family list is not empty","targetListCount == 0 && hasTargetLot","hasTargetLot"]
+// mutant: ["home value credited without a moving source","sourceListCount > 0 && ",""]
+// mutant: ["inventory handed to itself","return other == emptied ? null : other;","return other;"]
+// mutant: ["preselected household's inventory to the receiver","else if (emptied == preselected) other = source;","else if (emptied == preselected) other = receiving;"]
+// mutant: ["staying pupil on the target side re-instantiated"," || (inTargetList && inReceivingHousehold)",""]
+// mutant: ["auto-move into an occupied lot","residential && !hasHousehold","residential"]
+// mutant: ["auto-move into a player-reserved lot"," && !reservedForPlayer",""]
+// mutant: ["auto-move into a dormitory"," && !dormitory",""]
+// mutant: ["inventory kept on a move to the bin","return autoMove && !hasTargetLot","return !hasTargetLot"]
+// mutant: ["kick-out branch in a marriage move","sellHomeBranch || marriageMove ||","sellHomeBranch ||"]
+// mutant: ["kick-out branch with a target lot","targetListCount > 0 && !hasTargetLot","targetListCount > 0"]
+// mutant: ["typed bio replaced by the old one","string.IsNullOrEmpty(target) && !string.IsNullOrEmpty(source)","!string.IsNullOrEmpty(source)"]
 namespace Ts3Fixes
 {
     // Game-independent rules of the household-move fixes (MoveFix.cs, docs/2042). The household gate is

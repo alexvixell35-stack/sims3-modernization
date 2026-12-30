@@ -1,0 +1,12 @@
+# Queue spawnclear-proof-rerun1-1230-ea 2026-12-30
+
+Tool: `tools/harness/queue.ts` (docs/TESTING.md). Times UTC (PHT in brackets). Rows: `probe-out/queue/spawnclear-proof-rerun1-1230-ea-2026-12-30.jsonl`.
+
+Machine: ea-laptop
+
+## 2026-12-30T06:37 UTC, build 30a8483a25, jobs smoke-refuse-first-spawnclear-proof-rerun1-1230-ea, savematrix-spawnclear-proof-rerun1-1230-ea
+
+| job | start | min | result | verdict | exit | commit / private / largest free MB (before -> after) | counters changed | note | machine |
+|---|---|---|---|---|---|---|---|---|---|
+| smoke-refuse-first-spawnclear-proof-rerun1-1230-ea | 06:38 (14:38) | 3.5 | **FAIL** | FAIL: hollow repro: refuse-first: seed: cloudedborn: spawngate check seed FAIL no community lot with a spawner that RecloudDecide accepts (found: class query 220, interface query +0, lot queries +0)<br>refuse-first: FAIL<br>case ran: FAIL: hollow repro: refuse-first: seed: cloudedborn: spawngate check seed FAIL no community lot with a spawner that RecloudDecide accepts (found: class query 220 [cut: full row in the jsonl] | 1 | 2105.3/1771.3/1728.9 -> 2087.7/1755/1728.9 | - | timing: invalid (job FAIL: FAIL: hollow repro: refuse-first: seed: cloudedborn: spawngate check seed FAIL no community lot with a spawner that Recl; noise medium; correctness-only tool ProbeSnap.CallSites); build: asi 5635a849c9fb ts3native.asi.quit-reload-join-1229-ea169 ts3native 0.36.379-clrel1228 (log ok) [cut: full row in the jsonl] | ea-laptop |
+| savematrix-spawnclear-proof-rerun1-1230-ea | 06:43 (14:43) | 13.6 | PASS | recloud-first: PASS recloud: recloud out lot=0xF5900033F11ED680 objects=163 census=0x0DEBC1F0 same=0 kept=8 (detached 8, layout 8) destroyed=145 native-only=1 orphan-fx=0 gone=18 left=0 tokens object 10575 sim 94 lot 83 description 271 household 55 1224 statics (34 broadcaster params in static objects) from 29620 types<br>== reload: paused: save all off, then all on [cut: full row in the jsonl] | 0 | 2114.6/1772.9/1721.3 -> 2108.2/1803.6/1448 | - | timing: invalid (noise medium; correctness-only tool ProbeSnap.CallSites); build: asi 5635a849c9fb ts3native.asi.quit-reload-join-1229-ea169 ts3native 0.36.379-clrel1228 (log ok); ts3fixes tuning 2f9c31e441c3 ts3fixes.package.spawnclear-late-1230a-ea169 (expected game-copy/ts3fixes.package.spawnclear-late-1230a-ea169); noise: medium (other apps 16.7% of game CPUs); others on game CPUs 16.7% [cut: full row in the jsonl] | ea-laptop |

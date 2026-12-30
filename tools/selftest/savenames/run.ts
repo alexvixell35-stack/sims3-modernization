@@ -35,6 +35,7 @@ else {
     ['UfFinishActionHook not retired', 'SnRetired(typeof(Sims3.Gameplay.Routing.FollowSubPathRouteAction), "PerformAction", "UfFinishActionHook");', '', 'UfFinishActionHook'],
     ['UfFinishActionHook retired under another name', '"PerformAction", "UfFinishActionHook");', '"PerformAction", "UfFinishHook");', 'UfFinishActionHook'],
     ['UfFinishActionHook retired on another method', 'FollowSubPathRouteAction), "PerformAction", "UfFinishActionHook"', 'FollowSubPathRouteAction), "Perform", "UfFinishActionHook"', 'UfFinishActionHook'],
+    ['BurntTileHook not retired', '"GetMoppableLocations", "BurntTileHook");', '"GetMoppableLocations", "BurntTileHook2");', 'BurntTileHook'],
   ];
   const run = (text: string, tag: string): string => { try { return String(execFileSync(compile(text, tag), [], { stdio: 'pipe' })); } catch (e: any) { return String(e.stdout ?? ''); } };
   const fails = (o: string, name: string) => o.split(/\r?\n/).filter(l => l.startsWith(`FAIL ${name}`));

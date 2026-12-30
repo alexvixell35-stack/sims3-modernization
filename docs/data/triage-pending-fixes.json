@@ -1,0 +1,200 @@
+{
+  "_doc": "Fixes on branches that are not in the running chain's build yet (docs/378 section 6). triage-pack.ts treats each entry as a known cause fixed in `tip`: a failing check or lot that matches is 'covered-pending' (no agent) until `tip` is in the job's build, then it is UNKNOWN (regression). The merger updates this list at every fold: add on a fix push, delete when the tip is in the pinned build. Entry: id, branch, tip (commit), on ('verdict' = regex on the check text, 'lot' = on the lot log lines), match (regex), optional when (regex on all run facts), note, cases.match (real lines, required), cases.noMatch.",
+  "pending": [
+    {
+      "id": "treedrop-hidden-id-double-subtract",
+      "branch": "bugfix/clouded-bp-treedrop-1209",
+      "tip": "ab2a8a518",
+      "on": "verdict",
+      "match": "roundtrip listed [0-9]+ equal [0-9]+ differs [1-9][0-9]* .*0xF5900032D8AD2250 save objects 15/14",
+      "note": "1208q fold: BP Civic Plaza 0xF5900032D8AD2250 page-in 14/15 and round trip 15/14: a hidden id subtracted twice in CbStateMk (docs/370 s104.10, ledger 752)",
+      "cases": {
+        "match": [
+          "SOFT FAIL step 30 reflect_call: FAIL: repro step reflect_call answer does not match /cloudedborn: roundtrip listed [1-9][0-9]* equal [1-9][0-9]* differs 0 pending 0/: cloudedborn: roundtrip listed 66 equal 64 differs 2 pending 0 ruled 0 via save 66 pagein 0 row 0 [0xF5900032D8AD2250 save objects 15/14 census 6a3c76f8/6a3c76f8 inv 0/0; 0x6C1100342B1C14A0 save objects 110/112 census e3877784/eec9688b inv 0/0]"
+        ],
+        "noMatch": [
+          "SOFT FAIL step 28 reflect_call: FAIL: repro step reflect_call answer does not match /cloudedborn: roundtrip listed [1-9][0-9]* equal [1-9][0-9]* differs 0 pending 0/: cloudedborn: roundtrip listed 0 equal 0 differs 0 pending 0 ruled 0 via save 0 pagein 0 row 0"
+        ]
+      }
+    },
+    {
+      "id": "treededupe-ids-add-4e60",
+      "branch": "merge/clouded-cost-1208q",
+      "tip": "b50ca6ad7",
+      "on": "verdict",
+      "match": "forbidden log lines: log /\\^ts3fixes: cloudedborn: differs lot=/ [1-9]",
+      "note": "1208q fold: bp-treededupe-b cloudedborn differs lot= lines: CbPageInTreeMerged missed st.Ids.Add(merged[t]) so CbLeftDuringWait re-added the twin id (CloudedBorn.cs, treededupe verified)",
+      "cases": {
+        "match": [
+          "FAIL: forbidden log lines: log /^ts3fixes: cloudedborn: differs lot=/ 2 lines (want <= 0); log /^SKIP treedrop: / 2 lines (want <= 0)"
+        ],
+        "noMatch": [
+          "FAIL: forbidden log lines: log /^SKIP treedrop: / 2 lines (want <= 0)"
+        ]
+      }
+    },
+    {
+      "id": "l3-pick-refused-regex",
+      "branch": "merge/clouded-cost-1208q",
+      "tip": "b50ca6ad7",
+      "on": "verdict",
+      "match": "recloud: \\(recloud out lot=\\|REFUSED\\|\\.\\*pinned: rabbit hole\\)\"\\}\\] not met in [0-9]+ s: \"recloud: recloud refused lot=",
+      "note": "1208q fold: l3 harness: the pick is a permanently refused lot (a Sim refers to the lot) and the until regex wanted REFUSED, the log says refused (queue fix + recloud-kind pick prefers a lot only)",
+      "cases": {
+        "match": [
+          "SOFT FAIL step 17 reflect_call: FAIL: reflect_call until [{\"path\":\"\",\"matches\":\"recloud: (recloud out lot=|REFUSED|.*pinned: rabbit hole)\"}] not met in 120 s: \"recloud: recloud refused lot=0x7D6F0014C9E07310: a Sim refers to the lot\""
+        ],
+        "noMatch": [
+          "SOFT FAIL step 17 reflect_call: FAIL: reflect_call until [{\"path\":\"\",\"matches\":\"recloud: (recloud out lot=|REFUSED)\"}] not met in 120 s: \"recloud: in asked 1 started 0 pending 1\""
+        ]
+      }
+    },
+    {
+      "id": "ea-fix2c-spirit-jig",
+      "branch": "bugfix/ea-ep-census-1209",
+      "tip": "e4b383a82",
+      "on": "lot",
+      "match": "diff extra [\\w,]*(Spirit|SocialJig)",
+      "note": "fix2c A/D (0f0286516): a Spirit made by SpiritMaker.MakeSpiritFromSpawner and a SocialJig started after EA's world start are random objects, not census extras. Case 1 real (EA laptop fix2 EP run); no real SocialJig line logged yet.",
+      "cases": {
+        "match": [
+          "c28820/2b1f59aa worth 71342/71242 random=0 simheld=0/0 diff extra Spiritx2 leveldiff +Spirit@L0,+Spirit@L1 classes Platform,Stairsx5,ColumnContemporaryx8"
+        ],
+        "noMatch": [
+          "differs lot=0x6C11002A4B3CE350 rc=-21 objects=252/230 outside=0/0 census d8f58ec0/ab320cb8 worth 54476/50460 random=0 simheld=0/0 diff extra Gemx6,Metalx13,TrashRelicx2,TreasureChestKeystonePanel leveldiff +Gem@L-1 x2"
+        ]
+      }
+    },
+    {
+      "id": "ea-fix2c-tomb-treasure-reroll",
+      "branch": "bugfix/ea-ep-census-1209",
+      "tip": "e4b383a82",
+      "on": "lot",
+      "match": "rc=-21 objects=\\d+/\\d+ .* diff extra [\\w,]*(Gem|Metal|TrashRelic|CollectableRelic)[\\w,]*TreasureChest",
+      "note": "fix2c B (0f0286516): the tomb treasure replay ran on re-cloud rows and re-rolled looted chests; now born rows only (first page-in). Case real (EA tomb lot 0x6C11002A4B3CE350).",
+      "cases": {
+        "match": [
+          "differs lot=0x6C11002A4B3CE350 rc=-21 objects=252/230 outside=0/0 census d8f58ec0/ab320cb8 worth 54476/50460 random=0 simheld=0/0 diff extra Gemx6,Metalx13,TrashRelicx2,TreasureChestKeystonePanel leveldiff +Gem@L-1 x2"
+        ],
+        "noMatch": [
+          "c28820/2b1f59aa worth 71342/71242 random=0 simheld=0/0 diff extra Spiritx2 leveldiff +Spirit@L0,+Spirit@L1 classes Platform,Stairsx5,ColumnContemporaryx8"
+        ]
+      }
+    },
+    {
+      "id": "ea-fix2c-targetexception",
+      "branch": "bugfix/ea-ep-census-1209",
+      "tip": "e4b383a82",
+      "on": "verdict",
+      "match": "repro step reflect_call failed: TargetException: Unable to invoke an invalid target",
+      "when": "cloudedborn:",
+      "note": "fix2c C (0f0286516): SetupEventListening swapped by tspawninvdup, MethodInfo.Invoke threw TargetException; replay shells use a bound delegate (CbInvoke0). Narrowed to clouded jobs by `when`.",
+      "cases": {
+        "match": [
+          "FAIL: repro step reflect_call failed: TargetException: Unable to invoke an invalid target."
+        ],
+        "noMatch": [
+          "FAIL: repro step reflect_call failed: NotSupportedException"
+        ]
+      }
+    },
+    {
+      "id": "ea-fix2c-su-mgo-station",
+      "branch": "bugfix/ea-ep-census-1209",
+      "tip": "e4b383a82",
+      "on": "lot",
+      "match": "lot=0x29BC0050C0AD99A0 .*unpaired=[1-9]",
+      "note": "fix2c E (f575e7933, e4b383a82): EA's MultiGameObjectBase 0-minute alarm assembles the SU GroupScienceStation 4 pieces after the born mark. Case line rebuilt from the handoff text (kept=9 unpaired=4), not a verbatim log line.",
+      "cases": {
+        "match": [
+          "clouded-ids: first lot=0x29BC0050C0AD99A0 when=op kept=9 remade=0 unpaired=4"
+        ],
+        "noMatch": [
+          "clouded-ids: first lot=0x29BC0050C0AD99A0 when=op kept=9 remade=4 unpaired=0"
+        ]
+      }
+    },
+    {
+      "id": "ea-fix2d-travel-home-held",
+      "branch": "bugfix/ea-travel-home-1209",
+      "tip": "41b7dd6ce",
+      "on": "verdict",
+      "match": "does not match /cloudedborn: status left 0 /: cloudedborn: status left [1-9]",
+      "note": "fix2d (41b7dd6ce): base camp / unknown-household homes born deferred at the mark (MarkHomeGate), held Sims or suitcase keep a lot loaded; Egypt/China/France ended with status left 1 pending 1. Barn worth (CbSpawnOut) and the SU travel-save snapshot (SaveGameHook) have no logged failing line yet, so no separate entry.",
+      "cases": {
+        "match": [
+          "does not match /cloudedborn: status left 0 /: cloudedborn: status left 1 marks 2 ok 87 failed 8 refills 0 forced 69 manifests 0 unknown 0 differs 1 sitpending 9"
+        ],
+        "noMatch": [
+          "does not match /cloudedborn: status left 0 /: cloudedborn: status left 0 marks 2 ok 87"
+        ]
+      }
+    },
+    {
+      "id": "ea-alarmcarry-recloud-pending-check",
+      "branch": "bugfix/ea-alarmcarry-fix3-1209",
+      "tip": "7a3194294",
+      "on": "verdict",
+      "match": "clouded-ids: check lots \\d+ equal \\d+ differs [1-9]",
+      "when": "mark-destroy",
+      "note": "re-cloud waits for the lot's page-in check (docs/370 §172, 7a3194294): the re-cloud ran while the pick's page-in check was queued (objects=32 vanilla=45) and destroyed objects. Narrowed by `when` to the mark-destroy line; Steam twin on bugfix/clouded-recloud-pending-check-1209.",
+      "cases": {
+        "match": [
+          "clouded-ids: check lots 62 equal 60 differs 2 pending 9"
+        ],
+        "noMatch": [
+          "clouded-ids: check lots 62 equal 62 differs 0 pending 0"
+        ]
+      }
+    },
+    {
+      "id": "ea-mrp-fix3b-household-forbid",
+      "branch": "bugfix/ea-master-repush-1209",
+      "tip": "504dd173c",
+      "on": "verdict",
+      "match": "forbidden log lines: log /.*clouded-masterpush: lot=.*scope=",
+      "when": "scope=household pushed=0 check=skipped",
+      "note": "fix3b queue forbid (504dd173c): the played lot's `scope=household pushed=0 check=skipped` is the required household exemption, not a failure.",
+      "cases": {
+        "match": [
+          "forbidden log lines: log /clouded-masterpush: lot=.*scope=/: ts3fixes: clouded-masterpush: lot=0x5DE50042E8863420 scope=household pushed=0 check=skipped"
+        ],
+        "noMatch": [
+          "FAIL: step failed"
+        ]
+      }
+    },
+    {
+      "id": "ea-mrp-fix3b-speaker-readd",
+      "branch": "bugfix/ea-master-repush-1209",
+      "tip": "244ceb423",
+      "on": "verdict",
+      "match": "clouded-masterpush: .*\\bml=0\\b",
+      "note": "fix3b (244ceb423, docs/370 §166.6): a broken wall speaker goes back on the kept stereo's list (check rows gain ml=, Expect demands ml=1 under a master). Case line SYNTHETIC: ml= is new in this fix, no real vanilla line exists.",
+      "cases": {
+        "match": [
+          "ts3fixes: clouded-masterpush: lot=0x5DE50042E8863420 scope=played pushed=1 ml=0 check=bad"
+        ],
+        "noMatch": [
+          "ts3fixes: clouded-masterpush: lot=0x5DE50042E8863420 scope=played pushed=1 ml=1 check=ok"
+        ]
+      }
+    },
+    {
+      "id": "ea-fix2e-treasure-spawnpoint",
+      "branch": "bugfix/ea-ep-census2-1209",
+      "tip": "ab2cb257a",
+      "on": "lot",
+      "match": "lot=0xF5900029235C4D10 .*new [1-9]",
+      "note": "fix2e (ab2cb257a, still building): TreasureSpawnPoint mSpawnedTreasure kept by origin; EA's own TravelComplete roll on a page-in before it kept (DiveWellFragment). Case line rebuilt from the commit text (lot id, new count), not verbatim.",
+      "cases": {
+        "match": [
+          "clouded-ids: differs lot=0xF5900029235C4D10 when=roundtrip gone 0 new 1"
+        ],
+        "noMatch": [
+          "clouded-ids: differs lot=0xF5900029235C4DA0 when=roundtrip gone 0 new 1"
+        ]
+      }
+    }
+  ]
+}

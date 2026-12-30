@@ -1,0 +1,14 @@
+{
+ "v0.3.6": {
+  "prev": "v0.3.5",
+  "rel": "b0033df2ee",
+  "base": "b817d1aa21",
+  "baseReason": "tag v0.3.5 (3840738f7c) is a public-repo sync commit and not an ancestor of c3b4b3e957 (merge-base 358a092b3b), so v0.3.5..rel counts 7634 unrelated commits. b817d1aa21 (release/v035-final-4, builds.json v035-final4 sets) is an ancestor of rel; its mods/ts3fixes/src and tools/setup/build-fixes.ts trees equal the tag's, native/ts3native differs only in crashreport-test.h and dirwatch-test.h (test files). Net shipped-source diff base..rel: 248 files, +23511 -5940."
+ },
+ "v0.3.7": {
+  "prev": "v0.3.6",
+  "rel": "335c0b9d8f",
+  "base": "c3c16155c9",
+  "baseReason": "tag v0.3.6 is a public-repo sync commit. c3c16155c9 is the dev base named in docs/release-notes/v0.3.7.md (\"same mod source as tag v0.3.6\") and an ancestor of rel. rel is the commit the tested set v037rc3-1226 was built from; the release head adds only docs and tool files."
+ }
+}

@@ -170,9 +170,11 @@ namespace Ts3Fixes
             {
                 object self = this;
                 ObjectSpawner sp = self as ObjectSpawner;
-                if (sSpkIn || sp == null || retObj == null) { PlaceOrig(ref retObj, deleteObjOnFailure, booleanConstraints); return; }
+                CbSpawnPlaced(sp, retObj);   // docs/370 §104 R2b: spawner-placed ids for the clouded census
+                // docs/370 §106 kCloudedSpawnGate: SgGate at every exit, a gated spawn placed inside a clouded lot is destroyed
+                if (sSpkIn || sp == null || retObj == null) { PlaceOrig(ref retObj, deleteObjOnFailure, booleanConstraints); SgGate(sp, ref retObj); return; }
                 long h;
-                if (SpkBegin(sp, ref retObj, deleteObjOnFailure, booleanConstraints, out h)) return;  // skipped: EA's end state without the searches
+                if (SpkBegin(sp, ref retObj, deleteObjOnFailure, booleanConstraints, out h)) { SgGate(sp, ref retObj); return; }  // skipped: EA's end state without the searches
                 bool timed = Instantiator.kHitchCauseHooks && ShortcutOn("alarmtime");   // as before: test packages only
                 uint t0 = timed ? SrcNowUs() : 0;
                 sSpkIn = true; sSpkTries = 0; sSpkOk = 0;
@@ -182,6 +184,7 @@ namespace Ts3Fixes
                     sSpkIn = false;
                     SpkEnd(h, sp, retObj, timed, t0);
                 }
+                SgGate(sp, ref retObj);
             }
             // PlaceHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
             public void PlaceHook_v035(ref IGameObject retObj, bool deleteObjOnFailure, FindGoodLocationBooleans booleanConstraints)

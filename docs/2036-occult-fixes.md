@@ -11,6 +11,8 @@ bug and the fix keeps EA's own path). Defaults: all on except `curebite` / `cure
 `mods/ts3fixes/src/OccultFix.cs`, rules in `OccultFixCore.cs`, self-check `tools/selftest/occultfix` (40 rows), repro
 `occultfix-check`, status op `OccultFixCheck`. No counters, nothing saved, no save format change.
 
+Defaults since 2026-12-22: `zombieflagswap`, `werewolfvoice` and their `hh` twins are ON, the other switches of this doc are OFF (returned 2026-12-20). They count in slots 9591-9609 (docs/registry.md). This replaces "all on" and "No counters" above.
+
 Hooks: every target was grepped in `mods/` first. `OccultManager.RemoveOccultType` is already swapped by `DoorGen.cs`
 (`DoorGenOccultHook.RemHook`), so section 1 is a call added to that hook, not a second swap. `OccultWerewolf` and
 `OccultFairy.SetupSimHandlers` are swapped by `Batch582Logic.cs`; `OccultMermaid.SetupSimHandlers` (section 9) is not.

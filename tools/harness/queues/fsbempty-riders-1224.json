@@ -1,0 +1,262 @@
+{
+ "note": "NOT ARMED, NOT RUN. farschoolbus: job 1 two NPC riders, save removes the bus; job 2 a household rider (Goth child) keeps the bus through save and reload and gets off. Pins the follow-up-fold-1224-ea169 set (repinned 2026-12-26; gated on master).",
+ "rewind": "off",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/ts3agent.package.follow-up-fold-1224-ea169",
+ "regexCases": {
+  "^boarded: 2 0x": {
+   "match": [
+    "boarded: 2 0x000000000000002A 0x000000000000002B"
+   ],
+   "noMatch": [
+    "hollow: boarded 1",
+    "hollow: no bus"
+   ]
+  },
+  "^as expected: riders-aboard 2 of 2 ": {
+   "match": [
+    "as expected: riders-aboard 2 of 2 player 0"
+   ],
+   "noMatch": [
+    "hollow: riders-aboard 0 of 2 player 0",
+    "WRONG: riders-aboard 1 of 2"
+   ]
+  },
+  "^as expected: riders-off 2 of 2 ": {
+   "match": [
+    "as expected: riders-off 2 of 2 nobus"
+   ],
+   "noMatch": [
+    "WRONG: riders-off 2 of 2 nobus",
+    "as expected: riders-off 1 of 2"
+   ]
+  },
+  "^as expected: live 0 savedrop [1-9]": {
+   "match": [
+    "as expected: live 0 savedrop 1 player 0 made-onscreen 0 errors 0"
+   ],
+   "noMatch": [
+    "as expected: live 0 savedrop 0 player 0 made-onscreen 0 errors 0",
+    "WRONG: live 0 savedrop 1"
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1"
+   ]
+  },
+  "clouded: fault in": {
+   "match": [
+    "clouded: fault in teardown (0x00AB5130)"
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1"
+   ]
+  },
+  "cloudedborn: .* threw": {
+   "match": [
+    "cloudedborn: step threw NullReferenceException: x"
+   ],
+   "noMatch": [
+    "cloudedborn: status left 0"
+   ]
+  },
+  "\\(save refused: EA keeps the old file\\)": {
+   "match": [
+    "kind=save (save refused: EA keeps the old file)"
+   ],
+   "noMatch": [
+    "kind=travel (travel: not refused)"
+   ]
+  },
+  "has objects without their saved scripts": {
+   "match": [
+    "ts3fixes: save-guard: ERROR lot=0x6C11001B58EF05C0 has objects without their saved scripts (x): counts as out, saves are refused until the world is loaded again"
+   ],
+   "noMatch": [
+    "ts3fixes: save-guard: lot=0x6C11001B58EF05C0 kept paged"
+   ]
+  },
+  "saves are refused": {
+   "match": [
+    "save-guard: ERROR lot=0x00000000000000A1 has objects without their saved scripts (load-now did not bind its scripts): counts as out, saves are refused until the world is loaded again",
+    "save-guard: ERROR lot=0x00000000000000A1 loaded only in part rc=-21: its page is kept, the rest is tried again, saves are refused until it is in"
+   ],
+   "noMatch": [
+    "cloudedsaveload: load-now lots 4 failed 0 (list for another game or clock, or switch off)"
+   ]
+  },
+  "scripts are missing": {
+   "match": [
+    "clouded: ERROR saveload load-now lot=0x00000000000000A1 bound 0 of 0 save indexes, 3 objects: their saved scripts are missing, the lot counts as out"
+   ],
+   "noMatch": [
+    "clouded: saveload in lot=0x00000000000000A1 bound 3 of 3 save indexes"
+   ]
+  },
+  "^ts3fixes: farschoolbus check: WRONG": {
+   "match": [
+    "ts3fixes: farschoolbus check: WRONG: made 0 seen 0 player 0 made-onscreen 0 errors 0 (bus expect fixed)"
+   ],
+   "noMatch": [
+    "ts3fixes: farschoolbus check: as expected: made 1 seen 1 player 0 made-onscreen 0 errors 0 (bus expect fixed)"
+   ]
+  },
+  "^ts3fixes: farschoolbus: end why=forced": {
+   "match": [
+    "ts3fixes: farschoolbus: end why=forced secs=480 seen=1 drive=no"
+   ],
+   "noMatch": [
+    "ts3fixes: farschoolbus: end why=removed secs=95 seen=1 drive=ok"
+   ]
+  },
+  "^boarded: 1 0x": {
+   "match": [
+    "boarded: 1 0x000000000000002A"
+   ],
+   "noMatch": [
+    "hollow: boarded 0 household"
+   ]
+  },
+  "^as expected: riders-aboard 1 of 1 ": {
+   "match": [
+    "as expected: riders-aboard 1 of 1 player 0"
+   ],
+   "noMatch": [
+    "hollow: riders-aboard 0 of 1 player 0"
+   ]
+  },
+  "^as expected: held 1 ": {
+   "match": [
+    "as expected: held 1 player 0"
+   ],
+   "noMatch": [
+    "WRONG: held 0 player 0",
+    "hollow: no household Sim boarded"
+   ]
+  },
+  "^armed: farschoolbus: status on=1 ": {
+   "match": [
+    "armed: farschoolbus: status on=1 schools=2"
+   ],
+   "noMatch": [
+    "armed: farschoolbus: status on=0 schools=2"
+   ]
+  },
+  "^as expected: posture sane 1 ": {
+   "match": [
+    "as expected: posture sane 1 player 0"
+   ],
+   "noMatch": [
+    "WRONG: posture sane 0 player 0",
+    "armed: not adopted yet"
+   ]
+  },
+  "^armed: ride off=1/1 drive-ok=[1-9][0-9]* ceiling=0 bus=0 ": {
+   "match": [
+    "armed: ride off=1/1 drive-ok=1 ceiling=0 bus=0 player 0"
+   ],
+   "noMatch": [
+    "armed: ride off=0/1 drive-ok=1 ceiling=0 bus=1 player 0",
+    "armed: ride off=1/1 drive-ok=0 ceiling=0 bus=0 player 0",
+    "armed: ride off=1/1 drive-ok=1 ceiling=1 bus=0 player 0"
+   ]
+  },
+  "^as expected: riders-off 1 of 1 ": {
+   "match": [
+    "as expected: riders-off 1 of 1 player 0"
+   ],
+   "noMatch": [
+    "WRONG: riders-off 0 of 1 player 0"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "fsbempty-riders",
+   "asi": "game-copy/ts3native.asi.follow-up-fold-1224-ea169",
+   "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.follow-up-fold-1224-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Clouded.SaveLoad": 1,
+    "Far.Surface": 1
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "note": "[est 20 min, not measured]",
+   "timeoutMin": 60,
+   "run": {
+    "repro": "fsbempty-riders-sv"
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "cloudedborn: .* threw": 0,
+    "\\(save refused: EA keeps the old file\\)": 0,
+    "has objects without their saved scripts": 0,
+    "saves are refused": 0,
+    "scripts are missing": 0,
+    "^ts3fixes: farschoolbus check: WRONG": 0,
+    "^ts3fixes: farschoolbus: end why=forced": 0
+   }
+  },
+  {
+   "id": "fsbempty-held",
+   "asi": "game-copy/ts3native.asi.follow-up-fold-1224-ea169",
+   "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.follow-up-fold-1224-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Clouded.SaveLoad": 1,
+    "Far.Surface": 1
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "note": "[est 20 min, not measured]",
+   "timeoutMin": 60,
+   "run": {
+    "repro": "fsbempty-held-sv"
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "cloudedborn: .* threw": 0,
+    "\\(save refused: EA keeps the old file\\)": 0,
+    "has objects without their saved scripts": 0,
+    "saves are refused": 0,
+    "scripts are missing": 0,
+    "^ts3fixes: farschoolbus check: WRONG": 0,
+    "^ts3fixes: farschoolbus: end why=forced": 0
+   }
+  }
+ ],
+ "rewindReason": "one pass"
+}

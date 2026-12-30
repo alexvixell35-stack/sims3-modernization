@@ -1,0 +1,291 @@
+{
+ "about": "our verdicts from verdict.ts --json; MISSING = no rows found, VOID is not a pass. Rerun queues (rerun1-1226) used the same product files; only the test tool code was newer than 335c0b9d8f",
+ "rows": [
+  {
+   "queue": "v037-steam-plain-smoke-1225",
+   "job": "v037-plain-smoke-bp-steam",
+   "kind": "PASS",
+   "fixes": [
+    "v037-plain-smoke-bp-steam"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-steam-plain-smoke-1225",
+   "job": "v037-plain-fireblastbake-steam",
+   "kind": "PASS",
+   "fixes": [
+    "v037-plain-fireblastbake-steam"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-steam-plain-smoke-1225",
+   "job": "v037-ageupabort-steam",
+   "kind": "PASS",
+   "fixes": [
+    "age-up-abort-check"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-steam-plain-smoke-1225",
+   "job": "v037-plain-smoke-ip-steam",
+   "kind": "PASS",
+   "fixes": [
+    "v037-plain-smoke-ip-steam"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-steam-plain-smoke-1225",
+   "job": "v037-plain-smoke-sv-steam",
+   "kind": "PASS",
+   "fixes": [
+    "v037-plain-smoke-sv-steam"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-alarm-cancel-steam-1225",
+   "job": "v037alarm-smoke-steam",
+   "kind": "PASS",
+   "fixes": [
+    "v037alarm-smoke-steam"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-alarm-cancel-steam-1225",
+   "job": "v037alarm-ageupabort-steam",
+   "kind": "PASS",
+   "fixes": [
+    "age-up-abort-check"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-alarm-cancel-steam-1225",
+   "job": "v037alarm-ageup-leftover-steam",
+   "kind": "FAIL",
+   "fixes": [
+    "v037alarm-ageup-leftover-steam"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-alarm-cancel-steam-1225",
+   "job": "v037alarm-ageup-leftover-save-steam",
+   "kind": "FAIL",
+   "fixes": [
+    "v037alarm-ageup-leftover-save-steam"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-alarm-cancel-steam-1225",
+   "job": "v037alarm-leftover-savematrix-steam",
+   "kind": "FAIL",
+   "fixes": [
+    "v037alarm-leftover-savematrix-steam"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-alarm-cancel-steam-1225",
+   "job": "v037alarm-ageup-alarm-save-steam",
+   "kind": "HOLLOW",
+   "fixes": [
+    "v037alarm-ageup-alarm-save-steam"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-alarm-cancel-steam-1225",
+   "job": "v037alarm-ageup-alarm-reload-steam",
+   "kind": "VOID",
+   "fixes": [
+    "v037alarm-ageup-alarm-reload-steam"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-alarm-cancel-steam-1225",
+   "job": "v037alarm-ageup-abort-save-steam",
+   "kind": "VOID",
+   "fixes": [
+    "v037alarm-ageup-abort-save-steam"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-alarm-cancel-steam-1225",
+   "job": "v037alarm-ageup-abort-reload-steam",
+   "kind": "VOID",
+   "fixes": [
+    "v037alarm-ageup-abort-reload-steam"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-alarm-cancel-steam-1225",
+   "job": "v037alarm-ageup-outfits-save-steam",
+   "kind": "VOID",
+   "fixes": [
+    "v037alarm-ageup-outfits-save-steam"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-alarm-cancel-steam-1225",
+   "job": "v037alarm-ageup-outfits-reload-steam",
+   "kind": "VOID",
+   "fixes": [
+    "v037alarm-ageup-outfits-reload-steam"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-steam-ip-smoke-rerun1-1226",
+   "job": "v037-plain-smoke-ip-steam",
+   "kind": "PASS",
+   "fixes": [
+    "v037-plain-smoke-ip-steam"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-alarm-cancel-steam-rerun1-1226",
+   "job": "v037alarm-ageup-leftover-steam",
+   "kind": "FAIL",
+   "fixes": [
+    "v037alarm-ageup-leftover-steam"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-alarm-cancel-steam-rerun1-1226",
+   "job": "v037alarm-ageup-leftover-save-steam",
+   "kind": "VOID",
+   "fixes": [
+    "v037alarm-ageup-leftover-save-steam"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-alarm-cancel-steam-rerun1-1226",
+   "job": "v037alarm-leftover-savematrix-steam",
+   "kind": "VOID",
+   "fixes": [
+    "v037alarm-leftover-savematrix-steam"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-alarm-cancel-steam-rerun1-1226",
+   "job": "v037alarm-ageup-alarm-save-steam",
+   "kind": "VOID",
+   "fixes": [
+    "v037alarm-ageup-alarm-save-steam"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-alarm-cancel-steam-rerun1-1226",
+   "job": "v037alarm-ageup-alarm-reload-steam",
+   "kind": "VOID",
+   "fixes": [
+    "v037alarm-ageup-alarm-reload-steam"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-alarm-cancel-steam-rerun1-1226",
+   "job": "v037alarm-ageup-abort-save-steam",
+   "kind": "VOID",
+   "fixes": [
+    "v037alarm-ageup-abort-save-steam"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-alarm-cancel-steam-rerun1-1226",
+   "job": "v037alarm-ageup-abort-reload-steam",
+   "kind": "VOID",
+   "fixes": [
+    "v037alarm-ageup-abort-reload-steam"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-alarm-cancel-steam-rerun1-1226",
+   "job": "v037alarm-ageup-outfits-save-steam",
+   "kind": "VOID",
+   "fixes": [
+    "v037alarm-ageup-outfits-save-steam"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v037-alarm-cancel-steam-rerun1-1226",
+   "job": "v037alarm-ageup-outfits-reload-steam",
+   "kind": "VOID",
+   "fixes": [
+    "v037alarm-ageup-outfits-reload-steam"
+   ],
+   "build": "335c0b9d8f",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  }
+ ]
+}

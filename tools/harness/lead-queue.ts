@@ -28,6 +28,7 @@
 import assert from 'node:assert/strict';
 import { appendFileSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { ghDev } from './gh-dev.ts';
 import { homedir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -454,7 +455,7 @@ else {
   const all = leads(cs, knownWords(ROOT), state, n, hl.leads);
   if (values.seed) {
     const prs: Pr[] = JSON.parse(values.prs ? readFileSync(values.prs, 'utf8')
-      : execFileSync('gh', ['pr', 'list', '-R', UPSTREAM, '--author', 'alexvixell35-stack', '--state', 'all', '--limit', '1000', '--json', 'number,title,state'], { encoding: 'utf8', windowsHide: true }));
+      : ghDev(['pr', 'list', '-R', UPSTREAM, '--author', 'alexvixell35-stack', '--state', 'all', '--limit', '1000', '--json', 'number,title,state'], { encoding: 'utf8', windowsHide: true }));
     const rows = seed(all, [...registrySources(readFileSync(join(ROOT, 'docs', 'registry.md'), 'utf8')), ...prSources(prs)], state);
     for (const [k, v] of Object.entries(rows)) console.log(`${v.state.padEnd(7)} ${k}  <- ${v.ref} (${v.why})`);
     console.log(`${Object.keys(rows).length} proposed state rows from ${prs.length} PRs + docs/registry.md${values.write ? ', written to ' + STATE : ' (--write to keep them)'}`);

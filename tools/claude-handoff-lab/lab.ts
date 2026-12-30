@@ -9,7 +9,7 @@ const { Terminal } = require('@xterm/headless')
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 export const say = (s: string) => console.log(`[${new Date().toISOString().slice(11, 23)}] ${s}`)
 export const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE|ANTHROPIC_MODEL)/.test(k)))
-const exe = execFileSync('where', ['claude'], { encoding: 'utf8' }).split(/\r?\n/)[0]
+const exe = execFileSync('where', ['claude'], { encoding: 'utf8', windowsHide: true }).split(/\r?\n/)[0]
 export const TOOLS = ['Bash(node wait.cjs:*)', 'Agent', 'CronCreate', 'CronList', 'CronDelete', 'ScheduleWakeup', 'ToolSearch']
 export function project(cwd: string, hooks: [string, string | null][], command: string) {
   if (existsSync(cwd)) throw new Error(`${cwd} exists`)
@@ -55,7 +55,7 @@ export class Claude {
   async turn(text: string, s = 120) { const n = this.n('Stop'); await this.type(text); const ok = await this.until('turn', () => this.n('Stop') > n, s); await sleep(1200); return ok }
   async clear() { const n = this.n('SessionStart'); await this.type('/clear'); await this.until('cleared', () => this.n('SessionStart') > n, 20); await sleep(1500) }
   /** Only a process this class started: the pid comes from its own hook. */
-  kill() { try { execFileSync('taskkill', ['/T', '/F', '/PID', this.pid || String(this.p.pid)], { stdio: 'ignore' }) } catch {} }
+  kill() { try { execFileSync('taskkill', ['/T', '/F', '/PID', this.pid || String(this.p.pid)], { stdio: 'ignore', windowsHide: true }) } catch {} }
 }
 export const agentAsk = (s: number, name = 'probe-agent') => `Call the Agent tool once with run_in_background true, subagent_type general-purpose, description "${name}", prompt "Run this one Bash command in the foreground with timeout 300000: node wait.cjs ${s} . Then reply AGENT-DONE." Then end your turn at once with the word LAUNCHED.`
 export const cronAsk = (cron: string, prompt: string, recurring = true) => `Use CronCreate (load it with ToolSearch first) exactly once: cron "${cron}", recurring ${recurring}, and as prompt exactly the text between the markers, unchanged.\n<<<${prompt}>>>\nThen reply with the job id only.`

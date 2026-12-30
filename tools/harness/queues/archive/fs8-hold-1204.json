@@ -1,0 +1,247 @@
+{
+ "note": "fs8-hold-1204 (2026-12-04, written + dry-run, NOT RUN; est ~45 min game time): FS-8 of docs/340 (far-Sim hold without take mode, docs/355 §8.2; switch farhold, FarHoldSims.cs, default off). A held Sim leaves the park in Hook A before EA fires its due alarm (Sim- or description-owned), a career level change wakes it first, an EA push wakes it. The FS-8 repros hold an NPC with a row (no FS-7 park; FS-10 forces real go-fars); the FS-7 repros of job 3 run the live driver with farhold on, so real parks happen and the save flush meets them. Gate: every repro PASS (off arm: hold refused, EA fires the test alarms on time; on arm: the row is gone before each alarm fires, on time; [5207] late fires and [5208] errors 0), 0 script errors, version read-back, no FAIL lines. Pins: game-copy/fs8-1204/. Orchestrator: repin to a merged set once FS-8 lands.",
+ "rewind": "auto",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/fs8-1204/ts3agent.package",
+ "jobs": [
+  {
+   "id": "bp-fs8-hold-lines",
+   "note": "held alarm on time, re-timed while held, work-shift guard (description-owned alarm), level change while held, player Sims never held: off arm then on arm each, in one load. [est 20 min]",
+   "asi": "game-copy/fs8-1204/ts3native.asi",
+   "iniBase": "game-copy/fs8-1204/ts3native.ini",
+   "fixesPackage": "game-copy/fs8-1204/ts3fixes.package",
+   "pinReason": "asi + ini of the far baseline (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, copied from game-copy/fs7-1204/) in game-copy/fs8-1204/ (a new set: fs7-1204 keeps the FS-7 queue's pinned packages); ts3fixes.package (sha256 7ce3ab67) and ts3agent.package (739d77ab) built by build-fixes.ts / build-agent.ts from branch feature/fs8-hold-1204 (FS-8 commit: FarHoldSims.cs)",
+   "releaseDefaults": true,
+   "save": "Baseline-BP",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "farhold-sim-due",
+       "minutes": 3
+      },
+      {
+       "id": "farhold-sim-retime",
+       "minutes": 3
+      },
+      {
+       "id": "farhold-sim-work",
+       "minutes": 3
+      },
+      {
+       "id": "farhold-sim-level",
+       "minutes": 3
+      },
+      {
+       "id": "farhold-sim-player",
+       "minutes": 3
+      }
+     ]
+    }
+   },
+   "timeoutMin": 40,
+   "logRequire": {
+    "^ts3native 0[.]36[.]308-m395 ": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]308-m395 ": {
+     "match": [
+      "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+     ],
+     "noMatch": [
+      "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+     ]
+    },
+    "^FAIL( |$)": {
+     "match": [
+      "FAIL repro farhold-sim-due: step 6"
+     ],
+     "noMatch": [
+      "farhold sim check: FAIL-safe line",
+      "OK   repro farhold-sim-due"
+     ]
+    }
+   }
+  },
+  {
+   "id": "bp-fs8-hold-save",
+   "note": "save while held: the held NPC's timers stay in EA's queue across an EA save, nothing parked when EA saves. [est 7 min]",
+   "asi": "game-copy/fs8-1204/ts3native.asi",
+   "iniBase": "game-copy/fs8-1204/ts3native.ini",
+   "fixesPackage": "game-copy/fs8-1204/ts3fixes.package",
+   "pinReason": "asi + ini of the far baseline (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, copied from game-copy/fs7-1204/) in game-copy/fs8-1204/ (a new set: fs7-1204 keeps the FS-7 queue's pinned packages); ts3fixes.package (sha256 7ce3ab67) and ts3agent.package (739d77ab) built by build-fixes.ts / build-agent.ts from branch feature/fs8-hold-1204 (FS-8 commit: FarHoldSims.cs)",
+   "releaseDefaults": true,
+   "save": "Baseline-BP",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "farhold-sim-save",
+       "minutes": 3
+      }
+     ]
+    }
+   },
+   "timeoutMin": 40,
+   "logRequire": {
+    "^ts3native 0[.]36[.]308-m395 ": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]308-m395 ": {
+     "match": [
+      "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+     ],
+     "noMatch": [
+      "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+     ]
+    },
+    "^FAIL( |$)": {
+     "match": [
+      "FAIL repro farhold-sim-save: step 6"
+     ],
+     "noMatch": [
+      "farhold sim check: FAIL-safe line",
+      "OK   repro farhold-sim-save"
+     ]
+    }
+   }
+  },
+  {
+   "id": "bp-fs8-fs7-park",
+   "note": "FS-7 repros on the FS-8 build: the T4 gate now accepts (far_fail aborts the check's own park, row released), and the live driver parks real far NPCs; the save flush unparks them before EA saves. [est 10 min]",
+   "asi": "game-copy/fs8-1204/ts3native.asi",
+   "iniBase": "game-copy/fs8-1204/ts3native.ini",
+   "fixesPackage": "game-copy/fs8-1204/ts3fixes.package",
+   "pinReason": "asi + ini of the far baseline (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, copied from game-copy/fs7-1204/) in game-copy/fs8-1204/ (a new set: fs7-1204 keeps the FS-7 queue's pinned packages); ts3fixes.package (sha256 7ce3ab67) and ts3agent.package (739d77ab) built by build-fixes.ts / build-agent.ts from branch feature/fs8-hold-1204 (FS-8 commit: FarHoldSims.cs)",
+   "releaseDefaults": true,
+   "save": "Baseline-BP",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "farsim-t4-gate",
+       "minutes": 3
+      },
+      {
+       "id": "farsim-park-save",
+       "minutes": 3
+      }
+     ]
+    }
+   },
+   "timeoutMin": 40,
+   "logRequire": {
+    "^ts3native 0[.]36[.]308-m395 ": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]308-m395 ": {
+     "match": [
+      "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+     ],
+     "noMatch": [
+      "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+     ]
+    },
+    "^FAIL( |$)": {
+     "match": [
+      "FAIL repro farsim-t4-gate: step 6"
+     ],
+     "noMatch": [
+      "farhold sim check: FAIL-safe line",
+      "OK   repro farsim-t4-gate"
+     ]
+    }
+   }
+  },
+  {
+   "id": "bp-fs8-player-hhtoo",
+   "note": "farhold-sim-player with [Experimental] HouseholdToo=1 (docs/271): the hold still refuses household and selected Sims (HouseholdToo is not read). Different ini, so a fresh start. [est 8 min]",
+   "asi": "game-copy/fs8-1204/ts3native.asi",
+   "iniBase": "game-copy/fs8-1204/ts3native.ini",
+   "fixesPackage": "game-copy/fs8-1204/ts3fixes.package",
+   "pinReason": "as bp-fs8-hold-lines, plus ini Experimental.HouseholdToo=1",
+   "releaseDefaults": true,
+   "save": "Baseline-BP",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "ini": {
+    "Experimental.HouseholdToo": 1
+   },
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "farhold-sim-player",
+       "minutes": 3
+      }
+     ]
+    }
+   },
+   "timeoutMin": 40,
+   "logRequire": {
+    "^ts3native 0[.]36[.]308-m395 ": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]308-m395 ": {
+     "match": [
+      "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+     ],
+     "noMatch": [
+      "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+     ]
+    },
+    "^FAIL( |$)": {
+     "match": [
+      "FAIL repro farhold-sim-player: step 6"
+     ],
+     "noMatch": [
+      "farhold sim check: FAIL-safe line",
+      "OK   repro farhold-sim-player"
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -27,7 +27,7 @@ namespace Ts3Fixes
         const int kBtwSent = 6190, kBtwWould = 6191, kBtwExempt = 6192, kBtwNoFree = 6193, kBtwOrder = 6194, kBtwErrors = 6195, kBtwGiveUps = 6196;
         static string sBtwLast = "", sBtwLastError = "";
 
-        // From SwlCycle, when standwaitlocked ends a privacy-locked wait (the route is about to fail).
+        // From SwfCycle, when standwaitlocked ends a privacy-locked wait (the route is about to fail).
         static void BtwGiveUp(Sim sim)
         {
             try
@@ -48,10 +48,8 @@ namespace Ts3Fixes
                 GameObject to = null;
                 if (facility && human && auto)
                 {
-                    LswWait w = new LswWait();
-                    w.Ia = ia; w.Target = t; w.Start = SimClock.CurrentTicks;
                     bool refused;
-                    to = LswFind(sim, w, kind, true, out repl, out refused);
+                    to = LswFind(sim, t, ia, kind, true, out repl, out refused);
                     if (to != null && to.RoomId == t.RoomId) { to = null; repl = null; }  // the locked room itself
                 }
                 int d = BathTwinCore.Decide(ShortcutOn("bathtwin"), ShortcutOn("bathtwinhh") || !IsPlayerSim(sim), facility, human, auto, to != null);

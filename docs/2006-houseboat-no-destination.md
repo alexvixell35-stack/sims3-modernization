@@ -34,7 +34,7 @@ The cause is not in the logs. The candidates and the field of the dump that sett
 | goal off the hidden lot (object at the display position, in an inventory or not in world) | goal line: `lot at the spot`, `NOT in world`, `parent`, `RoutingSlot_0 ... NOT routable`, distance |
 | EA's houseboat rewrite stuck | `route depth` > 10 |
 
-## 3. `houseboatnodest` (HouseboatNoDest.cs, HouseboatNoDestCore.cs; slots 9654-9661)
+## 3. `houseboatnodest` (HouseboatNoDest.cs, HouseboatNoDestCore.cs; slots 119204-119211)
 
 Logging only: moves nothing, plans nothing, changes no result. Called from `RouteFailLog.RflPlan` (after every plan the plan
 hooks see); with the switch off a non-10 result costs one dictionary count test. A Sim whose plans from one spot (1 m flat,
@@ -50,8 +50,8 @@ dumps a minute, 60 a session. Lines (prefix `houseboatnodest: <Sim> 0x<id> npc|h
 3. (when there is a goal object) its position, in world, its `LotCurrent`, the lot / room / level at its point, routable,
    `RoutingSlot_0` and routable, parent, distance.
 
-Counters: [9654] no-destination plans looked at, [9655] dumps, [9656] of them on a houseboat lot, [9657] lot at the spot not
-`LotCurrent`, [9658] plan start not routable, [9659] goal not routable, [9660] dumps dropped by the cap, [9661] errors. Agent
+Counters: [119204] no-destination plans looked at, [119205] dumps, [119206] of them on a houseboat lot, [119207] lot at the spot not
+`LotCurrent`, [119208] plan start not routable, [119209] goal not routable, [119210] dumps dropped by the cap, [119211] errors. Agent
 names `houseboatnodest_*`. Offline self-check: `node tools/selftest/houseboatnodest/run.ts` (15 checks, 7 hand mutants;
 local-only, csc).
 
@@ -62,7 +62,7 @@ No walk teleport: the only allowed placement stays the approved unseen-NPC skip-
 
 `hbnodest1212-ip`: the combo-1211k npc arm on Isla Paradiso (same switches, steps, native, inis) with the package built
 `--on` the combo-npc list `+ kHouseboatNoDest` from this branch; agent package from this branch. Must: a `settings on` line
-with `kHouseboatNoDest`; counter 9654 > 0 and 9655 > 0 (the Dreggs are stuck in every IP run of the last 60). Read the
+with `kHouseboatNoDest`; counter 119204 > 0 and 119205 > 0 (the Dreggs are stuck in every IP run of the last 60). Read the
 `houseboatnodest:` lines for Cara / Edward Dregg against §2's table.
 
 ## 5. First run (hbnodest1212-ip, 2026-12-12 02:33-03:14, PASS) [measured: 1 load]

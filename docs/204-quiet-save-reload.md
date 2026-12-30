@@ -20,7 +20,7 @@ a restart.
 
 | Fact | Source | Mark |
 |---|---|---|
-| EA has two in-process unload paths: Quit to Main Menu (`GameStates.TransitionToLeaveInWorld` -> `LeaveInWorldState` -> `MainMenu`) and the in-game Load (`TransitionToGameStateReloadWorld` -> `ReloadWorldState`, no menu step). Both call `GameUtils.TransitionToNotInWorld` and run the `PreWorldInitializers` shutdown | decompiled `GameStates`, `LeaveInWorldState`, `ReloadWorldState` | [verified] |
+| EA has two in-process unload paths: Quit to Main Menu (`GameStates.TransitionToLeaveInWorld` -> `LeaveInWorldState` -> `MainMenu`) and an in-world reload (`TransitionToGameStateReloadWorld` -> `ReloadWorldState`, no menu step). Corrected 2026-12-29: this is not the in-game Load; no player action was found that reaches it, its only caller is the private `InWorldState.ReloadLastWorld`, and nothing in the IL references that ([04 F22](04-re-findings.md)). Both call `GameUtils.TransitionToNotInWorld` and run the `PreWorldInitializers` shutdown | decompiled `GameStates`, `LeaveInWorldState`, `ReloadWorldState` | [verified] |
 | `GameStates.ClearStaticsOnReturnToMainMenu` exists; whether `ReloadWorld` reaches it is not checked | decompiled `GameStates` | [inferred: menu route clears more] |
 | The camera position and target are in the save (`Camera.PersistedData`) and set again at load (`Camera.RestorePersistedState`), so the camera comes back by itself unless `-campos`/`-camtarget` is on the command line | decompiled `Camera` | [verified] |
 | The active household, the selected Sim and the clock are save data | game behaviour | [community] |
@@ -148,7 +148,7 @@ The run data that replaces this table: the 45-min soaks' periodic `diag: mem` li
 1. **Save.** The player saves as usual: Save, Save As, or EA's autosave via `OptionsModel.SaveGame(... forceUseSaveName)`. ts3fixes wraps `OptionsModel.SaveGameTask`: after the game's own `SaveGameSynchronous` returns, it asks native op 6. A failed save (result false, or native `save: result` not 1) never compacts.
 2. **Record** (sim thread, between the save and the unload; §5): game speed (`Gameflow.CurrentGameSpeed`), the open main panel (HUD state: Sim info, inventory, relationships...), the selected Sim's id, the camera (as a check only, since the save already holds it) and the interaction queues of visible and nearby Sims. This all goes to a small file next to the save (`<save>.compact.json` in the ts3fixes data folder; never inside the save, so a crash leaves the save untouched).
 3. **Screen.** EA's own loading screen (`LoadingScreenController.LoadSaveGameLoadingScreen(metadata)`: the save's thumbnail and tips) comes up at once, with the title text replaced by "Compacting... (your game is saved)". The game shows this screen on every load anyway, so nothing new is drawn over D3D and DXVK/Apex/ReShade cannot conflict. A "screenshot of the last frame" overlay was rejected: it needs a D3D9 present hook (Apex owns that area, docs/187) and a frozen image for ~1-2 min looks like a hang.
-4. **Unload + load.** `GameStates.TransitionToGameStateReloadWorld(file, metadata, LiveMode, force: true)`, the path EA's in-game Load uses. No main menu is shown and no dialog: the save just finished, so EA's "save first?" prompt does not apply. If §2 shows the menu route closes clearly more, use `TransitionToLeaveInWorld` plus a `load_save` from the `MainMenu` state's entry instead, with the loading screen held up the whole time (the menu UI is never drawn).
+4. **Unload + load.** `GameStates.TransitionToGameStateReloadWorld(file, metadata, LiveMode, force: true)`, EA's in-world reload (corrected 2026-12-29: not the path of an in-game Load; no player action was found that reaches it, its only caller is the private `InWorldState.ReloadLastWorld`, and nothing in the IL references that; after a trip it opens the working copy, [04 F22](04-re-findings.md)). No main menu is shown and no dialog: the save just finished, so EA's "save first?" prompt does not apply. If §2 shows the menu route closes clearly more, use `TransitionToLeaveInWorld` plus a `load_save` from the `MainMenu` state's entry instead, with the loading screen held up the whole time (the menu UI is never drawn).
 5. **Restore** (ts3fixes `OnWorldLoadFinished`, file present):
    - the camera is already restored from the save; check it within 2 m, else `CameraController.SetPositionAndTarget`;
    - the selected Sim: `PlumbBob.ForceSelectActor` if the save picked another one;
@@ -311,7 +311,33 @@ The `compaction-refused-build-bp|ip` repros (a save made in Build mode must be r
 save, a mod's save call); it has no live job and no selftest, the `CpStateWhy` order is the code's own statement.
 
 **Risks** [inferred, the verify queue decides]: the loading screen may not survive the unload (then the player sees EA's
-normal unload, as on an in-game Load); queue re-push can push an interaction the game would not have chosen at that moment
+normal unload, as on an EA unload; corrected 2026-12-29, [04 F22](04-re-findings.md)); queue re-push can push an interaction the game would not have chosen at that moment
 (Test-gated, same priority and autonomous flag); the menu route may draw the main menu for a frame; mods with statics that
 never reset keep their memory (§8); a crash during the reload loses nothing (the save finished first) but `[CrashReport]` does
 not tag `compaction=1` yet (§6; not built).
+
+## 12. Trip world on in-world reload (2026-12-29, fixed, not run in game)
+
+- A travel save sets a flag in the save manager (+0x1C, 1.67 pointer 0x1182DE4). While set, an in-world reload reads
+  `CurrentGame.sims3`, whose `1a5tf1l3.dat` still names the holiday world. [verified: 1.67 code, measured chain98]
+- `ResetSaveLocation` clears it; `MainMenuState.Startup` reaches it through `ClearStaticsOnReturnToMainMenu`
+  (first instruction, unconditional). [verified: IL]
+- Compaction now reloads only through the main menu; no menu hook: no reload, log line. `Compaction.Route` is removed.
+- EA's `InWorldState.ReloadLastWorld` has no caller in the script assemblies' IL. [verified: IL grep of il-steam167 and
+  il-ea169; native callers by name not searched beyond that]
+
+Static review (2026-12-29, diff against fedbcae0c): no fault found in the Compaction change or in the harness menu route
+[verified: read]. The route asked at op 4 is gone from native and `ts3native.ini`; no other reader of `Compaction.Route`
+left. No teleport, fake or new save-data path, so no household exemption site.
+
+Pre-mortem:
+- The main menu never appears after the save: the save is already written; queue job 3 fails on its 600 s
+  `compaction_restored` wait (and the missing log lines), harness `load_save` fails after 600 s in the world.
+- The menu hook is not installed (MonoPatcher refuses it): no reload, one log line; job 3 fails on `begin #1`.
+- The flag is not cleared by the menu on EA 1.69 [inferred from the 1.67 code and the IL]: job 3 and job 1 open France.
+- The added menu leave (up to 600 s per reload step) hides a slow menu inside `timeoutMin`: the step fails by name, not
+  by job timeout.
+- The control job does not reproduce (Bridgeport): jobs 1 and 3 then prove the route, not the fix.
+
+Queue `tools/harness/queues/reload-world-1229-ea.json`: job 1 menu reload, job 2 in-world control, job 3 Compaction on
+in its own ini (off in the product).

@@ -53,6 +53,7 @@ static class MathScanTest
         Check(Near(MathScanCore.Percent(1f), 100f), "1 is 100%");
         Check(MathScanCore.Percent(5f) == 5f && MathScanCore.Percent(60f) == 60f, "above 1: a percent already, left alone");
         Check(MathScanCore.Percent(0f) == 0f && MathScanCore.Percent(-1f) == -1f, "0 and negative: left alone");
+        Check(MathScanCore.Percent(-0.5f) == -0.5f, "negative: left alone");
         Check(float.IsNaN(MathScanCore.Percent(float.NaN)), "NaN: left alone");
 
         // Fraction: a 0-100 chance for a 0-1 roll

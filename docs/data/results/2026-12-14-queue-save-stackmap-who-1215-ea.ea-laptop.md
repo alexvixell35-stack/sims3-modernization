@@ -1,0 +1,13 @@
+# Queue save-stackmap-who-1215-ea 2026-12-14
+
+Tool: `tools/harness/queue.ts` (docs/TESTING.md). Times UTC (PHT in brackets). Rows: `probe-out/queue/save-stackmap-who-1215-ea-2026-12-14.jsonl`.
+
+Machine: ea-laptop
+
+## 2026-12-14T22:11 UTC, build 2fb3e6f5d, jobs ssw-on-removed-a-ea, ssw-on-removed-b-ea, ssw-van-ea
+
+| job | start | min | result | verdict | exit | commit / private / largest free MB (before -> after) | counters changed | note | machine |
+|---|---|---|---|---|---|---|---|---|---|
+| ssw-on-removed-a-ea | 22:11 (06:11) | 2.4 | PASS | save-stackmap-load-who: PASS: steps done (no watch) (expected: every step answers; the taxi driver still has his description in every read)<br>PASS: clean baseline: clean: no Bin/ts3native.log, /native null, no ts3fixes*.package on disk, ts3fixes.applied null, no counter above 0<br>N/A (ourMods false): asi build check, ts3fixes build check, ts3native.log version gate, ts3native.ini features [cut: full row in the jsonl] | 0 | 1652.8/1372.3/2044.7 -> 1612.1/1358.4/2044.7 | - | timing: invalid (noise medium); noise: medium (other apps 12.4% of game CPUs); others on game CPUs 12.4%; clock avg/min 3151/3038 MHz; [est 4 min] the switch-on save without our mod, first time | ea-laptop |
+| ssw-on-removed-b-ea | 22:14 (06:14) | 2.4 | PASS | save-stackmap-load-who: PASS: steps done (no watch) (expected: every step answers; the taxi driver still has his description in every read)<br>PASS: clean baseline: clean: no Bin/ts3native.log, /native null, no ts3fixes*.package on disk, ts3fixes.applied null, no counter above 0<br>N/A (ourMods false): asi build check, ts3fixes build check, ts3native.log version gate, ts3native.ini features [cut: full row in the jsonl] | 0 | 1647.7/1338.7/2044.7 -> 1639.7/1351.2/2044.7 | - | timing: invalid (noise high); noise: high (other apps 16.1% of game CPUs); others on game CPUs 16.1%; clock avg/min 3077/2981 MHz; [est 4 min] the same save again | ea-laptop |
+| ssw-van-ea | 22:16 (06:16) | 2.4 | PASS | save-stackmap-load-who: PASS: steps done (no watch) (expected: every step answers; the taxi driver still has his description in every read)<br>PASS: clean baseline: clean: no Bin/ts3native.log, /native null, no ts3fixes*.package on disk, ts3fixes.applied null, no counter above 0<br>N/A (ourMods false): asi build check, ts3fixes build check, ts3native.log version gate, ts3native.ini features [cut: full row in the jsonl] | 0 | 1651.7/1345.2/2044.7 -> 1596.4/1321.5/2044.7 | - | timing: invalid (noise medium); noise: medium (other apps 15.2% of game CPUs); others on game CPUs 15.2%; clock avg/min 3114/2960 MHz; [est 4 min] control: the save of the unmodded game | ea-laptop |

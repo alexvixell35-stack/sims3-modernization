@@ -6,7 +6,12 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cleanGitEnv } from './git-env.ts';
 
+// mutant: ["main before master", "for (const b of ['master', 'main'])", "for (const b of ['main', 'master'])"]
+// mutant: ["failed verify counts as there", "return true; } catch { return false; }", "return true; } catch { return true; }"]
+// mutant: ["origin/HEAD ignored", "if (h && has(h)) return h;", "if (false) return h;"]
+// mutant: ["old default changed", "  return 'master';", "  return 'main';"]
 export function defaultBranch(cwd: string, git: (...a: string[]) => string = (...a) => execFileSync('git', a, { windowsHide: true, cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()): string {
   const has = (r: string) => { try { git('rev-parse', '-q', '--verify', `${r}^{commit}`); return true; } catch { return false; } };
   for (const b of ['master', 'main']) if (has(b)) return b;
@@ -16,6 +21,7 @@ export function defaultBranch(cwd: string, git: (...a: string[]) => string = (..
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--self-check')) {
+    cleanGitEnv();
     const assert = (await import('node:assert')).strict;
     const mk = (b: string) => { const d = mkdtempSync(join(tmpdir(), 'defbr-')); const g = (...a: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { windowsHide: true, cwd: d, stdio: 'ignore' }); g('init', '-q', '-b', b); g('commit', '-q', '--allow-empty', '-m', 'x'); return { d, g }; };
     const m = mk('master'), n = mk('main'), o = mk('trunk');

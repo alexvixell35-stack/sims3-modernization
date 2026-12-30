@@ -1,0 +1,107 @@
+{
+ "note": "Save matrix on the claims-tied-fix-1223 build (DirectSave.cs changed). Run after far-claims-tied-rerun17-1223.",
+ "agentPackage": "game-copy/ts3agent.package.claims-tied-fix-1223b-ea169",
+ "auditWaive": {
+  "unregistered-pin": "the pin is registered in this lane branch builds.json (pushed); master does not carry the row until the fold"
+ },
+ "gateBranch": "bugfix/claims-tied-fix-1223",
+ "edition": "ea",
+ "rewind": "off",
+ "independentJobs": true,
+ "regexCases": {
+  "^FAIL\\b": {
+   "match": [
+    "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+    "FAIL uaf check: ring (err 8)"
+   ],
+   "noMatch": [
+    "OK   cas trim realm shape sites: 5 call sites",
+    "FAILED to open x",
+    "SKIP uaf check: EA heap Free not as expected"
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1"
+   ]
+  },
+  "clouded: fault in": {
+   "match": [
+    "clouded: fault in teardown (0x00AB5130)"
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1"
+   ]
+  },
+  "[/]Users[/][^<]": {
+   "match": [
+    "path C:/Users/user/x",
+    "path C:/Users/user/Documents"
+   ],
+   "noMatch": [
+    "no path here",
+    "path <user>/Documents"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kReinstOuter(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedBorn, kReinstOuter"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedBorn, kReinstOuterX"
+   ]
+  },
+  "^ts3fixes: settings on: ": {
+   "match": [
+    "ts3fixes: settings on: kCloudedBorn"
+   ],
+   "noMatch": [
+    "ts3fixes: settings off"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "bp-savematrix-claims-tied",
+   "note": "[est 40 min] Full save matrix, release mode, unloaddesimhomewake on (DirectSave.cs load hold changed). Pass: every case, reload included, 0 script errors, switch read back. No case forces a load hold: queue far-claims-tied-rerun17-1223 tests the wake.",
+   "asi": "game-copy/ts3native.asi.rc1219d-fold-1219-ea169",
+   "iniBase": "game-copy/ts3native.ini.rc1219d-fold-1219-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.claims-tied-fix-1223b-ea169",
+   "pinReason": "ts3fixes claims-tied-fix-1223b-ea169",
+   "releaseDefaults": true,
+   "save": "Baseline-BP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "ini": {
+    "Clouded.Verbose": 0,
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "run": {
+    "matrix": [
+     "--script-on",
+     "unloaddesimhomewake",
+     "--travel"
+    ]
+   },
+   "saveMatrix": {
+    "fixes": "shipped"
+   },
+   "timeoutMin": 90,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "^ts3fixes: settings on: ": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "[/]Users[/][^<]": 0,
+    "clouded: native fault": 0,
+    "clouded: fault in": 0
+   }
+  }
+ ]
+}

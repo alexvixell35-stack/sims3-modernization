@@ -2,15 +2,15 @@
   "note": "Forced repro fireownedlot-force (2026-12-22): fireownedlot off then on (runtime switch, default on): at speed 2 a fire starts there, the chair burns, the fire goes out; off = BROKEN (would 109803), on = FIXED (fixed 109804). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
-  "gateBranch": "merge/v037-final-1224",
+  "gateBranch": "merge/v037-into-master-1227",
   "jobs": [
     {
       "id": "force-fireownedlot",
       "note": "[est 8 min] fireownedlot off then on (runtime switch, default on): at speed 2 a fire starts there, the chair burns, the fire goes out; off = BROKEN (would 109803), on = FIXED (fixed 109804).",
-      "asi": "game-copy/ts3native.asi.v037rc3-1226-steam167",
-      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-steam167",
-      "fixesPackage": "game-copy/ts3fixes.package.v037rc3-1226-steam167",
-      "agentPackage": "game-copy/ts3agent.package.v037rc3-1226-steam167",
+      "asi": "game-copy/ts3native.asi.v037into-1227-steam167",
+      "iniBase": "game-copy/ts3native.ini.v037into-1227-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.v037into-1227-steam167",
+      "agentPackage": "game-copy/ts3agent.package.v037into-1227-steam167",
       "noiseCheck": false,
       "gameArgs": [
         "-disablestoryprogression"

@@ -1,0 +1,52 @@
+{
+ "note": "swrenew boot fix, arm a (snb-prefix): the OLD bug, a deliberately mismatched pair. Its game must crash at EA 1.69 0xE54525 (captured: chain-far-recover-body-1226-ea / recskip-1227-ea); queue.ts expectCrash reads that as PASS REPRODUCED and a quiet run as FAIL NOT REPRODUCED.",
+ "agentPackage": "game-copy/ts3agent.package.claims-tied-fix-1223b-ea169",
+ "gateBranch": "bugfix/swrenew-null-1227",
+ "edition": "ea",
+ "rewind": "off",
+ "independentJobs": true,
+ "regexCases": {
+  "ACCESS_VIOLATION reading address 0x00000000 +at 0x00e54525 in \\S+\\+0xa54525\\b": {
+   "match": [
+    "  2026-12-27T02:00:20.000Z  ACCESS_VIOLATION reading address 0x00000000  at 0x00e54525 in Sims3Launcher.exe+0xa54525  stack: Sims3Launcher.exe, ts3native.asi"
+   ],
+   "noMatch": [
+    "  2026-12-27T02:00:20.000Z  ACCESS_VIOLATION reading address 0x00000000  at 0x00e544d5 in TS3W.exe+0xa544d5  stack: TS3W.exe, ts3native.asi"
+   ]
+  },
+  "^ts3native 0\\.36\\.370-rc1219n ": {
+   "match": [
+    "ts3native 0.36.370-rc1219n loaded"
+   ],
+   "noMatch": [
+    "ts3native 0.36.376-followfold1224b loaded"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "snb-prefix",
+   "note": "[est 5 min] pre-fix pair: EXPECTED CRASH (PASS = reproduced)",
+   "asi": "game-copy/ts3native.asi.rc1219b-fold-1218-ea169",
+   "iniBase": "game-copy/ts3native.ini.rc1219b-fold-1218-ea169-eacrash",
+   "fixesPackage": "game-copy/ts3fixes.package.far-recover-body-1226-ea169",
+   "pinReason": "swrenew boot fix: far-recover-body-1226-ea169 with asi rc1219b-fold-1218-ea169; ini = same source with [EaCrashFixes] on (ea-ini 7143569fa)",
+   "releaseDefaults": true,
+   "save": "menu",
+   "noiseCheck": false,
+   "ini": {
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "run": {
+    "repro": "nativegate-boot-prefix"
+   },
+   "timeoutMin": 12,
+   "logRequire": {
+    "^ts3native 0\\.36\\.370-rc1219n ": 1
+   },
+   "crashHunt": true,
+   "expectCrash": "ACCESS_VIOLATION reading address 0x00000000 +at 0x00e54525 in \\S+\\+0xa54525\\b"
+  }
+ ],
+ "gateWaived": "baseline arm: far-recover-body-1226-ea169 (9daea0fc4) is the pre-fix package on purpose, so it cannot be part of the gated sha; the fixed arms stay gated in swrenew-boot-1227-ea.json"
+}

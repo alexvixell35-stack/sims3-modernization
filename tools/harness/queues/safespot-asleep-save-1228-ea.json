@@ -1,0 +1,84 @@
+{
+  "note": "SafeSpot save during a held route check, EA 1.69, safespot-asleep-1228 package (docs/1016). HOLLOW when no holding line or routable_waiting 0. released 2 = once after the save, once from the loaded stack: the hold was not active at the save. No hitch arm (not designed).",
+  "gateBranch": "bugfix/safespot-asleep-save-1228",
+  "rewind": "off",
+  "rewindReason": "one job, own load",
+  "repin": false,
+  "agentPackage": "game-copy/ts3agent.package.follow-up-fold-1224-ea169",
+  "jobs": [
+    {
+      "id": "safespot-asleep-save-ea",
+      "note": "[est 10 min] arm the hold, save during it, reload",
+      "asi": "game-copy/ts3native.asi.copyfirst1227-ea169",
+      "iniBase": "game-copy/ts3native.ini.copyfirst1227-ea169-eacrash",
+      "fixesPackage": "game-copy/ts3fixes.package.safespot-asleep-1228-ea169",
+      "pinReason": "ts3fixes built on this branch (839e68cf7); asi, ini from copy-first-save-1227 (native not changed here); agent follow-up-fold-1224-ea169",
+      "releaseDefaults": true,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "safespot-asleep-save"
+      },
+      "timeoutMin": 20,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "safespothold: holding": 1,
+        "savefail: savefail_ours 0 .* routable_waiting [1-9]": 1,
+        "safespothold: released": 2
+      },
+      "logForbid": {
+        "savefail_ours [1-9]": 0,
+        "savefail_unknown [1-9]": 0
+      },
+      "regexCases": {
+        "safespothold: holding": {
+          "match": [
+            "ts3fixes: safespothold: holding"
+          ],
+          "noMatch": [
+            "ts3fixes: safespothold: released"
+          ]
+        },
+        "savefail: savefail_ours 0 .* routable_waiting [1-9]": {
+          "match": [
+            "ts3fixes: savefail: savefail_ours 0 savefail_game 0 savefail_unknown 0 (session: ours 0 game 0 unknown 0) routable_waiting 1",
+            "ts3fixes: savefail: savefail_ours 0 savefail_game 0 savefail_unknown 0 (session: ours 0 game 0 unknown 0) routable_waiting 12"
+          ],
+          "noMatch": [
+            "ts3fixes: savefail: savefail_ours 0 savefail_game 0 savefail_unknown 0 (session: ours 0 game 0 unknown 0) routable_waiting 0",
+            "ts3fixes: savefail: savefail_ours 1 savefail_game 0 savefail_unknown 0 (session: ours 1 game 0 unknown 0) routable_waiting 1"
+          ]
+        },
+        "savefail_ours [1-9]": {
+          "match": [
+            "ts3fixes: savefail: savefail_ours 1 savefail_game 0 savefail_unknown 0 (session: ours 1 game 0 unknown 0) routable_waiting 1",
+            "ts3fixes: savefail: savefail_ours 12 savefail_game 0 savefail_unknown 0 (session: ours 12 game 0 unknown 0) routable_waiting 0"
+          ],
+          "noMatch": [
+            "ts3fixes: savefail: savefail_ours 0 savefail_game 0 savefail_unknown 0 (session: ours 0 game 0 unknown 0) routable_waiting 1"
+          ]
+        },
+        "safespothold: released": {
+          "match": [
+            "ts3fixes: safespothold: released"
+          ],
+          "noMatch": [
+            "ts3fixes: safespothold: holding"
+          ]
+        },
+        "savefail_unknown [1-9]": {
+          "match": [
+            "ts3fixes: savefail: savefail_ours 0 savefail_game 0 savefail_unknown 1 (session: ours 0 game 0 unknown 1) routable_waiting 1",
+            "ts3fixes: savefail: savefail_ours 0 savefail_game 0 savefail_unknown 12 (session: ours 0 game 0 unknown 12) routable_waiting 1"
+          ],
+          "noMatch": [
+            "ts3fixes: savefail: savefail_ours 0 savefail_game 0 savefail_unknown 0 (session: ours 0 game 0 unknown 0) routable_waiting 1"
+          ]
+        }
+      }
+    }
+  ]
+}

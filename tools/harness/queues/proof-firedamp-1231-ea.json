@@ -1,0 +1,57 @@
+{
+ "note": "proof-firedamp-1231-ea (WRITTEN, NOT RUN): EA, on-proof of kCloudedCatchUpFireDamp, about 15 min. Correctness only.",
+ "edition": "ea",
+ "agentPackage": "game-copy/ts3agent.package.clfinal1231d-ea169",
+ "gateBranch": "merge/clouding-final-1231",
+ "rewind": "off",
+ "rewindReason": "each job starts from the menu save",
+ "regexCases": {
+  "0": {
+   "match": [
+    "0"
+   ],
+   "noMatch": [
+    "12"
+   ]
+  },
+  "cloudedborn: .* threw": {
+   "match": [
+    "cloudedborn: page-in threw NullReferenceException"
+   ],
+   "noMatch": [
+    "cloudedborn: page-in ok"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "cloud-firedamp-sv",
+   "note": "[est 15 min] a fire on a lot left out at save is put out by its page-in.",
+   "asi": "game-copy/ts3native.asi.clfinal1231d-ea169",
+   "iniBase": "game-copy/ts3native.ini.clfinal1231d-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.firedamp1231b-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "callSites": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "ini": {
+    "UserDiag.Enabled": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Clouded.Born": 1,
+    "Clouded.SaveLoad": 1
+   },
+   "run": {
+    "repro": "clouded-firedamp-sv"
+   },
+   "timeoutMin": 45,
+   "pinReason": "clfinal1231d-ea169 source plus the test-only firepick op",
+   "logForbid": {
+    "cloudedborn: .* threw": 0
+   }
+  }
+ ]
+}

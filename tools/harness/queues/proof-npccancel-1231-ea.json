@@ -1,0 +1,121 @@
+{
+ "note": "NPC walk cancel proof job (docs/handoff/proof-npccancel-1231.md). Not run. RUN FIRST: repin to a build set holding this branch.",
+ "gateBranch": "merge/clouding-final-1231",
+ "rewind": "off",
+ "rewindReason": "one job, new game",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/ts3agent.package.clfinal1231d-ea169",
+ "regexCases": {
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault at 0x1"
+   ],
+   "noMatch": [
+    "clouded: native ok"
+   ]
+  },
+  "cloudedborn: .* threw": {
+   "match": [
+    "ts3fixes: cloudedborn: fill threw X"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: status left 0"
+   ]
+  },
+  "recloud-auto: round threw": {
+   "match": [
+    "ts3fixes: recloud-auto: round threw X"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud-auto: start lot=0x1"
+   ]
+  },
+  "^ts3fixes: settings on: (.*[ ,])?kCloudedRecloudAuto($|[ ,])": {
+   "match": [
+    "ts3fixes: settings on: kCloudedRecloudAuto, kOther"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedRecloudAutoX",
+    "ts3fixes: settings off: kCloudedRecloudAuto"
+   ]
+  },
+  "^ts3fixes: settings on: (.*[ ,])?kCloudedRecloudHomes($|[ ,])": {
+   "match": [
+    "ts3fixes: settings on: kCloudedRecloudHomes, kOther"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedRecloudHomesX",
+    "ts3fixes: settings off: kCloudedRecloudHomes"
+   ]
+  },
+  "^ts3fixes: settings on: (.*[ ,])?kCloudedRecloudNpcCancel($|[ ,])": {
+   "match": [
+    "ts3fixes: settings on: kCloudedRecloudNpcCancel, kOther"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedRecloudNpcCancelX",
+    "ts3fixes: settings off: kCloudedRecloudNpcCancel"
+   ]
+  },
+  "recloud npc-cancel timed out [^\\r\\n]*sim=Jamie Jolina": {
+   "match": [
+    "ts3fixes: recloud npc-cancel timed out reason=route lot=x sim=Jamie Jolina"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud npc-cancel cancelled reason=route lot=x sim=Jamie Jolina"
+   ]
+  },
+  "recloud npc-cancel cancelled reason=[a-z]+ lot=0x6C11001CBF267060 sim=": {
+   "match": [
+    "recloud npc-cancel cancelled reason=route lot=0x6C11001CBF267060 sim=Jamie Jolina tracked=1"
+   ],
+   "noMatch": [
+    "recloud npc-cancel blocked (seen) reason=route lot=0x6C11001CBF267060 sim=Jamie Jolina"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "sv-proof-npccancel",
+   "note": "CORRECTNESS (~25 min estimate, not measured)",
+   "asi": "game-copy/ts3native.asi.clfinal1231d-ea169",
+   "iniBase": "game-copy/ts3native.ini.clfinal1231d-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.proof-npccancel-1231-ea169",
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 90,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Far.Surface": 1
+   },
+   "agentPackage": "game-copy/ts3agent.package.clfinal1231d-ea169",
+   "releaseDefaults": true,
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "run": {
+    "repro": "proof-npccancel-recloud-sv"
+   },
+   "logRequire": {
+    "^ts3fixes: settings on: (.*[ ,])?kCloudedRecloudAuto($|[ ,])": 1,
+    "^ts3fixes: settings on: (.*[ ,])?kCloudedRecloudHomes($|[ ,])": 1,
+    "^ts3fixes: settings on: (.*[ ,])?kCloudedRecloudNpcCancel($|[ ,])": 1,
+    "recloud npc-cancel cancelled reason=[a-z]+ lot=0x6C11001CBF267060 sim=": 1
+   },
+   "logForbid": {
+    "recloud npc-cancel timed out [^\\r\\n]*sim=Jamie Jolina": 0,
+    "clouded: native fault": 0,
+    "cloudedborn: .* threw": 0,
+    "recloud-auto: round threw": 0
+   },
+   "recloudAuto": true
+  }
+ ]
+}

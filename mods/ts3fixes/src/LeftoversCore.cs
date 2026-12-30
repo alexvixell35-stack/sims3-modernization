@@ -1,3 +1,9 @@
+// mutant: ["household Sim changed without the hh switch","return on && (hhOn || !player)","return on"]
+// mutant: ["hh switch alone acts","return on && (hhOn","return (on || hhOn) && (hhOn"]
+// mutant: ["non-household Sim needs the hh switch","(hhOn || !player)","(hhOn)"]
+// mutant: ["Partner arm skipped","return !partnerArm && hasList","return hasList"]
+// mutant: ["null list arm skipped","hasList && positives <= 0","positives <= 0"]
+// mutant: ["one positive entry skipped","positives <= 0","positives <= 1"]
 namespace Ts3Fixes
 {
     // Game-independent rules of the leftover EA fixes (Leftovers.cs, docs/2033). Self-check: tools/selftest/leftovers.

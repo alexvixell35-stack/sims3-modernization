@@ -96,8 +96,8 @@ function build(name: string, outDir: string, benchAgent = '') {
   writeFileSync(join(dir, 'tools', 'TS3Kit.ps1'), ps1);
   const zip = join(outDir, `${s.folder}.${s.suffix}.zip`);
   rmSync(zip, { force: true });
-  if (process.platform === 'win32') execFileSync('powershell.exe', ['-NoProfile', '-Command', `Compress-Archive -Path '${dir}' -DestinationPath '${zip}'`], { stdio: 'inherit' });
-  else execFileSync('zip', ['-qr', zip, s.folder], { cwd: outDir, stdio: 'inherit' });
+  if (process.platform === 'win32') execFileSync('powershell.exe', ['-NoProfile', '-Command', `Compress-Archive -Path '${dir}' -DestinationPath '${zip}'`], { windowsHide: true, stdio: 'inherit' });
+  else execFileSync('zip', ['-qr', zip, s.folder], { windowsHide: true, cwd: outDir, stdio: 'inherit' });
   console.log(`${name}: ${dir}\n${zip} sha256 ${sha(zip)}`);
 }
 

@@ -4,6 +4,24 @@ Static map of how TS3W.exe 1.67 (Steam) finds, reads, decodes and caches resourc
 
 Method: Ghidra project copy `game-copy/ghidra-core3` with `tools/ghidra/symbols/ts3w-1.67.symbols.csv` imported; `XrefsTo.java` (new, references to globals/vtables), `DumpPtrs.java` (vtables), `RangeMap.java`, `StringXrefs.java` (allocator tags), `DecompileTo.java`; cost from the existing 16 `probe-out/profile/*simstack*.jsonl` files (10,251 sim-thread samples from BP, IP and SV live runs). No game runs. Names below are ours unless they are EA allocator tags.
 
+> **Correction (2026-12-24) [verified, disassembly]: the four "lock" addresses are not locks.** `0xFB2CD0`, `0xFB24F8`, `0xFFDD34` and
+> `0xFFD2DC` (and `0xF97F84`) hold the constant -1 and are passed to `Lock_Acquire 0x4E16F0` as the timeout (wait forever). The lock is
+> the object in `ecx`, a field of the owner:
+> - package: `+0x270` and `+0x2A0` of **each package object**. There is no lock shared by all packages;
+> - manager: `+0x170` for a whole synchronous load (`0x4B0480`, `0x4B05F0`), `+0x48` for the database list, `+0x1A0` for the factory map
+>   (`0x4B10E0`, `0x4B1180`, `0x4B29D0`), `+0x140` for the key and type names. These are four separate locks;
+> - cache `+0x58`, async loader `+0x40`, file-system manager `+0x18`.
+>
+> What stays: two synchronous loads through the manager still exclude each other for read, decompression and factory (`+0x170`).
+> What is wrong below: that such a load also blocks lookups, factory searches, package registration, or reads from another package.
+> Read every `g_ResourceLock` / `g_PackedFileLock` below with this in mind. The effect on wait times was not measured.
+
+> **Correction (2026-12-24) [verified, disassembly]: the plain load, slot `0x18`, never uses the cache.** `0x4B0810` is the only direct
+> caller of `0x4B0480` and passes 0 for its cache flag, so the lookup (slot `0x58`) and the insert (slot `0x5C`) are both skipped: every
+> call reads, decompresses and builds the resource again. The subclass slot `0x736610` ends in `0x4B0810` too. The load that asks and
+> fills the cache is slot `0x0C`, `0x4B05F0`. The steps "cache lookup" and "CacheResource" in §2.1 belong to that slot only.
+> Callers and a design to count repeats: docs/1058. Not measured; a factory may keep its own store.
+
 ## 0. Findings first
 
 1. **Four locks, not one** [verified]. `g_ResourceLock 0xFB2CD0` (manager), `g_PackedFileLock 0xFB24F8` (every DBPF package, one global lock for all of them), `g_ResourceCacheLock 0xFFDD34` (both resource caches) and `g_AsyncLoaderLock 0xFFD2DC`. All are the EA recursive lock (`Lock_Acquire 0x4E16F0`, critical section). The 23 references to `0xFB2CD0` sit in 19 functions, all of them methods of the manager vtable `0xFB2DA0` (§3).
@@ -255,3 +273,6 @@ Effort: build and docs ~2 h (done); the queue ~40 min of game time (Rodney); rea
 **If load time matters later:** the one routing target is the water grid build (~1 s per load). Options: cache only the water grid per world (static unless terrain or water changes), or build it on another core while the rest of the load runs. Neither is planned.
 
 **Fix 2026-11-22 (docs/100 §13.2):** until then every LoadWorld entry with `[LoadProf] Enabled=1` zeroed all counters from `lpWindowMs` to the end of `Ts3nCounters` (every section after v59), not only the LoadProf rows. The 2026-10-19 rows above were taken with LoadProf alone, so they stand; runs that combined LoadProf with other sections lost those sections' counters at each load. Now only the LoadProf rows are zeroed. The water grid build is split by phase in docs/100 §13 (`[WaterGrid] Prof`).
+
+## Correction 2026-12-24: the lock constants are deadlines [verified]
+`0xFB2CD0`, `0xFB24F8` and `0xFFDD34` above are read-only constants passed as the deadline argument of `Lock_Acquire 0x4E16F0`. The locks are per object: manager +0x170, each DBPF package +0x270 (file stream +0x2A0), resource cache +0x58. A read under the package lock blocks readers of the same package, not of other packages. Details: `docs/handoff/fn-names-resource-1224.md`.

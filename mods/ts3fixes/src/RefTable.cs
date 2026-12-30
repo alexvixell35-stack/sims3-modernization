@@ -117,9 +117,9 @@ namespace Ts3Fixes
             {
                 if (obj == null) return 0;
                 FastRefTable f = sRefTableOk ? mHashBuckets as FastRefTable : null;
-                if (f == null) return ItemOrig(obj);
                 int index;
-                if (f.TryGet(obj, out index)) return index;
+                if (f == null) { index = ItemOrig(obj); RwpLookup((object)this, obj, index); return index; }
+                if (f.TryGet(obj, out index)) { RwpLookup((object)this, obj, index); return index; }
                 throw new ArgumentException("Object not found.");
             }
 
@@ -134,26 +134,36 @@ namespace Ts3Fixes
             public bool TryGetValueHook(object obj, out int index)
             {
                 FastRefTable f = sRefTableOk ? mHashBuckets as FastRefTable : null;
-                if (f == null) return TryGetValueOrig(obj, out index);
-                return f.TryGet(obj, out index);
+                bool hit = f == null ? TryGetValueOrig(obj, out index) : f.TryGet(obj, out index);
+                if (hit) RwpLookup((object)this, obj, index);
+                return hit;
             }
 
             public bool TryAddHook(object obj, out int index)
             {
                 FastRefTable f = sRefTableOk ? mHashBuckets as FastRefTable : null;
-                if (f == null && (f = Convert()) == null) return TryAddOrig(obj, out index);
+                if (f == null && (f = Convert()) == null)
+                {
+                    bool added = TryAddOrig(obj, out index);
+                    if (!added) RwpLookup((object)this, obj, index);
+                    return added;
+                }
                 int next = mElementCount + 1;
-                if (!f.TryAdd(obj, next, out index)) return false;
+                if (!f.TryAdd(obj, next, out index)) { RwpLookup((object)this, obj, index); return false; }
                 mElementCount = next;
                 return true;
             }
 
             public void AddHook(object obj, int index)
             {
+                if (sRwpVisited != null && !sRwpCounting && (object)this == sRwpVisited) RwpAdded(index);
                 FastRefTable f = sRefTableOk ? mHashBuckets as FastRefTable : null;
                 if (f == null && (f = Convert()) == null) { AddOrig(obj, index); return; }
                 f.Set(obj, index);
             }
+
+            // tokens-used count of the re-cloud write probe: one static read when the probe is not counting
+            static void RwpLookup(object table, object key, int index) { if (sRwpCounting && table == sRwpVisited) RwpSeen(key, index); }
 
             // A FastRefTable in place of the buckets when this instance is still truly empty and the switch is on.
             FastRefTable Convert()

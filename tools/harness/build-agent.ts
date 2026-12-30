@@ -1,12 +1,14 @@
 // Compiles mods/ts3agent against the game's own DLLs: the loader (src/loader, stable) and the plugin
 // (src/plugin, all commands, hot-reloadable), and packs both into build/ts3agent.package.
 //   node tools/harness/build-agent.ts          full package (needs a game restart to take effect)
+//   node tools/harness/build-agent.ts --self-check   package layout and the .built hash; needs no compiler or game DLLs
 //   node tools/harness/build-agent.ts --hot    plugin only, uniquely named, for tools/harness/reload-agent.ts
 // Windows-only by nature: it needs the .NET Framework C# compiler that ships with Windows (csc.exe, C# 5).
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { readIndex } from '../extract-assemblies.ts';
 import { TYPE_S3SA, fnv64, s3saEncode, writePackage } from '../dbpf.ts';
 import { deterministicDll } from './deterministic-dll.ts';
 
@@ -32,6 +34,31 @@ function sources(dir: string): string[] {
     e.isDirectory() ? sources(join(dir, e.name)) : e.name.endsWith('.cs') ? [join(dir, e.name)] : []);
 }
 
+// The package, and the content of its .built file: cycle.ts rebuilds only while build/ts3agent.package is this build,
+// so a package a chain/queue copied over it is kept (rerun4 b87).
+function packAgent(loader: Buffer, plugin: Buffer): { pkg: Buffer; built: string } {
+  const pkg = writePackage([
+    { type: TYPE_S3SA, group: 0, instance: fnv64(ASSEMBLY), data: s3saEncode(loader) },
+    { type: TYPE_S3SA, group: 0, instance: fnv64(`${ASSEMBLY}Plugin`), data: s3saEncode(plugin) },
+    { type: TYPE_XML, group: 0, instance: fnv64(INSTANTIATOR), data: Buffer.from(TUNING_XML, 'utf8') },
+  ]);
+  return { pkg, built: createHash('sha256').update(pkg).digest('hex') };
+}
+
+if (process.argv.includes('--self-check')) {
+  const assert = (await import('node:assert')).strict;
+  const loader = Buffer.from('loader dll'), plugin = Buffer.alloc(700, 7), { pkg, built } = packAgent(loader, plugin);
+  const at = (type: number, name: string) => { const e = readIndex(pkg).filter(x => x.type === type && x.inst === fnv64(name)); assert.equal(e.length, 1, `one ${name}`); return pkg.subarray(e[0].offset, e[0].offset + e[0].fileSize); };
+  assert.equal(readIndex(pkg).length, 3);
+  assert.ok(at(TYPE_S3SA, 'Ts3Agent').equals(s3saEncode(loader)), 'the loader under its own name');
+  assert.ok(at(TYPE_S3SA, 'Ts3AgentPlugin').equals(s3saEncode(plugin)), 'the plugin under its own name');
+  assert.ok(at(TYPE_XML, 'Ts3Agent.Instantiator').equals(Buffer.from(TUNING_XML, 'utf8')), 'the tuning XML starts the agent');
+  assert.equal(built, createHash('sha256').update(pkg).digest('hex'));
+  assert.notEqual(packAgent(loader, Buffer.alloc(700, 8)).built, built, 'another plugin, another .built');
+  console.log('build-agent self-check ok');
+  process.exit(0);
+}
+
 const missing = REFS.filter(r => !existsSync(join(REF_DIR, `${r}.dll`)));
 if (missing.length) {
   console.error(`missing game DLLs in ${REF_DIR}: ${missing.join(', ')}. Run tools/extract-assemblies.ts first.`);
@@ -52,21 +79,16 @@ const loaderDll = join(outDir, `${ASSEMBLY}.dll`);
 const hot = process.argv.includes('--hot');
 if (!hot) csc(loaderDll, sources(join(src, 'loader')));
 // A hot plugin needs a new assembly name each time, or the runtime may hand back the copy it already loaded.
-const pluginName = hot ? `${ASSEMBLY}Plugin_${Date.now().toString(36)}` : `${ASSEMBLY}Plugin`;
+const pluginName = hot ? `${ASSEMBLY}Plugin_${Date.now().toString(36)}` : `${ASSEMBLY}Plugin`; // selftest-slow-ok: a unique name, no measured time
 const pluginDll = join(outDir, `${pluginName}.dll`);
 csc(pluginDll, sources(join(src, 'plugin')), [`/reference:${loaderDll}`]);
 if (hot) {
   writeFileSync(join(outDir, 'hot-plugin.txt'), pluginDll);
   console.log(`built hot plugin ${pluginDll}`);
 } else {
-  const pkg = writePackage([
-    { type: TYPE_S3SA, group: 0, instance: fnv64(ASSEMBLY), data: s3saEncode(readFileSync(loaderDll)) },
-    { type: TYPE_S3SA, group: 0, instance: fnv64(`${ASSEMBLY}Plugin`), data: s3saEncode(readFileSync(pluginDll)) },
-    { type: TYPE_XML, group: 0, instance: fnv64(INSTANTIATOR), data: Buffer.from(TUNING_XML, 'utf8') },
-  ]);
+  const { pkg, built } = packAgent(readFileSync(loaderDll), readFileSync(pluginDll));
   const out = join(outDir, 'ts3agent.package');
   writeFileSync(out, pkg);
-  // cycle.ts rebuilds only while build/ts3agent.package is this build: a package a chain/queue copied over it is kept (rerun4 b87)
-  writeFileSync(`${out}.built`, createHash('sha256').update(pkg).digest('hex'));
+  writeFileSync(`${out}.built`, built);
   console.log(`built ${out} (${pkg.length} bytes)`);
 }

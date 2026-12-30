@@ -18,7 +18,9 @@ import { dirname, join, resolve } from 'node:path';
 const OFF = String.raw`(?<![\/-])(?<!\b(?:hold|holding|kick|hand|sign|back|cut|log|spin|day|take|branch|fall|drop|round|trade|pay|one|far)\s)\b(?:off|disabled)\b(?![\/-])(?!,?\s+(?:(?:and|then|or|back|switch|turn)\s+)*on\b)`;
 const GAP = String.raw`(?:(?!\b(?:on|but)\b)[^;]){0,70}?`;
 const VERB = String.raw`(?:switch(?:ing)?|turn(?:ing)?|flip(?:ping)?|ship(?:ping)?|leave|leaving|keep(?:ing)?|set(?:ting)?|releas(?:e|ing)|be\s+(?:switched|turned|shipped|left|kept|set))`;
-const OFF_PHRASE = new RegExp(String.raw`\b(?:${VERB}\b${GAP}${OFF}|(?:be\s+disabled|disable|disabling)\b(?!-)|(?:set|setting|ship|shipping|use)\b${GAP}\b\w+\s*=\s*(?:false|0)\b)`, 'gi');
+// "drop/revert the ... fix|feature"; git objects ("drop the fix branch", "revert the commit of the fix") are not features
+const DROP = String.raw`(?:(?:drop(?:ped|ping)?|revert(?:ed|ing)?)\s+(?:the|this|that)\s+(?:(?!(?:of|for|from|in|with|and)\b)[\w-]+\s+){0,2}(?:fix|feature)\b(?!-|\s+(?:branch|commit|worktree|stash|merge|file|row|line|label)\b)|(?:fix|feature)\s+(?:should\s+)?be\s+(?:dropped|reverted)\b)`;
+const OFF_PHRASE = new RegExp(String.raw`\b(?:${VERB}\b${GAP}${OFF}|(?:be\s+disabled|disable|disabling)\b(?!-)|${DROP}|(?:set|setting|ship|shipping|use)\b${GAP}\b\w+\s*=\s*(?:false|0)\b)`, 'gi');
 const BARE_OFF = new RegExp(String.raw`\brecommend(?:ed|ation)?(?:\s+is)?\s*:?\s+(?:it\s+)?${OFF}|${OFF}[^.;]{0,20}\(recommended\)`, 'gi');
 const LABEL_OFF = new RegExp(OFF, 'gi');
 // the writer's own recommendation; reports about others ("the agent suggested ...") do not count
@@ -27,7 +29,7 @@ const ASKS = /\b(?:should|shall|do we|do you want|ok to|okay to|may I|can (?:I|w
 // orders in a prompt or option: the verb starts a clause. "keep"/"leave"/"default" OFF in a prompt is a state, not a remedy.
 const ORDER = /(?:^\W*(?:\d+\W+)?|[:,]\s*|\b(?:and|then|please|just|so)\s+)$/i;
 // "switch <name>, default off" in a prompt is a noun: an order has a determiner or "off <what>", and no punctuation before "off"
-const PROMPT_VERB = /^(?:disable\b|(?:turn|flip|ship)\b[^,:()]*$|switch\s+(?:off$|(?:the|this|that|these|it|its|them|our|both|all)\b[^,:()]*$))/i;
+const PROMPT_VERB = /^(?:(?:disable|drop|revert)\b|(?:turn|flip|ship)\b[^,:()]*$|switch\s+(?:off$|(?:the|this|that|these|it|its|them|our|both|all)\b[^,:()]*$))/i;
 const NOT = /\b(?:not|never|don't|no|nor|without|avoid|against|instead of|rather than)\s+(?:(?:to|be|ask\w*|recommend\w*|suggest\w*|propos\w*|advis\w*|you|we|should|ever|just|simply|it|by)\s+){0,3}$/i;
 // not a feature of ours, or off only to measure or prove something
 const OTHER = /\b(?:laptop|monitor|pc|machine|wi-?fi|kaspersky|antivirus|defender|firewall|steam|guard|hook flags?|(?:claude|tool|git|session|stop|ask|news) hook|auto-?sync|auto-?update|cron|scheduled task|loop|workflow|logging|log|tracing|trace|profiler|overlay|recording|notifications?|arms?|baseline|control run|a\/b|bisect)\b|\bto (?:confirm|verify|prove|reproduce|measure|compare|isolate|check|see)\b|\band (?:re)?run\b|\bfor (?:the|this|that|one|a) (?:\w+ )?(?:test|run|repro|smoke|timing)\b/i;
@@ -118,7 +120,11 @@ async function selfCheck() {
     'I\u2019d leave the new router off for now.', 'We should ship it disabled.', 'I recommend that the fire fix be turned off for household Sims.',
     'Recommendation: set `kFireClipHh=False` for v0.3.6.', 'The safest option is to keep the fire fix off in v0.3.6.',
     'I recommend leaving it off for v0.3.6.', 'Recommendation: OFF.', 'Ship with both mood panel switches OFF (my pick).', 'I recommend no: run it in the next chain and ship with the switch off.',
-    'The test arm hung twice. I recommend switching the fix off.');
+    'The test arm hung twice. I recommend switching the fix off.',
+    'I recommend to drop the fix for v0.3.6.', 'We should revert the fix.', 'I suggest dropping the stair fix.', 'I recommend reverting the feature.', 'Should we drop the feature?',
+    'I recommend that the fix be reverted.', 'Should the fix be dropped?');
+  ok('message', 'I recommend to revert commit abc123.', 'We should drop the stash.', 'I suggest dropping the fix branch.', 'We should revert the commit of the fix.', 'I recommend reverting the merge.',
+    'The fix was reverted in v0.3.5.', 'We dropped the fix yesterday.', 'I recommend not reverting the fix.', 'I recommend reverting the fix to reproduce the hang.');
   ok('message', 'clouding stays OFF in v0.3.6', 'switch default OFF until the live test', 'I recommend running the test arms off/on, 5 rounds each.',
     'You should turn off the laptop.', 'We should turn off the laptop tonight.', 'do not switch it off', 'I recommend not switching it off.', 'I recommend against turning the fix off.',
     'Never propose switching a feature off.', 'I recommend to hold off on the merge.', 'We should hold off the chain until git is clean.',
@@ -133,11 +139,12 @@ async function selfCheck() {
     `${CASE}\nWRONG FEATURE: fire clip household half: it hides real fires from the player, docs/1 shows the design assumes NPC lots.`,
     `${CASE}\nDECIDED BY RODNEY: 2026-12-20`);
   hit('message', `${CASE}\nWRONG FEATURE:`, `${CASE}\nWRONG FEATURE: <name>: <why the design is wrong>`, `${CASE}\nWRONG FEATURE: fire clip:`, `${CASE}\nDECIDED BY RODNEY: <date>`);
-  hit('label', 'Household half off (Recommended)', 'Switch it off', 'Ship disabled');
-  ok('label', 'Keep it on', 'Arms off/on', 'Hold off', 'Turn off the laptop', 'Hand off to an agent');
+  hit('label', 'Household half off (Recommended)', 'Switch it off', 'Ship disabled', 'Drop the fix', 'Revert the feature');
+  ok('label', 'Keep it on', 'Arms off/on', 'Hold off', 'Turn off the laptop', 'Hand off to an agent', 'Revert commit abc123', 'Drop the stash');
   hit('ask', 'Turn the fire fix off for v0.3.6?', 'Ship v0.3.6 with the household half off.');
   ok('ask', 'Clouding stays OFF in v0.3.6. Publish now?', 'Loses the fix, as if it were off.');
-  hit('prompt', 'The fix hangs in round 3. Switch the household half off and rebuild.', 'Fix the hang: disable the fire fix for household Sims.', '- Ship rc5 with the fire fix OFF.');
+  hit('prompt', 'The fix hangs in round 3. Switch the household half off and rebuild.', 'Fix the hang: disable the fire fix for household Sims.', '- Ship rc5 with the fire fix OFF.', 'Revert the fix and rebuild.', 'Drop the feature.');
+  ok('prompt', 'Revert commit abc123 and push.', 'Drop the stash.', 'Never revert the fix.', 'Revert the fix and run the repro, it must FAIL.');
   ok('prompt', 'Build it behind a default-off switch.', 'Keep clouding OFF in this build.', 'Turn the fix off and run the repro, it must FAIL.', 'Run two arms: switch off, switch on.',
     'Never switch a feature off as the remedy.', 'Find why the fix was switched off.', 'Turn the switch off for the control run.',
     'Turn no switch off.', 'Turn nothing off without asking.', 'disable-model-invocation: true', 'Selftests: never lowered, multiples, switch off.',

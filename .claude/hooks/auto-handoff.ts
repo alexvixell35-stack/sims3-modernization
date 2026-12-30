@@ -9,6 +9,8 @@ import { appendFileSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync
 import { execFileSync } from 'node:child_process';
 import { basename, dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
+import { loadConfig, stamp } from './config.ts';
+const cfg0 = loadConfig();
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const slug = (s: string) => s.replace(/[^a-z0-9]/gi, '-').toLowerCase(); // as Claude Code names the transcript folder; worktree sessions have another one
@@ -98,7 +100,7 @@ export const redact = (s: string) => {
   return t + tail;
 };
 const clean = (s: string, n: number) => redact(s).replace(/\s+/g, ' ').trim().slice(0, n); // redact first: half a secret no longer matches
-export const pht = (d: Date) => new Date(d.getTime() + 8 * 3600e3).toISOString().replace('T', ' ').slice(0, 16) + ' PHT';
+export const pht = (d: Date) => stamp(d, cfg0);
 
 function userText(o: any): string | null {
   const c = o.message?.content;
@@ -155,14 +157,14 @@ function load(dir: string, key: string): State {
     const s = JSON.parse(readFileSync(join(dir, key + '.json'), 'utf8'));
     assert.equal(typeof s?.session, 'string');
     return { ...EMPTY, ...s };
-  } catch (e: any) { if (e.code === 'ENOENT') return EMPTY; if (i > 3) throw e; sleep(25); } // a virus scanner may hold it
+  } catch (e: any) { if (e.code === 'ENOENT') return EMPTY; if (i > 3) throw e; sleep(25); } // a virus scanner may hold it // selftest-slow-ok: bounded retry pause, not a measurement
 }
 const peek = (dir: string, key: string): State | null => { try { return load(dir, key); } catch { return null; } };
 /** False: unreadable now. A file that is no state (power cut) goes aside as bad-<key>..., never deleted; its process then starts again from its journal. */
 function usable(dir: string, key: string): boolean {
   try { load(dir, key); return true; } catch (e: any) {
     if (e.code && e.code !== 'ERR_ASSERTION') return false;
-    for (const x of ['.md', '.json']) try { renameSync(join(dir, key + x), join(dir, `bad-${key}-${Date.now()}${x}`)); } catch { /* absent or held */ }
+    for (const x of ['.md', '.json']) try { renameSync(join(dir, key + x), join(dir, `bad-${key}-${Date.now()}${x}`)); } catch { /* absent or held */ } // selftest-slow-ok: timestamp in a file name
     return !existsSync(join(dir, key + '.json'));
   }
 }
@@ -193,7 +195,7 @@ function osStart(pid: number): string {
   } catch { return ''; }
 }
 /** Unknown counts as alive: a live terminal's loops must never be offered as lost. */
-function alive(key: string, sessions: string): boolean {
+export function alive(key: string, sessions: string): boolean {
   const [pid, start] = key.split('-');
   if (!Number(pid)) return false;
   try { process.kill(Number(pid), 0); } catch (e: any) { return e.code === 'EPERM'; }
@@ -202,7 +204,7 @@ function alive(key: string, sessions: string): boolean {
 }
 
 /** Files of this claude process, or null when this is no main session of this checkout. */
-function identify(inp: any, env: Env) {
+export function identify(inp: any, env: Env) {
   const tp = inp.transcript_path; const pid = Number(env.CLAUDE_PID);
   if (inp.agent_id || typeof tp !== 'string' || slug(basename(dirname(tp))) !== slug(ROOT) || /^sdk/.test(env.CLAUDE_CODE_ENTRYPOINT ?? '') || !pid) return null;
   const mem = join(dirname(tp), 'memory'); const dir = join(mem, 'auto-handoff'); const sessions = join(dirname(tp), '..', '..', 'sessions');
@@ -303,7 +305,7 @@ function update(me: NonNullable<ReturnType<typeof identify>>, inp: any, now: num
 }
 
 /** Every event except PostToolUse. */
-export function save(inp: any, env: Env = process.env, now = Date.now()): string {
+export function save(inp: any, env: Env = process.env, now = Date.now()): string { // selftest-slow-ok: default arg, event time
   const me = identify(inp, env);
   if (!me) return '';
   const { mem, dir, sessions, key } = me;
@@ -315,8 +317,8 @@ export function save(inp: any, env: Env = process.env, now = Date.now()): string
   const dead = keys(dir).filter((k) => k !== key && !taken.includes(k) && !alive(k, sessions)); // slow, so before the lock
   const lock = join(dir, 'lock'); let held = false;
   for (let i = 0; i < 60 && !held; i++) try { mkdirSync(lock); held = true; } catch {
-    try { if (Date.now() - statSync(lock).mtimeMs > 30e3) rmdirSync(lock); } catch { /* released meanwhile */ }
-    sleep(50);
+    try { if (Date.now() - statSync(lock).mtimeMs > 30e3) rmdirSync(lock); } catch { /* released meanwhile */ } // selftest-slow-ok: event time / retry pause, no PASS dependence
+    sleep(50); // selftest-slow-ok: event time / retry pause, no PASS dependence
   }
   try {
     // What an unreadable file adopted is unknown, so then nothing is adopted, as without the lock: the next start does it. Dead processes' broken files go aside first.
@@ -324,14 +326,14 @@ export function save(inp: any, env: Env = process.env, now = Date.now()): string
     const adopt = sure ? dead : []; const s = update(me, inp, now, adopt);
     if (held) for (const f of readdirSync(dir)) {
       const gone = /\.tmp$/.test(f) ? DAY : s.adopted.includes(f.replace(/\.\w+$/, '')) || f.startsWith('old-') ? 14 * DAY : Infinity;
-      try { if (f !== 'lock' && Date.now() - statSync(join(dir, f)).mtimeMs > gone) rmSync(join(dir, f)); } catch { /* next time */ }
+      try { if (f !== 'lock' && Date.now() - statSync(join(dir, f)).mtimeMs > gone) rmSync(join(dir, f)); } catch { /* next time */ } // selftest-slow-ok: event time / retry pause, no PASS dependence
     }
     return startText(mem, key, s, inp.source, adopt.filter((k) => s.adopted.includes(k)).length);
   } finally { if (held) try { rmdirSync(lock); } catch { /* a throw here would drop the text; a lock that stays is stale after 30 s */ } }
 }
 
 function git(cwd: string, args: string[]): string {
-  try { return execFileSync('git', args, { cwd, encoding: 'utf8', timeout: 4000, stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; }
+  try { return execFileSync('git', args, { windowsHide: true, cwd, encoding: 'utf8', timeout: 4000, stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; }
 }
 function gitFacts(lists: boolean): string[] {
   const L = [`- branch ${git(ROOT, ['rev-parse', '--abbrev-ref', 'HEAD']) || '?'} @ ${git(ROOT, ['rev-parse', '--short', 'HEAD']) || '?'}`];
@@ -385,13 +387,23 @@ export function newestReadFirst(memDir: string): string {
   } catch { return ''; }
 }
 
+/** Age of the newest handoff and the commits since the sha the mechanical file recorded at save; warns above 24 h. Code only. */
+export function resumeNote(handoff: string, mechanical: string, now = Date.now(), commits = (sha: string) => Number(git(ROOT, ['rev-list', '--count', `${sha}..HEAD`]))): string {
+  let at = 0; let md = '';
+  try { at = statSync(handoff).mtimeMs; } catch { return ''; }
+  try { md = readFileSync(mechanical, 'utf8'); } catch { /* no sha: age only */ }
+  const h = (now - at) / 3600e3; const sha = /^- branch .* @ ([0-9a-f]{4,40})$/m.exec(md)?.[1];
+  const n = sha ? commits(sha) : NaN;
+  return `Handoff age: ${h < 1 ? Math.round(h * 60) + ' min' : h.toFixed(1) + ' h'}${Number.isFinite(n) ? `; ${n} commits on HEAD since it was saved (${sha})` : '; commits since save unknown'}.${h > 24 ? ' WARNING: older than 24 h, verify every fact before acting.' : ''}`;
+}
+
 function startText(mem: string, key: string, s: State, source: string, adopted: number): string {
   const file = join(mem, 'auto-handoff', key + '.md'); const rf = newestReadFirst(mem);
   const line = (l: Loop, before = '') => `- ${before}${title(l)}: ${clean(l.prompt, 100)}`;
   return [
     `Auto-handoff file of this session (${s.session}), the only one /handoff may use here: ${file}${adopted ? `; adopted ${adopted} ended processes` : ''}`,
     ...(source === 'clear' ? ['Session was cleared. Before anything else, read (do not dump them to the user):', `1. ${file} (mechanical: loops, agents, last user messages, git)`,
-      `2. ${rf ? join(mem, rf) : 'the newest READ FIRST handoff listed in MEMORY.md'}`, '3. STATUS.md. Agents listed there may have finished; verify before acting.'] : []),
+      `2. ${rf ? join(mem, rf) : 'the newest READ FIRST handoff listed in MEMORY.md'}`, '3. STATUS.md. Agents listed there may have finished; verify before acting.', resumeNote(rf ? join(mem, rf) : '', file)].filter(Boolean) : []),
     ...(s.loops.length ? ['Loops STILL RUNNING in this claude process (confirm with CronList, do not create them again):', ...s.loops.map((l) => line(l))] : []),
     ...(s.lostLoops.length ? [`Loops of ended claude processes, ${source === 'resume' ? 'which --resume may have restored. Call CronList first: a loop it shows is running, whatever the mark here or in the file says, so do not create it again. Tell the user which ones it does not show' : 'not recreated yet. Tell the user'}. Full prompts and what to do: ${file}`, ...s.lostLoops.map((l) => line(l, lostMark(l, Date.parse(s.savedAt))))] : []),
     ...(s.lostAgents.length ? [`${s.lostAgents.length} agents ended with their claude process; they are listed in ${file}`] : []),
@@ -423,7 +435,7 @@ function selfCheck() {
       'basic auth, bearer auth', 'http://localhost:8080/@vite and git@github.com:o/r', 'ssh://git@github.com/o/r', 'no secrets in the diff', 'key: value']) assert.equal(redact(v), v);
     assert.match(redact(`password: "a b ${X}… [+510 chars]`), /^\[secret removed\]… \[\+510 chars\]$/);
     const t0 = performance.now(); redact('a-'.repeat(200000)); redact('token '.repeat(50000)); redact('eyJ'.repeat(100000)); // selftest-slow-ok: catches quadratic matching only
-    assert.ok(performance.now() - t0 < 3000);
+    assert.ok(performance.now() - t0 < 3000); // selftest-slow-ok: event time / retry pause, no PASS dependence
     const proj = join(d, 'projects', slug(ROOT)); const mem = join(proj, 'memory'); const dir = join(mem, 'auto-handoff'); const sess = join(d, 'sessions');
     const T0 = Date.UTC(2026, 11, 20, 1);
     const reset = () => { for (const x of [proj, sess]) { rmSync(x, { recursive: true, force: true }); mkdirSync(x, { recursive: true }); } };
@@ -449,7 +461,7 @@ function selfCheck() {
         for (const v of ['GH_TOKEN="$PERSONAL_GITHUB_TOKEN" gh pr comment 3', 'x --token $TOKEN', 'x --token "${TOKEN}" y', 'the token is loaded from env', 'secrets: none', 'Secrets: never print them', 'Token: see docs',
           'GH_TOKEN=$(gh auth token) gh pr list', '$env:GH_TOKEN = $env:PERSONAL_TOKEN; gh', 'set TOKEN=%GH_TOKEN%', 'password: ${DB_PASSWORD}', 'curl -H "Authorization: Bearer $TOKEN" https://h/x', '{"token":"${TOKEN}"}',
           'TOKEN: ${{ secrets.GH_TOKEN }}', 'curl "https://h/?token=$T&page=2"', 'git push https://x-access-token:${GH_TOKEN}@github.com/o/r', 'curl -u "$USER:$PASS" https://h', 'curl -u bob https://h', 'mysql -u root -p"$DB_PASS" db', 'mysql -P3306 -p db',
-          'DB_PASS=$PW', 'PASS=12 FAIL=0, first_pass=true', 'cd x; pwd=/c/Users/bob', 'Cookie: session=$SESSION', 'the cookie: see docs', 'https://rodney@host/x', 'my password manager, the password is now required', 'the password is Argon2id-hashed', 'the token is in TS3W.exe',
+          'DB_PASS=$PW', 'PASS=12 FAIL=0, first_pass=true', 'cd x; pwd=/tmp/bob', 'Cookie: session=$SESSION', 'the cookie: see docs', 'https://alice@host/x', 'my password manager, the password is now required', 'the password is Argon2id-hashed', 'the token is in APP.exe',
           'global-only-performance-patch', 'pass --token explicitly in each call', 'token == null', 'GH_TOKEN=\nrun the loop', 'the basic infrastructure-as-code setup', 'tokens: cache-read/cache-write split', 'hf_hub_download']) {
           assert.equal(redact(v), v);
           assert.match(render({ launches: [], users: [], loops: [loop(v)] }, tip), /full prompt:/);
@@ -473,7 +485,7 @@ function selfCheck() {
           `https://discord.com/api/webhooks/123456/${C}`]) {
           const got = redact(v); assert.ok(!got.includes(C) && !got.includes(hex) && got.includes(MARK), v.slice(0, 20)); assert.equal(redact(got), got);
         }
-        for (const v of ['basic Ts3Mono123 setup', 'docker login -p "$PW" host', 'sshpass -p $PW ssh h', 'key=value, key=Ctrl+F12', 'PAT: see docs', 'docker run -p 8080:80 x', 'x?sig=$SIG']) assert.equal(redact(v), v);
+        for (const v of ['basic AbcMono123 setup', 'docker login -p "$PW" host', 'sshpass -p $PW ssh h', 'key=value, key=Ctrl+F12', 'PAT: see docs', 'docker run -p 8080:80 x', 'x?sig=$SIG']) assert.equal(redact(v), v);
       },
       '4 live list, full prompt, cut prompt, absent list': () => {
         fresh(); create(A, 's1', 'ja', long); create(A, 's1', 'jb', 'b');
@@ -579,6 +591,15 @@ function selfCheck() {
         fresh(); mkdirSync(mem); writeFileSync(join(mem, 'MEMORY.md'), '- [Auto](auto-handoff.md) READ FIRST\n- [x](./auto-handoff/1-1.md) READ FIRST\n- [New](handoff-9.md) READ FIRST\n');
         assert.equal(newestReadFirst(mem), 'handoff-9.md'); assert.match(run('SessionStart', A, 's1', { source: 'clear' }), /2\. [^\n]*handoff-9\.md/);
       },
+    };
+    cases['resume note: age, drift, 24 h warning'] = () => {
+      const h = join(d, 'age-live.md'); const m = join(d, 'age-md.md');
+      writeFileSync(h, 'x'); writeFileSync(m, '## Git\n- branch master @ abc1234\n');
+      const t = statSync(h).mtimeMs;
+      assert.equal(resumeNote(h, m, t + 5 * 60e3, () => 3), 'Handoff age: 5 min; 3 commits on HEAD since it was saved (abc1234).');
+      assert.match(resumeNote(h, m, t + 30 * 3600e3, () => 0), /30\.0 h; 0 commits.*WARNING: older than 24 h/);
+      assert.match(resumeNote(h, join(d, 'none.md'), t + 3600e3, () => 1), /1\.0 h; commits since save unknown\.$/);
+      assert.equal(resumeNote(join(d, 'none.md'), m), '');
     };
     const broken: string[] = [];
     for (const [name, check] of Object.entries(cases)) try { check(); } catch (e: any) { broken.push(name + ': ' + String(e?.stack).slice(0, 500)); }

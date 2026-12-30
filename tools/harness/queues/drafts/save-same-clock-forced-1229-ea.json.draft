@@ -1,0 +1,51 @@
+{
+  "note": "DRAFT, about 20 min. Fill every <...>. Repro save-same-clock-forced-1229. VOID (not PASS, not a product FAIL): X in before A, mark 0, no rc=0 before B, save refused or renamed, load of A read a .txt list.",
+  "rewind": "off",
+  "gateBranch": "<branch that carries this build>",
+  "independentJobs": true,
+  "stopQueueOnFail": false,
+  "agentPackage": "<ts3agent.package>",
+  "jobs": [
+    {
+      "id": "sv-save-same-clock",
+      "asi": "<ts3native.asi>",
+      "iniBase": "<ts3native.ini>",
+      "fixesPackage": "<ts3fixes.package>",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "scriptErrorsMax": 0,
+      "timeoutMin": 45,
+      "ini": {
+        "Clouded.Born": 1
+      },
+      "run": {
+        "repro": "save-same-clock-forced-1229"
+      },
+      "logRequire": {
+        "save-guard: page-in refused by keepout lot=0x0908001FDB5CDC40": 1
+      },
+      "logForbid": {
+        "separatesave: written under a new name": 0
+      },
+      "regexCases": {
+        "save-guard: page-in refused by keepout lot=0x0908001FDB5CDC40": {
+          "match": [
+            "ts3fixes: save-guard: page-in refused by keepout lot=0x0908001FDB5CDC40 why=savecomplete"
+          ],
+          "noMatch": [
+            "ts3fixes: save-guard: page-in refused by keepout lot=0x1 why=x"
+          ]
+        },
+        "separatesave: written under a new name": {
+          "match": [
+            "ts3fixes: separatesave: written under a new name"
+          ],
+          "noMatch": [
+            "ts3fixes: separatesave: on"
+          ]
+        }
+      }
+    }
+  ]
+}

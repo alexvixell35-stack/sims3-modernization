@@ -145,6 +145,23 @@ namespace Ts3Fixes
             {
                 ulong id = 0;
                 try { id = ObjectId.Value; } catch (Exception) { }
+                if (sFpoId != 0 && Instantiator.kCloudedModGuardG2 && MgDestroy(this, id)) return;   // docs/402 G2 (ModGuard.cs)
+                CiMarkDestroy(this, id);  // docs/370 §102 diag (CloudedIdentity.cs)
+                if (sFpoOwn.Count > 0 && id != 0) FpoCascadeSeen(id);   // docs/399 sec. 14.4
+                ulong was = sMgDying;
+                if (sFpoId != 0 && sMgTombIds.ContainsKey(id)) sMgDying = id;   // docs/402: its own UnParent / inventory removal must not flush the lot
+                try { DestroyOrig(); } finally { sMgDying = was; }
+                SdiUrnDestroy(this, id);  // docs/359 (SimDescIndex.cs)
+                FpoDestroyNote(this, id);  // docs/399 sec. 14.5 diag (CloudedFrozenPageOut.cs)
+                TkpDestroyed(this, id);  // docs/370 §242: a seen-set id the game destroyed (TokenPrune.cs, cloudedtokenprune; off = one switch lookup)
+                if (id == 0 || !sPl.Seeded || !sPl.Has(id)) return;
+                try { if (GameObject.GetObject(new ObjectGuid(id)) == null && sPl.Drop(id)) { int[] c = PatchCounters(); c[1722]++; DrPlGauges(c); } } catch (Exception) { PatchCounters()[410]++; }
+            }
+            // Released v0.3.7 body, kept for saved frames (docs/1021). Do not change.
+            public void DestroyHook_v037()
+            {
+                ulong id = 0;
+                try { id = ObjectId.Value; } catch (Exception) { }
                 DestroyOrig();
                 SdiUrnDestroy(this, id);  // docs/359 (SimDescIndex.cs)
                 if (id == 0 || !sPl.Seeded || !sPl.Has(id)) return;

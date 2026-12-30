@@ -355,7 +355,7 @@ name, kept in the CSV comment as `Suggested name:`. Most only restyle a Mono or 
 | `0xE49B10` | `GC_heap_section_limit_a` | `GC_AddHeapSection` | Appends to the 768-entry heap section tables. |
 | `0xE4EEF0` | `GC_heap_section_limit_b` | `GC_win32_get_mem_recorded` | Gets memory and records the section. |
 | `0xE4B8D0` | `GC_hot_2` | `GC_next_used_block` | Walks to the next block in use. |
-| `0xE4D270` | `GC_per_frame_path_a` | `GC_mark_some` | One step of the mark state machine (states 0-5), 1 when marking is done. |
+| `0xE4D270` | `GC_mark_some_inner` (was `GC_per_frame_path_a`) | `GC_mark_some_inner` | One step of the mark state machine (states 0-5), 1 when marking is done. |
 | `0xE4D460` | `GC_per_frame_path_b` | `GC_mark_some_protected` | The same step under an exception guard. |
 | `0xEBBDE0` | `g_hash_table_lookup` | `MonoGLib_HashTableLookupExtended` | Returns 1 with key and value out pointers, like `g_hash_table_lookup_extended`. |
 

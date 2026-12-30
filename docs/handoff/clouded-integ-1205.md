@@ -73,7 +73,7 @@ PASS (all mutants killed), unloaddesim, cloudedhouseboats, cloudedworldtypes PAS
     `ts3agent.package.clouded-integ-1205` (cloudedcreatedetect in PatchHandlers), both in game-copy + builds.json (9ae60dbce).
     Native: see "Native build" below.
 20. Matrix: docs/data/clouded-holders-matrix-integ-1205.md (born all levers 735 of 937; the tool now reads the reader-proxy
-    column + lever 2 unit lift). Scan needs `--atlas C:/Users/<user>/IdeaProjects/boundless-atlas` from a worktree.
+    column + lever 2 unit lift). Scan needs `--atlas C:/Users/rodne/IdeaProjects/boundless-atlas` from a worktree.
 21. Queue `clouded-integ-1205.json` (3418553f8): 9 jobs, new repros clouded-integ-ap / -ss / -su. Dry-run: only
     "asi missing" until the native build is staged. SU: the `travel_home` wait copies OL's `world_type` Base check;
     look there first if SU hangs.

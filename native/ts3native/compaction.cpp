@@ -8,15 +8,20 @@
 //   9  the player declined the offer (log only; the arm is used up)
 //   0  verdict: compact now?  (a fresh VirtualQuery walk on the sim thread, ~0.5-30 ms, once per save)
 //   1  after a "no": show the "restart the game" notice? (once, only when Compaction went off for the session and memory is low)
-//   2  mode is "offered" (Enabled=2: ask the player)      3  route is the main menu (Route=1)
+//   2  mode is "offered" (Enabled=2: ask the player)
 //   4  compaction begins (log)                             5  world back after a compaction: log, "did it help" (§3.4)
 //   6  compaction skipped / failed (reason in bits 8-15): off for the session
 //   0x10000 | field << 5 | bit: bit 0-15 of field 0 = largest free MB at the verdict, 1 = gain MB of the last compaction
+//   0x20100 | bit (bit 0-8): docs/384 §4 P4 preload ring cap (bits 0-7, from [Clouded] Level / PreloadCap), bit 8 = answered;
+//            read once a world by ts3fixes CloudedPreload.cs (PrCap). Answers with [Compaction] off too.
+//   0x20200 | bit (bit 0-12): [Clouded] UnboundHoldSteps (bits 0-11, 60..600), bit 12 = answered; read once by ts3fixes
+//            CloudedBorn.cs (CbHoldCeiling). Answers with [Compaction] off too.
+//   0x20000  memory gate (docs/376 §11.8, Rodney 12-05): largest free block < ThresholdMB now? Answers with [Compaction] off too
+//            (ts3fixes CloudedHousehold.cs HpTight asks at most every 10 s; a fresh walk each time).
 // Answer false for everything with [Compaction] Enabled=0, [UserDiag] off, or without ts3native: ts3fixes then never compacts.
 // Nothing goes into the save; the state ts3fixes restores lives in its own memory (the process survives the reload).
 
 static int g_cpMode;                                // 0 off, 1 opt-in (compact after a low save), 2 offered (ask)
-static int g_cpRoute;                               // 0 direct (EA ReloadWorld), 1 main menu (Quit to Main Menu + load)
 static DWORD g_cpOnMB = 320, g_cpRearmMB = 256, g_cpMinMin = 60, g_cpAfterMin = 10;
 static bool g_cpApexGuard;                          // Apex Radiance MemoryGuard on: T_on = max(ours, 320) (docs/204 §3.2)
 
@@ -91,7 +96,35 @@ static void CpAfterSample(DWORD bigMB) {  // memory worker, every periodic sampl
 static const char* const kCpWhy[] = {"?", "state refused after the offer (travel, build/buy, CAS, emergency, dialog)", "no save file details",
                                      "reload threw", "world load failed or another file loaded"};
 
+// Pure (selftest): the docs/376 §11.8 memory gate. Same line as the verdict's "under the threshold" (CpThreshold).
+static bool CpTight(DWORD bigMB, DWORD onMB, bool apexGuard) { return bigMB < CpThreshold(onMB, apexGuard); }
+
+static u8 CpTightOp() {
+    static int s_last = -1;  // log on change only
+    const DWORD big = CpBigMB(), t = CpThreshold(g_cpOnMB, g_cpApexGuard);
+    const bool tight = CpTight(big, g_cpOnMB, g_cpApexGuard);
+    if (s_last != (int)tight) s_last = tight, Log("compaction: memory gate %s (largest free %lu MB, threshold %lu MB)", tight ? "TIGHT" : "loose", big, t);
+    return tight;
+}
+
+// docs/384 §4 P4 + docs/381: the preload ring cap. PreloadCap > 0 wins (max 255); else Level off 0, light 45, aggressive 15,
+// normal or anything else 30 (light 45 is ours, docs/381 names no number).
+static DWORD g_clPreloadCap = 30;
+static DWORD ClPreloadCap(const wchar_t* level, int capOverride) {
+    if (capOverride > 0) return capOverride > 255 ? 255u : (DWORD)capOverride;
+    if (!_wcsicmp(level, L"off")) return 0;
+    if (!_wcsicmp(level, L"light")) return 45;
+    if (!_wcsicmp(level, L"aggressive")) return 15;
+    return 30;
+}
+
+static DWORD g_clHoldSteps = 60;
+static DWORD ClHoldSteps(int v) { return v < 60 ? 60u : v > 600 ? 600u : (DWORD)v; }
+
 static u8 CpOp(DWORD lo) {
+    if (lo >= 0x20200 && lo <= 0x2020C) return lo == 0x2020C ? 1 : (u8)(g_clHoldSteps >> (lo & 15) & 1);  // before the mode gate
+    if (lo >= 0x20100 && lo <= 0x20108) return lo == 0x20108 ? 1 : (u8)(g_clPreloadCap >> (lo & 7) & 1);  // before the mode gate
+    if (lo == 0x20000) return CpTightOp();  // before the mode gate: works with [Compaction] Enabled=0
     if (!g_cpMode) return 0;
     if (lo >= 0x10000 && lo < 0x10100) {
         const DWORD field = (lo >> 5) & 7, bit = lo & 31;
@@ -119,11 +152,10 @@ static u8 CpOp(DWORD lo) {
             return due;
         }
         case 2: return g_cpMode == 2;
-        case 3: return g_cpRoute == 1;
         case 4:
             g_cp.beforeMB = g_cp.verdictMB, g_cp.beginTick = g_cp.lastTick = GetTickCount();
             g_cp.count++;
-            Log("compaction: begin #%d (%s route), largest free before %lu MB, uptime %lu min", g_cp.count, g_cpRoute == 1 ? "main menu" : "direct",
+            Log("compaction: begin #%d (main menu route), largest free before %lu MB, uptime %lu min", g_cp.count,
                 g_cp.beforeMB, (GetTickCount() - g_udT0) / 60000);
             return 1;
         case 5: {
@@ -147,6 +179,17 @@ static u8 CpOp(DWORD lo) {
 }
 
 static void ApplyCompaction(const wchar_t* ini) {
+    // the threshold also serves the op 0x20000 memory gate, which answers with Compaction off (docs/376 §11.8)
+    g_cpOnMB = GetPrivateProfileIntW(L"Compaction", L"ThresholdMB", 320, ini);
+    {  // docs/384 §4 P4: the preload ring cap (op 0x20100), read with Compaction off too
+        wchar_t lv[32] = L"";
+        GetPrivateProfileStringW(L"Clouded", L"Level", L"normal", lv, 32, ini);
+        g_clPreloadCap = ClPreloadCap(lv, (int)GetPrivateProfileIntW(L"Clouded", L"PreloadCap", 0, ini));
+        g_clHoldSteps = ClHoldSteps((int)GetPrivateProfileIntW(L"Clouded", L"UnboundHoldSteps", 60, ini));
+        Log("clouded: UnboundHoldSteps=%lu", g_clHoldSteps);
+    }
+    if (g_cpOnMB > 4000) g_cpOnMB = 4000;
+    g_cpApexGuard = g_apexFound && (g_apexOn & AXF_MEMORY_GUARD);
     g_cpMode = GetPrivateProfileIntW(L"Compaction", L"Enabled", 0, ini);
     if (g_cpMode < 0 || g_cpMode > 2) g_cpMode = 0;
     if (!g_cpMode) return;
@@ -155,7 +198,6 @@ static void ApplyCompaction(const wchar_t* ini) {
         g_cpMode = 0;
         return;
     }
-    g_cpRoute = GetPrivateProfileIntW(L"Compaction", L"Route", 0, ini) == 1;
     g_cpOnMB = GetPrivateProfileIntW(L"Compaction", L"ThresholdMB", 320, ini);
     g_cpRearmMB = GetPrivateProfileIntW(L"Compaction", L"RearmMB", 256, ini);
     g_cpMinMin = GetPrivateProfileIntW(L"Compaction", L"MinMinutes", 60, ini);
@@ -163,7 +205,7 @@ static void ApplyCompaction(const wchar_t* ini) {
     if (g_cpOnMB > 4000) g_cpOnMB = 4000;
     if (g_cpRearmMB > 2048) g_cpRearmMB = 2048;
     g_cpApexGuard = g_apexFound && (g_apexOn & AXF_MEMORY_GUARD);
-    Log("compaction: on (%s, %s route), threshold %lu MB%s, rearm +%lu MB, at least %lu min apart, after-line at +%lu min",
-        g_cpMode == 2 ? "offered" : "opt-in", g_cpRoute ? "main menu" : "direct", CpThreshold(g_cpOnMB, g_cpApexGuard),
+    Log("compaction: on (%s, main menu route), threshold %lu MB%s, rearm +%lu MB, at least %lu min apart, after-line at +%lu min",
+        g_cpMode == 2 ? "offered" : "opt-in", CpThreshold(g_cpOnMB, g_cpApexGuard),
         g_cpApexGuard ? " (Apex MemoryGuard: at least 320)" : "", g_cpRearmMB, g_cpMinMin, g_cpAfterMin);
 }

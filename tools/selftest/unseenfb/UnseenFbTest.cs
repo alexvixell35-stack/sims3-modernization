@@ -259,6 +259,13 @@ static class UnseenFbTest
         Check(UrCore.GroupOk(true, 3, 3) && !UrCore.GroupOk(true, 3, 2) && !UrCore.GroupOk(false, 3, 3) && !UrCore.GroupOk(true, 0, 0), "groups: leader, all or none");
         // nested-plan test per task (2026-10-31 fix: a global count made every plan nested while another task slept in its plan)
         UrTaskDepth td = new UrTaskDepth();
+        // two sleeping routable checks interleaved (FewerPlans RoutableHook): A in, B in, A out (normal or by exception), B out
+        td.Enter(10); td.Enter(11); td.Exit(10);
+        Check(td.Depth(10) == 0 && td.Depth(11) == 1 && td.Depth(12) == 0, "routable: only the task still checking is flagged");
+        td.Exit(11);
+        Check(td.Tasks == 0, "routable: no flag left after both");
+        td.Enter(13); td.Clear();                      // destroyed in its wait, then world quit
+        Check(td.Depth(13) == 0 && td.Tasks == 0, "routable: world quit drops a dead task's flag");
         td.Enter(1);                                   // task 1 plans, then sleeps (route job wait / D hold)
         Check(td.Enter(2) == 1 && td.Depth(2) == 1, "depth: another task's plan meanwhile is not nested");
         td.Exit(2);

@@ -17,7 +17,7 @@ import { promisify } from 'node:util';
 // mutant: ["rule copy keeps rewind:false", "for (const j of ruleQ.jobs) delete j.rewind;", ""]
 // mutant: ["audit exit never 2", "assert.equal(await exitOf({ TS3_AUDIT_EXIT: undefined }), 2", "assert.equal(await exitOf({ TS3_AUDIT_EXIT: undefined }), 0"]
 // mutant: ["lone group kept", "j.id !== 'sv-careers-settle-keep'", "true"]
-// mutant: ["third member stays in the world", "'clouded-catchup-sv']", "'nraas-roles-sv-control']"]
+// mutant: ["third member stays in the world", "'clouded-native-defer-sv']", "'nraas-roles-sv-control']"]
 
 const here = dirname(fileURLToPath(import.meta.url));
 const smoke = join(here, 'queues', 'archive', 'fold-smoke-1211.json');
@@ -42,7 +42,7 @@ assert.ok(finals.every(loadsSave), 'every Final job loads a save in-session');
 const ruleQ = JSON.parse(JSON.stringify(q));
 for (const j of ruleQ.jobs) delete j.rewind;
 const base = q.jobs.find((j: any) => j.id === 'sv-careers-park-all');
-const reloadQ = { ...q, jobs: ['rewind-s1-smoke-sv', 'rewind-s2-smoke-sv', 'clouded-catchup-sv'].map(r => ({ ...base, id: `g-${r}`, run: { repro: r }, foldGroup: undefined, soloRepro: undefined })) };
+const reloadQ = { ...q, jobs: ['rewind-s1-smoke-sv', 'rewind-s2-smoke-sv', 'clouded-native-defer-sv'].map(r => ({ ...base, id: `g-${r}`, run: { repro: r }, foldGroup: undefined, soloRepro: undefined })) };
 const dir = mkdtempSync(join(tmpdir(), 'qwire-'));
 try {
   const w = (n: string, o: unknown) => { const f = join(dir, n); writeFileSync(f, JSON.stringify(o)); return f; };
@@ -52,7 +52,7 @@ try {
   assert.equal(asIs.filter(l => /no rewind: rewind: false/.test(l)).length, finals.length, 'committed: the Final jobs start fresh by "rewind": false');
   assert.ok(rule.some(l => /rewind auto: 1 of 4 jobs start from a rewind \(1 groups\)/.test(l)), 'mutation: without "rewind": false the Final jobs still never join a group');
   assert.equal(rule.filter(l => /no rewind: the repro loads a save in-session/.test(l)).length, finals.length, 'mutation: rewindBlock keeps every load_save repro out of rewind groups (rewindAt "Final" too)');
-  assert.deepEqual(reload.filter(l => l.includes('not grouped')).map(l => l.split(':')[0].replace(/^[\d:]+ /, '')), ['g-clouded-catchup-sv'], 'mutation: a grouped job that reloads with a snapshot held runs fresh (not grouped)');
+  assert.deepEqual(reload.filter(l => l.includes('not grouped')).map(l => l.split(':')[0].replace(/^[\d:]+ /, '')), ['g-clouded-native-defer-sv'], 'mutation: a grouped job that reloads with a snapshot held runs fresh (not grouped)');
   assert.ok(reload.some(l => /rewind auto: 1 of 3 jobs start from a rewind \(1 groups\)/.test(l)), 'mutation: the two members that stay in the world keep their group');
   // a group left with one member is dropped: no "1 groups" left over
   const lone = w('lone.json', { ...q, jobs: q.jobs.filter((j: any) => j.id !== 'sv-careers-settle-keep') });

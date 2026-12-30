@@ -45,7 +45,7 @@ static void SctCell(int tree, DWORD pos, DWORD flags, DWORD* mult, DWORD* cls) {
 
 static void __fastcall SctCtor(u8* cur) {
     SctCursor* c = (SctCursor*)cur;
-    c->vt = 0x0107396C, c->w04 = 0, c->w08 = 0, c->w0c = 0, c->w10 = 0, c->w14 = 0, c->w18 = 0x4000, c->w1c = 0, c->w20 = 0;
+    c->vt = TS3A(0x0107396C), c->w04 = 0, c->w08 = 0, c->w0c = 0, c->w10 = 0, c->w14 = 0, c->w18 = 0x4000, c->w1c = 0, c->w20 = 0;
 }
 static void __fastcall SctRoot(u8* cur, void*, const u8* tree, unsigned int, unsigned int, unsigned int size, unsigned int, unsigned int,
                                unsigned int, unsigned int, unsigned int node, unsigned int) {

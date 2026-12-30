@@ -1,0 +1,194 @@
+{
+ "gateBranch": "merge/integration-1212d",
+ "note": "NOT RUN, NOT ARMED, set integration-1212d. Far opportunity search (farsimsearch, docs/handoff/far-search-1212.md), correctness only. A FAIL with \"hollow\" = no far Sim to search for: no answer about the fix.",
+ "rewind": "off",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/ts3agent.package.integration-1212d",
+ "regexCases": {
+  "^ts3native 0[.]36[.][0-9]+-int1212d ": {
+   "match": [
+    "ts3native 0.36.349-int1212d loaded"
+   ],
+   "noMatch": [
+    "ts3native 0.36.348-int1212c loaded"
+   ]
+  },
+  "^FAIL( |$)": {
+   "match": [
+    "FAIL repro farsim-search: step 9"
+   ],
+   "noMatch": [
+    "OK   repro farsim-search",
+    "farhold sim check: FAIL-safe line"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kUnloadDesimFar(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedBorn, kUnloadDesimFar"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kUnloadDesimFarX"
+   ]
+  },
+  "^ts3fixes: farsimsearch check: as expected: 3 of 3 searches equal EA's, [1-9][0-9]* Sims found, made live 0 \\(control\\)$": {
+   "match": [
+    "ts3fixes: farsimsearch check: as expected: 3 of 3 searches equal EA's, 41 Sims found, made live 0 (control)"
+   ],
+   "noMatch": [
+    "ts3fixes: farsimsearch check: WRONG: 2 of 3 searches equal EA's, 41 Sims found, made live 0 (control)",
+    "ts3fixes: farsimsearch check: WRONG: 3 of 3 searches equal EA's, 0 Sims found, made live 0 (control)",
+    "ts3fixes: farsimsearch check: as expected: Ann Bee found 1 (EA alone 0), live True, unseen True, own spot, made live 1, must-be-0 0 (find)"
+   ]
+  },
+  "^ts3fixes: farsimsearch check: as expected: .+ made live 1, must-be-0 0 \\(find\\)$": {
+   "match": [
+    "ts3fixes: farsimsearch check: as expected: Ann Bee found 1 (EA alone 0), live True, unseen True, own spot, made live 1, must-be-0 0 (find)",
+    "ts3fixes: farsimsearch check: as expected: Ann Bee found 1 (EA alone 0), live True, unseen True, footpath, made live 1, must-be-0 0 (find)"
+   ],
+   "noMatch": [
+    "ts3fixes: farsimsearch check: WRONG: Ann Bee found 0 (EA alone 0), live False, unseen False, own spot, made live 0, must-be-0 1 (find)",
+    "ts3fixes: farsimsearch check: WRONG: no far Sim of 3 to search for, 3 without an unseen place (hollow) (find)",
+    "ts3fixes: farsimsearch check: as expected: 3 of 3 searches equal EA's, 41 Sims found, made live 0 (control)"
+   ]
+  },
+  "^ts3fixes: farsim: stood down ": {
+   "match": [
+    "ts3fixes: farsim: stood down reason=audit tick=108388 householdInFar=0 hhCaught=1 drift=0 ownerConflict=0 sims=1 more=0",
+    "ts3fixes: farsim: stood down sim: counted=hhCaught id=7215113988226514 state=FarHome scope=unknownScope via=forced eaPush tick=108388 name=Agnes Crumplebottom fact=noAutonomy inPass=1 destroyed=0 desc=1 body=0 autonomy=0 household=1 active=0 parked=0 held=1",
+    "ts3fixes: farsim: stood down reason=clamp tick=5 householdInFar=0 hhCaught=0 drift=0 ownerConflict=0 sims=0 more=0",
+    "ts3fixes: farsim: stood down reason=nraas tick=5 householdInFar=0 hhCaught=0 drift=0 ownerConflict=0 sims=0 more=0"
+   ],
+   "noMatch": [
+    "ts3fixes: farsim: hour far=0 held=0 goFar=3 demotes=1 takes=0 stood=1",
+    "ts3fixes: farsim: shadow household end: householdInFar 0 hhCaughtInFar 0 driftHousehold 0 ownerConflict 0 fViolations 0 illegal 0 stoodDown 0 hhBlockedAtGoFar 0 scopePromoted 0",
+    "ts3fixes: clouded-desim: far gate open"
+   ]
+  },
+  "far gate closed \\(first missing stood down\\)": {
+   "match": [
+    "ts3fixes: clouded-desim: far gate closed (first missing stood down)",
+    "clouded-desim: far gate closed (first missing stood down)"
+   ],
+   "noMatch": [
+    "ts3fixes: clouded-desim: far gate open",
+    "ts3fixes: clouded-desim: far gate closed (first missing farsimoneinst)",
+    "ts3fixes: clouded-desim: far gate closed (first missing far driver)"
+   ]
+  },
+  "^ts3fixes: farsim: hour .* stood=1$": {
+   "match": [
+    "ts3fixes: farsim: hour far=0 held=0 goFar=3 demotes=1 takes=0 stood=1"
+   ],
+   "noMatch": [
+    "ts3fixes: farsim: hour far=3 held=1 goFar=3 demotes=1 takes=0 stood=0",
+    "ts3fixes: farsim: hour far=1 held=0 goFar=1 demotes=0 takes=0 stood=10",
+    "ts3fixes: farsim: stood down reason=audit tick=1 householdInFar=0 hhCaught=1 drift=0 ownerConflict=0 sims=1 more=0"
+   ]
+  },
+  "^ts3fixes: farsim: hour .*\\b(far|held|goFar|demotes|takes)=[1-9]": {
+   "match": [
+    "ts3fixes: farsim: hour far=3 held=0 goFar=3 demotes=0 takes=0 stood=0",
+    "ts3fixes: farsim: hour far=0 held=2 goFar=0 demotes=2 takes=0 stood=0",
+    "ts3fixes: farsim: hour far=0 held=0 goFar=1 demotes=0 takes=0 stood=0",
+    "ts3fixes: farsim: hour far=0 held=0 goFar=0 demotes=1 takes=0 stood=0",
+    "ts3fixes: farsim: hour far=0 held=0 goFar=0 demotes=0 takes=1 stood=0",
+    "ts3fixes: farsim: hour far=12 held=10 goFar=40 demotes=11 takes=2 stood=0"
+   ],
+   "noMatch": [
+    "ts3fixes: farsim: hour far=0 held=0 goFar=0 demotes=0 takes=0 stood=0",
+    "ts3fixes: farsim: hour far=0 held=0 goFar=0 demotes=0 takes=0 stood=1",
+    "ts3fixes: farsim: shadow on (docs/345), model v2",
+    "farsim: hour far=3 held=0 goFar=3 demotes=0 takes=0 stood=0",
+    "ts3fixes: liveness hour: checks 40 short 3 wakeT4 2"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "bp-far-search",
+   "note": "Control first (far off: EA's list unchanged), then a held far Sim is found by name at its own spot. [est 12 min] Both checks must have run: their farsimsearch check: lines are required (a profile run that skips a repro no longer passes)",
+   "asi": "game-copy/ts3native.asi.integration-1212d",
+   "iniBase": "game-copy/ts3native.ini.integration-1212d",
+   "fixesPackage": "game-copy/ts3fixes.package.integration-1212d",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP",
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "farsim-search-off",
+       "minutes": 2
+      },
+      {
+       "id": "farsim-search",
+       "minutes": 5
+      }
+     ]
+    }
+   },
+   "timeoutMin": 30,
+   "logRequire": {
+    "^ts3native 0[.]36[.][0-9]+-int1212d ": 1,
+    "^ts3fixes: farsimsearch check: as expected: 3 of 3 searches equal EA's, [1-9][0-9]* Sims found, made live 0 \\(control\\)$": 1,
+    "^ts3fixes: farsimsearch check: as expected: .+ made live 1, must-be-0 0 \\(find\\)$": 1,
+    "^ts3fixes: farsim: hour .*\\b(far|held|goFar|demotes|takes)=[1-9]": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0,
+    "^ts3fixes: farsim: stood down ": 0,
+    "far gate closed \\(first missing stood down\\)": 0,
+    "^ts3fixes: farsim: hour .* stood=1$": 0
+   }
+  },
+  {
+   "id": "bp-far-search-clouded",
+   "note": "The far Sim's home is clouded: built on a footpath, no page-in. [est 20 min]",
+   "asi": "game-copy/ts3native.asi.integration-1212d",
+   "iniBase": "game-copy/ts3native.ini.integration-1212d",
+   "fixesPackage": "game-copy/ts3fixes.package.integration-1212d",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "menu",
+   "timeoutMin": 60,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.ReserveIds": 1,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Far.Surface": 1
+   },
+   "run": {
+    "repro": "farsim-search-clouded"
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "logRequire": {
+    "^ts3native 0[.]36[.][0-9]+-int1212d ": 1,
+    "^ts3fixes: settings on: (.*, )?kUnloadDesimFar(, |$)": 1,
+    "^ts3fixes: farsim: hour .*\\b(far|held|goFar|demotes|takes)=[1-9]": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0,
+    "^ts3fixes: farsim: stood down ": 0,
+    "far gate closed \\(first missing stood down\\)": 0,
+    "^ts3fixes: farsim: hour .* stood=1$": 0
+   }
+  }
+ ]
+}

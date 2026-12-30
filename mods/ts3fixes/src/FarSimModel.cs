@@ -14,7 +14,7 @@ namespace Ts3Fixes
     // clock, no table keyed by an object and no floating-point field.
     public static class FarSimModel
     {
-        public const int kModelVersion = 1;  // sidecar mv.fs; a new slot or a changed table bumps it (docs/345 §8.3)
+        public const int kModelVersion = 2;  // sidecar mv.fs; a new slot or a changed table bumps it (docs/345 §8.3); 2 = venue calibration (docs/911)
 
         // States (docs/345 §4.1), ordinals are part of the trace hash.
         public const int Live = 0, GoFarPending = 1, FarHome = 2, FarSleep = 3, FarTransit = 4, FarWork = 5, FarSchool = 6,
@@ -61,7 +61,7 @@ namespace Ts3Fixes
 
         public const uint kEpisodeDay = 0xFFFFFFFF;  // key day of episode-wide draws
         public const ulong SlotSleepJitter = 1, SlotVenueGo = 2, SlotVenuePick = 3, SlotStayLen = 4, SlotVisitDraw = 5,
-            SlotVisitHour = 6, SlotPhase = 0x100, SlotDrift = 0x200;
+            SlotVisitHour = 6, SlotVenueGap = 7, SlotPhase = 0x100, SlotDrift = 0x200;
         public const int DriftRel = 0, DriftSkill = 1, DriftCareer = 2;
 
         // §6.1: phase of one motive in thousandths of an hour, EA's own range of +-1 h (Motive.kMaxMotiveTimeDelta) [verified
@@ -187,7 +187,7 @@ namespace Ts3Fixes
             public int TpmNum = 75, TpmDen = 2;  // SimClock: 37.5 ticks per sim minute [verified decompiled], kept as a fraction
             public int LiveRadiusCm = 15000, HandoffRadiusCm = 20000, FarRadiusCm = 45000, RingCm = 0;
             public int FarDwellMin = 30, ParkedDwellMin = 60, BoundaryPassMin = 5, GoFarTimeoutMin = 120, GoFarRetryMin = 60,
-                FlapWindowMin = 10, DueBudget = 8, PrebuildMin = 60, VenueGoPct = 40;
+                FlapWindowMin = 10, DueBudget = 8, PrebuildMin = 60, VenueGoPct = 75;  // 75: FS-4 venue share (docs/911 §3)
             public bool Work, Venue, Visit;
             public int StatesOff;  // bit per state: unreachable ([FarSim] StatesOff)
             public long Ticks(int minutes) { return (long)minutes * TpmNum / TpmDen; }
@@ -278,16 +278,24 @@ namespace Ts3Fixes
                 for (int bi = 0; bi < free.Count && n > 0 && left > 0; bi++)
                 {
                     Piece f = free[bi];
-                    ulong k = (ulong)bi << 8;
-                    if (f.Z - f.A < 120 || Range(Draw(seed, ep, ud, rev, SlotVenueGo | k), 100) >= (uint)c.VenueGoPct) continue;
-                    ulong v = inp.Venue(day, (int)Range(Draw(seed, ep, ud, rev, SlotVenuePick | k), (uint)n));
-                    int stay = 60 + (int)Range(Draw(seed, ep, ud, rev, SlotStayLen | k), 121), t = inp.TravelMin(home, v);
-                    if (stay > f.Z - f.A - 2 * t) stay = f.Z - f.A - 2 * t;
-                    if (stay < 1) continue;
-                    Carve(l, f.A, f.A + t, FarTransit, v);
-                    Carve(l, f.A + t, f.A + t + stay, FarVenue, v);
-                    Carve(l, f.A + t + stay, f.A + 2 * t + stay, FarTransit, home);
-                    left--;
+                    // v2 (docs/911 §3): up to two tries per free block, each after a seeded 0-2 h at home; a try that
+                    // draws "stay home" keeps the Sim home for 2 h. Stays 2-6 h (v1: one try at the block start, 1-3 h).
+                    for (int ti = 0, a = f.A; ti < 2 && left > 0; ti++)
+                    {
+                        ulong k = (ulong)bi << 8 | (ulong)ti << 16;
+                        int s0 = a + (int)Range(Draw(seed, ep, ud, rev, SlotVenueGap | k), 121);
+                        if (f.Z - s0 < 120) break;
+                        if (Range(Draw(seed, ep, ud, rev, SlotVenueGo | k), 100) >= (uint)c.VenueGoPct) { a = s0 + 120; continue; }
+                        ulong v = inp.Venue(day, (int)Range(Draw(seed, ep, ud, rev, SlotVenuePick | k), (uint)n));
+                        int stay = 120 + (int)Range(Draw(seed, ep, ud, rev, SlotStayLen | k), 241), t = inp.TravelMin(home, v);
+                        if (stay > f.Z - s0 - 2 * t) stay = f.Z - s0 - 2 * t;
+                        if (stay < 1) break;
+                        Carve(l, s0, s0 + t, FarTransit, v);
+                        Carve(l, s0 + t, s0 + t + stay, FarVenue, v);
+                        Carve(l, s0 + t + stay, s0 + 2 * t + stay, FarTransit, home);
+                        a = s0 + 2 * t + stay;
+                        left--;
+                    }
                 }
             }
             if (c.Visit && l.Count <= kMaxBlocks - 2)
@@ -369,17 +377,45 @@ namespace Ts3Fixes
 
         public delegate void DropSink(ulong id);
 
+        // One Sim that raised a household counter (docs/345 §14; docs/handoff/far-standdown-1213.md): what the stand-down line
+        // names. State = the record's state at the count (-1 = no record), Excl = the scope answer, Via = the call that counted.
+        // check for the mutants: --check "node tools/selftest/farsim/run.ts"
+        // mutant: ["stand-down sink not called", "if (OnStandDown != null) OnStandDown(reason, now); PromoteAll", "PromoteAll"]
+        // mutant: ["stand-down sink after the promote", "if (OnStandDown != null) OnStandDown(reason, now); PromoteAll(now, WStandDown);", "PromoteAll(now, WStandDown); if (OnStandDown != null) OnStandDown(reason, now);"]
+        // mutant: ["audit stand-down unnamed", "StandDown(now, \"audit\");", "StandDown(now);"]
+        // mutant: ["EP3 hit not kept", "N[CHhCaughtInFar]++; AddHit(", "N[CHhCaughtInFar]++; if (false) AddHit("]
+        // mutant: ["V2 hit not kept", "N[CHouseholdInFar]++; AddHit(", "N[CHouseholdInFar]++; if (false) AddHit("]
+        // mutant: ["forced reason lost", "mVia = \"forced\"; mViaWhy = why;", "mVia = \"forced\"; mViaWhy = -1;"]
+        // mutant: ["drain not named", "mVia = \"drain\"; mViaWhy = -1;", ""]
+        // mutant: ["hit cap off by one", "if (Hits.Count < kHitCap) Hits.Add(h);", "if (Hits.Count <= kHitCap) Hits.Add(h);"]
+        // mutant: ["hit state after the fact", "h.State = r != null ? r.State : -1;", "h.State = -1;"]
+        // mutant: ["hit note sink not called", "if (OnHit != null) OnHit(h);", ""]
+        // mutant: ["unknown scope no longer caught in the drain", "if (ScopeExcl(x)) { N[CHhCaughtInFar]++;", "if (x == XHousehold) { N[CHhCaughtInFar]++;"]
+        // mutant: ["scope Sim in far no longer stands the machine down", "+ N[COwnerConflict] > 0) StandDown", "+ N[COwnerConflict] > 1) StandDown"]
+        public sealed class Hit { public int Counter, State, Excl; public ulong Id; public long Tick; public string Via, Note; }
+        public delegate void HitSink(Hit h);
+        public delegate void DownSink(string reason, long now);
+
         // One machine per world. Sim thread only.
         public sealed class Machine
         {
             public readonly Cfg C;
             public readonly IInputs In;
             public readonly long[] N = new long[kCounters];
+            public string FlapFirst;  // diagnostic (farstack4-1204e: flap 4, no path found by reading): the first flap's record ticks
             public readonly long[] ExclN = new long[kExcl];
             public readonly long[] ByState = new long[kStates];
             public List<TraceLine> Trace;   // null = lines are not kept (in game); the selftest and a replay keep them
             public DropSink OnDrop;         // the hook side drops its snapshot of this id (one drop path, §13.3)
             public bool StoodDown;
+            public const int kHitCap = 32;
+            public readonly List<Hit> Hits = new List<Hit>();  // the first kHitCap counted Sims of this world; HitsCut = the rest
+            public long HitsCut;
+            public HitSink OnHit;          // the hook side adds the Sim's name and facts at the count (it may be gone at the stand-down)
+            public DownSink OnStandDown;   // every stand-down, before the promote
+            public string DownReason;
+            string mVia = "";
+            int mViaWhy = -1;
             readonly List<Rec> mRecs = new List<Rec>();  // sorted by id (H7: never an object-keyed table)
             readonly List<DueE> mDue = new List<DueE>();
             int mGen;
@@ -402,6 +438,17 @@ namespace Ts3Fixes
                 return ~lo;
             }
             public Rec Find(ulong id) { int i = IndexOf(id); return i >= 0 ? mRecs[i] : null; }
+            // A Sim counted by one of the four stand-down counters. The caller raises the counter; this keeps who and why.
+            public void AddHit(int counter, ulong id, int excl, long tick, string via)
+            {
+                Rec r = Find(id);
+                Hit h = new Hit(); h.Counter = counter; h.Id = id; h.State = r != null ? r.State : -1; h.Excl = excl; h.Tick = tick; h.Via = via;
+                if (OnHit != null) OnHit(h);
+                if (Hits.Count < kHitCap) Hits.Add(h); else HitsCut++;
+            }
+            // a go-far now would be a flap: the last go-live is less than FlapWindowMin ago. A natural T1 never is (a go-live
+            // clears FarSince and ParkedSince, and both dwells are longer); a caller that skips the dwell must ask this.
+            public bool InFlapWindow(Rec r, long now) { return r != null && r.LastGoLive >= 0 && now - r.LastGoLive < C.Ticks(C.FlapWindowMin); }
             Rec Ensure(ulong id)
             {
                 int i = IndexOf(id);
@@ -513,6 +560,7 @@ namespace Ts3Fixes
             public void Boundary(ulong id, long now, int excl, int dCm, bool parked, bool trigger, bool safe, ulong home)
             {
                 Rec r = Find(id);
+                mVia = "boundary"; mViaWhy = -1;
                 if (excl == XNone || !ScopeExcl(excl)) Settle(r, now);
                 if (excl != XNone)
                 {
@@ -569,7 +617,13 @@ namespace Ts3Fixes
                         r.RetryAt = now + C.Ticks(C.GoFarRetryMin);
                         return;
                     }
-                    if (r.LastGoLive >= 0 && now - r.LastGoLive < C.Ticks(C.FlapWindowMin)) N[CFlap]++;
+                    if (InFlapWindow(r, now))
+                    {
+                        N[CFlap]++;
+                        if (FlapFirst == null)
+                            FlapFirst = "id " + r.Id + " now " + now + " lastGoLive " + r.LastGoLive + " t1 " + r.EnteredAt + " t1why " + r.Why
+                                + " farSince " + r.FarSince + " parkedSince " + r.ParkedSince + " retryAt " + r.RetryAt + " ti " + r.Ti;
+                    }
                     Go(r, 4, st == VisitProposed ? FarHome : st, now, WFar);  // T4 lands in 2-7; a visit drawn for today follows as T14
                     r.Place = place;
                     N[CGoFar]++;
@@ -585,6 +639,7 @@ namespace Ts3Fixes
             {
                 Rec r = Find(id);
                 if (r == null) return;
+                mVia = "forced"; mViaWhy = why;
                 if (why != WScope && why != WStandDown) Settle(r, now);
                 if (r.State == GoFarPending) Go(r, 2, Live, now, why);
                 else if (r.State >= FarHome && r.State <= VisitProposed) { Go(r, 15, PendingLive, now, why); Unschedule(r); }
@@ -607,6 +662,7 @@ namespace Ts3Fixes
             {
                 Rec r = Find(id);
                 if (r == null || r.State < FarHome || r.State > VisitProposed) return;
+                mVia = "planChanged"; mViaWhy = -1;
                 Settle(r, now);
                 if (r.State < FarHome || r.State > VisitProposed) return;
                 r.Rev++; r.PlanDay0 = r.PlanDay1 = -1;
@@ -661,7 +717,7 @@ namespace Ts3Fixes
                 int x = In.Excl(r.Id);  // EP3
                 if (x != XNone)
                 {
-                    if (ScopeExcl(x)) N[CHhCaughtInFar]++;
+                    if (ScopeExcl(x)) { N[CHhCaughtInFar]++; AddHit(CHhCaughtInFar, r.Id, x, due, mViaWhy >= 0 ? mVia + " " + kWhyName[mViaWhy] : mVia); }
                     r.PendingExcl = x;
                     Go(r, 15, PendingLive, due, ScopeExcl(x) ? WScope : WExcl);
                     Unschedule(r);
@@ -682,6 +738,7 @@ namespace Ts3Fixes
             public int Drain(long now, int budget)
             {
                 int n = 0;
+                mVia = "drain"; mViaWhy = -1;
                 while (mDue.Count > 0 && mDue[0].Due <= now && (budget <= 0 || n < budget))
                 {
                     DueE e = mDue[0];
@@ -700,21 +757,25 @@ namespace Ts3Fixes
                 {
                     Rec r = mRecs[i];
                     if (r.State == Live || r.State == Excluded) continue;
-                    if (ScopeExcl(In.Excl(r.Id))) N[CHouseholdInFar]++;
+                    int x = In.Excl(r.Id);
+                    if (ScopeExcl(x)) { N[CHouseholdInFar]++; AddHit(CHouseholdInFar, r.Id, x, now, "audit"); }
                     if (r.State < FarHome || r.State > VisitProposed) continue;
                     int st; ulong place; long next;
                     F(r, r.EvalAt, out st, out place, out next);
                     if (st != r.State) N[CFViolations]++;
                 }
-                if (!StoodDown && N[CHouseholdInFar] + N[CHhCaughtInFar] + N[CDriftHousehold] + N[COwnerConflict] > 0) StandDown(now);
+                if (!StoodDown && N[CHouseholdInFar] + N[CHhCaughtInFar] + N[CDriftHousehold] + N[COwnerConflict] > 0) StandDown(now, "audit");
             }
 
-            // §14: promote everything, no new go-far until the next world load (Reset).
-            public void StandDown(long now)
+            // §14: promote everything, no new go-far until the next world load (Reset). The sink (the stand-down log line) runs
+            // first, while every record still has the state it was counted in.
+            public void StandDown(long now) { StandDown(now, "caller"); }
+            public void StandDown(long now, string reason)
             {
                 StoodDown = true;
                 N[CStoodDown] = 1;
-                PromoteAll(now, WStandDown);
+                DownReason = reason;
+                if (OnStandDown != null) OnStandDown(reason, now); PromoteAll(now, WStandDown);
             }
 
             // T15 for every far record and T2 for every pending one; the caller finishes each PendingLive with GoLiveDone.
@@ -757,6 +818,11 @@ namespace Ts3Fixes
         }
 
         // ---- §12 sidecar lines of the far-Sim machine (docs/343 §3.2 format; ids and ticks as decimal strings) ----
+        // W: the world block header and DT-1's record header; carries the seed so a replay uses the recorded one (RX-5).
+        public static string WLine(string world, long ticks, int sims, ulong seed)
+        {
+            return "{\"t\":\"W\",\"w\":\"" + world + "\",\"ticks\":\"" + ticks + "\",\"sims\":" + sims + ",\"seed\":\"" + seed.ToString("x16") + "\",\"mv\":{\"fs\":" + kModelVersion + "}}";
+        }
         public static string SLine(Rec r)
         {
             return "{\"t\":\"S\",\"id\":\"" + r.Id + "\",\"st\":\"" + kStateName[r.State] + "\",\"ti\":" + r.Ti + ",\"c\":{\"ep\":" + r.Ep + ",\"rev\":" + r.Rev + "}}";
@@ -839,7 +905,9 @@ namespace Ts3Fixes
             {
                 if (state < FarHome || state > VisitProposed || ea < 0 || ea >= kEa) return;
                 Cell[state * kEa + ea]++; Count++;
-                if (kEaOfState[state] == ea) Agree++;
+                // home and sleep are one class: EA's far (low-LOD) Sims run their motives on the auto-satisfy curve and
+                // are at home, not asleep, at night (FS-4 long runs: EA sleep 0 of 15680 hour samples; docs/911 §2.1)
+                if ((kEaOfState[state] == EaSleep ? EaHome : kEaOfState[state]) == (ea == EaSleep ? EaHome : ea)) Agree++;
             }
             public void Clear() { Array.Clear(Cell, 0, Cell.Length); Count = Agree = 0; }
             public List<string> Lines(string why)

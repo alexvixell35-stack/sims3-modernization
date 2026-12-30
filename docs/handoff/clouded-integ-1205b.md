@@ -122,3 +122,18 @@ ETA: 31 jobs at ~10-15 min each, about 6-7 h after `player1205-storecensus` ends
   save-complete cost.
 - Branch hygiene: integ head 1c130b6db is a WIP commit that only adds `build-agent-integ/ts3agent.package.built` (a build output);
   drop it before integ goes to master.
+
+## Triage of clouded-integ-1205 bp / ap / ss / su (2026-12-05, commit 8edf71123)
+- **bp `hold` left 0: our bug, not the hold.** `hold` blocks background fill only (CloudedBorn.cs sCbHold); all 7 page-ins were
+  must-loads (4 rabbit-hole proxies due at 8.00, near a household Sim, untagged venue, pinned). Only 7 lots were born because the
+  mark wrote row flag 2 (vacant home) as `Decide(f, false) != kCloudable`, and with unloaddesim (DesimClear, §42) the residential
+  rule lifts there too: no row got the flag, native refused every residential row (`born open ... set=7 thunk why [... 6 34, ...
+  10 41]`, 48 listed). Fix: `CloudedCore.VacantRow` (vacantLater && Residential && !Occupied). New build
+  `ts3fixes.clouded-integ-1205b3` (sha b412323f62f2, tuning a1ee0f384953 = same switches); the 6 `bp-*` jobs repinned.
+  Open: occupied NPC homes are marked (§42) but native line `type == 0 && !CL_VACANT` still refuses them: a design call.
+  Note: vacant rows page in at Play Flow (CbPageAll "play flow"), so `hold left [1-9]` on bp may still need a non-must row.
+- **ap/ss/su round-trip diffs (objects off by 1-3, census equal):** every run has NRaas ErrorTrap ScriptErrors with
+  `Destroyed Object Found` (doors, stairs, ClothingPileDry). Not proven per lot. A/B control job `ap-clouded-integ-nocc-c1205b`
+  (same build as the ap job, content `no-cc-nraas`: Store repacks + NRaas_ErrorTrap/Overwatch moved out, manifest-first, moved
+  back). Note: his CC (`ccmerged.package` and the flat Mods/Packages files) is not under the no-cc include paths, so no-cc
+  moves only the 4 Store packages.

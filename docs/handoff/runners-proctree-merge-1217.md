@@ -1,0 +1,9 @@
+# Handoff: merge bugfix/runners-proctree-1217 (12-17)
+
+State: gate on the branch needed fixes; done on the branch (commits 2f2e7a23c5.., then mutant fixes, PLAN + fix ledger):
+- mutants + self-check added (proctree spawnSyncTree, apex-run killTree); mutation records written for rea-runner 13/13, apex-run 1/1, chain 4/4?, proctree 9/9.
+- queue.ts: its 9 mutants are killed by TWO checks together (queue.ts --self-check kills repin/world-coverage x3; queue-wiring-selftest kills the other 5). Run with
+  `node tools/harness/gate-check.ts --run-mutants tools/harness/queue.ts --check "node tools/selftest-all.ts --only tools/harness/queue.ts --timing --no-lock && node tools/selftest-all.ts --only tools/harness/queue-wiring-selftest.ts --timing --no-lock"` (log .claude/mut-queue3.log in main checkout).
+- Still to do: selftest-all in the branch worktree (stamp), rerun gate-check (mutant-left row = retired-module-cleanup-1217 journal, not this branch), push branch to dev, merge to master 3-way (orchestrator-guard.ts also changed by u1 merge a778e4a844), self-checks (orchestrator-guard, proctree, chain, rea-runner), selftest-all, push master.
+- Done: agent-merge finish u1 (blocker was a hung `node .claude/hooks/orchestrator-guard.ts --selftest`, pid 45548, 52 min, old guard ignores unknown flags and reads stdin: killed).
+- CI poller C:\ts3ci\home is detached at c71a3745ea (18 ahead / 180 behind master, branch ci/r7-poller-fixes-1216 lineage): do NOT copy master files over it. proctree.ts hunk applies cleanly with `git -C C:/ts3ci/home apply` of `git diff master...branch -- tools/proctree.ts`; rea-runner.ts needs the two-line edit by hand (line 37 import, line 435 spawnSync -> spawnSyncTree with verbatim: true). Check poller idle first. Drift deployed vs master: mod-poller.ts 1204 differing lines, ci-common.ts 864, rea-runner.ts 853, proctree.ts 268.

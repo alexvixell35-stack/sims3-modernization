@@ -1,0 +1,38 @@
+# Commit message rules for every PR commit (same checker as the local commit-msg hook: tools/githooks/hook.ts, CONTRIBUTING.md "Commit hooks").
+name: commit-check
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited] # edited: the evidence rows are in the description
+permissions:
+  contents: read
+jobs:
+  messages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18'
+      - name: Gitmoji summary, body, "Assisted with AI" last line, no tool trailers
+        run: node tools/githooks/hook.ts check-range "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
+  evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18'
+      - name: Evidence row for every fix switch the PR adds or turns on (CONTRIBUTING.md "Evidence comes with the PR")
+        # Advisory: this runs the PR's own copy of the tool. The maintainer's local run on master decides.
+        run: |
+          echo "Advisory only: the maintainer's local run of tools/pr-evidence.ts decides. Exit 3 = nothing missing, but files to check by hand."
+          git diff --text --no-ext-diff "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}" > "$RUNNER_TEMP/pr.diff"
+          rc=0
+          node tools/pr-evidence.ts --event-file "$GITHUB_EVENT_PATH" --diff-file "$RUNNER_TEMP/pr.diff" || rc=$?
+          if [ "$rc" -eq 3 ]; then echo "::warning::Nothing missing, but something needs a check by hand (see CHECK BY HAND in this log)."; exit 0; fi
+          exit "$rc"

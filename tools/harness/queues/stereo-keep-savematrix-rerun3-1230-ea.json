@@ -1,0 +1,202 @@
+{
+ "note": "Rerun 3 of the stereo-keep EA save matrix. Rerun 2 asked for the 'recloud save keep' line, which a re-clouded lot never writes: it is a page row and every save pages it in (docs/370 §75.10). Now wants the page-in line, arms sim_gone_load, and the reload case puts a lot out again before its ON save. Builds unchanged.",
+ "gateBranch": "bugfix/stereo-matrix-keepline-1230",
+ "edition": "ea",
+ "agentPackage": "game-copy/ts3agent.package.stereo-keep-1229c-ea169",
+ "rewind": "off",
+ "rewindReason": "each job runs save-matrix.ts from a fresh load of its baseline save",
+ "stopQueueOnFail": true,
+ "jobs": [
+  {
+   "id": "smoke-savematrix-stereo-ea-1229-r3",
+   "note": "[est 10 min] SMOKE, case reload only: save off and on, load each.",
+   "asi": "game-copy/ts3native.asi.stereo-keep-1229c-ea169",
+   "iniBase": "game-copy/ts3native.ini.v037rc3-1226-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.stereo-keep-1230-ea169",
+   "pinReason": "stereo-keep-1230 fixes (7179e1350c) on the 1229c asi and agent, the build whose save-path diff this matrix proves",
+   "releaseDefaults": true,
+   "save": "Baseline-BP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "rewind": false,
+   "ini": {
+    "Clouded.Born": 1,
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "saveMatrix": {
+    "fixes": "shipped"
+   },
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "recloud save page-in lot=0x[0-9A-F]{16} objects=[1-9][0-9]* ms=[0-9.]+$": 2,
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+    "^ts3native 0\\.36\\.379-clrel1228 ": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "[/]Users[/][^<]": 0,
+    "recloud save page-in lot=0x[0-9A-F]{16} .*(threw|rc-fail)": 0
+   },
+   "run": {
+    "matrix": [
+     "--recloud-first",
+     "--cases",
+     "reload"
+    ]
+   },
+   "timeoutMin": 40,
+   "agentArm": "sim_gone_load"
+  },
+  {
+   "id": "bp-savematrix-stereo-ea-1229-r3",
+   "note": "[est 25 min] control and identical, then the full trip: travel save, save away, travel home, save at home.",
+   "asi": "game-copy/ts3native.asi.stereo-keep-1229c-ea169",
+   "iniBase": "game-copy/ts3native.ini.v037rc3-1226-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.stereo-keep-1230-ea169",
+   "pinReason": "stereo-keep-1230 fixes (7179e1350c) on the 1229c asi and agent, the build whose save-path diff this matrix proves",
+   "releaseDefaults": true,
+   "save": "Baseline-BP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "rewind": false,
+   "ini": {
+    "Clouded.Born": 1,
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "saveMatrix": {
+    "fixes": "shipped"
+   },
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "recloud save page-in lot=0x[0-9A-F]{16} objects=[1-9][0-9]* ms=[0-9.]+$": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+    "^ts3native 0\\.36\\.379-clrel1228 ": 1,
+    "recloud stage=ids-walk ms=[0-9.]+": 1,
+    "recloud in lot=0x[0-9A-F]{16} .* state=(equal|differs) fields=[1-9][0-9]*": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "[/]Users[/][^<]": 0,
+    "recloud save page-in lot=0x[0-9A-F]{16} .*(threw|rc-fail)": 0
+   },
+   "run": {
+    "matrix": [
+     "--recloud-first",
+     "--travel",
+     "--cases",
+     "control,identical,travel"
+    ]
+   },
+   "timeoutMin": 90,
+   "agentArm": "sim_gone_load"
+  }
+ ],
+ "regexCases": {
+  "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kA, kCloudedBorn, kZ"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedBornUrns",
+    "ts3fixes: settings off: kCloudedBorn"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedBorn, kCloudedRecloud, kCloudedVacant",
+    "ts3fixes: settings on: kCloudedRecloud"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedBorn, kCloudedRecloudUnits, kCloudedVacant",
+    "ts3fixes: settings on: kCloudedBorn, kCloudedVacant"
+   ]
+  },
+  "^ts3native 0\\.36\\.379-clrel1228 ": {
+   "match": [
+    "ts3native 0.36.379-clrel1228 2026-12-18 21:20:00"
+   ],
+   "noMatch": [
+    "ts3native 0.36.369-rc1219m 2026-12-18 15:20:00"
+   ]
+  },
+  "^FAIL\\b": {
+   "match": [
+    "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+    "FAIL uaf check: ring (err 8)"
+   ],
+   "noMatch": [
+    "OK   cas trim realm shape sites: 5 call sites",
+    "FAILED to open x",
+    "SKIP uaf check: EA heap Free not as expected"
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1"
+   ]
+  },
+  "clouded: fault in": {
+   "match": [
+    "clouded: fault in teardown (0x00AB5130)"
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1"
+   ]
+  },
+  "[/]Users[/][^<]": {
+   "match": [
+    "path C:/Users/someone/x",
+    "path C:/Users/someone/Documents"
+   ],
+   "noMatch": [
+    "no path here",
+    "path <user>/Documents"
+   ]
+  },
+  "recloud save page-in lot=0x[0-9A-F]{16} objects=[1-9][0-9]* ms=[0-9.]+$": {
+   "match": [
+    "ts3fixes: recloud save page-in lot=0xF59000345CBEAE40 objects=97 ms=1359.7"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud save page-in lot=0xF5900033BA9E8C60 objects=1 ms=2.0 rc-fail"
+   ]
+  },
+  "recloud save page-in lot=0x[0-9A-F]{16} .*(threw|rc-fail)": {
+   "match": [
+    "ts3fixes: recloud save page-in lot=0xF5900033BA9E8C60 objects=1 ms=2.0 rc-fail"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud save page-in lot=0xF59000345CBEAE40 objects=97 ms=1359.7"
+   ]
+  },
+  "recloud stage=ids-walk ms=[0-9.]+": {
+   "match": [
+    "ts3fixes: recloud stage=ids-walk ms=9467.1"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud stage=walk-house ms=9467.1"
+   ]
+  },
+  "recloud in lot=0x[0-9A-F]{16} .* state=(equal|differs) fields=[1-9][0-9]*": {
+   "match": [
+    "ts3fixes: recloud in lot=0xF5900033F11ED680 census=equal objects=160/160 pose=equal state=equal fields=1430"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud in lot=0xF5900033F11ED680 census=equal objects=160/160 pose=equal state=unreadable"
+   ]
+  }
+ }
+}

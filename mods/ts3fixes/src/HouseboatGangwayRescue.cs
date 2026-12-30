@@ -126,6 +126,15 @@ namespace Ts3Fixes
         }
 
         // after GoHome.Run returned false, in the Sim's own task (GoHomeHook.HgrRun)
+        // Apart from HgrAfterGoHome: its frame can be saved asleep (TgHold) and must hold no struct of ours.
+        static int HgrCheck(ulong id, ulong boat, bool exempt, bool docked, bool onLot, bool far, bool busy, long now, out string legs)
+        {
+            HouseboatGangwayRescueCore.Mark m;
+            int w = sHgr.Check(id, boat, exempt, docked, onLot, far, busy, now, HgrHour(), out m);
+            legs = w == HouseboatGangwayRescueCore.kOk ? "after " + m.Ms + " ms of failed legs (" + m.Legs + " legs" : null;
+            return w;
+        }
+
         static void HgrAfterGoHome(Sim sim, Lot target, InteractionInstance gh)
         {
             if (sim == null || !sHgr.IsMarked(sim.ObjectId.Value)) return;
@@ -142,12 +151,12 @@ namespace Ts3Fixes
                 bool far = docked && (sim.Position - gw.GetPositionOfSlot(Slot.RoutingSlot_0)).Length() > kHgrNearM;
                 string busy = exempt || !docked ? null : HgrBusy(sim, hb, gh);
                 long now = SimClock.CurrentTicks;
-                HouseboatGangwayRescueCore.Mark m;
-                int w = sHgr.Check(id, hb != null ? hb.ObjectId.Value : 0, exempt, docked, onLot, far, busy != null, now, HgrHour(), out m);
+                string legs;
+                int w = HgrCheck(id, hb != null ? hb.ObjectId.Value : 0, exempt, docked, onLot, far, busy != null, now, out legs);
                 if (w != HouseboatGangwayRescueCore.kOk) { HgrRefused(w, exempt ? null : sim.FullName, busy); return; }
                 sHgr.Done(id, now);
                 Vector3 from = sim.Position;
-                bool placed = hb.PlaceSimAtEntrance(sim);  // EA's RouteOntoHouseboat, no-boat branch
+                bool placed = !TgRefuse(sim, hb.Position, "houseboatgangwayrescue") && hb.PlaceSimAtEntrance(sim);   // docs/370 136 gate first  // EA's RouteOntoHouseboat, no-boat branch
                 if (placed)
                 {
                     Route cur = sim.RoutingComponent != null ? sim.RoutingComponent.GetCurrentRoute() : null;
@@ -166,7 +175,7 @@ namespace Ts3Fixes
                     c[1383]++;
                     Vector3 p = sim.Position;
                     MovedSims()[sim.FullName] = "houseboatgangwayrescue " + hbLot.Name + " @" + Math.Round(p.x, 1) + "," + Math.Round(p.z, 1) + " " + SimClock.CurrentTime().ToString();
-                    HgrLog(sim.FullName + " placed at " + hbLot.Name + ", after " + m.Ms + " ms of failed legs (" + m.Legs + " legs, from "
+                    HgrLog(sim.FullName + " placed at " + hbLot.Name + ", " + legs + ", from "
                         + (int)from.x + "," + (int)from.z + ", lot now " + (sim.LotCurrent != null ? sim.LotCurrent.Name : "none") + ")");
                 }
                 else

@@ -1,6 +1,6 @@
 # 1025. Retired-module cleanup (`[Cleanup] RetiredModules`)
 
-Status 2026-12-17: built, selftested, NOT RUN in game. Ledger §853. Branch `feature/retired-module-cleanup-1217`. Source: `native/ts3native/retired.cpp`, `retired-test.h`, list `docs/data/retired-modules.json` (generated into `retired-modules.inc` by `tools/gen-retired-modules.ts`).
+Status 2026-12-17: built, selftested, NOT RUN in game. Ledger §867. Branch `feature/retired-module-cleanup-1217`. Source: `native/ts3native/retired.cpp`, `retired-test.h`, list `docs/data/retired-modules.json` (generated into `retired-modules.inc` by `tools/gen-retired-modules.ts`).
 
 ## 1. Problem
 Players update by unzipping over the old install. A module we shipped once and later renamed or removed (an `.asi`, `.dll` or a package under `Mods\Packages`) keeps loading next to its replacement and can conflict with it. The installer (Apex launcher) may clean up later; until then ts3native does it.

@@ -281,6 +281,8 @@ static void HsTotalsText(char* b, size_t n, const HsTotals& z, LONG noSim, LONG 
 static void HsFrameEnd(const HsView& v, DWORD now) {
     HsTotals& z = ts3native_hitchsum;
     z.frames++;
+    // [HitchAttr] HitchMs on: the length of every frame that wrote a re-cloud stage line, however short (tools/harness/recloud-frames.ts)
+    if (InterlockedExchange(&g_stageMark, 0)) Log("stage-frame: %ld ms", v.frameUs / 1000);
     if (v.frameUs < z.hitchUs) return;
     static char line[900];
     const int cause = HsLine(line, sizeof(line), v, z.hitches + 1, now);

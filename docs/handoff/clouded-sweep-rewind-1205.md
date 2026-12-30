@@ -1,7 +1,7 @@
 # Handoff: clouded sweep rewind isolation (2026-12-05)
 
 Branch `feature/clouded-sweep-rewind-1205` = `feature/clouded-sweep-1205` (146e01445) + `feature/rewind-player-baseline-1205`
-(b2e03ad1e) merged, then the rewind isolation (docs/370 §77.2, ledger §677). Harness only, nothing run in game.
+(b2e03ad1e) merged, then the rewind isolation (docs/370 §81.2, ledger §677). Harness only, nothing run in game.
 
 - **Merge before any live run**: this branch changes `tools/harness/*` (clouded-sweep.ts, repro.ts, queue.ts, queue-rewind.ts).
   It can run live only after the rewind harness and this branch are merged to master **between game runs** (no chain running).
@@ -13,4 +13,4 @@ Branch `feature/clouded-sweep-rewind-1205` = `feature/clouded-sweep-1205` (146e0
 - **Repros** `clouded-sweep-*`: the sweep step carries `reload` (the born-game steps) for the in-session fresh load.
 - **First run, what to read**: summary `rewound R rewind-fails F tainted-possible T rewind on|off (<why>)`; per-lot flags in the
   verdict table; `rewind off (...)` means the Bin / asi was not ready (sweep ran as before). I-677-1 / I-677-2 are checked there.
-- **Not built**: per-lot stuck-Sim check (the sweep moves no Sim); a resume job costs a full fresh start + born load.
+- **Built 12-07 (L4)**: per-lot stuck-Sim check (`simCheck`, clouded-sweep.ts). **Not built**: a resume job costs a full fresh start + born load.

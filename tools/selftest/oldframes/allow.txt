@@ -1,0 +1,42 @@
+# Class.Method@<base>	difference	reason   (tab separated; docs/handoff/hookframes-review-1224.md, triage of 2026-12-24)
+Fixes.AgeUpSwapCheck@v0.3.5	callees GetProxy:Sims3.SimIFace.IScriptProxy>GetTask:Sims3.SimIFace.ITask x2	GetProxy became GetTask: result only compared with null, neither call sleeps, no local or stack slot holds it
+Fixes.DirectB14@v0.3.5	callees SafeUfWhy:int>SafeUfWhyCut:int x1	SafeUfWhy became SafeUfWhyCut, same int (Sim): the resumed body runs head's intended rule (docs/1024)
+Fixes.DefCmpObj@v0.3.5	callees SafeUfWhy:int>SafeUfWhyCut:int x1	SafeUfWhy became SafeUfWhyCut, same int (Sim): the resumed body runs head's intended rule (docs/1024)
+Fixes.FlipCheck@v0.3.5	callees SafeUfWhy:int>SafeUfWhyCut:int x1	SafeUfWhy became SafeUfWhyCut, same int (Sim): the resumed body runs head's intended rule (docs/1024)
+Fixes.PickDueSims@v0.3.5	callees SafeUfWhy:int>SafeUfWhyCut:int x1	SafeUfWhy became SafeUfWhyCut, same int (Sim): the resumed body runs head's intended rule (docs/1024)
+Fixes.EnvScopeOf@v0.3.5	callees SafeUfWhy:int>SafeUfWhyCut:int x2	SafeUfWhy became SafeUfWhyCut, same int (Sim): the resumed body runs head's intended rule (docs/1024)
+Fixes.FarHubEnsure@v0.3.5	callees GetProxy:Sims3.SimIFace.IScriptProxy>GetTask:Sims3.SimIFace.ITask x1	GetProxy became GetTask: result only compared with null, neither call sleeps, no local or stack slot holds it
+Fixes.LhEnsureTask@v0.3.5	callees GetProxy:Sims3.SimIFace.IScriptProxy>GetTask:Sims3.SimIFace.ITask x1	GetProxy became GetTask: result only compared with null, neither call sleeps, no local or stack slot holds it
+Fixes.OutfitWaitCheck@v0.3.5	callees GetProxy:Sims3.SimIFace.IScriptProxy>GetTask:Sims3.SimIFace.ITask x2	GetProxy became GetTask: result only compared with null, neither call sleeps, no local or stack slot holds it
+Fixes.SwFinish@v0.3.5	resumes Ts3Fixes.Fixes+SyncWaitHook::SwFinish(Sims3.Gameplay.Actors.Sim,Sims3.Gameplay.Actors.Sim,Sims3.Gameplay.Actors.Sim+SyncLevel,float,bool,Ts3Fixes.Fixes+SwStat)	lands in SyncWaitHook.SwFinish, the frozen copy: same signature, locals and callees
+Fixes.UfStuckDefer@v0.3.5	callees UfWhy:int>UfWhyCut:int x1	UfWhy became UfWhyCut, same int (Sim): the resumed body runs head's intended rule (docs/1024)
+Fixes.UfSiteWhy@v0.3.5	callees UfWhy:int>UfWhyCut:int x1	UfWhy became UfWhyCut, same int (Sim): the resumed body runs head's intended rule (docs/1024)
+Fixes.WpWhy@v0.3.5	callees UfWhy:int>UfWhyCut:int x2	UfWhy became UfWhyCut, same int (Sim): the resumed body runs head's intended rule (docs/1024)
+FtaHook.BringHook@v0.3.5	callees FtaNoChaperone:bool>NoChaperone:bool x1	FtaNoChaperone is now FieldTripAdultCore.NoChaperone, same body
+FtaHook.CarpoolHook@v0.3.5	callees FtaCarpool:int>Carpool:int x1	FtaCarpool is now FieldTripAdultCore.Carpool, same body
+Fixes.AgeUpSwapCheck@v0.3.6	callees GetProxy:Sims3.SimIFace.IScriptProxy>GetTask:Sims3.SimIFace.ITask x2	GetProxy became GetTask: result only compared with null, neither call sleeps, no local or stack slot holds it
+Fixes.FarHubEnsure@v0.3.6	callees GetProxy:Sims3.SimIFace.IScriptProxy>GetTask:Sims3.SimIFace.ITask x1	GetProxy became GetTask: result only compared with null, neither call sleeps, no local or stack slot holds it
+Fixes.LhEnsureTask@v0.3.6	callees GetProxy:Sims3.SimIFace.IScriptProxy>GetTask:Sims3.SimIFace.ITask x1	GetProxy became GetTask: result only compared with null, neither call sleeps, no local or stack slot holds it
+Fixes.OutfitWaitCheck@v0.3.6	callees GetProxy:Sims3.SimIFace.IScriptProxy>GetTask:Sims3.SimIFace.ITask x2	GetProxy became GetTask: result only compared with null, neither call sleeps, no local or stack slot holds it
+FtaHook.BringHook@v0.3.6	callees FtaNoChaperone:bool>NoChaperone:bool x1	FtaNoChaperone is now FieldTripAdultCore.NoChaperone, same body
+FtaHook.CarpoolHook@v0.3.6	callees FtaCarpool:int>Carpool:int x1	FtaCarpool is now FieldTripAdultCore.Carpool, same body
+Fixes.AgeUpSwapCheck@v0.3.7	callees GetProxy:Sims3.SimIFace.IScriptProxy>GetTask:Sims3.SimIFace.ITask x2	GetProxy became GetTask: result only compared with null, neither call sleeps, no local or stack slot holds it
+Fixes.FarHubEnsure@v0.3.7	callees GetProxy:Sims3.SimIFace.IScriptProxy>GetTask:Sims3.SimIFace.ITask x1	GetProxy became GetTask: result only compared with null, neither call sleeps, no local or stack slot holds it
+Fixes.LhEnsureTask@v0.3.7	callees GetProxy:Sims3.SimIFace.IScriptProxy>GetTask:Sims3.SimIFace.ITask x1	GetProxy became GetTask: result only compared with null, neither call sleeps, no local or stack slot holds it
+Fixes.OutfitWaitCheck@v0.3.7	callees GetProxy:Sims3.SimIFace.IScriptProxy>GetTask:Sims3.SimIFace.ITask x2	GetProxy became GetTask: result only compared with null, neither call sleeps, no local or stack slot holds it
+FtaHook.BringHook@v0.3.7	callees FtaNoChaperone:bool>NoChaperone:bool x1	FtaNoChaperone is now FieldTripAdultCore.NoChaperone, same body
+FtaHook.CarpoolHook@v0.3.7	callees FtaCarpool:int>Carpool:int x1	FtaCarpool is now FieldTripAdultCore.Carpool, same body
+ScGateHook.StrayHook@v0.3.6	callees StrayOrig:Sims3.Gameplay.CAS.SimDescription>SepPick:Sims3.Gameplay.CAS.SimDescription x1	SepPick calls StrayOrig and returns its pick (null if empty, switch on): same type, locals and stack; a resumed frame goes on after the call as before
+# releases before v0.3.5 (OLD in run.ts): only landings in another method, deliberate renames
+Fixes.PetTask@old	resumes Ts3Fixes.Fixes::PetTask(Ts3Fixes.SpreadUnit,string)	same method, parameter type Job renamed to SpreadUnit
+Fixes.OwInventoryUnits@old	resumes Ts3Fixes.Fixes::OwInventoryUnits(Sims3.Gameplay.Inventory,int[])	same method, Job renamed to SpreadUnit
+EaSpreadCore.AddItemUnits@old	resumes Ts3Fixes.EaSpreadCore::AddItemUnits`1(System.Collections.Generic.List`1<Ts3Fixes.SpreadUnit>,Ts3Fixes.ListCount,Ts3Fixes.ListItem`1<!!0>,Ts3Fixes.ItemCheck,Ts3Fixes.Gate)	same method, Job renamed to SpreadUnit
+DailyPairPass`2.Begin@old	resumes Ts3Fixes.DailyPairPass`2::Begin(System.Collections.Generic.IEnumerable`1<!0>,Ts3Fixes.PartnersOf`2<!0,!1>,Ts3Fixes.PairStep`2<!0,!1>,Ts3Fixes.SpreadUnit)	same method, Job renamed to SpreadUnit
+DailyPass`1.Begin@old	resumes Ts3Fixes.DailyPass`1::Begin(System.Collections.Generic.IEnumerable`1<!0>,System.Action`1<!0>,Ts3Fixes.SpreadUnit)	same method, Job renamed to SpreadUnit
+<>c__DisplayClass*`1.<RunUnits>b__@old	resumes Ts3Fixes.Fixes+<>c__DisplayClass*`1::<RunUnits>b__(!0,Ts3Fixes.SpreadUnit)	the same lambda, Job renamed to SpreadUnit
+AutLocalHook.B7Hook@old	resumes Ts3Fixes.Fixes+AutLocalHook::B7Probe(Sims3.Gameplay.Autonomy.CommodityKind,bool)	deliberate: the old body is now B7Probe
+<>c__DisplayClass*.<BhStopEnd>b__@old	resumes Ts3Fixes.Fixes+<>c__DisplayClass*::<BhStopStart>b__()	deliberate: BhStopEnd renamed to BhStopStart, the same diagnostic lambda
+Fixes.SwFinish@old	resumes Ts3Fixes.Fixes+SyncWaitHook::SwFinish(Sims3.Gameplay.Actors.Sim,Sims3.Gameplay.Actors.Sim,Sims3.Gameplay.Actors.Sim+SyncLevel,float,bool,Ts3Fixes.Fixes+SwStat)	deliberate: moved into SyncWaitHook
+ReceiveHook.RecvHook@old	resumes Ts3Fixes.Fixes+ReceiveHook::RecvFixes()	deliberate: the old body is now RecvFixes
+ParkingSpotHook.SpotHook@old	resumes Ts3Fixes.Fixes+ParkingSpotHook::SpotInner(Sims3.Gameplay.Objects.Vehicles.Car,Sims3.SimIFace.Matrix44&)	deliberate: the old body is now SpotInner
+VnInst.RunHook@old	resumes Ts3Fixes.Fixes+VnInst::RunInteractionWithoutCleanup()	deliberate: the same body under the EA name, RunHook calls it

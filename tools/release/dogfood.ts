@@ -26,7 +26,7 @@ export const RC_ON: Ini = {
 export const RC_TUNABLES = ['kJobYield', 'kMiniHomeLot', 'kWatchdogAsync', 'kBookHand', 'kErrorTrapSims', 'kErrorTrapLookup', 'kErrorTrapCtl', 'kCelebrityDeadSim',
   'kGhostReactDeadSim', 'kDreamNodeDeadSim', 'kOverwatchDeadSim', 'kOutfitWaitSaved'];
 // §2 decide-later (D1-D8) and HouseholdToo: master default stays; the save-data tunables stay off (save matrix first)
-export const EXCLUDED = new Set(['EqualsFast.Enabled', 'EqualsFast.SmallEnums', 'GC.IdleGate', 'MonoJit.YRows', 'Startup.DxDiagCache', 'Experimental.HouseholdToo']);
+export const EXCLUDED = new Set(['EqualsFast.Enabled', 'EqualsFast.SmallEnums', 'GC.IdleGate', 'MonoJit.YRows', 'Experimental.HouseholdToo']);
 
 export function overlay(repo: Ini, want: Ini): Record<string, string> {
   const out: Record<string, string> = {};
@@ -64,3 +64,8 @@ if (import.meta.main) {
   const text = `${JSON.stringify(out, null, 1)}\n`;
   if (values['dry-run']) console.log(text); else { writeFileSync(join(ROOT, 'tools', 'harness', 'dogfood.json'), text); console.log(`dogfood: ${Object.keys(out.ini).length} ini keys -> tools/harness/dogfood.json (${out.source})`); }
 }
+// mutant: ["excluded key overlaid","!EXCLUDED.has(`${s}.${k}`) && ",""]
+// mutant: ["unknown key overlaid","repo[s] && k in repo[s] && ",""]
+// mutant: ["same value overlaid"," && repo[s][k] !== v",""]
+// mutant: ["verified entry switched off","entries.filter(e => e.status === 'blocked')","entries"]
+// mutant: ["blocked entry not switched off","e.off?.ini","e.on?.ini"]

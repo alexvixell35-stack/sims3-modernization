@@ -28,7 +28,7 @@ namespace Sims3.SimIFace
     public interface IPersistWriter { bool WriteReference(object o); }
 }
 
-namespace Sims3.Gameplay.Actors { public class Sim { public void LoopIdle() { } } }
+namespace Sims3.Gameplay.Actors { public class Sim { public void LoopIdle() { } public class MopBurntTiles { class Definition { public object GetMoppableLocations(ulong lotId) { return null; } } } } }
 namespace Sims3.Gameplay.Interactions { public class InteractionInstance { public bool RunInteractionWithoutCleanup() { return true; } } }
 namespace Sims3.Gameplay.ActorSystems { public class InteractionQueue { public void InsertInteraction() { } } }
 namespace Sims3.Gameplay.Services { public class Service { public void CreateSituation() { } } public class ServiceSituation { public void DoRouteToLot() { } } }

@@ -1,0 +1,129 @@
+{
+ "note": "Quit to menu mid sliced page-in (docs/384 s17), EA 1.69, not run. Order matters: drain first, its control (a full page-in after a clean quit keeps the ids) is what makes an ids FAIL in mid mean anything. stopQueueOnFail stops mid after a drain FAIL or hollow repro, a control ids miss included; a HOLLOW-PRE drain row (hold left 0, lot not clouded, quit not mid slice) does not stop the queue, and if the control did not run before it the ids verdict of mid does not count. An ids FAIL: read the ids-diff detail lines (recloud-auto: ids lot=.. lost/new .. loose=0) before blaming the fix: books are not in the loose list (RecloudCore.cs LooseId), so a book that moved or was made anew fails the compare without a fault. Ini over the base: only UserDiag.LinesPerPrefix 400 to 8000 (the log_match and forbid lines must not be capped); Born=1, Verbose=0, KeepScriptState=1, SlicedPageIn=1 are already in the base. The mid repro writes Saves/Repro-slcancel-leftover-1230.sims3; it stops at the start when that save exists, so a rerun needs a new name. drain writes no save.",
+ "edition": "ea",
+ "agentPackage": "game-copy/ts3agent.package.slcancel-leftover2-1230-ea169",
+ "gateBranch": "merge/clouding-final-1231",
+ "stopQueueOnFail": false,
+ "repin": false,
+ "rewind": "off",
+ "rewindReason": "each job starts new games from the menu",
+ "regexCases": {
+  "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedA, kCloudedBorn, kCloudedZ",
+    "ts3fixes: settings on: kCloudedBorn"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedBornX"
+   ]
+  },
+  "^OK   clouded: born version 1 Born=1 ": {
+   "match": [
+    "OK   clouded: born version 1 Born=1 Verbose=0: lot vtable"
+   ],
+   "noMatch": [
+    "SKIP clouded: born version 1 Born=0 Verbose=0: off (Born=0)"
+   ]
+  },
+  "^OK   clouded: sliced page-in SlicedPageIn=1 ": {
+   "match": [
+    "OK   clouded: sliced page-in SlicedPageIn=1 SliceUs=3000"
+   ],
+   "noMatch": [
+    "SKIP clouded: sliced page-in SlicedPageIn=0 off"
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault in x"
+   ],
+   "noMatch": [
+    "clouded: born version 1"
+   ]
+  },
+  "sliced-pagein: fault": {
+   "match": [
+    "sliced-pagein: fault in slice"
+   ],
+   "noMatch": [
+    "sliced-pagein: flush lot=0x6C11001CC6D05A30 why=managed"
+   ]
+  },
+  "identity collisions=[1-9]\\d* .*page-in lot=0x6C11001CC6D05A30": {
+   "match": [
+    "clouded: identity collisions=87 fails=0 already-there=0 (page-in lot=0x6C11001CC6D05A30; expected 0) session=87"
+   ],
+   "noMatch": [
+    "clouded: identity collisions=0 fails=0 already-there=0 (page-in lot=0x6C11001CC6D05A30; expected 0) session=87",
+    "clouded: identity collisions=3 fails=0 session=3 page-in lot=0x08F30052956C2A90"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "slcancel-leftover-drain-1230-ea",
+   "note": "[est 18 min] Quit right after the script drain; control page-in first.",
+   "asi": "game-copy/ts3native.asi.slcancel-leftover2-1230-ea169",
+   "iniBase": "game-copy/ts3native.ini.release-queues-1230-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.slcancel-leftover2-1230-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "callSites": false,
+   "save": "menu",
+   "scriptErrorsMax": 0,
+   "timeoutMin": 60,
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "ini": {
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "run": {
+    "repro": "slcancel-leftover-drain-sv"
+   },
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "^OK   clouded: born version 1 Born=1 ": 1,
+    "^OK   clouded: sliced page-in SlicedPageIn=1 ": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "sliced-pagein: fault": 0,
+    "identity collisions=[1-9]\\d* .*page-in lot=0x6C11001CC6D05A30": 0
+   },
+   "stopQueueOnFail": true
+  },
+  {
+   "id": "slcancel-leftover-mid-1230-ea",
+   "note": "[est 23 min] Quit after 30 slices, page in, then save as a new file and reload.",
+   "asi": "game-copy/ts3native.asi.slcancel-leftover2-1230-ea169",
+   "iniBase": "game-copy/ts3native.ini.release-queues-1230-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.slcancel-leftover2-1230-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "callSites": false,
+   "save": "menu",
+   "scriptErrorsMax": 0,
+   "timeoutMin": 75,
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "ini": {
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "run": {
+    "repro": "slcancel-leftover-mid-sv"
+   },
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "^OK   clouded: born version 1 Born=1 ": 1,
+    "^OK   clouded: sliced page-in SlicedPageIn=1 ": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "sliced-pagein: fault": 0,
+    "identity collisions=[1-9]\\d* .*page-in lot=0x6C11001CC6D05A30": 0
+   }
+  }
+ ]
+}

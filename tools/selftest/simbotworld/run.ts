@@ -11,5 +11,5 @@ const out = join(ROOT, 'build', 'selftest');
 mkdirSync(out, { recursive: true });
 const exe = join(out, 'simbotworld-test.exe');
 execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`,
-  join(import.meta.dirname, 'SimbotWorldTest.cs'), join(ROOT, 'mods', 'ts3fixes', 'src', 'SimbotWorldCore.cs')], { stdio: 'inherit' });
-execFileSync(exe, [], { stdio: 'inherit' });
+  join(import.meta.dirname, 'SimbotWorldTest.cs'), join(ROOT, 'mods', 'ts3fixes', 'src', 'SimbotWorldCore.cs')], { windowsHide: true, stdio: 'inherit' });
+execFileSync(exe, [], { windowsHide: true, stdio: 'inherit' });

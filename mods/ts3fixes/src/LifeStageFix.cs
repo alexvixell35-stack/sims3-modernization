@@ -12,10 +12,11 @@ using Sims3.UI.Hud;
 namespace Ts3Fixes
 {
     // Life-stage fixes (docs/2037). Eight EA defects in aging, death and pregnancy, each behind a base switch and an `...hh` switch that
-    // widens it to household, selected and unknown-scope Sims. Defaults (Instantiator.cs): on, except npcageoccult and
-    // tripregnancymerge (base and hh OFF); lifespantext (options text only) has no hh switch. simler90's
+    // widens it to household, selected and unknown-scope Sims. Defaults (Instantiator.cs): only resurrectmarryable and
+    // lifefruitextend (base and hh) are ON; lifespantext (options text only) has no hh switch. simler90's
     // core has the same code in every place [verified, decompiled]. Rules: LifeStageFixCore.cs, tools/selftest/lifestagefix.
-    // No counters, nothing saved; the numbers are statics read by LifeStageFixCheck.
+    // Nothing saved. resurrectmarryable and lifefruitextend count in PatchCounters (would / fixed / errors); the other
+    // numbers are statics read by LifeStageFixCheck.
     //
     // 1. resurrectmarryable: death sets Marryable and Contactable off; Urnstone.GhostToSim puts back only Contactable
     //    (GhostToPlayableGhost puts back both). After EA's GhostToSim a living Sim gets Marryable back.
@@ -45,7 +46,9 @@ namespace Ts3Fixes
         static readonly FieldInfo[] sLsfMerge = LsfFields(typeof(Pregnancy), LifeStageFixCore.kMergeCopy);
         static readonly FieldInfo[] sLsfChance = LsfFields(typeof(AgingManager), new string[] { "kChancePerDayElderWillDieShort",
             "kChancePerDayElderWillDieMedium", "kChancePerDayElderWillDieNormal", "kChancePerDayElderWillDieLong", "kChancePerDayElderWillDieEpic" });
-        static int sLsfMarry, sLsfOccult, sLsfOutfitSkips, sLsfTwin, sLsfFruit, sLsfTrip, sLsfVamp, sLsfPet, sLsfText, sLsfErrors;
+        const int kLsfMarry = 9604, kLsfFruit = 9607;  // each: would (EA's result stands) / fixed / errors
+        static void LsfCount(int slot) { PatchCounters()[slot]++; }
+        static int sLsfOccult, sLsfOutfitSkips, sLsfTwin, sLsfTrip, sLsfVamp, sLsfPet, sLsfText, sLsfErrors;
 
         static FieldInfo[] LsfFields(Type t, string[] names)
         {
@@ -78,18 +81,25 @@ namespace Ts3Fixes
         static SimDescription LsfDesc(AgingState st) { return st == null || sAuDesc == null ? null : sAuDesc.GetValue(st) as SimDescription; }
 
         // ---- 1. resurrectmarryable -----------------------------------------------------------------------------------
+        // Catches and counts here: GhostHook's IL is frozen (below).
         static void LsfMarry(Sim sim)
         {
-            if (sim == null || !ShortcutOn("resurrectmarryable")) return;
-            SimDescription sd = sim.SimDescription;
+            try { LsfMarryNow(sim); } catch (Exception) { LsfCount(kLsfMarry + 2); }
+        }
+
+        static void LsfMarryNow(Sim sim)
+        {
+            SimDescription sd = sim == null ? null : sim.SimDescription;
             if (sd == null || !LifeStageFixCore.MarryAfterGhost(sd.IsGhost, sd.Marryable)) return;
-            if (!LifeStageFixCore.Applies(ShortcutOn("resurrectmarryable"), ShortcutOn("resurrectmarryablehh"), IsPlayerSim(sim))) return;
+            if (!LifeStageFixCore.Applies(ShortcutOn("resurrectmarryable"), ShortcutOn("resurrectmarryablehh"), IsPlayerSim(sim))) { LsfCount(kLsfMarry); return; }
             sd.Marryable = true;  // as EA's GhostToPlayableGhost
-            sLsfMarry++;
+            LsfCount(kLsfMarry + 1);
         }
 
         public class LsfGhostHook
         {
+            // IL frozen as released in v0.3.5 to v0.3.7, a save holds its frame by name and checksum (tools/selftest/hookbodies). The
+            // checksum equals BfxSingedHook.AddHook's, as released: keep the two alike.
             public void GhostHook(Sim sim, bool bResetAge, bool modifyHousehold)
             {
                 GhostOrig(sim, bResetAge, modifyHousehold);
@@ -200,7 +210,7 @@ namespace Ts3Fixes
         // ---- 4. lifefruitextend ------------------------------------------------------------------------------------
         static float LsfExtBefore(AgingState st)
         {
-            if (st == null || sLsfExt == null || !ShortcutOn("lifefruitextend")) return float.NaN;
+            if (st == null || sLsfExt == null) return float.NaN;  // read with the switch off too (would)
             return (float)sLsfExt.GetValue(st);
         }
 
@@ -211,9 +221,9 @@ namespace Ts3Fixes
             float ea = (float)sLsfExt.GetValue(st);
             float fix = LifeStageFixCore.FruitExtension(before, ea, days);
             if (fix == ea) return;
-            if (!LifeStageFixCore.Applies(ShortcutOn("lifefruitextend"), ShortcutOn("lifefruitextendhh"), IsPlayerDesc(sd))) return;
+            if (!LifeStageFixCore.Applies(ShortcutOn("lifefruitextend"), ShortcutOn("lifefruitextendhh"), IsPlayerDesc(sd))) { LsfCount(kLsfFruit); return; }
             sLsfExt.SetValue(st, fix);
-            sLsfFruit++;
+            LsfCount(kLsfFruit + 1);
         }
 
         public class LsfFruitHook
@@ -221,10 +231,10 @@ namespace Ts3Fixes
             public void ExtendHook(float simDaysToExtendLifeBy)
             {
                 float before = float.NaN;
-                try { before = LsfExtBefore((AgingState)(object)this); } catch (Exception) { sLsfErrors++; before = float.NaN; }
+                try { before = LsfExtBefore((AgingState)(object)this); } catch (Exception) { LsfCount(kLsfFruit + 2); before = float.NaN; }
                 ExtendOrig(simDaysToExtendLifeBy);
                 if (float.IsNaN(before)) return;
-                try { LsfExtAfter((AgingState)(object)this, before, simDaysToExtendLifeBy); } catch (Exception) { sLsfErrors++; }
+                try { LsfExtAfter((AgingState)(object)this, before, simDaysToExtendLifeBy); } catch (Exception) { LsfCount(kLsfFruit + 2); }
             }
             public void ExtendOrig(float simDaysToExtendLifeBy) { } // receives AgingState.ExtendElderLifeSpan's original header
         }
@@ -322,16 +332,28 @@ namespace Ts3Fixes
         // 'status': hooks in place (8 on a full install: 6 here, the PreInstantiateSim and StartFromMerge hooks they
         // extend) and, per fix, how often it acted this session; stuck-unmarryable counts loaded Sims that look
         // resurrected before this fix (never repaired); outfit-skips counts vampire babies whose outfit key was not found.
+        // 'result:<resurrectmarryable|lifefruitextend>': that fix's counters, also written to ts3native.log (the forced repros
+        // read it there).
         public static string LifeStageFixCheck(string op)
         {
-            if (op != "status") return "lifestagefix <status>";
+            int[] c = PatchCounters();
+            if (op == "result:resurrectmarryable" || op == "result:lifefruitextend")
+            {
+                string sw = op.Substring(7);
+                int k = sw == "lifefruitextend" ? kLsfFruit : kLsfMarry;
+                string line = sw + " result (switch " + (ShortcutOn(sw) ? "on" : "off") + "): would " + k + "=" + c[k] + ", fixed " + (k + 1) + "=" + c[k + 1]
+                    + ", errors " + (k + 2) + "=" + c[k + 2];
+                DiagLine(line);
+                return line;
+            }
+            if (op != "status") return "lifestagefix <status|result:resurrectmarryable|result:lifefruitextend>";
             int hooks = EpSwapCount(typeof(LsfGhostHook)) + EpSwapCount(typeof(LsfGenderHook)) + EpSwapCount(typeof(LsfFruitHook)) + EpSwapCount(typeof(LsfCloseHook))
                 + EpSwapCount(typeof(LsfPetAgingHook)) + EpSwapCount(typeof(LsfLifespanHook)) + EpSwapCount(typeof(AgeUpAbortHook)) + EpSwapCount(typeof(DdPregMergeHook));
             string missing = LsfMissing();
-            return "lifestagefix: status hooks=" + hooks + "/8 resurrectmarryable=" + sLsfMarry + " stuck-unmarryable=" + LsfStuckCount()
-                + " npcageoccult=" + sLsfOccult + " outfit-skips=" + sLsfOutfitSkips + " twingenderdraw=" + sLsfTwin + " lifefruitextend=" + sLsfFruit
+            return "lifestagefix: status hooks=" + hooks + "/8 resurrectmarryable=" + c[kLsfMarry + 1] + " stuck-unmarryable=" + LsfStuckCount()
+                + " npcageoccult=" + sLsfOccult + " outfit-skips=" + sLsfOutfitSkips + " twingenderdraw=" + sLsfTwin + " lifefruitextend=" + c[kLsfFruit + 1]
                 + " tripregnancymerge=" + sLsfTrip + " supervampelder=" + sLsfVamp + " petaginground=" + sLsfPet + " lifespantext=" + sLsfText
-                + " errors=" + sLsfErrors + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
+                + " errors=" + (sLsfErrors + c[kLsfMarry + 2] + c[kLsfFruit + 2]) + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
                 + " switches=" + LsfSw("resurrectmarryable") + LsfSw("npcageoccult") + LsfSw("twingenderdraw") + LsfSw("lifefruitextend")
                 + LsfSw("tripregnancymerge") + LsfSw("supervampelder") + LsfSw("petaginground") + (ShortcutOn("lifespantext") ? "1" : "0");
         }

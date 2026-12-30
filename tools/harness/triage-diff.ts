@@ -19,9 +19,9 @@ import { explain, IDENT, parseIdentity } from './clouded-objdiff.ts';
 import { productNames, type Product } from '../product-names.ts';
 
 export type Cause = { id: string; on: 'verdict' | 'lot'; verdict: 'known' | 'expected' | 'collateral' | 'byLots'; fix?: string[]; class: string;
-  match: string; when?: string; lots?: 'rt' | 'differs'; cases?: { match?: string[]; noMatch?: string[]; when?: string[] } };
+  match: string; when?: string; lots?: 'rt' | 'differs'; cases?: { match?: string[]; noMatch?: string[]; when?: string[]; whenNoMatch?: string[] } };
 const REPO = resolve(import.meta.dirname, '..', '..');
-const CATALOG = join(REPO, 'docs', 'data', 'triage-known-causes.json');
+const CATALOG = process.env.TS3_TRIAGE_CATALOG || join(REPO, 'docs', 'data', 'triage-known-causes.json');   // env: self-check fixtures
 export const loadCatalog = (f = CATALOG): Cause[] => JSON.parse(readFileSync(f, 'utf8')).causes;
 
 // ---- facts
@@ -47,7 +47,7 @@ export function lots(native: string[], answer = ''): Lot[] {
   const m = new Map<string, Lot>();
   const get = (lot: string) => { let r = m.get(lot); if (!r) m.set(lot, r = { lot, lines: [], judged: '', counts: '', diff: '', rt: false, differs: false }); return r; };
   for (const l of native) {
-    const lot = LOT.exec(l)?.[1]; if (!lot || !/cloudedborn|recloud|clouded-catchup|clouded: born/.test(l)) continue;
+    const lot = LOT.exec(l)?.[1]; if (!lot || !/cloudedborn|recloud|clouded-catchup|clouded: (?:born|saveload in)/.test(l)) continue;
     const r = get(lot); r.lines.push(l);
     if (!DIFFER.test(l)) continue;
     const rt = /roundtrip-diff lot=\S+ (?:via=(\w+) )?(.*)$/.exec(l);
@@ -83,7 +83,11 @@ export function classifyLot(l: Lot, cat: Cause[], build: string, inBuild: InBuil
   if (c.verdict === 'expected') return { what: l.lot, cause: c, status: 'EXPECTED', note: 'ruled' };
   return { what: l.lot, cause: c, ...fixNote(c, build, inBuild) };
 }
-export type Run = { queue: string; job: string; time: string; build: string; checks: string[]; native: string[]; jobLog: string[]; answer: string };
+export type Run = { queue: string; job: string; time: string; build: string; checks: string[]; native: string[]; jobLog: string[]; answer: string; row?: any; jobLogFile?: string; nativeFile?: string };
+// mutant: ["when ignored", "(!c.when || new RegExp(c.when, 'm').test(facts))", "true"]
+// mutant: ["collateral stands alone", "if (h.note === 'collateral' && !primary)", "if (false)"]
+// mutant: ["fix in build still known", "if (missing.length) return", "if (true) return"]
+// mutant: ["unexplained lots hidden", "bad.length ? 'UNKNOWN' : mine.every", "false ? 'UNKNOWN' : mine.every"]
 export function classifyRun(run: Run, cat: Cause[], inBuild: InBuild): { hits: Hit[]; lots: { lot: Lot; hit: Hit }[] } {
   const facts = [...run.checks, ...run.native, ...run.jobLog].join('\n');
   const ls = lots(run.native, run.answer).map(lot => ({ lot, hit: classifyLot(lot, cat, run.build, inBuild) }));
@@ -164,8 +168,8 @@ export function sliceJobLog(text: string, from: string, to: string): string[] {
   }
   return out;
 }
-const failed = (r: any) => r.pass === false || (r.exitCode ?? 0) !== 0 || (r.verdict ?? []).some((v: string) => /^(SOFT )?FAIL/.test(v));
-const gitInBuild = (cwd: string): InBuild => {
+export const failed = (r: any) => r.pass === false || (r.exitCode ?? 0) !== 0 || (r.verdict ?? []).some((v: string) => /^(SOFT )?FAIL|^[\w-]+: FAIL/.test(v));   // also the job line "<repro-id>: FAIL: n soft step failure(s)"
+export const gitInBuild = (cwd: string): InBuild => {
   const memo = new Map<string, boolean | undefined>();
   return (fix, build) => {
     const k = fix + ' ' + build; if (memo.has(k)) return memo.get(k);
@@ -186,7 +190,7 @@ export function runsFrom(jsonl: string, job?: string, since?: string): Run[] {
     return { queue: r.queue ?? stem.replace(/-\d{4}-\d\d-\d\d$/, ''), job: r.job, time: r.time ?? '', build: String(r.build ?? '?'), checks: cks,
       native: nf && existsSync(nf) ? joinPieces(readFileSync(nf, 'utf8')) : [],
       jobLog: existsSync(jf) && r.time && r.end ? sliceJobLog(readFileSync(jf, 'utf8'), r.time, r.end) : [],
-      answer: cks.find(c => /roundtrip listed/.test(c)) ?? '' };
+      answer: cks.find(c => /roundtrip listed/.test(c)) ?? '', row: r, jobLogFile: jf, nativeFile: nf };
   });
 }
 // <queue>-<date>-<job>.log -> the jsonl beside it and the job id
@@ -195,7 +199,7 @@ function fromJobLog(f: string): { jsonl: string; job: string } | undefined {
   for (const j of readdirSync(dir).filter(x => /-\d{4}-\d\d-\d\d\.jsonl$/.test(x))) { const stem = j.replace(/\.jsonl$/, ''); if (b.startsWith(stem + '-')) return { jsonl: join(dir, j), job: b.slice(stem.length + 1).replace(/\.log$/, '') }; }
   return undefined;
 }
-function roots(): string[] {
+export function roots(): string[] {
   let main = REPO; try { main = dirname(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: REPO, encoding: 'utf8', windowsHide: true, timeout: 15000 }).trim()); } catch { /* keep */ }
   const wt = join(main, '.claude', 'worktrees');
   return [...new Set([process.env.TS3_REPO, process.cwd(), REPO, main, ...(existsSync(wt) ? readdirSync(wt).map(x => join(wt, x)) : [])].filter((x): x is string => !!x).map(x => resolve(x)))];
@@ -226,6 +230,8 @@ function selfCheck() {
       if (c.when) { const noWhen = classifyRun({ ...run, native: [] }, cat, never).hits[0]; assert.notEqual(noWhen.cause?.id, c.id, `${c.id} must need its when line`); }
     }
     for (const line of c.cases?.noMatch ?? []) { cases++; assert.ok(!new RegExp(c.match).test(line), `${c.id} must not match: ${line}`); }
+    // whenNoMatch: native-line sets (joined by newlines) the `when` must reject, e.g. the same FAIL with other classes or another lot
+    for (const w of c.cases?.whenNoMatch ?? []) { cases++; assert.ok(c.when && !new RegExp(c.when, 'm').test(w), `${c.id} when must not match: ${w}`); const h = classifyRun({ queue: 'q', job: 'j', time: '2026-12-05T00:00:00Z', build: 'b', checks: [c.cases!.match![0]], native: w.split('\n'), jobLog: [], answer: '' }, cat, never).hits[0]; assert.notEqual(h?.cause?.id, c.id, `${c.id} must stay UNKNOWN for: ${w}`); }
   }
   // a novel diff is UNKNOWN, and exit-code logic follows
   const novel: Run = { queue: 'q', job: 'j', time: '2026-12-05T00:00:00Z', build: 'b', answer: 'cloudedborn: roundtrip listed 3 equal 2 differs 1 pending 0 ruled 0 via save 3 pagein 0 row 0 [0x1111222233334444 save objects 9/8 census aa/bb inv 0/0]',
@@ -247,6 +253,8 @@ function selfCheck() {
   assert.deepEqual(checks(['FAIL: forbidden log lines: log /a; b/ 1 lines (want <= 0); log /c/ 2 lines (want <= 0)', 'REPORT: FAIL-ish', 'clouded-born-sv: FAIL: 1 soft step failure(s): x', 'PASS: y']),
     ['forbidden log lines: log /a; b/ 1 lines (want <= 0)', 'forbidden log lines: log /c/ 2 lines (want <= 0)']);
   // job log slice by UTC time, untimed lines follow the last timed one
+  assert.ok(failed({ pass: true, verdict: ['clouded-sweep-ip: FAIL: 1 soft step failure(s): step 15'] }), 'job-level soft FAIL line counts as failed');
+  assert.ok(!failed({ pass: true, verdict: ['sweep 0x08F3: PASS census=equal', 'clouded-sweep-ip: PASS: steps done'] }));
   assert.deepEqual(sliceJobLog('20:11:00 a\n20:16:50 b\nFAIL: step failed\n20:17:00 c', '2026-12-05T20:11:30Z', '2026-12-05T20:16:53Z'), ['20:16:50 b', 'FAIL: step failed']);
   assert.deepEqual(joinPieces('ts3fixes: a\nts3fixes: + b\nx'), ['ts3fixes: ab', 'x']);
   {   // docs/370 §145: identity entries named in the report (static name when the game logged none); cap with a more line

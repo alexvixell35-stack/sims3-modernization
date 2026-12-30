@@ -19,11 +19,11 @@
     },
     {
       "key": "MonoJit.CodeKB",
-      "reason": "v0.3.2: 8192 -> 12288, a larger compiled-code table (raised, not dropped)."
+      "reason": "v0.3.2: 8192 -> 12288, a larger compiled-code table (raised, not dropped). 2026-12-13: 14336 with CloudWarm (docs/396)."
     },
     {
       "key": "MonoJit.MaxMethods",
-      "reason": "v0.3.2: 4096 -> 8192, a larger compiled-method table (raised, not dropped)."
+      "reason": "v0.3.2: 4096 -> 8192, a larger compiled-method table (raised, not dropped). 2026-12-13: 9544 with CloudWarm (docs/396)."
     }
   ]
 }

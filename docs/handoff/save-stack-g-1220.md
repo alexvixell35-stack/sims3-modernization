@@ -1,0 +1,16 @@
+# Save stack group G (2026-12-20), branch feature/save-stack-g-1220 (from merge/v036rc5b-1220 991be1f6fa)
+Source: "Real faults" rows 4, 5, 6, 9, 10 of docs/handoff/callee-gap-triage-1220.md (branch docs/callee-gap-triage-1220). Pattern: docs/handoff/save-stack-check-1220.md. Stopped at the context cap: 4 of 7 methods done, the rest handed over.
+
+## Done (built: build-fixes.ts OK; hookbodies, savehold, savestackglue, savestackmap, waitinglocals PASS)
+- LfsWait: NOT yet. The sleeping frame is LfsWait(LfsCase) and its caller RouteBackoffHook::LfsAfterPlan (holds `LfsCase cs` across LfsWait and the replan Orig; it is in known-offenders). Plan: `long h = SaveHold.Put(cs)`; LfsWait(long h, ...) with a non-sleeping LfsWaitStep(h, cap, ref t0) that does the Get and the pending count; LfsAfterPlan keeps only h and strings built before. Switch ladderfootshoo and ladderfootshoohh are ON (Instantiator 122/123).
+- ShsWaitPartnerOut (showertogether ON; showertogetherhh off): DONE. New ShsPartnerOf copies out the partner Sim and the shower GameObject; the sleeping frame holds no ShsPair. No behaviour change.
+- FglRetry (fridgeline ON, fridgelinehh ON): DONE. The frame holds no FglWait; FglTakeSoft, FglMarkFilled, FglFridgeGone, FglCountTry look the record up in sFglWaits by Sim each time. After a load a missing record ends with "no retry" (the earlier code would have thrown and been caught). Its caller (ShareLanes.cs WaitHook) still holds `LswWait lsw` across WaitOrig: not in this group, left.
+- EvrClear (eventrouteretry ON): DONE for the enumerator: index loop over a List<Sim> before EvrStepAside (which can sleep through SafeSpot).
+- SafeSpotBody (Fixes.cs ~4282): NOT done. It holds SpotVerdicts v and RouteProfile prof (ours) across SafeSpotYield. safespotyield default is OFF (kSafeSpotYield=false), but safespotplanyield default is ON (kSafeSpotPlanYield=true) and sleeps too, so it CAN sleep in the release. Fix: look `v` up again after each yield (Verdicts(lot)), prof via ProfileOf(sim) again; the helper must not leave a local of those types in the sleeping frame (the checker works on declared types: split into non-sleeping helpers that return primitives).
+- FcpFallback + FireReachResolve (fireclip ON, firecliphh ON): NOT done. FireReachPolicy `pol` (ours, FireReach.cs:17) lives across actor.DoRoute (FireReachResolve) and Simulator.Sleep(10). Fix: pol into SaveHold (token in the frame), or build it again after the route from (lot, fire id, min, max) as the triage says; Walked/Seen/Fire answers must survive.
+
+## Tests
+Not added: no selftest case for the new lookup helpers (they use game types and cannot load offline; the SaveHold token model is already covered by tools/selftest/savehold). known-offenders.txt unchanged (none of the done methods were listed: the checker does not follow callees, docs/handoff/callee-gap-triage-1220.md). No game job, no gate, no mutants, no builds.json entry.
+
+## Merge hints
+Touched files: ShowerShare.cs, FridgeBusy.cs, EventRouteRetry.cs only. E (OjsRhWaitLoop, CpRhIn, BkRoute, CsRun, CpExitWait) and F2 (BuApproach, SrGrace, RaResolve, TryResolve, SjcBegin, UfHold) touch other files: no conflict expected. FcpFallback/FireReachResolve call into ReachAssist-style helpers of F2 only by name (FireReach.cs has its own); merge F2 first, then redo the remaining G methods on top.

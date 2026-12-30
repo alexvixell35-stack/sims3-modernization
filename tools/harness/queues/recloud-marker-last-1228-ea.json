@@ -1,0 +1,220 @@
+{
+  "note": "EA 1.69: the festival venue lot goes out twice in one run with the season marker last (docs/12391). Pass: marker destroy <=50 ms, left=0, census equal, vis equal. No save written. Not run.",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.savematrix-slot2-1219-ea169",
+  "gateBranch": "bugfix/recloud-marker-last-1228",
+  "edition": "ea",
+  "rewind": "off",
+  "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedRecloud, kCloudedZ",
+        "ts3fixes: settings on: kCloudedRecloud",
+        "ts3fixes: settings on: kCloudedBorn, kCloudedRecloud, kCloudedVacant"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedRecloudX, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBornUrns",
+        "ts3fixes: settings on: kCloudedRecloudAuto"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'.",
+        "clouded: native fault at 0x1"
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1",
+        "clouded: native ok"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "cloudedborn: save flush threw NullReferenceException",
+        "cloudedborn: mark lot 0x7D6F001A00D62480 threw NullReferenceException (stays loaded)"
+      ],
+      "noMatch": [
+        "cloudedborn: rhleave hooked type=Sims3.Gameplay.Careers.LawEnforcement method=LeaveJobNow slot=RhSLjn01 ea"
+      ]
+    },
+    "clouded: fault in": {
+      "match": [
+        "clouded: fault in teardown (0x00AB5130)"
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "[/]Users[/][^<]": {
+      "match": [
+        "path C:/Users/someone/x",
+        "path C:/Users/someone/Documents",
+        "C:/Users/someone/x"
+      ],
+      "noMatch": [
+        "no path here",
+        "path <user>/Documents",
+        "C:/Users/<user>/x"
+      ]
+    },
+    "recloud: out lot=0x[0-9A-F]+ (refused|fail|FAIL)": {
+      "match": [
+        "ts3fixes: recloud: out lot=0x7D6F001A00D62480 FAIL write -20 tokens 5",
+        "recloud: out lot=0x7D6F001A00D62480 refused x (aborted 0, lot untouched)"
+      ],
+      "noMatch": [
+        "recloud: slicing lot=0x7D6F001A00D62480 objects=734"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloudMarkerLast(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedRecloud, kCloudedRecloudMarkerLast, kX",
+        "ts3fixes: settings on: kCloudedRecloudMarkerLast"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedRecloud, kX",
+        "ts3fixes: settings on: kCloudedRecloudMarkerLastX"
+      ]
+    },
+    "recloud: marker destroy lot=0x7D6F001A00D62480 i=[0-9]+ of=[0-9]+ ms=([0-9]|[1-4][0-9]|50) purged=[0-9]+$": {
+      "match": [
+        "ts3fixes: recloud: marker destroy lot=0x7D6F001A00D62480 i=733 of=734 ms=0 purged=12",
+        "ts3fixes: recloud: marker destroy lot=0x7D6F001A00D62480 i=1 of=734 ms=50 purged=0"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud: marker destroy lot=0x7D6F001A00D62480 i=733 of=734 ms=51 purged=12",
+        "ts3fixes: recloud: marker destroy lot=0x7D6F001A00D62480 i=1 of=734 ms=394 purged=12",
+        "ts3fixes: recloud: marker destroy lot=0x7D6F001A00D62480 i=1 of=734 ms=12 purged=-1"
+      ]
+    },
+    "recloud: marker destroy lot=0x[0-9A-F]+ i=[0-9]+ of=[0-9]+ ms=(5[1-9]|[6-9][0-9]|[1-9][0-9][0-9]+) ": {
+      "match": [
+        "ts3fixes: recloud: marker destroy lot=0x7D6F001A00D62480 i=1 of=734 ms=51 purged=1",
+        "ts3fixes: recloud: marker destroy lot=0x7D6F001A00D62480 i=1 of=734 ms=1275 purged=1"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud: marker destroy lot=0x7D6F001A00D62480 i=1 of=734 ms=50 purged=1",
+        "ts3fixes: recloud: marker destroy lot=0x7D6F001A00D62480 i=1 of=734 ms=5 purged=1"
+      ]
+    },
+    "recloud: marker (destroy lot=.* purged=-1|purge [0-9A-F]+ threw)": {
+      "match": [
+        "ts3fixes: recloud: marker destroy lot=0x7D6F001A00D62480 i=1 of=2 ms=5 purged=-1",
+        "ts3fixes: recloud: marker purge 0000000000000001 threw NullReferenceException"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud: marker destroy lot=0x7D6F001A00D62480 i=1 of=2 ms=5 purged=3"
+      ]
+    },
+    "recloud out lot=0x7D6F001A00D62480 .* left=0 tokens ": {
+      "match": [
+        "ts3fixes: recloud out lot=0x7D6F001A00D62480 objects=734 census=0x0000ABCD same=1 kept=0 (detached 0, layout 0) destroyed=700 native-only=1 orphan-fx=0 gone=2 left=0 tokens 5"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud out lot=0x7D6F001A00D62480 objects=734 census=0x0000ABCD same=1 kept=0 (detached 0, layout 0) destroyed=700 native-only=1 orphan-fx=0 gone=2 left=3 tokens 5"
+      ]
+    },
+    "recloud out lot=0x[0-9A-F]+ .* left=[1-9]": {
+      "match": [
+        "ts3fixes: recloud out lot=0x7D6F001A00D62480 objects=734 census=0x0000ABCD same=1 kept=0 (detached 0, layout 0) destroyed=700 native-only=1 orphan-fx=0 gone=2 left=3 tokens 5"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud out lot=0x7D6F001A00D62480 objects=734 census=0x0000ABCD same=1 kept=0 (detached 0, layout 0) destroyed=700 native-only=1 orphan-fx=0 gone=2 left=0 tokens 5"
+      ]
+    },
+    "recloud in lot=0x7D6F001A00D62480 census=equal ": {
+      "match": [
+        "ts3fixes: recloud in lot=0x7D6F001A00D62480 census=equal objects=734/734 same=1"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x7D6F001A00D62480 census=differs objects=733/734 same=0"
+      ]
+    },
+    "census=differs": {
+      "match": [
+        "ts3fixes: recloud in lot=0x7D6F001A00D62480 census=differs objects=1/2"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x7D6F001A00D62480 census=equal objects=2/2"
+      ]
+    },
+    "cloudedborn: festival-out lot=0x7D6F001A00D62480 season=[1-5] venue=\\w+ open=[0-9]+ close=[0-9]+ vis=shown:40,hidden:160,fixed:0$": {
+      "match": [
+        "ts3fixes: cloudedborn: festival-out lot=0x7D6F001A00D62480 season=3 venue=FallFestival open=8 close=23 vis=shown:40,hidden:160,fixed:0"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: festival-out lot=0x7D6F001A00D62480 season=3 venue=FallFestival open=8 close=23 vis=shown:40,hidden:160,fixed:3",
+        "ts3fixes: cloudedborn: festival-out lot=0x7D6F001A00D62480 season=3 venue=FallFestival open=8 close=23 vis=none"
+      ]
+    },
+    "cloudedborn: festival-in lot=0x7D6F001A00D62480 replay=\\S+ season=[1-5]/[1-5] kick=[01] missed=[01] vis=shown:40,hidden:160,fixed:0 eggs=": {
+      "match": [
+        "ts3fixes: cloudedborn: festival-in lot=0x7D6F001A00D62480 replay=alarms season=3/3 kick=0 missed=0 vis=shown:40,hidden:160,fixed:0 eggs=none"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: festival-in lot=0x7D6F001A00D62480 replay=alarms season=3/3 kick=0 missed=0 vis=shown:40,hidden:160,fixed:3 eggs=none",
+        "ts3fixes: cloudedborn: festival-in lot=0x7D6F001A00D62480 replay=alarms season=3/3 kick=0 missed=0 vis=shown:0,hidden:200,fixed:0 eggs=none"
+      ]
+    },
+    "cloudedborn: festival-in lot=.* MISS": {
+      "match": [
+        "ts3fixes: cloudedborn: festival-in lot=0x7D6F001A00D62480 MISS markers=0"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: festival-in lot=0x7D6F001A00D62480 replay=alarms season=3/3 kick=0 missed=0 vis=shown:40,hidden:160,fixed:0 eggs=none"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "recloud-marker-last-sv",
+      "asi": "game-copy/ts3native.asi.copyfirst1227-ea169",
+      "iniBase": "game-copy/ts3native.ini.copyfirst1227-ea169-eacrash",
+      "fixesPackage": "game-copy/ts3fixes.package.recloud-marker-last-1228-ea169",
+      "pinReason": "build = ts3fixes.package.recloud-marker-last-1228-ea169; native copyfirst1227 EA; ini.copyfirst1227-ea169-eacrash (sha256 90e21027c4ce) with the 17 [EaCrashFixes] keys on",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 45,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SaveLoad": 1
+      },
+      "run": {
+        "repro": "recloud-marker-last-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudMarkerLast(, |$)": 1,
+        "recloud: marker destroy lot=0x7D6F001A00D62480 i=[0-9]+ of=[0-9]+ ms=([0-9]|[1-4][0-9]|50) purged=[0-9]+$": 2,
+        "recloud out lot=0x7D6F001A00D62480 .* left=0 tokens ": 2,
+        "recloud in lot=0x7D6F001A00D62480 census=equal ": 2,
+        "cloudedborn: festival-out lot=0x7D6F001A00D62480 season=[1-5] venue=\\w+ open=[0-9]+ close=[0-9]+ vis=shown:40,hidden:160,fixed:0$": 2,
+        "cloudedborn: festival-in lot=0x7D6F001A00D62480 replay=\\S+ season=[1-5]/[1-5] kick=[01] missed=[01] vis=shown:40,hidden:160,fixed:0 eggs=": 2
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "[/]Users[/][^<]": 0,
+        "recloud: out lot=0x[0-9A-F]+ (refused|fail|FAIL)": 0,
+        "recloud: marker destroy lot=0x[0-9A-F]+ i=[0-9]+ of=[0-9]+ ms=(5[1-9]|[6-9][0-9]|[1-9][0-9][0-9]+) ": 0,
+        "recloud: marker (destroy lot=.* purged=-1|purge [0-9A-F]+ threw)": 0,
+        "recloud out lot=0x[0-9A-F]+ .* left=[1-9]": 0,
+        "census=differs": 0,
+        "cloudedborn: festival-in lot=.* MISS": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    }
+  ]
+}

@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
@@ -29,6 +32,17 @@ namespace Ts3Fixes
         static void ApplyHiddenRoomSpawn()
         {
             Patch(typeof(Sim), "AttemptToPutInSafeLocation", typeof(HrResetHook), "PutHook", "PutOrig");
+            if (!sQsrHooked)
+            {
+                sQsrHooked = true;
+                QsrInstall("Sim.AttemptToPutInSafeLocation", sStubs.Contains(typeof(Sim).GetMethod("AttemptToPutInSafeLocation")));
+                World.OnWorldQuitEventHandler += QsrWorldEvent;
+                World.OnWorldLoadFinishedEventHandler += QsrWorldEvent;
+                World.OnEnterNotInWorldEventHandler += QsrWorldEvent;  // after the teardown: totals on a quit with no next load
+                // the old world is gone: nothing of it can be saved
+                World.OnWorldLoadFinishedEventHandler += QsrForgetEvent;
+                World.OnEnterNotInWorldEventHandler += QsrForgetEvent;
+            }
             Patch(typeof(Service), "GetPositionNearLotCorners", typeof(HrCornersHook), "CornersHook", "CornersOrig");
             Patch(typeof(Service), "CreateSim", typeof(HrCreateHook), "CreateHook", "CreateOrig");
         }
@@ -69,11 +83,157 @@ namespace Ts3Fixes
             return alt;
         }
 
+        // quitsimreset (docs/12389): the decision is HhAuditCore.QsrSkip (exact state ids; anything thrown keeps EA's search)
+        // SaveGameInProgress covers a running and a queued SaveGame. LiveModeState, Passport and PassportModel
+        // .SaveWhenModalExits requeue while a dialog is open with the flag still false, one of them without a forced file
+        // name: each requeue is a OneShotFunctionTask, counted in UIManager.TaskCount. A Passport upload in flight
+        // (mUploadSim) has none of these yet, but Passport.Notify saves when the server answers. Returns why EA's reset
+        // runs, null = nothing waits; a field that cannot be read throws, which also keeps EA's reset.
+        static string QsrSaving()
+        {
+            object o = typeof(GameStates).GetField("sSingleton", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public).GetValue(null);
+            o = QsrField(o, "mInWorldState");
+            Array subs = o == null ? null : QsrField(o, "mSubStates") as Array;
+            LiveModeState live = subs == null ? null : subs.GetValue(0) as LiveModeState;
+            return HhAuditCore.QsrBlock(
+                Sims3.Gameplay.UI.Responder.Instance.OptionsModel.SaveGameInProgress,
+                Sims3.UI.UIManager.TaskCount,
+                Sims3.Gameplay.Passport.Passport.mForcedSaveFilename,
+                live == null ? null : live.mForcedSaveFilename,
+                typeof(Sims3.Gameplay.Passport.Passport).GetField("mUploadSim", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null) != null);
+        }
+        static object QsrField(object o, string name)
+        {
+            return o == null ? null : o.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public).GetValue(o);
+        }
+        static int QsrState()
+        {
+            if (sQsrGame == null) sQsrGame = typeof(GameStates).GetField("sSingleton", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+            object g = sQsrGame == null ? null : sQsrGame.GetValue(null);
+            if (g == null) return -1;
+            if (sQsrMachine == null) sQsrMachine = typeof(GameStates).GetField("mStateMachine", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            StateMachine m = sQsrMachine == null ? null : sQsrMachine.GetValue(g) as StateMachine;
+            return m == null || m.CurState == null ? -1 : m.CurStateId;
+        }
+        static FieldInfo sQsrGame, sQsrMachine;
+        static bool sQsrHooked, sQsrUnreadLogged;
+        static int sQsrLeft;  // Sims of this world whose placement was skipped
+        static int sQsrState = -2, sQsrSims, sQsrSkipped, sQsrMs, sQsrAt;
+        static string sQsrWhy;
+
+        // Totals per run of one state; a line at its first call, then at most one a second, and at each power of two.
+        static void QsrLog(int state, bool skipped, string why, int ms)
+        {
+            int now = System.Environment.TickCount;
+            bool first = state != sQsrState;
+            if (first) { QsrFlush(); sQsrState = state; sQsrSims = sQsrSkipped = sQsrMs = 0; }
+            sQsrSims++;
+            sQsrWhy = why;
+            if (skipped) sQsrSkipped++;
+            sQsrMs += ms;
+            if (!first && now - sQsrAt < 1000 && (sQsrSims & (sQsrSims - 1)) != 0) return;
+            sQsrAt = now;
+            QsrLine(first ? " first" : "");
+        }
+
+        // The exact totals of a run: at a state change, the world quit, after the teardown and at the next load.
+        static void QsrFlush()
+        {
+            if (sQsrSims > 0) QsrLine(" final");
+            sQsrState = -2;
+            sQsrSims = 0;
+        }
+        static void QsrLine(string tail)
+        {
+            DiagLine("quitsimreset: state=" + sQsrState + " sims=" + sQsrSims + " skipped=" + sQsrSkipped + " ms=" + sQsrMs + tail
+                + (sQsrSkipped == 0 ? " why=" + sQsrWhy : ""));  // why the last Sim kept EA's reset
+        }
+        // Kept until the first world event: a run without any "state=" line must still say whether the hooks went in.
+        static readonly List<string> sQsrInstall = new List<string>();
+        static void QsrInstall(string method, bool ok)
+        {
+            List<object> log = AppliedLog();  // a refused Patch leaves its reason as the last entry
+            sQsrInstall.Add("quitsimreset: hook " + method + (ok ? " installed" : " NOT installed: " + (log.Count > 0 ? log[log.Count - 1] : "no reason logged")));
+        }
+        static void QsrWorldEvent(object sender, EventArgs e)
+        {
+            try { while (sQsrInstall.Count > 0 && DiagLine(sQsrInstall[0])) sQsrInstall.RemoveAt(0); }
+            catch (Exception) { }
+            try { QsrFlush(); }
+            catch (Exception) { }
+        }
+
+        static void QsrForgetEvent(object sender, EventArgs e) { sQsrLeft = 0; }
+
+        // No EA path saves after a skip (docs/12389), so nothing places the Sims; a save that does start (a mod's) is logged.
+        static void QsrSaveStarts()
+        {
+            if (sQsrLeft > 0) DiagLine("quitsimreset: save started after a skip, unplaced=" + sQsrLeft);
+        }
+
         public class HrResetHook
         {
+            // the switch is named in the hook class so check-live-map.ts maps it (CkLive)
+            static bool QsrOn() { return ShortcutOn("quitsimreset"); }
             // EA: if AttemptToFindSafeLocation finds a spot, place there (SetPosition, SetForward, out of and back into the
             // world, unhide, opaque, footprint); else Lot.Position of home lot / virtual home / current lot (non-world).
             public bool PutHook(bool sendHome)
+            {
+                Sim s = (Sim)(object)this;
+                // quitsimreset (every Sim): the world is discarded and no save runs or waits, so the placement search is wasted
+                int state;
+                string why;
+                bool skip = HhAuditCore.QsrSkip(QsrState, QsrOn, QsrSaving, out state, out why);
+                if (skip) sQsrLeft++;
+                int t0 = System.Environment.TickCount;
+                try { return skip || Place(s, sendHome); }
+                finally
+                {
+                    try
+                    {
+                        if (state == -1 && !sQsrUnreadLogged) { sQsrUnreadLogged = true; DiagLine("quitsimreset: game state not read, EA's reset runs, why=" + why); }
+                        if (HhAuditCore.QsrLogs(state)) QsrLog(state, skip, why, System.Environment.TickCount - t0);
+                    }
+                    catch (Exception) { }
+                }
+            }
+            bool Place(Sim s, bool sendHome)
+            {
+                bool hr = ShortcutOn("hiddenroomspawn");  // every Sim, household too (docs/289, Rodney 2026-11-18): acts only when the spot is bad (HrSpotBad)
+                // safelocunhide (Batch582iLogic.cs, docs/582 B9 §5): any Sim; the copy below is EA's with the fallback unhide
+                if (!hr && !ShortcutOn("safelocunhide")) return PutOrig(sendHome);
+                Vector3 pos, fwd;
+                bool found;
+                try { found = s.AttemptToFindSafeLocation(sendHome, out pos, out fwd); }
+                catch (Exception) { PatchCounters()[2390]++; return PutOrig(sendHome); }  // (EA's own call, which throws the same way)
+                if (found)
+                {
+                    s.SetPosition(pos);
+                    s.SetForward(fwd);
+                    s.RemoveFromWorld();
+                    s.AddToWorld();
+                    s.SetHiddenFlags(HiddenFlags.Nothing);
+                    s.SetOpacity(1f, 0f);
+                    s.SimRoutingComponent.ForceUpdateDynamicFootprint();
+                    return true;
+                }
+                Lot lot = s.LotHome ?? s.SimDescription.VirtualLotHome ?? s.LotCurrent;
+                if (lot == null || lot.IsWorldLot) return true;
+                bool repicked = false;
+                Vector3 p = lot.Position;
+                if (hr)
+                {
+                    try { p = HrResetFallback(s, lot, true, out repicked); }
+                    catch (Exception) { PatchCounters()[2390]++; }
+                }
+                if (repicked) { PatchCounters()[2387]++; ShortcutLog(s.FullName + " -> hiddenroomspawn: reset fallback moved off the lot centre (hidden or closed room) on " + lot.Name); }
+                s.SetPosition(p);
+                SuAfterFallback(s);  // counts [3827] when safelocunhide is off
+                s.SimRoutingComponent.ForceUpdateDynamicFootprint();
+                return true;
+            }
+            // PutHook as released in v0.3.5 to v0.3.7, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen.
+            public bool PutHook_v035(bool sendHome)
             {
                 Sim s = (Sim)(object)this;
                 bool hr = ShortcutOn("hiddenroomspawn");  // every Sim, household too (docs/289, Rodney 2026-11-18): acts only when the spot is bad (HrSpotBad)

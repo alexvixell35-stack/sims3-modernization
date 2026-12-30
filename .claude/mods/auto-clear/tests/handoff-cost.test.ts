@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import { buildStats, decide, isStale, message, parseAgent, type Config, type Stats } from '../hooks/handoff-cost'
 
-const cfg: Config = { min: 120_000, max: 220_000, handoffTokens: 5000, pRead: { '(opus|sonnet)-5-[56]': 0.05, '(fable|mythos)-5-[12]': 0.025, '': 0.1 }, pWrite: 2, pOut: 5, lostDetail: 50_000, defaultK: 20, defaultStart: 30_000, minSamples: 5, bucket: 20_000, staleDays: 7, remindEvery: 10 }
+const cfg: Config = { min: 120_000, max: 220_000, handoffTokens: 5000, pRead: 0.1, pWrite: 2, pOut: 5, lostDetail: 50_000, defaultK: 20, defaultStart: 30_000, minSamples: 5, bucket: 20_000, staleDays: 7, remindEvery: 10 }
 // 6 lean agents starting at 30k; at 120k+ they made 50 turns in total, at 200k+ 40.
 const stats: Stats = {
   generatedAt: '2026-12-21T00:00:00Z', files: 6, bucket: 20_000, all: { n: 6, start: 30_000, k: {} },
@@ -23,12 +23,6 @@ test('high K at 130k advises; the message gives the numbers', () => {
   expect([d.level, d.K, d.R, d.keep, d.restart, d.from]).toEqual(['advise', 40, 35_000, 380_000, 145_000, 'type'])
   const m = message(d, 'h.md')
   for (const s of ['C=130k', 'R=35k', 'K=40', 'keep=380k', 'restart=145k', 'clean point', 'h.md']) expect(m).toContain(s)
-})
-
-test('the cache read price follows the model', () => {
-  const keep = (model?: string) => decide(130_000, 'lean', 10, stats, cfg, model).keep // K 40, C - R 95k
-  expect(['claude-opus-5-6', 'claude-sonnet-5-5', 'claude-fable-5-2', 'claude-opus-5', 'claude-haiku-5-5', undefined].map(keep)).toEqual([190_000, 190_000, 95_000, 380_000, 380_000, 380_000])
-  expect([decide(130_000, 'lean', 25, stats, cfg, 'claude-opus-5-6').level, decide(130_000, 'lean', 25, stats, cfg).level]).toEqual(['none', 'advise']) // K 25: 119k and 238k against 145k
 })
 
 test('low K at 200k finishes the task', () => {

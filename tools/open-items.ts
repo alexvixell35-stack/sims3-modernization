@@ -53,7 +53,7 @@ export function collect(root: string, memoryDir?: string): Item[] {
 export const BRANCH_RE = /\b(?:feature|bugfix|hotfix|release|docs|gaps|import|integration|test)\/(?!\d|handoff\b)[A-Za-z0-9._-]*[A-Za-z0-9_]/g;
 export const branchesOf = (s: string) => [...new Set(s.match(BRANCH_RE) ?? [])];
 type Git = (a: string[]) => string | null;
-const realGit: Git = a => { try { return execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }).trim(); } catch { return null; } };
+const realGit: Git = a => { try { return execFileSync('git', a, { windowsHide: true, cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }).trim(); } catch { return null; } };
 // one branch: local or origin/dev remote ref; MERGED when its tip is an ancestor of base
 export function branchState(b: string, base: string, git: Git = realGit): string {
   const ref = [b, 'refs/remotes/dev/' + b, 'refs/remotes/origin/' + b].find(r => git(['rev-parse', '--verify', '-q', r + '^{commit}']) !== null);

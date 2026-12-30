@@ -11,54 +11,586 @@ SwPetAdoptHook.InitHook@v0.3.4  as SwAbuseHook.InitHook
 SwPutUpHook.InitHook@v0.3.4  as SwAbuseHook.InitHook
 SlResetHook.ResetHook#locals@v0.3.4  its old frames are lost anyway (see SlResetHook.ResetHook): no frame of v0.3.4 resumes in the new body
 VnInst.RunOrig@v0.3.4  v0.3.4's RunOrig was the stub of InteractionInstance.RunInteractionWithoutCleanup: its own body never ran, its saved frame carries the game's IL checksum, which the same-named method here does not have, so savedstacks resumes it in the game's method (ApplyCloudedVenues adds that to sStubs, switch or not; docs/1016; the hook frame lands in VnInst.RunInteractionWithoutCleanup, tools/selftest/savedlanding); reviewed 2026-12-15
+VnRun.RunningHook  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. R12 (docs/370 sec. 237 PROPOSED): VnDest became VgRun. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): RunningHook > VnDest > CbFirst > CbPageIn > .. > StateMachineClient::RequestState
+VnImmediate.EnteredHook  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. as VnRun.RunningHook (get_StandardEntryCalled). Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): EnteredHook > VnDest > CbFirst > CbPageIn > .. > StateMachineClient::RequestState
+# v0.3.5 -> clouding-1216-main (reviewed 2026-12-16, docs/1021-old-hook-bodies.md §5; the yielding ones keep their released body as <Method>_v035):
+MtHooks.ResetHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. map-tag UI hook (MapTag getters, MapTagManager.Reset, MapTagWin.Update). Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): ResetHook > MapTagManager::Reset > SeasonsManager::get_Enabled > ..7 > .. > SACS::SACS_AcquireDriverImpl
+MtHooks.ResetOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+MtHooks.AddSupHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. map-tag UI hook (MapTag getters, MapTagManager.Reset, MapTagWin.Update). Call graph: a sleep is not ruled out (unresolved call below Sims3.Gameplay.MapTags.MapTagManager::AddTag)
+MtHooks.AddSupOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+MtHooks.TargetHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. map-tag UI hook (MapTag getters, MapTagManager.Reset, MapTagWin.Update). Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): TargetHook > MtNeed > CbPageIn > CbClearEnsure > .. > StateMachineClient::RequestState
+MtHooks.TargetOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+MtHooks.GuidHook@v0.3.5  no call under the released body can sleep, so the frame is never in a save (tools/waiting-hook-sleep.ts:106 analyze, class "no", on the built DLL; read through tools/old-frames.ts:70 methodsOf, 2026-12-24)
+MtHooks.GuidOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+MtHooks.LotIdHook@v0.3.5  no call under the released body can sleep, so the frame is never in a save (tools/waiting-hook-sleep.ts:106 analyze, class "no", on the built DLL; read through tools/old-frames.ts:70 methodsOf, 2026-12-24)
+MtHooks.LotIdOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+MtHooks.CustomHook@v0.3.5  no call under the released body can sleep, so the frame is never in a save (tools/waiting-hook-sleep.ts:106 analyze, class "no", on the built DLL; read through tools/old-frames.ts:70 methodsOf, 2026-12-24)
+MtHooks.CustomOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+MtHooks.PosHook@v0.3.5  no call under the released body can sleep, so the frame is never in a save (tools/waiting-hook-sleep.ts:106 analyze, class "no", on the built DLL; read through tools/old-frames.ts:70 methodsOf, 2026-12-24)
+MtHooks.PosOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+MtHooks.FilterHook@v0.3.5  no call under the released body can sleep, so the frame is never in a save (tools/waiting-hook-sleep.ts:106 analyze, class "no", on the built DLL; read through tools/old-frames.ts:70 methodsOf, 2026-12-24)
+MtHooks.FilterOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+MtHooks.AlwaysHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. map-tag UI hook (MapTag getters, MapTagManager.Reset, MapTagWin.Update). Call graph: a sleep is not ruled out (unresolved call below Sims3.Gameplay.MapTags.RabbitHoleMapTag::get_AlwaysShow)
+MtHooks.AlwaysOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+MtHooks.PlumbHook@v0.3.5  no call under the released body can sleep, so the frame is never in a save (tools/waiting-hook-sleep.ts:106 analyze, class "no", on the built DLL; read through tools/old-frames.ts:70 methodsOf, 2026-12-24)
+MtHooks.PlumbOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+MtHooks.OthersHook@v0.3.5  no call under the released body can sleep, so the frame is never in a save (tools/waiting-hook-sleep.ts:106 analyze, class "no", on the built DLL; read through tools/old-frames.ts:70 methodsOf, 2026-12-24)
+MtHooks.OthersOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+MtHooks.InsideHook@v0.3.5  no call under the released body can sleep, so the frame is never in a save (tools/waiting-hook-sleep.ts:106 analyze, class "no", on the built DLL; read through tools/old-frames.ts:70 methodsOf, 2026-12-24)
+MtHooks.InsideOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+MtHooks.AddrHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. map-tag UI hook (MapTag getters, MapTagManager.Reset, MapTagWin.Update). Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): AddrHook > RabbitHoleMapTag::get_LotAddress > Lot::get_Address > ..8 > .. > Simulator::Sleep
+MtHooks.AddrOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+MtHooks.IconHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. map-tag UI hook (MapTag getters, MapTagManager.Reset, MapTagWin.Update). Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): IconHook > OpportunityMapTag::get_TagType > Opportunity::get_ShouldShowMaptagDisabled > ..10 > .. > Simulator::Sleep
+MtHooks.IconOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+MtHooks.IconsHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. map-tag UI hook (MapTag getters, MapTagManager.Reset, MapTagWin.Update). Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): IconsHook > OpportunityMapTag::get_TagType > Opportunity::get_ShouldShowMaptagDisabled > ..10 > .. > Simulator::Sleep
+MtHooks.IconsOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+MtHooks.WinHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. map-tag UI hook (MapTag getters, MapTagManager.Reset, MapTagWin.Update). Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): WinHook > MapTagWin::Update > HudModel::GetThumbnailForGameObject > ..6 > .. > Simulator::Sleep
+MtHooks.WinOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+MtShellHooks.LotIdHook@v0.3.5  no call under the released body can sleep, so the frame is never in a save (tools/waiting-hook-sleep.ts:106 analyze, class "no", on the built DLL; read through tools/old-frames.ts:70 methodsOf, 2026-12-24)
+MtShellHooks.LotIdOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+MtShellHooks.FilterHook@v0.3.5  no call under the released body can sleep, so the frame is never in a save (tools/waiting-hook-sleep.ts:106 analyze, class "no", on the built DLL; read through tools/old-frames.ts:70 methodsOf, 2026-12-24)
+MtShellHooks.FilterOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+MtShellHooks.NameHook@v0.3.5  OPEN: frame may be in an older save and is dropped on load; once-only NOT confirmed (plain hook class, IL checksum shared with another method: SsRemap refuses it in new saves too). map-tag UI hook (MapTag getters, MapTagManager.Reset, MapTagWin.Update). Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): NameHook > Lot::get_Name > Lot::get_RawName > ..8 > .. > Simulator::Sleep
+MtShellHooks.NameOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+MtShellHooks.AddrHook@v0.3.5  OPEN: frame may be in an older save and is dropped on load; once-only NOT confirmed (plain hook class, IL checksum shared with another method: SsRemap refuses it in new saves too). map-tag UI hook (MapTag getters, MapTagManager.Reset, MapTagWin.Update). Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): AddrHook > Lot::get_Address > Localization::LocalizeString > ..7 > .. > Simulator::Sleep
+MtShellHooks.AddrOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+MtShellHooks.HoursHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. map-tag UI hook (MapTag getters, MapTagManager.Reset, MapTagWin.Update). Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): HoursHook > ShellMapTag::get_Hours > Localization::LocalizeString > ..7 > .. > Simulator::Sleep
+MtShellHooks.HoursOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+MtShellHooks.GlowHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. map-tag UI hook (MapTag getters, MapTagManager.Reset, MapTagWin.Update). Call graph: a sleep is not ruled out (not in callgraph: Sims3.Gameplay.Utilities.PairedListDictionary`2<Sims3.Gameplay.Interfaces.IMetaObject,Sims3.Gameplay.Autonomy.HotSpotNotification>::TryGetValue(!0,!1&))
+MtShellHooks.GlowOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+MtShellHooks.PlumbHook@v0.3.5  no call under the released body can sleep, so the frame is never in a save (tools/waiting-hook-sleep.ts:106 analyze, class "no", on the built DLL; read through tools/old-frames.ts:70 methodsOf, 2026-12-24)
+MtShellHooks.PlumbOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+MtShellHooks.OthersHook@v0.3.5  no call under the released body can sleep, so the frame is never in a save (tools/waiting-hook-sleep.ts:106 analyze, class "no", on the built DLL; read through tools/old-frames.ts:70 methodsOf, 2026-12-24)
+MtShellHooks.OthersOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+MtShellHooks.InsideHook@v0.3.5  no call under the released body can sleep, so the frame is never in a save (tools/waiting-hook-sleep.ts:106 analyze, class "no", on the built DLL; read through tools/old-frames.ts:70 methodsOf, 2026-12-24)
+MtShellHooks.InsideOrig@v0.3.5  stub (static -> instance form): its own body never runs, its frame carries the game's IL checksum
+BDlHook.RemoveHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. BDlHook.RemoveHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): RemoveHook > Household::Remove > Household::Remove > ..3 > .. > StateMachineClient::RequestState
+BSpAcquireHook.AcquireHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. BSpAcquireHook.AcquireHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): AcquireHook > SpPensionText > SimDescription::get_IsFemale > Localization::LocalizeString > .. > Simulator::Sleep
+BDvHook.DisposeHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. BDvHook.DisposeHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): DisposeHook > Lot::VirtualMoveOut > Household::SetVirtualLot > ..5 > .. > StateMachineClient::RequestState
+CbLotHook.MoveInHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. CbLotHook.MoveInHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): MoveInHook > CbFirst > CbPageIn > CbClearEnsure > .. > StateMachineClient::RequestState
+CbLotHook.MoveOutHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. as CbLotHook.MoveInHook (Lot.MoveOut)
+CbHooks.WbCompleteHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. CbHooks.WbCompleteHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): WbCompleteHook > WorldBuilderData::StartupComplete > WorldBuilderData::PreWorldBuilderSaveWorld > Simulator::Sleep; runs under world load, where it may not be able to sleep [inferred, not checked]
+CbEpVenueHook.RequiredHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. CbEpVenueHook.RequiredHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): RequiredHook > CbEpVenues > CbPageAll > CbPageIn > .. > StateMachineClient::RequestState; runs under world load, where it may not be able to sleep [inferred, not checked]
+CdHooks.CreateHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. CdHooks.CreateHook. Call graph: a sleep is not ruled out (no body Ts3Fixes.CloudedNative::Version()); runs under native Simulator.CreateObject, where it may not be able to sleep [inferred, not checked]
+CdHooks.CloneHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. CdHooks.CloneHook. Call graph: a sleep is not ruled out (no body Ts3Fixes.CloudedNative::Version()); runs under native Objects.Clone, where it may not be able to sleep [inferred, not checked]
+RhHook.FixHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. RhHook.FixHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): FixHook > RhHhMaskAll > SimDescriptionCore::get_FullName > SimDescriptionCore::get_FirstName > .. > Simulator::Sleep; runs under world load, where it may not be able to sleep [inferred, not checked]
+RhHhSchoolHook.AssignHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. RhHhSchoolHook.AssignHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): AssignHook > SimDescription::AssignSchool > SimDescription::AssignSchool > ..4 > .. > Simulator::Sleep
+RhHhCarpoolHook.EndHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. RhHhCarpoolHook.EndHook. Call graph: a sleep is not ruled out (no body Ts3Fixes.CloudedNative::Version())
+RhHhCareerHook.LeaveHook@v0.3.5  frame may be in an older save and is dropped once, left by Rodney 2026-12-24 (new saves: swapdelegates maps the hook class, so the frame is found by name). RhHhCareerHook.LeaveHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): LeaveHook > RhHhLend > RhHhLendCore > RhHhDemand > .. > StateMachineClient::RequestState
+RhHhSchoolLeaveHook.LeaveHook@v0.3.5  frame may be in an older save and is dropped once, left by Rodney 2026-12-24 (new saves: swapdelegates maps the hook class, so the frame is found by name). as RhHhCareerHook.LeaveHook (School.LeaveJobNow)
+RhHhManagerHook.JobHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. RhHhManagerHook.JobHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): JobHook > RhHhLendFor > RhHhLendCore > RhHhDemand > .. > StateMachineClient::RequestState
+RhHhManagerHook.SchoolHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. RhHhManagerHook.SchoolHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): SchoolHook > RhHhLendFor > RhHhLendCore > RhHhDemand > .. > StateMachineClient::RequestState
+RhLiveQueryHook.GetObjectsHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. RhLiveQueryHook.GetObjectsHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): GetObjectsHook > RhqStations > RhqPageOne > CbPageIn > .. > StateMachineClient::RequestState
+RhLiveLocHook.LocHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. RhLiveLocHook.LocHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): LocHook > RhPageRows > CbPageIn > CbClearEnsure > .. > StateMachineClient::RequestState
+RhqHelperHook.OfTypeHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. RhqHelperHook.OfTypeHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): OfTypeHook > RhqPadH3 > RhqPadWinner > RhqLiveOf > .. > StateMachineClient::RequestState
+VnQueue.InsertHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. VnQueue.InsertHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): InsertHook > VnDest > CbFirst > CbPageIn > .. > StateMachineClient::RequestState
+VnService.CreateHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. VnService.CreateHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): CreateHook > VnDest > CbFirst > CbPageIn > .. > StateMachineClient::RequestState
+VnSim.SetLotHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. VnSim.SetLotHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): SetLotHook > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > .. > Simulator::Sleep; runs under native lot-membership event, where it may not be able to sleep [inferred, not checked]
+CbStoneHook.SpawnHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. CbStoneHook.SpawnHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): SpawnHook > CbStoneSpawn > WeatherStone::get_ShouldSpawn > SeasonsManager::get_Enabled > .. > SACS::SACS_AcquireDriverImpl
+CwtHook.PassHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. CwtHook.PassHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): PassHook > CbPageIn > CbClearEnsure > GameObject::Destroy > .. > StateMachineClient::RequestState; runs under world load, where it may not be able to sleep [inferred, not checked]
+DrPlDestroyHook.DestroyHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. DrPlDestroyHook.DestroyHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): DestroyHook > GameObject::Destroy > Kraken::Destroy > Boat::RemoveFromWorld > .. > StateMachineClient::RequestState
+DoorGenHouseholdHook.AddHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. DoorGenHouseholdHook.AddHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): AddHook > Household::Add > Situation::Exit > PromSituation::CleanUp > .. > StateMachineClient::RequestState
+LeaveJobDisposeHook.LeaveHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. LeaveJobDisposeHook.LeaveHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): LeaveHook > Career::LeaveJob > ActiveFireFighter::LeaveJobNow > ..2 > .. > StateMachineClient::RequestState
+EtdHook.PerformHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. EtdHook.PerformHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): PerformHook > EtdLog > Lot::get_Name > Lot::get_RawName > .. > Simulator::Sleep
+FoLotHook.ReactHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. FoLotHook.ReactHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): ReactHook > FoRefresh > FarHubWant > FarHubEnsure > .. > SACS::SACS_AcquireDriverImpl
+FoLotHook.DoorHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. FoLotHook.DoorHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): DoorHook > FoRefresh > FarHubWant > FarHubEnsure > .. > SACS::SACS_AcquireDriverImpl
+FtaHook.AdultTestHook@v0.3.5  frame lands: the built body still has the released IL checksum (tools/old-frames.ts landing, 2026-12-24); only the source text differs
+FtaHook.BringHook@v0.3.5  frame lands: the built body still has the released IL checksum (tools/old-frames.ts landing, 2026-12-24); only a callee was renamed (pinned in oldframes/allow.txt)
+FtaHook.CarpoolHook@v0.3.5  frame lands: the built body still has the released IL checksum (tools/old-frames.ts landing, 2026-12-24); only a callee was renamed (pinned in oldframes/allow.txt)
+SpawnFixHook.TrySpawnHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. SpawnFixHook.TrySpawnHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): TrySpawnHook > ObjectSpawner::TrySpawnObject > MinorPetSpawner::SpawnObject > MinorPet::Make > .. > StateMachineClient::RequestState
+IpCowHook.CowHook@v0.3.5  no call under the released body can sleep, so the frame is never in a save (tools/waiting-hook-sleep.ts:106 analyze, class "no", on the built DLL; read through tools/old-frames.ts:70 methodsOf, 2026-12-24)
+IpSimHook.CreHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. IpSimHook.CreHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): CreHook > Sim::OnCreation > Sim::SacsInit > Sim::set_Posture > .. > StateMachineClient::RequestState; runs under native object creation, where it may not be able to sleep [inferred, not checked]
+IpSimHook.StartHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. IpSimHook.StartHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): StartHook > Sim::OnStartup > OverlayData::GetGenericStateMachine > StateMachineClient::Acquire > .. > SACS::SACS_AcquireDriverImpl; runs under native object creation, where it may not be able to sleep [inferred, not checked]
+MopFloorHook.MoppableHook@v0.3.5  no call under the released body can sleep, so the frame is never in a save (tools/waiting-hook-sleep.ts:106 analyze, class "no", on the built DLL; read through tools/old-frames.ts:70 methodsOf, 2026-12-24)
+PlayHooks.PlayExistingHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. PlayFlowModel.PlayExisting: UI play flow before live mode
+PlayHooks.PlayBinHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. as PlayHooks.PlayExistingHook (PlayBinHousehold)
+QwAddHook.AddedHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. QwAddHook.AddedHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): AddedHook > InteractionInstance::OnAddedToQueue > BBallHoop+BBallHoopBall::get_InUse > ..2 > .. > StateMachineClient::RequestState
+WildflowerTaskHook.GrowHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. Wildflower.OnGrowWildflowersOnLot is an alarm callback; the sliced placement runs in its own LoopTask closure, not this frame
+SeasonImposterHook.RegenHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. SeasonImposterHook.RegenHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): RegenHook > SeasonImposterDefer > Simulator::AddObject > Simulator::AddObject > .. > SACS::SACS_AcquireDriverImpl
+UdDescHook.PosHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. UdDescHook.PosHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): PosHook > CbProxyHome > CbFirst > CbPageIn > .. > StateMachineClient::RequestState; runs under native object creation, where it may not be able to sleep [inferred, not checked]
+UdHooks.GoHomeHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. UdHooks.GoHomeHook. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): GoHomeHook > Sim::get_FullName > SimDescriptionCore::get_FullName > ..9 > .. > Simulator::Sleep
+RouteBackoffHook.BtWho@v0.3.5  no call under the released body can sleep, so the frame is never in a save (tools/waiting-hook-sleep.ts:106 analyze, class "no", on the built DLL; read through tools/old-frames.ts:70 methodsOf, 2026-12-24)
+RouteBackoffHook.BtStart@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. RouteBackoffHook.BtStart. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): BtStart > UfWhy > UfWhyBody > UfHbvSeen > .. > Simulator::Sleep
+RouteBackoffHook.AsyncEligible@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. RouteBackoffHook.AsyncEligible. Call graph: a sleep is not ruled out (delegate invoke System.Predicate`1<object>::Invoke(!0))
+SteadyGigHook.MissedHook#locals@v0.3.5  false match: local j is EA's Sims3.Gameplay.Careers.Job, not the new FarCareerCore.Job struct; body unchanged, frames land as before
+CbHooks.WbCompleteHook#locals@v0.3.5  no frame of v0.3.5 resumes in it (the old frame is dropped, see above)
+CbEpVenueHook.RequiredHook#locals@v0.3.5  no frame of v0.3.5 resumes in it (the old frame is dropped, see above)
+MtHooks.ResetHook#locals@v0.3.5  no frame of v0.3.5 resumes in it (the old frame is dropped, see above)
+MtHooks.AddSupHook#locals@v0.3.5  no frame of v0.3.5 resumes in it (the old frame is dropped, see above)
+MtHooks.TargetHook#locals@v0.3.5  no frame of v0.3.5 resumes in it (the old frame is dropped, see above)
+MtHooks.FilterHook#locals@v0.3.5  no frame of v0.3.5 resumes in it (allowed above: nothing under it yields)
+MtHooks.AlwaysHook#locals@v0.3.5  no frame of v0.3.5 resumes in it (the old frame is dropped, see above)
+MtHooks.AddrHook#locals@v0.3.5  v0.3.5 body is static with the target as a parameter (other signature): no v0.3.5 frame matches this instance method by name and types, so its locals are never read back
+MtHooks.IconHook#locals@v0.3.5  v0.3.5 body is static with the target as a parameter (other signature): no v0.3.5 frame matches this instance method by name and types, so its locals are never read back
+MtHooks.IconsHook#locals@v0.3.5  v0.3.5 body is static with the target as a parameter (other signature): no v0.3.5 frame matches this instance method by name and types, so its locals are never read back
+MtHooks.GuidHook#locals@v0.3.5  v0.3.5 body is static with the target as a parameter (other signature): no v0.3.5 frame matches this instance method by name and types, so its locals are never read back
+MtHooks.CustomHook#locals@v0.3.5  v0.3.5 body is static with the target as a parameter (other signature): no v0.3.5 frame matches this instance method by name and types, so its locals are never read back
+MtHooks.PosHook#locals@v0.3.5  v0.3.5 body is static with the target as a parameter (other signature): no v0.3.5 frame matches this instance method by name and types, so its locals are never read back
+MtShellHooks.LotIdHook#locals@v0.3.5  v0.3.5 body is static with the target as a parameter (other signature): no v0.3.5 frame matches this instance method by name and types, so its locals are never read back
+RhHook.FixHook#locals@v0.3.5  no frame of v0.3.5 resumes in it (the old frame is dropped, see above)
+RhHhSchoolHook.AssignHook#locals@v0.3.5  no frame of v0.3.5 resumes in it (the old frame is dropped, see above)
+RhHhCareerHook.LeaveHook#locals@v0.3.5  no frame of v0.3.5 resumes in it (the old frame is dropped, see above)
+RhHhSchoolLeaveHook.LeaveHook#locals@v0.3.5  no frame of v0.3.5 resumes in it (the old frame is dropped, see above)
+RhHhManagerHook.JobHook#locals@v0.3.5  no frame of v0.3.5 resumes in it (the old frame is dropped, see above)
+RhHhManagerHook.SchoolHook#locals@v0.3.5  no frame of v0.3.5 resumes in it (the old frame is dropped, see above)
+VnQueue.InsertHook#locals@v0.3.5  no frame of v0.3.5 resumes in it (the old frame is dropped, see above)
+VnSim.SetLotHook#locals@v0.3.5  no frame of v0.3.5 resumes in it (the old frame is dropped, see above)
+CbStoneHook.SpawnHook#locals@v0.3.5  no frame of v0.3.5 resumes in it (the old frame is dropped, see above)
+CwtHook.PassHook#locals@v0.3.5  no frame of v0.3.5 resumes in it (the old frame is dropped, see above)
+DrPlDestroyHook.DestroyHook#locals@v0.3.5  no frame of v0.3.5 resumes in it (the old frame is dropped, see above)
+EtdHook.PerformHook#locals@v0.3.5  no frame of v0.3.5 resumes in it (the old frame is dropped, see above)
+FoLotHook.DoorHook#locals@v0.3.5  no frame of v0.3.5 resumes in it (the old frame is dropped, see above)
+IpCowHook.CowHook#locals@v0.3.5  no frame of v0.3.5 resumes in it (allowed above: nothing under it yields)
+WildflowerTaskHook.GrowHook#locals@v0.3.5  no frame of v0.3.5 resumes in it (the old frame is dropped, see above)
+UdDescHook.PosHook#locals@v0.3.5  no frame of v0.3.5 resumes in it (the old frame is dropped, see above)
+UdHooks.GoHomeHook#locals@v0.3.5  no frame of v0.3.5 resumes in it (the old frame is dropped, see above)
 # Household exemption audit (docs/1024, reviewed 2026-12-17): each body below only dropped or narrowed a household / selected / unknown-scope exemption (the lane's own diff); a Sim asleep in it restarts once on first load after the update, same as any changed hook body [inferred]
-CfmHook.CarpetHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
-PrHook.RouteHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
-PoolNoLaneHook.TestHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
-PoolNoLaneHook.DTestHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
-PaPlanHook.PlanHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
-RmFireHook.PlanHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
-ShFryerHook.GotHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
-ShFbHook.AddHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load; 12-20 docs/967 §6.1: household, selected and unknown-scope Sims back to EA's body (the trait is save data), same one restart vs v0.3.5
-SraHook.ResetHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
-HjJumpHook.CleanupHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
-RhxSkipHook.SkipHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
-TneLoopHook.LoopHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
-TofPutHook.PutHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
-TofTestHook.TestHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
-UnseenParkHook.AddHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
-NpcExitHook.ExitHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
-VenueIntensityHook.IntensityHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
-WrmHook.PlanHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
-RouteBackoffHook.BtmPre  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
-RouteBackoffHook.AsyncKindStart  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
-RouteBackoffHook.IaSim  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
-RouteBackoffHook.UrxBegin  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
-RouteBackoffHook.UblRefused  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
-RouteBackoffHook.UfPlanBody  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+CfmHook.CarpetHook  no call under the released body can sleep, so the frame is never in a save (tools/waiting-hook-sleep.ts:106 analyze, class "no", on the built DLL; read through tools/old-frames.ts:70 methodsOf, 2026-12-24)
+PrHook.RouteHook  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut
+PoolNoLaneHook.TestHook  OPEN: frame may be in an older save and is dropped on load; once-only NOT confirmed (plain hook class, IL checksum shared with another method: SsRemap refuses it in new saves too). household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut
+PoolNoLaneHook.DTestHook  OPEN: frame may be in an older save and is dropped on load; once-only NOT confirmed (plain hook class, IL checksum shared with another method: SsRemap refuses it in new saves too). household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut
+PaPlanHook.PlanHook  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut
+RmFireHook.PlanHook  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut
+ShFryerHook.GotHook  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut
+ShFbHook.AddHook  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; 12-20 docs/967 §6.1: household, selected and unknown-scope Sims back to EA's body (the trait is save data), same one restart vs v0.3.5
+SraHook.ResetHook  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut
+HjJumpHook.CleanupHook  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut
+RhxSkipHook.SkipHook  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut
+TneLoopHook.LoopHook  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut
+TofPutHook.PutHook  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut
+TofTestHook.TestHook  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut
+UnseenParkHook.AddHook  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut
+NpcExitHook.ExitHook  no call under the released body can sleep, so the frame is never in a save (tools/waiting-hook-sleep.ts:106 analyze, class "no", on the built DLL; read through tools/old-frames.ts:70 methodsOf, 2026-12-24)
+VenueIntensityHook.IntensityHook  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut
+WrmHook.PlanHook  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut
+RouteBackoffHook.BtmPre  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut
+RouteBackoffHook.AsyncKindStart  frame lands: the built body still has the released IL checksum (tools/old-frames.ts landing, 2026-12-24); only the source text differs
+RouteBackoffHook.IaSim  no call under the released body can sleep, so the frame is never in a save (tools/waiting-hook-sleep.ts:106 analyze, class "no", on the built DLL; read through tools/old-frames.ts:70 methodsOf, 2026-12-24)
+RouteBackoffHook.UrxBegin  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut
+RouteBackoffHook.UblRefused  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut
+RouteBackoffHook.UfPlanBody  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut
 RhxSkipHook.SkipHook#locals  as RhxSkipHook.SkipHook: household-exemption audit docs/1024 changed a local type; the body restarts once on load
 TneLoopHook.LoopHook#locals  as TneLoopHook.LoopHook: household-exemption audit docs/1024 changed a local type; the body restarts once on load
 WrmHook.PlanHook#locals  as WrmHook.PlanHook: household-exemption audit docs/1024 changed a local type; the body restarts once on load
 RouteBackoffHook.UfPlanBody#locals  as RouteBackoffHook.UfPlanBody: household-exemption audit docs/1024 changed a local type; the body restarts once on load
+RouteBackoffHook.UbwPreSim#locals@v0.3.5  false match: its Member is UnseenBoatWideCore.Member, not the new ClearNpcCore.Member struct; body unchanged, frames land as before
 # Dalexlol import (redemptor/dalexlol-rework-1216), proposed 2026-12-16, not yet reviewed by the maintainer:
-RhHhCostHook.CostHook  PR #1120 culinarydiscount (docs/2044) keeps CostOrig inside the lend/unlend as before and adds a fix-up of its result after it; Restaurant.GetCostForSim computes a price and is not expected to sleep [verified 2026-12-19: managed call graph, Restaurant::GetCostForSim(Sim,int) has no path to Simulator.Sleep, StateMachineClient.RequestState or a wait, 1 overload]; a Sim asleep in the old body would restart once on load
-RhHhCostHook.CostHook#locals  the added int local holds CostOrig's result for the fix-up (see RhHhCostHook.CostHook); no frame of the old body is expected (GetCostForSim does not sleep [verified, call graph, see RhHhCostHook.CostHook])
-RideRunHook.MountHook@v0.3.5  the v0.3.5 body (RideNoteRun(this); return MountOrig();) has the same IL checksum as DismountHook, BeingDismountedHook and 10+ other tiny hooks, so a kept MountHook_v035 is refused by SsRemap (docs/1032, `ssremap --dll --old --tag v035`); a Sim asleep in Sim.Mount.Run resets once on load. The horsemountltr swap (PfMountBefore/After) needs the try/finally in this body [verified]; accepted by Rodney 2026-12-19 (docs/1032)
-RideRunHook.MountHook#locals  as RideRunHook.MountHook@v0.3.5: the added bool local holds PfMountBefore's result; no kept body can take the old frame (docs/1032)
-RideRunHook.MountHook@06fe70f0b4  same as RideRunHook.MountHook@v0.3.5 (06fe70f0b4 is the commit of release/v035-final-6, the published v0.3.5 build): docs/1032
+RhHhCostHook.CostHook  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. PR #1120 culinarydiscount (docs/2044): a fix-up of CostOrig's result inside the lend/unlend. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): CostHook > RhHhLend > RhHhLendCore > RhHhDemand > .. > StateMachineClient::RequestState
+RhHhCostHook.CostHook#locals  the added int local holds CostOrig's result for the fix-up (see RhHhCostHook.CostHook); the old frame is dropped, so no old frame keeps it
+RideRunHook.MountHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. the v0.3.5 body (RideNoteRun(this); return MountOrig();) has the same IL checksum as DismountHook, BeingDismountedHook and 10+ other tiny hooks, so a kept MountHook_v035 is refused by SsRemap (docs/1032, `ssremap --dll --old --tag v035`); a Sim asleep in Sim.Mount.Run resets once on load. The horsemountltr swap (PfMountBefore/After) needs the try/finally in this body [verified]; accepted by Rodney 2026-12-19 (docs/1032)
+RideRunHook.MountHook@06fe70f0b4  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. same as RideRunHook.MountHook@v0.3.5 (06fe70f0b4 is the commit of release/v035-final-6, the published v0.3.5 build): docs/1032
 # Unsavable frames (docs/handoff/unsavable-frames-rc4-1220.md, reviewed 2026-12-20): the old body held a class of ours in a local across the wait, so a Sim saved asleep in it failed the whole save; the save never exists with that frame, and a frame with a null local resets once on load
-ScChairHook.RouteHook  old frame held the ScRun record across the walk (unsavable); new body keeps a bool; a Sim asleep in an old frame resets once on load
-ScStoolHook.RouteHook  as ScChairHook.RouteHook
-VenuePickHook.PickHook  old frame held VpPick across PickOrig (unsavable); new body keeps a bool and finds the open pick by task; resets once on load
-VenuePickHook.FindHook  old frame held VpPick across FindOrig (unsavable); new body looks the pick up again after the wait; resets once on load
-ScChairHook.RouteHook#locals  local types changed (see ScChairHook.RouteHook above): the old frame held a class of ours and was unsavable; a Sim asleep in an old frame resets once on load
-ScStoolHook.RouteHook#locals  local types changed (see ScStoolHook.RouteHook above): the old frame held a class of ours and was unsavable; a Sim asleep in an old frame resets once on load
-VenuePickHook.PickHook#locals  local types changed (see VenuePickHook.PickHook above): the old frame held a class of ours and was unsavable; a Sim asleep in an old frame resets once on load
-VenuePickHook.FindHook#locals  local types changed (see VenuePickHook.FindHook above): the old frame held a class of ours and was unsavable; a Sim asleep in an old frame resets once on load
 # v0.3.5 -> v0.3.6 save stack group G4 (2026-12-20): the ghost line goes into SaveHold (a token in the frame instead of a UfGhostLine), same plans and counters
-RouteBackoffHook.UfPre  G4: ghost line held as a SaveHold token across UfHold; a v0.3.5 Sim asleep in the old frame (UfGhostLine local, which is itself the fault: the task fails to save and the Sim resets at load) restarts once in the new body, as it would be reset anyway
-RouteBackoffHook.UfArrive  as UfPre
-RouteBackoffHook.UfGhostCut  as UfPre
-RouteBackoffHook.UfPre#locals  as UfPre: the ghost-line local becomes a long token; a v0.3.5 frame (UfGhostLine local) is the fault being fixed and restarts once
-RouteBackoffHook.UfArrive#locals  as UfPre#locals
-RouteBackoffHook.UfGhostCut#locals  as UfPre#locals
+# v0.3.6 -> clouding fold (read against c3c16155c9, 2026-12-22; docs/handoff/v036-into-fold-1222.md leg 4):
+SpkPlaceHook.PlaceHook@v0.3.6  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. the hook may sleep in EA's placement (the v0.3.6 comment at SpkBegin says so); a spawner's own task, not a Sim: that one spawn restarts or is lost on load [inferred]. Change: spawn gate (SgGate) and the clouded census note (CbSpawnPlaced)
+SteadyGigHook.MissedHook#locals@v0.3.6  false match: local j is EA's Sims3.Gameplay.Careers.Job, not the new FarCareerCore.Job struct; body unchanged, frames land as before
+# docs/handoff/fold-waitinglocals-1222.md: lend hooks hold a number, not our list (opcodes compared built DLL to built DLL, 2026-12-22)
+RhHhSimHook.LocHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. the long local was a list in the release: RhHhUnlend takes an unused slot so the opcodes differ and the old frame is dropped; that Sim restarts once on load (docs/1016 sec. 20) [verified: IL compare]
+RhHhSimHook.LocHook#locals@v0.3.5  see RhHhSimHook.LocHook
+RhHhSimHook.WorklotHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. the long local was a list in the release: RhHhUnlend takes an unused slot so the opcodes differ and the old frame is dropped; that Sim restarts once on load (docs/1016 sec. 20) [verified: IL compare]
+RhHhSimHook.WorklotHook#locals@v0.3.5  see RhHhSimHook.WorklotHook
+RhHhSimHook.GradHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. the long local was a list in the release: RhHhUnlend takes an unused slot so the opcodes differ and the old frame is dropped; that Sim restarts once on load (docs/1016 sec. 20) [verified: IL compare]
+RhHhSimHook.GradHook#locals@v0.3.5  see RhHhSimHook.GradHook
+RhHhStaticHooks.GradHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. the long local was a list in the release: RhHhUnlend takes an unused slot so the opcodes differ and the old frame is dropped; that Sim restarts once on load (docs/1016 sec. 20) [verified: IL compare]
+RhHhStaticHooks.GradHook#locals@v0.3.5  see RhHhStaticHooks.GradHook
+RhHhOppHook.ReqHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. the long local was a list in the release: RhHhUnlend takes an unused slot so the opcodes differ and the old frame is dropped; that Sim restarts once on load (docs/1016 sec. 20) [verified: IL compare]
+RhHhOppHook.ReqHook#locals@v0.3.5  see RhHhOppHook.ReqHook
+RhHhOppMgrHook.SetupHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. the long local was a list in the release: RhHhUnlend takes an unused slot so the opcodes differ and the old frame is dropped; that Sim restarts once on load (docs/1016 sec. 20) [verified: IL compare]
+RhHhOppMgrHook.SetupHook#locals@v0.3.5  see RhHhOppMgrHook.SetupHook
+RhHhOppMgrHook.TargetHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. the long local was a list in the release: RhHhUnlend takes an unused slot so the opcodes differ and the old frame is dropped; that Sim restarts once on load (docs/1016 sec. 20) [verified: IL compare]
+RhHhOppMgrHook.TargetHook#locals@v0.3.5  see RhHhOppMgrHook.TargetHook
+RhHhOppMgrHook.DoneHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. the long local was a list in the release: RhHhUnlend takes an unused slot so the opcodes differ and the old frame is dropped; that Sim restarts once on load (docs/1016 sec. 20) [verified: IL compare]
+RhHhOppMgrHook.DoneHook#locals@v0.3.5  see RhHhOppMgrHook.DoneHook
+RhHhOfficeHook.OfficeHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. the lent careers became a SaveHold number (docs/1016 sec. 20), null became 0L. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): OfficeHook > RhHhLend > RhHhLendCore > RhHhDemand > .. > StateMachineClient::RequestState
+RhHhOfficeHook.OfficeHook#locals@v0.3.5  see RhHhOfficeHook.OfficeHook
+RhHhCareerHook.HolidayHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. the lent careers became a SaveHold number (docs/1016 sec. 20), null became 0L; a Sim asleep in an old frame resets once on load
+RhHhCareerHook.HolidayHook#locals@v0.3.5  see RhHhCareerHook.HolidayHook
+RhHhCarMenuHook.AddHook@v0.3.5  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. the lent careers became a SaveHold number (docs/1016 sec. 20), null became 0L. Call graph: a static path to a sleep exists (over-approximate, not proof of a run-time sleep): AddHook > RhHhLend > RhHhLendCore > RhHhDemand > .. > StateMachineClient::RequestState
+RhHhCarMenuHook.AddHook#locals@v0.3.5  see RhHhCarMenuHook.AddHook
+HbwHook.WaitHook  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. its v0.3.5 kept body is removed: it had the checksum of v0.3.5 CrSwe0.StartHook (other locals), so that frame resumed in it; a Sim asleep in either restarts once on load [verified: IL compare; game load not run]
+HbwHook.WaitHook#locals  see HbwHook.WaitHook: the old frame is dropped, nothing resumes in the new body
+# v0.3.5 -> follow-up fold (2026-12-25): compositionnull hooks, never asleep, so never in a save
+B12CnHook.SingHook  closure removed (waitinglocals); cannot sleep [verified, IL call graph 2026-12-25, build/s23 scratch]: own callees ShortcutOn/CnSeen/CnRead/CnAfter/CnDrop/PatchCounters and theirs reach only BCL calls and Route.GetOption2; EA ImportCompositions calls IPropertyStreamReader.ReadString (one implementer, PropertyStreamReader: SeekToEntry, ReadArray, BinaryReader reads), GetComposition and List.Add; none reaches a yield marker or delegate invoke (BCL virtuals on the stream not expanded [inferred]). No frame of the released body is ever saved, so no landing place is needed
+B12CnHook.BandHook  as B12CnHook.SingHook (BandSkill.ImportCompositions / BandSkill.GetComposition)
+B12CnHook.SingHook#locals  as B12CnHook.SingHook: never asleep, so its locals are never saved
+B12CnHook.BandHook#locals  as B12CnHook.SingHook
+LsfFruitHook.ExtendHook@v0.3.6  never on a saved stack: managed-callgraph query of AgingState::ExtendElderLifeSpan(float) = SAFE, closure 9 methods; its helpers LsfExtBefore / LsfExtAfter only read and write a field and count (2026-12-25)
+CdHooks.CreateHook@v0.3.6  cannot sleep: Simulator.CreateObject has 0 sleep paths and 0 unresolved game calls in the call graph, scripts started by the native create cannot yield, CdSaw only fills lists and reads a stack trace. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+CdHooks.CloneHook@v0.3.6  cannot sleep: as CdHooks.CreateHook, with Objects.Clone. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+RhHhCarpoolHook.EndHook@v0.3.6  cannot sleep: the Career.CarpoolLotEndLocation getter and the park lookups have 0 sleep paths and 0 unresolved game calls. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtShellHooks.GlowHook@v0.3.6  cannot sleep: the original getter is sleep-free and the one unresolved call, PairedListDictionary.TryGetValue, is IndexOf plus an index read. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+RouteBackoffHook.AsyncEligible@v0.3.6  cannot sleep: the only unresolved call is Predicate.Invoke in AsyncJigSyncCore.Holds, and JigPending passes sJigUnplaced only, which reads GameObject.InWorld (HasFlags being a bit test is inferred). Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtHooks.ResetOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.AddSupOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.TargetOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.GuidOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.LotIdOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.CustomOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.PosOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.FilterOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.AlwaysOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.PlumbOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.OthersOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.InsideOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.AddrOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.IconOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.IconsOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.WinOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtShellHooks.LotIdOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtShellHooks.FilterOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtShellHooks.NameOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtShellHooks.AddrOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtShellHooks.HoursOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtShellHooks.GlowOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtShellHooks.PlumbOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtShellHooks.OthersOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtShellHooks.InsideOrig@v0.3.6  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.GuidHook@v0.3.6  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtHooks.LotIdHook@v0.3.6  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtHooks.CustomHook@v0.3.6  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtHooks.PosHook@v0.3.6  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtHooks.FilterHook@v0.3.6  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtHooks.PlumbHook@v0.3.6  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtHooks.OthersHook@v0.3.6  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtHooks.InsideHook@v0.3.6  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtShellHooks.LotIdHook@v0.3.6  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtShellHooks.FilterHook@v0.3.6  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtShellHooks.PlumbHook@v0.3.6  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtShellHooks.OthersHook@v0.3.6  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtShellHooks.InsideHook@v0.3.6  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+IpCowHook.CowHook@v0.3.6  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MopFloorHook.MoppableHook@v0.3.6  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+RouteBackoffHook.BtWho@v0.3.6  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+FtaHook.AdultTestHook@v0.3.6  lands by name: released and current IL checksum, signature, locals and stack types equal; the only callee change is FtaUnfit moved to FieldTripAdultCore.Unfit with the same body (2026-12-25)
+FtaHook.BringHook@v0.3.6  lands by name: as FtaHook.AdultTestHook, FtaNoChaperone moved to FieldTripAdultCore.NoChaperone with the same body (2026-12-25)
+FtaHook.CarpoolHook@v0.3.6  lands by name: as FtaHook.AdultTestHook, FtaCarpool moved to FieldTripAdultCore.Carpool with the same body (2026-12-25)
+RouteBackoffHook.UbwPreSim#locals@v0.3.6  false match: its Member is UbWideCore.Member (UnseenBoatWideCore.cs, unchanged since v0.3.6), not the new ClearNpcCore.Member; IL checksum, locals and callees equal the released build (2026-12-25)
+MtHooks.GuidHook#locals@v0.3.6  as MtHooks.GuidHook: the released body cannot sleep, so its locals are never saved (2026-12-25)
+MtHooks.CustomHook#locals@v0.3.6  as MtHooks.CustomHook: the released body cannot sleep, so its locals are never saved (2026-12-25)
+MtHooks.PosHook#locals@v0.3.6  as MtHooks.PosHook: the released body cannot sleep, so its locals are never saved (2026-12-25)
+MtHooks.FilterHook#locals@v0.3.6  as MtHooks.FilterHook: the released body cannot sleep, so its locals are never saved (2026-12-25)
+MtShellHooks.LotIdHook#locals@v0.3.6  as MtShellHooks.LotIdHook: the released body cannot sleep, so its locals are never saved (2026-12-25)
+IpCowHook.CowHook#locals@v0.3.6  as IpCowHook.CowHook: the released body cannot sleep, so its locals are never saved (2026-12-25)
+UdDescHook.PosHook@v0.3.6  test limit: PosHook_v036 keeps the released body; its source differs only by the `UdReleasedCalls.` qualifier (unqualified would rebind InstHook_v035). Built DLLs (tag v0.3.6 and head): checksum 6f25fd2a, locals, stack and callee returns equal the released PosHook, unique (ssremap --tag v036); the helper forwards to Fixes.BeforeEnter, same body as released but for the bool return. Not covered: the Fixes.BeforeEnter frame itself (2026-12-25)
+UdDescHook.PosHook#locals@v0.3.6  as UdDescHook.PosHook: a released frame resumes in PosHook_v036 (released local [Sim]); the live body has another checksum (167cef97, released 6f25fd2a), so no released frame reads its locals (2026-12-25)
+# Rodney 2026-12-26: an old save asleep in a changed body may restart that script once after loading. Harm review of the released v0.3.6 bodies
+# (household data, player orders): none refused; RhHh* lend bodies cannot sit in a save with a lent list (own class in the frame) [inferred].
+# Also covers, for v0.3.5 saves, the second RouteBackoffHook.UfHold body and UdDescHook.InstHook / OffHook (kept bodies, no line needed).
+BDlHook.RemoveHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+BSpAcquireHook.AcquireHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+BDvHook.DisposeHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+CbLotHook.MoveInHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+CbLotHook.MoveOutHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+MtHooks.ResetHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+MtHooks.TargetHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+MtHooks.AddrHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+MtHooks.IconHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+MtHooks.IconsHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+MtHooks.WinHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+MtShellHooks.NameHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+MtShellHooks.AddrHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+MtShellHooks.HoursHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhSchoolHook.AssignHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhOfficeHook.OfficeHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhSimHook.LocHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhSimHook.WorklotHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhSimHook.GradHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhStaticHooks.GradHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhOppHook.ReqHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhOppMgrHook.SetupHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhOppMgrHook.TargetHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhOppMgrHook.DoneHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhCareerHook.HolidayHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhCareerHook.LeaveHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhSchoolLeaveHook.LeaveHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhManagerHook.JobHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhManagerHook.SchoolHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhCarMenuHook.AddHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhLiveQueryHook.GetObjectsHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhLiveLocHook.LocHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhqHelperHook.OfTypeHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+VnQueue.InsertHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+VnService.CreateHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+CbStoneHook.SpawnHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+DrPlDestroyHook.DestroyHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+DoorGenHouseholdHook.AddHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+LeaveJobDisposeHook.LeaveHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+EtdHook.PerformHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+FoLotHook.ReactHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+FoLotHook.DoorHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+SpawnFixHook.TrySpawnHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+LsfGhostHook.GhostHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+QwAddHook.AddedHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+WildflowerTaskHook.GrowHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+SeasonImposterHook.RegenHook@v0.3.6  restart once accepted, Rodney 2026-12-26
+RouteBackoffHook.BtStart@v0.3.6  restart once accepted, Rodney 2026-12-26
+# #locals of the rows above: IL checksum of all 48 differs, v0.3.6 build vs this head (tools/il-checksum.ts) [verified], so no old frame resumes with these locals.
+MtHooks.ResetHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+MtHooks.TargetHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+MtHooks.AddrHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+MtHooks.IconHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+MtHooks.IconsHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhSchoolHook.AssignHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhOfficeHook.OfficeHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhSimHook.LocHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhSimHook.WorklotHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhSimHook.GradHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhStaticHooks.GradHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhOppHook.ReqHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhOppMgrHook.SetupHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhOppMgrHook.TargetHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhOppMgrHook.DoneHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhCareerHook.HolidayHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhCareerHook.LeaveHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhSchoolLeaveHook.LeaveHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhManagerHook.JobHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhManagerHook.SchoolHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+RhHhCarMenuHook.AddHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+VnQueue.InsertHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+CbStoneHook.SpawnHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+DrPlDestroyHook.DestroyHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+EtdHook.PerformHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+FoLotHook.DoorHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+WildflowerTaskHook.GrowHook#locals@v0.3.6  restart once accepted, Rodney 2026-12-26
+# v0.3.5 UfPre / UfArrive / UfGhostCut copies dropped (2026-12-26): their 4-arg UfHold held a UfGhostLine while asleep. Plain unseen-Sim route holds, restart once.
+# Rodney 2026-12-26: "Accept the restart: a Sim saved in the middle of such a wait restarts that action once after loading." (dropped v0.3.5 resume path UfHold_v035 / UfPre_v035 / UfArrive_v035, f47e44bfd6)
+RouteBackoffHook.UfPre@v0.3.5  restart once accepted, Rodney 2026-12-26
+RouteBackoffHook.UfArrive@v0.3.5  restart once accepted, Rodney 2026-12-26
+RouteBackoffHook.UfGhostCut@v0.3.5  restart once accepted, Rodney 2026-12-26
+RouteBackoffHook.UfPre#locals@v0.3.5  restart once accepted, Rodney 2026-12-26 (IL checksum differs from a v0.3.5 build)
+RouteBackoffHook.UfArrive#locals@v0.3.5  restart once accepted, Rodney 2026-12-26 (IL checksum differs from a v0.3.5 build)
+RouteBackoffHook.UfGhostCut#locals@v0.3.5  restart once accepted, Rodney 2026-12-26 (IL checksum differs from a v0.3.5 build)
+# v0.3.7 local types (checked 2026-12-28): bodies unchanged since v0.3.7, only the name of the local's struct matches a newer one.
+GjlHook.OnLoadFixupHook#locals@v0.3.7  false match: List<Job> is EA's Sims3.Gameplay.Careers.Job, not FarCareerCore.Job; frames land as before
+Sw15TimeoutHook.TimeoutHook#locals@v0.3.7  false match: local gig is EA's Sims3.Gameplay.Careers.Job, not FarCareerCore.Job; frames land as before
+SteadyGigHook.MissedHook#locals@v0.3.7  false match: local j is EA's Sims3.Gameplay.Careers.Job, not FarCareerCore.Job; frames land as before
+RouteBackoffHook.UbwPreSim#locals@v0.3.7  false match: its Member is UnseenBoatWideCore.Member (unchanged since v0.3.7), not ClearNpcCore.Member; frames land as before
+# v0.3.7 (2026-12-28): one transient restart of a sleeping task at load, Rodney's decision.
+BSpAcquireHook.AcquireHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+MtHooks.ResetHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+MtHooks.TargetHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+MtHooks.AddrHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+MtHooks.IconHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+MtHooks.IconsHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+MtHooks.WinHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+MtShellHooks.NameHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+MtShellHooks.AddrHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+MtShellHooks.HoursHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+RhHhSchoolHook.AssignHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+RhHhOfficeHook.OfficeHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+RhHhSimHook.LocHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+RhHhSimHook.WorklotHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+RhHhSimHook.GradHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+RhHhStaticHooks.GradHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+RhHhOppHook.ReqHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+RhHhOppMgrHook.SetupHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+RhHhOppMgrHook.TargetHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+RhHhOppMgrHook.DoneHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+RhHhCareerHook.HolidayHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+RhHhCareerHook.LeaveHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+RhHhSchoolLeaveHook.LeaveHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+RhHhManagerHook.JobHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+RhHhManagerHook.SchoolHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+RhHhCarMenuHook.AddHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+RhLiveQueryHook.GetObjectsHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+RhLiveLocHook.LocHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+RhqHelperHook.OfTypeHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+VnQueue.InsertHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+VnService.CreateHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+CbStoneHook.SpawnHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+LeaveJobDisposeHook.LeaveHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+EtdHook.PerformHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+FoLotHook.ReactHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+FoLotHook.DoorHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+SpawnFixHook.TrySpawnHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+QwAddHook.AddedHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+WildflowerTaskHook.GrowHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+SeasonImposterHook.RegenHook@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+RouteBackoffHook.BtStart@v0.3.7  restart once accepted for v0.3.7 saves, Rodney 2026-12-28 (relayed by the coordinator)
+# v0.3.7: the v0.3.6 technical reasons, bodies textually equal in v0.3.6 and v0.3.7.
+CdHooks.CreateHook@v0.3.7  cannot sleep: Simulator.CreateObject has 0 sleep paths and 0 unresolved game calls in the call graph, scripts started by the native create cannot yield, CdSaw only fills lists and reads a stack trace. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+CdHooks.CloneHook@v0.3.7  cannot sleep: as CdHooks.CreateHook, with Objects.Clone. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtHooks.ResetOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.AddSupOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.TargetOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.GuidHook@v0.3.7  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtHooks.GuidOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.LotIdHook@v0.3.7  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtHooks.LotIdOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.CustomHook@v0.3.7  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtHooks.CustomOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.PosHook@v0.3.7  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtHooks.PosOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.FilterHook@v0.3.7  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtHooks.FilterOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.AlwaysOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.PlumbHook@v0.3.7  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtHooks.PlumbOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.OthersHook@v0.3.7  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtHooks.OthersOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.InsideHook@v0.3.7  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtHooks.InsideOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.AddrOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.IconOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.IconsOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtHooks.WinOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtShellHooks.LotIdHook@v0.3.7  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtShellHooks.LotIdOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtShellHooks.FilterHook@v0.3.7  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtShellHooks.FilterOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtShellHooks.NameOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtShellHooks.AddrOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtShellHooks.HoursOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtShellHooks.GlowHook@v0.3.7  cannot sleep: the original getter is sleep-free and the one unresolved call, PairedListDictionary.TryGetValue, is IndexOf plus an index read. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtShellHooks.GlowOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtShellHooks.PlumbHook@v0.3.7  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtShellHooks.PlumbOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtShellHooks.OthersHook@v0.3.7  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtShellHooks.OthersOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+MtShellHooks.InsideHook@v0.3.7  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+MtShellHooks.InsideOrig@v0.3.7  stub: body is a constant return (or empty) in v0.3.6 and now, only static -> instance form; the same 25 Patch calls install it, which overwrites its header with the target's (Fixes.Patch: SwapMethod + StubDirect), so the body never runs and a saved frame lands by the game's IL checksum (SavedStacks.SsTable stubs) (2026-12-25)
+RhHhCarpoolHook.EndHook@v0.3.7  cannot sleep: the Career.CarpoolLotEndLocation getter and the park lookups have 0 sleep paths and 0 unresolved game calls. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+FtaHook.AdultTestHook@v0.3.7  lands by name: released and current IL checksum, signature, locals and stack types equal; the only callee change is FtaUnfit moved to FieldTripAdultCore.Unfit with the same body (2026-12-25)
+FtaHook.BringHook@v0.3.7  lands by name: as FtaHook.AdultTestHook, FtaNoChaperone moved to FieldTripAdultCore.NoChaperone with the same body (2026-12-25)
+FtaHook.CarpoolHook@v0.3.7  lands by name: as FtaHook.AdultTestHook, FtaCarpool moved to FieldTripAdultCore.Carpool with the same body (2026-12-25)
+IpCowHook.CowHook@v0.3.7  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+LsfFruitHook.ExtendHook@v0.3.7  never on a saved stack: managed-callgraph query of AgingState::ExtendElderLifeSpan(float) = SAFE, closure 9 methods; its helpers LsfExtBefore / LsfExtAfter only read and write a field and count (2026-12-25)
+MopFloorHook.MoppableHook@v0.3.7  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+SpkPlaceHook.PlaceHook@v0.3.7  frame may be in an older save, dropped once on the first load, left by Rodney 2026-12-24. the hook may sleep in EA's placement (the v0.3.6 comment at SpkBegin says so); a spawner's own task, not a Sim: that one spawn restarts or is lost on load [inferred]. Change: spawn gate (SgGate) and the clouded census note (CbSpawnPlaced)
+UdDescHook.PosHook@v0.3.7  test limit: PosHook_v036 keeps the released body; its source differs only by the `UdReleasedCalls.` qualifier (unqualified would rebind InstHook_v035). Built DLLs (tag v0.3.6 and head): checksum 6f25fd2a, locals, stack and callee returns equal the released PosHook, unique (ssremap --tag v036); the helper forwards to Fixes.BeforeEnter, same body as released but for the bool return. Not covered: the Fixes.BeforeEnter frame itself (2026-12-25)
+RouteBackoffHook.BtWho@v0.3.7  cannot sleep: tools/waiting-hook-sleep.ts class "no" for the released body (tag v0.3.6 build, all calls closed and sleep-free), so no save holds its frame. Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+RouteBackoffHook.AsyncEligible@v0.3.7  cannot sleep: the only unresolved call is Predicate.Invoke in AsyncJigSyncCore.Holds, and JigPending passes sJigUnplaced only, which reads GameObject.InWorld (HasFlags being a bit test is inferred). Limit: Steam 1.67 call graph; library and native calls assumed not to sleep (2026-12-25)
+# v0.3.7 locals: as the v0.3.6 lines (the old frame is dropped or the reason is unchanged).
+MtHooks.ResetHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+MtHooks.TargetHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+MtHooks.GuidHook#locals@v0.3.7  as MtHooks.GuidHook: the released body cannot sleep, so its locals are never saved (2026-12-25)
+MtHooks.CustomHook#locals@v0.3.7  as MtHooks.CustomHook: the released body cannot sleep, so its locals are never saved (2026-12-25)
+MtHooks.PosHook#locals@v0.3.7  as MtHooks.PosHook: the released body cannot sleep, so its locals are never saved (2026-12-25)
+MtHooks.FilterHook#locals@v0.3.7  as MtHooks.FilterHook: the released body cannot sleep, so its locals are never saved (2026-12-25)
+MtHooks.AddrHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+MtHooks.IconHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+MtHooks.IconsHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+MtShellHooks.LotIdHook#locals@v0.3.7  as MtShellHooks.LotIdHook: the released body cannot sleep, so its locals are never saved (2026-12-25)
+RhHhSchoolHook.AssignHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+RhHhOfficeHook.OfficeHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+RhHhSimHook.LocHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+RhHhSimHook.WorklotHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+RhHhSimHook.GradHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+RhHhStaticHooks.GradHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+RhHhOppHook.ReqHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+RhHhOppMgrHook.SetupHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+RhHhOppMgrHook.TargetHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+RhHhOppMgrHook.DoneHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+RhHhCareerHook.HolidayHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+RhHhCareerHook.LeaveHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+RhHhSchoolLeaveHook.LeaveHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+RhHhManagerHook.JobHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+RhHhManagerHook.SchoolHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+RhHhCarMenuHook.AddHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+VnQueue.InsertHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+CbStoneHook.SpawnHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+EtdHook.PerformHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+FoLotHook.DoorHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+IpCowHook.CowHook#locals@v0.3.7  as IpCowHook.CowHook: the released body cannot sleep, so its locals are never saved (2026-12-25)
+WildflowerTaskHook.GrowHook#locals@v0.3.7  restart once accepted, Rodney 2026-12-26
+UdDescHook.PosHook#locals@v0.3.7  as UdDescHook.PosHook: a released frame resumes in PosHook_v036 (released local [Sim]); the live body has another checksum (167cef97, released 6f25fd2a), so no released frame reads its locals (2026-12-25)
+# route-frames-c-1228 (group C): our types out of sleeping frames
+BPdHook.RunHook  one transient restart at load, accepted by Rodney for all older releases
+RheEnterHook.EnterHook  one transient restart at load, accepted by Rodney for all older releases
+BPdHook.RunHook#locals  one transient restart at load, accepted by Rodney for all older releases
+RheEnterHook.EnterHook#locals  one transient restart at load, accepted by Rodney for all older releases
+# route-frames-1228 groups A and B: restart once accepted, Rodney 2026-12-28 (route plan frames hold no type of ours, docs/handoff/route-frames-1228.md)
+RouteBackoffHook.PlanHook  restart once accepted, Rodney 2026-12-28 (route plan frames hold no type of ours, docs/handoff/route-frames-1228.md)
+RouteBackoffHook.ReplanHook  restart once accepted, Rodney 2026-12-28 (route plan frames hold no type of ours, docs/handoff/route-frames-1228.md)
+RouteBackoffHook.PlanFromPointHook  restart once accepted, Rodney 2026-12-28 (route plan frames hold no type of ours, docs/handoff/route-frames-1228.md)
+RouteBackoffHook.ReplanFromPointHook  restart once accepted, Rodney 2026-12-28 (route plan frames hold no type of ours, docs/handoff/route-frames-1228.md)
+RouteBackoffHook.PlanFailRepeat  restart once accepted, Rodney 2026-12-28 (route plan frames hold no type of ours, docs/handoff/route-frames-1228.md)
+RouteBackoffHook.PlanBackoffBody  restart once accepted, Rodney 2026-12-28 (route plan frames hold no type of ours, docs/handoff/route-frames-1228.md)
+RouteBackoffHook.AsyncWait  restart once accepted, Rodney 2026-12-28 (route plan frames hold no type of ours, docs/handoff/route-frames-1228.md)
+RouteBackoffHook.StepAside  restart once accepted, Rodney 2026-12-28 (route plan frames hold no type of ours, docs/handoff/route-frames-1228.md)
+RouteBackoffHook.StepAsideNote  restart once accepted, Rodney 2026-12-28 (route plan frames hold no type of ours, docs/handoff/route-frames-1228.md)
+RouteBackoffHook.UfPlan  restart once accepted, Rodney 2026-12-28 (route plan frames hold no type of ours, docs/handoff/route-frames-1228.md)
+RouteBackoffHook.AsyncWait#locals  restart once accepted, Rodney 2026-12-28 (route plan frames hold no type of ours, docs/handoff/route-frames-1228.md)
+RouteBackoffHook.PlanBackoffBody#locals  restart once accepted, Rodney 2026-12-28 (route plan frames hold no type of ours, docs/handoff/route-frames-1228.md)
+RouteBackoffHook.PlanFailRepeat#locals  restart once accepted, Rodney 2026-12-28 (route plan frames hold no type of ours, docs/handoff/route-frames-1228.md)
+RouteBackoffHook.PlanFromPointHook#locals  restart once accepted, Rodney 2026-12-28 (route plan frames hold no type of ours, docs/handoff/route-frames-1228.md)
+RouteBackoffHook.PlanHook#locals  restart once accepted, Rodney 2026-12-28 (route plan frames hold no type of ours, docs/handoff/route-frames-1228.md)
+RouteBackoffHook.ReplanFromPointHook#locals  restart once accepted, Rodney 2026-12-28 (route plan frames hold no type of ours, docs/handoff/route-frames-1228.md)
+RouteBackoffHook.ReplanHook#locals  restart once accepted, Rodney 2026-12-28 (route plan frames hold no type of ours, docs/handoff/route-frames-1228.md)
+RouteBackoffHook.StepAside#locals  restart once accepted, Rodney 2026-12-28 (route plan frames hold no type of ours, docs/handoff/route-frames-1228.md)
+RouteBackoffHook.UfPlan#locals  restart once accepted, Rodney 2026-12-28 (route plan frames hold no type of ours, docs/handoff/route-frames-1228.md)
+LswExitHook.ExitHook@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+MbRunHook.RunHook@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+LswExitHook.ExitHook#locals@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+MbRunHook.RunHook#locals@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+PeBreakHook.RunHook@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+PeBreakHook.RunHook#locals@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+RouteBackoffHook.PlanHook@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+RouteBackoffHook.ReplanHook@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+RouteBackoffHook.PlanFromPointHook@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+RouteBackoffHook.ReplanFromPointHook@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+RouteBackoffHook.PlanFailRepeat@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+RouteBackoffHook.PlanBackoffBody@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+RouteBackoffHook.AsyncWait@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+RouteBackoffHook.StepAside@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+RouteBackoffHook.StepAsideNote@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+RouteBackoffHook.UfPlan@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+RouteBackoffHook.PlanHook#locals@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+RouteBackoffHook.ReplanHook#locals@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+RouteBackoffHook.PlanFromPointHook#locals@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+RouteBackoffHook.ReplanFromPointHook#locals@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+RouteBackoffHook.PlanFailRepeat#locals@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+RouteBackoffHook.PlanBackoffBody#locals@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+RouteBackoffHook.AsyncWait#locals@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+RouteBackoffHook.StepAside#locals@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+RouteBackoffHook.UfPlan#locals@v0.3.5  one transient restart at load, accepted by Rodney for all older releases
+LswExitHook.ExitHook@v0.3.6  released frame is refused at save while it holds a class of ours, else dropped by checksum at load: one restart, accepted by Rodney for all older releases
+MbRunHook.RunHook@v0.3.6  released frame is refused at save while it holds a class of ours, else dropped by checksum at load: one restart, accepted by Rodney for all older releases
+PeBreakHook.RunHook@v0.3.6  released frame is refused at save while it holds a class of ours, else dropped by checksum at load: one restart, accepted by Rodney for all older releases
+BuRouteHook.UseStart@v0.3.6  released frame is refused at save while it holds a class of ours, else dropped by checksum at load: one restart, accepted by Rodney for all older releases
+BuRouteHook.UnStart@v0.3.6  released frame is refused at save while it holds a class of ours, else dropped by checksum at load: one restart, accepted by Rodney for all older releases
+BuRouteHook.UnEnd@v0.3.6  released frame is refused at save while it holds a class of ours, else dropped by checksum at load: one restart, accepted by Rodney for all older releases
+LswExitHook.ExitHook#locals@v0.3.6  released frame is refused at save while it holds a class of ours, else dropped by checksum at load: one restart, accepted by Rodney for all older releases
+MbRunHook.RunHook#locals@v0.3.6  released frame is refused at save while it holds a class of ours, else dropped by checksum at load: one restart, accepted by Rodney for all older releases
+PeBreakHook.RunHook#locals@v0.3.6  released frame is refused at save while it holds a class of ours, else dropped by checksum at load: one restart, accepted by Rodney for all older releases
+BuRouteHook.UseStart#locals@v0.3.6  released frame is refused at save while it holds a class of ours, else dropped by checksum at load: one restart, accepted by Rodney for all older releases
+BuRouteHook.UnStart#locals@v0.3.6  released frame is refused at save while it holds a class of ours, else dropped by checksum at load: one restart, accepted by Rodney for all older releases
+BuRouteHook.UnEnd#locals@v0.3.6  released frame is refused at save while it holds a class of ours, else dropped by checksum at load: one restart, accepted by Rodney for all older releases
+LswExitHook.ExitHook@v0.3.7  released frame is refused at save while it holds a class of ours, else dropped by checksum at load: one restart, accepted by Rodney for all older releases
+MbRunHook.RunHook@v0.3.7  released frame is refused at save while it holds a class of ours, else dropped by checksum at load: one restart, accepted by Rodney for all older releases
+PeBreakHook.RunHook@v0.3.7  released frame is refused at save while it holds a class of ours, else dropped by checksum at load: one restart, accepted by Rodney for all older releases
+BuRouteHook.UseStart@v0.3.7  released frame is refused at save while it holds a class of ours, else dropped by checksum at load: one restart, accepted by Rodney for all older releases
+BuRouteHook.UnStart@v0.3.7  released frame is refused at save while it holds a class of ours, else dropped by checksum at load: one restart, accepted by Rodney for all older releases
+BuRouteHook.UnEnd@v0.3.7  released frame is refused at save while it holds a class of ours, else dropped by checksum at load: one restart, accepted by Rodney for all older releases
+LswExitHook.ExitHook#locals@v0.3.7  released frame is refused at save while it holds a class of ours, else dropped by checksum at load: one restart, accepted by Rodney for all older releases
+MbRunHook.RunHook#locals@v0.3.7  released frame is refused at save while it holds a class of ours, else dropped by checksum at load: one restart, accepted by Rodney for all older releases
+PeBreakHook.RunHook#locals@v0.3.7  released frame is refused at save while it holds a class of ours, else dropped by checksum at load: one restart, accepted by Rodney for all older releases
+BuRouteHook.UseStart#locals@v0.3.7  released frame is refused at save while it holds a class of ours, else dropped by checksum at load: one restart, accepted by Rodney for all older releases
+BuRouteHook.UnStart#locals@v0.3.7  released frame is refused at save while it holds a class of ours, else dropped by checksum at load: one restart, accepted by Rodney for all older releases
+BuRouteHook.UnEnd#locals@v0.3.7  released frame is refused at save while it holds a class of ours, else dropped by checksum at load: one restart, accepted by Rodney for all older releases
+# bugfix/hhcleanup-keep-1229, unchanged by hhnull-early (reviewed 2026-12-30):
+BHhCleanupHook.CleanupHook@v0.3.5  replaces Household.Cleanup, reached through Household.FixHouseholdsInWorld, which InWorldState.Startup calls by reflection (PostWorldInitializers) during world load only; no save is written while a world loads, so no save holds this frame [inferred]
+BHhCleanupHook.CleanupHook#locals@v0.3.5  as BHhCleanupHook.CleanupHook (caller InWorldState.Startup, PostWorldInitializers): no save holds this frame, so the other local types are never restored [inferred]
+BHhCleanupHook.CleanupHook@v0.3.6  replaces Household.Cleanup, reached through Household.FixHouseholdsInWorld, which InWorldState.Startup calls by reflection (PostWorldInitializers) during world load only; no save is written while a world loads, so no save holds this frame [inferred]
+BHhCleanupHook.CleanupHook#locals@v0.3.6  as BHhCleanupHook.CleanupHook (caller InWorldState.Startup, PostWorldInitializers): no save holds this frame, so the other local types are never restored [inferred]
+BHhCleanupHook.CleanupHook@v0.3.7  replaces Household.Cleanup, reached through Household.FixHouseholdsInWorld, which InWorldState.Startup calls by reflection (PostWorldInitializers) during world load only; no save is written while a world loads, so no save holds this frame [inferred]
+BHhCleanupHook.CleanupHook#locals@v0.3.7  as BHhCleanupHook.CleanupHook (caller InWorldState.Startup, PostWorldInitializers): no save holds this frame, so the other local types are never restored [inferred]
+# merge/clouding-final-1229 (reviewed 2026-12-30): re-cloud write probe b9614ad66c added RwpLookup calls (static check, array mark, no yield)
+RefTableHook.ItemHook@v0.3.5  replaces ReferenceHashtable.get_Item, a plain table lookup or insert with no sleep or yield: no Sim is asleep in it, so no save holds this frame [inferred]
+RefTableHook.TryGetValueHook@v0.3.5  replaces ReferenceHashtable.TryGetValue, a plain table lookup or insert with no sleep or yield: no Sim is asleep in it, so no save holds this frame [inferred]
+RefTableHook.TryAddHook@v0.3.5  replaces ReferenceHashtable.TryAdd, a plain table lookup or insert with no sleep or yield: no Sim is asleep in it, so no save holds this frame [inferred]
+RefTableHook.AddHook@v0.3.5  replaces ReferenceHashtable.Add, a plain table lookup or insert with no sleep or yield: no Sim is asleep in it, so no save holds this frame [inferred]
+RefTableHook.ItemHook@v0.3.6  replaces ReferenceHashtable.get_Item, a plain table lookup or insert with no sleep or yield: no Sim is asleep in it, so no save holds this frame [inferred]
+RefTableHook.TryGetValueHook@v0.3.6  replaces ReferenceHashtable.TryGetValue, a plain table lookup or insert with no sleep or yield: no Sim is asleep in it, so no save holds this frame [inferred]
+RefTableHook.TryAddHook@v0.3.6  replaces ReferenceHashtable.TryAdd, a plain table lookup or insert with no sleep or yield: no Sim is asleep in it, so no save holds this frame [inferred]
+RefTableHook.AddHook@v0.3.6  replaces ReferenceHashtable.Add, a plain table lookup or insert with no sleep or yield: no Sim is asleep in it, so no save holds this frame [inferred]
+RefTableHook.ItemHook@v0.3.7  replaces ReferenceHashtable.get_Item, a plain table lookup or insert with no sleep or yield: no Sim is asleep in it, so no save holds this frame [inferred]
+RefTableHook.TryGetValueHook@v0.3.7  replaces ReferenceHashtable.TryGetValue, a plain table lookup or insert with no sleep or yield: no Sim is asleep in it, so no save holds this frame [inferred]
+RefTableHook.TryAddHook@v0.3.7  replaces ReferenceHashtable.TryAdd, a plain table lookup or insert with no sleep or yield: no Sim is asleep in it, so no save holds this frame [inferred]
+RefTableHook.AddHook@v0.3.7  replaces ReferenceHashtable.Add, a plain table lookup or insert with no sleep or yield: no Sim is asleep in it, so no save holds this frame [inferred]
+RefTableHook.TryGetValueHook#locals@v0.3.5  one more bool local; as RefTableHook.TryGetValueHook: no save holds this frame, so the other local types are never restored [inferred]
+RefTableHook.TryAddHook#locals@v0.3.5  one more bool local; as RefTableHook.TryAddHook: no save holds this frame, so the other local types are never restored [inferred]
+RefTableHook.TryGetValueHook#locals@v0.3.6  one more bool local; as RefTableHook.TryGetValueHook: no save holds this frame, so the other local types are never restored [inferred]
+RefTableHook.TryAddHook#locals@v0.3.6  one more bool local; as RefTableHook.TryAddHook: no save holds this frame, so the other local types are never restored [inferred]
+RefTableHook.TryGetValueHook#locals@v0.3.7  one more bool local; as RefTableHook.TryGetValueHook: no save holds this frame, so the other local types are never restored [inferred]
+RefTableHook.TryAddHook#locals@v0.3.7  one more bool local; as RefTableHook.TryAddHook: no save holds this frame, so the other local types are never restored [inferred]

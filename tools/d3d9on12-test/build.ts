@@ -21,9 +21,9 @@ if (process.argv.includes('--self-check')) selfCheck();
 else {
   mkdirSync(OUT, { recursive: true });
   const vswhere = join(process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)', 'Microsoft Visual Studio', 'Installer', 'vswhere.exe');
-  const vs = execFileSync(vswhere, ['-latest', '-products', '*', '-requires', 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64', '-property', 'installationPath'], { encoding: 'utf8' }).trim();
+  const vs = execFileSync(vswhere, ['-latest', '-products', '*', '-requires', 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64', '-property', 'installationPath'], { windowsHide: true, encoding: 'utf8' }).trim();
   assert.ok(vs, 'Visual Studio with the C++ tools not found');
   const cmd = `call "${vs}\\VC\\Auxiliary\\Build\\vcvars32.bat" >nul && cl /nologo /LD /O2 /MT /W4 /WX /Fo"${OUT}\\\\" /Fe"${OUT}\\d3d9.dll" "${join(DIR, 'd3d9on12.cpp')}" /link /DEF:"${join(DIR, 'd3d9on12.def')}" kernel32.lib`;
-  execFileSync('cmd.exe', ['/d', '/s', '/c', `"${cmd}"`], { stdio: 'inherit', windowsVerbatimArguments: true });
+  execFileSync('cmd.exe', ['/d', '/s', '/c', `"${cmd}"`], { windowsHide: true, stdio: 'inherit', windowsVerbatimArguments: true });
   selfCheck();
 }

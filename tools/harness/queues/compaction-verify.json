@@ -1,9 +1,149 @@
 {
   "note": "NOT RUN (built 2026-10-30). docs/204 Compaction correctness queue (no timing: noiseCheck false; run with --no-smoke): opt-in, offered (accept, decline), refused (build mode), failure (test switch), main-menu route on BP and IP, plus the save matrix with the hooks installed but never firing. Runs the source build (asi tested since 2026-10-31; was ts3native 0.36.128 game-copy/ts3native.asi.compact1) and the ts3fixes/ts3agent build from master (cycle.ts installs build/ts3fixes.package). ThresholdMB=4000 forces the verdict (largest free is always under 4 GB); MinMinutes=0 skips the 60-min rule. Read per job: ts3native.log \"compaction:\" lines, the repro log (compaction_* counters before / after), and the save matrix md for the matrix jobs. ~15 min per repro job, ~60-120 min per matrix job.",
+  "rewind": "off",
+  "rewindReason": "every job starts from its own fresh load: save, main menu reload and restore are what is tested",
+  "regexCases": {
+   "^FAIL\\b": {
+    "match": [
+     "FAIL no NPC home"
+    ],
+    "noMatch": [
+     "save: end #1 result 0 after 8078 ms"
+    ]
+   },
+   "[\\\\/]Users[\\\\/][^<]": {
+    "match": [
+     "C:\\Users\\someone\\Documents"
+    ],
+    "noMatch": [
+     "C:\\Users\\<user>\\Documents"
+    ]
+   },
+   "^compaction: on ": {
+    "match": [
+     "compaction: on (opt-in, main menu route), threshold 320 MB, rearm +256 MB, at least 60 min apart, after-line at +10 min"
+    ],
+    "noMatch": [
+     "compaction: needs [UserDiag] Enabled=1 and [SaveWrite] Enabled=1 (text channel, save result), off"
+    ]
+   },
+   "^compaction: verdict COMPACT ": {
+    "match": [
+     "compaction: verdict COMPACT after save #1 (result 0): largest free 210 MB, threshold 320 MB, armed"
+    ],
+    "noMatch": [
+     "compaction: verdict no after save #2 (result 0): largest free 900 MB, threshold 320 MB, not armed"
+    ]
+   },
+   "^compaction: verdict no ": {
+    "match": [
+     "compaction: verdict no after save #2 (result 0): largest free 900 MB, threshold 320 MB, not armed"
+    ],
+    "noMatch": [
+     "compaction: verdict COMPACT after save #1 (result 0): largest free 210 MB, threshold 320 MB, armed"
+    ]
+   },
+   "^compaction: verdict no .*off for the session": {
+    "match": [
+     "compaction: verdict no after save #2 (result 0): largest free 210 MB, threshold 320 MB, off for the session"
+    ],
+    "noMatch": [
+     "compaction: verdict no after save #2 (result 0): largest free 900 MB, threshold 320 MB, not armed"
+    ]
+   },
+   "^compaction: begin ": {
+    "match": [
+     "compaction: begin #1 (main menu route), largest free before 210 MB, uptime 4 min"
+    ],
+    "noMatch": [
+     "compaction: done #1 after 95 s: largest free 900 MB after the reload (before 210, gain 690 MB)"
+    ]
+   },
+   "^compaction: begin #1 ": {
+    "match": [
+     "compaction: begin #1 (main menu route), largest free before 210 MB, uptime 4 min"
+    ],
+    "noMatch": [
+     "compaction: begin #2 (main menu route), largest free before 210 MB, uptime 4 min"
+    ]
+   },
+   "^compaction: begin #1 \\(main menu route\\)": {
+    "match": [
+     "compaction: begin #1 (main menu route), largest free before 210 MB, uptime 4 min"
+    ],
+    "noMatch": [
+     "compaction: begin #2 (main menu route), largest free before 210 MB, uptime 4 min"
+    ]
+   },
+   "^compaction: begin #2 ": {
+    "match": [
+     "compaction: begin #2 (main menu route), largest free before 210 MB, uptime 4 min"
+    ],
+    "noMatch": [
+     "compaction: begin #1 (main menu route), largest free before 210 MB, uptime 4 min"
+    ]
+   },
+   "^compaction: done ": {
+    "match": [
+     "compaction: done #1 after 95 s: largest free 900 MB after the reload (before 210, gain 690 MB)"
+    ],
+    "noMatch": [
+     "compaction: begin #1 (main menu route), largest free before 210 MB, uptime 4 min"
+    ]
+   },
+   "^compaction: done #1 ": {
+    "match": [
+     "compaction: done #1 after 95 s: largest free 900 MB after the reload (before 210, gain 690 MB)"
+    ],
+    "noMatch": [
+     "compaction: done #2 after 95 s: largest free 900 MB after the reload (before 210, gain 690 MB)"
+    ]
+   },
+   "^compaction: skipped or failed": {
+    "match": [
+     "compaction: skipped or failed (world load failed or another file loaded): off for this session"
+    ],
+    "noMatch": [
+     "compaction: done #1 after 95 s: largest free 900 MB after the reload (before 210, gain 690 MB)"
+    ]
+   },
+   "^compaction: skipped or failed \\(reload threw\\)": {
+    "match": [
+     "compaction: skipped or failed (reload threw): off for this session"
+    ],
+    "noMatch": [
+     "compaction: skipped or failed (world load failed or another file loaded): off for this session"
+    ]
+   },
+   "^compaction: the player chose Not now": {
+    "match": [
+     "compaction: the player chose Not now (asked again only after a re-arm)"
+    ],
+    "noMatch": [
+     "compaction: verdict no after save #2 (result 0): largest free 900 MB, threshold 320 MB, not armed"
+    ]
+   },
+   "^ts3fixes: compaction: restored ": {
+    "match": [
+     "ts3fixes: compaction: restored 3 queue entries in total, 0 not pushed, 0 not restorable, 0 threw (session counters)"
+    ],
+    "noMatch": [
+     "compaction: done #1 after 95 s: largest free 900 MB after the reload (before 210, gain 690 MB)"
+    ]
+   },
+   "^save: end #\\d+ result 0 ": {
+    "match": [
+     "save: end #2 result 0 after 7484 ms"
+    ],
+    "noMatch": [
+     "save: end #2 result 1 after 7484 ms"
+    ]
+   }
+  },
   "jobs": [
     {
       "id": "bp-compaction-optin",
-      "note": "Opt-in path: save under the (forced) threshold -> direct reload -> restore; then a Save over the compacted file that must not compact again. Pass: exit 0, every listed log line, both saves result 1, no failure line, no crash; compaction_requeued + compaction_requeue_skipped + compaction_requeue_fail = compaction_recorded (every recorded entry tried).",
+      "note": "Opt-in path: save under the (forced) threshold -> main menu reload -> restore; then a Save over the compacted file that must not compact again. Pass: exit 0, every listed log line, both saves result 0, no failure line, no crash; compaction_requeued + compaction_requeue_skipped + compaction_requeue_fail = compaction_recorded (every recorded entry tried).",
       "asi": "tested",
       "save": "Baseline-BP-Spring",
       "releaseDefaults": true,
@@ -22,7 +162,7 @@
         "^compaction: begin #1 ": 1,
         "^compaction: done #1 ": 1,
         "^ts3fixes: compaction: restored ": 1,
-        "^save: end #\\d+ result 1 ": 2,
+        "^save: end #\\d+ result 0 ": 2,
         "^compaction: verdict no ": 1
       },
       "logForbid": {
@@ -135,7 +275,7 @@
     },
     {
       "id": "ip-compaction-optin",
-      "note": "Opt-in path: save under the (forced) threshold -> direct reload -> restore; then a Save over the compacted file that must not compact again. Pass: exit 0, every listed log line, both saves result 1, no failure line, no crash; compaction_requeued + compaction_requeue_skipped + compaction_requeue_fail = compaction_recorded (every recorded entry tried).",
+      "note": "Opt-in path: save under the (forced) threshold -> main menu reload -> restore; then a Save over the compacted file that must not compact again. Pass: exit 0, every listed log line, both saves result 0, no failure line, no crash; compaction_requeued + compaction_requeue_skipped + compaction_requeue_fail = compaction_recorded (every recorded entry tried).",
       "asi": "tested",
       "save": "Baseline-IP-Spring",
       "releaseDefaults": true,
@@ -154,7 +294,7 @@
         "^compaction: begin #1 ": 1,
         "^compaction: done #1 ": 1,
         "^ts3fixes: compaction: restored ": 1,
-        "^save: end #\\d+ result 1 ": 2,
+        "^save: end #\\d+ result 0 ": 2,
         "^compaction: verdict no ": 1
       },
       "logForbid": {
@@ -267,7 +407,7 @@
     },
     {
       "id": "bp-compaction-menu",
-      "note": "Main-menu route (Route=1). Pass: exit 0, listed lines; note whether the menu flashed (screen recording or by eye).",
+      "note": "Main-menu route (the only one since 12-29). Pass: exit 0, listed lines; note whether the menu flashed (screen recording or by eye).",
       "asi": "tested",
       "save": "Baseline-BP-Spring",
       "releaseDefaults": true,
@@ -278,8 +418,7 @@
         "SaveWrite.Enabled": 1,
         "Compaction.Enabled": 1,
         "Compaction.ThresholdMB": 4000,
-        "Compaction.MinMinutes": 0,
-        "Compaction.Route": 1
+        "Compaction.MinMinutes": 0
       },
       "logRequire": {
         "^compaction: on ": 1,
@@ -292,8 +431,7 @@
       "logForbid": {
         "^FAIL\\b": 0,
         "[\\\\/]Users[\\\\/][^<]": 0,
-        "^compaction: skipped or failed": 0,
-        "^ts3fixes: compaction: main menu route wanted but": 0
+        "^compaction: skipped or failed": 0
       },
       "run": {
         "repro": "compaction-menu-bp"

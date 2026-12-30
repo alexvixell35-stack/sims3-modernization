@@ -118,7 +118,8 @@
         "^ts3fixes: modtime: (notice failed|tick threw)": 0,
         "^modtime: cannot open the sim thread": 0,
         "^(SKIP|FAIL) modtime": 0
-      }
+      },
+      "recordGif": { "everySec": 10 }
     }
   ]
 }

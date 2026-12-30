@@ -23,6 +23,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, matchesGlob, resolve } from 'node:path';
 import { registryRows } from './pr-preflight.ts';
+import { cleanGitEnv } from './git-env.ts';
 
 const FIXES = 'mods/ts3fixes/src', NATIVE = 'native/ts3native/ts3native.cpp', REGISTRY = 'docs/registry.md';
 export interface Usage {
@@ -41,6 +42,20 @@ function grep(cwd: string, ref: string, re: string, path: string): [string, stri
   return r.stdout.split('\n').filter(Boolean).map(l => { const rest = l.slice(ref.length + 1), i = rest.indexOf(':'); return [rest.slice(0, i), rest.slice(i + 1)]; });
 }
 
+// mutant: ["any array named c counted", "/^(PatchCounters\\(\\)|c|pc|ctr|k)\\[", "/(PatchCounters\\(\\)|c|pc|ctr|k)\\["]
+// mutant: ["literal slot dropped", "if (/^\\d/.test(x[2])) add(", "if (/^\\d/.test(x[2])) void ("]
+// mutant: ["array size not read", "decl.get('kCounterSlots')?.n ?? null", "null"]
+// mutant: ["native offset read as decimal", "parseInt(x[2], 16)", "parseInt(x[2], 10)"]
+// mutant: ["no runs in ranges", "while (s[j + 1] === s[j] + 1) j++;", "void j;"]
+// mutant: ["array equal to the top slot accepted", "top >= u.size", "top > u.size"]
+// mutant: ["merge-base slot is an overlap", "if (ub && !mb.slots.has(n) && !same(ua, ub))", "if (ub && !same(ua, ub))"]
+// mutant: ["same users are an overlap", "!mb.slots.has(n) && !same(ua, ub)", "!mb.slots.has(n)"]
+// mutant: ["same field name is an overlap", "if (fb && fb !== fa && !mb.fields.has(o))", "if (fb && !mb.fields.has(o))"]
+// mutant: ["touching rows not an overlap", "a0 <= b1 && b0 <= a1", "a0 < b0 && b1 < a1"]
+// mutant: ["version twice missed", "if (vb === va && !mb.versions.has(lb)", "if (vb !== va && !mb.versions.has(lb)"]
+// mutant: ["glob taken as a name", "/[*?[]/.test(a)", "false"]
+// mutant: ["ref listed twice", "if (!out.includes(r)) out.push(r);", "out.push(r);"]
+// mutant: ["size flag dropped", "if (f && shas.indexOf(shas[i]) === i)", "if (false)"]
 // uses: [file, 'c[kName' | 'PatchCounters()[12' | ...], consts: [file, 'kName = 12']
 export function fixesSlots(uses: [string, string][], consts: [string, string][]): { slots: Map<number, Set<string>>; size: number | null } {
   const decl = new Map<string, { n: number; file: string }>(), base = (p: string) => p.slice(p.lastIndexOf('/') + 1);
@@ -131,6 +146,7 @@ export function run(cwd: string, base: string, args: string[], list = false): { 
 }
 
 function selfCheck(): void {
+  cleanGitEnv();
   // index uses and constants as git grep -o prints them (shapes from ActDelay.cs, FridgeShare.cs, HitchCause.cs)
   const consts: [string, string][] = [['mods/ts3fixes/src/FridgeShare.cs', 'kFrsUses = 5040'], ['mods/ts3fixes/src/FridgeShare.cs', 'kFrsAtOnce = 5041'], ['mods/ts3fixes/src/Fixes.cs', 'kCounterSlots = 5320'], ['mods/ts3fixes/src/HitchCause.cs', 'kHcLinesPerMin = 30']];
   const uses: [string, string][] = [['mods/ts3fixes/src/FridgeShare.cs', 'c[kFrsUses'], ['mods/ts3fixes/src/Other.cs', 'PatchCounters()[kFrsAtOnce'], ['mods/ts3fixes/src/HitchCause.cs', 'PatchCounters()[833'], ['mods/ts3fixes/src/X.cs', 'c[833'],

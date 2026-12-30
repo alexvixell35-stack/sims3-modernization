@@ -67,6 +67,7 @@ namespace Ts3Fixes
             sOwNoticeReady = Instantiator.kHitchCauseHooks
                 ? Patch(reset, "OnPerform", Type.EmptyTypes, typeof(HcOnPerformHook), "PerformHook", "PerformOrig")
                 : Patch(reset, "OnPerform", Type.EmptyTypes, typeof(OwResetHook), "PerformHook", "PerformOrig");
+            if (Instantiator.kHitchCauseHooks) TunedLog("kHitchCauseHooks", sOwNoticeReady, "Overwatch ResetTask.OnPerform timing");
             if (sOwNoticeReady) World.OnWorldQuitEventHandler += delegate { sOwNotice.Clear(); }; // flushed unshown
         }
 
@@ -116,6 +117,7 @@ namespace Ts3Fixes
             {
                 Sim sim = sOwnSim.GetValue(task) as Sim;
                 if (sim == null || sim.HasBeenDestroyed || !sim.InWorld || sim.SimDescription == null || sim.SimDescription.IsTombMummy) return;
+                if (ShortcutOn("owresethiddenhhx") && IsPlayerSim(sim)) return;  // review 2026-12-03: household rule, Overwatch's own landing
                 Vector3 dest = (Vector3)sOwnDest.GetValue(task);
                 if (dest == Vector3.Invalid) return;  // Overwatch uses EA's own placement then
                 Vector3 land = OwFindRoutable(sim, dest);
@@ -169,6 +171,7 @@ namespace Ts3Fixes
             {
                 Sim sim = sOwnSim != null ? sOwnSim.GetValue(task) as Sim : null;
                 if (sim == null || sim.HasBeenDestroyed || !sim.InWorld || sim.SimDescription == null || sim.SimDescription.IsTombMummy) return;
+                if (ShortcutOn("owresethiddenhhx") && IsPlayerSim(sim)) return;  // review 2026-12-03: household rule, as OwResetHiddenBefore
                 if (!HrSpotBad(sim.Position, sim)) return;
                 int[] c = PatchCounters();
                 if (!ShortcutOn("owresethidden")) return;  // counted as [5127] by OwResetHiddenBefore

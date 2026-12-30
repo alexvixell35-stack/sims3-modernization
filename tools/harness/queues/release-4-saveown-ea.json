@@ -1,0 +1,196 @@
+{
+ "note": "Release group 4: safespot asleep save, save-own a/b/c. Run release-4b control if one is unclear.",
+ "gateBranch": "merge/clouding-final-1231",
+ "rewind": "off",
+ "rewindReason": "one job, own load",
+ "agentPackage": "game-copy/ts3agent.package.clouding-final-1229b-ea169",
+ "iniDiffOk": {
+  "CrashReport.Enabled": "harness: crash record of a failed run, written only at a crash (docs/135), added by queue.ts"
+ },
+ "jobs": [
+  {
+   "id": "safespot-asleep-save-ea",
+   "callSites": false,
+   "note": "[est 10 min] arm the hold, save during it, reload",
+   "asi": "game-copy/ts3native.asi.clouding-final-1229-ea169",
+   "iniBase": "game-copy/ts3native.ini.release-queues-1230-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouding-final-1229b-ea169",
+   "pinReason": "placeholder pin: clouding-final-1229 EA builds; repin to the final build (docs/handoff/release-queues-1230.md)",
+   "releaseDefaults": true,
+   "save": "Baseline-BP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "run": {
+    "repro": "safespot-asleep-save"
+   },
+   "timeoutMin": 20,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "safespothold: holding": 1,
+    "savefail: savefail_ours 0 .* routable_waiting [1-9]": 1,
+    "safespothold: released": 2
+   },
+   "logForbid": {
+    "savefail_ours [1-9]": 0,
+    "savefail_unknown [1-9]": 0
+   },
+   "regexCases": {
+    "safespothold: holding": {
+     "match": [
+      "ts3fixes: safespothold: holding"
+     ],
+     "noMatch": [
+      "ts3fixes: safespothold: released"
+     ]
+    },
+    "savefail: savefail_ours 0 .* routable_waiting [1-9]": {
+     "match": [
+      "ts3fixes: savefail: savefail_ours 0 savefail_game 0 savefail_unknown 0 (session: ours 0 game 0 unknown 0) routable_waiting 1",
+      "ts3fixes: savefail: savefail_ours 0 savefail_game 0 savefail_unknown 0 (session: ours 0 game 0 unknown 0) routable_waiting 12"
+     ],
+     "noMatch": [
+      "ts3fixes: savefail: savefail_ours 0 savefail_game 0 savefail_unknown 0 (session: ours 0 game 0 unknown 0) routable_waiting 0",
+      "ts3fixes: savefail: savefail_ours 1 savefail_game 0 savefail_unknown 0 (session: ours 1 game 0 unknown 0) routable_waiting 1"
+     ]
+    },
+    "savefail_ours [1-9]": {
+     "match": [
+      "ts3fixes: savefail: savefail_ours 1 savefail_game 0 savefail_unknown 0 (session: ours 1 game 0 unknown 0) routable_waiting 1",
+      "ts3fixes: savefail: savefail_ours 12 savefail_game 0 savefail_unknown 0 (session: ours 12 game 0 unknown 0) routable_waiting 0"
+     ],
+     "noMatch": [
+      "ts3fixes: savefail: savefail_ours 0 savefail_game 0 savefail_unknown 0 (session: ours 0 game 0 unknown 0) routable_waiting 1"
+     ]
+    },
+    "safespothold: released": {
+     "match": [
+      "ts3fixes: safespothold: released"
+     ],
+     "noMatch": [
+      "ts3fixes: safespothold: holding"
+     ]
+    },
+    "savefail_unknown [1-9]": {
+     "match": [
+      "ts3fixes: savefail: savefail_ours 0 savefail_game 0 savefail_unknown 1 (session: ours 0 game 0 unknown 1) routable_waiting 1",
+      "ts3fixes: savefail: savefail_ours 0 savefail_game 0 savefail_unknown 12 (session: ours 0 game 0 unknown 12) routable_waiting 1"
+     ],
+     "noMatch": [
+      "ts3fixes: savefail: savefail_ours 0 savefail_game 0 savefail_unknown 0 (session: ours 0 game 0 unknown 0) routable_waiting 1"
+     ]
+    }
+   },
+   "ini": {
+    "Startup.DxDiagCache": 0
+   }
+  },
+  {
+   "id": "save-own-a",
+   "callSites": false,
+   "stopQueueOnFail": true,
+   "note": "[est 12 min] fix: household waiting work trip, saved at normal speed",
+   "asi": "game-copy/ts3native.asi.clouding-final-1229-ea169",
+   "iniBase": "game-copy/ts3native.ini.release-queues-1230-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouding-final-1229b-ea169",
+   "pinReason": "placeholder pin: clouding-final-1229 EA builds; repin to the final build (docs/handoff/release-queues-1230.md)",
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "run": {
+    "repro": "save-own-make-q-1230"
+   },
+   "timeoutMin": 25,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "save-own: on": 1,
+    "save-own: out=[1-9]\\d* lot-out=0 running-left=0 kept=0": 1
+   },
+   "releaseDefaults": true,
+   "ini": {
+    "Startup.DxDiagCache": 0
+   }
+  },
+  {
+   "id": "save-own-b",
+   "callSites": false,
+   "note": "[est 6 min] fix: load SvOwnQ-1230 with the mod, the Sim goes to work",
+   "asi": "game-copy/ts3native.asi.clouding-final-1229-ea169",
+   "iniBase": "game-copy/ts3native.ini.release-queues-1230-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouding-final-1229b-ea169",
+   "pinReason": "placeholder pin: clouding-final-1229 EA builds; repin to the final build (docs/handoff/release-queues-1230.md)",
+   "save": "SvOwnQ-1230",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "run": {
+    "repro": "save-own-load-trip"
+   },
+   "timeoutMin": 25,
+   "scriptErrorsMax": 0,
+   "releaseDefaults": true,
+   "ini": {
+    "Startup.DxDiagCache": 0
+   }
+  },
+  {
+   "id": "save-own-c",
+   "note": "[est 6 min] load SvOwnQ-1230 without our mods, the Sim goes to work",
+   "asi": "none",
+   "ourMods": false,
+   "pinReason": "placeholder pin: clouding-final-1229 EA builds; repin to the final build (docs/handoff/release-queues-1230.md)",
+   "save": "SvOwnQ-1230",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "run": {
+    "repro": "save-own-load-trip"
+   },
+   "timeoutMin": 15,
+   "scriptErrorsMax": 0
+  }
+ ],
+ "edition": "ea",
+ "regexCases": {
+  "save-own: on": {
+   "match": [
+    "save-own: on"
+   ],
+   "noMatch": [
+    "save-own: off",
+    "save-own: out=1 lot-out=0 running-left=0 kept=0"
+   ]
+  },
+  "save-own: out=[1-9]\\d* lot-out=0 running-left=0 kept=0": {
+   "match": [
+    "save-own: out=1 lot-out=0 running-left=0 kept=0"
+   ],
+   "noMatch": [
+    "save-own: out=0 lot-out=1 running-left=0",
+    "save-own: out=1 lot-out=0 running-left=1 kept=0",
+    "save-own: out=1 lot-out=0 running-left=0 kept=1"
+   ]
+  },
+  "save-own: out=\\d+ lot-out=\\d+ running-left=[1-9]": {
+   "match": [
+    "save-own: out=0 lot-out=0 running-left=1"
+   ],
+   "noMatch": [
+    "save-own: out=1 lot-out=0 running-left=0"
+   ]
+  },
+  "save-own: out=": {
+   "match": [
+    "save-own: out=1 lot-out=0 running-left=0"
+   ],
+   "noMatch": [
+    "save-own: queue fields not found"
+   ]
+  }
+ }
+}

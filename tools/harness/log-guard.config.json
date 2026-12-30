@@ -1,5 +1,5 @@
 {
-  "_doc": "CI tool logs (probe-out/ci/tick.log, poller.log): small, reading them saves tokens (Rodney 12-16). 2026-12-14: allowScripts = every own tool script (tools/, tools/harness/, audit/): naming a log path as its argument is fine. Patterns for .claude/hooks/log-read-guard.ts (AGENTS.md Token discipline (7)). Paths are normalized to forward slashes; a '*' in a token is replaced by 'x' before testing. Off switch per machine: create .claude/log-guard-off (gitignored; the Lenovo does).",
+  "_doc": "CI tool logs (probe-out/ci/tick.log, poller.log): small, reading them saves tokens (Rodney 12-16). 2026-12-14: allowScripts = every own tool script (tools/, tools/harness/, audit/): naming a log path as its argument is fine. Patterns for .claude/hooks/log-read-guard.ts (AGENTS.md Token discipline (7)). Paths are normalized to forward slashes; a '*' in a token is replaced by 'x' before testing.",
   "logPatterns": [
     "(^|/)[^/]*ts3native[^/]*\\.(log|txt)$",
     "(^|/)[^/]*ts3fixes[^/]*\\.(log|txt)$",
@@ -21,6 +21,7 @@
     "(^|/)probe-out/ci/(tick|poller)\\.log$",
     "(^|/)probe-out/log-requests/",
     "(^|/)probe-out/[^/]*/?selftest[^/]*$",
+    "(^|/)probe-out/cleanup/([\\w-]+/)*(?![^/]*(ts3native|ts3fixes|scripterror|crash|hang|probe|repro))([^/]*\\.(tsv|csv)|(keep|delete)[^/]*\\.txt)$",
     "(^|/)NOTE-[^/]*\\.txt$",
     "(^|/)probe-out/(gate|fm|selftest)/(?![^/]*(ts3native|ts3fixes|scripterror|crash|hang|probe|repro))[^/]*$",
     "(^|/)\\.claude/[^/]*selftest[^/]*/(?![^/]*(ts3native|ts3fixes|scripterror|crash|hang|probe|repro))[^/]*$",
@@ -35,6 +36,7 @@
     "(^|/)(?![^/]*(ts3native|ts3fixes|scripterror|crash|hang|probe|repro))[^/]*\\.result(\\.[a-z]+)?$",
     "(^|/)probe-out/queue/(?![^/]*(ts3native|ts3fixes|scripterror|crash|hang|probe|repro))[^/]*(state|result)[^/]*\\.(txt|json|out|md)$",
     "(^|/)(job-running|ai-pause-pct)[^/]*$",
+    "(^|/)probe-out/queue/(hold|publish-failed|saveslim-next)$",
     "(^|/)\\.claude/(?![^/]*(ts3native|ts3fixes|scripterror|crash|hang|probe|repro))[^/]*\\.(log|out|sh)$"
   ],
   "guardedDirs": ["(^|/)probe-out(/|$)", "(^|/)ts3-runs(/|$)", "(^|/)userlogs(/|$)"],
@@ -46,7 +48,7 @@
   "logLinesPerHour": 30,
   "shortPieceLines": 50,
   "shortPiecesPerFile": 6,
-  "nightStartPht": 20,
+  "nightStartPht": 21,
   "nightEndPht": 8,
   "usageCapPercent": 95
 }

@@ -1,0 +1,236 @@
+{
+ "draft": true,
+ "note": "DRAFT, not runnable as it is: no registered build is pinned (asi / ini / package names below are placeholders to fill at the fold) and the steps are inline, not in repros.json. Stone lot keep re-cloud (docs/370 §215.9), one normal correctness job on the world this machine tests, new game, NO save, NO reload, NO travel (the set has no green gate yet). Not forced: when EA puts the stone on a rabbit-hole lot the step answers stays whole and the job is hollow, not a FAIL of the fix; rerun or move the stone (stress label) only after Rodney says so.",
+ "job": {
+  "id": "stone-recloud-live-1213",
+  "save": "menu",
+  "scriptErrorsMax": 0,
+  "timeoutMin": 40,
+  "releaseDefaults": true,
+  "householdUntouched": true,
+  "asi": "FILL: asi of the folded set",
+  "iniBase": "FILL",
+  "fixesPackage": "FILL: ts3fixes of the folded set (kCloudedKeepWeatherStone and kCloudedRecloudKeep on, [Clouded] RecloudKeep=1)",
+  "logRequire": {
+   "^ts3fixes: settings on: (.*, )?kCloudedKeepWeatherStone(, |$)": 1,
+   "^ts3fixes: settings on: (.*, )?kCloudedRecloudKeep(, |$)": 1,
+   "^OK   clouded: keep re-cloud RecloudKeep=1 ": 1,
+   "^ts3fixes: stonercl: lot=0x[0-9A-F]{16} stone=0x[0-9A-F]{16} ": 1
+  },
+  "logForbid": {
+   "stonercl: ERROR ": 0,
+   "recloud: drop lot=0x[0-9A-F]{16} FAIL keep set lost": 0,
+   "stonecleanup: destroyed stone": 0
+  },
+  "steps": [
+   {
+    "cmd": "game_state",
+    "until": {
+     "cmd": "auto_dialog",
+     "args": {
+      "accept": true
+     },
+     "all": [
+      {
+       "path": "title"
+      }
+     ],
+     "everyS": 2,
+     "maxS": 330
+    },
+    "note": "accept Mod Scripts Found at the main menu"
+   },
+   {
+    "cmd": "dialog_expect",
+    "args": {
+     "seconds": 1800,
+     "accept_all": true,
+     "all_seconds": 1800
+    },
+    "note": "the autopilot accepts new-game dialogs"
+   },
+   {
+    "cmd": "load_world",
+    "timeoutS": 900,
+    "args": {
+     "file": "Sunset Valley.world",
+     "state": "PlayFlow"
+    },
+    "waitS": 10,
+    "until": {
+     "cmd": "picker_state",
+     "all": [
+      {
+       "path": "controller",
+       "equals": true
+      },
+      {
+       "path": "model_ready",
+       "equals": true
+      }
+     ],
+     "everyS": 10,
+     "maxS": 900
+    },
+    "note": "new game Sunset Valley (first visit, household unknown): born mark; the stone does not exist yet (EA spawns it at the first live-mode entry, docs/370 §215.2)"
+   },
+   {
+    "cmd": "picker_play",
+    "args": {},
+    "until": {
+     "cmd": "picker_state",
+     "all": [
+      {
+       "path": "live",
+       "equals": true
+      },
+      {
+       "path": "target_active",
+       "equals": true
+      }
+     ],
+     "everyS": 5,
+     "maxS": 300
+    },
+    "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
+   },
+   {
+    "cmd": "set_speed",
+    "args": {
+     "speed": "normal"
+    },
+    "waitS": 20,
+    "note": "home world settles"
+   },
+   {
+    "cmd": "reflect_call",
+    "args": {
+     "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+     "args": [
+      "stonesame"
+     ]
+    },
+    "mustMatch": "stonesame: id=0x[0-9A-F]{16} .*sameid=True .* n=1$",
+    "note": "EA first spawn at live entry: one stone, recorded as the first (before the re-cloud)"
+   },
+   {
+    "cmd": "reflect_call",
+    "args": {
+     "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+     "args": [
+      "secondpass"
+     ]
+    },
+    "waitS": 2,
+    "until": {
+     "cmd": "reflect_call",
+     "args": {
+      "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+      "args": [
+       "secondpass"
+      ]
+     },
+     "all": [
+      {
+       "path": "",
+       "matches": "done=True"
+      }
+     ],
+     "everyS": 10,
+     "maxS": 900
+    },
+    "note": "§187 second pass and its feed done (the stone step waits for both)"
+   },
+   {
+    "cmd": "reflect_call",
+    "args": {
+     "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+     "args": [
+      "stonerecloud"
+     ]
+    },
+    "waitS": 2,
+    "until": {
+     "cmd": "reflect_call",
+     "args": {
+      "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+      "args": [
+       "stonerecloud"
+      ]
+     },
+     "all": [
+      {
+       "path": "",
+       "matches": "stonerecloud done=True"
+      }
+     ],
+     "everyS": 10,
+     "maxS": 600
+    },
+    "note": "docs/370 §215.3 stone step: due 2 s after the pass, one keep re-cloud op of the stone lot"
+   },
+   {
+    "cmd": "reflect_call",
+    "args": {
+     "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+     "args": [
+      "recloud-status"
+     ]
+    },
+    "note": "re-clouded lots of this load (read-back)"
+   },
+   {
+    "cmd": "reflect_call",
+    "args": {
+     "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+     "args": [
+      "stonesame"
+     ]
+    },
+    "mustMatch": "stonesame: id=0x[0-9A-F]{16} .*paged=[0-9]+ sameid=True samespot=True n=1$",
+    "note": "after the keep re-cloud: the same stone object, live in place, lot paged (paged >= 0 = page row), n=1"
+   },
+   {
+    "cmd": "reflect_call",
+    "args": {
+     "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+     "args": [
+      "stonespawn"
+     ]
+    },
+    "mustMatch": "stonesame: id=0x[0-9A-F]{16} .*sameid=True samespot=True n=1$",
+    "note": "toggle: EA TrySpawnWeatherStone (the live-mode-entry call) with the stone lot re-clouded: sInstance bound, no second stone"
+   },
+   {
+    "cmd": "set_speed",
+    "args": {
+     "speed": "normal"
+    },
+    "waitS": 30,
+    "note": "sim runs with the stone lot clouded"
+   },
+   {
+    "cmd": "reflect_call",
+    "args": {
+     "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+     "args": [
+      "stonesame"
+     ]
+    },
+    "mustMatch": "stonesame: id=0x[0-9A-F]{16} .*sameid=True samespot=True n=1$",
+    "note": "still one stone after 30 s"
+   },
+   {
+    "cmd": "reflect_call",
+    "args": {
+     "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+     "args": [
+      "stoneback"
+     ]
+    },
+    "mustMatch": "stonesame: id=0x[0-9A-F]{16} .*sameid=True samespot=True n=1",
+    "note": "after 10 min BP-style idle: same stone, one stone; a page-in of the stone lot shows as back lot=.. stones=1"
+   }
+  ]
+ }
+}

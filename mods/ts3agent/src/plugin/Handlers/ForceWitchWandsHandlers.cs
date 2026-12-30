@@ -60,7 +60,8 @@ namespace Ts3Agent
         static bool sWwdWitch, sWwdAddedSkill, sWwdLucky, sWwdUnlucky;
 
         // JellyBeanBush is an internal class
-        static readonly Type sWwdEat = typeof(Fireplace).Assembly.GetType("Sims3.Gameplay.Objects.Decorations.JellyBeanBush").GetNestedType("EatJellyBeanAutonomously", BindingFlags.Public | BindingFlags.NonPublic);
+        static readonly Type sWwdBushType = typeof(Fireplace).Assembly.GetType("Sims3.Gameplay.Objects.Decorations.JellyBeanBush");
+        static readonly Type sWwdEat = sWwdBushType.GetNestedType("EatJellyBeanAutonomously", BindingFlags.Public | BindingFlags.NonPublic);
 
         static OccultWitch WwdOccult() { return sWwdSim.OccultManager.GetOccultType(OccultTypes.Witch) as OccultWitch; }
 

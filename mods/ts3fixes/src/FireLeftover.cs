@@ -129,11 +129,11 @@ namespace Ts3Fixes
             if (what == "result") return counters;
             if (what != "run") return "fireleftover <run|result>";
             bool on = ShortcutOn("fireleftover");
-            const int k = FloCore.kConfirmTicks;
-            bool drop = FloCore.Drop(on, 1, k) == 1;
-            bool window = FloCore.WindowDone(on, true, false, k);
-            bool controlsOk = FloCore.Drop(on, 1, k - 1) == 0 && FloCore.Drop(on, 0, k) == 0 && FloCore.Drop(on, -1, k) == 0
-                && !FloCore.WindowDone(on, true, true, k) && !FloCore.WindowDone(on, true, false, k - 1) && !FloCore.WindowDone(on, false, false, k)
+            const int ticks = FloCore.kConfirmTicks;
+            bool drop = FloCore.Drop(on, 1, ticks) == 1;
+            bool window = FloCore.WindowDone(on, true, false, ticks);
+            bool controlsOk = FloCore.Drop(on, 1, ticks - 1) == 0 && FloCore.Drop(on, 0, ticks) == 0 && FloCore.Drop(on, -1, ticks) == 0
+                && !FloCore.WindowDone(on, true, true, ticks) && !FloCore.WindowDone(on, true, false, ticks - 1) && !FloCore.WindowDone(on, false, false, ticks)
                 && FloCore.Seen(1, 1, 3) == 4 && FloCore.Seen(2, 1, 9) == 1 && FloCore.Seen(0, 1, 9) == 0;
             bool all = drop && window, none = !drop && !window;
             string verdict = !controlsOk || missing.Length > 0 ? "UNEXPECTED" : !on ? (none ? "BROKEN" : "UNEXPECTED") : (all ? "FIXED" : "UNEXPECTED");

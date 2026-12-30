@@ -61,6 +61,10 @@ static class SimbotWaterTest
         Check(Room(new ulong[] { 10, 20, 30, 40, 50, 60 }, new int[] { V, V, V, V, V, V }, false, true, 5, null, null) == null, "a Sim over its cap: one removal would not be enough, nothing is removed");
         Check(Same(Room(new ulong[] { 10, 20, 30, 40, 50, 60 }, new int[] { V, V | C, V, V, V, V }, false, true, 5, null, null), 20, 10), "a conflict and still at the cap: the conflict, then one more");
         // no cap: pets, hidden and reward forced traits
+        ulong[] six = { 10, 20, 30, 40, 50, 60 };
+        Check(Same(Room(mixed, mixedF, false, true, 5, new ulong[] { 90 }, null), 10), "a hidden trait is never picked through prefer");
+        Check(Same(Room(six, new int[] { V, V | C, V, V, V, V }, false, true, 5, new ulong[] { 20 }, null), 20, 10), "a preferred conflict is removed once");
+        Check(Same(Room(six, new int[] { V | C, V, V, V, V, V }, false, true, 5, null, null), 10, 20), "a removed conflict is not the fallback pick");
         Check(Same(Room(five, vis5, false, false, 5, null, null)), "no cap for this trait or Sim: nothing to remove");
         Check(Same(Room(five, new int[] { V, V | C, V, V, V }, false, false, 5, null, null), 10), "no cap, a conflict: only the conflict");
         Check(Same(Room(null, null, false, true, 5, null, null)), "no trait list: nothing");

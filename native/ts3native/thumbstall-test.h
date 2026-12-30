@@ -214,14 +214,18 @@ static void TestOutfitFirstPick() {
     printf("outfit first pick ok\n");
 }
 
-// Call-site check bytes carry each build's own rel32: Steam gives the literals back, EA 1.69 / retail 1.67 their own
+// Call-site check bytes carry each build's own rel32: Steam's are the literals, EA 1.69 / retail 1.67 their own
 // offsets (EA 0x6F565C call 0x6DDFE0 = 7F 89 FE FF, 0x5F1D75 call 0x5EE670 = F6 C8 FF FF; retail 0x5F1675 call 0x5EDEE0).
 static void TestTsCallBytes() {
-    u8 b[18];
+    u8 b[18], w[18];
+    // rel32 as read in each exe (the EA ones from the file); the outfit site has no retail row (docs/684 §9)
+    const DWORD pickRel = TS3A_PICK(0xFFFFC886, 0xFFFFC8F6, 0xFFFFC866), ofRel = TS3A_PICK(0xFFFE882F, 0xFFFE897F, 0);
+    memcpy(w, kTsPickSite, sizeof(kTsPickSite)), memcpy(w + 3, &pickRel, 4);
     TsPickBytes(b);
-    assert(memcmp(b, kTsPickSite, sizeof(kTsPickSite)) == 0);
+    assert(memcmp(b, w, sizeof(kTsPickSite)) == 0);
+    memcpy(w, kOfSite, sizeof(kOfSite)), memcpy(w + 7, &ofRel, 4);
     OfSiteBytes(b);
-    assert(memcmp(b, kOfSite, sizeof(kOfSite)) == 0);
+    assert(memcmp(b, w, sizeof(kOfSite)) == 0);
     TsCallBytes(b, kOfSite, 18, 7, 0x006DDFE0, 0x006F5656 + 11);
     static const u8 ofEa[4] = {0x7F, 0x89, 0xFE, 0xFF};
     assert(memcmp(b + 7, ofEa, 4) == 0 && b[6] == 0xE8 && b[11] == 0x80 && memcmp(b, kOfSite, 6) == 0);

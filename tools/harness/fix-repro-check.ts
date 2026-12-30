@@ -8,12 +8,14 @@
 //     Else it must be in EXEMPT below with a reason. A switch only ever set off (a precondition) does not count.
 // (2) no repro referenced by a queue (tools/harness/queues/*.json "repro" / "repros") still holds a `<...>` placeholder.
 // (3) EXEMPT names exist (no stale entries) and are not also covered (drop the exemption once a repro lands).
+// (4) repros.json regexes compile and every regexCases regex is one a step checks (fixes-require.ts reproRegexErrors).
 //   node tools/harness/fix-repro-check.ts               check the repo; exit 1 on a gap
 //   node tools/harness/fix-repro-check.ts --self-check  fixtures, then the repo check
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { counterSwitches, nativeNames } from './native-switches.ts';
+import { reproRegexErrors } from './fixes-require.ts';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
@@ -25,9 +27,14 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
+  repairlostsim: 'rare save-loss safety net (AGENTS.md, owner rule 2026-12-22): ON (Rodney 2026-12-23); smoke queue repairlostsim-smoke-1223; rules in tools/selftest/clearnpc',
+  clearnpc: 'rare save-loss safety net (AGENTS.md, owner rule 2026-12-22): review, static analysis and leak check, no game test of its own; rules in tools/selftest/clearnpc',
+  cloudedtokenprune: 'memory only (docs/370 §242, docs/1056 H15): drops our own bookkeeping (re-cloud tokens no out page can name, dead seen-set ids, world-quit memo maps), no Sim decision to force; rule and wiring in tools/selftest/tokenprune, judged by a 2 h trigger soak (live KB, tokens= / pruned= / deadkept= lines)',
+  hhbodiless: 'rare save-loss safety net (AGENTS.md, owner rule 2026-12-22): review, static analysis and leak check, no game test of its own; rules in tools/selftest/unloaddesim',
   stalelevel: 'built from code (player log 1210c): the engine pins a Sim\'s level when a route sets it (TS3W FUN_00C8A0E0, flag 0x80) and only a changed position unpins it; no script call reproduces a route leaving the pin on a wrong level, so no forced repro; rule StaleLevelCore.WantsRefresh in tools/selftest/stalelevel, judged by stalelevellog lines in natural play',
   stalelevelhh: 'household scope of stalelevel (same reason; rule in tools/selftest/stalelevel)',
   stalelevellog: DIAG + ' (log only: which copy of a Sim\'s level / room is stale on a no-goal plan, and the last build edit near it)',
+  playwaitguard: 'default ON since 12-17 (PlayWait.cs, docs/1016), hang guard with a long ceiling, forced repro in queue rc1219-B-ss; the wait lines (log only) are on, a repro that turns the guard on comes with the proof run',
   watchdogfailcap: 'PR #584: third route-failing reset refused, pure rule H4Core.WdFailCapRefuses with h4core selftest rows; no forced repro yet',
   watchdogocean: 'PR #584: idle-watchdog ocean-loop skip, judged by Isla Paradiso job counts of [46] resets (13/12/18 before, 0-2 after, local build); no forced repro yet',
   modsubclass: 'needs a third-party mod subclass (NRaas Woohooer EnterRelaxingEx, Shooless UseToiletEx) that no test set installs; offline self-check tools/selftest/modsubclass (docs/948 §2)',
@@ -107,8 +114,6 @@ export const EXEMPT: Record<string, string> = {
   linestale: 'storm proof (docs/686 §29): a stale line head needs another action to cut in front of the turn-taking one or end it without RemoveFromQueue; judged by storm replays with linestalelog, no forced repro yet',
   linestalehh: 'storm proof (docs/686 §29), as linestale: household heads of the same storms',
   linestalelog: 'log only (one linestale: line per stale head, docs/686 §29); on in the linestale storm replays',
-  watchdogfailcap: 'PR #584: third route-failing reset refused, pure rule H4Core.WdFailCapRefuses with h4core selftest rows; no forced repro yet',
-  watchdogocean: 'PR #584: idle-watchdog ocean-loop skip, judged by Isla Paradiso job counts of [46] resets (13/12/18 before, 0-2 after, local build); no forced repro yet',
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,
   alarmquitremove: 'contributor: default off (docs/909 §7): our global alarms removed at world quit, so a starter does not remove a handle of the manager before; checked on a model of the alarm managers (tools/selftest/alarmquit); forced repro pending (two world loads in one process with one more alarm added before the starters)',
@@ -127,15 +132,23 @@ export const EXEMPT: Record<string, string> = {
   celebimpresshh: 'household scope of celebimpress (docs/701 2.3): the same rule (CelebrityFansCore.ImpressScope, tools/selftest/celebrityfans), needs celebimpress on; repro celebrity-impress-seated covers the NPC arm',
   autographfanhh: 'household scope of autographfan (docs/701): the same rule (CelebrityFansCore.AskTest / FollowEnds, tools/selftest/celebrityfans) behind HhSharedCore.Scope; repro autograph-fan-test covers the NPC arm',
   lanewaitspothh: 'household gate of lanewaitspot (docs/686 §49), same stair_trial A/B; rule LaneWaitSpotCore.Decide in tools/selftest/lanewaitspot',
-  unloaddesim: 'docs/370 §42: judged by queue clouded-desim-gapf-1205 (repros clouded-desim-bp/ip, needs ts3native [Clouded] Born=1 + reflect_call desimhome), not armed until the §42.1 gaps close',
-  cloudedcatchup: 'docs/370 §54: judged by queue clouded-catchup-1205 (repro clouded-catchup-sv: control vs paged-in state lines, needs ts3native [Clouded] Born=1 + reflect_call catchuppick/catchuppage/catchupstate), not armed',
-  cloudedborn: 'docs/370 P2: judged by queue clouded-p2-1204 (born load, fill, save mid-fill, vacant move-in via reflect_call Ts3Fixes.Fixes.CloudedBornCheck npcpick); inert without ts3native [Clouded] Born=1',
-  cloudedrecloud: 'docs/370 §36 RC1b: judged by queue recloud-rc1-1204 (repro recloud-sv: re-cloud 2 lots, page in census=equal, save pages the changed one in, reload census equal); harness ops only, inert without the ts3native re-cloud calls; RC1c exact rule (§36.10): queue recloud-rc1c-1204, repro recloud-sv-move (moved object kept through save and reload)',
+  cloudedrecloudauto: 'docs/416 in-play re-cloud trigger: judged by queues recloud-trigger-c1/c2/c3-1211 and integration-1212d-recloud-auto; queue.ts switches it with the job flag recloudAuto, not a repro step',
+  householdtargets: 'default on, not proven in game: lots named by household wishes, opportunities and jobs stay in; no forced repro for a wish or opportunity on a lot that goes out; rules in selftests cloudedcensus (HouseholdTargetKeep) and rhhousehold; the work and school part runs in play in queue integration-1212e-workday; not run yet',
+  cloudedrecloudroutewait: 'docs/416 sec. 8c: default on (ported from the gap2-faraway15 lane); judged by the route-wait log line, the far census routewait= counters and the lot-limit never-allowed rule in queue far-take-teen-elder-rerun3-1221, not a repro step; rule RecloudCore.RouteWaitStep',
+  cloudedrecloudroutecross: 'docs/416 sec. 8: default off, on in the integration-1212e test variants; judged by the in-play trigger queue integration-1212e-recloud-auto, not a repro step; rule RecloudTriggerCore.PathHolds in its selftest; not run yet',
+  cloudedrecloudroutewait: 'docs/416 sec. 8c: default on; judged by the route-wait log line in queue clouding-gap2-rerun15-faraway-1221, not a repro step; rule RecloudCore.RouteWaitStep in tools/selftest/recloud',
+  cloudedtakeoutenddefer: 'docs/405 sec. 37: default on; judged by draft queue takeout-endframe-1229-ea (sliced-end static=deferred against static=sync), not a repro step',
+  cloudedrecloudmarkerlast: 'docs/12391: default on; judged by queue recloud-marker-last-1228-ea (marker destroy ms, left=, census, vis), not a repro step',
+  cloudedrecloudidsslice: 'docs/12391: default on; judged by queue recloud-commit-slice-1228-ea on branch feature/recloud-commit-slice-1228 (settings-on line, sliced walk steps), not a repro step',
+  cloudedrecloudstampshadow: 'log only, default off: queue recloud-stamp-1228-ea, not run yet',
+  cloudedrecloudstampdecide: 'default off until the shadow arm shows missed=0: queue recloud-stamp-1228-ea, not run yet',
+  cloudedrecloudhomes: 'docs/416 sec. 6 NPC homes in the re-cloud trigger (on by default): judged by the in-play trigger queues, not a repro step',
   cloudedcensus: DIAG + ' (docs/370 P1: must-load census lines at world load, changes nothing; set on at startup by the census package variant, queue clouded-census-1204)',
   ladderkeep: 'docs/992: built from code + logs (37 of 147 ladder uses stopped in the approach and walked it again), not yet run in game; needs a second Sim moving at the ladder foot during the approach (spool job s2230-ladderkeep); rule LadderKeepCore in tools/selftest/ladderkeep',
   ladderkeephh: 'household gate of ladderkeep (docs/992), same rule and selftest',
   spiralkeep: 'docs/992: ladderkeep for spiral stairs, same code path; 1 of 36 spiral uses in the logs; not yet run in game; rule LadderKeepCore in tools/selftest/ladderkeep',
   spiralkeephh: 'household gate of spiralkeep (docs/992), same rule and selftest',
+  rhexitshareclear: 'world-load cleanup of rhexitshare grant times (review 2026-12-03, RhExitShare.cs RhExitShareWorldLoad); no in-game trigger short of a world switch; ON by Rodney 12-03, read back on every review-fixes-1203 job; rule in tools/selftest/rhexitshare',
   spotwaitattr: DIAG + ' (log and counters only, docs/641: slow lot-edge check waits split frame-bound / job-bound; read in natural play with ufplansplit)',
   gohomespot2: 'docs/802 (Dalexlol PR 481): second SafeSpot search for the GoHome shortcut, judged by his Sunset Valley and Bridgeport GoHome runs gm4 vs gm6; no forced repro',
   petidletrace: DIAG + ' (one log line per pet idle pick, docs/891 §7; swap installed only with kPetIdleTrace True at load; read in play with tools/pet-idle-clips.ts; the fix it found has repro pet-idle-version)',
@@ -450,13 +463,14 @@ export function fromQueues(queues: unknown[]): { ids: Set<string>; cov: Map<stri
   queues.forEach(walk);
   return { ids, cov };
 }
-const readQueues = () => { const dir = join(ROOT, 'tools', 'harness', 'queues'); return readdirSync(dir).filter(f => f.endsWith('.json')).map(f => JSON.parse(readFileSync(join(dir, f), 'utf8'))); };
+const readQueues = () => { const base = join(ROOT, 'tools', 'harness', 'queues'); return [base, join(base, 'archive')].flatMap(dir => existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith('.json')).map(f => JSON.parse(readFileSync(join(dir, f), 'utf8'))) : []); };
 
 function repoCheck() {
   const fixes = fixesNames(read('mods/ts3agent/src/plugin/Handlers/PatchHandlers.cs'));
   const native = [...new Set([...nativeNames, ...Object.keys(counterSwitches)])];
   const switches = [...new Set([...fixes, ...native])];
-  const errs = check(switches, JSON.parse(read('tools/harness/repros.json')), JSON.parse(read('tools/harness/feature-repros.json')), readQueues());
+  const repros = JSON.parse(read('tools/harness/repros.json'));
+  const errs = [...check(switches, repros, JSON.parse(read('tools/harness/feature-repros.json')), readQueues()), ...reproRegexErrors(repros)];
   const srcDir = 'mods/ts3fixes/src';
   for (const n of modSwitches(readdirSync(join(ROOT, srcDir)).filter(f => f.endsWith('.cs')).map(f => read(`${srcDir}/${f}`))))
     if (!fixes.includes(n)) errs.push(`${n}: ts3fixes switch missing from the agent's names list (PatchHandlers.cs)`);

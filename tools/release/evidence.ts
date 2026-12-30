@@ -32,6 +32,7 @@ export function iniKeys(src: string): Record<string, string> {
   return out;
 }
 // new switches that ship off change nothing for a player, so they are left out
+// mutant: ["evidence: a new switch shipping off listed", "&& !(a[k] === undefined && /^(False|0)$/.test(b[k]))", ""]
 export const changed = (a: Record<string, string>, b: Record<string, string>) => [...new Set([...Object.keys(a), ...Object.keys(b)])]
   .filter(k => a[k] !== b[k] && !(a[k] === undefined && /^(False|0)$/.test(b[k]))).map(k => ({ id: k, from: a[k] ?? null, to: b[k] ?? null }));
 const listChanged = (prev: string, rel: string) => ([['tools/setup/build-fixes.ts', tunables], ['native/ts3native/ts3native.ini', iniKeys]] as const)
@@ -42,6 +43,7 @@ export type Status = 'ours' | 'contrib-in-game' | 'decision-step' | 'ran-on' | '
 const RANK: Status[] = ['ours', 'contrib-in-game', 'decision-step', 'ran-on', 'offline', 'none'];
 const LABEL: Record<Status, string> = { ours: 'tested by us', 'contrib-in-game': 'contributor in game', 'decision-step': 'contributor decision-step probe only',
   'ran-on': 'ran switched on, effect not asserted', offline: 'offline only', none: 'none' };
+// mutant: ["evidence: decision-step passes on its own", "const SELF_PASSING: Status[] = ['ours', 'contrib-in-game'];", "const SELF_PASSING: Status[] = ['ours', 'contrib-in-game', 'decision-step'];"]
 const SELF_PASSING: Status[] = ['ours', 'contrib-in-game'];
 export type Contrib = { pr: number; title?: string; author: string; fixes: string[]; status: string; result?: string; build: string | null; sourceUrl?: string; quote?: string; notes?: string };
 export type OurRow = { queue: string; job: string | null; kind: string; fixes: string[]; build: string | null; scope?: 'full' | 'decision-step'; level?: 'asserted' | 'ran-on'; source?: string };
@@ -62,6 +64,7 @@ export type Group = 'new' | 'older';
 const GROUPS: [Group, string][] = [['new', 'new fixes'], ['older', 'older fixes with changed code']];
 export type Row = { group: Group; baseOnly?: boolean; id: string; author: string; pr: string; manual: boolean; status: Status; build: string | null; stale: 'yes' | 'unknown' | 'no'; accepted: boolean; why: string[] };
 
+// mutant: ["evidence: household twin does not join its hh entry", ".replace(/household/g, 'hh');", ";"]
 export const norm = (s: string) => s.replace(/^\[.*\]\s*/, '').replace(/^k(?=[A-Z])/, '').toLowerCase().replace(/[^a-z0-9]/g, '').replace(/household/g, 'hh');
 const keyName = (id: string) => id.replace(/^\[.*\]\s*/, '');
 const isSha = (b: string | null): b is string => !!b && /^[0-9a-f]{7,40}$/.test(b);
@@ -80,6 +83,14 @@ export function evaluate(i: Inputs) {
   ];
   const problems: string[] = [];
   const rows: Row[] = items.map(it => {
+    // mutant: ["evidence: a VOID or FAIL row of ours counts as a pass", "if (o.kind === 'PASS') cands.push(", "if (o.kind !== 'MISSING') cands.push("]
+    // mutant: ["evidence: a ran-on row counts as tested", "o.level === 'ran-on' ? 'ran-on' : 'ours'", "'ours'"]
+    // mutant: ["evidence: worst evidence ranked first", "cands.sort((a, b) => RANK.indexOf(a.st) - RANK.indexOf(b.st) ||", "cands.sort((a, b) => RANK.indexOf(b.st) - RANK.indexOf(a.st) ||"]
+    // mutant: ["evidence: stale evidence not put behind fresh", "|| age(a.build) - age(b.build));", ");"]
+    // mutant: ["evidence: a build that is no sha read as a commit", "const ch = best.st === 'none' || !isSha(best.build) ? null", "const ch = best.st === 'none' ? null"]
+    // mutant: ["evidence: an unknown commit counts as fresh", "const stale: Row['stale'] = !ch ? 'unknown'", "const stale: Row['stale'] = !ch ? 'no'"]
+    // mutant: ["evidence: stale evidence passes", "const ok = (SELF_PASSING.includes(best.st) && stale !== 'yes') || accepted;", "const ok = SELF_PASSING.includes(best.st) || accepted;"]
+    // mutant: ["evidence: a recorded acceptance ignored", "const ok = (SELF_PASSING.includes(best.st) && stale !== 'yes') || accepted;", "const ok = (SELF_PASSING.includes(best.st) && stale !== 'yes');"]
     const keys = new Set([it.id, ...it.names].map(norm));
     const touched = i.commits.filter(c => it.names.some(n => c.tokens.has(keyName(n))));
     const intro = touched.at(-1);
@@ -110,6 +121,9 @@ export function evaluate(i: Inputs) {
     return { group: it.group, baseOnly, id: it.id, author: it.author ?? contribAuthor ?? intro?.author ?? '?', pr: pr ? `#${pr}` : '?', manual: it.manual, status: best.st, build: best.build, stale, accepted, why,
       ok } as Row & { ok: boolean };
   });
+  // mutant: ["evidence: older fixes do not block", "const bad = (rows as (Row & { ok: boolean })[]).filter(r => !r.ok);", "const bad = (rows as (Row & { ok: boolean })[]).filter(r => !r.ok && r.group === 'new');"]
+  // mutant: ["evidence: a done proof without a verdict passes", "i.proofs.filter(p => p.state !== 'done' || !p.verdict)", "i.proofs.filter(p => p.state !== 'done')"]
+  // mutant: ["evidence: unattributed hunks do not block", "if (unattributed.length) problems.push(", "if (false) problems.push("]
   const bad = (rows as (Row & { ok: boolean })[]).filter(r => !r.ok);
   for (const [g, name] of GROUPS) {
     const b = bad.filter(r => r.group === g);
@@ -132,6 +146,7 @@ function load<T>(name: string, optional?: T): T {
   return JSON.parse(readFileSync(f, 'utf8'));
 }
 export function loadContributor(tag: string, file?: string): Contrib[] {
+  // mutant: ["evidence: the unreviewed raw contributor file read as evidence", "if (/-raw\\.json$/.test(file ?? '')) throw", "if (false) throw"]
   if (/-raw\.json$/.test(file ?? '')) throw new Error('the unreviewed -raw contributor file is not evidence');
   const rows = load<Contrib[]>(file ?? `${tag}-contributor.json`);
   if (!Array.isArray(rows)) throw new Error(`${tag}-contributor.json is not an array`);
@@ -158,6 +173,8 @@ const codeOf = (h: Hunk, add: boolean) => h.lines.filter((l, i) => h.add?.[i] ==
 export function mechanical(h: Hunk): boolean {
   if (!h.add) return false;
   const plus = codeOf(h, true), minus = codeOf(h, false), all = [...plus, ...minus];
+  // mutant: ["evidence: a hunk with one using line swallowed as mechanical", "if (/\\.cs$/.test(h.file) && all.every(l => /^using [\\w.]+;$/.test(l))) return true;", "if (/\\.cs$/.test(h.file) && all.some(l => /^using [\\w.]+;$/.test(l))) return true;"]
+  // mutant: ["evidence: a _v035 signature change swallowed as mechanical", "minus.length === plus.length && plus.every((l, i) => l.replace(/_v035\\(/, '(') === minus[i])", "minus.length === plus.length"]
   if (/\.cs$/.test(h.file) && all.every(l => /^using [\w.]+;$/.test(l))) return true;
   if (!minus.length && plus.every(l => /^(private |internal |public )?delegate [\w.<>]+ \w+\([^()]*\);$/.test(l))) return true;
   if (plus.some(l => /_v035\(/.test(l)) && minus.length === plus.length && plus.every((l, i) => l.replace(/_v035\(/, '(') === minus[i])) return true;
@@ -165,7 +182,9 @@ export function mechanical(h: Hunk): boolean {
 }
 // the save fix keeps a record in SaveHold and only its number on the sleeping frame (manual item save-stack-savehold). A hunk that also touches
 // who a fix applies to (docs/1024, household or unseen tests, snap scope) is a second change and stays listed.
+// mutant: ["evidence: a household test next to SaveHold swallowed", "const SCOPE = /IsPlayerSim|", "const SCOPE = /"]
 const SCOPE = /IsPlayerSim|HouseholdExempt|IsSelectable|IsNpcSim|ActiveHousehold|docs\/1024|WhyCut|UnseenCut|SnapRun|SnapUnseenOnly|cutWhy/;
+// mutant: ["evidence: a SaveHold hunk that changes who a fix applies to swallowed", " && !h.lines.some(l => SCOPE.test(l));", ";"]
 export const saveHoldHunk = (h: Hunk) => !!h.add && /\.cs$/.test(h.file) && codeOf(h, true).some(l => /\bSaveHold\.(Put|Get|Drop)\b/.test(l)) && !h.lines.some(l => SCOPE.test(l));
 export function parseDiff(text: string): Hunk[] {
   const out: Hunk[] = [];
@@ -212,6 +231,8 @@ export function classify(hunks: Hunk[], sw: SwInfo, fileRefs: (file: string) => 
     // the file name counts only when the file names at most 3 switches (Instantiator.cs wires all of them: its name is not a switch hit)
     const fr = fileRefs(h.file);
     let hit = named([h.head, fr.length <= 3 ? base : '', ...h.lines.filter(l => !isComment(l))].join('\n')), fileLevel = false;
+    // mutant: ["evidence: file-level fallback for a file naming 4+ switches", "if (!hit.length && fr.length && fr.length <= 3) { hit = fr; fileLevel = true; }", "if (!hit.length && fr.length) { hit = fr; fileLevel = true; }"]
+    // mutant: ["evidence: a hunk of only switches shipping off credited", "if (!ons.length) { net.dropped.offHunks++; continue; }", "if (false) { net.dropped.offHunks++; continue; }"]
     if (!hit.length && fr.length && fr.length <= 3) { hit = fr; fileLevel = true; }
     if (!hit.length && mechanical(h)) { net.dropped.mechanical++; continue; }
     if (!hit.length && saveHoldHunk(h)) { net.dropped.saveHold++; continue; }
@@ -246,6 +267,7 @@ export function netDiff(base: string, rel: string, sw: SwInfo, hmap: HunkMap[] =
 }
 // a ours-map entry turns one verdict row into rows for the exact switch ids it proves, at the entry's level and build; a mapped row
 // proves only those ids (its family name, "fireclip" or an off arm's "showerpeeplan-off", credits nothing)
+// mutant: ["evidence: a mapped row still credits its family name", "mapped(r) ? { ...r, fixes: [] } : r", "r"]
 export function applyMap(rows: OurRow[], map: MapEntry[]): OurRow[] {
   const mapped = (r: OurRow) => map.some(m => m.queue === r.queue && m.job === r.job);
   return [...rows.map(r => mapped(r) ? { ...r, fixes: [] } : r), ...rows.flatMap(r => map.filter(m => m.queue === r.queue && m.job === r.job).map(m => ({ ...r, fixes: m.switches, level: m.level, build: m.buildSha ?? r.build, source: m.source ?? r.source })))];
@@ -313,6 +335,8 @@ export function collect(tag: string, specs: string[], run: (q: string) => string
     const [queue, build] = sp.split('='), b = build ?? null;
     let jobs: any[] = [];
     try { jobs = JSON.parse(run(queue)).jobs ?? []; } catch { /* no output = no rows */ }
+    // mutant: ["evidence: a queue with no verdict rows counts as a pass", "if (!jobs.length) return [{ queue, job: null, kind: 'MISSING'", "if (!jobs.length) return [{ queue, job: null, kind: 'PASS'"]
+    // mutant: ["evidence: an expectFail arm counts as proof of the fix", "kind: (/expectFail/.test(j.suggest ?? '') ? 'EXPECTED-FAIL' : j.kind) as string", "kind: j.kind as string"]
     if (!jobs.length) return [{ queue, job: null, kind: 'MISSING', fixes: [], build: b, source: 'verdict.ts --json: no rows' }];
     return jobs.map(j => ({ queue, job: j.job as string, kind: (/expectFail/.test(j.suggest ?? '') ? 'EXPECTED-FAIL' : j.kind) as string, fixes: [...new Set([j.switch, ...(j.switches ?? []).map((s: any) => s.sw)].filter(Boolean))] as string[], build: b, scope: 'full' as const, source: 'verdict.ts --json' }));
   });
@@ -334,6 +358,7 @@ if (import.meta.filename === resolve(process.argv[1] ?? '')) {
     } else if (cmd === '--check' && pos[0]) {
       const i = gather(pos[0], pos[1], pos[2]), r = evaluate(i);
       console.log(report(r, rest.includes('--full')));
+      // mutant: ["evidence: --check exits 0 with problems", "process.exit(r.problems.length ? 1 : 0);", "process.exit(0);"]
       process.exit(r.problems.length ? 1 : 0);
     } else if (cmd === '--write-notes' && pos[0]) {
       const i = gather(pos[0], pos[1], pos[2]);
@@ -480,6 +505,9 @@ function selfTest() {
     assert.throws(() => loadContributor('t', 't-contributor-raw.json'), /not evidence/, 'raw file refused');
     writeFileSync(join(d, 't-contributor.json'), '[]');
     assert.deepEqual(loadContributor('t'), []);
+    writeFileSync(join(d, 't-ours.json'), '{"rows":[]}');
+    writeFileSync(join(d, 't-open-proofs.json'), '[{"id":"p","title":"t","state":"open"}]');
+    assert.throws(() => execFileSync(process.execPath, [import.meta.filename, '--check', 't', 'HEAD', 'HEAD'], { cwd: ROOT, encoding: 'utf8', stdio: 'pipe', timeout: 120000, windowsHide: true }), (e: any) => e.status === 1 && /open proof: p/.test(e.stdout), '--check exits 1 with problems');
   } finally { if (old === undefined) delete process.env.EVIDENCE_DIR; else process.env.EVIDENCE_DIR = old; rmSync(d, { recursive: true, force: true }); }
   assert.match(notes(evaluate({ ...base(), contributor: [c('decision-step')] }), [], []), /only the fix's decision step was forced/);
   assert.match(report(evaluate(base()), false), /MISSING/);

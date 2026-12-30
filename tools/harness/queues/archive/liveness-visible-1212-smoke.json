@@ -1,0 +1,26 @@
+{
+  "note": "NOT RUN. Smoke before liveness-visible-1212.json: one street hour and one venue hour.",
+  "rewind": "off",
+  "rewindReason": "repeats must be independent samples",
+  "stopQueueOnFail": false,
+  "gateBranch": "merge/integration-1212d",
+  "agentPackage": "game-copy/ts3agent.package.integration-1212d",
+  "jobs": [
+    {
+      "id": "lvv-smoke-bp-van",
+      "note": "[est 10 min] without our mod: proves that live_census and live_tour work with ts3agent alone. Read the livetour: lines: venue and street together above 0, hours= with 2 or more samples per hour.",
+      "asi": "none",
+      "ourMods": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "timeoutMin": 25,
+      "run": {
+        "repro": "world-liveness-visible-smoke-bp"
+      }
+    }
+  ]
+}

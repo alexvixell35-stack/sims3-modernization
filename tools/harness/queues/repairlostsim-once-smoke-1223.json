@@ -1,0 +1,119 @@
+{
+ "note": "Smoke for repairlostsim refuse-once (Rodney 2026-12-23): arm A first save refused with the warning, second and third written with that one copy, reload works; arm B copy fails, stays refused.",
+ "agentPackage": "game-copy/ts3agent.package.secfold1223e-steam167",
+ "gateBranch": "bugfix/repairlostsim-refuse-once-1223",
+ "gateWaived": "Rodney 2026-12-23: fallback smoke only, gate still required before merge",
+ "edition": "steam",
+ "rewind": "off",
+ "regexCases": {
+    "^ts3fixes: desimsave: save goes on without a Sim for .* copy=3 r=0$": {
+      "match": ["ts3fixes: desimsave: save goes on without a Sim for Ann Lee copy=3 r=0"],
+      "noMatch": ["ts3fixes: desimsave: save goes on without a Sim for Ann Lee copy=1 r=0"]
+    },
+  "^ts3fixes: desimsave: save REFUSED, no Sim for ": {
+   "match": [
+    "ts3fixes: desimsave: save REFUSED, no Sim for Ann Lee"
+   ],
+   "noMatch": [
+    "ts3fixes: desimsave: TRAVEL save written with no Sim for Ann Lee"
+   ]
+  },
+  "^ts3fixes: clearnpc: copy ok r=[1-9]": {
+   "match": [
+    "ts3fixes: clearnpc: copy ok r=1"
+   ],
+   "noMatch": [
+    "ts3fixes: clearnpc: copy ok r=0 (the game WROTE the save without the Sim)"
+   ]
+  },
+  "^ts3fixes: clearnpc: copy FAILED r=": {
+   "match": [
+    "ts3fixes: clearnpc: copy FAILED r=1"
+   ],
+   "noMatch": [
+    "ts3fixes: clearnpc: copy ok r=1"
+   ]
+  },
+  "^ts3fixes: desimsave: save goes on without a Sim for .* copy=1 r=0$": {
+   "match": [
+    "ts3fixes: desimsave: save goes on without a Sim for Ann Lee copy=1 r=0"
+   ],
+   "noMatch": [
+    "ts3fixes: desimsave: save goes on without a Sim for Ann Lee copy=-1 r=1"
+   ]
+  },
+  "^ts3fixes: repairtest: repair failed on purpose sim=": {
+   "match": [
+    "ts3fixes: repairtest: repair failed on purpose sim=Ann Lee"
+   ],
+   "noMatch": [
+    "ts3fixes: desimsave: repair failed for sim=Ann Lee reset=none"
+   ]
+  },
+  "^ts3fixes: repairtest: skipped=[1-9][0-9]* picked=1 exists=1 ": {
+   "match": [
+    "ts3fixes: repairtest: skipped=2 picked=1 exists=1 body=0 sim=Ann Lee"
+   ],
+   "noMatch": [
+    "ts3fixes: repairtest: skipped=0 picked=0 exists=0 body=0 sim=?"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "arm-norepair",
+   "note": "[est 20 min] refused once, then written with a safety copy",
+   "asi": "game-copy/ts3native.asi.secfold1223e-steam167",
+   "iniBase": "game-copy/ts3native.ini.secfold1223e-steam167",
+   "fixesPackage": "game-copy/ts3fixes.package.repairlostonce3-1223-steam167",
+   "pinReason": "lane build with the arm-norepair / arm-nocopy test ops; asi, ini, agent: the registered second fold set",
+   "releaseDefaults": true,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "run": {
+    "repro": "repairlostsim-once-bp"
+   },
+   "timeoutMin": 45,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "^ts3fixes: desimsave: save REFUSED, no Sim for ": 1,
+    "^ts3fixes: clearnpc: copy ok r=[1-9]": 1,
+    "^ts3fixes: desimsave: save goes on without a Sim for .* copy=1 r=0$": 1,
+    "^ts3fixes: desimsave: save goes on without a Sim for .* copy=3 r=0$": 1,
+    "^ts3fixes: repairtest: repair failed on purpose sim=": 1,
+    "^ts3fixes: repairtest: skipped=[1-9][0-9]* picked=1 exists=1 ": 1
+   }
+  },
+  {
+   "id": "arm-nocopy",
+   "note": "[est 15 min] copy fails: both saves refused",
+   "asi": "game-copy/ts3native.asi.secfold1223e-steam167",
+   "iniBase": "game-copy/ts3native.ini.secfold1223e-steam167",
+   "fixesPackage": "game-copy/ts3fixes.package.repairlostonce3-1223-steam167",
+   "pinReason": "lane build with the arm-norepair / arm-nocopy test ops; asi, ini, agent: the registered second fold set",
+   "releaseDefaults": true,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "run": {
+    "repro": "repairlostsim-nocopy-bp"
+   },
+   "timeoutMin": 45,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "^ts3fixes: desimsave: save REFUSED, no Sim for ": 2,
+    "^ts3fixes: clearnpc: copy FAILED r=": 2,
+    "^ts3fixes: repairtest: repair failed on purpose sim=": 1,
+    "^ts3fixes: repairtest: skipped=[1-9][0-9]* picked=1 exists=1 ": 1
+   },
+   "logForbid": {
+    "^ts3fixes: desimsave: save goes on without a Sim for .* copy=1 r=0$": 0
+   }
+  }
+ ]
+}

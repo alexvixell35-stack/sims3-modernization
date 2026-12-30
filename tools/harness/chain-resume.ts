@@ -73,15 +73,28 @@ export function whyNot(c: Seen, o: { now: number; boot: number; alive: (pid: num
   if (by) return `superseded by chain ${by.name} (started ${by.started})`;
   return '';
 }
-export function deadChains(dir: string, o: { now: number; boot: number; alive: (pid: number) => boolean }): { s: State; why: string }[] {
+function loadChains(dir: string): Seen[] {
   const seen: Seen[] = [];
   for (const f of readdirSync(dir)) {
     if (!/^chain-[\w.-]+\.json$/.test(f)) continue;
     try { const p = join(dir, f), s = JSON.parse(readFileSync(p, 'utf8')) as State; if (s?.name && Array.isArray(s.queues)) seen.push({ s, mtime: statSync(p).mtimeMs }); } catch { /* not a chain.ts state */ }
   }
-  const others = seen.map(x => x.s);
+  return seen;
+}
+export function deadChains(dir: string, o: { now: number; boot: number; alive: (pid: number) => boolean }): { s: State; why: string }[] {
+  const seen = loadChains(dir), others = seen.map(x => x.s);
   return seen.filter(c => !c.s.ended && !c.s.stopped).map(c => ({ s: c.s, why: whyNot(c, { ...o, others }) }))
     .sort((a, b) => stampMs(a.s.started) - stampMs(b.s.started)); // older first: an --after chain sees its anchor live again
+}
+// the queued item runs (chain.ts resume --queued), maybe hours after the tick: ask again, with the queue time as the chain's last
+// write (a chain started since took over) and without the 24 h limit the item itself was queued under. go() runs only on ''
+export function resumeQueued(dir: string, name: string, o: { now: number; alive: (pid: number) => boolean }, go: () => void): string {
+  const seen = loadChains(dir), c = seen.find(x => x.s.name === name);
+  if (!c) return 'no chain state';
+  const queued = stampMs(c.s.resumes?.at(-1));
+  const why = whyNot({ s: { ...c.s, resumes: [] }, mtime: isNaN(queued) ? c.mtime : queued }, { ...o, boot: 0, others: seen.map(x => x.s) });
+  if (!why) go();
+  return why;
 }
 // state for the rerun: the running queue back to wait (from the job the stale job-running marker names, when it belongs to that
 // queue.ts pid and that queue); returns the heartbeat line
@@ -181,6 +194,19 @@ if (import.meta.main) {
       assert.equal(JSON.parse(readFileSync(join(d, 'chain-early.json'), 'utf8')).stopped, 't'); assert.equal(stopState(d, 'chain-early.ts', 'u'), '', 'already stopped');
       assert.equal(stopState(d, 'chain-x.sh', 't'), '', 'a bash chain has no state'); assert.equal(stopState(d, 'chain-none.ts', 't'), '');
       assert.deepEqual(deadChains(d, o()).map(x => x.s.name), ['old', 'late'], 'stopped chain no longer listed');
+      // queued at tick time, run later: superseded / stopped meanwhile = not started
+      let started = 0;
+      const rq = (name: string) => resumeQueued(d, name, o(), () => { started++; });
+      const q = mk('q', { resumes: ['2026-12-12 02:15:00'] });
+      put(q, T); // state mtime after the other chain's start: only the queue time may decide
+      put(mk('early', { stopped: 'x' }), boot - H); put(mk('late', { stopped: 'x' }), boot - H);
+      assert.deepEqual([rq('q'), started], ['', 1], 'still valid: started, its own queued resume does not count against the 24 h limit');
+      put(mk('next', { started: '2026-12-12 02:18:00', pid: 5 }), T - H);
+      assert.deepEqual([rq('q'), started], ['superseded by chain next (started 2026-12-12 02:18:00)', 1], 'superseded while queued');
+      rmSync(join(d, 'chain-next.json')); put({ ...q, stopped: 't' }, T);
+      assert.deepEqual([rq('q'), started], ['ended cleanly', 1], 'stopped while queued');
+      put({ ...q, queues: mk('q', {}, ['done']).queues }, T);
+      assert.deepEqual([rq('q'), rq('none'), started], ['nothing left', 'no chain state', 1]);
       assert.deepEqual(jobIdsOf(join(d, 'none.json')), []); writeFileSync(join(d, 'q.json'), JSON.stringify({ jobs: [{ id: 'a' }, { id: 'b' }] })); assert.deepEqual(jobIdsOf(join(d, 'q.json')), ['a', 'b']);
     } finally { rmSync(d, { recursive: true, force: true }); }
     console.log('chain-resume self-check ok');

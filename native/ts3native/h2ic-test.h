@@ -14,6 +14,7 @@ static DWORD __cdecl FakeIcBody(DWORD a, DWORD b) {
             assert(g_g0Win == 1 && g_hxOpen == 1 && t_hx.n == 1);
             const LONG held0 = k.hxHeld;
             assert(Start(kH1));
+            WAIT_WHILE(k.hxHeld == held0, 0);  // the worker held it: a late worker is not a failure
             Sleep(60);
             assert(g_async.state != A_RUNNING && JobFor(kH1)->state != J_DONE && k.hxHeld == held0 + 1);
             break;
@@ -24,7 +25,7 @@ static DWORD __cdecl FakeIcBody(DWORD a, DWORD b) {
         case 3: {  // a sim wait for the held job drops the window first (no 250 ms watchdog)
             u8 out[0x48];
             assert(Start(kH1));
-            while (JobFor(kH1)->state != J_RUNNING) Sleep(0);
+            WAIT_WHILE(JobFor(kH1)->state != J_RUNNING, 0);
             Sleep(10);
             assert(g_async.state != A_RUNNING);
             const DWORD t0 = GetTickCount();
@@ -77,7 +78,7 @@ static void TestH2Ic() {
     // 5. a job running at entry is counted (the game's IC would wait for it at its +0x918 acquire)
     g_icSleepMs = 40;
     assert(Start(kH1));
-    while (g_async.state != A_RUNNING) Sleep(0);
+    WAIT_CLAIMED(kH1);
     assert(ic0(1, 1) == 2 && k.hxRunningAtEntry == 1);
     Collect(kH1);
     g_icSleepMs = 0;

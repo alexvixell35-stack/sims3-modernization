@@ -1,0 +1,39 @@
+{
+  "note": "cloudedleftovers check (docs/2016 part 3): thirdfold1223t asi/ini/agent plus the branch's ts3fixes; correctness only, NOT ARMED. Delete path and books are selftest only",
+  "rewind": "off",
+  "gateBranch": "feature/household-leftovers-1224",
+  "independentJobs": true,
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.follow-up-fold-1224",
+  "jobs": [
+    {
+      "id": "sv-cloudedleftovers",
+      "needs": ["cloudableLots"],
+      "note": "docs/2016 part 3: a household guitar on a park is sent home and the park pages out; an unknown-owner thing is unchanged after page-in and reload",
+      "asi": "game-copy/ts3native.asi.follow-up-fold-1224",
+      "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224",
+      "fixesPackage": "game-copy/ts3fixes.package.follow-up-fold-1224",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": ["-disablestoryprogression"],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 45,
+      "ini": { "Clouded.Born": 1, "Startup.DxDiagCache": 1, "Clouded.Verbose": 0, "Clouded.ReserveIds": 1, "Clouded.KeepScriptState": 1 },
+      "logRequire": { "cloudedleftovers: returned Guitar lot=0x[0-9A-F]{16}": 1 },
+      "logForbid": { "cloudedleftovers: FAILED": 0 },
+      "regexCases": {
+        "cloudedleftovers: returned Guitar lot=0x[0-9A-F]{16}": {
+          "match": ["cloudedleftovers: returned Guitar lot=0x0A1B2C3D4E5F6071"],
+          "noMatch": ["cloudedleftovers: deleted TrashPile 0A1B2C3D4E5F6071 lot=0x0A1B2C3D4E5F6071"]
+        },
+        "cloudedleftovers: FAILED": {
+          "match": ["cloudedleftovers: FAILED, the lot stays lot=0x0A1B2C3D4E5F6071 returned=0 deleted=0 of 1"],
+          "noMatch": ["cloudedleftovers: done lot=0x0A1B2C3D4E5F6071 returned=1 deleted=0 of 1"]
+        }
+      },
+      "run": { "repro": "cloudedleftovers-sv" },
+      "clearUserDirs": ["ts3native/lw/clouded/skip"]
+    }
+  ]
+}

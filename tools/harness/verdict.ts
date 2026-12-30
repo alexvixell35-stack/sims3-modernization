@@ -18,11 +18,12 @@
 // A chain name reads probe-out/queue/chain-<name>.json (a list of queue names, or { queues: [...] }; chain.ts writes it).
 // Inputs are searched in TS3_REPO, this checkout, the main checkout and the other worktrees (results stay in the worktree that ran).
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { classify, jsonlRowsChecked } from './run-verdict.ts';
-import { sweepRows } from './clouded-sweep.ts';
+import { STEREO_STATE, sweepRows } from './clouded-sweep.ts';
+import { PRE_RE } from './precheck.ts';
 
 const HERE = join(import.meta.dirname, '..', '..');
 const mainRoot = (() => { try { return dirname(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { windowsHide: true, cwd: HERE, encoding: 'utf8', timeout: 15000 }).trim()); } catch { return HERE; } })();
@@ -30,10 +31,10 @@ const worktreeRoots = () => { const d = join(mainRoot, '.claude', 'worktrees'); 
 const baseRoots = () => [...new Set([process.env.TS3_REPO, HERE, mainRoot, ...worktreeRoots()].filter((x): x is string => !!x).map(x => resolve(x)))];
 
 // real hollow verdicts of the repro runners ("FAIL: hollow repro: ...", also inside SOFT FAIL / soft failures), HOLLOW-PRE, a HOLLOW line, a failed precondition "else HOLLOW"
-export const HOLLOW_LINE = /\bhollow repro: |\bHOLLOW-PRE\b|^HOLLOW\b|\[precondition: [^\]]*else HOLLOW/;
+export const HOLLOW_LINE = /\bhollow repro\b|(^|: )HOLLOW\b|\bHOLLOW-PRE\b|\[precondition: [^\]]*else HOLLOW/;
 export type Kind = 'PASS' | 'FAIL' | 'HOLLOW' | 'VOID' | 'MISMATCH';
 export type SwitchV = { sw: string; kind: Kind; why: string; unclear?: boolean };
-export type JobVerdict = { queue: string; job: string; kind: Kind; suggest: string; switch: string; why: string; unclear?: boolean; voidErr?: boolean; measuring?: boolean; switches: SwitchV[]; sweep?: string[] };
+export type JobVerdict = { queue: string; job: string; kind: Kind; suggest: string; switch: string; why: string; unclear?: boolean; voidErr?: boolean; measuring?: boolean; switches: SwitchV[]; sweep?: string[]; stale?: boolean; pre?: boolean };
 export const SUGGEST: Record<Kind, string> = { PASS: 'suggest ON', FAIL: 'suggest OFF', MISMATCH: 'suggest OFF', HOLLOW: 'RERUN', VOID: 'RERUN' };
 // mutant: ["lower bound zero counts", "Number(m[3]) >= (m[2] === '>' ? 0 : 1)", "Number(m[3]) >= 0"]
 // mutant: ["timeout not a fail", "row.crashed || row.timedOut || (row.pass === true", "row.crashed || (row.pass === true"]
@@ -64,6 +65,7 @@ const MIS_LINE = new RegExp(MIS_TERM + String.raw`[^\n]{0,30}?(?<![A-Za-z0-9])[1
 const MIS_ZERO = new RegExp(String.raw`(?<![A-Za-z0-9.])0\s+` + MIS_TERM + '|' + MIS_TERM + String.raw`[:=]?\s*0\b|\bno\s+` + MIS_TERM, 'gi');
 const MIS_LATER = /(?:^|[,;(]|\bthen\b|\bbut\b)\s*[1-9]\d*\s+(?:\w+\s+)?in\s+(?:pass|run|round|cycle|window|arm|step|load|slice)/i;
 export const misLine = (l: string): boolean => {
+  l = l.replace(STEREO_STATE, 'state=stereo-station');
   if (!new RegExp(MIS_TERM, 'i').test(l)) return false;
   const rest = l.replace(MIS_ZERO, ' ');
   return MIS_LINE.test(rest) || (rest !== l && MIS_LATER.test(rest));
@@ -141,7 +143,14 @@ function proofValue(n: string, row: any): number | undefined {
   }
   return vals.length ? Math.max(...vals) : undefined;
 }
-const BAD_LINE = /^(FAIL|STOP)\b|FAIL:|ERROR/, NOT_A_FAIL = /^(PASS|note:|REPORT:|first attempt|\(failed as expected\)|\(hung as expected\))/;
+const BAD_LINE = /^(FAIL|STOP)\b|FAIL:|(?<!\b(?:no|0|without) )ERROR/, NOT_A_FAIL = /^(PASS|SOFT IGNORED |note:|REPORT:|first attempt|\(failed as expected\)|\(hung as expected\)|\(crashed as expected\))/;
+// a hollow line names the case that never happened ("hollow repro: <text>", a "HOLLOW" tool verdict); a bare /hollow/i also hit
+// world names ("Midnight Hollow.world") and switch names (deadsimhollow_sims)
+export const EMPTY_SWEEP = /^summary: clouded-sweep .*: lots 0 PASS /;
+// a repro's recap of its soft steps: it only repeats the SOFT FAIL lines ("FAIL: N stuck (+N soft ...)" is its own FAIL and stays)
+const SOFT_RECAP = /FAIL: \d+ soft step failure\(s\):|\bsoft failures(?: before this stop)? \(\d+\):|: soft failures: /;
+// queue.ts window head lines and its repro stop line name no failure: the child's own FAIL lines follow them
+const HEAD = /^(FAIL: (?:[\w.-]+: |game \d+(?: (?:on|off))?: )?profile (?:\d+ min|stopped at |loop (?:cap|window end) reached)|STOP: \S+ failed: \d+ repros not run )/;
 const quiet = (s: string) => /noisy machine|machine load|cancel/i.test(s);
 const EXPLAINED = /noisy machine|machine load|NOT comparable|^FAIL: profile \d+ min|\brun void\b|child stopped|cancel|events not fired|log rules not checked/i; // FAIL lines a noise stop writes itself
 const same = (a: unknown, b: unknown) => String(a).replace(/\\/g, '/') === String(b).replace(/\\/g, '/');
@@ -159,6 +168,7 @@ export function judge(queue: string, row: any, job?: any, log?: string): JobVerd
   const misKeys = Object.entries(d).filter(([k, v]) => misKey(k) && v > 0).map(([k, v]) => `${k}=${v}`);
   const misL = lines.find(l => misLine(l) && !/^PASS/.test(l) && !NOT_A_FAIL.test(l));
   if (misKeys.length || misL) return mk('MISMATCH', misKeys.length ? misKeys.join(', ') : misL!);
+  if (row.error && /no display for D3D/.test(String(row.error))) return mk('VOID', `console inactive, no data: ${String(row.error).split('\n')[0]}`); // docs/236: RERUN, no triage (no voidErr, not unclear)
   if (row.error && NEVER_RAN.test(String(row.error))) return mk('VOID', `never reached the game: ${String(row.error).split('\n')[0]}`, { voidErr: true });
   // a crash, a timeout or a real FAIL line always wins, also over a noise / cancel / void line in the same row
   const failLines = lines.filter(l => BAD_LINE.test(l) && !NOT_A_FAIL.test(l));
@@ -168,9 +178,23 @@ export function judge(queue: string, row: any, job?: any, log?: string): JobVerd
   // mutant: ["a hollow run hides a forbidden line", "if (forbidden.length) return mk('FAIL'", "if (false) return mk('FAIL'"]
   const forbidden = failLines.filter(l => /^FAIL: forbidden (apex )?log lines: /.test(l));
   if (forbidden.length) return mk('FAIL', forbidden.join('; '));
+  // the autopilot would not answer an unknown dialog (queue.ts mode guard stopped the job): nothing was tested, VOID with a look, not a switch FAIL
+  const noRule = lines.find(l => /autopilot: dialog with no safe button/.test(l));
+  if (noRule) return mk('VOID', noRule.replace(/^FAIL: /, ''), { voidErr: true });
   const base = classify(row);
-  const hollowLine = lines.find(l => HOLLOW_LINE.test(l) && !/^(\S+: )?PASS\b/.test(l));  // a real hollow verdict, not advice text such as "(HOLLOW if ...)"
-  if (hollowLine) return mk('HOLLOW', hollowLine);
+  const emptySweep = lines.find(l => EMPTY_SWEEP.test(l));   // PASS with 0 lots compared nothing (china-rb / france-rb 12-18)
+  const hollowLine = lines.find(l => HOLLOW_LINE.test(l) && !/^(\S+: )?PASS\b/.test(l)) ?? (emptySweep && `hollow repro: ${emptySweep.slice(0, 90)} (a sweep that compared no lot)`);
+  // a soft step goes on after it fails: a hollow one does not hide a real FAIL of the same run
+  // mutant: ["a soft hollow hides a real fail", "&& realBesideSoft.length) return", "&& false) return"]
+  // mutant: ["a window head counts as a real fail", "&& !HEAD.test(l)", ""]
+  // mutant: ["the soft recap counts as a real fail", "!SOFT_RECAP.test(l)", "true"]
+  const realBesideSoft = failLines.filter(l => !HOLLOW_LINE.test(l) && !EXPLAINED.test(l) && !SOFT_RECAP.test(l) && !HEAD.test(l));
+  if (hollowLine?.startsWith('SOFT FAIL ') && realBesideSoft.length) return mk('FAIL', realBesideSoft.join('; '));
+  // precheck.ts (docs/400): the world cannot test the job (offline fact or in-game abort): hollow by harness choice, not a clouding FAIL, no agent
+  // a hard hollow stays HOLLOW (an earlier soft miss often causes it), but the reason names the other failures; added after mk's 160 cut
+  const hollow = (why: string, x: Partial<JobVerdict> = {}) => { const v = mk('HOLLOW', why, x); if (realBesideSoft.length) v.why += ` | also failed: ${realBesideSoft.join('; ').slice(0, 300)}`; return v; };
+  if (hollowLine && PRE_RE.test(hollowLine)) return hollow(hollowLine.replace(/^(N\/A|FAIL): /, ''), { pre: true });
+  if (hollowLine) return hollow(hollowLine);
   if (base.v === 'VOID') {
     const noise = lines.some(quiet), real = failLines.filter(l => !EXPLAINED.test(l));
     if (noise && real.length) return mk('FAIL', real.join('; ')); // noise does not hide a real FAIL
@@ -178,8 +202,12 @@ export function judge(queue: string, row: any, job?: any, log?: string): JobVerd
   }
   if (base.v === 'N/A') return mk('VOID', base.why || 'N/A: not applicable here', { unclear: !base.why });
   if (base.v === 'FAIL') return mk('FAIL', base.why, { unclear: !base.why || /^exit code \?$/.test(base.why) });
+  // F10: our own guard kill or a cancel is never data: a row that would otherwise PASS is VOID (a real FAIL above stays FAIL)
+  if (row.killed || row.cancelled) return mk('VOID', `killed or cancelled, not data: ${String(row.killed || row.cancelled).slice(0, 100)}`);
   // expectFail OFF arm (queue.ts expectedFail rewrote the failure into a PASS): it proves the repro separates the arms, never "suggest ON"
   if (job?.expectFail || lines.some(l => /^PASS: failed as expected \(expectFail\)/.test(l))) return mk('PASS', lines.find(l => /^PASS: failed as expected/.test(l)) ?? 'expectFail arm', { suggest: 'none (expectFail arm)' });
+  // expectCrash arm (queue.ts expectedCrash): the wanted crash is its PASS, no switch to suggest
+  if (job?.expectCrash || lines.some(l => /^PASS: REPRODUCED: crashed as expected/.test(l))) return mk('PASS', lines.find(l => /^PASS: REPRODUCED/.test(l)) ?? 'expectCrash arm', { suggest: 'none (expectCrash arm)' });
   // PASS: did the proof fire?
   const nat = [...proofNames(job?.nativeRequire), ...(prof.repros ?? []).flatMap((r: any) => proofNames(r?.nativeRequire))], names = [...proofNames(prof.fixesRequire), ...(prof.repros ?? []).flatMap((r: any) => proofNames(r?.fixesRequire)), ...nat];
   const natChecked = lines.some(l => /^PASS: repro events fired/.test(l)); // queue.ts checkRequire already failed a missing nativeRequire counter (row kept no nativeDelta)
@@ -218,8 +246,10 @@ export function findJsonl(name: string, roots: string[], date?: string): { file?
   return top.length > 1 ? { problem: `ambiguous: ${top.length} same-date results files in several checkouts (${top.map(h => h.f).join(' | ')}); pass the .jsonl path` } : { file: top[0].f };
 }
 export const newestJsonl = (name: string, roots: string[], date?: string): string | undefined => findJsonl(name, roots, date).file;
+// mutant: ["archived queue json not found", "['', 'archive', 'lenovo']) { const f", "['']) { const f"]
 export function loadQueueJson(name: string, roots: string[]): any {
-  for (const r of roots) { const f = join(r, 'tools', 'harness', 'queues', `${name}.json`); if (existsSync(f)) try { return JSON.parse(readFileSync(f, 'utf8')); } catch { /* next */ } }
+  // archive/, lenovo/: results of a moved queue keep their pin and counter rules
+  for (const r of roots) for (const s of ['', 'archive', 'lenovo']) { const f = join(r, 'tools', 'harness', 'queues', s, `${name}.json`); if (existsSync(f)) try { return JSON.parse(readFileSync(f, 'utf8')); } catch { /* next */ } }
   return undefined;
 }
 export function chainQueues(name: string, roots: string[]): string[] | undefined {
@@ -227,7 +257,7 @@ export function chainQueues(name: string, roots: string[]): string[] | undefined
     const f = join(r, 'probe-out', 'queue', `chain-${name}.json`);
     if (!existsSync(f)) continue;
     const j = JSON.parse(readFileSync(f, 'utf8')), l = Array.isArray(j) ? j : (j.queues ?? j.jobs ?? []);
-    // chain.ts writes the queue as a path (tools/harness/queues/<name>.json, maybe ?job=...): the jsonl is named after the queue name
+    // chain.ts writes the queue as a path (tools/harness/queues/<name>.json, maybe ?only=...): the results jsonl is named by <name> (12-12: every chain verdict was VOID)
     return l.map((x: any) => typeof x === 'string' ? x : x.queue ?? x.name).filter(Boolean).map((q: string) => basename(q.split('?')[0]).replace(/\.json$/, ''));
   }
   return undefined;
@@ -240,7 +270,29 @@ const jobLog = (jsonl: string, queue: string, job: string) => {
 // queue.ts adds job ids at run time: <id>-retry / retriedAs (deadlock retry), <id>-kc / relaunchedAs (known cause), <id>-rerun / rerun (noisy machine).
 // The row that points to a follow-up is superseded; the final attempt of the chain decides.
 const nextId = (r: any): string | undefined => r?.retriedAs ?? r?.relaunchedAs ?? r?.rerun ?? undefined;
-export function verdictQueue(name: string, jsonl: string | undefined, qj: any, problem?: string): JobVerdict[] {
+// STALE-PIN (F6 hole 4): chain.ts keeps q.propagate on each chain queue; a failed propagation means the queue ran on its old pin, so a FAIL there may be a fixed bug
+export const STALE_RE = /BLOCKED|WARNING|conflict|missing/;
+export function staleOf(queue: string, roots: string[]): string | undefined {
+  let best: { start: string; why: string } | undefined;
+  for (const r of roots) {
+    const d = join(r, 'probe-out', 'queue'); if (!existsSync(d)) continue;
+    for (const f of readdirSync(d).filter(x => /^chain-.*\.json$/.test(x))) {
+      let j: any; try { j = JSON.parse(readFileSync(join(d, f), 'utf8')); } catch { continue; }
+      for (const q of Array.isArray(j?.queues) ? j.queues : []) {
+        if (typeof q?.queue !== 'string' || basename(q.queue.split('?')[0]).replace(/\.json$/, '') !== queue) continue;
+        if (!best || String(q.start ?? '') >= best.start) best = { start: String(q.start ?? ''), why: STALE_RE.test(String(q.propagate ?? '')) ? String(q.propagate) : '' };
+      }
+    }
+  }
+  return best?.why || undefined;
+}
+// H1: a job with crashFix: true is "fixed" only after two PASS rows of the same asi sha; the verdict names the count
+export function crashFixNote(jobId: string, rows: any[]): string {
+  const ok = rows.filter(r => String(r.job) === jobId && r.pass === true && !r.crashed && !r.killed);
+  const n = ok.length ? Math.max(...[...new Set(ok.map(r => String(r.asiSha ?? '')))].map(sh => ok.filter(r => String(r.asiSha ?? '') === sh).length)) : 0;
+  return n >= 2 ? '' : `crash fix: ${n} of 2 clean runs, not fixed yet`;
+}
+export function verdictQueue(name: string, jsonl: string | undefined, qj: any, problem?: string, stale?: string): JobVerdict[] {
   const star = (why: string): JobVerdict => ({ queue: name, job: '*', kind: 'VOID', suggest: 'RERUN', switch: name, why, unclear: true, switches: [] });
   const { rows, bad } = jsonl ? jsonlRowsChecked(jsonl) : { rows: [] as any[], bad: 0 };
   const out: JobVerdict[] = problem ? [star(problem)] : [];
@@ -259,6 +311,10 @@ export function verdictQueue(name: string, jsonl: string | undefined, qj: any, p
     if (r && def.asi === undefined && byId.get(id)?.asi !== undefined) def.asi = byId.get(id).asi;
     if (r) finals.set(cur, r);
     const log = r && jsonl ? jobLog(jsonl, name, cur) : undefined, v = judge(name, r, def, log), sw = log ? sweepRows(log) : [];
+    const cf = def.crashFix && v.kind === 'PASS' ? crashFixNote(cur, rows) : '';
+    if (cf) { v.suggest = 'RERUN'; v.why = `${cf}; ${v.why}`.slice(0, 200); v.unclear = true; }
+    if (stale) { v.stale = true; v.why = `STALE-PIN (propagate: ${stale.slice(0, 120)}; the queue ran on its old pin, a fix may be missing: propagate.ts status) ${v.why}`.slice(0, 400); if (v.kind !== 'PASS') v.unclear = true; }
+    if (r?.report?.length) v.why = `${v.why} | ${r.report.join('; ')}`; // queue.ts logReport: report only, kind unchanged
     if (sw.length) v.sweep = sw; // clouded_sweep jobs (clouded-sweep.ts): the per-lot PASS / FAIL / SKIP table
     out.push(v);
   }
@@ -268,7 +324,7 @@ export function verdictQueue(name: string, jsonl: string | undefined, qj: any, p
   return out;
 }
 // no agent for PASS and plain VOID; FAIL, MISMATCH, HOLLOW, VOID with errors and anything unclear need one
-export const needsAgent = (v: JobVerdict[]) => v.some(x => x.kind === 'FAIL' || x.kind === 'MISMATCH' || x.kind === 'HOLLOW' || x.unclear || (x.kind === 'VOID' && x.voidErr));
+export const needsAgent = (v: JobVerdict[]) => v.some(x => x.kind === 'FAIL' || x.kind === 'MISMATCH' || (x.kind === 'HOLLOW' && !x.pre) || x.unclear || (x.kind === 'VOID' && x.voidErr));
 
 export function resolve3(arg: string): { name: string; queues: Src[] } {
   const roots = baseRoots();
@@ -310,12 +366,45 @@ function selfTest() {
   assert.equal(J({ verdict: ['PASS: profile 10 min', 'ts3fixes activity: x 0->3', 'PASS: repro events fired'] }).kind, 'PASS');
   assert.equal(J({ verdict: ['PASS: profile 10 min'] }).suggest, 'suggest ON');
   assert.equal(J({ pass: false, crashed: true, crash: 'fault at 0x1', verdict: [] }).kind, 'FAIL');
+  const ec = J({ pass: true, crashed: false, verdict: ['PASS: REPRODUCED: crashed as expected (expectCrash): x', '(crashed as expected) FAIL: game died'] });
+  assert.ok(ec.kind === 'PASS' && ec.suggest === 'none (expectCrash arm)', JSON.stringify(ec));
   assert.equal(J({ pass: false, verdict: ['FAIL: 2 new script errors (max 0)'] }).suggest, 'suggest OFF');
   assert.equal(J({ pass: false, verdict: ['VOID: runInvalid: noisy machine (other CPU 14% >= 10%); noise high'] }).kind, 'VOID');
   assert.equal(J({ pass: false, error: 'asi missing: x (refused before touching the game)' }).voidErr, true);
+  { const c = J({ pass: false, error: 'cycle.ts --restart exit 1: agentPackage pin 878787878787, but the ts3agent.package to run is fefefefefefe (refused before touching the game)' }); assert.deepEqual([c.kind, c.voidErr], ['VOID', true], 'agentPackage pin refusal never ran'); }
   assert.equal(judge('q', undefined, { id: 'z' }).kind, 'VOID');
+  { const c = J({ pass: false, error: 'session disconnected from console (another user is active); no display for D3D; refused before the game started', verdict: ['VOID: console inactive, no data (rerun): x', 'FAIL: UNKNOWN: no ts3native.log copy'] }); assert.deepEqual([c.kind, c.suggest, !!c.voidErr, !!c.unclear, needsAgent([c])], ['VOID', SUGGEST.VOID, false, false, false], 'console refusal: RERUN, no triage'); }
   assert.equal(J({ na: true, verdict: ['N/A: vanilla'] }).kind, 'VOID');
   assert.equal(J({ pass: false, verdict: ['FAIL: hollow repro: the P4 internal calls were never registered'] }).kind, 'HOLLOW');
+  { const h = 'SOFT FAIL step 18 reflect_call: FAIL: hollow repro: no lot', f = 'SOFT FAIL step 20 npc_ledger: FAIL: answer does not match /x/', sum = 'r: FAIL: 2 soft step failure(s): step 18 reflect_call: x | step 20 npc_ledger: y (expected: z)';
+    const k = (verdict: string[], x: any = {}) => J({ pass: false, verdict, ...x }).kind;
+    assert.equal(k([h, 'FAIL: 2 new script errors (max 0)']), 'FAIL', 'soft HOLLOW + hard FAIL');
+    assert.equal(k([h, f, sum]), 'FAIL', 'soft HOLLOW + another soft FAIL');
+    assert.equal(k([f, h]), 'FAIL', 'order does not matter');
+    assert.equal(k([h, sum, 'soft failures (1): step 18 reflect_call: x', 'FAIL: prefix steps 0-19: soft failures: step 18 x']), 'HOLLOW', 'soft HOLLOW + its recaps');
+    assert.equal(k([h, 'r: FAIL: 1 stuck (+1 soft step failure(s))']), 'FAIL', 'a FAIL with a soft count is its own FAIL');
+    assert.equal(k(['FAIL: hollow repro: no lot']), 'HOLLOW', 'hard HOLLOW alone');
+    const hard = 'FAIL: hollow repro: ' + 'n'.repeat(200), w = J({ pass: false, verdict: [f, hard] });
+    assert.ok(w.kind === 'HOLLOW' && w.why.endsWith(` | also failed: ${f}`), 'hard HOLLOW names the soft failure');
+    assert.doesNotMatch(J({ pass: false, verdict: [hard, sum] }).why, /also failed/);
+    for (const head of ['FAIL: w1: profile 10 min, first window after load', 'FAIL: w1: profile stopped at 20 events after 15.3 min (x), cap 20 min, reused session (#1 since load)', 'FAIL: game 1: profile 10 min, first game after the load', 'FAIL: game 2 off: profile 10 min, after a rewind',
+      'FAIL: profile stopped at 20 events after 15.3 min (x), cap 20 min, unseeded (rng-compare.ts)', 'FAIL: profile loop cap reached: 4 events after 20.1 min, rule not met, cap 20 min, seed 1 (rng-compare.ts)', 'STOP: w1 failed: 3 repros not run (daytime rule; x)'])
+      assert.equal(k([head, h]), 'HOLLOW', head);
+    assert.equal(k(['FAIL: w1: profile 10 min, first window after load', h, 'FAIL: w1: fixes on: x not read back']), 'FAIL', 'a real FAIL beside a head line');
+    assert.equal(k([h, 'FAIL: w1: profile-world crashed']), 'FAIL', 'only the head forms are skipped');
+    for (const x of [{ crashed: true }, { timedOut: true }]) assert.equal(k([h], x), 'FAIL');
+    assert.equal(k([h, 'FAIL: forbidden log lines: log /x/ 1 lines (max 0)']), 'FAIL'); }
+  // precheck.ts (docs/400): HOLLOW-PRE (in-game abort = FAIL row, offline = N/A row) is hollow + harness, no agent, never a FAIL
+  { const a = J({ pass: false, verdict: ['FAIL: HOLLOW-PRE deferrableHomes>=1: got 0 (cloudedsaveload: mark source=save lots=0 vacant=0); child stopped'] }), b = J({ na: true, verdict: ['N/A: HOLLOW-PRE PRECHECK-FAIL wbData Sunset Valley.world: no world-builder data (x)'] });
+    for (const v of [a, b]) { assert.equal(v.kind, 'HOLLOW'); assert.equal(v.pre, true); assert.ok(!needsAgent([v]), 'no agent for a pre-check abort'); assert.ok(!/^(FAIL|N[/]A): /.test(v.why)); }
+    assert.ok(needsAgent([J({ pass: false, verdict: ['FAIL: hollow repro: x'] })]), 'an ordinary hollow still needs an agent'); }
+  assert.ok(HOLLOW_LINE.test('FAIL: HOLLOW-PRE wbData: got 0 (x)'));
+  // real lines: a world named Hollow or a deadsimhollow counter is not a hollow verdict (mh-clouded-sweep 2026-12-08)
+  assert.ok(HOLLOW_LINE.test('step 13 reflect_call: hollow repro: no spawn') && HOLLOW_LINE.test('fartrace-pair: HOLLOW'));
+  assert.ok(!HOLLOW_LINE.test('summary: clouded-sweep Midnight Hollow.world: lots 16 PASS 9 FAIL 0 SKIP 7 N/A 0 not-reached 0 budget ok rewound 0 rewind-fails 0 tainted-possible 0 rewind off'));
+  assert.ok(!HOLLOW_LINE.test('PASS deadsim on: 3 trips, switches on read back, deadsimhollow_sims > 0'));
+  assert.equal(J({ pass: true, verdict: ['summary: clouded-sweep China.world: lots 0 PASS 0 FAIL 0 SKIP 0 N/A 0 not-reached 0 budget ok rewind off'] }).kind, 'HOLLOW', '0-lot sweep is hollow');
+  assert.equal(J({ pass: true, verdict: ['summary: clouded-sweep Midnight Hollow.world: lots 16 PASS 9 FAIL 0 SKIP 7 N/A 0 not-reached 0 budget ok'] }).kind, 'PASS');
   // queue.ts eventsLine: a hollow run's logRequire miss is HOLLOW; a real miss and a forbidden line stay FAIL, hollow or not
   assert.equal(J({ pass: false, verdict: ['FAIL: hollow repro: no Sim left the lot; x until [] not met in 60 s', 'HOLLOW: events not fired: log /^a/ 0 lines (want >= 1) (hollow run: FAIL: hollow repro: no Sim left the lot)'] }).kind, 'HOLLOW');
   assert.equal(J({ pass: false, na: true, verdict: ['N/A: repro step x: none spawned', 'HOLLOW: events not fired: log /^a/ 0 lines (want >= 1) (hollow run: N/A: repro step x: none spawned)'] }).kind, 'HOLLOW', 'N/A precheck + miss: HOLLOW, not FAIL');
@@ -334,6 +423,8 @@ function selfTest() {
   assert.equal(J(zero, prof({ fixesRequire: 'other_x<5000' })).kind, 'PASS'); // upper bound only: not a proof counter
   assert.deepEqual(proofNames('a>=0,b>=1,c>0,d>=-1,e<5'), ['b', 'c'], 'lower bounds: >= 1 or > 0 only');
   assert.equal(J({ timedOut: true, verdict: ['PASS: profile'] }).kind, 'FAIL', 'a timeout fails even when the queue said pass');
+  assert.equal(J({ pass: true, verdict: ['SOFT IGNORED step 18 reflect_call: FAIL: repro step reflect_call answer does not match /x/: created=none'] }).kind, 'PASS', 'a soft:ok step failure is not a FAIL');
+  assert.equal(J({ pass: true, verdict: ['FAIL: repro step reflect_call answer does not match'] }).kind, 'FAIL', 'a hard FAIL line still fails a pass row');
   const flat = { fixActivity: { counters: { zz_made: { before: 3, after: 3 }, yy_made: { before: 0, after: 2 }, yy_calls: { before: 0, after: 5 } } }, verdict: ['PASS: profile'] };
   assert.equal(J(flat, prof({ fixesRequire: 'zz_made>=1' })).kind, 'HOLLOW', 'counter unchanged (before = after): no proof');
   assert.equal(J({ counters: { delta: { zzmade: 0 } }, verdict: ['PASS: profile'] }, prof({ fixesRequire: 'zzmade>=1' })).kind, 'HOLLOW', 'proof counter present but 0: did not move');
@@ -380,8 +471,9 @@ function selfTest() {
   // mismatch regexes: case-insensitive keys, diff / diverge forms, zero-then-positive lines (regexCases)
   const regexCases: [(s: string) => boolean, string[], string[]][] = [
     [misKey, ['wdMismatch', 'fixes:wd_mismatch', 'verify_diff', 'fixes:jit_verify_diff', 'wdDiff', 'wdDiverge', 'dfMisA', 'autshadow_a2'], ['dfMissRec', 'wd_missing', 'diffusion', 'jitRefused', 'unified']],
-    [misLine, ['FAIL: world alt compare: pairs 120, mismatches 3', '0 mismatches in pass 1, 5 in pass 2', 'wdMismatch: 2', 'FAIL: 4 diverged runs', 'FAIL: verify diff 7'], ['0 mismatches, 120 pairs', 'mismatches 0, events not fired', 'no mismatch found', 'FAIL: 0 diverge in 40 runs', 'FAIL: nothing happened']],
+    [misLine, ['FAIL: world alt compare: pairs 120, mismatches 3', '0 mismatches in pass 1, 5 in pass 2', 'wdMismatch: 2', 'FAIL: 4 diverged runs', 'FAIL: verify diff 7', 'sweep 0x29BC0057C419A520 census=equal objects=88/88 pose=equal state=differs fields=892 n=5 [FirePit.mPlaced x5]', 'sweep 0x29BC0057C419A520 census=equal objects=88/88 pose=equal state=differs fields=892 n=3 [Stereo.mLastPlayedStation x2, FirePit.mPlaced x1]'], ['sweep 0x29BC0057C419A520 census=equal objects=88/88 same=0 kept=0/0 tokens=32348 byref=0 ms=299.2 passes=3 pose=equal state=differs fields=892 n=2 [Stereo.mLastPlayedStation x2]', '0 mismatches, 120 pairs', 'mismatches 0, events not fired', 'no mismatch found', 'FAIL: 0 diverge in 40 runs', 'FAIL: nothing happened']],
   ];
+  regexCases.push([(s: string) => BAD_LINE.test(s) && !NOT_A_FAIL.test(s), ['FAIL: ERROR in log', 'ERROR: boom', 'STOP now', 'x FAIL: y'], ['repro PASS: no ERROR lines in ts3native.log', 'repro PASS: 0 ERROR, 3 warn', 'PASS: ok', 'checked without ERROR']]);
   for (const [fn, yes, no] of regexCases) { for (const y of yes) assert.equal(fn(y), true, y); for (const n of no) assert.equal(fn(n), false, n); }
   assert.equal(J({ pass: false, verdict: ['FAIL: shadow: 0 mismatches in pass 1, 5 in pass 2'] }).kind, 'MISMATCH');
   assert.equal(J({ counters: { delta: { wdMismatch: 2 } }, verdict: ['PASS: x'] }).kind, 'MISMATCH');
@@ -409,20 +501,55 @@ function selfTest() {
   assert.deepEqual(parseMd('x/2026-11-29-queue-doorfast-shadow-ip-1129.md'), { date: '2026-11-29', name: 'doorfast-shadow-ip-1129' });
   assert.deepEqual(parseMd('2026-11-29-queue-jit-yb-correct-1129.ea-laptop.md'), { date: '2026-11-29', name: 'jit-yb-correct-1129' });
   assert.equal(parseMd('notes.md'), undefined);
+  // F10 killed / cancelled rows are VOID, never data; a real FAIL of a killed row stays FAIL
+  assert.equal(J({ killed: 'fail-fast guard', verdict: ['PASS: a'] }).kind, 'VOID');
+  assert.equal(J({ cancelled: true, verdict: ['PASS: a'] }).kind, 'VOID');
+  { const w = 'autopilot: dialog with no safe button, nothing clicked (x)', c = J({ pass: false, killed: w, error: w, verdict: [`FAIL: ${w}; child stopped`] }); assert.deepEqual([c.kind, c.voidErr], ['VOID', true], 'unknown dialog: VOID, not a switch FAIL'); }
+  assert.equal(J({ killed: '', verdict: ['PASS: a'] }).kind, 'PASS', 'empty killed = not killed');
+  assert.equal(J({ pass: false, killed: 'guard', verdict: ['FAIL: 2 new script errors (max 0)'] }).kind, 'FAIL');
+  // H1 crash fix: two clean runs of one asi sha
+  const cr = (job: string, sha: string, x: any = {}) => ({ job, pass: true, asiSha: sha, ...x });
+  assert.match(crashFixNote('a', [cr('a', 's1')]), /1 of 2 clean runs/); assert.match(crashFixNote('a', []), /0 of 2/);
+  assert.match(crashFixNote('a', [cr('a', 's1'), cr('a', 's2')]), /1 of 2/, 'two runs on different builds do not count');
+  assert.match(crashFixNote('a', [cr('a', 's1'), cr('a', 's1', { crashed: true })]), /1 of 2/);
+  assert.equal(crashFixNote('a', [cr('a', 's1'), cr('a', 's1'), cr('b', 's1')]), '');
+  // STALE-PIN: a chain queue whose propagate failed labels its jobs; a clean or missing propagate does not
+  {
+    const sd = fs.mkdtempSync(join(os.tmpdir(), 'verdict-stale-'));
+    try {
+      fs.mkdirSync(join(sd, 'probe-out', 'queue'), { recursive: true });
+      const qq = (queue: string, propagate: string, start: string) => ({ queue, propagate, start, status: 'done' });
+      fs.writeFileSync(join(sd, 'probe-out', 'queue', 'chain-c1.json'), JSON.stringify({ queues: [qq('tools/harness/queues/sa.json', 'WARNING propagate.ts failed (exit 1): queue runs on its existing pin', '2026-12-21 01:00:00'), qq('tools/harness/queues/sb.json', 'sb: merged abc123', '2026-12-21 02:00:00'), qq('tools/harness/queues/sc.json?--only=x', 'sc: BLOCKED abc: conflict', '2026-12-21 03:00:00')] }));
+      fs.writeFileSync(join(sd, 'probe-out', 'queue', 'chain-c2.json'), '{not json');
+      assert.match(staleOf('sa', [sd]) ?? '', /^WARNING propagate\.ts failed/); assert.equal(staleOf('sb', [sd]), undefined); assert.match(staleOf('sc', [sd]) ?? '', /BLOCKED/); assert.equal(staleOf('zz', [sd]), undefined);
+      fs.writeFileSync(join(sd, 'probe-out', 'queue', 'chain-c3.json'), JSON.stringify({ queues: [qq('tools/harness/queues/sa.json', '', '2026-12-21 05:00:00')] }));
+      assert.equal(staleOf('sa', [sd]), undefined, 'a newer clean run of the same queue wins');
+      const jf = join(sd, 'sa-2026-12-21.jsonl'); fs.writeFileSync(jf, JSON.stringify({ job: 'a', pass: false, exitCode: 1, start: 1, verdict: ['FAIL: boom'] }) + '\n');
+      const sv = verdictQueue('sa', jf, { jobs: [{ id: 'a' }] }, undefined, 'WARNING propagate.ts failed');
+      assert.ok(sv.find(x => x.job === 'a' && x.stale && /^STALE-PIN/.test(x.why) && x.kind === 'FAIL'), JSON.stringify(sv));
+      assert.ok(!verdictQueue('sa', jf, { jobs: [{ id: 'a' }] }).some(x => x.stale));
+    } finally { fs.rmSync(sd, { recursive: true, force: true }); }
+  }
   const t = fs.mkdtempSync(join(os.tmpdir(), 'verdict-'));
   try {
     for (const d of ['probe-out/queue', 'docs/data/results', 'tools/harness/queues']) fs.mkdirSync(join(t, d), { recursive: true });
-    const rows = [{ job: 'a', pass: true, exitCode: 0, start: 1, verdict: ['PASS: x', 'ts3fixes activity: k 0->2'] }, { job: 'b', pass: false, exitCode: 1, start: 1, verdict: ['FAIL: boom'] }, { job: 'b', pass: true, exitCode: 0, start: 1, verdict: ['PASS: rerun'] }];
+    const rows = [{ job: 'a', pass: true, exitCode: 0, start: 1, verdict: ['PASS: x', 'ts3fixes activity: k 0->2'], report: ['proven kX', 'not proven kY'] }, { job: 'b', pass: false, exitCode: 1, start: 1, verdict: ['FAIL: boom'] }, { job: 'b', pass: true, exitCode: 0, start: 1, verdict: ['PASS: rerun'] }];
     fs.writeFileSync(join(t, 'probe-out/queue/qq-2026-11-29.jsonl'), rows.map(r => JSON.stringify(r)).join('\n') + '\n');
     fs.writeFileSync(join(t, 'probe-out/queue/qq-2026-11-28.jsonl'), '{"job":"a","pass":false,"verdict":["FAIL: old"]}\n');
     fs.writeFileSync(join(t, 'docs/data/results/2026-11-29-queue-qq.md'), '# q');
+    fs.mkdirSync(join(t, 'tools/harness/queues/archive')); fs.writeFileSync(join(t, 'tools/harness/queues/archive/old.json'), '{"jobs":[{"id":"z"}]}');
+    assert.equal(loadQueueJson('old', [t])?.jobs[0].id, 'z', 'an archived queue still gives its rules');
     fs.writeFileSync(join(t, 'tools/harness/queues/qq.json'), JSON.stringify({ jobs: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] }));
     fs.writeFileSync(join(t, 'probe-out/queue/chain-nightx.json'), JSON.stringify({ queues: ['qq', 'qq2'] }));
     const r = resolve3(join(t, 'docs/data/results/2026-11-29-queue-qq.md'));
     const v = verdictQueue(r.name, r.queues[0].jsonl, r.queues[0].queueJson);
     assert.deepEqual(v.map(x => `${x.job}:${x.kind}`), ['a:PASS', 'b:PASS', 'c:VOID']); // last row per job; c has no row
+    assert.ok(v[0].kind === 'PASS' && v[0].why.endsWith('| proven kX; not proven kY'), v[0].why); // logReport: present and missing line, kind unchanged
+    assert.doesNotMatch(v[1].why, /proven/);
     assert.equal(newestJsonl('qq', [t]), join(t, 'probe-out/queue/qq-2026-11-29.jsonl'));
     assert.deepEqual(chainQueues('nightx', [t]), ['qq', 'qq2']);
+    fs.writeFileSync(join(t, 'probe-out/queue/chain-nighty.json'), JSON.stringify({ queues: [{ spec: 'tools/harness/queues/qq.json?only=a', queue: 'tools/harness/queues/qq.json' }] }));
+    assert.deepEqual(chainQueues('nighty', [t]), ['qq']); // chain.ts rows carry the queue path
     fs.writeFileSync(join(t, 'probe-out/queue/chain-pathx.json'), JSON.stringify({ queues: [{ queue: 'tools/harness/queues/qq.json' }, 'tools/harness/queues/qq2.json?only=a'] }));
     assert.deepEqual(chainQueues('pathx', [t]), ['qq', 'qq2']); // chain.ts stores queue paths
     assert.equal(chainQueues('nope', [t]), undefined);
@@ -459,7 +586,9 @@ if (import.meta.main) {
   else {
     const arg = args.find(a => !a.startsWith('--'));
     if (!arg) { console.error('usage: node tools/harness/verdict.ts <results.md | queue name | chain name> [--json]'); process.exit(2); }
-    const r = resolve3(arg), all = r.queues.flatMap(q => verdictQueue(q.name, q.jsonl, q.queueJson, q.problem));
+    const r = resolve3(arg), all = r.queues.flatMap(q => verdictQueue(q.name, q.jsonl, q.queueJson, q.problem, staleOf(q.name, baseRoots())));
     console.log(args.includes('--json') ? JSON.stringify({ input: arg, jobs: all, needsAgent: needsAgent(all) }, null, 1) : render(all));
+    // chain attention file (attention.ts): a chain read as clean (needs agent: no, no STALE-PIN job) is acknowledged; anything else stays open for a triage agent
+    if (!/\.(md|jsonl)$/i.test(arg) && !needsAgent(all) && !all.some(v => v.stale)) spawnSync(process.execPath, [join(HERE, 'tools', 'harness', 'attention.ts'), 'ack', arg], { windowsHide: true, stdio: 'ignore', timeout: 15000 });
   }
 }

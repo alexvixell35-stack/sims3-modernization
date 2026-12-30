@@ -80,14 +80,14 @@ function main(a: string[]) {
 }
 
 function selfCheck() {
-  const ctx: Ctx = { roots: ['C:/r', 'C:/Users/<user>/Documents'], home: 'C:/Users/<user>' };
+  const ctx: Ctx = { roots: ['C:/r', 'C:/Users/h/Documents'], home: 'C:/Users/h' };
   const T: [string, string, boolean][] = [ // name, path, allowed
     ['job log', 'C:/r/probe-out/queue/q-j.log', true], ['worktree log', 'C:/r/.claude/worktrees/w/probe-out/queue/a-ts3native.log', true], ['screenshot', 'C:/r/probe-out/shot.png', true],
     ['.env', 'C:/r/.env', false], ['.env.local', 'C:/r/.env.local', false], ['credentials', 'C:/r/probe-out/credentials.json', false], ['pem', 'C:/r/k/server.pem', false], ['key', 'C:/r/id_rsa', false],
     ['token file', 'C:/r/probe-out/github-token.txt', false], ['settings', 'C:/r/.claude/settings.local.json', false], ['spring yml', 'C:/r/application-prod.yml', false],
-    ['transcript', 'C:/Users/<user>/.claude/projects/p/s.jsonl', false], ['home claude', 'C:/Users/<user>/.claude/hooks/x.log', false], ['repo claude projects', 'C:/r/.claude/projects/p/s.jsonl', false],
-    ['outside', 'C:/Users/<user>/Desktop/a.log', false], ['sibling prefix', 'C:/r2/a.log', false], ['backslash', 'C:\\r\\probe-out\\queue\\a.log', true],
-    ['game Documents', 'C:/Users/<user>/Documents/Electronic Arts/The Sims 3/ts3native.log', false], ['crash reports', 'C:/r/probe-out/crash-reports/c1.txt', false], ['WER', 'C:/r/WER/a.log', false],
+    ['transcript', 'C:/Users/h/.claude/projects/p/s.jsonl', false], ['home claude', 'C:/Users/h/.claude/hooks/x.log', false], ['repo claude projects', 'C:/r/.claude/projects/p/s.jsonl', false],
+    ['outside', 'C:/Users/h/Desktop/a.log', false], ['sibling prefix', 'C:/r2/a.log', false], ['backslash', 'C:\\r\\probe-out\\queue\\a.log', true],
+    ['game Documents', 'C:/Users/h/Documents/Electronic Arts/The Sims 3/ts3native.log', false], ['crash reports', 'C:/r/probe-out/crash-reports/c1.txt', false], ['WER', 'C:/r/WER/a.log', false],
   ];
   const run = (mut?: string) => T.filter(([, p, ok]) => (refuse(p, ctx, mut) === null) !== ok).map(t => t[0]);
   assert.deepEqual(run(), [], 'refuse table');

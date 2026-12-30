@@ -1,0 +1,85 @@
+{
+ "note": "swrenew boot fix, 2 boots: snb-off loads Baseline-IP, snb-on stays at the menu (docs/handoff/swrenew-null-1227.md). The pre-fix crash arm is in swrenew-boot-prefix-1227-ea.json (same chain). Not covered: no asi at all (harness refuses it). snb-on ran here on 12-28 with a Steam asi under an EA name (FAIL); it is removed, its rerun is swrenew-boot-1227-rerun1-ea.",
+ "agentPackage": "game-copy/ts3agent.package.claims-tied-fix-1223b-ea169",
+ "gateBranch": "bugfix/swrenew-null-1227",
+ "edition": "ea",
+ "rewind": "off",
+ "independentJobs": true,
+ "regexCases": {
+  "^ts3native 0\\.36\\.370-rc1219n ": {
+   "match": [
+    "ts3native 0.36.370-rc1219n loaded"
+   ],
+   "noMatch": [
+    "ts3native 0.36.376-followfold1224b loaded"
+   ]
+  },
+  "^ts3native 0\\.36\\.376-followfold1224b ": {
+   "match": [
+    "ts3native 0.36.376-followfold1224b loaded"
+   ],
+   "noMatch": [
+    "ts3native 0.36.370-rc1219n loaded"
+   ]
+  },
+  "ts3native gave no answer \\(missing, not loaded or older\\), MOD OFF": {
+   "match": [
+    "native gate: ts3native gave no answer (missing, not loaded or older), MOD OFF for this session"
+   ],
+   "noMatch": [
+    "native gate: ts3native could not be asked, mod left on"
+   ]
+  },
+  "native gate: notice shown": {
+   "match": [
+    "native gate: notice shown"
+   ],
+   "noMatch": [
+    "native gate: ts3native gave no answer (missing, not loaded or older), MOD OFF for this session"
+   ]
+  },
+  "GoHome\\.Run: ok": {
+   "match": [
+    "GoHome.Run: ok"
+   ],
+   "noMatch": [
+    "GoHome.Run: REFUSED"
+   ]
+  },
+  "^\"?\\[[0-9]+, ?[0-9]+, ?[0-9]+,": {
+   "match": [
+    "[1,1,0,0,2]",
+    "\"[1, 1, 0, 0, 2]\""
+   ],
+   "noMatch": [
+    "mono jit: Fixes.PatchCounters refused",
+    "\"PatchCounters refused\""
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "snb-off",
+   "note": "[est 5 min] fixed package, old asi, loaded world (no save written): no crash, MOD OFF, notice shown, PatchCounters answers. RouteAsync off: this short paused window starts no route jobs",
+   "asi": "game-copy/ts3native.asi.rc1219b-fold-1218-ea169",
+   "iniBase": "game-copy/ts3native.ini.rc1219b-fold-1218-ea169-eacrash",
+   "fixesPackage": "game-copy/ts3fixes.package.swrenew-null2-1227-ea169",
+   "pinReason": "swrenew boot fix: swrenew-null2-1227-ea169 with asi rc1219b-fold-1218-ea169; ini = same source with [EaCrashFixes] on (ea-ini 7143569fa)",
+   "releaseDefaults": true,
+   "save": "Baseline-IP",
+   "noiseCheck": false,
+   "ini": {
+    "UserDiag.LinesPerPrefix": 8000,
+    "RouteAsync.Enabled": 0
+   },
+   "run": {
+    "repro": "nativegate-boot-off"
+   },
+   "timeoutMin": 12,
+   "logRequire": {
+    "^ts3native 0\\.36\\.370-rc1219n ": 1
+   },
+   "scriptErrorsMax": 0
+  }
+ ]
+}

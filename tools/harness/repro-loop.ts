@@ -3,6 +3,7 @@
 // beside (or instead of) its explicit steps. profile-world.ts runs the plain steps first, then the loop body once per arm, the
 // arms list over and over (one pass of the list = one ABBA cycle), and ends the profile window early once the rule holds.
 // - In loop step args the string "$on" becomes true on an "on" firing and false on an "off" one (e.g. a patches switch).
+//   Only there: a plain step has no arm, so "$on" elsewhere is refused (ignoredKeys); write true or false, one set of steps per arm.
 // - Every loop step's note becomes "<note or cmd> <arm> #<firing>" (e.g. "arm off #1", "fire off #1"), the form the
 //   hand-written ABBA repros use; the hitch reports label repro windows by that arm (worst-hitches.ts runContext).
 // - Events: a step with count: {counter: name} adds the rise of that ts3fixes counter (agent `patches`, read just before the
@@ -43,10 +44,10 @@
 //   buy_sell_loop) and load_save reloads ran on into the next step (bp-memsus-reload: 'time' sent into a loading game).
 //   runStep() is the step-level API: profile-world's plain steps can call it in place of `step(s); sleep(waitS)`.
 //   node tools/harness/repro-loop.ts     self-check (fixtures, fake agent and clock; no game; plus every waitUntil in repros.json)
-import assert from 'node:assert/strict';
 import { appendFileSync, closeSync, mkdirSync, mkdtempSync, openSync, readdirSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import assert from 'node:assert/strict';
 
 export type Arm = 'on' | 'off';
 export type Until = ({ perArm: number } | { events: number }) & { minFirings?: number };
@@ -58,14 +59,58 @@ export type LoopStep = {
   waitUntil?: WaitUntil; minS?: number; maxS?: number; sameMaxS?: number; between?: 'normal' | 'fast'; setup?: boolean; until?: Until1;
 };
 // hollow: "<text>": a timed-out poll means the condition under test never happened ("hollow repro: <text>; ..."), not a fix result
-export type UntilCond = { path: string; equals?: unknown; notEquals?: unknown; atLeast?: number; atMost?: number; matches?: string };
+export type UntilCond = { path: string; equals?: unknown; notEquals?: unknown; delta?: boolean; atLeast?: number; atMost?: number; matches?: string };
 // one until condition on the value at its path; matches: a regex on the value (a string as is, else its JSON), e.g. a harness op
 // polled until its answer line has the wanted shape (recloud-sv-move: the move op until it placed an object, rc1e)
 export function condMet(c: UntilCond, v: any): boolean {
   return c.equals !== undefined ? v === c.equals : c.notEquals !== undefined ? v !== undefined && v !== null && v !== c.notEquals : c.atLeast !== undefined ? v >= c.atLeast : c.atMost !== undefined ? v <= c.atMost
     : c.matches !== undefined ? v !== undefined && new RegExp(c.matches).test(typeof v === 'string' ? v : JSON.stringify(v)) : !!v;
 }
-export type Until1 = { cmd: string; args?: unknown; all: UntilCond[]; everyS?: number; maxS?: number; failOn?: string; hollow?: string; sameMaxS?: number; timeoutS?: number; progress?: Progress };
+// every condition of an until on one answer. delta: atLeast counts from the wait's first answer (base, one per wait; sim minutes since
+// this step, world-liveness). Both runners (repro.ts, untilMet) call this: untilMet ignored delta until 2026-12-12, so a save already
+// past the absolute value met the wait on its first poll.
+// mutant: ["until delta ignored", "c.delta ? { ...c", "false ? { ...c"]
+// mutant: ["until delta base moves with every answer", "(base[c.path] ??= ", "(base[c.path] = "]
+export function untilAll(all: UntilCond[], base: Record<string, number>, val: (path: string) => any): boolean {
+  return all.map(c => condMet(c.delta ? { ...c, atLeast: c.atLeast! + (base[c.path] ??= val(c.path)) } : c, val(c.path))).every(Boolean);
+}
+// Refusal classes for an until poll that gets an ERROR answer (fail-fast on refusals, 2026-12-09: su-clouded-census-1208l-sp-ea polled
+// "the intro tutorial is running" for the whole maxS). One table, first match wins; texts are the agent's (mods/ts3agent/src McpException,
+// Dispatcher) and the host's "no reply" line. permanent: waiting cannot clear it, fail at once; transient: keep polling; unknown: keep
+// polling and log "until refused-unknown: <text>" once. Every entry carries a real refusal line as its regexCase (self-check below).
+export type RefusalClass = 'permanent' | 'transient' | 'unknown';
+export const REFUSALS: { cls: RefusalClass; re: RegExp; why: string; line: string }[] = [
+  { cls: 'permanent', re: /intro tutorial is running/, why: 'tutorial running', line: 'the intro tutorial is running' },
+  { cls: 'permanent', re: /^unknown command '|^no method /, why: 'unknown op', line: "unknown command 'travel_vacatoin'" },
+  { cls: 'permanent', re: /world must be |unknown world file |world not fresh/, why: 'wrong world', line: 'world must be france, china or egypt' },
+  { cls: 'permanent', re: /\bini \[[^\]]+\][^"]*=\s*1|needs? (the )?(switch|feature)|is (switched )?off\b|is disabled|not enabled/, why: 'feature/switch off', line: 'no footprint ghost ops: ini [Discourage] GhostTest=1, [UserDiag] on' },
+  { cls: 'permanent', re: /household accepts roommates|household, selected or of unknown scope|refused for (the )?household/, why: 'household rule', line: "the active household accepts roommates: EA's roommate story actions would touch it" },
+  { cls: 'transient', re: /game paused, loading or blocked|^busy|\bloading\b|still being timed|already (running|requested|in progress)|page-?in|not ready|channel locked/, why: 'loading/busy', line: "no reply to 'crowd_go' (game paused, loading or blocked?)" },
+  { cls: 'transient', re: /not in live mode|is not open \(state|no active household\b(?! with a home lot)/, why: 'state not reached yet', line: 'not in live mode (state CASState)' },
+];
+export function classifyRefusal(text: string): { cls: RefusalClass; why: string } {
+  const r = REFUSALS.find(e => e.re.test(text));
+  return r ? { cls: r.cls, why: r.why } : { cls: 'unknown', why: 'unlisted' };
+}
+export type Until1 = { cmd: string; args?: unknown; all: UntilCond[]; everyS?: number; maxS?: number; failOn?: string; hollow?: string; modalMaxS?: number; sameMaxS?: number; timeoutS?: number; progress?: Progress };
+// fail-fast on a stuck dialog (c13 sv-smoke 12-05: World.OnWorldLoadFailed's dialog stayed up 15 min under a 900 s load_world until):
+// a poll answer with modal true and one modal_title (agent picker_state) for more than maxS fails the wait with that title. The loading
+// screen ("Loading...") is no dialog. A changed title restarts the clock. Returns the FAIL text or ''. load_world steps use it by
+// default (MODAL_MAX_S), any other until with "modalMaxS".
+export const MODAL_MAX_S = 60;
+export function modalStuck(seen: { title?: string; since?: number }, res: any, now: number, maxS = MODAL_MAX_S): string {
+  const t: string | undefined = res?.modal ? res.modal_title : undefined;
+  if (!t || /^[^:]*: ?loading\b/i.test(t)) { seen.title = undefined; return ''; }
+  if (t !== seen.title) { seen.title = t; seen.since = now; return ''; }
+  return now - seen.since! > maxS * 1000 ? `dialog up ${Math.round((now - seen.since!) / 1000)} s: ${t}` : '';
+}
+// a load_save that drops back to the menu (desimsave-1211: the agent answered "not in a world" for 900 s): while EA loads, the agent
+// does not answer, so an unbroken run of such answers fails the wait. No answer or an in-world answer restarts the clock.
+export function menuDrop(seen: { since?: number }, res: any, now: number, maxS = MODAL_MAX_S): string {
+  if (!res?.ok || res.result?.in_world !== false) { seen.since = undefined; return ''; }
+  seen.since ??= now;
+  return now - seen.since > maxS * 1000 ? `no load: the agent answers from outside a world for ${Math.round((now - seen.since) / 1000)} s${res.result.modal_title ? ` (${res.result.modal_title})` : ''}` : '';
+}
 // "progress": {cmd, args?, path?, maxS} on an until: a second signal for a wait whose own answer says nothing while work goes on. The wait
 // fails once neither its own answer (the values at all[].path) nor the signal moved for maxS. No answer (a load, a save, a sliced page-in
 // that blocks the sim thread) restarts the clock: stallGuard judges a silent game. cmd is an agent command or a host signal:
@@ -125,8 +170,10 @@ export const stepFailText = (cmd: string, error: unknown): string => {
 };
 // "soft": true on a repro step (docs/370 §37): its failure is recorded and the repro goes on, so one run reaches save, reload and the
 // round trip and reports every difference. softGate returns true (recorded) for a soft step, false for a hard one (the caller stops).
-export const softGate = (fails: string[], s: { soft?: boolean; cmd?: string }, i: number, msg: string): boolean => {
+// "soft": "ok" = a best-effort step (docs/370 sec. 200): its failure is logged "SOFT IGNORED" and does not count; hard steps still stop the run
+export const softGate = (fails: string[], s: { soft?: boolean | string; cmd?: string }, i: number, msg: string): boolean => {
   if (!s.soft) return false;
+  if (s.soft === 'ok') return true;
   fails.push(`step ${i} ${s.cmd}: ${msg.replace(/^(\S+ )?FAIL: /, '')}`.slice(0, 700));
   return true;
 };
@@ -154,9 +201,9 @@ export const hollowTag = (u: { hollow?: string }): string => u.hollow ? `hollow 
 // one `until` (see top): resolves with the last answer once met, null when the window ended first; throws when not met in maxS
 export async function untilMet(u: Until1, io: Pick<StepIO, 'ag' | 'sleep' | 'now' | 'halted'>): Promise<any> {
   if (u.progress) throw new Error(`${u.cmd} until: progress is read by repro.ts only; use sameMaxS here`); // never a guard that does not fire
-  const t0 = io.now(), get = (o: any, path: string) => path ? path.split('.').reduce((x, k) => x?.[k], o) : o;  // path "": the whole answer (a bare reflect_call value)
-  const ok = (res: any) => res?.ok && u.all.every(c => condMet(c, get(res.result, c.path)));
   const seen: { v?: string; since?: number } = {};
+  const t0 = io.now(), get = (o: any, path: string) => path ? path.split('.').reduce((x, k) => x?.[k], o) : o;  // path "": the whole answer (a bare reflect_call value)
+  const base: Record<string, number> = {}, ok = (res: any) => res?.ok && untilAll(u.all, base, p => get(res.result, p));
   for (;;) {
     const last = await io.ag(u.cmd, u.args ?? {}, u.timeoutS ? u.timeoutS * 1000 : undefined).catch((e: Error) => ({ ok: false, error: e.message }));
     if (ok(last)) return last;
@@ -227,10 +274,10 @@ export type StepDone = { r: any; secs: number; why: 'fixed' | 'signal' | 'cap' |
 // failed cleanup never fails the run, so its optional is only a note.
 export type Runner = 'repro' | 'prof' | 'loop' | 'reload';
 const WAIT_KEYS = 'waitUntil minS maxS sameMaxS between', BASE_KEYS = 'cmd args note setup waitS timeoutS mustMatch hollow until';
-const PROF_KEYS = `${BASE_KEYS} ${WAIT_KEYS} optional max show pausesClock tally`;
-const STEP_KEYS: Record<Runner, string> = { repro: `${BASE_KEYS} ${WAIT_KEYS} optional max show keysFromPrev expectError probe soft snapshot keep tiers retryS`,
-  prof: `${PROF_KEYS} keep`, loop: `${PROF_KEYS} count`, reload: BASE_KEYS };
-const UNTIL_KEYS: Record<Runner, string> = { repro: 'cmd args all everyS maxS timeoutS hollow failOn show sameMaxS retryOn moves progress', prof: 'cmd args all everyS maxS timeoutS hollow failOn show sameMaxS',
+const PROF_KEYS = `${BASE_KEYS} ${WAIT_KEYS} optional max show pausesClock tally expectLog`;
+const STEP_KEYS: Record<Runner, string> = { repro: `${BASE_KEYS} ${WAIT_KEYS} optional max show keysFromPrev expectError probe soft snapshot keep preNeed expectRefused tiers retryS cameraFarFrom`,
+  prof: `${PROF_KEYS} keep`, loop: `${PROF_KEYS} count`, reload: `${BASE_KEYS} soft` };
+const UNTIL_KEYS: Record<Runner, string> = { repro: 'cmd args all everyS maxS timeoutS hollow failOn show sameMaxS retryOn moves modalMaxS progress naOn', prof: 'cmd args all everyS maxS timeoutS hollow failOn show sameMaxS',
   loop: 'cmd args all everyS maxS timeoutS hollow failOn show sameMaxS', reload: 'cmd args all everyS maxS timeoutS hollow' };
 const CLEANUP_KEYS: Partial<Record<Runner, string>> = { repro: 'cmd args max waitS optional note', prof: 'cmd args max waitS optional note' };
 const COMPARE = ['equals', 'notEquals', 'atLeast', 'atMost', 'matches'];
@@ -239,13 +286,18 @@ const COMPARE = ['equals', 'notEquals', 'atLeast', 'atMost', 'matches'];
 // mutant: ["a wait key without waitUntil passes", "if (s.waitUntil === undefined) for", "if (false) for"]
 // mutant: ["a one-Sim household passes", "n < 2 || ", ""]
 // mutant: ["a nine-Sim household passes", " || n > 8", ""]
+// mutant: ["an unfilled $on passes", "if (left) out.push", "if (false) out.push"]
 // mutant: ["keys after expectError pass", "s.expectError !== undefined && ", "false && "]
+const unfilledOn = (o: unknown) => /(?<!\\)"\$on(:[^"]*)?"/.exec(JSON.stringify(o))?.[0];
 export function ignoredKeys(e: any, runner: 'repro' | 'prof'): string[] {
   const out: string[] = [];
   const keys = (o: any, allowed: string, where: string) => { const known = allowed.split(' '); for (const k of Object.keys(o ?? {})) if (!known.includes(k)) out.push(`${where}: ${k}`); };
   const step = (s: any, run: Runner, where: string) => {
     if (s.probe !== undefined) { keys(s, 'probe max waitS soft note', where); return; }
     keys(s, STEP_KEYS[run], where);
+    // sent as text the agent reads it as false: both arms ran with the switch off (ip-boat-roam-cap 2026-12-22)
+    const left = unfilledOn(run === 'loop' ? { ...s, args: subst(s.args, 'on') } : s);
+    if (left) out.push(`${where}: ${left} is filled in only in loop step args; write the arm's value`);
     if (s.waitUntil === undefined) for (const k of ['minS', 'maxS', 'sameMaxS']) if (s[k] !== undefined) out.push(`${where}: ${k} without waitUntil`);
     if (s.hollow !== undefined && s.mustMatch === undefined && s.cmd !== 'value_check') out.push(`${where}: hollow without mustMatch`);
     if (s.expectError !== undefined && (s.until || s.mustMatch || s.waitUntil || s.waitS)) out.push(`${where}: until / mustMatch / waitUntil / waitS after expectError`);
@@ -257,7 +309,7 @@ export function ignoredKeys(e: any, runner: 'repro' | 'prof'): string[] {
       keys(s.until, UNTIL_KEYS[run], `${where} until`);
       if (s.until.moves !== undefined) keys(s.until.moves, 'times minM x z', `${where} until.moves`); // walk-target.ts movesSeen
       for (const c of s.until.all ?? []) {
-        keys(c, `path ${run === 'repro' ? 'delta ' : ''}${COMPARE.join(' ')}`, `${where} until.all`);
+        keys(c, `path delta ${COMPARE.join(' ')}`, `${where} until.all`);
         const cmp = COMPARE.filter(k => c[k] !== undefined);
         if (cmp.length > 1) out.push(`${where} until.all ${c.path}: only one of ${cmp.join(', ')} is tested`);
       }
@@ -268,7 +320,11 @@ export function ignoredKeys(e: any, runner: 'repro' | 'prof'): string[] {
   (e.steps ?? []).forEach((s: any, i: number) => step(s, runner, `step ${i} ${s.cmd ?? 'probe'}`));
   if (runner === 'prof') (e.loop?.steps ?? []).forEach((s: any, i: number) => step(s, 'loop', `loop step ${i} ${s.cmd}`));
   else if (e.loop) out.push('loop: only profile-world.ts runs it');
-  (e.cleanup ?? []).forEach((c: any, i: number) => keys(c, CLEANUP_KEYS[runner]!, `cleanup ${i} ${c.cmd}`));
+  (e.cleanup ?? []).forEach((c: any, i: number) => {
+    keys(c, CLEANUP_KEYS[runner]!, `cleanup ${i} ${c.cmd}`);
+    const left = unfilledOn(c);
+    if (left) out.push(`cleanup ${i} ${c.cmd}: ${left} is filled in only in loop step args; write the value`);
+  });
   return out;
 }
 
@@ -294,11 +350,11 @@ export async function armWait(s: LoopStep, io: StepIO, read: string[] = [], capF
   const before = names.length ? await patches() : {}, min0 = conds.some(c => 'simMinutes' in c) ? await simMin() : NaN;
   const where = () => `step ${s.cmd} waitUntil ${JSON.stringify(s.waitUntil)}`;
   if (conds.some(c => 'simMinutes' in c) && !Number.isFinite(min0)) throw new Error(`${where()}: no Sim clock (time minutes_total) before the step`);
-  const wait = async (): Promise<{ t0: number; why: StepDone['why'] }> => {
-    const t0 = io.now();
+  const wait = async (spentMs = 0): Promise<{ t0: number; why: StepDone['why'] }> => {
+    const t0 = io.now() - spentMs; // the disk check of a save (save-written.ts, r.saveCheckMs) is part of the step's wait
     if (s.between) await io.ag('set_speed', { speed: 'ultra' });
     let why: StepDone['why'] = 'fixed';
-    if (!conds.length) { if (s.waitS) await io.sleep(s.waitS * 1000); }
+    if (!conds.length) { if (s.waitS) await io.sleep(Math.max(0, s.waitS * 1000 - spentMs)); }
     else {
       const quiet = conds.filter((c): c is { quiet: number; iterMs?: number } => 'quiet' in c);
       const iterMs = Math.min(...quiet.map(c => c.iterMs ?? QUIET_ITER_MS)), quietMs = Math.max(0, ...quiet.map(c => c.quiet));
@@ -348,10 +404,10 @@ export async function armWait(s: LoopStep, io: StepIO, read: string[] = [], capF
 export async function runStep(s: LoopStep, io: StepIO, read: string[] = []): Promise<StepDone> {
   const { conds, names, before, patches, wait } = await armWait(s, io, read);
   const r = await io.step(s);
-  const { t0, why } = await wait();
+  const { t0, why } = await wait(Number(r?.saveCheckMs ?? 0));
   if (s.until && why !== 'window') {
     const met = await untilMet(s.until, io).catch((e: Error) => { throw new Error(HOLLOW.test(e.message) ? `${e.message} (step ${s.cmd})` : `step ${s.cmd}: ${e.message}`); });
-    if (met) (io.log ?? (l => console.log(`${new Date().toISOString().slice(11, 19)} ${l}`)))(`  until met after ${((io.now() - t0) / 1000).toFixed(0)} s: ${JSON.stringify(met.result).slice(0, 160)}`);
+    (io.log ?? (l => console.log(`${new Date().toISOString().slice(11, 19)} ${l}`)))(met ? `  until met after ${((io.now() - t0) / 1000).toFixed(0)} s: ${JSON.stringify(met.result).slice(0, 160)}` : `  until NOT met: the window ended after ${((io.now() - t0) / 1000).toFixed(0)} s`);
   }
   if (s.between) await io.ag('set_speed', { speed: s.between });
   const after = names.length ? await patches() : {};
@@ -437,23 +493,73 @@ export const STOP_LINE = /((?:stopped at \d+ events|loop (?:cap|window end) reac
 // set_speed while the game speed is locked (a dialog is open or the game is saving; ip-p6int-stalelot-ab 2026-10-25 failed on it):
 // log the open dialog, retry every 5 s; fail-fast rule: progress checked every 30 s (still locked = a miss), 2 misses = the step
 // fails with the dialog named. r0 = the first answer; any other answer goes back unchanged.
+// main_menu refused with "close the open dialog first" gets the same retry (ip-clouded-integ 2026-12-05: EA's "Check Out Your
+// Smart Phone!" tutorial on the player profile was open at main_menu; the step's until then polled 600 s without a new request).
 const LOCKED = /game speed is locked/;
+export const MENU_LOCKED = /close the open dialog first/;
 export async function untilUnlocked(call: () => Promise<any>, r0: any,
-  io: { sleep: (ms: number) => Promise<unknown>; now: () => number; log: (l: string) => void; dialog: () => Promise<string> }) {
-  if (r0?.ok || !LOCKED.test(String(r0?.error))) return r0;
+  io: { sleep: (ms: number) => Promise<unknown>; now: () => number; log: (l: string) => void; dialog: () => Promise<string> },
+  re = LOCKED, what = 'set_speed: game speed') {
+  if (r0?.ok || !re.test(String(r0?.error))) return r0;
   const t0 = io.now();
   let r = r0, misses = 0, next = t0 + 30000;
-  io.log(`set_speed: game speed locked, open dialog ${await io.dialog()}; retrying every 5 s (fail after 2 x 30 s)`);
+  io.log(`${what} locked, open dialog ${await io.dialog()}; retrying every 5 s (fail after 2 x 30 s)`);
   for (;;) {
     await io.sleep(5000);
     r = await call();
-    if (r?.ok || !LOCKED.test(String(r?.error))) { io.log(`set_speed: unlocked after ${((io.now() - t0) / 1000).toFixed(0)} s`); return r; }
+    if (r?.ok || !re.test(String(r?.error))) { io.log(`${what} unlocked after ${((io.now() - t0) / 1000).toFixed(0)} s`); return r; }
     if (io.now() < next) continue;
     const d = await io.dialog();
     if (++misses >= 2) return { ...r, error: `${r.error}; still locked after ${((io.now() - t0) / 1000).toFixed(0)} s (2 checks), open dialog ${d}` };
-    io.log(`set_speed: still locked after ${((io.now() - t0) / 1000).toFixed(0)} s (check ${misses} of 2), open dialog ${d}`);
+    io.log(`${what} still locked after ${((io.now() - t0) / 1000).toFixed(0)} s (check ${misses} of 2), open dialog ${d}`);
     next += 30000;
   }
+}
+
+// load_world / load_save from the menu while EA still leaves the world (sv-clouded-integ 2026-12-05: main_menu's until saw
+// in_world false during LeaveInWorldState; the load request ran before MainMenu.Init, MainMenu then overrode it and the game sat
+// at the menu for 900 s). Polls EA's GameStates.IsWorldShuttingDown + HasPendingState every 2 s until both are false; fails
+// after maxS. An answer that is not a bool (older agent, reflect error) is logged once and the load goes on as before.
+// a load the agent never sent: the menu-settle poll still waited for its reply (r1f 2026-12-08 bp-clouded-rhhh-steps: "previous
+// request still pending", the until then sat 900 s at the menu with the game alive); repro.ts re-sends it once the agent answers
+// any command refused with "previous request still pending" was never posted to the mailbox, so it is safe to send again
+// (followfold-chain2 2026-12-26 pet-recreate-dog-off: autopilot refused behind a stalled sim thread)
+export const loadNotSent = (cmd: string, r: any): boolean => !r?.ok && /previous request still pending/.test(String(r?.error ?? ''));
+export const settledVal =(r: any): boolean | null => !r?.ok ? null : r.result === false || r.result === 'False' ? false : r.result === true || r.result === 'True' ? true : null;
+export async function untilMenuSettled(ag: (cmd: string, args?: any) => Promise<any>,
+  io: { sleep: (ms: number) => Promise<unknown>; now: () => number; log: (l: string) => void }, maxS = 300): Promise<string | null> {
+  const t0 = io.now();
+  for (let n = 0; ; n++) {
+    const a = await ag('reflect_call', { path: 'Sims3.Gameplay.GameStates.get_IsWorldShuttingDown' });
+    const b = await ag('reflect_call', { path: 'Sims3.Gameplay.GameStates.HasPendingState' });
+    const va = settledVal(a), vb = settledVal(b);
+    if (va === null || vb === null) { io.log(`menu settle: cannot read the game state (${JSON.stringify(va === null ? a : b).slice(0, 160)}); loading as before`); return null; }
+    if (!va && !vb) { if (n) io.log(`menu settle: menu ready after ${((io.now() - t0) / 1000).toFixed(0)} s`); return null; }
+    if (io.now() - t0 >= maxS * 1000) return `FAIL: world still shutting down (${va}) or a state change pending (${vb}) after ${maxS} s; not loading`;
+    if (!n) io.log(`menu settle: world shutting down ${va}, state change pending ${vb}; waiting before the load`);
+    await io.sleep(2000);
+  }
+}
+
+// load_save with "reload": true goes through the main menu (docs/204 §12: after a travel save EA's in-world reload opens the
+// holiday world; the menu path clears that flag). "inWorld": true keeps the in-world reload, for a step that tests it.
+// Returns the args to send, or why the menu was not reached.
+export async function menuReload(ag: (cmd: string, args?: any) => Promise<any>, cmd: string, args: any,
+  io: { sleep: (ms: number) => Promise<unknown>; now: () => number; log: (l: string) => void }, maxS = 600): Promise<{ args: any; why: string | null }> {
+  if (cmd !== 'load_save' || !args?.reload) return { args, why: null };
+  const { inWorld, ...sent } = args;
+  if (inWorld) { io.log('load_save reload: route in world'); return { args: sent, why: null }; }
+  delete sent.reload;
+  const inGame = async () => (await ag('game_state'))?.result?.in_world !== false; // no answer counts as in the world
+  if (await inGame()) {
+    io.log('load_save reload: route main menu, leaving to the main menu first');
+    const dialog = async () => JSON.stringify((await ag('pending_dialogs').catch(() => null))?.result ?? null).slice(0, 300);
+    const r = await untilUnlocked(() => ag('main_menu'), await ag('main_menu'), { ...io, dialog }, MENU_LOCKED, 'main_menu: dialog');
+    if (!r?.ok && !/still pending|no reply/.test(String(r?.error))) return { args: sent, why: `main_menu before the load: ${r?.error}` };
+    for (const t0 = io.now(); await inGame(); await io.sleep(2000))
+      if (io.now() - t0 >= maxS * 1000) return { args: sent, why: `still in the world ${maxS} s after main_menu; not loading` };
+  } else io.log('load_save reload: route main menu, not in a world');
+  return { args: sent, why: await untilMenuSettled(ag, io) };
 }
 
 // onArm: called at each firing's start, before its first step (profile-world.ts: arm slice + ts3native snapshot for wait-ab.ts
@@ -520,7 +626,30 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
     assert.deepEqual([r.ok, t], [false, 60000]); assert.match(r.error, /still locked after 60 s \(2 checks\), open dialog \{"open":true,"dialog":"Save"\}/);
     assert.equal(lines.length, 2); // first notice + check 1
     const other = { ok: false, error: 'no such speed' };
-    assert.equal(await untilUnlocked(async () => ({ ok: true }), other, lio), other); }
+    assert.equal(await untilUnlocked(async () => ({ ok: true }), other, lio), other);
+    // main_menu refused while a dialog is open: retried with MENU_LOCKED until accepted
+    t = 0; n = 0; lines.length = 0;
+    const menuR = { ok: false, error: 'close the open dialog first' };
+    r = await untilUnlocked(async () => ++n >= 2 ? { ok: true, result: { leaving: 'LiveModeState' } } : menuR, menuR, lio, MENU_LOCKED, 'main_menu: dialog');
+    assert.deepEqual([r.ok, t], [true, 10000]); assert.match(lines[0], /^main_menu: dialog locked/);
+    assert.equal(await untilUnlocked(async () => menuR, lockedR, lio, MENU_LOCKED), lockedR); }
+  // untilMenuSettled: shutting down twice then ready; never ready -> FAIL at maxS; old agent (error) -> go on
+  { let t = 0, k = 0; const lines: string[] = [];
+    const mio = { sleep: async (ms: number) => { t += ms; }, now: () => t, log: (l: string) => lines.push(l) };
+    const bool = (v: unknown) => ({ ok: true, result: v });
+    assert.equal(await untilMenuSettled(async (_c, a) => bool(a.path.endsWith('IsWorldShuttingDown') ? ++k <= 2 : false), mio), null);
+    assert.deepEqual([t, lines.length], [4000, 2]); assert.match(lines[1], /menu ready after 4 s/);
+    t = 0; assert.match(String(await untilMenuSettled(async () => bool('True'), mio, 10)), /^FAIL: world still shutting down \(true\).*after 10 s/);
+    t = 0; lines.length = 0;
+    assert.equal(await untilMenuSettled(async () => ({ ok: false, error: "no method 'HasPendingState'" }), mio), null);
+    assert.deepEqual([t, lines.length], [0, 1]); assert.match(lines[0], /cannot read the game state/);
+    assert.equal(settledVal({ ok: true, result: { x: 1 } }), null);
+    // real answer of r1f 2026-12-08 bp-clouded-rhhh-steps; "no reply" may have started the load, so it is not re-sent
+    assert.equal(loadNotSent('load_world', { ok: false, error: 'RPCException: Error: previous request still pending' }), true);
+    assert.equal(loadNotSent('load_world', { ok: false, error: "no reply to 'load_world' (game paused, loading or blocked?)" }), false);
+    assert.equal(loadNotSent('load_world', { ok: true, result: { loading: 'Bridgeport.world' } }), false);
+    assert.equal(loadNotSent('autopilot', { ok: false, error: 'RPCException: Error: previous request still pending' }), true);
+    assert.equal(loadNotSent('autopilot', { ok: false, error: "no reply to 'autopilot' (game paused, loading or blocked?)" }), false); }
   // onArm: once per firing, before its steps, with the arm and firing number
   { const s0 = sim(() => 1), seen: string[] = [];
     await runLoop(L({ perArm: 2 }), 30 * 60000, { ...s0.io, onArm: async (a, n) => { seen.push(`${a}${n}:${s0.log.length}`); } });
@@ -670,6 +799,88 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
     assert.equal(condMet({ path: '', matches: mv }, 'recloud: move none placed (born baselines 6)'), false);
     assert.equal(condMet({ path: 'x', matches: mv }, undefined), false);
     assert.equal(condMet({ path: '', matches: '"left":0' }, { left: 0 }), true);
+    // modalStuck: c13 sv-smoke picker_state answers (modal true 15 min after World.OnWorldLoadFailed); the loading screen of the first load is no dialog
+    {
+      const st = (modal: boolean, modal_title?: string) => ({ controller: false, model_ready: true, modal, ...(modal_title ? { modal_title } : {}) });
+      const fail = 'ModalDialog: World load failed | OK', seen: { title?: string; since?: number } = {};
+      assert.equal(modalStuck(seen, st(true, fail), 0), '', 'first sight starts the clock');
+      assert.equal(modalStuck(seen, st(true, fail), 59_000), '', 'mutation: under 60 s is no FAIL');
+      assert.match(modalStuck(seen, st(true, fail), 61_000), /^dialog up 61 s: ModalDialog: World load failed/, 'a dialog up 61 s fails with its title');
+      const ld: { title?: string; since?: number } = {};
+      for (const t of [0, 100_000, 300_000]) assert.equal(modalStuck(ld, st(true, 'LoadingScreen: Loading... '), t), '', 'mutation: the loading screen never fails');
+      const ch: { title?: string; since?: number } = {};
+      modalStuck(ch, st(true, 'A: one'), 0); assert.equal(modalStuck(ch, st(true, 'A: two'), 61_000), '', 'mutation: a new title restarts the clock');
+      modalStuck(ch, st(false), 62_000); assert.equal(modalStuck(ch, st(true, 'A: two'), 70_000), '', 'mutation: a closed dialog resets');
+      assert.equal(modalStuck({ title: 'x', since: 0 }, st(true), 999_000), '', 'old agent (no modal_title): never fails');
+    }
+    {
+      const at = { ok: true, result: { in_world: false, modal: true, modal_title: 'M: x' } }, s1: { since?: number } = {};
+      assert.equal(menuDrop(s1, at, 0), '');
+      assert.equal(menuDrop(s1, at, 59_000), '', 'under 60 s is no FAIL');
+      assert.match(menuDrop(s1, at, 61_000), /^no load: .* 61 s \(M: x\)$/);
+      for (const r of [{ ok: false }, null, { ok: true, result: { in_world: true } }, { ok: true, result: {} }]) { const s2: { since?: number } = {}; menuDrop(s2, at, 0); assert.equal(menuDrop(s2, r, 30_000), ''); assert.equal(menuDrop(s2, at, 61_000), '', 'the clock restarts'); }
+    }
+    // sameStuck: the 1208w EA France wait (CloudedBornLeft 1 from 13:49:38 to 14:09:51)
+    {
+      const sd: { v?: string; since?: number } = {};
+      assert.equal(sameStuck(sd, 1, 0, 660), '', 'first sight starts the clock');
+      assert.equal(sameStuck(sd, 1, 600_000, 660), '', 'mutation: under sameMaxS is no FAIL');
+      assert.match(sameStuck(sd, 1, 661_000, 660), /^answer 1 unchanged for 661 s/, 'left 1 for 661 s fails');
+      const mv2: { v?: string; since?: number } = {};
+      sameStuck(mv2, 3, 0, 660); assert.equal(sameStuck(mv2, 2, 500_000, 660), '', 'mutation: progress restarts the clock');
+      assert.equal(sameStuck(mv2, 2, 1_100_000, 660), '', 'mutation: 600 s after the last change is no FAIL');
+    }
+    // progressSignal: the host signals on real files, the agent one through its path
+    {
+      const d = mkdtempSync(join(tmpdir(), 'progress-')), log = join(d, 'n.log'), saves = join(d, 'Saves'), sv = join(saves, 'A.sims3');
+      try {
+        mkdirSync(sv, { recursive: true }); writeFileSync(log, 'ts3fixes: recloud begun recloud\n');
+        const io2 = { ag: async () => ({ ok: true, result: { a: { b: 7 } } }), log, saves }, v = async (f: () => Promise<{ value?: unknown }>) => (await f()).value;
+        const nl = progressSignal({ cmd: 'native_log', args: { match: '^ts3fixes: recloud ' }, maxS: 75 }, io2);
+        assert.equal(await v(nl), 0, 'lines from before the wait do not count');
+        appendFileSync(log, 'ts3fixes: recloud stage=walk ms=1.0\nother\n'); assert.equal(await v(nl), 1); assert.equal(await v(nl), 1);
+        writeFileSync(log, 'ts3fixes: recloud begun recloud\n'); assert.equal(await v(nl), 2, 'a new, shorter log is read from its start');
+        const sm = progressSignal({ cmd: 'saves_mark', maxS: 120 }, io2), v0 = JSON.stringify(await v(sm));
+        assert.equal(JSON.stringify(await v(sm)), v0); writeFileSync(join(sv, 'w.nhd'), 'x'); assert.notEqual(JSON.stringify(await v(sm)), v0, 'a written save file moves it');
+        assert.equal(await v(progressSignal({ cmd: 'x', path: 'a.b', maxS: 9 }, io2)), 7);
+      } finally { rmSync(d, { recursive: true, force: true }); }
+    }
+    // untilMet (profile runs): sameMaxS fails a stopped value early, a moving one runs on
+    {
+      let clk = 0, v = 0; const uio = (move: number) => ({ ag: async () => ({ ok: true, result: { minutes_total: v += move } }), sleep: async (ms: number) => { clk += ms; }, now: () => clk, halted: () => false });
+      const u: Until1 = { cmd: 'time', all: [{ path: 'minutes_total', atLeast: 100 }], everyS: 20, maxS: 3300, sameMaxS: 180 };
+      await assert.rejects(untilMet(u, uio(0)), /unchanged for 200 s \(sameMaxS 180\)/); assert.ok(clk < 300_000, 'early, not at maxS');
+      clk = 0; assert.ok(await untilMet(u, uio(5))); assert.ok(clk > 180_000, 'a moving value outlives sameMaxS');
+      // delta: counts from the first answer, not from 0 (world-liveness-bp: 2 sim days; the save starts at ~20350)
+      const d: Until1 = { cmd: 'time', all: [{ path: 'minutes_total', atLeast: 2880, delta: true }], everyS: 20, maxS: 3300 };
+      clk = 0; v = 20350; const r = await untilMet(d, uio(20)); assert.equal(r.result.minutes_total, 20370 + 2880); assert.equal(clk, 144 * 20_000);
+      assert.ok(await untilMet({ ...d, all: [{ path: 'minutes_total', atLeast: 2880 }] }, uio(20)), 'without delta the value is absolute'); assert.equal(clk, 144 * 20_000, 'met on the first poll');
+      const lines: string[] = []; clk = 0; let polls = 0; await runStep({ cmd: 'time', until: d }, { ...uio(20), step: async () => {}, halted: () => ++polls > 3, log: (l: string) => lines.push(l) } as any);
+      assert.ok(lines.some(l => /until NOT met: the window ended/.test(l)) && !lines.some(l => /until met/.test(l)), lines.join('|'));
+      await assert.rejects(untilMet({ ...u, progress: { cmd: 'time', maxS: 9 } }, uio(5)), /repro\.ts only/);
+    }
+    // progressStuck: a re-cloud job answers "recloud: running ..." while it works; its log lines are the signal
+    {
+      const p: Progress = { cmd: 'native_log', args: { match: '^ts3fixes: recloud ' }, maxS: 75 }, run = { ok: true, value: ['recloud: running recloud'] }, sg = (n: number) => ({ ok: true, value: n });
+      let sp: { v?: string; since?: number } = {};
+      assert.equal(progressStuck(sp, run, sg(1), 0, p), '');
+      assert.equal(progressStuck(sp, run, sg(1), 75_000, p), '', 'at the limit is no FAIL');
+      assert.match(progressStuck(sp, run, sg(1), 76_000, p), /^no progress \(native_log .*\): answer .* unchanged for 76 s \(progress\.maxS 75\)$/);
+      sp = {}; progressStuck(sp, run, sg(1), 0, p); progressStuck(sp, run, sg(2), 70_000, p);
+      assert.equal(progressStuck(sp, run, sg(2), 140_000, p), '', 'a slow wait whose signal moves goes on');
+      sp = {}; progressStuck(sp, { ok: true, value: 3 }, sg(1), 0, p); progressStuck(sp, { ok: true, value: 2 }, sg(1), 70_000, p);
+      assert.equal(progressStuck(sp, { ok: true, value: 2 }, sg(1), 140_000, p), '', 'its own answer moving is progress');
+      for (const [o, g2] of [[{ ok: false }, sg(1)], [run, { ok: false }], [null, sg(1)]] as any[]) {
+        sp = {}; progressStuck(sp, run, sg(1), 0, p); progressStuck(sp, o, g2, 60_000, p);
+        assert.equal(progressStuck(sp, run, sg(1), 100_000, p), '', 'a silent game restarts the clock');
+      }
+      assert.equal(progressBad(p, 120), ''); assert.match(progressBad('sims'), /needs/); assert.match(progressBad({ cmd: 'time' }), /needs/);
+      assert.match(progressBad(p, 75), /not under/); assert.match(progressBad({ cmd: 'native_log', maxS: 9 }), /args\.match/);
+      const st = { n: 0, rest: '' }, re = new RegExp(p.args.match); // lines copied from ts3native.log
+      assert.equal(countLines(st, 'ts3fixes: recloud begun recloud:0x6C11001BA64BDAF0\r\nts3fixes: recl', re), 1);
+      assert.equal(countLines(st, 'oud begun recloud:0x6C11001BA64BDAF0\nts3fixes: pagein-cost lot=0x7D6F001A00D62480 objects=1\n', re), 2, 'split line once, other lines not');
+      assert.equal(countLines({ n: 0, rest: '' }, 'ab\ncd', /cd/), 0, 'an unfinished line waits');
+    }
     // notEquals (npcloopexit-venue arrival: the lot is not the one the Sim started on); a missing or null value (in transit) is not "another lot"
     assert.equal(condMet({ path: 'lot', notEquals: 'Home' }, 'Hogan\'s'), true);
     assert.equal(condMet({ path: 'lot', notEquals: 'Home' }, 'Home'), false);
@@ -688,6 +899,12 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
   }
   g = game({}); d = await runStep({ cmd: 'strand_many', waitS: 3, between: 'normal' }, g.io);
   assert.deepEqual([d.why, d.secs, g.calls], ['fixed', 3, ['set_speed ultra', 'set_speed normal']]);
+  // saveCheckMs (save-written.ts): the save check's time is part of waitS, never added to it
+  for (const [spent, left] of [[7000, 23000], [40000, 0]]) {
+    const slept: number[] = []; let clk = 0;
+    const x = await runStep({ cmd: 'save_game', waitS: 30 }, { ag: async () => ({}), step: async () => { clk += spent; return { ok: true, saveCheckMs: spent }; }, sleep: async (ms: number) => { slept.push(ms); clk += ms; }, now: () => clk, halted: () => false } as any);
+    assert.deepEqual(slept, [left]); assert.equal(x.secs, Math.max(30, spent / 1000));
+  }
   // runSteps: after the window end, stop at a step with an until (or right after one the end cut); fixed-wait steps run on
   {
     const ran: string[] = [], logs: string[] = [];
@@ -749,15 +966,26 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
     assert.deepEqual(ig({ cmd: 'a', until: { cmd: 'b', all: [], moves: { time: 2 } } }), ['step 0 a until.moves: time']);
     assert.deepEqual(ig({ cmd: 'a', keep: { l: 'lot' } }, 'prof'), []);
     assert.deepEqual(ig({ cmd: 'a', expectError: 'no', waitS: 3 }), ['step 0 a: until / mustMatch / waitUntil / waitS after expectError']);
-    assert.deepEqual(ig({ cmd: 'clouded_sweep', args: { reload: [{ cmd: 'load_world', soft: true }] } }), ['step 0 clouded_sweep reload 0 load_world: soft']);
+    assert.deepEqual(ig({ cmd: 'clouded_sweep', args: { reload: [{ cmd: 'load_world', optional: true }, { cmd: 'reflect_call', soft: true }] } }), ['step 0 clouded_sweep reload 0 load_world: optional']);
     assert.match(ig({ cmd: 'a', waitUntil: { simMinutes: 4 } })[0], /maxS/);
     const lp = { loop: { steps: [{ cmd: 'f', count: {} }] }, cleanup: [{ cmd: 'c', until: {} }] };
     assert.deepEqual(ignoredKeys(lp, 'prof'), ['cleanup 0 c: until']); assert.equal(ignoredKeys(lp, 'repro')[0], 'loop: only profile-world.ts runs it');
+    // "$on" outside loop step args reaches the game as text; other "$" texts (regexes, prose) are meant
+    for (const run of ['repro', 'prof'] as const) {
+      assert.match(ig({ cmd: 'patches', args: { a: '$on' } }, run)[0], /^step 0 patches: "\$on" is filled in only in loop step args/);
+      assert.equal(ig({ cmd: 'x', args: { n: [{ h: '$on:2:1' }] } }, run).length, 1);
+      assert.equal(ig({ cmd: 'x', until: { cmd: 'patches', args: { a: '$on' }, all: [] } }, run).length, 1);
+      assert.deepEqual(ig({ cmd: 'x', args: { a: true, re: 'problems=0( |$)', t: 'say "$on"' }, mustMatch: '^on$' }, run), []);
+      assert.equal(ignoredKeys({ steps: [], cleanup: [{ cmd: 'patches', args: { a: '$on' } }] }, run).length, 1);
+    }
+    const lo = (s: any) => ignoredKeys({ loop: { steps: [s] } }, 'prof');
+    assert.deepEqual(lo({ cmd: 'patches', args: { a: '$on', b: '$on:2:1' } }), []);
+    assert.equal(lo({ cmd: 'x', args: { a: '$on:2' } }).length, 1); assert.equal(lo({ cmd: 'x', until: { cmd: 'y', args: { a: '$on' }, all: [] } }).length, 1);
     assert.deepEqual(showKeys({ ab: 1, c: 2 }, 'a'), { ab: 1 });
     const { readFileSync: rd } = await import('node:fs');
     for (const f of ['repro.ts', 'profile-world.ts', 'queue.ts']) assert.match(rd(new URL('./' + f, import.meta.url), 'utf8'), /ignoredKeys\((e|r|reproEntry), /, `${f} checks the step keys`);
     const rs = rd(new URL('./repro.ts', import.meta.url), 'utf8').replace(/^\s*\/\/ mutant:.*$/gm, '');
-    for (const t of ['if (ignored.length) {', 'const waited = await armed.wait()', '}, [], true)']) assert.ok(rs.includes(t), `repro.ts: ${t}`);
+    for (const t of ['if (ignored.length) {', 'const waited = await armed.wait(spentMs)', '}, [], true)']) assert.ok(rs.includes(t), `repro.ts: ${t}`);
   }
   assert.throws(() => checkStep({ cmd: 'x', waitUntil: { simMinutes: 9 }, maxS: 5, sameMaxS: 5 }), /sameMaxS/);
   assert.throws(() => checkStep({ cmd: 'x', waitUntil: { quiet: 9 }, maxS: 5, sameMaxS: 3 }), /sameMaxS/);
@@ -777,6 +1005,19 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
     const doSteps = [...(e.steps ?? []), ...(e.loop?.steps ?? [])].filter((s: any) => s.cmd === 'crowd_do');
     for (const s of doSteps) assert.ok(!/(^|\|)(Sit|Read)(\||$)/.test(String(s.args?.interaction)), `${e.id}: crowd_do offers Sit / Read (not a D follower)`);
   }
+  // set_speed takes the agent's speeds only ("fastest" failed every rh-* repro at the step, clouded-integ-1205c sv-rhaway-sp)
+  const badSpeed = (e: any) => [...(e.steps ?? []), ...(e.loop?.steps ?? [])].filter((s: any) => s.cmd === 'set_speed' && !['pause', 'normal', 'fast', 'ultra', 'skip'].includes(s.args?.speed)).length;
+  assert.equal(badSpeed({ steps: [{ cmd: 'set_speed', args: { speed: 'fastest' } }] }), 1);
+  assert.equal(badSpeed({ loop: { steps: [{ cmd: 'set_speed', args: { speed: 'ultra' } }] } }), 0);
+  for (const e of repros) assert.equal(badSpeed(e), 0, `${e.id}: set_speed speed must be pause, normal, fast, ultra or skip`);
+  // a save_result that expects the refusal needs expectRefused on its save_game, else repro.ts fails the job there (pet-recreate-rerun3-1223)
+  const unmarkedRefusal = (e: any) => (e.steps ?? []).filter((s: any, i: number) => s.cmd === 'save_game' && !s.expectRefused
+    && e.steps[i + 1]?.cmd === 'save_result' && /refused the save/.test(String(e.steps[i + 1].mustMatch))).length;
+  const refused = { cmd: 'save_result', mustMatch: '"error":"[^"]*refused the save' };
+  assert.equal(unmarkedRefusal({ steps: [{ cmd: 'save_game' }, refused] }), 1);
+  assert.equal(unmarkedRefusal({ steps: [{ cmd: 'save_game', expectRefused: true }, refused, { cmd: 'save_game' }, { cmd: 'save_result', mustMatch: '"state":"ok"' }] }), 0);
+  for (const e of repros) assert.equal(unmarkedRefusal(e), 0, `${e.id}: save_game before a refused save_result needs "expectRefused": true`);
+  for (const e of repros) assert.deepEqual(ignoredKeys(e, 'prof').filter(x => x.includes('$on')), [], `${e.id}: "$on" outside loop step args`);
   let adaptive = 0;
   for (const e of repros) {
     for (const s of e.steps ?? []) if (s.waitUntil) { checkStep(s); adaptive++; }
@@ -808,12 +1049,13 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
     assert.equal(softGate(f, { cmd: 'a' }, 3, 'FAIL: x'), false); assert.deepEqual(f, [], 'a hard step is not recorded');
     assert.equal(softGate(f, { cmd: 'reflect_call', soft: true }, 13, '12:00:00 FAIL: hollow repro: no spawn'), true);
     assert.equal(softGate(f, { cmd: 'reflect_call', soft: true }, 20, 'FAIL: roundtrip differs 2'), true);
+    assert.equal(softGate(f, { cmd: 'camera', soft: 'ok' }, 10, 'FAIL: step failed'), true); assert.equal(f.length, 2, 'soft ok is not recorded');
     assert.deepEqual(f, ['step 13 reflect_call: hollow repro: no spawn', 'step 20 reflect_call: roundtrip differs 2']);
     assert.match(softVerdict('PASS', f), /^FAIL: 2 soft step failure\(s\): step 13 .*step 20 /);
     assert.equal(softVerdict('PASS', []), 'PASS');
     assert.match(softVerdict('FAIL: 1 stuck', f), /^FAIL: 1 stuck \(\+2 soft/);
     const src = readFileSync(new URL('./repro.ts', import.meta.url), 'utf8').replace(/^\s*\/\/ mutant:.*$/gm, ''); // repro.ts must route every step failure through the gate
-    for (const t of ["bad(s, stepNo, 'FAIL: ' + mm)", "bad(s, stepNo, 'FAIL: step failed')", 'softVerdict(verdict, softFails)', "if (vf) await bad(s, stepNo, 'FAIL: ' + vf);", 'if (!last?.ok) seenSame.since = undefined;', 'const same = u.sameMaxS && last?.ok ? sameStuck(', 'if (same && await bad(s, stepNo,'])
+    for (const t of ["bad(s, stepNo, 'FAIL: ' + (s.preNeed ? `HOLLOW-PRE ${s.preNeed}: ` : '') + mm)", "bad(s, stepNo, 'FAIL: step failed')", 'softVerdict(verdict, softFails)', "if (vf) await bad(s, stepNo, 'FAIL: ' + vf);", 'if (!last?.ok) seenSame.since = undefined;', 'const same = u.sameMaxS && last?.ok ? sameStuck(', 'if (same && await bad(s, stepNo,'])
       assert.ok(src.includes(t), `repro.ts lost soft-step wiring: ${t}`);
     assert.ok(!/await fail\('FAIL: (step failed|' + mm)/.test(src), 'a hard fail() beside the soft gate');
   }
@@ -829,43 +1071,17 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
     assert.equal((await poll([3, 3, 3, 4, 4, 4, 5, 5, 5, 7])).result.hour, 7);
     assert.equal((await poll([3, 3, null, 3, 3, null, 3, 7])).result.hour, 7, 'silence restarts the clock');
   }
+  { // refusal classes: every table line classifies to its own entry, real lines of each class, unlisted text is unknown
+    for (const e of REFUSALS) assert.equal(classifyRefusal(e.line).cls, e.cls, `table line ${e.line}`);
+    const want: [string, RefusalClass][] = [
+      ['the intro tutorial is running', 'permanent'], ["unknown command 'foo'", 'permanent'], ['world must be france, china or egypt', 'permanent'],
+      ["the active household accepts roommates: EA's roommate story actions would touch it", 'permanent'],
+      ["no reply to 'spawn_sims' (game paused, loading or blocked?)", 'transient'], ['busy (queue 3)', 'transient'],
+      ['a world switch is already running', 'transient'], ['not in live mode (state CASState)', 'transient'], ['no active household', 'transient'],
+      ['the game refused to add moodlet Excited (wrong age/occult, or blocked by another moodlet)', 'unknown'], ['', 'unknown']];
+    for (const [t, c] of want) assert.equal(classifyRefusal(t).cls, c, `refusal ${t}`);
+  }
   { // a hollow until stays hollow on every stop that says its condition never came: sameMaxS (fires first when sameMaxS < maxS) and maxS
-    // progressSignal: the host signals on real files, the agent one through its path
-    {
-      const d = mkdtempSync(join(tmpdir(), 'progress-')), log = join(d, 'n.log'), saves = join(d, 'Saves'), sv = join(saves, 'A.sims3');
-      try {
-        mkdirSync(sv, { recursive: true }); writeFileSync(log, 'ts3fixes: recloud begun recloud\n');
-        const io2 = { ag: async () => ({ ok: true, result: { a: { b: 7 } } }), log, saves }, v = async (f: () => Promise<{ value?: unknown }>) => (await f()).value;
-        const nl = progressSignal({ cmd: 'native_log', args: { match: '^ts3fixes: recloud ' }, maxS: 75 }, io2);
-        assert.equal(await v(nl), 0, 'lines from before the wait do not count');
-        appendFileSync(log, 'ts3fixes: recloud stage=walk ms=1.0\nother\n'); assert.equal(await v(nl), 1); assert.equal(await v(nl), 1);
-        writeFileSync(log, 'ts3fixes: recloud begun recloud\n'); assert.equal(await v(nl), 2, 'a new, shorter log is read from its start');
-        const sm = progressSignal({ cmd: 'saves_mark', maxS: 120 }, io2), v0 = JSON.stringify(await v(sm));
-        assert.equal(JSON.stringify(await v(sm)), v0); writeFileSync(join(sv, 'w.nhd'), 'x'); assert.notEqual(JSON.stringify(await v(sm)), v0, 'a written save file moves it');
-        assert.equal(await v(progressSignal({ cmd: 'x', path: 'a.b', maxS: 9 }, io2)), 7);
-      } finally { rmSync(d, { recursive: true, force: true }); }
-    }
-    // progressStuck: a re-cloud job answers "recloud: running ..." while it works; its log lines are the signal
-    {
-      const p: Progress = { cmd: 'native_log', args: { match: '^ts3fixes: recloud ' }, maxS: 75 }, run = { ok: true, value: ['recloud: running recloud'] }, sg = (n: number) => ({ ok: true, value: n });
-      let sp: { v?: string; since?: number } = {};
-      assert.equal(progressStuck(sp, run, sg(1), 0, p), '');
-      assert.equal(progressStuck(sp, run, sg(1), 75_000, p), '', 'at the limit is no FAIL');
-      assert.match(progressStuck(sp, run, sg(1), 76_000, p), /^no progress \(native_log .*\): answer .* unchanged for 76 s \(progress\.maxS 75\)$/);
-      sp = {}; progressStuck(sp, run, sg(1), 0, p); progressStuck(sp, run, sg(2), 70_000, p);
-      assert.equal(progressStuck(sp, run, sg(2), 140_000, p), '', 'a slow wait whose signal moves goes on');
-      sp = {}; progressStuck(sp, { ok: true, value: 3 }, sg(1), 0, p); progressStuck(sp, { ok: true, value: 2 }, sg(1), 70_000, p);
-      assert.equal(progressStuck(sp, { ok: true, value: 2 }, sg(1), 140_000, p), '', 'its own answer moving is progress');
-      for (const [o, g2] of [[{ ok: false }, sg(1)], [run, { ok: false }], [null, sg(1)]] as any[]) {
-        sp = {}; progressStuck(sp, run, sg(1), 0, p); progressStuck(sp, o, g2, 60_000, p);
-        assert.equal(progressStuck(sp, run, sg(1), 100_000, p), '', 'a silent game restarts the clock');
-      }
-      assert.equal(progressBad(p, 120), ''); assert.match(progressBad('sims'), /needs/); assert.match(progressBad({ cmd: 'time' }), /needs/);
-      assert.match(progressBad(p, 75), /not under/); assert.match(progressBad({ cmd: 'native_log', maxS: 9 }), /args\.match/);
-      const st = { n: 0, rest: '' };
-      assert.equal(countLines(st, 'ab\ncd', /cd/), 0, 'an unfinished line waits'); assert.equal(countLines(st, '\n', /cd/), 1);
-      await assert.rejects(untilMet({ cmd: 'time', all: [], progress: { cmd: 'time', maxS: 9 } }, { ag: async () => ({ ok: true }), sleep: async () => {}, now: () => 0, halted: () => false }), /repro\.ts only/);
-    }
     assert.equal(hollowTag({ hollow: 'no Sim left the lot' }), 'hollow repro: no Sim left the lot; '); assert.equal(hollowTag({}), '');
     const run = (answers: number[], x: Partial<Until1>) => { let t = 0, i = 0;
       return untilMet({ cmd: 'x', all: [{ path: 'hour', atLeast: 7 }], everyS: 30, maxS: 600, ...x }, { now: () => t, halted: () => false, sleep: async (ms: number) => { t += ms; },

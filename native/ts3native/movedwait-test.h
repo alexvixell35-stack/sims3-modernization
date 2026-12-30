@@ -4,7 +4,7 @@ static void TestMovedWaits() {
     static_assert(offsetof(Ts3nCounters, mwReady) == 0x486C && offsetof(Ts3nCounters, mwSkips) == 0x4870 &&
                       offsetof(Ts3nCounters, mwAvoidUs) == 0x4948 && offsetof(Ts3nCounters, mwKey) == 0x4990 &&
                       offsetof(Ts3nCounters, mwKeyOther) == 0x4A20 && offsetof(Ts3nCounters, ntKey) == 0x4A24 &&
-                      offsetof(Ts3nCounters, ntIk) == 0x4B14 && sizeof(Ts3nCounters) == 6902 * 4,
+                      offsetof(Ts3nCounters, ntIk) == 0x4B14 && sizeof(Ts3nCounters) == 6981 * 4,
                   "counters v120 layout after v119 (docs/registry.md)");
     static_assert(MW_N == 9, "mw arrays are [9]");
     assert(k.version == 912);
@@ -24,19 +24,19 @@ static void TestMovedWaits() {
 
     MwSkip(MW_GV);  // off: nothing
     assert(k.mwSkips[MW_GV] == 0 && MwSeqNow() == 7);
-    MwWait(0x0075AA16, 100, 7);
+    MwWait(TS3A(0x0075AA16), 100, 7);
     assert(k.ntN[0] == 0);
     k.mwReady = 1, f.enabled = 1, f.mvUs = f.mvN = f.mvSw = f.mvMaxUs = f.mvKey = 0;
     MwSkip(MW_GV), MwSkip(MW_GV);
     assert(k.mwSkips[MW_GV] == 2 && k.mwJobs[MW_GV] == 1);
     Sleep(6);
     const DWORD tok = MwSeqNow();
-    WaitNote(0x0075AA16, 1500, tok);  // the gather after T6's empty answer, same job
-    assert(k.mwMoved[MW_GV] == 1 && k.mwMovedUs[MW_GV] == 1500 && k.mwMovedMaxUs[MW_GV] == 1500 && k.mwMaxKey[MW_GV] == 0x0075AA16);
-    assert(k.mwDelayUs[MW_GV] >= 2000 && k.mwKey[0] == 0x0075AA16 && k.mwKeyN[0] == 1 && k.mwKeyUs[0] == 1500);
+    WaitNote(TS3A(0x0075AA16), 1500, tok);  // the gather after T6's empty answer, same job
+    assert(k.mwMoved[MW_GV] == 1 && k.mwMovedUs[MW_GV] == 1500 && k.mwMovedMaxUs[MW_GV] == 1500 && k.mwMaxKey[MW_GV] == TS3A(0x0075AA16));
+    assert(k.mwDelayUs[MW_GV] >= 2000 && k.mwKey[0] == TS3A(0x0075AA16) && k.mwKeyN[0] == 1 && k.mwKeyUs[0] == 1500);
     assert(k.ntN[0] == 1 && k.ntUs[0] == 1500 && k.ntMaxUs[0] == 1500 && k.ntGv[0] == 1 && k.ntIk[0] == 0 && k.ntFb[0] == 0);
-    assert(f.mvUs == 1500 && f.mvN == 1 && f.mvSw == 1 << MW_GV && f.mvKey == 0x0075AA16);
-    WaitNote(0x0075A64C, 900, tok);  // a second wait behind the same job: the record is closed
+    assert(f.mvUs == 1500 && f.mvN == 1 && f.mvSw == 1 << MW_GV && f.mvKey == TS3A(0x0075AA16));
+    WaitNote(TS3A(0x0075A64C), 900, tok);  // a second wait behind the same job: the record is closed
     assert(k.mwMoved[MW_GV] == 1 && k.ntN[1] == 1 && f.mvN == 1);
     MwJobEnd(7);
     assert(k.mwAvoidUs[MW_GV] >= 5000 && k.mwAvoidUs[MW_IK] == 0);
@@ -45,12 +45,12 @@ static void TestMovedWaits() {
     MwSkip(MW_IK);
     const DWORD tokFb = MwSeqNow();
     assert(tokFb == (8 | 0x80000000));
-    WaitNote(0x00755990, 700, 9);  // a wait behind another job: not moved
+    WaitNote(TS3A(0x00755990), 700, 9);  // a wait behind another job: not moved
     assert(k.mwMoved[MW_IK] == 0 && k.ntN[2] == 1 && k.ntFb[2] == 0);
-    WaitNote(0x00755990, 800, tokFb);
+    WaitNote(TS3A(0x00755990), 800, tokFb);
     assert(k.mwMoved[MW_IK] == 1 && k.mwMovedUs[MW_IK] == 800 && k.ntN[2] == 2 && k.ntFb[2] == 1 && k.ntIk[2] == 2);
     assert(k.mwMoved[MW_GV] == 1 && f.mvSw == (1 << MW_GV | 1 << MW_IK) && f.mvUs == 2300 && f.mvMaxUs == 1500);
-    WaitNote(0x00755990, 800, 0);  // no job at the wait's start: nothing
+    WaitNote(TS3A(0x00755990), 800, 0);  // no job at the wait's start: nothing
     assert(k.ntN[2] == 2);
 
     g_async.owner = me + 1;  // not the sim thread
@@ -64,7 +64,7 @@ static void TestMovedWaits() {
         MwSkip(MW_S2);
         WaitNote(0x00900000 + i, 10, MwSeqNow());
     }
-    assert(k.mwMoved[MW_S2] == 13 && k.mwKeyOther == 3 && k.mwKey[1] == 0x00755990 && k.mwKey[11] == 0x00900009);
+    assert(k.mwMoved[MW_S2] == 13 && k.mwKeyOther == 3 && k.mwKey[1] == TS3A(0x00755990) && k.mwKey[11] == 0x00900009);
     MwLogCounters();
 
     memcpy(&k.mwReady, save, blk);

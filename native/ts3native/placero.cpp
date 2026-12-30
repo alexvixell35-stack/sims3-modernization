@@ -252,9 +252,6 @@ static const CallSite kPtSite = {PT_SITE, PT_TARGET, (void*)PtStub};
 static void InstallPlaceTestRO(const wchar_t* ini) {
     PlaceTestRoCounters& k = ts3native_placetestro;
     if (!GetPrivateProfileIntW(L"PlaceTestRO", L"Enabled", 0, ini)) { Log("place test RO off (Enabled=0)"); return; }
-#ifdef TS3A_TABLE
-    if (ts3a_noaddr) { Log("SKIP place test RO: no EA 1.69 address, docs/670"); return; }
-#endif
     if (!ts3native_counters.rgEnforce || !ts3native_counters.asyncReady) { Log("SKIP place test RO: needs [RouteGate] Enforce=1 with the async path"); return; }
     if (!InstallSrWriters()) { Log("SKIP place test RO: the S2 writer set (W1-W6, W4, tripwires) is not all in place"); return; }
     if (!PatchCalls("place test RO (0xB46160 -> placement footprint check)", &kPtSite, 1)) return;

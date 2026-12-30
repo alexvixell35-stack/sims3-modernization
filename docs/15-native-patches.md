@@ -159,7 +159,7 @@ Probe for the same step: `GET /routelock?start=1` (opt-in, `stop=1` unhooks) hoo
 
 ### Crash 2026-10-13 and fix (v0.4.1, still `Enabled=0` by default)
 
-First in-game use (Bridgeport, `workerMode` switched to 1, agent `sim_route_to`) crashed within about 1 s: `xcpt <pc> 26-10-13 01.11.31.txt`, ACCESS_VIOLATION reading 0x58 at 0x00EA2B03, `ecx = edx = 0`, stack at 0x03B6xxxx.
+First in-game use (Bridgeport, `workerMode` switched to 1, agent `sim_route_to`) crashed within about 1 s: `xcpt LAPTOP-M15 26-10-13 01.11.31.txt`, ACCESS_VIOLATION reading 0x58 at 0x00EA2B03, `ecx = edx = 0`, stack at 0x03B6xxxx.
 
 - **0x00EA2B03** is `mono_class_vtable(domain, class)` (0xEA2AD0, assert `object.c:962 "class"`), at `mov ecx,[edx+0x58]` = `domain->domain_id` with **domain = NULL** [verified, disassembly]. Its caller 0xEA36FF is `mono_object_new` (0xEA36F0 = `mono_object_new_specific(mono_class_vtable(d,k))`) [verified].
 - **0x00E5A668** is **not** Boehm: it is the return address in the Mono interpreter's runtime_invoke 0xE5A600 (`interp.c`; `sub esp,150h`, builds a MonoInvocation and calls `ves_exec_method` 0xE59FD0) [verified]. 0xE59FD0 reads `mono_domain_get()` (0xE75260 = `TlsGetValue([0x11959DC])`) into the interpreter context, then 0xE52C70 boxes the non-void return value with `mono_object_new(context->domain, ...)` [verified, return addresses 0xE5A175, 0xE52D22, 0xEA36FF in the stack data]. 0xE5A600 is only reached through the runtime_invoke slot `[0x1195B60]` (set by `mono_install_runtime_invoke` 0xEA1470 from `mono_interp_init` 0xE5A680; 0xEA1080 "not supported" stub before) [verified].
@@ -800,7 +800,7 @@ Also v21: `vfOverlap[4]` (+0x890), `vfFdbPublishes` (+0x8A0: `0x593600` on the s
 | 48 | `monoCctorSlow` | `0xEA3382` in `mono_runtime_class_init`: mid-function, after the fast exit `jne 0xEA36C7`; the logged caller is `[esp+0x1C]` | count | I-58-3 | `vfMonoEA3382` |
 | 49 | `monoThunk` | `tramp_create_thunk 0xE51400` | thread | I-58-4 | `vfMonoE51400` |
 | 50 | `monoGcHandle` | GC handle alloc `0xE78780` | thread | I-58-5 | `vfMonoE78780` |
-| 51 | `monoRtMethod` | `mono_interp_get_runtime_method 0xE53070` | thread | I-58-6 | `vfMonoE53070` |
+| 51 | `monoRtMethod` | `mono_create_method_pointer 0xE53070` | thread | I-58-6 | `vfMonoE53070` |
 | 52-55 | `rtLotContains`, `rtExitBuildBuy`, `rtRebuildLot`, `rtDestroy` | `0x628A90`, `0x835240`, `0x835110`, `ObjectService_DestroyById 0x939420` (docs/60 §2 gate sites 13-15, destroy drain) | thread | I-60-1..I-60-5 | `vfRt628A90`, `vfRt835240`, `vfRt835110`, `vfRt939420` |
 | 56 | `rtShapeRelease` | `PhysShape_Release 0x682760`, counted only when the return address is `0xC2A896` (the terrain swap's release) | count | I-60-6, I-60-7 | `vfRt682760` |
 | 57 | `evPump` | `JobManager_RunJobs 0x59A430` (opens a pass per thread; skipped under `[LotStream]`) | thread, timed | I-61-2 | `vfEv59A430` |

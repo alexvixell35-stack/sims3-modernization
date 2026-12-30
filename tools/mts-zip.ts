@@ -159,7 +159,7 @@ function selfCheck() {
     if (back.get('README.txt')!.toString() !== 'v9.9.9\r\nline\r\n') throw new Error('self-check: readme version/CRLF');
     if (JSON.parse(back.get('Game/Bin/ts3native.tools.json')!.toString()).tools[0].id !== 'benchmark') throw new Error('self-check: manifest');
     const refuse = (what: string, f: () => unknown) => { try { f(); } catch { return; } throw new Error(`self-check: accepted ${what}`); };
-    refuse('runner with a home path', () => vet('runner', 'TS3Bench.ps1', Buffer.from('C:\\Users\\<user>\\a'), '1'));
+    refuse('runner with a home path', () => vet('runner', 'TS3Bench.ps1', Buffer.from('C:\\Users\\x\\a'), '1'));
     refuse('agent without session_lock', () => vet('agent', 'ts3agent.package', Buffer.from('DBPF Ts3Agent'), '1'));
     refuse('ts3agent.package', () => vet('package', 'ts3agent.package', Buffer.from(pkg), '1'));
     refuse('package with Ts3Agent', () => vet('package', 'ts3fixes.package', Buffer.from(pkg + 'Ts3Agent'), '1'));

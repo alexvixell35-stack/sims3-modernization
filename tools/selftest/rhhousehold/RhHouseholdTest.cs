@@ -65,6 +65,21 @@ static class RhHouseholdTest
         Check(CloudedRhHouseholdCore.CompensatedStartTicks(10000, double.NaN, 100) == 10000, "unknown wait: unchanged");
         Check(CloudedRhHouseholdCore.CompensatedStartTicks(0, 15, 100) == 0, "not at work (0 ticks): unchanged");
         Check(CloudedRhHouseholdCore.CompensatedStartTicks(1000, 15, 100) == 1000, "wait past the epoch: unchanged");
+        // go-to-work alarm: every input against the rule written out (bits: stale, targets, owner, bound, level, parked, waiting)
+        for (int i = 0; i < 128; i++)
+        {
+            bool st = (i & 1) != 0, tg = (i & 2) != 0, ow = (i & 4) != 0, bo = (i & 8) != 0, lv = (i & 16) != 0, pk = (i & 32) != 0, wa = (i & 64) != 0;
+            int want = CloudedRhHouseholdCore.kPush;
+            if (st) { if (!ow) want = CloudedRhHouseholdCore.kPushStale; if (!lv) want = CloudedRhHouseholdCore.kPushStale; if (!bo) if (!tg || !pk) want = CloudedRhHouseholdCore.kPushStale; }
+            if (tg) if (pk) if (wa) want = CloudedRhHouseholdCore.kPushWaiting;
+            Check(CloudedRhHouseholdCore.WorkPush(st, tg, ow, bo, lv, pk, wa) == want, "work push case " + i);
+        }
+        Check(CloudedRhHouseholdCore.WorkPush(true, true, true, false, true, true, false) == 0, "lot out: pushed, the stand-in waits");
+        Check(CloudedRhHouseholdCore.WorkPush(true, true, false, false, true, true, false) == 1, "fired or retired: no push");
+        Check(CloudedRhHouseholdCore.WaitInTime(0.5, 0.5) && CloudedRhHouseholdCore.WaitInTime(0.45, 0.5) && CloudedRhHouseholdCore.WaitInTime(2, 5), "left on time");
+        Check(!CloudedRhHouseholdCore.WaitInTime(0.3, 0.5) && !CloudedRhHouseholdCore.WaitInTime(0, 0) && !CloudedRhHouseholdCore.WaitInTime(-1, 0), "left late: vanilla is late too");
+        for (int i = 0; i < 64; i++)
+            Check(CloudedRhHouseholdCore.MissedStart((i & 1) != 0, (i & 2) != 0, (i & 4) != 0, (i & 8) != 0, (i & 16) != 0, (i & 32) != 0) == (i == 31), "missed start case " + i);
         // the wait counts from the vanilla leave hour (start - travel, never before start - 2 h)
         Check(Math.Abs(CloudedRhHouseholdCore.LeaveHour(9, 0.5) - 8.5) < 1e-9, "30 min travel: leave 8:30");
         Check(Math.Abs(CloudedRhHouseholdCore.LeaveHour(9, 5) - 7) < 1e-9, "travel over 2 h: clamped to 7:00");
@@ -72,6 +87,14 @@ static class RhHouseholdTest
         // EA's end-of-day alarm (FinishTime + 0.016 h) reads the building: still in the window
         Check(CloudedRhHouseholdCore.InWindow(true, 17.02, 9, 8), "end alarm 17:01: open");
         Check(!CloudedRhHouseholdCore.InWindow(true, 17.3, 9, 8), "17:18: closed");
+
+        // docs/370 §130 ProSports game day (first alarm 14:45 sandwich boards, drop-off 22:00)
+        Check(!CloudedRhHouseholdCore.GameDayWindow(false, 18, 14.75, 22), "not a game day: closed");
+        Check(!CloudedRhHouseholdCore.GameDayWindow(true, 13.7, 14.75, 22), "13:42 on a game day: closed");
+        Check(CloudedRhHouseholdCore.GameDayWindow(true, 13.75, 14.75, 22), "first alarm - 1 h: open");
+        Check(CloudedRhHouseholdCore.GameDayWindow(true, 18.75, 14.75, 22), "kick-off: open");
+        Check(CloudedRhHouseholdCore.GameDayWindow(true, 22.2, 14.75, 22), "drop-off + 12 min: open");
+        Check(!CloudedRhHouseholdCore.GameDayWindow(true, 22.3, 14.75, 22), "drop-off + 18 min: closed");
 
         // readers: any F or a missing guard = not ok; W needs no hook
         Check(CloudedRhHouseholdCore.ReadersOk("GSPW", new bool[] { true, true, true, false }), "all classified + guards in: ok");

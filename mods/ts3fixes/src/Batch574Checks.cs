@@ -164,7 +164,7 @@ namespace Ts3Fixes
             if (what == "result") return counters;
             if (what != "run") return "gotoworkstale <run|result>";
             bool on = ShortcutOn("gotoworkstale");
-            bool ok = GwSkip(on, false, false, true), ctl = !GwSkip(on, true, true, true);
+            bool ok = CloudedRhHouseholdCore.WorkPush(on, true, false, false, true, false, false) == CloudedRhHouseholdCore.kPushStale, ctl = CloudedRhHouseholdCore.WorkPush(on, true, true, true, true, false, false) == CloudedRhHouseholdCore.kPush;
             return B4Line("gotoworkstale", "stale push for a left job skipped", ok, "current job pushes=" + ctl, ctl, missing, counters);
         }
     }

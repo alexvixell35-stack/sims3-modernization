@@ -175,10 +175,11 @@ export function minWildLetters(a: Nfa, b: Nfa, lineWords: Set<string> | null = n
   let front: number[] = [], back: number[] = [];
   const relax = (x: number, y: number, s: number, en: number, d: number, q: number[]) => { const k = key(x, y, s, en), o = dist.get(k); if (o === undefined || d < o) { dist.set(k, d); q.push(x, y, s, en, d); } };
   relax(a.start, b.start, 0, 0, 0, front);
-  for (let qi = 0; front.length || back.length;) {
+  // the current cost layer is a stack (depth first): same minimum, and a 0-cost match is found without walking the whole layer
+  while (front.length || back.length) {
     if (dist.size > budget) throw new Unsupported('search budget exceeded');
-    if (qi >= front.length) { front = back; back = []; qi = 0; continue; }
-    const x = front[qi], y = front[qi + 1], s = front[qi + 2], en = front[qi + 3], d = front[qi + 4]; qi += 5;
+    if (!front.length) { front = back; back = []; }
+    const d = front.pop()!, en = front.pop()!, s = front.pop()!, y = front.pop()!, x = front.pop()!;
     if (dist.get(key(x, y, s, en))! < d) continue;
     if (x === a.accept && y === b.accept) return d;
     a.eps[x].forEach((t, i) => { const k = a.epsKind[x][i]; if (k === 0) relax(t, y, s, en, d, front); else if (k === 1) { if (!s) relax(t, y, s, en, d, front); } else relax(t, y, s, 1, d, front); });

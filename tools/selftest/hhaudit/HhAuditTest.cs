@@ -53,6 +53,28 @@ static class HhAuditTest
         Check(HhAuditCore.DeadHolderDrop(true, true), "deadrefconvo / ghostreactdeadsim: gone Sim dropped from a household holder");
         Check(!HhAuditCore.DeadHolderDrop(true, false) && !HhAuditCore.DeadHolderDrop(false, true), "deadrefconvo / ghostreactdeadsim: live Sim kept, off = EA");
 
+        // quitsimreset (docs/12389): exact states only; unreadable or thrown = EA; every refusal names its reason
+        int st;
+        string why;
+        for (int id = -1; id <= 20; id++)
+        {
+            int i = id;
+            bool skip = i == 5 || i == 6 || i == 7;
+            Check(HhAuditCore.QsrSkip(delegate { return i; }, delegate { return true; }, delegate { return null; }, out st, out why) == skip && st == i && why == (skip ? null : "state"), "quitsimreset: state " + i);
+        }
+        Check(!HhAuditCore.QsrSkip(delegate { return 5; }, delegate { return false; }, delegate { return null; }, out st, out why) && st == 5 && why == "off", "quitsimreset: off = EA, state still read");
+        Check(!HhAuditCore.QsrSkip(delegate { throw new NullReferenceException(); }, delegate { return true; }, delegate { return null; }, out st, out why) && st == -1 && why == "error:NullReferenceException", "quitsimreset: state read throws = EA");
+        Check(!HhAuditCore.QsrSkip(delegate { return 6; }, delegate { throw new NullReferenceException(); }, delegate { return null; }, out st, out why), "quitsimreset: switch read throws = EA");
+        Check(!HhAuditCore.QsrSkip(delegate { return 6; }, delegate { return true; }, delegate { return "upload"; }, out st, out why) && why == "upload", "quitsimreset: save running or waiting = EA");
+        Check(!HhAuditCore.QsrSkip(delegate { return 6; }, delegate { return true; }, delegate { throw new NullReferenceException(); }, out st, out why) && why != null, "quitsimreset: save read throws = EA");
+        Check(HhAuditCore.QsrBlock(false, 0, null, "", false) == null, "quitsimreset: nothing waits");
+        Check(HhAuditCore.QsrBlock(true, 0, null, null, false) == "saveflag", "quitsimreset: save flag");
+        Check(HhAuditCore.QsrBlock(false, 2, null, null, false) == "tasks:2", "quitsimreset: pending task");
+        Check(HhAuditCore.QsrBlock(false, 0, "a", null, false) == "forcedname", "quitsimreset: Passport forced name");
+        Check(HhAuditCore.QsrBlock(false, 0, null, "a", false) == "forcedname", "quitsimreset: live mode forced name");
+        Check(HhAuditCore.QsrBlock(false, 0, null, null, true) == "upload", "quitsimreset: Passport upload in flight");
+        for (int i = -1; i <= 20; i++) Check(HhAuditCore.QsrLogs(i) == (i >= 5 && i <= 13), "quitsimreset: log state " + i);
+
         Console.WriteLine(sFail == 0 ? "hhaudit: PASS" : "hhaudit: " + sFail + " FAIL");
         return sFail == 0 ? 0 : 1;
     }

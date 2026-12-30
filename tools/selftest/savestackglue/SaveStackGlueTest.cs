@@ -12,6 +12,7 @@ namespace Ts3Fixes
     // The parts of Fixes that SaveStackHooks.cs uses, as stand-ins.
     public static partial class Fixes
     {
+        class WaitDepth { public int Tasks; } static readonly WaitDepth sRoutableDepth = new WaitDepth(); static bool sCheckHold;  // stand-ins, UnseenFallback.cs and SpotEdgeMemo.cs
         public class VnInst { } public class FvRouteHook { } public class RwRadialHook { } public class SrSetupHook { }
         public class ReceiveHook { public bool H(object who) { return true; } public bool Orig(object who) { return true; } public bool Helper(object who) { return true; } }
         public class SyncWaitHook { public bool H(object who) { return true; } public bool Orig(object who) { return true; } }
@@ -64,6 +65,9 @@ namespace Ts3Fixes
         // reviewed in docs/1016 §15: mapped only when the walk style was handed to the interaction (WalkHand.cs SmWalkFree)
         public class GoHomeHook { public bool Orig(object who) { return true; } public bool Helper(object who) { return true; } }
         public class VirtualHomeHook { public bool Orig(object who) { return true; } public bool Helper(object who) { return true; } }
+        // R12 venue gate (CloudedVenueGate.cs, CloudedVenues.cs): nothing after the body
+        public class VnTestGate { public bool Orig(object who) { return true; } public bool Helper(object who) { return true; } }
+        public class VnQueue { public bool Orig(object who) { return true; } public bool Helper(object who) { return true; } }
         // Not reviewed (docs/1016 §13.4, §14): a stack under them stays as today.
         public class SlrSlotsHook { public bool Orig(object who) { return true; } public bool Helper(object who) { return true; } }
         public class SlrPartsHook { public bool Orig(object who) { return true; } public bool Helper(object who) { return true; } }
@@ -366,7 +370,7 @@ namespace Ts3Fixes
             Set(Plain(1), Plain(2));
             string today = Ea();
             sFail.Clear(); sSfOursAll = sSfGameAll = sSfUnkAll = sSfLines = 0;
-            Ok(Save() == today && sFail.Count == 1 && Sf() == "savefail: savefail_ours 0 savefail_game 0 savefail_unknown 0 (session: ours 0 game 0 unknown 0)", "no failure: line " + Sf());
+            Ok(Save() == today && sFail.Count == 1 && Sf() == "savefail: savefail_ours 0 savefail_game 0 savefail_unknown 0 (session: ours 0 game 0 unknown 0) routable_waiting 0", "no failure: line " + Sf());
             Ok(sCol.Listeners == 0, "listener left behind after a save");
             // a game task (frames and values of the game) and tasks of ours (a hook frame, a value of ours in a field)
             Set(Plain(1), Walk(2, true), Wait(3, false, new Mine(), 5), Wait(4, false, "who", 5));
@@ -375,7 +379,7 @@ namespace Ts3Fixes
             FastStreamWriter w = new FastStreamWriter(); sOut = new Out(w.Out); sCol = new SmWriteHook(); sCol.Fail.AddRange(new ulong[] { 1, 2, 3, 4 });
             sCol.WriteHook(w, sOut);
             Ok(string.Join("\n", w.Out.ToArray()) == want, "save changed by the detector");
-            Ok(sFail.Count == 5 && sFail[4] == "savefail: savefail_ours 2 savefail_game 2 savefail_unknown 0 (session: ours 2 game 2 unknown 0)", "split: " + string.Join(" | ", sFail.ToArray()));
+            Ok(sFail.Count == 5 && sFail[4] == "savefail: savefail_ours 2 savefail_game 2 savefail_unknown 0 (session: ours 2 game 2 unknown 0) routable_waiting 0", "split: " + string.Join(" | ", sFail.ToArray()));
             Ok(sFail[0].Contains("task=1 ") && sFail[0].Contains("ours=no why=none") && sFail[0].Contains("frames=Sim::Loop>"), "game task: " + sFail[0]);
             Ok(sFail[1].Contains("ours=yes why=method") && sFail[1].Contains("BuRouteHook::Orig"), "hook frame: " + sFail[1]);
             Ok(sFail[2].Contains("ours=yes why=field"), "value of ours: " + sFail[2]);
@@ -475,7 +479,7 @@ namespace Ts3Fixes
                 typeof(VisitCommunityLotHook), typeof(VclSubHook0), typeof(VclSubHook1), typeof(VclSubHook2), typeof(VclSubHook3), typeof(VclSubHook4),
                 typeof(VclSubHook5), typeof(BouncerRunHook), typeof(VehicleLegHook), typeof(VlGetInCarHook), typeof(PpcHook), typeof(SvcRunHook),
                 typeof(SncPlayHook), typeof(PrHook), typeof(SwStepHook), typeof(CpExitHook), typeof(RheEnterHook), typeof(CbTruckHook),
-                typeof(IceCreamHook), typeof(DanceFloorDiagHook), typeof(EpkApproachHook) };
+                typeof(IceCreamHook), typeof(DanceFloorDiagHook), typeof(EpkApproachHook), typeof(VnTestGate), typeof(VnQueue) };
             Type[] not = { typeof(SlrSlotsHook), typeof(SlrPartsHook), typeof(RouteBackoffHook) };
             foreach (Type h in listed)
             {

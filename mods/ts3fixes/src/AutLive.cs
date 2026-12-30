@@ -59,6 +59,8 @@ namespace Ts3Fixes
         public sealed class LiveSearch
         {
             public bool InUse, Ready, Ok, Abandoned, Dry, Late, Active;  // Active: its game B13 or bands run (may be parked in a B13 yield)
+            public BestScores Bs;  // LiveMeta: kept here across the game's B13, not on its frame
+            public AutLiveCore.Heap Before;
             public int Id, LastRun, Objs, Pairs, CutEpoch, CutFrame, PostFrame, ReadyFrame, ResumeFrame;
             // docs/217 L1 (switch autlivelate, read at the resume): frame of the slice last checked, its verdict
             public bool LateOn, LateOk;
@@ -304,7 +306,7 @@ namespace Ts3Fixes
             Array.Clear(L.Obj, 0, L.Objs);
             Array.Clear(L.Pair, 0, L.Pairs);
             L.ObjIndex.Clear(); L.PairIndex.Clear(); L.OtherId.Clear();
-            L.Aut = null; L.Actor = null; L.LotCur = L.LotHome = null; L.Household = L.Role = L.Occ = L.Job = null; L.Career = null;
+            L.Aut = null; L.Actor = null; L.Bs = null; L.Before = null; L.LotCur = L.LotHome = null; L.Household = L.Role = L.Occ = L.Job = null; L.Career = null;
             L.Ready = L.Ok = L.Abandoned = L.Late = false; L.EvN = 0; L.Objs = L.Pairs = 0;
             L.Direct = L.Snapped = L.UnseenDry = L.SeenExact = false; L.SavedPairs = 0;
             L.CmpOn = L.CmpSnapped = false;
@@ -486,6 +488,57 @@ namespace Ts3Fixes
             bool seenExact = unseenOn && !direct && !sLiveDry && seenGame;
             bool seenDry = seenExact && seenPath == AutLiveCore.Unseen.kSeenDry;
             if (!seenDry && !GuardAllow(direct)) return h.MetaOrig(c);
+            // A save can write this frame while it sleeps (the wait, the game's B13): it holds only a number, never a class of
+            // ours (docs/1016 §20). The helpers read the search again and never sleep; after a load the record is gone.
+            long held = LivePost(a, c, unseenOn, direct, why0, seenExact, seenDry);
+            if (held == 0) return h.MetaOrig(c);
+            try
+            {
+                int waited = 0;
+                while (true)
+                {
+                    Simulator.Sleep(0);
+                    waited++;
+                    // the game's YieldIfPossible after its own Sleep: the same two returns
+                    if ((bool)fInterrupted.GetValue(a)) { fInterrupted.SetValue(a, false); LiveQuit(held, kSInterrupted); return 1; }
+                    if (a.Actor == null || a.Actor.HasBeenDestroyed) { LiveQuit(held, kSDestroyed); return 2; }
+                    int step = LivePoll(held, a, waited);
+                    if (step < 0) return h.MetaOrig(c);
+                    if (step > 0) break;
+                }
+                AutShadowNative.LiveStat(kSWaitTicks, waited);
+                WorkerWait(a.Actor, waited);
+                uint us = 0;
+                int req = 0, feat = 0, r;
+                bool dry = false, compared = false;
+                if (!LiveResume(held, a, hhLift, waited, ref us, ref req, ref dry)) return h.MetaOrig(c);
+                string exc = null;
+                try
+                {
+                    r = h.MetaOrig(c);
+                    LiveApply(held, a, r, ref us, ref compared, ref exc);
+                }
+                finally { feat = LiveEnd(held, dry, us); }
+                LiveStat(dry ? kSDryRuns : kSConsumed);
+                // a dry search counted without a compare would read as unequal in the G7 rates: count and record it on its own
+                if (dry && !compared)
+                {
+                    LiveStat(kSDryNoCmp);
+                    AutLiveCore.Feat.Count(PatchCounters(), kCFeatDrop, feat);
+                    if (sDryNoCmpLogged++ < kDryMaxLog)
+                        AutShadowNative.Log("{\"t\":\"dry-nocmp\",\"req\":" + req + ",\"r\":" + r + AutLiveCore.Feat.Json(feat) + ",\"exc\":\""
+                            + (exc == null ? "" : JsonEsc(exc.Length > 300 ? exc.Substring(0, 300) : exc)) + "\"}");
+                }
+                AutShadowNative.LiveStat(kSApplyUs, (int)us);
+                return r;
+            }
+            finally { SaveHold.Drop(held); }
+        }
+
+        // post the request and set up its search; 0 = not posted or capped: the game's own search runs
+        static long LivePost(AutonomyT a, CommodityKind c, bool unseenOn, bool direct, int why0, bool seenExact, bool seenDry)
+        {
+            int[] uk = PatchCounters();
             LiveSearch L = null;
             bool capped = false;
             try
@@ -495,12 +548,11 @@ namespace Ts3Fixes
                 capped = q != null && q.Capped;
             }
             catch (Exception e) { PatchCounters()[121]++; AutNote("go-live request: " + e.Message); }
-            if (L == null) { LiveStat(kSNotPosted); return h.MetaOrig(c); }
-            double share = 0;  // consumed share of the allow-listed pairs (0 = dropped; live-use record)
+            if (L == null) { LiveStat(kSNotPosted); return 0; }
             LiveStat(kSPosted);
             // docs/321 H1: the request left objects or pairs out (fixes-1518): the worker's answer would cover a subset, so the
             // game's own search runs, as for a worker that never answered (al[] has no cap slot: kSDropOther)
-            if (capped) { LiveAbandon(L); LiveDrop(L, kSDropOther); return h.MetaOrig(c); }
+            if (capped) { LiveAbandon(L); LiveDrop(L, kSDropOther); return 0; }
             L.Direct = direct; L.UnseenDry = sLiveDry && unseenOn && why0 == 0; L.SavedPairs = 0;
             L.SeenExact = seenExact;
             if (seenDry) L.Dry = true;  // this search only: the game's B14 runs, the C2 hook records, DryCompare after B13
@@ -508,23 +560,37 @@ namespace Ts3Fixes
             L.Snapped = sLiveDry && unseenOn && why0 != 0;  // Dry: a seen actor (by-class counters)
             L.Cut0 = AutShadowNative.Config(25); L.Wait0 = AutShadowNative.Config(27);
             if (direct) uk[kCUnPosted]++;
-            int waited = 0;
-            while (true)
-            {
-                Simulator.Sleep(0);
-                waited++;
-                // the game's YieldIfPossible after its own Sleep: the same two returns
-                if ((bool)fInterrupted.GetValue(a)) { fInterrupted.SetValue(a, false); LiveAbandon(L); LiveStat(kSInterrupted); return 1; }
-                if (a.Actor == null || a.Actor.HasBeenDestroyed) { LiveAbandon(L); LiveStat(kSDestroyed); return 2; }
-                // docs/205 §2.3c: paused, clock stopped or out of live mode while waiting: no worker answer is taken; the game's own
-                // search runs, as for an answer that never came (exact for every Sim; no paused frame counts toward sLiveMaxWait)
-                if (SimFrozenOrNotLive()) { uk[1738]++; if (L.Direct) uk[kCUnDropped]++; LiveAbandon(L); LiveDrop(L, kSDropOther); AutShadowNative.LiveStat(kSWaitTicks, waited); WorkerWait(a.Actor, waited); return h.MetaOrig(c); }
-                if (L.Ready) break;
-                if (waited >= sLiveMaxWait) { GuardAdd(L, 0); if (L.Direct) uk[kCUnDropped]++; LiveAbandon(L); LiveDrop(L, kSDropWait); AutShadowNative.LiveStat(kSWaitTicks, waited); WorkerWait(a.Actor, waited); return h.MetaOrig(c); }
-            }
-            AutShadowNative.LiveStat(kSWaitTicks, waited);
-            WorkerWait(a.Actor, waited);
-            uint us = 0;
+            return SaveHold.Put(L);
+        }
+
+        // interrupted or destroyed while waiting
+        static void LiveQuit(long held, int stat)
+        {
+            LiveSearch L = SaveHold.Get<LiveSearch>(held);
+            if (L != null) LiveAbandon(L);
+            LiveStat(stat);
+        }
+
+        // one waited tick: 0 = keep waiting, 1 = answered, -1 = the game's own search runs
+        static int LivePoll(long held, AutonomyT a, int waited)
+        {
+            LiveSearch L = SaveHold.Get<LiveSearch>(held);
+            if (L == null) return -1;
+            int[] uk = PatchCounters();
+            // docs/205 §2.3c: paused, clock stopped or out of live mode while waiting: no worker answer is taken; the game's own
+            // search runs, as for an answer that never came (exact for every Sim; no paused frame counts toward sLiveMaxWait)
+            if (SimFrozenOrNotLive()) { uk[1738]++; if (L.Direct) uk[kCUnDropped]++; LiveAbandon(L); LiveDrop(L, kSDropOther); AutShadowNative.LiveStat(kSWaitTicks, waited); WorkerWait(a.Actor, waited); return -1; }
+            if (L.Ready) return 1;
+            if (waited >= sLiveMaxWait) { GuardAdd(L, 0); if (L.Direct) uk[kCUnDropped]++; LiveAbandon(L); LiveDrop(L, kSDropWait); AutShadowNative.LiveStat(kSWaitTicks, waited); WorkerWait(a.Actor, waited); return -1; }
+            return 0;
+        }
+
+        // the checks at the resume and the set-up for the game's B13; false = the game's own search runs (answer dropped)
+        static bool LiveResume(long held, AutonomyT a, bool hhLift, int waited, ref uint us, ref int req, ref bool dry)
+        {
+            LiveSearch L = SaveHold.Get<LiveSearch>(held);
+            if (L == null) return false;
+            int[] uk = PatchCounters();
             sLiveSw.Restart();
             int why;
             try
@@ -537,7 +603,7 @@ namespace Ts3Fixes
             }
             catch (Exception e) { why = kSDropOther; PatchCounters()[121]++; AutNote("go-live check: " + e.Message); }
             us += sLiveSw.GetElapsedTime();
-            if (why != 0) { if (L.Direct) uk[kCUnDropped]++; GuardAdd(L, us); LiveDrop(L, why); LiveRelease(L); AutShadowNative.LiveStat(kSApplyUs, (int)us); return h.MetaOrig(c); }
+            if (why != 0) { if (L.Direct) uk[kCUnDropped]++; GuardAdd(L, us); LiveDrop(L, why); LiveRelease(L); AutShadowNative.LiveStat(kSApplyUs, (int)us); return false; }
             // snap-back at the resume: seen now = this search runs the exact path
             if (L.Direct && !AutLiveCore.Unseen.Stay(SafeUfWhyCut(a.Actor))) { L.Direct = false; uk[kCUnSnapResume]++; }
             if (L.Direct)
@@ -546,8 +612,8 @@ namespace Ts3Fixes
                 // docs/222 §11.8: each tick spent waiting for the worker already held the manager like one vanilla slice (>= 1 ms)
                 L.Pace.CreditMs = SwOn(kSwAutPaceCredit) ? waited : 0;
             }
-            BestScores bs = (BestScores)fBestScores.GetValue(a);
-            AutLiveCore.Heap before = L.Dry ? Snapshot(L, bs) : null;
+            L.Bs = (BestScores)fBestScores.GetValue(a);
+            L.Before = L.Dry ? Snapshot(L, L.Bs) : null;
             L.ResumeFrame = L.SliceFrame = L.CmpSlice = AutShadowNative.Config(19);
             L.LateOn = SwOn(kSwAutLiveLate); L.LateOk = false;
             // docs/222 §9: an unseen actor's Dry search (still unseen at the resume, as the direct path's snap-back) compared per pair
@@ -555,46 +621,41 @@ namespace Ts3Fixes
             if (L.CmpOn) uk[kCUnCmpSearches]++;
             sLiveCur = L;
             LiveActive(L, true);  // cleared by LiveRelease
-            int r, req = L.Id, feat = 0;
-            bool dry = L.Dry, compared = false;
-            string exc = null;
+            req = L.Id; dry = L.Dry;
+            return true;
+        }
+
+        // after the game's B13: the dry compare or the bands
+        static void LiveApply(long held, AutonomyT a, int r, ref uint us, ref bool compared, ref string exc)
+        {
+            LiveSearch L = SaveHold.Get<LiveSearch>(held);
+            if (L == null) return;
+            if (sLiveCur == L) sLiveCur = null;
+            if (r != 0) return;
+            int[] uk = PatchCounters();
+            sLiveSw.Restart();
             try
             {
-                r = h.MetaOrig(c);
-                if (sLiveCur == L) sLiveCur = null;
-                if (r == 0)
-                {
-                    sLiveSw.Restart();
-                    try
-                    {
-                        if (L.Dry) { DryCompare(L, bs, before); compared = true; }
-                        else if (L.Direct) { sDirectAut = sDirectPairs.Count > 0 ? a : null; uk[kCUnDirect]++; }  // no bands: D2 tests the pick live
-                        else { LiveBands(L, a, bs); sExactAut = a; }
-                    }
-                    catch (Exception e) { PatchCounters()[121]++; exc = e.GetType().Name + ": " + e.Message; AutNote("go-live bands: " + e.Message); }
-                    us += sLiveSw.GetElapsedTime();
-                }
+                if (L.Dry) { DryCompare(L, L.Bs, L.Before); compared = true; }
+                else if (L.Direct) { sDirectAut = sDirectPairs.Count > 0 ? a : null; uk[kCUnDirect]++; }  // no bands: D2 tests the pick live
+                else { LiveBands(L, a, L.Bs); sExactAut = a; }
             }
-            finally
-            {
-                if (sLiveCur == L) sLiveCur = null;
-                if (!dry) { share = ConsumedShare(L); GuardAdd(L, us); }
-                feat = L.Feat;
-                try { SearchEnd(L, dry, share); } catch (Exception) { PatchCounters()[121]++; }
-                LiveRelease(L);
-            }
-            LiveStat(dry ? kSDryRuns : kSConsumed);
-            // a dry search counted without a compare would read as unequal in the G7 rates: count and record it on its own
-            if (dry && !compared)
-            {
-                LiveStat(kSDryNoCmp);
-                AutLiveCore.Feat.Count(PatchCounters(), kCFeatDrop, feat);
-                if (sDryNoCmpLogged++ < kDryMaxLog)
-                    AutShadowNative.Log("{\"t\":\"dry-nocmp\",\"req\":" + req + ",\"r\":" + r + AutLiveCore.Feat.Json(feat) + ",\"exc\":\""
-                        + (exc == null ? "" : JsonEsc(exc.Length > 300 ? exc.Substring(0, 300) : exc)) + "\"}");
-            }
-            AutShadowNative.LiveStat(kSApplyUs, (int)us);
-            return r;
+            catch (Exception e) { PatchCounters()[121]++; exc = e.GetType().Name + ": " + e.Message; AutNote("go-live bands: " + e.Message); }
+            us += sLiveSw.GetElapsedTime();
+        }
+
+        // the end of a consumed search, also when B13 threw; returns the search's features
+        static int LiveEnd(long held, bool dry, uint us)
+        {
+            LiveSearch L = SaveHold.Get<LiveSearch>(held);
+            if (L == null) return 0;
+            if (sLiveCur == L) sLiveCur = null;
+            double share = 0;  // consumed share of the allow-listed pairs (0 = dropped; live-use record)
+            if (!dry) { share = ConsumedShare(L); GuardAdd(L, us); }
+            int feat = L.Feat;
+            try { SearchEnd(L, dry, share); } catch (Exception) { PatchCounters()[121]++; }
+            LiveRelease(L);
+            return feat;
         }
 
         // docs/124 §17.10: false = skip this eligible search (no post: the game's B13). Measures in both switch states; skips

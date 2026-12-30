@@ -5,7 +5,7 @@
 // Get-Content -TotalCount/-Tail, Select-Object -First/-Last); max 6 pieces per agent and file (count in probe-out/log-requests/pieces/); not above the weekly usage cap.
 // Needs a log line? `node tools/harness/log-request.ts ask ...`; only Rodney approves (typed with `!`, this hook refuses approve/deny for everyone).
 // Decision is deny (not "ask"): a background agent has nobody to answer an ask prompt and bypass-permissions mode skips it [not verified here, so not relied on].
-// Off per machine: file .claude/log-guard-off in the main checkout (gitignored; the Lenovo) or env LOG_GUARD_OFF=1.
+// No off switch (Rodney 2026-12-21): the same static rule on every machine; the old .claude/log-guard-off file and LOG_GUARD_OFF env are ignored.
 // Fail open: a hook error allows with one stderr line.   node .claude/hooks/log-read-guard.ts --self-check
 import { strict as assert } from 'node:assert';
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -35,7 +35,10 @@ const COPIERS = new Set('cp mv copy move copy-item move-item cpi mi ren rename'.
 const LISTERS = new Set('ls dir stat wc du find test get-childitem gci test-path get-item cd pushd set-location file sha256sum sha1sum md5sum get-filehash'.split(' '));
 const WRAPPERS = new Set(['timeout', 'rtk', 'proxy', 'sudo', 'command', 'nohup', 'time', 'env', 'exec']);
 // A loop that names a guarded path and reads inside its body: the body segment alone carries no path (PowerShell foreach / ForEach-Object, shell for / while).
-const LOOP_READ = /(ForEach-Object|\bforeach\b|%)\s*[({][\s\S]*\b(Get-Content|gc|cat|type|Select-String|sls|ReadAll\w*)\b|\b(for|while)\b[\s\S]*\bdo\b[\s\S]*\b(cat|head|tail|sed|awk|grep|rg|less|more)\b/i;
+// (12-30) not a loop or reader: git's %(format) and HEAD, the word for-each-ref, and a reader after the last done (cat > list.txt)
+const LOOP_READ = /(ForEach-Object|\bforeach\b|(?<![\w"'=:])%(?=\s*\{))\s*[({][\s\S]*\b(Get-Content|gc|cat|type|Select-String|sls|ReadAll\w*)\b|(?<![-\w])(for|while)(?![-\w])[\s\S]*\bdo\b[\s\S]*\b(cat|head|tail|sed|awk|grep|rg|less|more)\b[\s\S]*\bdone\b|(?<![-\w])(for|while)(?![-\w])[\s\S]*\bdo\b[\s\S]*\bdone\b[\s\S]*\b(xargs|read|mapfile|readarray)\b[\s\S]*\b(cat|head|tail|sed|awk|grep|rg|less|more)\b/i;
+// A work folder of the cleanup lists (never probe-out/cleanup itself, where the cleanup logs are): a script may name it
+const WORK_DIR = /(^|\/)probe-out\/cleanup(\/[\w-]+)+\/?$/i;
 const CODE_READ = /readFile|createReadStream|\bopen\s*\(|read_text|readlines|ReadAll|ReadLines|Get-Content|\b(cat|grep|head|tail|sed|awk|rg)\b/;
 
 export function loadCfg(file = process.env.LOG_GUARD_CONFIG || resolve(import.meta.dirname, '../../tools/harness/log-guard.config.json')): Cfg { return JSON.parse(readFileSync(file, 'utf8')); }
@@ -86,6 +89,31 @@ export function expandBraces(g: string): string[] {
   return m[1].split(',').flatMap(a => expandBraces(g.slice(0, m.index) + a + g.slice(m.index + m[0].length)));
 }
 export function words(seg: string): string[] { return (seg.match(/"[^"]*"|'[^']*'|\S+/g) ?? []).map(w => w.replace(/^["']|["']$/g, '')); }
+// Empties the message of a git commit: text, not a path. Only where bash and PowerShell agree on the quotes: nothing quoted or expanded before it,
+// no backslash, $ or backtick (\x60) in a "message"; a heredoc needs a quoted delimiter and ends at the first delimiter line; no PowerShell --% (raw arguments).
+const PLAIN = String.raw`(?:""|[^"'\x60$\\#<>();|&\n\u2018-\u201f])*`;
+const COMMIT = String.raw`^(?![\s\S]*--%)((?:[^"'\x60$\\#<>()\u2018-\u201f]*(?:&&|;|\n))?\s*git\s${PLAIN}\bcommit\b${PLAIN}`;
+const BODY = String.raw`<<'(\w+)'\n(?:(?!\2\r?(?:\n|$))[^\n]*\n)*\2`;
+const MSG = new RegExp(COMMIT + String.raw`\s(?:-[a-z]*m|--message)[ =])(?:'[^'\u2018-\u201f]+'|"[^"\\$\x60\u2018-\u201f]+"|"\$\(cat ${BODY}\n\)")(?=[\s;&]|$)`);
+const MSG_DOC = new RegExp(COMMIT + String.raw`\s)${BODY}(?=\n|$)`);
+export function noMessage(cmd: string): string { let c = cmd.replace(MSG_DOC, '$1'); while (MSG.test(c)) c = c.replace(MSG, '$1""'); return c; }
+// Heredoc bodies: text fed to cat/tee/git/gh is data, not commands (dropped, the opener line stays). Anything unsure stays scanned:
+// opener inside quotes or after a comment, a pipe after it, another receiver, or an unquoted body that expands. run = bodies fed to an interpreter.
+const DOC = /<<-?[ \t]*(["']?)(\w+)\1([^\n]*)\n((?:(?![ \t]*\2\r?(?:\n|$))[^\n]*\n)*)[ \t]*\2\r?(?=\n|$)/g;
+const SINK = /(?:^|[\n;]|&&)[ \t]*(?:cat|tee|git|gh)(?![\w-])[^\n"'\x60$|;&()<#]*$/;
+export function heredocs(cmd: string): { cmd: string; run: string[] } {
+  const run: string[] = []; let out = '', last = 0;
+  for (const m of cmd.matchAll(DOC)) {
+    const [all, q, word, rest, body] = m; out += cmd.slice(last, m.index); last = m.index + all.length;
+    const open = out.slice(out.lastIndexOf('\n') + 1) + rest;
+    if (/(^|[\s|;&\/])(node|python3?|py|deno|bun|tsx|ruby|perl|pwsh|powershell)(\.exe)?(\s|$)/.test(open)) run.push(body);
+    const data = SINK.test(out.replace(/"[^"\n]*"|'[^'\n]*'/g, 'Q')) && !/[|(]/.test(rest) && (q !== '' || !/\$\(|\x60/.test(body)) && !/\\["']|(^|\s)#/.test(out) && !/["']/.test(out.replace(/"[^"]*"|'[^']*'/g, ''));
+    out += data ? '<<' + word + rest : all;
+  }
+  return { cmd: out + cmd.slice(last), run };
+}
+// An output redirect target is written, not read.
+const noOutput = (seg: string) => seg.replace(/"[^"]*"|'[^']*'|(?:\d|&)?>>?[ \t]*("[^"]*"|'[^']*'|[^\s"'<>|;&()]+)/g, (m, target) => target === undefined ? m : ' ');
 const tokens = (t: string) => norm(t).split(/[\s"'`=,;()|<>&{}]+/).filter(Boolean);
 
 export function decide(input: Input, ctx: Ctx): Verdict {
@@ -118,14 +146,22 @@ export function decide(input: Input, ctx: Ctx): Verdict {
     return { i, verb: norm(w[i] ?? '').split('/').pop()!.toLowerCase().replace(/\.exe$/, '') };
   };
   // grep-family: the pattern word is not a path (grep -n "probe-out" src.ts reads src.ts)
-  const noPattern = (w: string[], i: number) => {
-    let skip = false, byOpt = false, drop = -1;
+  const noPattern = (w: string[], i: number, verb: string) => {
+    let skip = false, byOpt = false;
+    const drop = new Set<number>(), flags = verb === 'rg' ? '[nilwcFHsovqxazPINS]*' : '[nilwcFHshovqxazPIrRE]*'; // flags without a value
+    const noValue = new RegExp(`^-${flags}$`), eOpt = new RegExp(`^-${flags}e$|^--regexp$`), rgOpt = new RegExp(`^-${flags}[gt]$|^--(i?glob|type)$`);
+    const plain = (v = '') => !/[<`]|^@?\(|\$\(/.test(v); // a pattern that reads nothing itself
     for (let k = i + 1; k < w.length; k++) {
       const x = w[k]; if (skip) { skip = false; continue; }
-      if (x.startsWith('-')) { if (/^-[a-zA-Z]*[efmABCdD]$|^--(regexp|file|max-count|include|exclude|after-context|before-context|context)$/.test(x)) { skip = true; if (/e$|f$|regexp|file/.test(x)) byOpt = true; } continue; }
-      if (!byOpt) drop = k; break;
+      if (x === '--') { if (!byOpt) drop.add(k + 1); break; }
+      if (x.startsWith('--regexp=')) { byOpt = true; if (plain(x)) drop.add(k); continue; }
+      // only after flags without a value (else this -e can be the value of an option), and nothing the shell can expand to file names
+      if (eOpt.test(x) && w.slice(i + 1, k).every(y => noValue.test(y)) && plain(w[k + 1]) && !/[{*?[]/.test(w[k + 1] ?? '')) drop.add(k + 1);
+      if (verb === 'rg' && rgOpt.test(x)) { skip = true; continue; }
+      if (x.startsWith('-')) { if (/^-[a-zA-Z]*[efmABCdD]$|^--(regexp|file|max-count|include|exclude|after-context|before-context|context)$/.test(x)) { skip = true; if (/^-\w*[ef]$|^--(regexp|file)$/.test(x)) byOpt = true; } continue; }
+      if (!byOpt) drop.add(k); break;
     }
-    return w.filter((_, k) => k !== drop).join(' ');
+    return w.filter((_, k) => !drop.has(k)).join(' ');
   };
   const bash = (cmd: string): Verdict => {
     // X=path; node $X ...: resolve a variable the same command assigns, so own tools keep working through $T/log-lines.ts
@@ -134,22 +170,48 @@ export function decide(input: Input, ctx: Ctx): Verdict {
     if (!mut?.has('approve') && /log-request(\.ts)?["']?\s+(approve|deny)\b/i.test(cmd)) return deny(APPROVE_REASON);
     if (input.agent_id && /log-request(\.ts)?["']?\s+usage\b/i.test(cmd)) return deny(APPROVE_REASON);
     if (/log-requests/i.test(cmd) && !/^\s*(timeout\s+\d+\s+)?node\s+\S*tools\/harness\/log-request\.ts\s+(ask|wait|list)\b/.test(norm(cmd))) return deny(STORE_REASON);
-    if (!mut?.has('loop') && LOOP_READ.test(cmd) && tokens(cmd).some(t => isLog(t) || isDir(t))) return deny();
-    const items = pipeSegs(cmd, mut?.has('quote'));
+    const doc = heredocs(noMessage(cmd)), code = mut?.has('heredoc') ? noMessage(cmd) : doc.cmd;
+    if (!mut?.has('run') && doc.run.some(b => CODE_READ.test(b) && tokens(b).some(t => isLog(t) || isDir(t)))) return deny();
+    // the loop rule looks for a reader of files: a pipe stage without a file operand (| head -5) and a commit message are not one
+    const loopText = pipeSegs(code).flatMap(({ s, pipe }) => {
+      const w = words(s), { i, verb } = lead(w);
+      if (verb === 'git' && w.includes('commit')) return [s.replace(/(\s(?:-[a-z]*m|--message)[ =])(?:"[^"\\$\x60]*"|'[^']*')/g, '$1""')];
+      if (mut?.has('filter') || !pipe || !READERS.has(verb)) return [s];
+      const args = words(noOutput(/^(grep|egrep|fgrep|rg)$/.test(verb) ? noPattern(w, i, verb) : s));
+      const operands = args.slice(lead(args).i + 1).filter(x => !/^-|^\d+$/.test(x)).slice(/^(sed|awk|gawk|jq)$/.test(verb) ? 1 : 0);
+      return verb === 'tr' || !operands.length ? [] : [s];
+    }).join('\n');
+    const items = pipeSegs(code, mut?.has('quote'));
+    // the paths a loop could read: not a grep pattern, not what ls or grep -l/-c only names (unless that goes on into a pipe, a file or $( ))
+    // names can leave a compound (done | while, $( ), $_): then every operand counts
+    const escapes = !mut?.has('escape') && /\\\r?\n\s*\||\$_|\$\(\s*(for|while|if)\b|(\bdone|\bfi|\besac|\})\s*(>|[^;\n]*\|\s*(while|xargs|read|mapfile|readarray|foreach|%|\{))/i.test(code.replace(/2>(&1|\/dev\/null)/g, ''));
+    const loopPaths = items.flatMap(({ s }, k) => {
+      const body = s.replace(/^\s*(do|then|else)\s+/, ''), w = words(body), { i, verb } = lead(w), grep = /^(grep|egrep|fgrep|rg)$/.test(verb);
+      const names = !mut?.has('names') && !escapes && !items[k + 1]?.pipe && !/\$\(|\x60|<\(|>/.test(body.replace(/2>(&1|\/dev\/null)/g, ''))
+        && (LISTERS.has(verb) && !/^(cd|pushd|set-location)$/.test(verb) || grep && /\s-[a-zA-Z]*[lcL][a-zA-Z]*\b|--count|--files-with/.test(' ' + body));
+      return names ? [] : tokens(grep ? noPattern(w, i, verb) : s);
+    });
+    if (!mut?.has('loop') && LOOP_READ.test(loopText.replace(/\bHEAD\b(?![ \t]+-[n\d])/g, '')) && loopPaths.some(t => isLog(t) || isDir(t))) return deny();
     for (let idx = 0; idx < items.length; idx++) {
       const seg = items[idx].s;
       const w = words(seg), { i, verb } = lead(w);
-      const text = tokens(/^(grep|egrep|fgrep|rg)$/.test(verb) ? noPattern(w, i) : seg);
+      const text = tokens(/^(grep|egrep|fgrep|rg)$/.test(verb) ? noPattern(w, i, verb) : seg);
       if (!mut?.has('drop') && text.some(isDrop) && !(READERS.has(verb) && !/>\s*\S*to-lenovo/i.test(norm(seg)))) {
         const script = w.slice(i + 1).find(x => !x.startsWith('-') && x !== 'tsx');
         const sender = RUNNERS.has(verb) && !!script && scrR.some(r => r.test(norm(rv(script)))) && !/\s-(e|c|p|command)\b|--eval|--print/i.test(' ' + w.slice(i + 1, i + 3).join(' '));
         if (!sender && !LISTERS.has(verb)) return deny(DROP_REASON);
       }
-      const logToks = text.filter(isLog), dirToks = text.filter(isDir);
+      const read = mut?.has('output') ? text : tokens(noOutput(/^(grep|egrep|fgrep|rg)$/.test(verb) ? noPattern(w, i, verb) : seg));
+      const inner = /^(sh|bash|zsh)$/.test(verb) ? w.findIndex((x, k) => k > i && /^-[a-z]*c$/.test(x)) : -1;
+      if (inner > 0) { const v = bash(w[inner + 1] ?? ''); if (!v.allow) return v; }
+      const logToks = read.filter(isLog), dirToks = read.filter(isDir);
       if (!logToks.length && !dirToks.length) continue;
+      // git commit -F <log> copies the log into the message
+      if (verb === 'git' && w.includes('commit') && w.some((x, k) => tokens(/^(-[a-z]*F|--file)$/.test(x) ? w[k + 1] ?? '' : /^(?:-[a-z]*F|--file=)(.+)/.exec(x)?.[1] ?? '').some(isLog))) return deny();
       if (!mut?.has('script') && RUNNERS.has(verb)) {
         const script = w.slice(i + 1).find(x => !x.startsWith('-') && x !== 'tsx');
         if (script && scrR.some(r => r.test(norm(rv(script)))) && !/\s-(e|c|p|command)\b|--eval|--print/i.test(' ' + w.slice(i + 1, i + 3).join(' '))) continue;
+        if (!mut?.has('workdir') && !logToks.length && dirToks.every(t => WORK_DIR.test(norm(t))) && !CODE_READ.test(seg)) continue;
         return deny();
       }
       if (COPIERS.has(verb)) continue; // cp/mv of any file is never blocked (Rodney 2026-12-14); writing into the Lenovo drop is refused above
@@ -161,7 +223,7 @@ export function decide(input: Input, ctx: Ctx): Verdict {
       const n = Number((seg.match(/\s-n\s*(\d+)/) ?? seg.match(/\s-(\d+)\b/) ?? [])[1]);
       if ((verb === 'head' || verb === 'tail') && files.length === 1 && n > 0 && !/-f\b/.test(seg)) { const g = grant(files[0]); if (g && n <= g.lines) continue; }
       // short piece: exactly one named guarded file (no glob, no directory), and the segment or a later one of its pipeline proves <= 50 lines (jsonl: also a width or byte cut)
-      const named = text.filter(t => isLog(t) || isDir(t));
+      const named = read.filter(t => isLog(t) || isDir(t));
       if (!mut?.has('piece') && !/\$\(|`|<\(|xargs|-exec|ForEach|%\s*\{|ReadAll|ReadLines/.test(seg) && logToks.length === 1 && named.length === 1 && !/[*?[]/.test(logToks[0])) {
         const agg: Bnd = { lines: Infinity, width: false, bytes: false };
         for (let j = idx; j < items.length && (j === idx || items[j].pipe); j++) {
@@ -195,13 +257,14 @@ export function decide(input: Input, ctx: Ctx): Verdict {
     return v;
   }
   if (/ctx_execute_file$|ctx_index$/.test(tool)) { const p = String(ti.path ?? ''); return isLog(p) ? deny() : ok; }
-  if (/ctx_batch_execute$/.test(tool)) { for (const c of ti.commands ?? []) { const v = bash(String(c?.command ?? '')); if (!v.allow) return v; } return ok; }
+  if (/ctx_batch(_execute)?$/.test(tool)) { for (const c of ti.commands ?? []) { const v = bash(String((typeof c === 'string' ? c : c?.command) ?? '')); if (!v.allow) return v; } return ok; }
+  if (/ctx_execute$/.test(tool) && isLog(String(ti.file ?? ''))) return deny();
   if (/ctx_execute$/.test(tool)) { const code = String(ti.code ?? ''); const t = tokens(code); return (t.some(isLog) || t.some(isDir)) && CODE_READ.test(code) ? deny() : ok; }
   return ok;
 }
 
 function realCtx(): Ctx {
-  const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim();
+  const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { windowsHide: true, encoding: 'utf8' }).trim();
   const main = resolve(dirname(common));
   return { cfg: loadCfg(), grants: [], now: new Date(), ...{ main } } as Ctx & { main: string };
 }
@@ -215,7 +278,7 @@ function selfCheck() {
   const B = (name: string, command: string, allow: boolean, agent = 'a1'): T => [name, 'Bash', { command }, allow, agent];
   const P = (name: string, command: string, allow: boolean): T => [name, 'PowerShell', { command }, allow, 'a1'];
   const table: T[] = [
-    ['read ts3native', 'Read', { file_path: L }, false, 'a1'], ['read ScriptError', 'Read', { file_path: 'C:/Users/<user>/Documents/Electronic Arts/The Sims 3/ScriptError_1.xml' }, false, 'a1'],
+    ['read ts3native', 'Read', { file_path: L }, false, 'a1'], ['read ScriptError', 'Read', { file_path: 'C:/Users/x/Documents/Electronic Arts/The Sims 3/ScriptError_1.xml' }, false, 'a1'],
     ['read dmp', 'Read', { file_path: 'C:/d/game.dmp' }, false, 'a1'], ['read repro jsonl', 'Read', { file_path: 'C:/r/probe-out/x/repro-1.jsonl' }, false, 'a1'],
     ['read crash report', 'Read', { file_path: 'C:/r/crash-reports/c1.txt' }, false, 'a1'], ['read in worktree', 'Read', { file_path: 'C:/r/.claude/worktrees/w/probe-out/q/a.log' }, false, 'a1'],
     ['read backslash path', 'Read', { file_path: 'C:\\r\\probe-out\\queue\\a.log' }, false, 'main'],
@@ -236,6 +299,7 @@ function selfCheck() {
     B('xargs cat', `ls ${L} | xargs cat`, true), B('xargs cat same seg', `xargs cat ${L}`, false), B('grep -r dir', `grep -rn ERR probe-out/queue`, false),
     B('cp log to odd name ok', `cp ${L} /tmp/x/copy.txt`, true), B('cp log keeps name ok', `cp ${L} /tmp/x/job1-ts3native.log`, true), B('cp log to dir ok', `cp ${L} /tmp/x/`, true),
     P('Get-Content log', `Get-Content ${L} -Tail 51`, false), P('gc log', `gc ${L}`, false), P('Select-String log', `Select-String -Path ${L} -Pattern ERR`, false),
+    P('git --% commit then log', `git --% commit --allow-empty -m "x\nGet-Content ${L}\n#"`, false),
     P('ReadAllText', `[IO.File]::ReadAllText('${L}')`, false), P('Get-ChildItem ok', `Get-ChildItem probe-out/queue`, true), P('Get-Content source ok', `Get-Content tools/harness/status.ts`, true),
     B('git add log ok', `git add -f ${L}`, true), B('ls log ok', `ls -la ${L}`, true), B('mv log ok', `mv ${L} ${L}.old`, true), B('wc log ok', `wc -l ${L}`, true), B('rm log ok', `rm ${L}`, true),
     B('git commit msg word head ok', `git commit -m "head of ts3native.log fix"`, true), B('stat log ok', `stat ${L}`, true),
@@ -258,6 +322,12 @@ function selfCheck() {
     ['ctx_execute no log ok', 'mcp__plugin_context-mode_context-mode__ctx_execute', { language: 'javascript', code: `console.log(1+1)` }, true, 'a1'],
     ['ctx_batch cat log', 'mcp__plugin_context-mode_context-mode__ctx_batch_execute', { commands: [{ label: 'a', command: `cat ${L}` }], queries: ['q'] }, false, 'a1'],
     ['ctx_batch git ok', 'mcp__plugin_context-mode_context-mode__ctx_batch_execute', { commands: [{ label: 'a', command: 'git status' }] }, true, 'a1'],
+    ['ctx_batch 2.x string cat log', 'mcp__plugin_context-mode_context-mode__ctx_batch', { commands: ['git status', `cat ${L}`] }, false, 'a1'],
+    ['ctx_batch 2.x object cat log', 'mcp__plugin_context-mode_context-mode__ctx_batch', { commands: [{ label: 'a', command: `cat ${L}` }] }, false, 'a1'],
+    ['ctx_batch 2.x string git ok', 'mcp__plugin_context-mode_context-mode__ctx_batch', { commands: ['git status'] }, true, 'a1'],
+    ['ctx_execute 2.x file log', 'mcp__plugin_context-mode_context-mode__ctx_execute', { file: L, code: 'x', language: 'javascript' }, false, 'a1'],
+    ['ctx_execute 2.x file drop', 'mcp__plugin_context-mode_context-mode__ctx_execute', { file: 'C:/ts3-exchange/to-lenovo/x/a.md', code: 'x', language: 'javascript' }, false, 'a1'],
+    ['ctx_execute 2.x file source ok', 'mcp__plugin_context-mode_context-mode__ctx_execute', { file: 'C:/r/tools/x.ts', code: 'x', language: 'javascript' }, true, 'a1'],
     ['grep glob brace non-log (the reported case)', 'Grep', { pattern: 'x', path: 'C:/r/.claude/worktrees/w', output_mode: 'content', glob: '{CHANGELOG.md,mods/ts3fixes/src/Instantiator.cs}' }, true, 'a1'],
     ['grep glob CHANGELOG', 'Grep', { pattern: 'x', path: 'C:/r/.claude/worktrees/w', output_mode: 'content', glob: 'CHANGELOG.md' }, true, 'a1'],
     ['grep glob docs md', 'Grep', { pattern: 'x', path: 'C:/r/.claude/worktrees/w', output_mode: 'content', glob: 'docs/*.md' }, true, 'a1'],
@@ -309,12 +379,79 @@ function selfCheck() {
     ['chain log', 'Read', { file_path: 'C:/r/probe-out/queue/chain12.log' }, true, 'a1'], ['chain night log', 'Read', { file_path: 'C:/r/probe-out/queue/chain-int1d-night-3.log' }, true, 'a1'], ['chain out', 'Read', { file_path: 'C:/r/probe-out/queue/chain-rewind-rerun1.out' }, true, 'a1'], ['chain with ts3native in name stays', 'Read', { file_path: 'C:/r/probe-out/queue/chain-x-ts3native.log' }, false, 'a1'],
     ['waiter log', 'Read', { file_path: 'C:/r/probe-out/queue/q1-waiter.log' }, true, 'a1'], ['driver log', 'Read', { file_path: 'C:/r/probe-out/queue/q1-driver.log' }, true, 'a1'], ['mutants log', 'Read', { file_path: 'C:/r/probe-out/queue/job1-mutants.log' }, true, 'a1'], ['gate log', 'Read', { file_path: 'C:/r/probe-out/queue/gate-1.log' }, true, 'a1'],
     ['result file', 'Read', { file_path: 'C:/r/probe-out/queue/q1.result' }, true, 'a1'], ['queue state txt', 'Read', { file_path: 'C:/r/probe-out/queue/q1-state.txt' }, true, 'a1'], ['queue result txt', 'Read', { file_path: 'C:/r/probe-out/queue/q1-result.txt' }, true, 'a1'], ['job-running', 'Read', { file_path: 'C:/r/probe-out/queue/job-running.txt' }, true, 'a1'], ['ai-pause-pct', 'Read', { file_path: 'C:/r/probe-out/ai-pause-pct.txt' }, true, 'a1'],
-    ['.claude log', 'Read', { file_path: 'C:/r/.claude/foo.log' }, true, 'a1'], ['.claude out', 'Read', { file_path: 'C:/r/.claude/foo.out' }, true, 'a1'], ['.claude sh', 'Read', { file_path: 'C:/r/.claude/foo.sh' }, true, 'a1'], ['task output', 'Read', { file_path: 'C:/Users/<user>/AppData/Local/Temp/claude/s/1/tasks/a1.output' }, true, 'a1'],
+    ['.claude log', 'Read', { file_path: 'C:/r/.claude/foo.log' }, true, 'a1'], ['.claude out', 'Read', { file_path: 'C:/r/.claude/foo.out' }, true, 'a1'], ['.claude sh', 'Read', { file_path: 'C:/r/.claude/foo.sh' }, true, 'a1'], ['task output', 'Read', { file_path: 'C:/Users/x/AppData/Local/Temp/claude/s/1/tasks/a1.output' }, true, 'a1'],
     ['source ts3native', 'Read', { file_path: 'C:/r/mods/ts3native/ts3native.cpp' }, true, 'a1'], ['source ts3fixes', 'Read', { file_path: 'C:/r/mods/ts3fixes/src/Fixes.cs' }, true, 'a1'], ['source script named ts3native', 'Read', { file_path: 'C:/r/tools/harness/ts3native-build.ts' }, true, 'a1'],
     B('cat chain log', `cat probe-out/queue/chain12.log`, true), B('tail chain log', `tail -n 300 probe-out/queue/chain-int1d-night-3.log`, true), B('grep waiter log', `grep -n ERR probe-out/queue/q1-waiter.log`, true), B('cat .claude out', `cat .claude/foo.out`, true),
     B('find logs ok', `find probe-out -name "*.log"`, true), B('sha256sum log ok', `sha256sum ${L}`, true), B('git show log ok', `git show HEAD:probe-out/queue/a.log`, true), P('Test-Path log ok', `Test-Path ${L}`, true), P('Get-FileHash log ok', `Get-FileHash ${L}`, true), B('sha256sum drop ok', `sha256sum C:/ts3-exchange/to-lenovo/x/a.md`, true), B('cp log in repo ok', `cp ${L} ${L}.bak`, true),
     B('own tool with log arg ok', `node tools/harness/queue.ts --check ${L}`, true), B('own tool in tools dir ok', `node tools/selftest-all.ts ${L}`, true), B('own tool pipe grep ok', `node tools/harness/anything.ts ${L} | grep -i fail`, true),
     ['unknown tool ok', 'Glob', { pattern: '**/*.log' }, true, 'a1'],
+    // commands that only name a log path
+    B('commit -m names log', `git commit -m "fix probe-out/queue/a.log guard"`, true), B('commit -m multi-line', `git commit -m "Fix guard\n\ncat probe-out/queue/a.log is refused"`, true),
+    B('commit -m backticks in single quotes', "git commit -m 'stop cat of `probe-out/queue/a.log`'", true), B('commit -m loop words', `git commit -m "wait for the job, do not cat probe-out/queue/a.log"`, true),
+    B('commit -m cat heredoc', `git add x && git commit -m "$(cat <<'EOF'\nstop cat of probe-out/queue/a.log\nEOF\n)"`, true),
+    B('commit heredoc', `git commit -F - <<'EOF'\nFix guard\n\ncat probe-out/queue/a.log stays refused\nEOF`, true),
+    B('grep -e pattern', `grep -n -e "probe-out/queue" tools/a.ts`, true), B('grep --regexp= pattern', `grep -n --regexp="probe-out/queue" tools/a.ts`, true),
+    B('grep -A 3 pattern', `grep -A 3 "probe-out/queue" tools/a.ts`, true), B('grep --include pattern', `grep -rn --include "*.ts" "probe-out/queue" tools`, true), B('grep -rnE pattern', `grep -rnE "probe-out/queue|x" tools/harness`, true),
+    B('rg -g pattern', `rg -n -g "*.ts" "probe-out/queue" tools`, true), B('git grep pattern', `git grep -n "probe-out/queue" tools`, true), B('pipe grep pattern', `git log --oneline | grep "probe-out/queue"`, true),
+    // ... and commands next to them that do read one
+    B('commit then cat', `git commit -m "x"; cat probe-out/queue/a.log`, false), B('commit -F log', `git commit -F probe-out/queue/a-ts3native.log`, false), B('commit --file= log', `git commit --file=probe-out/queue/a.log`, false),
+    B('commit message runs cat', `git commit -m "$(cat probe-out/queue/a.log)"`, false), B('commit message backtick cat', 'git commit -m "`cat probe-out/queue/a.log`"', false),
+    B('commit backslash before quote', 'git commit -m "a\\\\"; cat probe-out/queue/a.log; echo "b"', false), B('quoted commit before cat', `echo "git commit -m '"; cat probe-out/queue/a.log; echo "'"`, false),
+    B('heredoc ends at its first delimiter', `git commit --allow-empty -F - <<'EOF'\nEOF\ncat ${L}\nEOF`, false), B('message heredoc ends at its first delimiter', `git commit -m "$(cat <<'EOF'\nx\nEOF\ncat ${L} >&2\ncat <<'EOF'\ny\nEOF\n)"`, false),
+    B('heredoc ends at a CRLF delimiter', `git commit --allow-empty -F - <<'EOF'\nx\r\nEOF\r\ncat ${L}\nEOF`, false), B('grep -e glob', `grep -v -e ${L}*`, false), B('grep -e nested braces', `grep -e {{a},${L}} -e x`, false),
+    B('rg -r takes the first -e', `rg -r -e ${L} -e x`, false), B('grep --label takes the first -e', `grep --label -e ${L} -e x`, false),
+    B('grep -e brace list', `grep -e {x,${L}}`, false), B('grep second -e is a label', `grep -e x --label -e ${L}`, false), B('rg -r takes -e', `rg -e x -r -e ${L}`, false),
+    B('heredoc then cat', `git commit -F - <<'EOF'\nx\nEOF\ncat probe-out/queue/a.log`, false), B('commit then loop', `git commit -m "x"; for f in probe-out/queue/*.log; do cat "$f"; done`, false),
+    B('grep -e on log', `grep -e "probe-out/queue" ${L}`, false), B('grep -- on log', `grep -- -e ${L}`, false), B('grep -e runs cat', `grep -e "$(cat ${L})" tools/a.ts`, false), B('grep -e stdin log', `grep -e x<${L}`, false),
+    // heredoc bodies and write targets are not reads (Rodney 2026-12-23)
+    B('heredoc writes a script', `cat > gen.ts <<'E'\nfor (const f of x) do cat probe-out/queue/a.log\ncat ${L}\nE\nbash render.sh`, true),
+    B('cd then heredoc file', `mkdir -p d && cd d\ncat > r.sh <<'EOF'\ngrep x probe-out/queue/a.log\nEOF`, true),
+    B('git -F heredoc with path', `git -C "$W" commit -F - <<'EOF'\nx\n\ncat probe-out/queue/a.log\nEOF`, true),
+    B('git -C commit -m loop words', `git -C "$W" commit -m "wait for it, do not cat probe-out/queue/a.log"`, true),
+    B('loop list, head on pipe', `for d in game probe-out/bin-backup; do find "$d" -name '*.ico' | head -60; done`, true),
+    B('loop ls log, tail on pipe', `for f in a b; do ls -l probe-out/queue/$f.log | tail -n 3; done`, true),
+    B('runner writes into probe-out', `timeout 280 node render.ts > probe-out/hhb/b1.txt 2>&1`, true),
+    B('sort into probe-out', `sort -u names > probe-out/q/res.txt`, true),
+    // ... and the reads that stay refused
+    B('unbounded grep', `grep ERR ${L}`, false), B('cat into tool', `cat ${L} | node tools/x.ts`, false), B('cat redirected', `cat ${L} > x.txt`, false),
+    B('bash heredoc', `bash <<'EOF'\ncat ${L}\nEOF`, false), B('node heredoc', `node - <<'EOF'\nrequire('fs').readFileSync('${L}')\nEOF`, false),
+    B('cat heredoc into node', `cat <<'EOF' | node\nrequire('fs').readFileSync('${L}')\nEOF`, false), B('cat heredoc into bash', `cat <<'EOF' | bash\ncat ${L}\nEOF`, false),
+    B('sh -c', `sh -c "cat ${L}"`, false), B('bash -c', `bash -c 'cat ${L}'`, false),
+    B('quoted heredoc opener is text', `echo "\ncat <<'X'\n"; cat ${L}\nX`, false), B('unquoted heredoc expands', `cat > x <<EOF\n$(cat ${L})\nEOF`, false),
+    B('after heredoc', `cat > x <<'EOF'\ny\nEOF\ncat ${L}`, false),
+    B('loop cat in pipe', `for f in probe-out/queue/*.log; do cat "$f" | head -5; done`, false), B('loop grep on file in pipe', `for f in probe-out/queue/*.log; do true | grep x "$f"; done`, false),
+    B('grep -f log', `grep -f ${L} tools/a.ts`, false), B('grep --include on dir', `grep -rn --include "*.log" x probe-out/queue`, false), B('rg -g on dir', `rg -n -g "*.log" x probe-out/queue`, false), B('rg -tlog on log', `rg -tlog ERR ${L}`, false),
+    // wrong refusals of 12-30: they print names, sizes and counts, or write lists
+    B('loop names only', 'for id in 1 2; do ls probe-out/dumps/*-$id-* 2>/dev/null; git grep -l "ts3w-$id" $(git for-each-ref) -- docs | head -4; grep -lE "ts3w-$id" docs/*.md docs/data/*.jsonl probe-out/chain/attention.json | head -5; done 2>&1 | cut -c1-200', true),
+    B('loop grep pattern names a dump', 'for w in a b; do cd /c/ts3wt/$w; grep -rniE "crash|dump" docs/handoff/* | cut -c1-400; done; grep -rniE "13640|\\.dmp" docs/handoff/* | head', true),
+    B('format percent then list write', 'git for-each-ref --format=\'%(objectname)\' > probe-out/cleanup/h/tips.txt\ncat > probe-out/cleanup/h/s.sh <<\'E\'\ngit grep -o x -- docs\nE', true),
+    B('loop then list write', 'for w in $(git worktree list); do git -C $w rev-parse HEAD; done >> probe-out/cleanup/h/tips.txt; cat > probe-out/cleanup/h/scan.mjs <<\'E\'\nx\nE', true),
+    B('search saved result, pattern of words', 'grep -nE "for|do|cat|probe-out" C:/u/tool-results/a.txt', true),
+    B('grep cleanup tsv', 'grep -E " out-" probe-out/cleanup/h/main-tokens.tsv | head', true), B('cat keep list', 'cat probe-out/cleanup/h/keep-saves.txt', true),
+    B('cat queue hold', 'cat probe-out/queue/hold', true), B('cat queue state files', 'cat C:/r/probe-out/queue/hold C:/r/probe-out/queue/job-running probe-out/queue/publish-failed probe-out/queue/saveslim-next', true),
+    B('node writes cleanup lists', 'node -e \'const O="probe-out/cleanup/h/";require("fs").writeFileSync(O+"delete.txt","")\'', true),
+    // ... and what hides a read behind them stays refused
+    B('loop ls then cat', 'for f in a b; do ls probe-out/queue; cat probe-out/queue/$f.log; done', false),
+    B('ls into pipe loop', 'ls probe-out/queue/*.log | while read f; do cat "$f"; done', false),
+    B('ls into list then loop', 'ls probe-out/queue/* > l.txt; for f in $(cat l.txt); do cat "$f"; done', false),
+    B('ls in subst then loop', 'x=$(ls probe-out/queue/*); for f in $x; do cat $f; done', false),
+    B('grep -l into pipe loop', 'grep -l x probe-out/queue/* | while read f; do cat $f; done', false),
+    B('cd then loop cat', 'cd probe-out/queue; for f in *; do cat $f; done', false),
+    B('loop stacks', 'for s in w/probe-out/dumps/*-stacks.txt; do head -n 12 $s; done', false),
+    B('nested loop read after inner done', 'for a in probe-out/queue/*; do for b in 1; do :; done; cat $a; done', false),
+    B('names loop then cat log', `for i in 1; do ls probe-out/dumps; done; cat ${L}`, false),
+    P('PS percent loop', 'ls probe-out/queue | %{ gc $_ }', false),
+    B('ls in loop piped to while', 'for i in 1; do ls probe-out/queue/*.log; done | while read f; do cat "$f"; done', false), B('ls in if piped to while', 'if true; then ls probe-out/queue/*.log; fi | while read f; do cat "$f"; done', false),
+    B('loop names to xargs', 'for f in probe-out/queue/*.log; do echo $f; done | xargs cat', false), B('ls then $_', 'ls probe-out/queue/x.log; for i in 1; do cat $_; done', false),
+    B('node builds log name', 'node -e \'process.stdout.write(require("fs").readFileSync("probe-out/cleanup/h/"+"x.log","utf8"))\'', false), B('cleanup parent escape', 'cat probe-out/cleanup/../queue/delete-x.txt', false),
+    B('ls continued to while', 'ls probe-out/queue/*.log \\\n| while read f; do cat "$f"; done', false),
+    B('hold plus log', 'cat probe-out/queue/hold probe-out/queue/x.log', false), B('hold then jsonl', 'cat probe-out/queue/hold; cat probe-out/queue/x.jsonl', false), B('hold plus stacks', 'cat probe-out/queue/hold probe-out/queue/x-stacks.txt', false),
+    B('hold plus dump', 'cat probe-out/queue/hold probe-out/queue/x.dmp', false), B('hold glob', 'cat probe-out/queue/hold*', false), B('nested hold', 'cat probe-out/queue/x/hold', false),
+    B('cat cleanup log', 'cat probe-out/cleanup/2026-12-30.log', false), B('cat cleanup txt', 'cat probe-out/cleanup/h/out.txt', false), B('cat crash tsv in cleanup', 'cat probe-out/cleanup/crash-1.tsv', false),
+    B('tsv outside cleanup', 'grep x probe-out/queue/a.tsv', false),
+    B('node reads cleanup top', 'node -e \'r("probe-out/cleanup/")\'', false), B('node work dir and log', 'node -e \'r("probe-out/cleanup/h/","probe-out/cleanup/2026-12-30.log")\'', false),
+    B('node work dir and queue', 'node -e \'r("probe-out/cleanup/h/","probe-out/queue")\'', false), B('node parent escape', 'node -e \'r("probe-out/cleanup/h/../../queue")\'', false),
+    B('grep -r work dir', 'grep -r x probe-out/cleanup/h', false),
   ];
   const run = (mut?: string) => table.filter(([name, tool, ti, allow, agent]) => {
     const v = decide({ tool_name: tool, tool_input: ti, agent_id: agent || undefined, cwd: 'C:/r' }, { cfg, grants, now, mut: mut ? new Set([mut]) : undefined });
@@ -329,7 +466,7 @@ function selfCheck() {
   for (const c of [`Get-Content -Path ${L} -TotalCount 60`, `Get-Content -LiteralPath '${L}'`, `gc ${L} | Select-Object -First 60`, `type ${L}`, `cat ${L}`, `[IO.File]::ReadAllLines('${L}')`, `Select-String -Path ${L} -Pattern x`, `sls x ${L}`, `Get-Content probe-out\\queue\\a.log`, `Get-Content probe-out/sm/job.log`, `Get-Content C:/ts3-exchange/${'to-' + 'lenovo'}/x/a.md`, `Get-ChildItem probe-out/queue | ForEach-Object { Get-Content $_.FullName }`, `foreach ($f in Get-ChildItem probe-out/queue) { cat $f }`])
     assert.equal(PS(c), false, 'PowerShell allowed: ' + c);
   for (const c of ['Get-Content probe-out/specs/q1.json', 'Get-Content probe-out/sm/run-1.sh', 'Get-ChildItem probe-out/queue']) assert.equal(PS(c), true, 'PowerShell refused: ' + c);
-  for (const m of ['approve', 'reader', 'grant', 'script', 'grepmode', 'quote', 'drop', 'dropfirst', 'loop', 'piece']) assert.ok(run(m).length > 0, `mutant ${m} survived`);
+  for (const m of ['approve', 'reader', 'grant', 'script', 'grepmode', 'quote', 'drop', 'dropfirst', 'loop', 'piece', 'heredoc', 'run', 'filter', 'output', 'names', 'workdir']) assert.ok(run(m).length > 0, `mutant ${m} survived`);
   // weekly cap and the 6-pieces ceiling (their own cases: they need ctx state)
   const mem = new Map<string, number>(), key = (a: string, f: string) => a + '|' + f;
   const pieces: Pieces = { count: (a, f) => mem.get(key(a, f)) ?? 0, note: (a, f) => mem.set(key(a, f), (mem.get(key(a, f)) ?? 0) + 1) };
@@ -354,15 +491,16 @@ function selfCheck() {
   const askMain = decide({ tool_name: 'Bash', tool_input: { command: 'node tools/harness/log-request.ts ask --file x' } }, { cfg, grants, now }); assert.ok(askMain.allow && !('updatedInput' in askMain));
   // every refusal explains itself
   const r = decide({ tool_name: 'Read', tool_input: { file_path: L } }, { cfg, grants: [], now }); assert.ok(!r.allow && r.reason.includes('log-request.ts ask'));
-  console.log(`log-read-guard self-check ok (${table.length} cases, 11 table mutants + cap/max killed)`);
+  // no per-machine off switch (Rodney 2026-12-21): neither the env nor the file may gate the hook again
+  assert.ok(!/process\.env\.LOG_GUARD_OFF|existsSync\([^)]*log-guard-off/.test(readFileSync(import.meta.filename, "utf8")), "log guard must have no off path");
+  console.log(`log-read-guard self-check ok (${table.length} cases, 16 table mutants + cap/max killed)`);
 }
 
 if (process.argv.includes('--self-check')) selfCheck();
 else if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
   try {
     const input: Input = JSON.parse(readFileSync(0, 'utf8'));
-    const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8', cwd: input.cwd }).trim();
-    if (process.env.LOG_GUARD_OFF === '1' || existsSync(resolve(dirname(common), '.claude', 'log-guard-off'))) process.exit(0);
+    const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { windowsHide: true, encoding: 'utf8', cwd: input.cwd }).trim();
     const { loadAll, readUsage, usageBlocked, loadLim } = await import('../../tools/harness/log-request.ts');
     const store = resolve(dirname(common), 'probe-out', 'log-requests'), now = new Date();
     const capped = usageBlocked(readUsage(store), now, loadLim()); // weekly usage above the cap: approvals stop counting

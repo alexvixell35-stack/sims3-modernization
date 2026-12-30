@@ -21,7 +21,8 @@
         "repro": "save-removal-timers-day"
       },
       "timeoutMin": 18,
-      "agentArm": "sim_gone_load"
+      "agentArm": "sim_gone_load",
+      "pinReason": "v0.3.6 release candidate queue, superseded: kept as the record of the build it pins (predates the lostsim repair); repin before any rerun"
     },
     {
       "id": "srm3-day-van-steam",
@@ -37,7 +38,8 @@
         "repro": "save-removal-timers-day"
       },
       "timeoutMin": 18,
-      "agentArm": "sim_gone_load"
+      "agentArm": "sim_gone_load",
+      "pinReason": "v0.3.6 release candidate queue, superseded: kept as the record of the build it pins (predates the lostsim repair); repin before any rerun"
     },
     {
       "id": "v036-showerpeeplan-steam",

@@ -2,6 +2,9 @@
 
 2026-11-26. Design only: nothing built, nothing run, no REA. Package ST-14 of docs/332 §2.2 and docs/340 §3.7.
 Gate (docs/332): one schema, versioned, load-time cleanup rule. Builders: FO-5 (first writer), FS-18, LZ-2 / LZ-3 / LZ-9.
+Build status: the ts3fixes side of one world block (W, K, H, E lines, CRC, history ring) built 2026-12-04, docs/358 §10;
+the file, the header, the integrity and stamp checks, the carry-over and transport a built 2026-12-04 in
+`native/ts3native/farsidecar.cpp` behind `[Far] Sidecar` (default 0), docs/358 §10.4. Built, selftests pass, NOT RUN in the game.
 
 Claims are marked [verified] (read in our source or an earlier verified doc), [inferred] (to confirm at build) or
 [community-reported].
@@ -266,6 +269,27 @@ The format is line based so that both existing transports can carry it. FO-5 pic
 - **b. Rooted array.** ts3native fills or reads a rooted ts3fixes `byte[]` as `autshadow-run.cpp` does for its
   arrays. Bulk both ways. Whether the same addresses exist for EA 1.69 is not checked [inferred].
 
+**Decision (FO-5 build, 2026-12-04; the owner may override): transport a.** It is the only one that needs no new
+script-to-native call pattern (it is the played store's channel, `played.cpp`), and it works on both editions today; b
+needs native addresses of rooted ts3fixes statics that are not checked for EA 1.69. Its cost, one call per 4 bytes out and
+one per bit back, is why only the world seed is read back now. As built (`farsidecar.cpp`, `FarSidecar.cs`):
+
+- Lines: `far: open <key> <world> <ticks> <sims>` (world load, FO lane load of FarHub), `far: hh <id>` (each household
+  lot of the pass, so ts3native refuses a put line that names it in `id`, `to` or `lot`: the second test of §8),
+  `far: put <line>` (W line first), `far: commit <key>` (after a save that returned true; the key is read again, so
+  Save As writes under the new key and the old file stays). `close` is the existing `world quit` line. `repair-commit` is
+  not built (no A / P lines yet).
+- UserDiag op 51 (registry row): lo 0 = the last open / commit was accepted, lo 1 = this world's block matched its stamp,
+  lo 2-65 = bit lo-2 of its seed (66 calls at load). K and H lines are not read back yet.
+- One put line is at most 460 characters (one DiagLine); a block with a longer line is not sent at all
+  (`farSidecarLong`). A refused put line (household id, W not first, not a block line, block over 1 MB) refuses the whole
+  commit: nothing is written, and the old file stays, so the next load sees `stale`.
+- Header `save` holds the key, not the save name: the channel is ASCII and the key is what the file name holds.
+- The `far:` lines never reach the shared 400-line cap: userdiag.cpp hands them to farsidecar.cpp, which logs one line per
+  open and one per commit.
+- Not built: travel capture, orphan cleanup, the repair file, compaction by visit time (over 4 MB the carried blocks are
+  dropped from the last name back, a `shortcut:` in the code).
+
 Either way ts3native owns the file, the integrity check, the carry-over of other worlds' blocks and the atomic write;
 ts3fixes owns the content of the lines and the household filter. With ts3native missing, old, or `[UserDiag]` off,
 `open` answers 0: far features that need a seed kept across saves run with a per-session seed, and nothing is
@@ -337,7 +361,7 @@ Native (`played.cpp` style pure functions with selftests) and ts3fixes writer:
 | # | Question | Who closes it |
 |---|---|---|
 | 1 | Does the sim clock after a load equal the clock at the save, and is the `SimDescription` count stable across save and load, on both editions? If not, the stamp needs another EA value | FO-5, first run log |
-| 2 | Transport a or b: cost per KB written and read, and b on EA 1.69 | FO-5 |
+| 2 | Transport a or b: cost per KB written and read, and b on EA 1.69 | FO-5: a chosen 2026-12-04 (§9, the owner may override); cost per KB not measured yet (queue `fo5-sidecar-native-1204`) |
 | 3 | Do mod save paths (NRaas Saver and others) reach `OptionsModel.SaveGame`, or must the flush and the sidecar commit hook `LoadSaveManager.SaveGame`? | SD-4, compat row in docs/328 |
 | 4 | L2: is the repair file enough, or must each L2 record be on disk before its object is destroyed (write-ahead)? Decides whether L2 can go ON | SD-4, RX-9 |
 | 5 | World file name API for custom worlds | FO-5 |

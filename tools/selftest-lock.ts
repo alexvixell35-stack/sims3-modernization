@@ -5,7 +5,8 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync, openSync, closeSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, matchesGlob, posix, resolve } from 'node:path';
+import { cleanGitEnv } from './git-env.ts';
 
 // `check` set = per-check holder (2026-12-11); absent = an old-style run holding it for its whole TIMING phase.
 export type LockInfo = { pid: number; worktree: string; start: string; check?: string };
@@ -25,7 +26,7 @@ export function sharedDir(root: string): string {
   if (process.env.SELFTEST_SHARED_DIR) return process.env.SELFTEST_SHARED_DIR; // tests only: a private lock dir
   let d = join(root, 'probe-out');
   try {
-    const common = execFileSync('git', ['-C', root, 'rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim();
+    const common = execFileSync('git', ['-C', root, 'rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8', windowsHide: true }).trim();
     d = join(dirname(common), 'probe-out');
   } catch { /* not a git checkout: local dir */ }
   return join(d, 'selftest');
@@ -158,18 +159,167 @@ async function take(o: AcquireOpts, files: string[], queueDir?: string): Promise
   } finally { drop(); }
 }
 
-const git = (root: string, args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', maxBuffer: 64 << 20 }).split(/\r?\n/).filter(Boolean);
+const git = (root: string, args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', maxBuffer: 64 << 20, windowsHide: true }).split(/\r?\n/).filter(Boolean);
 export function changedFiles(root: string, base: string): string[] {
-  return [...new Set([...git(root, ['diff', '--name-only', `${base}...HEAD`]), ...git(root, ['diff', '--name-only', 'HEAD']), ...git(root, ['ls-files', '-o', '--exclude-standard'])])];
+  return [...new Set([...git(root, ['diff', '--no-renames', '--name-only', `${base}...HEAD`]), ...git(root, ['diff', '--no-renames', '--name-only', 'HEAD']), ...git(root, ['ls-files', '-o', '--exclude-standard'])])];
 }
 
 // Core set: always run in --changed mode.
 export const CORE = ['tools/selftest-all.ts', 'tools/selftest-lock.ts', 'tools/registry.ts', 'tools/hook-sites.ts', 'tools/check-docs-code.ts', 'tools/dbpf.ts', 'tools/harness/queue.ts'];
 
+// ---- folder scans (selftest-select-1230): a suite that reads a folder by scan never names the files in it, so the name rule below misses
+// them (Batch588Logic.cs did not select waitinglocals). SCANS declares, per file with a scan call, the repo globs it reads ([] = none);
+// a suite inherits the globs of every module it imports; the self-test fails on a scan call with no entry. A new scan in a file that
+// already has an entry is not noticed: widen the entry with it.
+export const SCAN_CALL = /\b(readdirSync|readdir|opendirSync|opendir|globSync|glob|cpSync)\(|\breaddir(Sync)?\s+as\s|['"`](ls-tree|ls-files|grep)['"`]|\bgit grep\b/;
+const SCAN_GLOBS: Record<string, string[]> = {
+  'tools/selftest/cloudeddeeds/run.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/selftest/cloudedhousehold/run.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/selftest/cloudednativeguard/run.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/selftest/desimrefs/run.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/selftest/farobj/run.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/selftest/hookbodies/run.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/selftest/householdexempt/sweep.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/selftest/icguard/run.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/selftest/savebarrier/run.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/selftest/saveguard/run.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/selftest/swapinvoke/run.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/selftest/switchcache/run.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/selftest/waitinglocals/run.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/setup/tuning-defaults.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/selftest/cloudedini/run.ts': ['native/ts3native/**/*.{cpp,h,inl}'],
+  'tools/hook-sites.ts': ['native/ts3native/**/*.{cpp,h,inl}'],
+  'tools/selftest/cloudwarm/covmut.ts': ['native/ts3native/**'],
+  'tools/compat-scan.ts': ['mods/ts3fixes/src/**/*.cs', 'native/ts3native/**/*.{cpp,h,inl}'],
+  'tools/old-frames.ts': ['mods/ts3fixes/src/**/*.cs'], // no scan of its own: builds the working tree with build-fixes.ts (spawn)
+  'tools/builds.ts': ['mods/ts3fixes/src/**'],
+  'tools/harness/reach-check.ts': ['mods/ts3agent/src/**/*.cs'],
+  'tools/harness/realism.ts': ['mods/ts3agent/src/**/*.cs'],
+  'tools/harness/hide-spawns.ts': ['tools/**/*.{ts,cjs,mjs,js}', '.claude/hooks/**/*.{ts,cjs,mjs,js}'],
+  'tools/harness/game-exe.ts': ['tools/harness/*.{ts,mjs,js}'],
+  'tools/harness/repin.ts': ['tools/harness/queues/**/*.json'],
+  'tools/harness/world-coverage.ts': ['tools/harness/queues/**/*.json'],
+  'tools/harness/story-households.ts': ['tools/harness/stories/**/*.json'],
+  'tools/harness/story-fuzzer.ts': ['tools/harness/stories/**/*.json'],
+
+  'tools/apply-tuning-gate.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/harness/lead-queue.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/hh-lint.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/jit-cloudwarm.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/native-reentry-audit.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/port-report.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/probe-swap-order.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/registry.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/saved-hook-names.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/static/check-live-map.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/static/household-sleep-hooks.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/static/reflect-members-check.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/swap-stack-audit.ts': ['mods/ts3fixes/src/**/*.cs', 'mods/ts3agent/src/**/*.cs'],
+  'tools/harness/verdict.ts': ['tools/harness/fixtures/verdict/*.json'],
+  'tools/tuned-gate-check.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/uselist-writers.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/addr-codemod.ts': ['native/ts3native/**/*.{cpp,h,inl}'],
+  'tools/ea-ini.ts': ['native/ts3native/**/*.{cpp,h,inl}'],
+  'tools/exe-addr-map.ts': ['native/ts3native/**/*.{cpp,h,inl}'],
+  'tools/ghidra/names/anchors.ts': ['native/ts3native/**/*.{cpp,h,inl}'],
+  'tools/patch-bytes-check.ts': ['native/ts3native/**/*.{cpp,h,inl}'],
+  'tools/sigmap.ts': ['native/ts3native/**/*.{cpp,h,inl}'],
+  'tools/ts3a-raw-addr-check.ts': ['native/ts3native/**/*.{cpp,h,inl}'],
+  'tools/apex-address-map.ts': ['native/ts3native/**/*.{cpp,h,inl}'],
+  'tools/static/refs-resolve-check.ts': ['mods/ts3fixes/src/**/*.cs', 'mods/ts3agent/src/**/*.cs'],
+  'tools/harness/log-sinks.ts': ['mods/ts3fixes/src/**/*.cs', 'mods/ts3agent/src/**/*.cs', 'native/ts3native/**/*.{cpp,h,inl}'],
+  'tools/harness/audit/regex-freshness.ts': ['mods/ts3fixes/**/*.cs', 'native/ts3native/**/*.{cpp,cc,h,hpp}'],
+  'tools/harness/build-agent.ts': ['mods/ts3agent/src/**/*.cs'],
+  'tools/harness/select-guard.ts': ['mods/ts3agent/src/**/*.cs', 'tools/harness/queues/**/*.json'],
+  'tools/harness/fix-repro-check.ts': ['mods/ts3fixes/src/**/*.cs', 'tools/harness/queues/**/*.json'],
+  'tools/harness/repro-wiring-selftest.ts': ['tools/harness/*.ts'],
+  'tools/harness/test-audit.ts': ['tools/harness/audit/*.ts', 'tools/harness/queues/**/*.json'],
+  'tools/harness/gate-check.ts': ['tools/harness/queues/**/*.json'],
+  'tools/gh-token-lint.ts': ['tools/**/*.{ts,mjs,cjs,js}'],
+  'tools/mutate-clouding.ts': ['tools/selftest/**'],
+  'tools/mts-helper/build.ts': ['tools/mts-helper/ext/*.{json,html}', 'tools/mts-helper/ext/src/**/*.ts'],
+  'tools/harness/queue-wiring-selftest.ts': ['native/ts3native/**', 'mods/ts3agent/src/**/*.cs', 'mods/ts3fixes/**/*.cs', 'tools/harness/audit/**', 'docs/data/results/**'],
+  'tools/ilpatch-convert.ts': ['mods/ilpatch/specs/*.json'],
+  'tools/export-plugins.ts': ['tools/plugin-claude-autoclear/**'],
+  'tools/docs-find.ts': ['docs/*.md'],
+  'tools/harness/log-issues.ts': ['docs/*.md'],
+  'tools/harness/main-profile.ts': ['docs/*.md'],
+  'tools/pr-preflight.ts': ['docs/*.md'],
+  'tools/open-items.ts': ['docs/handoff/*.md'],
+  'tools/crash-symbolize.ts': ['docs/data/*.csv'],
+  'tools/release-check.ts': ['docs/data/results/*'],
+  'tools/setup/build-fixes.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/check-docs-code.ts': ['docs/**/*.md'],
+  'tools/check-log-paths.ts': ['native/ts3native/**/*.{cpp,h}'],
+  'tools/harness/meteor-target-core.ts': ['**', '.claude/**'], // git grep over the whole repo
+  'tools/local-re/prep.ts': ['docs/*.md'],
+  'tools/selftest/oldframes/run.ts': ['mods/ts3fixes/src/*.cs'],
+  'tools/selftest/cloudedcache/native-mutate.ts': ['native/ts3native/**'],
+  'tools/selftest/rhcloud/native-mutate.ts': ['native/ts3native/**'],
+  'tools/claude-clear-probe/driver/drive.ts': ['.claude/hooks/*.ts', '.claude/skills/**'],
+};
+// files with a scan call that reads no repo source, grouped by why (docs/1015): every empty entry needs its group
+export const NO_SCAN: Record<string, string[]> = {
+  'reads run output, logs or queue state under probe-out': [
+    'tools/cc-count-report.ts', 'tools/harness/addr-budget.ts', 'tools/harness/arm-ms.ts', 'tools/harness/audit/history.ts', 'tools/harness/audit/lint-flake.ts', 'tools/harness/camera-sweep-report.ts', 'tools/harness/chain-resume.ts', 'tools/harness/clouded-digest.ts', 'tools/harness/clouded-objdiff.ts', 'tools/harness/dryrun-memo.ts', 'tools/harness/dump-stacks.ts', 'tools/harness/frame-lead.ts', 'tools/harness/freeze-report.ts', 'tools/harness/gate2-report.ts', 'tools/harness/hitch-ab.ts', 'tools/harness/hitch-attr-report.ts', 'tools/harness/hold.ts', 'tools/harness/hw-align.ts', 'tools/harness/idle-watch.ts', 'tools/harness/idle-watchdog.ts', 'tools/harness/known-script-errors.ts', 'tools/harness/liveness-ratio.ts', 'tools/harness/log-lines.ts', 'tools/harness/log-request.ts', 'tools/harness/lot-use-report.ts', 'tools/harness/mem-at-load-report.ts', 'tools/harness/milestone.ts', 'tools/harness/mint-pairs.ts', 'tools/harness/mono-cost-report.ts', 'tools/harness/night-plan.ts', 'tools/harness/night-run.ts', 'tools/harness/nonsim-split-report.ts', 'tools/harness/nostart-report.ts', 'tools/harness/page-files.ts', 'tools/harness/pagein-cost.ts', 'tools/harness/propagate.ts', 'tools/harness/queue.ts', 'tools/harness/quiet-window.ts', 'tools/harness/quit-cycle.ts', 'tools/harness/repro-gif.ts', 'tools/harness/repro-loop.ts', 'tools/harness/rewind-refusals.ts', 'tools/harness/rng-compare.ts', 'tools/harness/routing-failfast.ts', 'tools/harness/run-mutants.ts', 'tools/harness/run-verdict.ts', 'tools/harness/sample-split.ts', 'tools/harness/satb-giveups.ts', 'tools/harness/save-reload-report.ts', 'tools/harness/send-to-lenovo.ts', 'tools/harness/shadow-compare-report.ts', 'tools/harness/sim-budget-report.ts', 'tools/harness/sim-gone-diff.ts', 'tools/harness/skip-fixed.ts', 'tools/harness/spool.ts', 'tools/harness/stall-split.ts', 'tools/harness/status.ts', 'tools/harness/tests-be.ts', 'tools/harness/track.ts', 'tools/harness/triage-diff.ts', 'tools/harness/triage-pack.ts', 'tools/harness/unseen-band-report.ts', 'tools/harness/unseen-cost-report.ts', 'tools/harness/unseen-report.ts', 'tools/harness/waitfor.ts', 'tools/harness/wake-report.ts', 'tools/harness/worst-hitches.ts', 'tools/p5-mismatch-report.ts', 'tools/release-vs-baseline-report.ts', 'tools/release/natural-hits.ts',
+    'tools/harness/cycle.ts', 'tools/harness/run-check.mjs', 'tools/probe/profile-compare.mjs', 'tools/local-re/buildB.ts',
+  ],
+  'reads the game, user, Mods or backup folders': [
+    'tools/cc-lot-gen.ts', 'tools/clouded-world-scan.ts', 'tools/harness/apex-run.ts', 'tools/harness/atlas-set.ts', 'tools/harness/backup-docs.ts', 'tools/harness/carry-diff.ts', 'tools/harness/cleanup.ts', 'tools/harness/crash-buckets.ts', 'tools/harness/crash-ledger.ts', 'tools/harness/extra-asi.ts', 'tools/harness/game-alive.ts', 'tools/harness/lot-check.ts', 'tools/harness/player-baseline.ts', 'tools/harness/save-hash.ts', 'tools/harness/save-lock.ts', 'tools/harness/save-matrix.ts', 'tools/harness/save-names.ts', 'tools/harness/save-stats.ts', 'tools/harness/save-written.ts', 'tools/harness/scratch-files.ts', 'tools/harness/srm3-scan.ts', 'tools/harness/vanilla.ts', 'tools/imposter-count.ts', 'tools/install-lot.ts', 'tools/mod-set.ts', 'tools/offload-override-scan.ts', 'tools/pet-idle-clips.ts', 'tools/product-names.ts', 'tools/report-crash.ts', 'tools/script-leak-scan.ts', 'tools/setup/content-health.ts', 'tools/static/game-data-check.ts', 'tools/turbo-compat.ts', 'tools/usb-backup.ts',
+    'tools/harness/repro.ts', 'tools/harness/save-diff.ts', 'tools/harness/save-sources.ts', 'tools/harness/warm-cache.ts', 'tools/harness/hhcleanup-check.ts', 'tools/setup/check-conflicts.ts', 'tools/setup/install-fixes.ts',
+  ],
+  'reads only paths the caller gives (decompiled code, dumps, other checkouts)': [
+    'tools/autonomy-entry-list.ts', 'tools/cc-mesh-scan.ts', 'tools/clouded-asm-behaviour.ts', 'tools/save-has-class.ts', 'tools/clouded-mutation-census.ts', 'tools/clouded-static-coverage.ts', 'tools/ghidra/names/pairing.ts', 'tools/harness/audit/input-exists.ts', 'tools/mod-method-diff.ts', 'tools/mts-helper/cli/mts.ts', 'tools/nraas-source-map.ts', 'tools/save-objs.ts', 'tools/static/ui-subscription-scan.ts', 'tools/world-query-census.ts',
+    'tools/ic-safety-classify.ts', 'tools/static/desc-writer-scan.ts', 'tools/ci/sandbox-run.ts',
+  ],
+  'reads Claude session, hook state or worktree folders': [
+    '.claude/hooks/agent-procs.ts', '.claude/hooks/auto-handoff.ts', '.claude/hooks/pr3-news.ts', '.claude/hooks/questions.ts', 'tools/release/experimental.ts', 'tools/usage-meter.ts', 'tools/worktree-clean.ts',
+    'tools/ai-usage.ts', 'tools/claude-clear-probe/driver/hard.ts', 'tools/claude-handoff-lab/live.ts', 'tools/claude-handoff-lab/smoke.ts', 'tools/plugin-claude-autoclear/tools/cache-cold-backtest.ts',
+  ],
+  'reads toolchain or EA assembly folders': [
+    'tools/autshadow-il-hashes.ts', 'tools/cc-gen-script.ts', 'tools/jit-coverage.ts', 'tools/managed-callgraph.ts', 'tools/port-fingerprints.ts', 'tools/selftest/csc-shim.ts', 'tools/srm3-match.ts',
+  ],
+  'scans its own temp, cache or clone folder': [
+    'tools/cc-gen.ts', 'tools/local-re/run.ts', 'tools/publish-public.ts', 'tools/selftest-cache.ts', 'tools/selftest-trace.ts',
+  ],
+  'lists git trees of another clone or remote, not working files': [
+    'tools/ci/mod-poller.ts', 'tools/ci/preflight.ts', 'tools/ci/rea-runner.ts', 'tools/ci/test-request.ts', 'tools/release/pre-gate.ts',
+    'tools/counter-slots.ts',
+  ],
+  'CORE, always selected, and its walk is the check itself': [
+    'tools/selftest-all.ts', 'tools/selftest-lock.ts',
+  ],
+  'grep is only a word in its command tables or test data, no scan': [
+    '.claude/hooks/log-read-guard.ts', '.claude/hooks/orchestrator-guard.ts', 'tools/selftest-scan-trap.mjs',
+  ],
+};
+export const SCANS: Record<string, string[]> = { ...SCAN_GLOBS, ...Object.fromEntries(Object.values(NO_SCAN).flat().map(p => [p, [] as string[]])) };
+const IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"](\.{1,2}\/[^'"]+\.(?:ts|mjs|cjs))['"]/g;
+// repo paths of f and every module it imports by a relative path, transitively
+// mutant: ["imports of imports not followed", "for (const p of queue)", "for (const p of queue.slice(0, 1))"]
+export function importClosure(f: string, read: (p: string) => string): string[] {
+  const queue = [f], seen = new Set(queue);
+  for (const p of queue) for (const m of read(p).matchAll(IMPORT)) {
+    const q = posix.join(posix.dirname(p), m[1]);
+    if (!seen.has(q)) { seen.add(q); queue.push(q); }
+  }
+  return queue;
+}
+// the files a dir suite or script owns and imports
+// mutant: ["helper declarations dropped", "own.flatMap(o => importClosure(o, read))", "own"]
+export const scanGlobs = (own: string[], read: (p: string) => string, table = SCANS): string[] =>
+  [...new Set(own.flatMap(o => importClosure(o, read)).flatMap(p => table[p] ?? []))];
+// files of the suites (their own modules and imports) that scan a folder and have no SCANS entry
+// mutant: ["undeclared scan accepted", "!table[p] && SCAN_CALL.test(read(p))", "false"]
+export const undeclaredScans = (suites: string[], read: (p: string) => string, table = SCANS): string[] =>
+  [...new Set(suites.flatMap(f => importClosure(f, read)))].filter(p => !table[p] && SCAN_CALL.test(read(p))).sort();
+
 // Pure: which scanned scripts to run. `src(f)` returns the text of a script (for selftest dirs: of its whole dir) to find
 // changed sources/targets it mentions. A changed script runs itself; tools/selftest/<n>/* runs <n>/run.ts; a script whose
-// text names a changed path (or the basename of a changed file, >= 8 chars) runs too.
-export function selectChanged(files: string[], changed: string[], src: (f: string) => string, core = CORE): string[] {
+// text names a changed path (or the basename of a changed file, >= 8 chars) runs too, and so does a script one of whose `scans(f)`
+// globs (scanGlobs) matches a changed path.
+// mutant: ["scan globs ignored", "|| scans(f).some(g => changed.some(c => matchesGlob(c, g)))", ""]
+export function selectChanged(files: string[], changed: string[], src: (f: string) => string, core = CORE, scans: (f: string) => string[] = () => []): string[] {
   const set = new Set(files), out = new Set(core.filter(c => set.has(c)));
   const names = changed.map(c => ({ p: c, b: basename(c) })).filter(c => c.b.length >= 8 || c.p.includes('/'));
   for (const c of changed) {
@@ -180,7 +330,7 @@ export function selectChanged(files: string[], changed: string[], src: (f: strin
   for (const f of files) {
     if (out.has(f)) continue;
     const s = src(f);
-    if (names.some(n => s.includes(n.p) || (n.b.length >= 8 && s.includes(n.b)))) out.add(f);
+    if (names.some(n => s.includes(n.p) || (n.b.length >= 8 && s.includes(n.b))) || scans(f).some(g => changed.some(c => matchesGlob(c, g)))) out.add(f);
   }
   return [...out].sort();
 }
@@ -248,9 +398,9 @@ export function findCarryBase(root: string, dir: string, needTiming: boolean, ma
 // mutant: ["unlistable inputs carried", "if (pl.never && !CARRY_OK_NEVER.test(pl.never)) return true;", ""]
 export const CARRY_OK_NEVER = /^(known flaky|machine state in|clock in)/;
 // mutant: ["traced check picked by name", "!plan(f).traced || CORE.includes(f)", "true"]
-export function carrySelect(files: string[], changed: string[], src: (f: string) => string, planOf: (f: string) => { never?: string; inputs: string[]; traced?: boolean }): string[] {
+export function carrySelect(files: string[], changed: string[], src: (f: string) => string, planOf: (f: string) => { never?: string; inputs: string[]; traced?: boolean }, scans?: (f: string) => string[]): string[] {
   const memo = new Map<string, ReturnType<typeof planOf>>(), plan = (f: string) => { let p = memo.get(f); if (!p) memo.set(f, p = planOf(f)); return p; };
-  const out = new Set(selectChanged(files, changed, src).filter(f => !plan(f).traced || CORE.includes(f)));
+  const out = new Set(selectChanged(files, changed, src, CORE, scans).filter(f => !plan(f).traced || CORE.includes(f)));
   const hit = (f: string) => {
     const pl = plan(f);
     if (pl.never && !CARRY_OK_NEVER.test(pl.never)) return true;
@@ -405,6 +555,7 @@ export function armMaxHours(label: string, hours: number, o: { ms?: number; exit
 export const parseMaxHours = (v: string | undefined, def = 3) => { const n = v === undefined ? def : Number(v); return Number.isFinite(n) && n >= 0 ? n : def; };
 
 function selfCheck() {
+  cleanGitEnv();
   const ok = (c: boolean, what: string) => { if (!c) { console.error(`self-check FAILED: ${what}`); process.exit(1); } };
   const tmp = mkdtempSync(join(tmpdir(), 'selftest-lock-')), tmp2 = mkdtempSync(join(tmpdir(), 'selftest-lock2-'));
   const run = async () => {
@@ -501,7 +652,7 @@ function selfCheck() {
     ok(/^pid \d+ since /.test(runningIn(rd, wtA)) && runningIn(rd, wtB) === '' && runningIn(rd, wtA, () => false) === '', 'marker: live / other root / dead pid');
     relM(); ok(runningIn(rd, wtA) === '' && readdirSync(join(rd, 'running')).length === 0, 'marker removed on release');
     // a plain dir inside a repo is a foreign checkout; the repo itself is not
-    const fr = realpathSync.native(mkdtempSync(join(tmpdir(), 'selftest-lock-fr-'))); mkdirSync(join(fr, 'sub'), { recursive: true }); execFileSync('git', ['init', '-q', fr]);
+    const fr = realpathSync.native(mkdtempSync(join(tmpdir(), 'selftest-lock-fr-'))); mkdirSync(join(fr, 'sub'), { recursive: true }); execFileSync('git', ['init', '-q', fr], { windowsHide: true });
     const frSub = foreignCheckout(join(fr, 'sub')), frTop = foreignCheckout(fr); rmSync(fr, { recursive: true, force: true });
     ok(frTop === '' && low(frSub) === low(fr), `foreign checkout: ${frSub}`);
     // a slot file mid-delete by another run (Windows EPERM on create) is busy, not fatal: the next open succeeds
@@ -538,7 +689,7 @@ function selfCheck() {
     ok(timingDeferredProblem({ timing: 'run' }) === '' && timingDeferredProblem({}) === '' && timingDeferredProblem(undefined) === '', 'full / old / no stamp: no deferral problem');
     // PURE static scan names .cs only (a named .ts runs under the runtime trap); the SLOW (deep) scan still names .ts
     mkdirSync(join(tmp2, 'tools'), { recursive: true });
-    writeFileSync(join(tmp2, 'tools', 'p.ts'), "spawn('tools/q.ts'); read('tools/r.cs');\n"); writeFileSync(join(tmp2, 'tools', 'q.ts'), 'Date.now();\n'); writeFileSync(join(tmp2, 'tools', 'r.cs'), 'x\n');
+    writeFileSync(join(tmp2, 'tools', 'p.ts'), "spawn('tools/q.ts'); read('tools/r.cs');\n"); writeFileSync(join(tmp2, 'tools', 'q.ts'), 'Date.now();\n'); writeFileSync(join(tmp2, 'tools', 'r.cs'), 'x\n'); // hide-ok: fixture text for the source scan
     const names = (deep: boolean) => pureSources(tmp2, 'tools/p.ts', deep).map(x => x.file).sort().join();
     ok(names(false) === 'tools/p.ts,tools/r.cs' && names(true) === 'tools/p.ts,tools/q.ts,tools/r.cs', `pure sources: ${names(false)} | ${names(true)}`);
     // classes: listed, bare = PURE, unlisted = TIMING, unverified claims = TIMING
@@ -553,7 +704,7 @@ function selfCheck() {
     ok(loadPure(join(tmp2, 'cls.txt')).size === 3, 'loadPure: bare + PURE + PURE-TRAP');
     // the SLOW rule: timeout-only lines vs timing lines
     const T: [string, string, boolean][] = [
-      ["execFileSync('git', a, { timeout: 5000 })", 'timeout option', true], ['if (Date.now() > deadline) throw x;', 'Date.now', true],
+      ["execFileSync('git', a, { timeout: 5000 })", 'timeout option', true], ['if (Date.now() > deadline) throw x;', 'Date.now', true], // hide-ok: fixture text for the timeout-only rule
       ['const t0 = Date.now();', 'Date.now', true], ['const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));', 'setTimeout/setInterval', true],
       ['for (let i = 0; i < 50 && !up(); i++) await sleep(100);', 'sleep', true], ['console.log(`took ${Date.now() - t0} ms`);', 'Date.now', true],
       ['x(Date.now()); // selftest-slow-ok: deadline only', 'Date.now', true], ['if (Date.now() - t0 > maxMs) kill();', 'Date.now', true],
@@ -580,13 +731,46 @@ function selfCheck() {
     ok(sel(['tools/selftest/foo/Foo.cs']).includes('tools/selftest/foo/run.ts'), 'selftest dir file -> its run.ts');
     ok(sel(['native/ts3native/foo.cpp']).includes('tools/selftest/bar/run.ts') && !sel(['native/ts3native/foo.cpp']).includes('tools/selftest/foo/run.ts'), 'target path mentioned by selftest');
     ok(!sel(['docs/x.md']).includes('tools/other.ts'), 'doc change selects only core');
+    // folder scans (selftest-select-1230): the real case, a helper module, an unrelated change
+    const repo = join(import.meta.dirname, '..');
+    const rdr = (p: string) => { try { return readFileSync(join(repo, p), 'utf8'); } catch { return ''; } };
+    const suites = readdirSync(join(repo, 'tools', 'selftest'), { withFileTypes: true }).flatMap(e => e.isDirectory() ? readdirSync(join(repo, 'tools', 'selftest', e.name)).filter(n => n.endsWith('.ts')).map(n => `tools/selftest/${e.name}/${n}`) : e.name.endsWith('.ts') ? [`tools/selftest/${e.name}`] : []);
+    // scans alone (no text): the name rule must not be what selects them
+    const real = (ch: string) => selectChanged(suites, [ch], () => '', [], f => scanGlobs([f], rdr));
+    for (const n of ['waitinglocals', 'hookbodies', 'oldframes']) ok(real('mods/ts3fixes/src/Batch588Logic.cs').includes(`tools/selftest/${n}/run.ts`), `Batch588Logic.cs selects ${n}`);
+    ok(!real('docs/unrelated-note.md').includes('tools/selftest/waitinglocals/run.ts'), 'unrelated change does not select waitinglocals');
+    // every script under the folders selftest-all runs (SCAN there), not only tools/selftest
+    const scripts = (d: string): string[] => readdirSync(join(repo, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? (/^(node_modules|bin|obj|build|out)$|^\./.test(e.name) ? [] : scripts(`${d}/${e.name}`)) : /\.[mc]?[jt]s$/.test(e.name) ? [`${d}/${e.name}`] : []);
+    const everything = ['tools', 'mods', '.claude/hooks'].flatMap(scripts);
+    const undeclared = undeclaredScans(everything, rdr);
+    ok(undeclared.length === 0, `folder scan without a SCANS entry: ${undeclared}`);
+    const bare = Object.keys(SCANS).filter(p => !SCANS[p].length && !Object.values(NO_SCAN).some(v => v.includes(p)));
+    ok(bare.length === 0, `empty SCANS entry outside a NO_SCAN group: ${bare}`);
+    const own = (f: string, ch: string) => selectChanged([f], [ch], () => '', [], x => scanGlobs([x], rdr)).includes(f);
+    for (const [f, ch] of [['select-guard', 'mods/ts3agent/src/ZzNew.cs'], ['fix-repro-check', 'mods/ts3fixes/src/ZzNew.cs'], ['repro-wiring-selftest', 'tools/harness/zz-new.ts'], ['verdict', 'tools/harness/fixtures/verdict/zz-new.json']]) ok(own(`tools/harness/${f}.ts`, ch), `${ch} selects ${f}`);
+    ok(own('tools/swap-stack-audit.ts', 'mods/ts3agent/src/ZzNew.cs'), 'swap-stack-audit selected by a ts3agent file');
+    for (const call of ['readdirSync as ls }', 'await opendir(d)', 'cpSync(a, b)', "git(['grep', 'x'])", 'sh(`git grep x`)']) ok(SCAN_CALL.test(call), `scan call seen: ${call}`);
+    const cjs: Record<string, string> = { 'a.ts': "import x from './b.cjs';", 'b.cjs': "const y = require('./c.mjs');", 'c.mjs': '' };
+    ok(importClosure('a.ts', p => cjs[p] ?? '').join() === 'a.ts,b.cjs,c.mjs', `cjs/mjs imports: ${importClosure('a.ts', p => cjs[p] ?? '')}`);
+    const stale = Object.keys(SCANS).filter(p => !rdr(p)); // a moved or removed file
+    ok(stale.length === 0, `SCANS entry for a missing file: ${stale}`);
+    const mem: Record<string, string> = { 's.ts': "import { a } from './h.ts';", 'h.ts': "import { b } from './deep/i.ts';", 'deep/i.ts': 'readdirSync(d)', 'u.ts': "await import('./v.ts')", 'v.ts': "git(['ls-tree', ref])" };
+    const mr = (p: string) => mem[p] ?? '', tab = { 'deep/i.ts': ['x/src/*.cs'] };
+    const msel = (ch: string) => selectChanged(['s.ts', 'u.ts'], [ch], () => '', [], f => scanGlobs([f], mr, tab)).join();
+    ok(msel('x/src/New.cs') === 's.ts', `scan through two helpers: ${msel('x/src/New.cs')}`);
+    ok(msel('x/src/sub/New.cs') === '' && msel('x/src/New.txt') === '', 'other depth or extension not selected by a scan');
+    ok(undeclaredScans(['s.ts', 'u.ts'], mr, tab).join() === 'v.ts', `undeclared: ${undeclaredScans(['s.ts', 'u.ts'], mr, tab)}`);
     // git-based changedFiles in a temp repo
-    const g = (...a: string[]) => execFileSync('git', ['-C', tmp, '-c', 'user.email=a@b', '-c', 'user.name=t', ...a], { encoding: 'utf8' });
+    const g = (...a: string[]) => execFileSync('git', ['-C', tmp, '-c', 'user.email=a@b', '-c', 'user.name=t', ...a], { encoding: 'utf8', windowsHide: true });
     g('init', '-q', '-b', 'main'); writeFileSync(join(tmp, 'a.txt'), '1'); g('add', '.'); g('commit', '-q', '-m', 'one');
     g('checkout', '-q', '-b', 'f'); writeFileSync(join(tmp, 'b.txt'), '2'); g('add', '.'); g('commit', '-q', '-m', 'two');
     writeFileSync(join(tmp, 'a.txt'), '11'); writeFileSync(join(tmp, 'c.txt'), '3');
     const ch = changedFiles(tmp, 'main').sort();
     ok(ch.includes('b.txt') && ch.includes('a.txt') && ch.includes('c.txt'), `changedFiles: ${ch}`);
+    g('mv', 'b.txt', 'moved.txt'); g('commit', '-q', '-m', 'mv', '--', 'b.txt', 'moved.txt');
+    g('checkout', '--', 'a.txt'); g('mv', 'a.txt', 'a2.txt'); // staged only: the diff against HEAD
+    const mv = changedFiles(tmp, 'f~1');
+    ok(mv.includes('b.txt') && mv.includes('a.txt'), `a rename lists the old path: ${mv}`);
     ok(sharedDir(tmp) === join(resolve(tmp), 'probe-out', 'selftest') || /probe-out.selftest$/.test(sharedDir(tmp)), `sharedDir ${sharedDir(tmp)}`);
     // two worktrees of one repo (and the main checkout) resolve to the SAME lock dir: lock, heavy slots and single/<name>.json live under it
     g('worktree', 'add', '-q', join(tmp, 'wt1'), '-b', 'w1'); g('worktree', 'add', '-q', join(tmp, 'wt2'), '-b', 'w2');

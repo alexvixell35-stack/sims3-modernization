@@ -260,7 +260,7 @@ Measured by `deadrefperlot_gather_us`, `deadrefcadence_snapshots` and the phase 
 
 - `ts3fixes.package.lc6a-perlot-lists-1123` (copy `game-copy/ts3fixes.package.lc6a1`) and `ts3agent.package.lc6a-perlot-lists-1123`
   (`game-copy/ts3agent.package.lc6a1`): `docs/data/builds.json`.
-- `tools/harness/queues/lc6a-perlot-correct-1123.json` (correctness, any machine, ~3 h 15 min, 13 jobs): the LC-5 queue with
+- `tools/harness/queues/archive/lc6a-perlot-correct-1123.json` (correctness, any machine, ~3 h 15 min, 13 jobs): the LC-5 queue with
   `deadrefperlot` added to every job (bundle style): smoke; BP / IP / SV 10 min with verify (holder and use misses 0, per-lot
   miss / extra / over-live 0, the LC-5 leak gates); BP 10 min without verify (`deadrefperlot_gathers>=1`); the eight docs/330
   repros (`bp-deadrefs-saves` reloads: `deadrefdelta_resets>=2`, `deadrefperlot_seeds>=2`).

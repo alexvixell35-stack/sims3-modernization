@@ -1,0 +1,5 @@
+[
+ { "id": "fire-save-half", "title": "Fire half of the save fix: proof in the full fire situation", "state": "done", "verdict": "NOT TESTED IN v0.3.6 (DECIDED BY RODNEY 2026-12-21: not tested in v0.3.6)", "source": "acceptances.json", "build": null },
+ { "id": "privacyshoo-ea-rerun", "title": "Lenovo privacyshoo EA rerun (rerun5, queue v036-ea-privacyshoo-rerun5-1220)", "state": "done", "verdict": "PASS (verdict.ts: v036-hh-privacyshoo-ea PASS, 1 PASS 0 VOID/HOLLOW/FAIL; on arm 5 ClearRoom waits, all ended by us; run on bugfix/privacyshoo-rerun5-1220 @4526eb89b; PrivacyShoo.cs, PrivacyShooCore.cs and kPrivacyShoo* lines unchanged to b0033df2ee; reported by Lenovo)", "source": "https://github.com/rodneypantonial/sims3-modernization-dev/pull/3#issuecomment-7889692895", "build": "4526eb89b" },
+ { "id": "savematrix-armwait-1220b", "title": "Lenovo savematrix-armwait-1220b", "state": "done", "verdict": "PASS (verdict.ts: bp-savematrix-v036rc5-ea-r1 PASS, overwrite PASS, 1 PASS 0 VOID; reported by Lenovo)", "source": "https://github.com/rodneypantonial/sims3-modernization-dev/pull/3#issuecomment-7884756750", "build": null }
+]

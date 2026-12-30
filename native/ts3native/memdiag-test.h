@@ -85,11 +85,11 @@ static void TestMemDiag() {
     *(DWORD*)(heap + 0x460) = (DWORD)(uintptr_t)core0, *(DWORD*)(core0 + 0x18) = (DWORD)(uintptr_t)core1;
     *(DWORD*)(core1 + 0x18) = (DWORD)(uintptr_t)(heap + 0x448);
     *(DWORD*)(core0 + 4) = 100u << 20, *(DWORD*)(core0 + 8) = 128u << 20, *(DWORD*)(core1 + 4) = 12u << 20, *(DWORD*)(core1 + 8) = 16u << 20;
-    *(DWORD*)rcC = *(DWORD*)animC = 0xFFDD94;
+    *(DWORD*)rcC = *(DWORD*)animC = TS3A(0xFFDD94);
     *(DWORD*)(rcC + 0x94) = 388u << 20, *(DWORD*)(rcC + 0x98) = 14u << 20, *(DWORD*)(rcC + 0x8C) = 200u << 20, *(DWORD*)(rcC + 0x28) = 41000;
     *(DWORD*)(animC + 0x94) = 4u << 20;
     entries[0] = (DWORD)(uintptr_t)animC, entries[1] = 1000, entries[2] = (DWORD)(uintptr_t)rcC, entries[3] = 0;
-    *(DWORD*)mgr = 0xFFE250, *(DWORD*)(mgr + 0xA0) = (DWORD)(uintptr_t)entries, *(DWORD*)(mgr + 0xA4) = (DWORD)(uintptr_t)(entries + 4);
+    *(DWORD*)mgr = TS3A(0xFFE250), *(DWORD*)(mgr + 0xA0) = (DWORD)(uintptr_t)entries, *(DWORD*)(mgr + 0xA4) = (DWORD)(uintptr_t)(entries + 4);
     const u8* const* savedEa = g_mdEaHeapSlot;
     const u8* const* savedCore[2] = {g_mdEaCoreSlot[0], g_mdEaCoreSlot[1]};
     const u8* const* savedRc = g_mdRcMgrSlot;
@@ -115,7 +115,7 @@ static void TestMemDiag() {
     g_mdGc[0] = NULL;           // unreadable: SEH, no gc fields
     MdValues(s, 1851ull << 20, x);
     assert(!x.have[MD_RC] && !x.have[MD_ANIM] && !x.have[MD_EADIR] && !x.have[MD_EACOM] && !x.have[MD_GCHEAP] && x.have[MD_PRIV]);
-    *(DWORD*)mgr = 0xFFE250, g_mdEaHeapSlot = &heapP, g_mdGc[0] = &gc[0];
+    *(DWORD*)mgr = TS3A(0xFFE250), g_mdEaHeapSlot = &heapP, g_mdGc[0] = &gc[0];
     g_mdEaCoreSlot[0] = g_mdEaCoreSlot[1] = &heapP;
 
     // log capture: the line, marks, legend once

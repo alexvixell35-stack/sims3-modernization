@@ -190,7 +190,7 @@ Async protocol as above: native job table and `IC_Route_*Plan*` hooks (`0x765160
 
 ## Crash 2026-10-13 (step 1b, first in-game use) and fix
 
-Bridgeport, `workerMode` 1, first `sim_route_to` plans: ACCESS_VIOLATION reading 0x58 at 0x00EA2B03 within about 1 s (`xcpt <pc> 26-10-13 01.11.31.txt`). Details and addresses in docs/15 Phase 3 "Crash 2026-10-13 and fix".
+Bridgeport, `workerMode` 1, first `sim_route_to` plans: ACCESS_VIOLATION reading 0x58 at 0x00EA2B03 within about 1 s (`xcpt LAPTOP-M15 26-10-13 01.11.31.txt`). Details and addresses in docs/15 Phase 3 "Crash 2026-10-13 and fix".
 
 - Chain [verified, disassembly + return addresses in the stack data]: planner -> (virtual call) -> `mono_runtime_invoke` -> `[0x1195B60]` = interpreter runtime_invoke 0xE5A600 -> `ves_exec_method` 0xE59FD0 (domain from `mono_domain_get()` = TLS 0x11959DC, NULL on the worker) -> box return value 0xE52C70 -> `mono_object_new` 0xEA36F0 -> `mono_class_vtable` 0xEA2AD0 reads `domain->domain_id` (+0x58) -> fault.
 - The managed callee returns a non-void, non-reference type (bool, int, float or struct) [verified from the boxing switch]. Which method: see "Managed calls during a plan" below (the portal-lock query, `LotManager.PortalLockedCallback`, returns `uint`).

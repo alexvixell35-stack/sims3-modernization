@@ -1,0 +1,121 @@
+{
+ "gateWaived": "RC fold: lane branches were gated by the merger before the fold; the fold itself is gate-checked against dev/integration/clouding-1216-main (mutation and full-stamp waived by Rodney 12-17). A lane gateBranch has no stamp for the fold-built pins.",
+ "note": "RC 12-19 bug 1 (Play with no Sims after a born-home load): Bridgeport, far Sim home clouded, repro farsim-search-clouded, second load picker_play must go live, play-pick line left=0. A late landing or left>0 is a FAIL. Correctness only. [est 20-25 min] Lineage rc1219-golive-hold; set ts3fixes.rc1219-golive-hold-1217 on the clouding-1216-main asi/ini/agent (Steam 1.67). NOT RUN.",
+ "rewind": "off",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/ts3agent.package.rc1219-fold2-1218-steam167",
+ "regexCases": {
+  "cloudedborn: play pick threw": {
+   "match": ["ts3fixes: cloudedborn: play pick threw NullReferenceException: x"],
+   "noMatch": ["cloudedborn: play pick lot=0x00000000000000AB born=1 paged=1 made=4 left=0"]
+  },
+  "^(ts3fixes: )?cloudedborn: play pick lot=0x[0-9A-F]{16} born=[01] paged=1 made=\\d+ left=0$": {
+   "match": [
+    "cloudedborn: play pick lot=0x00000000000000AB born=1 paged=1 made=4 left=0",
+    "ts3fixes: cloudedborn: play pick lot=0x00000000000000AB born=0 paged=1 made=0 left=0"
+   ],
+   "noMatch": [
+    "cloudedborn: play pick lot=0x00000000000000AB born=1 paged=1 made=2 left=2",
+    "cloudedborn: play pick lot=0x00000000000000AB born=1 paged=0 made=4 left=0"
+   ]
+  },
+  "cloudedborn: play pick lot=0x[0-9A-F]{16} born=[01] paged=[01] made=\\d+ left=[1-9]": {
+   "match": [
+    "cloudedborn: play pick lot=0x00000000000000AB born=1 paged=1 made=2 left=2"
+   ],
+   "noMatch": [
+    "cloudedborn: play pick lot=0x00000000000000AB born=1 paged=1 made=4 left=0",
+    "cloudedborn: play pick lot=0x00000000000000AB born=1 paged=1 made=4 left=0"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedPlayPick(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedA, kCloudedPlayPick, kCloudedZ",
+    "ts3fixes: settings on: kCloudedPlayPick"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedPlayPickX, kCloudedZ"
+   ]
+  },
+  "play: still waiting after": {
+   "match": [
+    "play: still waiting after 60000 ms, live False, active none"
+   ],
+   "noMatch": [
+    "play: Play pressed (existing family), lot 5, live False, holds 0"
+   ]
+  },
+  "^FAIL( |$)": {
+   "match": [
+    "FAIL repro farsim-search: step 9"
+   ],
+   "noMatch": [
+    "OK   repro farsim-search",
+    "farhold sim check: FAIL-safe line"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kUnloadDesimFar(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedBorn, kUnloadDesimFar"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kUnloadDesimFarX"
+   ]
+  },
+  "^ts3native 0\\.36\\.369-rc1219m ": {
+   "match": [
+    "ts3native 0.36.369-rc1219m loaded"
+   ],
+   "noMatch": [
+    "ts3native 0.36.366-savemark1214b loaded",
+    "ts3native 0.36.348-int1212c loaded",
+    "ts3native 0.36.349-int1212d loaded",
+    "ts3native 0.36.366-cc1216 loaded"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "rc1219-B-bpfar",
+   "note": "RC 12-19 bug 1 (Play with no Sims after a born-home load): Bridgeport, far Sim home clouded, repro farsim-search-clouded, second load picker_play must go live, play-pick line left=0. A late landing or left>0 is a FAIL. Correctness only. [est 20-25 min]",
+   "asi": "game-copy/ts3native.asi.rc1219-fold2-1218-steam167",
+   "iniBase": "game-copy/ts3native.ini.rc1219-fold2-1218-steam167",
+   "fixesPackage": "game-copy/ts3fixes.package.rc1219-fold2-1218",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "menu",
+   "timeoutMin": 60,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.ReserveIds": 1,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Far.Surface": 1
+   },
+   "run": {
+    "repro": "farsim-search-clouded"
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kUnloadDesimFar(, |$)": 1,
+    "^ts3native 0\\.36\\.369-rc1219m ": 1,
+    "^(ts3fixes: )?cloudedborn: play pick lot=0x[0-9A-F]{16} born=[01] paged=1 made=\\d+ left=0$": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedPlayPick(, |$)": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0,
+    "cloudedborn: play pick lot=0x[0-9A-F]{16} born=[01] paged=[01] made=\\d+ left=[1-9]": 0,
+    "play: still waiting after": 0,
+    "cloudedborn: play pick threw": 0
+   }
+  }
+ ]
+}

@@ -1,0 +1,2859 @@
+{
+  "gateBranch": "test/proof-j2-1231",
+  "note": "J2 far Sims (WRITTEN, NOT RUN), EA, correctness only, four jobs: j2-all, j2-lease (lease, group), j2-packs (Bridgeport), j2-cars (kFarViewCars). REQ lines missing = FAIL; a missing trigger in the repro = HOLLOW or FAIL. logReport lines are no proof: they only print whether a switch was seen; a missing report line does not stop a PASS. Each job note lists what it PROVES. See docs/handoff/proof-j2-1231.md.",
+  "jobs": [
+    {
+      "id": "j2-all",
+      "note": "[J2, NOT RUN] one job for every J2 far-Sim switch; REQ = logRequire, the rest is logReport (proven / not proven). PROVES (hard checks of the effect): kFarTakeTeenElder take, kUnloadDesimFarSave kept and no Sim twice after reload, kFarSimAway venue and visit body, kFarScene built and shown, claim wake, tied, kFarRebuildUnseen, kFarSceneYard, kFarSchoolBus, kFarWalk walkers, kFarSimBuffs, kFarSimSearch, parked and story wake (farsimnraas, EA entry points). DRAW ONLY: visit draw (kFarSimVisitT4). COUNTER ONLY: kFarSimFloor. ONLY REPORTS: act (only asked=), home wake. PASS does not prove a reported switch. kFarViewCars is proven by j2-cars only.",
+      "asi": "game-copy/ts3native.asi.clfinal1231d-ea169",
+      "iniBase": "game-copy/ts3native.ini.clfinal1231d-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.clfinal1231d-ea169",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "menu",
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SaveLoad": 1,
+        "Far.Surface": 1
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+        "cloudedborn: holder [^ ]+ FAIL": 0,
+        "cloudedborn: (weather stone|penthouse check) threw": 0,
+        "cloudedborn: time portal replay missing": 0,
+        "cloudedborn: travel arrival threw": 0,
+        "^ts3fixes: bornscript: .*threw": 0,
+        "cloudedsaveload: ERROR": 0,
+        "cloudedsaveload: load-now": 0,
+        "cloudedsaveload: .*threw": 0,
+        "clouded: saveload defer-match NO": 0,
+        "cloudedborn: saveload-roundtrip .* differs [1-9]": 0,
+        "cloudedsaveload: household deferred [1-9]": 0,
+        "cloudedsaveload: household check (unknown|unavailable)": 0,
+        "clouded: saveload defer-list-fail": 0,
+        "cloudedsaveload: mark refused source": 0,
+        "clouded: saveload source snapshot FAILED": 0,
+        "SKIP clouded: saveload source recorder": 0,
+        "cloudedsaveload: pageone .* (in no|equal no)": 0,
+        "clouded: saveload reserve-refused no-ids=[1-9]": 0,
+        "clouded: saveload reserve-refused no-ids=0 full=[1-9]": 0,
+        "clouded: identity remap-fail": 0,
+        "clouded: identity collisions=[1-9]": 0,
+        "^ts3fixes: desimreturn: make failed ": 0,
+        "^ts3fixes: desimreturn: tick threw ": 0,
+        "clouded-desim: household-touched": 0,
+        "far repro check: (WRONG|error)": 0,
+        "far census .* twice=[1-9]": 0,
+        "^ts3fixes: liveaway: brought .* home-out=1>0 ": 0,
+        "^ts3fixes: liveaway: brought .* onscreen=1$": 0,
+        "farscene check: WRONG": 0,
+        "^ts3fixes: farscene: .* sceneShownEarly=[1-9]": 0,
+        "^ts3fixes: farscene: (player sim=|.* player=[1-9])": 0,
+        "farsim: stood down": 0,
+        "^ts3fixes: farscene: .* errors=[1-9]": 0,
+        "farscenelease check: WRONG": 0,
+        "^ts3fixes: farscenelease: .* errors=[1-9]": 0,
+        "^ts3fixes: farscenegroup: .* (schoolCast|player|errors)=[1-9]": 0
+      },
+      "agentPackage": "game-copy/ts3agent.package.clfinal1231d-ea169",
+      "pinReason": "clfinal1231d-ea169 stands in until the final set exists: repin before the run",
+      "timeoutMin": 182,
+      "run": {
+        "repro": "far-j2-all-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: clouded-desim: far census .* eligible-teen=[0-9]+ eligible-elder=[0-9]+ fte takes=[0-9]*[1-9][0-9]*/[0-9]+ .*must0=0$|^ts3fixes: clouded-desim: far census .* fte takes=[0-9]+/[0-9]*[1-9][0-9]* .*must0=0$": 1,
+        "^ts3fixes: clouded-desim: far state .*save-keep=True kept=[1-9]": 1,
+        "^ts3fixes: liveness (hour|now): checks [1-9].* wake(T4|T3) [1-9]": 1,
+        "^ts3fixes: liveness (hour|now): .* vDraws [1-9]": 1,
+        "^ts3fixes: liveaway: brought sim=0x[0-9A-F]{16} for=": 1,
+        "^ts3fixes: farscene: shown ms=[0-9]+ ia=\\S+ sim=0x[0-9A-F]{16} lot=0x[0-9A-F]{16}$": 1
+      },
+      "logReport": {
+        "^ts3fixes: settings on: (.*, )?kFarTakeTeenElder(, |$)": "kFarTakeTeenElder listed on",
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudRouteWait(, |$)": "kCloudedRecloudRouteWait listed on",
+        "^ts3fixes: settings on: (.*, )?kFarSimFloor(, |$)": "kFarSimFloor listed on",
+        "^ts3fixes: settings on: (.*, )?kFarSimVisitT4(, |$)": "kFarSimVisitT4 listed on",
+        "^ts3fixes: settings on: (.*, )?kFarSimAway(, |$)": "kFarSimAway listed on",
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimStub(, |$)": "kCloudedDesimStub listed on",
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimReturn(, |$)": "kCloudedDesimReturn listed on",
+        "^ts3fixes: settings on: (.*, )?kUnloadDesimFarSave(, |$)": "kUnloadDesimFarSave listed on",
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveLoadNpc(, |$)": "kCloudedSaveLoadNpc listed on",
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimTied(, |$)": "kCloudedDesimTied listed on",
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimWake(, |$)": "kCloudedDesimWake listed on",
+        "^ts3fixes: settings on: (.*, )?kFarRebuildUnseen(, |$)": "kFarRebuildUnseen listed on",
+        "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": "kCloudedBornIdentity listed on",
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": "kCloudedBorn listed on",
+        "^ts3fixes: settings on: (.*, )?kFarScene(, |$)": "kFarScene listed on",
+        "^ts3fixes: settings on: (.*, )?kFarSceneAct(, |$)": "kFarSceneAct listed on",
+        "^ts3fixes: settings on: (.*, )?kFarSceneYard(, |$)": "kFarSceneYard listed on",
+        "^ts3fixes: settings on: (.*, )?kFarSchoolBus(, |$)": "kFarSchoolBus listed on",
+        "^ts3fixes: settings on: (.*, )?kFarViewCars(, |$)": "kFarViewCars listed on",
+        "^ts3fixes: settings on: (.*, )?kFarWalk(, |$)": "kFarWalk listed on",
+        "far census .* routewait=\\d+/\\d+/\\d+ eligible-teen=": "route wait census",
+        "^ts3fixes: farsim: hour .*takes=[1-9]": "far takes this hour",
+        "^ts3fixes: liveness (hour|now): .* vWakes [1-9]": "visit T4 wake",
+        "^ts3fixes: clouded-desim: far state .*npc-homes=True listed=[1-9]": "kCloudedSaveLoadNpc homes listed",
+        "^ts3fixes: desimreturn: state on=1 .*removed=[1-9][0-9]* back=[1-9]": "desim stub removed and returned",
+        "^ts3fixes: clouded-desim: far state on=True .* wake-home=True/[1-9][0-9]*": "home wake",
+        "^ts3fixes: clouded-desim: state fades=.* tied-lots=.*:[1-9]": "tied lots kept",
+        "^ts3fixes: farscene: cast sim=0x[0-9A-F]{16} lot=0x[0-9A-F]{16}$": "kFarScene cast",
+        "^ts3fixes: farsceneact: placed row=\\S+ push=ok obj=\\S+ sim=0x[0-9A-F]{16} lot=0x[0-9A-F]{16}$": "kFarSceneAct placed",
+        "^ts3fixes: farsceneact: shown row=\\S+ ia=\\S+$": "kFarSceneAct shown",
+        "^ts3fixes: farsceneyard: cast ": "kFarSceneYard cast",
+        "^ts3fixes: farschoolbus: start school=0x": "kFarSchoolBus start",
+        "^ts3fixes: farwalk: made sim=0x": "kFarWalk walker",
+        "story wakes [1-9]": "kFarSimNraas story wake",
+        "^ts3fixes: farsimsearch: .+ made live for a \\S+ search of ": "kFarSimSearch"
+      },
+      "regexCases": {
+        "^ts3fixes: clouded-desim: far state .*save-keep=True kept=[1-9]": {
+          "match": [
+            "ts3fixes: clouded-desim: far state on=True gate=open save-keep=True kept=2 "
+          ],
+          "noMatch": [
+            "ts3fixes: clouded-desim: far state on=True gate=open save-keep=True kept=0 ",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: liveness (hour|now): checks [1-9].* wake(T4|T3) [1-9]": {
+          "match": [
+            "ts3fixes: liveness hour: checks 4 short 1 wakeT4 2 wakeT3 0"
+          ],
+          "noMatch": [
+            "ts3fixes: liveness hour: checks 0 short 0 wakeT4 0 wakeT3 0",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: liveness (hour|now): .* vDraws [1-9]": {
+          "match": [
+            "ts3fixes: liveness hour: checks 5 short 0 wakeT4 0 wakeT3 0 push 0 pushNo 0 vDraws 1 vWakes 0"
+          ],
+          "noMatch": [
+            "ts3fixes: liveness hour: checks 5 short 0 wakeT4 0 wakeT3 0 push 0 pushNo 0 vDraws 0 vWakes 0"
+          ]
+        },
+        "^ts3fixes: liveaway: brought sim=0x[0-9A-F]{16} for=": {
+          "match": [
+            "ts3fixes: liveaway: brought sim=0x0123456789ABCDEF for=venue src=take"
+          ],
+          "noMatch": [
+            "ts3fixes: liveaway: state on=1 lists=0",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: farscene: shown ms=[0-9]+ ia=\\S+ sim=0x[0-9A-F]{16} lot=0x[0-9A-F]{16}$": {
+          "match": [
+            "ts3fixes: farscene: shown ms=2310 ia=ReadSomethingInInventory sim=0x00000000075BCD15 lot=0x6C11001CC6D05A30"
+          ],
+          "noMatch": [
+            "ts3fixes: farscene: cast sim=0x00000000075BCD15 lot=0x6C11001CC6D05A30",
+            "ts3fixes: farscene: shown ms=2310 ia= sim=0x00000000075BCD15 lot=0x6C11001CC6D05A30"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kFarTakeTeenElder(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kFarTakeTeenElder"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFarTakeTeenElderX",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kFarSimFloor(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kFarSimFloor"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFarSimFloorX",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kFarSimVisitT4(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kFarSimVisitT4"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFarSimVisitT4X",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kFarSimAway(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kFarSimAway"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFarSimAwayX",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimStub(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kCloudedDesimStub"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kCloudedDesimStubX",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimReturn(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kCloudedDesimReturn"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kCloudedDesimReturnX",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kUnloadDesimFarSave(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kUnloadDesimFarSave"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kUnloadDesimFarSaveX",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveLoadNpc(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kCloudedSaveLoadNpc"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kCloudedSaveLoadNpcX",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kCloudedA, kCloudedBornIdentity, kCloudedZ",
+            "ts3fixes: settings on: kCloudedBornIdentity",
+            "ts3fixes: settings on: kCloudedBornIdentity, kCloudedSaveLoad"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kCloudedBornIdentityX, kCloudedZ",
+            "ts3fixes: settings on: kCloudedBornUrns"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kCloudedA, kCloudedBorn, kCloudedZ",
+            "ts3fixes: settings on: kCloudedBorn",
+            "ts3fixes: settings on: kCastFill, kCloudedBorn, kCloudedVacant"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kCloudedBornX, kCloudedZ",
+            "ts3fixes: settings on: kCloudedBornX"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kFarScene(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kFarScene"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFarSceneX",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kFarSceneAct(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kFarSceneAct"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFarSceneActX",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kFarSceneYard(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kFarSceneYard"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFarSceneYardX",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kFarSchoolBus(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kFarSchoolBus"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFarSchoolBusX",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kFarWalk(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kFarWalk"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFarWalkX",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: farsim: hour .*takes=[1-9]": {
+          "match": [
+            "ts3fixes: farsim: hour far=3 held=1 goFar=1 demotes=0 takes=2 stood=0"
+          ],
+          "noMatch": [
+            "ts3fixes: farsim: hour far=3 held=1 goFar=1 demotes=0 takes=0 stood=0",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: liveness (hour|now): .* vWakes [1-9]": {
+          "match": [
+            "ts3fixes: liveness hour: checks 4 vDraws 2 vWakes 1 vPush 0"
+          ],
+          "noMatch": [
+            "ts3fixes: liveness hour: checks 4 vDraws 2 vWakes 0 vPush 0",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: clouded-desim: far state .*npc-homes=True listed=[1-9]": {
+          "match": [
+            "ts3fixes: clouded-desim: far state on=True npc-homes=True listed=4 load-held=1"
+          ],
+          "noMatch": [
+            "ts3fixes: clouded-desim: far state on=True npc-homes=True listed=0 load-held=0",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: desimreturn: state on=1 .*removed=[1-9][0-9]* back=[1-9]": {
+          "match": [
+            "ts3fixes: desimreturn: state on=1 keep=0 removed=3 back=2 other=0"
+          ],
+          "noMatch": [
+            "ts3fixes: desimreturn: state on=1 keep=0 removed=0 back=0 other=0",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: clouded-desim: state fades=.* tied-lots=.*:[1-9]": {
+          "match": [
+            "ts3fixes: clouded-desim: state fades=1 tied-lots=party:2 cars-off=0"
+          ],
+          "noMatch": [
+            "ts3fixes: clouded-desim: state fades=1 tied-lots=party:0 cars-off=0",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: farscene: cast sim=0x[0-9A-F]{16} lot=0x[0-9A-F]{16}$": {
+          "match": [
+            "ts3fixes: farscene: cast sim=0x00000000075BCD15 lot=0x7D6F001A00D62480"
+          ],
+          "noMatch": [
+            "ts3fixes: farscene: kept why=no-place sim=0x00000000075BCD15 lot=0x7D6F001A00D62480"
+          ]
+        },
+        "^ts3fixes: farsceneact: placed row=\\S+ push=ok obj=\\S+ sim=0x[0-9A-F]{16} lot=0x[0-9A-F]{16}$": {
+          "match": [
+            "ts3fixes: farsceneact: placed row=fishing push=ok obj=FishingSpotPond sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480"
+          ],
+          "noMatch": [
+            "ts3fixes: farsceneact: placed row=fishing push=none sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480",
+            "ts3fixes: farsceneact: fail row=fishing why=refused n=1 sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480"
+          ]
+        },
+        "^ts3fixes: farsceneact: shown row=\\S+ ia=\\S+$": {
+          "match": [
+            "ts3fixes: farsceneact: shown row=workout ia=WorkOut"
+          ],
+          "noMatch": [
+            "ts3fixes: farscene: shown ms=420 ia=WorkOut sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480",
+            "ts3fixes: farsceneact: shown row=workout ia=WorkOut extra"
+          ]
+        },
+        "^ts3fixes: farsceneyard: cast ": {
+          "match": [
+            "ts3fixes: farsceneyard: cast sim=0x0123456789ABCDEF lot=0x0123456789ABCDEF"
+          ],
+          "noMatch": [
+            "ts3fixes: farsceneyard: sum cast=0",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: farschoolbus: start school=0x": {
+          "match": [
+            "ts3fixes: farschoolbus: start school=0x0123456789ABCDEF window=morning"
+          ],
+          "noMatch": [
+            "ts3fixes: farschoolbus: status on=1 schools=0",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: farwalk: made sim=0x": {
+          "match": [
+            "ts3fixes: farwalk: made sim=0x0123456789ABCDEF kind=far"
+          ],
+          "noMatch": [
+            "ts3fixes: farwalk: status on=1 settled=1",
+            "log_match: none"
+          ]
+        },
+        "story wakes [1-9]": {
+          "match": [
+            "as expected: story: A B left the park True, story wakes 1, ownerConflict 0"
+          ],
+          "noMatch": [
+            "WRONG: story: A B left the park True, story wakes 0, ownerConflict 0"
+          ]
+        },
+        "clouded: native fault": {
+          "match": [
+            "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+          ],
+          "noMatch": [
+            "clouded: born list x lots=1"
+          ]
+        },
+        "clouded: fault in": {
+          "match": [
+            "clouded: fault in teardown (0x00AB5130)"
+          ],
+          "noMatch": [
+            "clouded: born list x lots=1"
+          ]
+        },
+        "cloudedborn: .* threw": {
+          "match": [
+            "ts3fixes: cloudedborn: page-in threw InvalidOperationException"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: move notice shown"
+          ]
+        },
+        "clouded: born manifest-fail": {
+          "match": [
+            "clouded: born manifest-fail lots=-1 result=0 clock=0"
+          ],
+          "noMatch": [
+            "clouded: born manifest-written lots=1"
+          ]
+        },
+        "clouded: born mark-fail": {
+          "match": [
+            "clouded: born mark-fail lots=3 x"
+          ],
+          "noMatch": [
+            "clouded: born mark-written lots=3 x"
+          ]
+        },
+        "[/]Users[/][^<]": {
+          "match": [
+            "path C:/Users/user/x",
+            "path C:/Users/user/Documents"
+          ],
+          "noMatch": [
+            "no path here",
+            "path <user>/Documents"
+          ]
+        },
+        "cloudedborn: roundtrip .* differs [1-9]": {
+          "match": [
+            "cloudedborn: roundtrip listed 31 equal 30 differs 1 pending 0 [x]"
+          ],
+          "noMatch": [
+            "cloudedborn: roundtrip listed 31 equal 31 differs 0 pending 0"
+          ]
+        },
+        "clouded: born mark-refused": {
+          "match": [
+            "clouded: born mark-refused lot=0x6C11001BA64BDAF0 found=1 source=0 .world=0 src vt 0x00FFD790 (only a first-visit .world load is marked)"
+          ],
+          "noMatch": [
+            "clouded: born mark-written lots=12 x.txt"
+          ]
+        },
+        "^ts3fixes: cloudedborn: differs lot=": {
+          "match": [
+            "ts3fixes: cloudedborn: differs lot=0x090800218A79BDF0 rc=-21 objects=18/39 census 1a2b3c4d/684e507f worth 4590/4590 classes Bed,Tvx2"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: pagein lot=0x090800218A79BDF0 why=fill rc=0 ms=3.0 objects=39 vanilla=39 worth=4590 vanilla-worth=4590 census=equal"
+          ]
+        },
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": {
+          "match": [
+            "ts3fixes: cloudedborn: pagein lot=0x6C11001A7E037850 why=play flow rc=0 ms=60.8 passes=2 objects=4 vanilla=2 worth=6800 vanilla-worth=6800 census=differs"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: pagein lot=0x6C11001A7E037850 why=play flow rc=0 ms=60.8 passes=2 objects=2 vanilla=2 worth=6800 vanilla-worth=6800 census=equal"
+          ]
+        },
+        "^ts3fixes: cloudedborn: foreign lot=": {
+          "match": [
+            "ts3fixes: cloudedborn: foreign lot=0x0908001D21C2C960 objects=1 classes LotPond",
+            "ts3fixes: cloudedborn: foreign lot=0x0908001F397A8970 objects=2 classes WeatherStone"
+          ],
+          "noMatch": [
+            "clouded: born foreign-objects lot=0x0908001D21C2C960 objects=1: stays born",
+            "ts3fixes: cloudedborn: kept lot=0x0908001F397A8970 spawns=1 hidden=1 classes WeatherStone"
+          ]
+        },
+        "clouded: born manifest-read .* world file changed": {
+          "match": [
+            "clouded: born manifest-read lots=3 of 3 (not empty 0, not found 0) world file changed: refill from the current file born.0000000000004de6.txt"
+          ],
+          "noMatch": [
+            "clouded: born manifest-read lots=3 of 3 (not empty 0, not found 0) born.0000000000004de6.txt"
+          ]
+        },
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": {
+          "match": [
+            "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=must-load: tomb room or apartment shell rc=-7 ms=11.2 objects=-1"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=fill rc=-7 ms=10.5 objects=-1"
+          ]
+        },
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": {
+          "match": [
+            "ts3fixes: cloudedborn: kept-settle lot=0xF57B0023FE0B9190 moved=0 stuck=0 twins=1"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: kept-settle lot=0xF57B0023FE0B9190 moved=1 stuck=0 twins=0"
+          ]
+        },
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": {
+          "match": [
+            "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=1 layer=1 dropped=0 busy=1"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=1 layer=1 dropped=1 busy=0"
+          ]
+        },
+        "^ts3fixes: cloudedborn: household-born lot=0x": {
+          "match": [
+            "ts3fixes: cloudedborn: household-born lot=0x0908001F397A8970 tries=3"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: pagein lot=0x0908001F397A8970 why=fill rc=0"
+          ]
+        },
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": {
+          "match": [
+            "ts3fixes: cloudedborn: roundtrip-diff lot=0x0908001F397A8970 objects 41/43 native 40 sims 0 diff +Chair@L1 x2"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: roundtrip listed 12 equal 12 differs 0 pending 0"
+          ]
+        },
+        "cloudedborn: holder [^ ]+ FAIL": {
+          "match": [
+            "ts3fixes: cloudedborn: holder piano FAIL no born community piano"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: holder piano ok pushed X"
+          ]
+        },
+        "cloudedborn: (weather stone|penthouse check) threw": {
+          "match": [
+            "ts3fixes: cloudedborn: weather stone threw NullReferenceException"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: holder stone ok"
+          ]
+        },
+        "cloudedborn: time portal replay missing": {
+          "match": [
+            "ts3fixes: cloudedborn: time portal replay missing UpdateState/State"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: time portal replay lot=0x1 portals=1"
+          ]
+        },
+        "cloudedborn: travel arrival threw": {
+          "match": [
+            "ts3fixes: cloudedborn: travel arrival threw NullReferenceException"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: travel arrival lot=0x1 frames=0 paged"
+          ]
+        },
+        "^ts3fixes: bornscript: .*threw": {
+          "match": [
+            "ts3fixes: bornscript: bind threw NullReferenceException obj=0x2859003729D21E80"
+          ],
+          "noMatch": [
+            "ts3fixes: bornscript: lot=0xF5900033F6B258B0 not bound (page file)"
+          ]
+        },
+        "cloudedsaveload: ERROR": {
+          "match": [
+            "cloudedsaveload: ERROR 2 deferred lots did not page in before the save (saved as loaded; not refused)"
+          ],
+          "noMatch": [
+            "cloudedsaveload: staged 3"
+          ]
+        },
+        "cloudedsaveload: load-now": {
+          "match": [
+            "cloudedsaveload: load-now lots 14 failed 0 (list for another game or clock, or switch off)"
+          ],
+          "noMatch": [
+            "cloudedsaveload: hold lots 14 objects 230"
+          ]
+        },
+        "cloudedsaveload: .*threw": {
+          "match": [
+            "cloudedsaveload: end-load threw NullReferenceException: x",
+            "cloudedsaveload: before save threw InvalidCastException"
+          ],
+          "noMatch": [
+            "cloudedsaveload: hold lots 1 objects 2"
+          ]
+        },
+        "clouded: saveload defer-match NO": {
+          "match": [
+            "clouded: saveload defer-match NO list guid=1 ticks=2 load guid=1 ticks=3 deferred=4"
+          ],
+          "noMatch": [
+            "clouded: saveload defer-match yes list guid=1 ticks=2 load guid=1 ticks=2 deferred=4"
+          ]
+        },
+        "cloudedborn: saveload-roundtrip .* differs [1-9]": {
+          "match": [
+            "cloudedborn: saveload-roundtrip listed 14 equal 13 differs 1 pending 0 [0x1 objects 3/4 census a/b]"
+          ],
+          "noMatch": [
+            "cloudedborn: saveload-roundtrip listed 14 equal 14 differs 0 pending 0"
+          ]
+        },
+        "cloudedsaveload: household deferred [1-9]": {
+          "match": [
+            "cloudedsaveload: household deferred 1 of 14 (household lots 2) 0x1"
+          ],
+          "noMatch": [
+            "cloudedsaveload: household deferred 0 of 14 (household lots 2)"
+          ]
+        },
+        "cloudedsaveload: household check (unknown|unavailable)": {
+          "match": [
+            "cloudedsaveload: household check unknown (no active household)",
+            "cloudedsaveload: household check unavailable"
+          ],
+          "noMatch": [
+            "cloudedsaveload: household deferred 0 of 1 (household lots 2)"
+          ]
+        },
+        "clouded: saveload defer-list-fail": {
+          "match": [
+            "clouded: saveload defer-list-fail lots=3 clock=1 x"
+          ],
+          "noMatch": [
+            "clouded: saveload defer-list-written lots=3 clock=1 x"
+          ]
+        },
+        "cloudedsaveload: mark refused source": {
+          "match": [
+            "cloudedsaveload: mark refused source rc -2 lot 0x6C11001BA64BDAF0 (no list staged; the next load loads every lot)"
+          ],
+          "noMatch": [
+            "cloudedsaveload: mark source=save lots=12 vacant=1 refused none"
+          ]
+        },
+        "clouded: saveload source snapshot FAILED": {
+          "match": [
+            "clouded: saveload source snapshot FAILED size=1 us=2 x.nhd (copy failed: page-ins read the original, pinned)"
+          ],
+          "noMatch": [
+            "clouded: saveload source snapshot ok size=1 us=2 x.nhd"
+          ]
+        },
+        "SKIP clouded: saveload source recorder": {
+          "match": [
+            "SKIP clouded: saveload source recorder (DBPF vtable 0x00FB2600 slot +0x18 -> .nhd open): slot not mapped"
+          ],
+          "noMatch": [
+            "OK   clouded: saveload source recorder (DBPF vtable 0x00FB2600 slot +0x18 -> .nhd open): read back ok"
+          ]
+        },
+        "cloudedsaveload: pageone .* (in no|equal no)": {
+          "match": [
+            "cloudedsaveload: pageone lot=0x6C11001BA64BDAF0 in no",
+            "cloudedsaveload: pageone lot=0x6C11001BA64BDAF0 in yes equal no objects 1/2 census a/b"
+          ],
+          "noMatch": [
+            "cloudedsaveload: pageone lot=0x6C11001BA64BDAF0 in yes equal yes objects 2/2 census a/a"
+          ]
+        },
+        "clouded: saveload reserve-refused no-ids=[1-9]": {
+          "match": [
+            "clouded: saveload reserve-refused no-ids=2 full=0 (loaded whole"
+          ],
+          "noMatch": [
+            "clouded: saveload reserve-refused no-ids=0 full=1 ("
+          ]
+        },
+        "clouded: saveload reserve-refused no-ids=0 full=[1-9]": {
+          "match": [
+            "clouded: saveload reserve-refused no-ids=0 full=3 ("
+          ],
+          "noMatch": [
+            "clouded: saveload reserve-refused no-ids=0 full=0 ("
+          ]
+        },
+        "clouded: identity remap-fail": {
+          "match": [
+            "clouded: identity remap-fail lot=0x1 old=0x2 (no fresh id)"
+          ],
+          "noMatch": [
+            "clouded: identity collision lot=0x1"
+          ]
+        },
+        "clouded: identity collisions=[1-9]": {
+          "match": [
+            "clouded: identity collisions=3 fails=0 (page-in"
+          ],
+          "noMatch": [
+            "clouded: identity collisions=0 fails=0 ("
+          ]
+        },
+        "^ts3fixes: desimreturn: make failed ": {
+          "match": [
+            "ts3fixes: desimreturn: make failed sim=Ann Bee no Sim try=1"
+          ],
+          "noMatch": [
+            "ts3fixes: desimreturn: made sim=Ann Bee lot=0x0908001F397A8970"
+          ]
+        },
+        "^ts3fixes: desimreturn: tick threw ": {
+          "match": [
+            "ts3fixes: desimreturn: tick threw NullReferenceException: x"
+          ],
+          "noMatch": [
+            "ts3fixes: desimreturn: make failed sim=Ann Bee threw NullReferenceException try=1"
+          ]
+        },
+        "clouded-desim: household-touched": {
+          "match": [
+            "ts3fixes: clouded-desim: household-touched sim=Ann Bee"
+          ],
+          "noMatch": [
+            "ts3fixes: clouded-desim: far-take sim=Ann Bee lot=0x0908001F397A8970 reason=2"
+          ]
+        },
+        "far repro check: (WRONG|error)": {
+          "match": [
+            "ts3fixes: far repro check: WRONG: Ann Bee body True, forced go-far answered \"accepted\", far or parked True, household held 0 (tie expect fixed)",
+            "ts3fixes: far repro check: error NullReferenceException: Object reference not set to an instance of an object (buff-arm)"
+          ],
+          "noMatch": [
+            "ts3fixes: far repro check: as expected: Ann Bee body True, forced go-far answered \"excluded tie\", far or parked False, household held 0 (tie expect fixed)",
+            "ts3fixes: far repro check: armed: woke Ann Bee, has a Sim True (buff-wake-arm)"
+          ]
+        },
+        "far census .* twice=[1-9]": {
+          "match": [
+            "ts3fixes: clouded-desim: far census npc=61 held=0 far=0 nobody=3 twice=1 household=2 why eligible=4"
+          ],
+          "noMatch": [
+            "ts3fixes: clouded-desim: far census npc=61 held=0 far=0 nobody=3 twice=0 household=2 why eligible=4"
+          ]
+        },
+        "^ts3fixes: liveaway: brought .* home-out=1>0 ": {
+          "match": [
+            "ts3fixes: liveaway: brought sim=0x00000000075BCD15 for=venue src=take to=0x0908001F397A8970 home=0x0908001F397A8970 home-out=1>0 onscreen=0"
+          ],
+          "noMatch": [
+            "ts3fixes: liveaway: brought sim=0x00000000075BCD15 for=venue src=take to=0x0908001F397A8970 home=0x0908001F397A8970 home-out=1>1 onscreen=0"
+          ]
+        },
+        "^ts3fixes: liveaway: brought .* onscreen=1$": {
+          "match": [
+            "ts3fixes: liveaway: brought sim=0x00000000075BCD15 for=venue src=take to=0x0908001F397A8970 home=0x0908001F397A8970 home-out=1>1 onscreen=1"
+          ],
+          "noMatch": [
+            "ts3fixes: liveaway: brought sim=0x00000000075BCD15 for=venue src=take to=0x0908001F397A8970 home=0x0908001F397A8970 home-out=1>1 onscreen=0"
+          ]
+        },
+        "farscene check: WRONG": {
+          "match": [
+            "ts3fixes: farscene check: WRONG: shown 0 sceneShownEarly 0 player 0 farsimLateOnScreen +0 live 0 (expect fixed)"
+          ],
+          "noMatch": [
+            "ts3fixes: farscene check: as expected: shown 2 sceneShownEarly 0 player 0 farsimLateOnScreen +0 live 1 (expect fixed)"
+          ]
+        },
+        "^ts3fixes: farscene: .* sceneShownEarly=[1-9]": {
+          "match": [
+            "ts3fixes: farscene: sum live=1 triggers=4 budget=0 nocand=0 nospot=1 built=2 moved=2 noplace=0 shown=1 gaveup=1 taken=1 takeno=0 sceneShownEarly=1 player=0 saveShown=0 saveTaken=0 lost=0 errors=0 inViewHidden=2"
+          ],
+          "noMatch": [
+            "ts3fixes: farscene: sum live=1 triggers=4 budget=0 nocand=0 nospot=1 built=2 moved=2 noplace=0 shown=1 gaveup=1 taken=1 takeno=0 sceneShownEarly=0 player=0 saveShown=0 saveTaken=0 lost=0 errors=0 inViewHidden=2"
+          ]
+        },
+        "^ts3fixes: farscene: (player sim=|.* player=[1-9])": {
+          "match": [
+            "ts3fixes: farscene: player sim=0x00000000075BCD15 lot=0x7D6F001A00D62480",
+            "ts3fixes: farscene: sum live=1 triggers=4 budget=0 nocand=0 nospot=1 built=2 moved=2 noplace=0 shown=1 gaveup=1 taken=1 takeno=0 sceneShownEarly=0 player=2 saveShown=0 saveTaken=0 lost=0 errors=0 inViewHidden=2"
+          ],
+          "noMatch": [
+            "ts3fixes: farscene: sum live=1 triggers=4 budget=0 nocand=0 nospot=1 built=2 moved=2 noplace=0 shown=1 gaveup=1 taken=1 takeno=0 sceneShownEarly=0 player=0 saveShown=0 saveTaken=0 lost=0 errors=0 inViewHidden=2",
+            "ts3fixes: farscene: shown ms=900 ia=Chess_PlayChess sim=0x00000000075BCD15 lot=0x7D6F001A00D62480"
+          ]
+        },
+        "farsim: stood down": {
+          "match": [
+            "ts3fixes: farsim: stood down reason=household tick=12 householdInFar=1 hhCaught=0"
+          ],
+          "noMatch": [
+            "ts3fixes: farsim: shadow started, model v7"
+          ]
+        },
+        "^ts3fixes: farscene: .* errors=[1-9]": {
+          "match": [
+            "ts3fixes: farscene: sum live=1 triggers=4 budget=0 nocand=0 nospot=1 built=2 moved=2 noplace=0 shown=1 gaveup=1 taken=1 takeno=0 sceneShownEarly=0 player=0 saveShown=0 saveTaken=0 lost=0 errors=3 inViewHidden=2"
+          ],
+          "noMatch": [
+            "ts3fixes: farscene: sum live=1 triggers=4 budget=0 nocand=0 nospot=1 built=2 moved=2 noplace=0 shown=1 gaveup=1 taken=1 takeno=0 sceneShownEarly=0 player=0 saveShown=0 saveTaken=0 lost=0 errors=0 inViewHidden=2"
+          ]
+        },
+        "farscenelease check: WRONG": {
+          "match": [
+            "ts3fixes: farscenelease check: WRONG: lease leased 0 taken 0 backpick 1 groups2 1 members 2 schoolCast 0 player 0 errors 0 live 3 (lease expect fixed)"
+          ],
+          "noMatch": [
+            "ts3fixes: farscenelease check: as expected: lease leased 4 taken 2 backpick 1 groups2 1 members 2 schoolCast 0 player 0 errors 0 live 3 (lease expect fixed)"
+          ]
+        },
+        "^ts3fixes: farscenelease: .* errors=[1-9]": {
+          "match": [
+            "ts3fixes: farscenelease: sum leased=2 walkers=0 taken=1 takeno=0 gone=0 scope=0 ring=0 hh=0 excl=0 click=0 unsafe=0 waitsafe=0 full=0 backpick=0 errors=1 live=2"
+          ],
+          "noMatch": [
+            "ts3fixes: farscenelease: sum leased=2 walkers=0 taken=1 takeno=0 gone=0 scope=0 ring=0 hh=0 excl=0 click=0 unsafe=0 waitsafe=0 full=0 backpick=0 errors=0 live=2"
+          ]
+        },
+        "^ts3fixes: farscenegroup: .* (schoolCast|player|errors)=[1-9]": {
+          "match": [
+            "ts3fixes: farscenegroup: sum pending=0 groups=1 members=2 schoolCast=1 player=0 errors=0",
+            "ts3fixes: farscenegroup: sum pending=0 groups=1 members=2 schoolCast=0 player=0 errors=3"
+          ],
+          "noMatch": [
+            "ts3fixes: farscenegroup: sum pending=0 groups=1 members=2 schoolCast=0 player=0 errors=0"
+          ]
+        },
+        "^ts3fixes: clouded-desim: far census .* eligible-teen=[0-9]+ eligible-elder=[0-9]+ fte takes=[0-9]*[1-9][0-9]*/[0-9]+ .*must0=0$|^ts3fixes: clouded-desim: far census .* fte takes=[0-9]+/[0-9]*[1-9][0-9]* .*must0=0$": {
+          "match": [
+            "ts3fixes: clouded-desim: far census npc=40 held=3 far=5 nobody=0 twice=0 household=4 why routewait=1/0/0 eligible-teen=2 eligible-elder=1 fte takes=1/0 returns=0/0 nohook=0 must0=0",
+            "ts3fixes: clouded-desim: far census npc=40 held=3 far=5 nobody=0 twice=0 household=4 why routewait=1/0/0 eligible-teen=2 eligible-elder=1 fte takes=0/1 returns=0/0 nohook=0 must0=0"
+          ],
+          "noMatch": [
+            "ts3fixes: clouded-desim: far census npc=40 held=3 far=5 nobody=0 twice=0 household=4 why routewait=1/0/0 eligible-teen=2 eligible-elder=1 fte takes=0/0 returns=0/0 nohook=0 must0=0",
+            "ts3fixes: clouded-desim: far census npc=40 held=3 far=5 nobody=0 twice=0 household=4 why routewait=1/0/0 eligible-teen=2 eligible-elder=1 fte takes=1/0 returns=0/0 nohook=0 must0=1",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudRouteWait(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kCloudedRecloudRouteWait"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kCloudedRecloudRouteWaitX",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimTied(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kCloudedDesimTied"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kCloudedDesimTiedX",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimWake(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kCloudedDesimWake"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kCloudedDesimWakeX",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kFarRebuildUnseen(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kFarRebuildUnseen"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kFarRebuildUnseenX",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kFarViewCars(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kFarViewCars"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kFarViewCarsX",
+            "log_match: none"
+          ]
+        },
+        "far census .* routewait=\\d+/\\d+/\\d+ eligible-teen=": {
+          "match": [
+            "ts3fixes: clouded-desim: far census npc=40 held=3 far=5 nobody=0 twice=0 household=4 why routewait=1/0/0 eligible-teen=2 eligible-elder=1 fte takes=0/0 returns=0/0 nohook=0 must0=0"
+          ],
+          "noMatch": [
+            "ts3fixes: clouded-desim: far census none (no far driver)",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: clouded-desim: far state on=True .* wake-home=True/[1-9][0-9]*": {
+          "match": [
+            "ts3fixes: clouded-desim: far state on=True gate=open save-keep=True kept=2 wake-home=True/1"
+          ],
+          "noMatch": [
+            "ts3fixes: clouded-desim: far state on=True gate=open save-keep=True kept=2 wake-home=True/0",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: farsimsearch: .+ made live for a \\S+ search of ": {
+          "match": [
+            "ts3fixes: farsimsearch: Ann Bee made live for a Romance search of Cal Dee (EA found 0, max 1)"
+          ],
+          "noMatch": [
+            "ts3fixes: farsimsearch: on",
+            "log_match: none"
+          ]
+        }
+      }
+    },
+    {
+      "id": "j2-lease",
+      "note": "[J2, NOT RUN, est 45 min] kFarSceneLease + kFarSceneGroup, forced (repro steps 13-30: lease arm, two-day tour, lease/group expect fixed). Own game start: with j2-all it is over 60 min. PROVES: kFarSceneLease, kFarSceneGroup (hard checks).",
+      "asi": "game-copy/ts3native.asi.clfinal1231d-ea169",
+      "iniBase": "game-copy/ts3native.ini.clfinal1231d-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.clfinal1231d-ea169",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "menu",
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SaveLoad": 1,
+        "Far.Surface": 1
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+        "cloudedborn: holder [^ ]+ FAIL": 0,
+        "cloudedborn: (weather stone|penthouse check) threw": 0,
+        "cloudedborn: time portal replay missing": 0,
+        "cloudedborn: travel arrival threw": 0,
+        "^ts3fixes: bornscript: .*threw": 0,
+        "cloudedsaveload: ERROR": 0,
+        "cloudedsaveload: load-now": 0,
+        "cloudedsaveload: .*threw": 0,
+        "clouded: saveload defer-match NO": 0,
+        "cloudedborn: saveload-roundtrip .* differs [1-9]": 0,
+        "cloudedsaveload: household deferred [1-9]": 0,
+        "cloudedsaveload: household check (unknown|unavailable)": 0,
+        "clouded: saveload defer-list-fail": 0,
+        "cloudedsaveload: mark refused source": 0,
+        "clouded: saveload source snapshot FAILED": 0,
+        "SKIP clouded: saveload source recorder": 0,
+        "cloudedsaveload: pageone .* (in no|equal no)": 0,
+        "clouded: saveload reserve-refused no-ids=[1-9]": 0,
+        "clouded: saveload reserve-refused no-ids=0 full=[1-9]": 0,
+        "clouded: identity remap-fail": 0,
+        "clouded: identity collisions=[1-9]": 0,
+        "^ts3fixes: desimreturn: make failed ": 0,
+        "^ts3fixes: desimreturn: tick threw ": 0,
+        "clouded-desim: household-touched": 0,
+        "far repro check: (WRONG|error)": 0,
+        "far census .* twice=[1-9]": 0,
+        "^ts3fixes: liveaway: brought .* home-out=1>0 ": 0,
+        "^ts3fixes: liveaway: brought .* onscreen=1$": 0,
+        "farscene check: WRONG": 0,
+        "^ts3fixes: farscene: .* sceneShownEarly=[1-9]": 0,
+        "^ts3fixes: farscene: (player sim=|.* player=[1-9])": 0,
+        "farsim: stood down": 0,
+        "^ts3fixes: farscene: .* errors=[1-9]": 0,
+        "farscenelease check: WRONG": 0,
+        "^ts3fixes: farscenelease: .* errors=[1-9]": 0,
+        "^ts3fixes: farscenegroup: .* (schoolCast|player|errors)=[1-9]": 0
+      },
+      "agentPackage": "game-copy/ts3agent.package.clfinal1231d-ea169",
+      "pinReason": "clfinal1231d-ea169 stands in until the final set exists: repin before the run",
+      "timeoutMin": 130,
+      "run": {
+        "repro": "farsim-live-lease-group-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: farview: \\S+ settled=1 close=1 ": 1,
+        "^ts3fixes: farscene: cast sim=0x[0-9A-F]{16} lot=0x[0-9A-F]{16}$": 1,
+        "^ts3fixes: farscene: shown ms=[0-9]+ ia=\\S+ sim=0x[0-9A-F]{16} lot=0x[0-9A-F]{16}$": 1,
+        "^ts3fixes: farscene check: as expected: farscene off, nothing cast \\(expect broken\\)$": 1,
+        "^ts3fixes: farscenelease: lease kind=(scene|walker) sim=0x[0-9A-F]{16} lot=0x[0-9A-F]{16}$": 1,
+        "^ts3fixes: farscenelease: far kind=(scene|walker) sim=0x[0-9A-F]{16} lot=0x[0-9A-F]{16}$": 1,
+        "^ts3fixes: farscenegroup: member age=[0-9]+ of=0x[0-9A-F]{16} sim=0x[0-9A-F]{16} lot=0x[0-9A-F]{16} n=[12]$": 1,
+        "^ts3fixes: farscenelease check: as expected: switches off leased 0 .* \\(expect broken\\)$": 1,
+        "^ts3fixes: farscenelease check: as expected: lease .* \\(lease expect fixed\\)$": 1,
+        "^ts3fixes: farscenelease check: as expected: group .* \\(group expect fixed\\)$": 1,
+        "^ts3fixes: farscene check: as expected: shown [1-9][0-9]* sceneShownEarly 0 player 0 farsimLateOnScreen \\+0 live [0-8] \\(expect fixed\\)$": 1,
+        "^ts3fixes: settings on: (.*, )?kFarSceneLease(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFarSceneGroup(, |$)": 1
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kCloudedA, kCloudedBornIdentity, kCloudedZ",
+            "ts3fixes: settings on: kCloudedBornIdentity",
+            "ts3fixes: settings on: kCloudedBornIdentity, kCloudedSaveLoad"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kCloudedBornIdentityX, kCloudedZ",
+            "ts3fixes: settings on: kCloudedBornUrns"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kCloudedA, kCloudedBorn, kCloudedZ",
+            "ts3fixes: settings on: kCloudedBorn",
+            "ts3fixes: settings on: kCastFill, kCloudedBorn, kCloudedVacant"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kCloudedBornX, kCloudedZ",
+            "ts3fixes: settings on: kCloudedBornX"
+          ]
+        },
+        "^ts3fixes: farscene: cast sim=0x[0-9A-F]{16} lot=0x[0-9A-F]{16}$": {
+          "match": [
+            "ts3fixes: farscene: cast sim=0x00000000075BCD15 lot=0x7D6F001A00D62480"
+          ],
+          "noMatch": [
+            "ts3fixes: farscene: kept why=no-place sim=0x00000000075BCD15 lot=0x7D6F001A00D62480"
+          ]
+        },
+        "^ts3fixes: farscene: shown ms=[0-9]+ ia=\\S+ sim=0x[0-9A-F]{16} lot=0x[0-9A-F]{16}$": {
+          "match": [
+            "ts3fixes: farscene: shown ms=2310 ia=ReadSomethingInInventory sim=0x00000000075BCD15 lot=0x6C11001CC6D05A30"
+          ],
+          "noMatch": [
+            "ts3fixes: farscene: cast sim=0x00000000075BCD15 lot=0x6C11001CC6D05A30",
+            "ts3fixes: farscene: shown ms=2310 ia= sim=0x00000000075BCD15 lot=0x6C11001CC6D05A30"
+          ]
+        },
+        "^ts3fixes: farscene check: as expected: farscene off, nothing cast \\(expect broken\\)$": {
+          "match": [
+            "ts3fixes: farscene check: as expected: farscene off, nothing cast (expect broken)"
+          ],
+          "noMatch": [
+            "ts3fixes: farscene check: WRONG: farscene on=True built=1 (expect broken)"
+          ]
+        },
+        "^ts3fixes: farscenelease: lease kind=(scene|walker) sim=0x[0-9A-F]{16} lot=0x[0-9A-F]{16}$": {
+          "match": [
+            "ts3fixes: farscenelease: lease kind=scene sim=0x0908001D21C2C960 lot=0x6C11001D27D24720"
+          ],
+          "noMatch": [
+            "ts3fixes: farscenelease: drop why=hh sim=0x0908001D21C2C960 lot=0x6C11001D27D24720"
+          ]
+        },
+        "^ts3fixes: farscenelease: far kind=(scene|walker) sim=0x[0-9A-F]{16} lot=0x[0-9A-F]{16}$": {
+          "match": [
+            "ts3fixes: farscenelease: far kind=walker sim=0x0908001D21C2C960 lot=0x7D6F001A00D62480"
+          ],
+          "noMatch": [
+            "ts3fixes: farscenelease: kept why=take-refused sim=0x0908001D21C2C960 lot=0x7D6F001A00D62480"
+          ]
+        },
+        "^ts3fixes: farscenegroup: member age=[0-9]+ of=0x[0-9A-F]{16} sim=0x[0-9A-F]{16} lot=0x[0-9A-F]{16} n=[12]$": {
+          "match": [
+            "ts3fixes: farscenegroup: member age=3 of=0x0908001D21C2C960 sim=0x0908001D21C2C961 lot=0x7D6F001A00D62480 n=1"
+          ],
+          "noMatch": [
+            "ts3fixes: farscenegroup: member age=3 of=0x0908001D21C2C960 sim=0x0908001D21C2C961 lot=0x7D6F001A00D62480 n=3"
+          ]
+        },
+        "^ts3fixes: farscenelease check: as expected: switches off leased 0 .* \\(expect broken\\)$": {
+          "match": [
+            "ts3fixes: farscenelease check: as expected: switches off leased 0 taken 0 backpick 0 groups2 0 members 0 schoolCast 0 player 0 errors 0 live 0 (expect broken)"
+          ],
+          "noMatch": [
+            "ts3fixes: farscenelease check: WRONG: switches off leased 1 taken 0 backpick 0 groups2 0 members 0 schoolCast 0 player 0 errors 0 live 1 (expect broken)"
+          ]
+        },
+        "^ts3fixes: farscenelease check: as expected: lease .* \\(lease expect fixed\\)$": {
+          "match": [
+            "ts3fixes: farscenelease check: as expected: lease leased 4 taken 2 backpick 1 groups2 1 members 2 schoolCast 0 player 0 errors 0 live 3 (lease expect fixed)"
+          ],
+          "noMatch": [
+            "ts3fixes: farscenelease check: WRONG: lease leased 4 taken 0 backpick 1 groups2 1 members 2 schoolCast 0 player 0 errors 0 live 3 (lease expect fixed)"
+          ]
+        },
+        "^ts3fixes: farscenelease check: as expected: group .* \\(group expect fixed\\)$": {
+          "match": [
+            "ts3fixes: farscenelease check: as expected: group leased 4 taken 2 backpick 1 groups2 1 members 2 schoolCast 0 player 0 errors 0 live 3 (group expect fixed)"
+          ],
+          "noMatch": [
+            "ts3fixes: farscenelease check: WRONG: group leased 4 taken 2 backpick 1 groups2 1 members 2 schoolCast 0 player 0 errors 0 live 3 (group expect fixed)"
+          ]
+        },
+        "^ts3fixes: farscene check: as expected: shown [1-9][0-9]* sceneShownEarly 0 player 0 farsimLateOnScreen \\+0 live [0-8] \\(expect fixed\\)$": {
+          "match": [
+            "ts3fixes: farscene check: as expected: shown 3 sceneShownEarly 0 player 0 farsimLateOnScreen +0 live 7 (expect fixed)"
+          ],
+          "noMatch": [
+            "ts3fixes: farscene check: as expected: shown 3 sceneShownEarly 0 player 0 farsimLateOnScreen +0 live 9 (expect fixed)"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kFarSceneLease(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kFarSceneLease"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFarSceneLeaseX",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kFarSceneGroup(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kFarSceneGroup"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFarSceneGroupX",
+            "log_match: none"
+          ]
+        },
+        "clouded: native fault": {
+          "match": [
+            "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+          ],
+          "noMatch": [
+            "clouded: born list x lots=1"
+          ]
+        },
+        "clouded: fault in": {
+          "match": [
+            "clouded: fault in teardown (0x00AB5130)"
+          ],
+          "noMatch": [
+            "clouded: born list x lots=1"
+          ]
+        },
+        "cloudedborn: .* threw": {
+          "match": [
+            "ts3fixes: cloudedborn: page-in threw InvalidOperationException"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: move notice shown"
+          ]
+        },
+        "clouded: born manifest-fail": {
+          "match": [
+            "clouded: born manifest-fail lots=-1 result=0 clock=0"
+          ],
+          "noMatch": [
+            "clouded: born manifest-written lots=1"
+          ]
+        },
+        "clouded: born mark-fail": {
+          "match": [
+            "clouded: born mark-fail lots=3 x"
+          ],
+          "noMatch": [
+            "clouded: born mark-written lots=3 x"
+          ]
+        },
+        "[/]Users[/][^<]": {
+          "match": [
+            "path C:/Users/user/x",
+            "path C:/Users/user/Documents"
+          ],
+          "noMatch": [
+            "no path here",
+            "path <user>/Documents"
+          ]
+        },
+        "cloudedborn: roundtrip .* differs [1-9]": {
+          "match": [
+            "cloudedborn: roundtrip listed 31 equal 30 differs 1 pending 0 [x]"
+          ],
+          "noMatch": [
+            "cloudedborn: roundtrip listed 31 equal 31 differs 0 pending 0"
+          ]
+        },
+        "clouded: born mark-refused": {
+          "match": [
+            "clouded: born mark-refused lot=0x6C11001BA64BDAF0 found=1 source=0 .world=0 src vt 0x00FFD790 (only a first-visit .world load is marked)"
+          ],
+          "noMatch": [
+            "clouded: born mark-written lots=12 x.txt"
+          ]
+        },
+        "^ts3fixes: cloudedborn: differs lot=": {
+          "match": [
+            "ts3fixes: cloudedborn: differs lot=0x090800218A79BDF0 rc=-21 objects=18/39 census 1a2b3c4d/684e507f worth 4590/4590 classes Bed,Tvx2"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: pagein lot=0x090800218A79BDF0 why=fill rc=0 ms=3.0 objects=39 vanilla=39 worth=4590 vanilla-worth=4590 census=equal"
+          ]
+        },
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": {
+          "match": [
+            "ts3fixes: cloudedborn: pagein lot=0x6C11001A7E037850 why=play flow rc=0 ms=60.8 passes=2 objects=4 vanilla=2 worth=6800 vanilla-worth=6800 census=differs"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: pagein lot=0x6C11001A7E037850 why=play flow rc=0 ms=60.8 passes=2 objects=2 vanilla=2 worth=6800 vanilla-worth=6800 census=equal"
+          ]
+        },
+        "^ts3fixes: cloudedborn: foreign lot=": {
+          "match": [
+            "ts3fixes: cloudedborn: foreign lot=0x0908001D21C2C960 objects=1 classes LotPond",
+            "ts3fixes: cloudedborn: foreign lot=0x0908001F397A8970 objects=2 classes WeatherStone"
+          ],
+          "noMatch": [
+            "clouded: born foreign-objects lot=0x0908001D21C2C960 objects=1: stays born",
+            "ts3fixes: cloudedborn: kept lot=0x0908001F397A8970 spawns=1 hidden=1 classes WeatherStone"
+          ]
+        },
+        "clouded: born manifest-read .* world file changed": {
+          "match": [
+            "clouded: born manifest-read lots=3 of 3 (not empty 0, not found 0) world file changed: refill from the current file born.0000000000004de6.txt"
+          ],
+          "noMatch": [
+            "clouded: born manifest-read lots=3 of 3 (not empty 0, not found 0) born.0000000000004de6.txt"
+          ]
+        },
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": {
+          "match": [
+            "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=must-load: tomb room or apartment shell rc=-7 ms=11.2 objects=-1"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=fill rc=-7 ms=10.5 objects=-1"
+          ]
+        },
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": {
+          "match": [
+            "ts3fixes: cloudedborn: kept-settle lot=0xF57B0023FE0B9190 moved=0 stuck=0 twins=1"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: kept-settle lot=0xF57B0023FE0B9190 moved=1 stuck=0 twins=0"
+          ]
+        },
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": {
+          "match": [
+            "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=1 layer=1 dropped=0 busy=1"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=1 layer=1 dropped=1 busy=0"
+          ]
+        },
+        "^ts3fixes: cloudedborn: household-born lot=0x": {
+          "match": [
+            "ts3fixes: cloudedborn: household-born lot=0x0908001F397A8970 tries=3"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: pagein lot=0x0908001F397A8970 why=fill rc=0"
+          ]
+        },
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": {
+          "match": [
+            "ts3fixes: cloudedborn: roundtrip-diff lot=0x0908001F397A8970 objects 41/43 native 40 sims 0 diff +Chair@L1 x2"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: roundtrip listed 12 equal 12 differs 0 pending 0"
+          ]
+        },
+        "cloudedborn: holder [^ ]+ FAIL": {
+          "match": [
+            "ts3fixes: cloudedborn: holder piano FAIL no born community piano"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: holder piano ok pushed X"
+          ]
+        },
+        "cloudedborn: (weather stone|penthouse check) threw": {
+          "match": [
+            "ts3fixes: cloudedborn: weather stone threw NullReferenceException"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: holder stone ok"
+          ]
+        },
+        "cloudedborn: time portal replay missing": {
+          "match": [
+            "ts3fixes: cloudedborn: time portal replay missing UpdateState/State"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: time portal replay lot=0x1 portals=1"
+          ]
+        },
+        "cloudedborn: travel arrival threw": {
+          "match": [
+            "ts3fixes: cloudedborn: travel arrival threw NullReferenceException"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: travel arrival lot=0x1 frames=0 paged"
+          ]
+        },
+        "^ts3fixes: bornscript: .*threw": {
+          "match": [
+            "ts3fixes: bornscript: bind threw NullReferenceException obj=0x2859003729D21E80"
+          ],
+          "noMatch": [
+            "ts3fixes: bornscript: lot=0xF5900033F6B258B0 not bound (page file)"
+          ]
+        },
+        "cloudedsaveload: ERROR": {
+          "match": [
+            "cloudedsaveload: ERROR 2 deferred lots did not page in before the save (saved as loaded; not refused)"
+          ],
+          "noMatch": [
+            "cloudedsaveload: staged 3"
+          ]
+        },
+        "cloudedsaveload: load-now": {
+          "match": [
+            "cloudedsaveload: load-now lots 14 failed 0 (list for another game or clock, or switch off)"
+          ],
+          "noMatch": [
+            "cloudedsaveload: hold lots 14 objects 230"
+          ]
+        },
+        "cloudedsaveload: .*threw": {
+          "match": [
+            "cloudedsaveload: end-load threw NullReferenceException: x",
+            "cloudedsaveload: before save threw InvalidCastException"
+          ],
+          "noMatch": [
+            "cloudedsaveload: hold lots 1 objects 2"
+          ]
+        },
+        "clouded: saveload defer-match NO": {
+          "match": [
+            "clouded: saveload defer-match NO list guid=1 ticks=2 load guid=1 ticks=3 deferred=4"
+          ],
+          "noMatch": [
+            "clouded: saveload defer-match yes list guid=1 ticks=2 load guid=1 ticks=2 deferred=4"
+          ]
+        },
+        "cloudedborn: saveload-roundtrip .* differs [1-9]": {
+          "match": [
+            "cloudedborn: saveload-roundtrip listed 14 equal 13 differs 1 pending 0 [0x1 objects 3/4 census a/b]"
+          ],
+          "noMatch": [
+            "cloudedborn: saveload-roundtrip listed 14 equal 14 differs 0 pending 0"
+          ]
+        },
+        "cloudedsaveload: household deferred [1-9]": {
+          "match": [
+            "cloudedsaveload: household deferred 1 of 14 (household lots 2) 0x1"
+          ],
+          "noMatch": [
+            "cloudedsaveload: household deferred 0 of 14 (household lots 2)"
+          ]
+        },
+        "cloudedsaveload: household check (unknown|unavailable)": {
+          "match": [
+            "cloudedsaveload: household check unknown (no active household)",
+            "cloudedsaveload: household check unavailable"
+          ],
+          "noMatch": [
+            "cloudedsaveload: household deferred 0 of 1 (household lots 2)"
+          ]
+        },
+        "clouded: saveload defer-list-fail": {
+          "match": [
+            "clouded: saveload defer-list-fail lots=3 clock=1 x"
+          ],
+          "noMatch": [
+            "clouded: saveload defer-list-written lots=3 clock=1 x"
+          ]
+        },
+        "cloudedsaveload: mark refused source": {
+          "match": [
+            "cloudedsaveload: mark refused source rc -2 lot 0x6C11001BA64BDAF0 (no list staged; the next load loads every lot)"
+          ],
+          "noMatch": [
+            "cloudedsaveload: mark source=save lots=12 vacant=1 refused none"
+          ]
+        },
+        "clouded: saveload source snapshot FAILED": {
+          "match": [
+            "clouded: saveload source snapshot FAILED size=1 us=2 x.nhd (copy failed: page-ins read the original, pinned)"
+          ],
+          "noMatch": [
+            "clouded: saveload source snapshot ok size=1 us=2 x.nhd"
+          ]
+        },
+        "SKIP clouded: saveload source recorder": {
+          "match": [
+            "SKIP clouded: saveload source recorder (DBPF vtable 0x00FB2600 slot +0x18 -> .nhd open): slot not mapped"
+          ],
+          "noMatch": [
+            "OK   clouded: saveload source recorder (DBPF vtable 0x00FB2600 slot +0x18 -> .nhd open): read back ok"
+          ]
+        },
+        "cloudedsaveload: pageone .* (in no|equal no)": {
+          "match": [
+            "cloudedsaveload: pageone lot=0x6C11001BA64BDAF0 in no",
+            "cloudedsaveload: pageone lot=0x6C11001BA64BDAF0 in yes equal no objects 1/2 census a/b"
+          ],
+          "noMatch": [
+            "cloudedsaveload: pageone lot=0x6C11001BA64BDAF0 in yes equal yes objects 2/2 census a/a"
+          ]
+        },
+        "clouded: saveload reserve-refused no-ids=[1-9]": {
+          "match": [
+            "clouded: saveload reserve-refused no-ids=2 full=0 (loaded whole"
+          ],
+          "noMatch": [
+            "clouded: saveload reserve-refused no-ids=0 full=1 ("
+          ]
+        },
+        "clouded: saveload reserve-refused no-ids=0 full=[1-9]": {
+          "match": [
+            "clouded: saveload reserve-refused no-ids=0 full=3 ("
+          ],
+          "noMatch": [
+            "clouded: saveload reserve-refused no-ids=0 full=0 ("
+          ]
+        },
+        "clouded: identity remap-fail": {
+          "match": [
+            "clouded: identity remap-fail lot=0x1 old=0x2 (no fresh id)"
+          ],
+          "noMatch": [
+            "clouded: identity collision lot=0x1"
+          ]
+        },
+        "clouded: identity collisions=[1-9]": {
+          "match": [
+            "clouded: identity collisions=3 fails=0 (page-in"
+          ],
+          "noMatch": [
+            "clouded: identity collisions=0 fails=0 ("
+          ]
+        },
+        "^ts3fixes: desimreturn: make failed ": {
+          "match": [
+            "ts3fixes: desimreturn: make failed sim=Ann Bee no Sim try=1"
+          ],
+          "noMatch": [
+            "ts3fixes: desimreturn: made sim=Ann Bee lot=0x0908001F397A8970"
+          ]
+        },
+        "^ts3fixes: desimreturn: tick threw ": {
+          "match": [
+            "ts3fixes: desimreturn: tick threw NullReferenceException: x"
+          ],
+          "noMatch": [
+            "ts3fixes: desimreturn: make failed sim=Ann Bee threw NullReferenceException try=1"
+          ]
+        },
+        "clouded-desim: household-touched": {
+          "match": [
+            "ts3fixes: clouded-desim: household-touched sim=Ann Bee"
+          ],
+          "noMatch": [
+            "ts3fixes: clouded-desim: far-take sim=Ann Bee lot=0x0908001F397A8970 reason=2"
+          ]
+        },
+        "far repro check: (WRONG|error)": {
+          "match": [
+            "ts3fixes: far repro check: WRONG: Ann Bee body True, forced go-far answered \"accepted\", far or parked True, household held 0 (tie expect fixed)",
+            "ts3fixes: far repro check: error NullReferenceException: Object reference not set to an instance of an object (buff-arm)"
+          ],
+          "noMatch": [
+            "ts3fixes: far repro check: as expected: Ann Bee body True, forced go-far answered \"excluded tie\", far or parked False, household held 0 (tie expect fixed)",
+            "ts3fixes: far repro check: armed: woke Ann Bee, has a Sim True (buff-wake-arm)"
+          ]
+        },
+        "far census .* twice=[1-9]": {
+          "match": [
+            "ts3fixes: clouded-desim: far census npc=61 held=0 far=0 nobody=3 twice=1 household=2 why eligible=4"
+          ],
+          "noMatch": [
+            "ts3fixes: clouded-desim: far census npc=61 held=0 far=0 nobody=3 twice=0 household=2 why eligible=4"
+          ]
+        },
+        "^ts3fixes: liveaway: brought .* home-out=1>0 ": {
+          "match": [
+            "ts3fixes: liveaway: brought sim=0x00000000075BCD15 for=venue src=take to=0x0908001F397A8970 home=0x0908001F397A8970 home-out=1>0 onscreen=0"
+          ],
+          "noMatch": [
+            "ts3fixes: liveaway: brought sim=0x00000000075BCD15 for=venue src=take to=0x0908001F397A8970 home=0x0908001F397A8970 home-out=1>1 onscreen=0"
+          ]
+        },
+        "^ts3fixes: liveaway: brought .* onscreen=1$": {
+          "match": [
+            "ts3fixes: liveaway: brought sim=0x00000000075BCD15 for=venue src=take to=0x0908001F397A8970 home=0x0908001F397A8970 home-out=1>1 onscreen=1"
+          ],
+          "noMatch": [
+            "ts3fixes: liveaway: brought sim=0x00000000075BCD15 for=venue src=take to=0x0908001F397A8970 home=0x0908001F397A8970 home-out=1>1 onscreen=0"
+          ]
+        },
+        "farscene check: WRONG": {
+          "match": [
+            "ts3fixes: farscene check: WRONG: shown 0 sceneShownEarly 0 player 0 farsimLateOnScreen +0 live 0 (expect fixed)"
+          ],
+          "noMatch": [
+            "ts3fixes: farscene check: as expected: shown 2 sceneShownEarly 0 player 0 farsimLateOnScreen +0 live 1 (expect fixed)"
+          ]
+        },
+        "^ts3fixes: farscene: .* sceneShownEarly=[1-9]": {
+          "match": [
+            "ts3fixes: farscene: sum live=1 triggers=4 budget=0 nocand=0 nospot=1 built=2 moved=2 noplace=0 shown=1 gaveup=1 taken=1 takeno=0 sceneShownEarly=1 player=0 saveShown=0 saveTaken=0 lost=0 errors=0 inViewHidden=2"
+          ],
+          "noMatch": [
+            "ts3fixes: farscene: sum live=1 triggers=4 budget=0 nocand=0 nospot=1 built=2 moved=2 noplace=0 shown=1 gaveup=1 taken=1 takeno=0 sceneShownEarly=0 player=0 saveShown=0 saveTaken=0 lost=0 errors=0 inViewHidden=2"
+          ]
+        },
+        "^ts3fixes: farscene: (player sim=|.* player=[1-9])": {
+          "match": [
+            "ts3fixes: farscene: player sim=0x00000000075BCD15 lot=0x7D6F001A00D62480",
+            "ts3fixes: farscene: sum live=1 triggers=4 budget=0 nocand=0 nospot=1 built=2 moved=2 noplace=0 shown=1 gaveup=1 taken=1 takeno=0 sceneShownEarly=0 player=2 saveShown=0 saveTaken=0 lost=0 errors=0 inViewHidden=2"
+          ],
+          "noMatch": [
+            "ts3fixes: farscene: sum live=1 triggers=4 budget=0 nocand=0 nospot=1 built=2 moved=2 noplace=0 shown=1 gaveup=1 taken=1 takeno=0 sceneShownEarly=0 player=0 saveShown=0 saveTaken=0 lost=0 errors=0 inViewHidden=2",
+            "ts3fixes: farscene: shown ms=900 ia=Chess_PlayChess sim=0x00000000075BCD15 lot=0x7D6F001A00D62480"
+          ]
+        },
+        "farsim: stood down": {
+          "match": [
+            "ts3fixes: farsim: stood down reason=household tick=12 householdInFar=1 hhCaught=0"
+          ],
+          "noMatch": [
+            "ts3fixes: farsim: shadow started, model v7"
+          ]
+        },
+        "^ts3fixes: farscene: .* errors=[1-9]": {
+          "match": [
+            "ts3fixes: farscene: sum live=1 triggers=4 budget=0 nocand=0 nospot=1 built=2 moved=2 noplace=0 shown=1 gaveup=1 taken=1 takeno=0 sceneShownEarly=0 player=0 saveShown=0 saveTaken=0 lost=0 errors=3 inViewHidden=2"
+          ],
+          "noMatch": [
+            "ts3fixes: farscene: sum live=1 triggers=4 budget=0 nocand=0 nospot=1 built=2 moved=2 noplace=0 shown=1 gaveup=1 taken=1 takeno=0 sceneShownEarly=0 player=0 saveShown=0 saveTaken=0 lost=0 errors=0 inViewHidden=2"
+          ]
+        },
+        "farscenelease check: WRONG": {
+          "match": [
+            "ts3fixes: farscenelease check: WRONG: lease leased 0 taken 0 backpick 1 groups2 1 members 2 schoolCast 0 player 0 errors 0 live 3 (lease expect fixed)"
+          ],
+          "noMatch": [
+            "ts3fixes: farscenelease check: as expected: lease leased 4 taken 2 backpick 1 groups2 1 members 2 schoolCast 0 player 0 errors 0 live 3 (lease expect fixed)"
+          ]
+        },
+        "^ts3fixes: farscenelease: .* errors=[1-9]": {
+          "match": [
+            "ts3fixes: farscenelease: sum leased=2 walkers=0 taken=1 takeno=0 gone=0 scope=0 ring=0 hh=0 excl=0 click=0 unsafe=0 waitsafe=0 full=0 backpick=0 errors=1 live=2"
+          ],
+          "noMatch": [
+            "ts3fixes: farscenelease: sum leased=2 walkers=0 taken=1 takeno=0 gone=0 scope=0 ring=0 hh=0 excl=0 click=0 unsafe=0 waitsafe=0 full=0 backpick=0 errors=0 live=2"
+          ]
+        },
+        "^ts3fixes: farscenegroup: .* (schoolCast|player|errors)=[1-9]": {
+          "match": [
+            "ts3fixes: farscenegroup: sum pending=0 groups=1 members=2 schoolCast=1 player=0 errors=0",
+            "ts3fixes: farscenegroup: sum pending=0 groups=1 members=2 schoolCast=0 player=0 errors=3"
+          ],
+          "noMatch": [
+            "ts3fixes: farscenegroup: sum pending=0 groups=1 members=2 schoolCast=0 player=0 errors=0"
+          ]
+        },
+        "^ts3fixes: farview: \\S+ settled=1 close=1 ": {
+          "match": [
+            "ts3fixes: farview: view settled=1 close=1 settled-s=3 lots=1 roads=4 sims=0 cars=0 empty-s=0",
+            "ts3fixes: farview: tick settled=1 close=1 settled-s=30 lots=1 roads=4 sims=0 cars=0 empty-s=12"
+          ],
+          "noMatch": [
+            "ts3fixes: farview: view settled=1 close=0 settled-s=3 lots=1 roads=4 sims=0 cars=0 empty-s=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "j2-packs",
+      "note": "[J2, NOT RUN, est 35 min] kFarScenePacks (ln- rows) in Bridgeport. PROVES: kFarScenePacks rows ln-bar shown, ln-dancefloor released (hard checks).",
+      "asi": "game-copy/ts3native.asi.clfinal1231d-ea169",
+      "iniBase": "game-copy/ts3native.ini.clfinal1231d-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.clfinal1231d-ea169",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "menu",
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SaveLoad": 1,
+        "Far.Surface": 1
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+        "cloudedborn: holder [^ ]+ FAIL": 0,
+        "cloudedborn: (weather stone|penthouse check) threw": 0,
+        "cloudedborn: time portal replay missing": 0,
+        "cloudedborn: travel arrival threw": 0,
+        "^ts3fixes: bornscript: .*threw": 0,
+        "cloudedsaveload: ERROR": 0,
+        "cloudedsaveload: load-now": 0,
+        "cloudedsaveload: .*threw": 0,
+        "clouded: saveload defer-match NO": 0,
+        "cloudedborn: saveload-roundtrip .* differs [1-9]": 0,
+        "cloudedsaveload: household deferred [1-9]": 0,
+        "cloudedsaveload: household check (unknown|unavailable)": 0,
+        "clouded: saveload defer-list-fail": 0,
+        "cloudedsaveload: mark refused source": 0,
+        "clouded: saveload source snapshot FAILED": 0,
+        "SKIP clouded: saveload source recorder": 0,
+        "cloudedsaveload: pageone .* (in no|equal no)": 0,
+        "clouded: saveload reserve-refused no-ids=[1-9]": 0,
+        "clouded: saveload reserve-refused no-ids=0 full=[1-9]": 0,
+        "clouded: identity remap-fail": 0,
+        "clouded: identity collisions=[1-9]": 0,
+        "^ts3fixes: desimreturn: make failed ": 0,
+        "^ts3fixes: desimreturn: tick threw ": 0,
+        "clouded-desim: household-touched": 0,
+        "far repro check: (WRONG|error)": 0,
+        "far census .* twice=[1-9]": 0,
+        "^ts3fixes: liveaway: brought .* home-out=1>0 ": 0,
+        "^ts3fixes: liveaway: brought .* onscreen=1$": 0,
+        "farscene check: WRONG": 0,
+        "^ts3fixes: farscene: .* sceneShownEarly=[1-9]": 0,
+        "^ts3fixes: farscene: (player sim=|.* player=[1-9])": 0,
+        "farsim: stood down": 0,
+        "^ts3fixes: farscene: .* errors=[1-9]": 0,
+        "farscenelease check: WRONG": 0,
+        "^ts3fixes: farscenelease: .* errors=[1-9]": 0,
+        "^ts3fixes: farscenegroup: .* (schoolCast|player|errors)=[1-9]": 0,
+        "\\(save refused: EA keeps the old file\\)": 0,
+        "has objects without their saved scripts": 0,
+        "saves are refused": 0,
+        "scripts are missing": 0,
+        "farsceneact check: WRONG": 0,
+        "^ts3fixes: farsceneact: .* farsimForgedPush=[1-9]": 0,
+        "^ts3fixes: farsceneact: .* errors=[1-9]": 0,
+        "^ts3fixes: farsceneact: unresolved row=(fishing|pool|grill|picnic|chess|reading|workout|swing) ": 0,
+        "^ts3fixes: farsceneact: dance-end .* same=1 ": 0,
+        "^ts3fixes: farsceneact: dance-end .* released=1 next=- ": 0,
+        "^ts3fixes: farsceneact: placed row=\\S+ push=none shape ": 0,
+        "^ts3fixes: farsceneact: .* nextsame=[1-9]": 0
+      },
+      "agentPackage": "game-copy/ts3agent.package.clfinal1231d-ea169",
+      "pinReason": "clfinal1231d-ea169 stands in until the final set exists: repin before the run",
+      "timeoutMin": 100,
+      "run": {
+        "repro": "farscenepacks-latenight-bp"
+      },
+      "logRequire": {
+        "^ts3fixes: farsceneact: placed row=\\S+ push=ok obj=\\S+ sim=0x[0-9A-F]{16} lot=0x[0-9A-F]{16}$": 1,
+        "^ts3fixes: farsceneact: shown row=\\S+ ia=\\S+$": 1,
+        "^ts3fixes: farsceneact check: as expected: rows shown [1-9][0-9]* farsimForgedPush 0 sceneShownEarly 0 \\(expect fixed\\)$": 1,
+        "^ts3fixes: farsceneact: dance-end row=ln-dancefloor why=(ended|cancelled) released=1 next=\\S+ auto=1 same=0 s=[0-9]+ sim=0x[0-9A-F]{16} lot=0x[0-9A-F]{16}$": 1,
+        "^ts3fixes: settings on: (.*, )?kFarScenePacks(, |$)": 1,
+        "^ts3fixes: farsceneact: shown row=ln-": 1
+      },
+      "regexCases": {
+        "^ts3fixes: farsceneact: placed row=\\S+ push=ok obj=\\S+ sim=0x[0-9A-F]{16} lot=0x[0-9A-F]{16}$": {
+          "match": [
+            "ts3fixes: farsceneact: placed row=fishing push=ok obj=FishingSpotPond sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480"
+          ],
+          "noMatch": [
+            "ts3fixes: farsceneact: placed row=fishing push=none sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480",
+            "ts3fixes: farsceneact: fail row=fishing why=refused n=1 sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480"
+          ]
+        },
+        "^ts3fixes: farsceneact: shown row=\\S+ ia=\\S+$": {
+          "match": [
+            "ts3fixes: farsceneact: shown row=workout ia=WorkOut"
+          ],
+          "noMatch": [
+            "ts3fixes: farscene: shown ms=420 ia=WorkOut sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480",
+            "ts3fixes: farsceneact: shown row=workout ia=WorkOut extra"
+          ]
+        },
+        "^ts3fixes: farsceneact check: as expected: rows shown [1-9][0-9]* farsimForgedPush 0 sceneShownEarly 0 \\(expect fixed\\)$": {
+          "match": [
+            "ts3fixes: farsceneact check: as expected: rows shown 2 farsimForgedPush 0 sceneShownEarly 0 (expect fixed)"
+          ],
+          "noMatch": [
+            "ts3fixes: farsceneact check: as expected: rows shown 0 farsimForgedPush 0 sceneShownEarly 0 (expect fixed)",
+            "ts3fixes: farsceneact check: WRONG: rows shown 2 farsimForgedPush 1 sceneShownEarly 0 (expect fixed)"
+          ]
+        },
+        "^ts3fixes: farsceneact: dance-end row=ln-dancefloor why=(ended|cancelled) released=1 next=\\S+ auto=1 same=0 s=[0-9]+ sim=0x[0-9A-F]{16} lot=0x[0-9A-F]{16}$": {
+          "match": [
+            "ts3fixes: farsceneact: dance-end row=ln-dancefloor why=ended released=1 next=none auto=1 same=0 s=12 sim=0x00000000000000AB lot=0x00000000000000CD",
+            "ts3fixes: farsceneact: dance-end row=ln-dancefloor why=cancelled released=1 next=none auto=1 same=0 s=12 sim=0x00000000000000AB lot=0x00000000000000CD"
+          ],
+          "noMatch": [
+            "ts3fixes: farsceneact: dance-end row=ln-dancefloor why=running released=1 next=none auto=1 same=0 s=12 sim=0x00000000000000AB lot=0x00000000000000CD",
+            "ts3fixes: farsceneact: dance-end row=ln-dancefloor why=ended released=0 next=none auto=1 same=0 s=12 sim=0x00000000000000AB lot=0x00000000000000CD",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kFarScenePacks(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kFarScenePacks"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFarScenePacksX",
+            "log_match: none"
+          ]
+        },
+        "^ts3fixes: farsceneact: shown row=ln-": {
+          "match": [
+            "ts3fixes: farsceneact: shown row=ln-dancefloor ia=X"
+          ],
+          "noMatch": [
+            "ts3fixes: farsceneact: shown row=park-bench ia=X",
+            "log_match: none"
+          ]
+        },
+        "clouded: native fault": {
+          "match": [
+            "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+          ],
+          "noMatch": [
+            "clouded: born list x lots=1"
+          ]
+        },
+        "clouded: fault in": {
+          "match": [
+            "clouded: fault in teardown (0x00AB5130)"
+          ],
+          "noMatch": [
+            "clouded: born list x lots=1"
+          ]
+        },
+        "cloudedborn: .* threw": {
+          "match": [
+            "ts3fixes: cloudedborn: page-in threw InvalidOperationException"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: move notice shown"
+          ]
+        },
+        "clouded: born manifest-fail": {
+          "match": [
+            "clouded: born manifest-fail lots=-1 result=0 clock=0"
+          ],
+          "noMatch": [
+            "clouded: born manifest-written lots=1"
+          ]
+        },
+        "clouded: born mark-fail": {
+          "match": [
+            "clouded: born mark-fail lots=3 x"
+          ],
+          "noMatch": [
+            "clouded: born mark-written lots=3 x"
+          ]
+        },
+        "[/]Users[/][^<]": {
+          "match": [
+            "path C:/Users/user/x",
+            "path C:/Users/user/Documents"
+          ],
+          "noMatch": [
+            "no path here",
+            "path <user>/Documents"
+          ]
+        },
+        "cloudedborn: roundtrip .* differs [1-9]": {
+          "match": [
+            "cloudedborn: roundtrip listed 31 equal 30 differs 1 pending 0 [x]"
+          ],
+          "noMatch": [
+            "cloudedborn: roundtrip listed 31 equal 31 differs 0 pending 0"
+          ]
+        },
+        "clouded: born mark-refused": {
+          "match": [
+            "clouded: born mark-refused lot=0x6C11001BA64BDAF0 found=1 source=0 .world=0 src vt 0x00FFD790 (only a first-visit .world load is marked)"
+          ],
+          "noMatch": [
+            "clouded: born mark-written lots=12 x.txt"
+          ]
+        },
+        "^ts3fixes: cloudedborn: differs lot=": {
+          "match": [
+            "ts3fixes: cloudedborn: differs lot=0x090800218A79BDF0 rc=-21 objects=18/39 census 1a2b3c4d/684e507f worth 4590/4590 classes Bed,Tvx2"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: pagein lot=0x090800218A79BDF0 why=fill rc=0 ms=3.0 objects=39 vanilla=39 worth=4590 vanilla-worth=4590 census=equal"
+          ]
+        },
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": {
+          "match": [
+            "ts3fixes: cloudedborn: pagein lot=0x6C11001A7E037850 why=play flow rc=0 ms=60.8 passes=2 objects=4 vanilla=2 worth=6800 vanilla-worth=6800 census=differs"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: pagein lot=0x6C11001A7E037850 why=play flow rc=0 ms=60.8 passes=2 objects=2 vanilla=2 worth=6800 vanilla-worth=6800 census=equal"
+          ]
+        },
+        "^ts3fixes: cloudedborn: foreign lot=": {
+          "match": [
+            "ts3fixes: cloudedborn: foreign lot=0x0908001D21C2C960 objects=1 classes LotPond",
+            "ts3fixes: cloudedborn: foreign lot=0x0908001F397A8970 objects=2 classes WeatherStone"
+          ],
+          "noMatch": [
+            "clouded: born foreign-objects lot=0x0908001D21C2C960 objects=1: stays born",
+            "ts3fixes: cloudedborn: kept lot=0x0908001F397A8970 spawns=1 hidden=1 classes WeatherStone"
+          ]
+        },
+        "clouded: born manifest-read .* world file changed": {
+          "match": [
+            "clouded: born manifest-read lots=3 of 3 (not empty 0, not found 0) world file changed: refill from the current file born.0000000000004de6.txt"
+          ],
+          "noMatch": [
+            "clouded: born manifest-read lots=3 of 3 (not empty 0, not found 0) born.0000000000004de6.txt"
+          ]
+        },
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": {
+          "match": [
+            "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=must-load: tomb room or apartment shell rc=-7 ms=11.2 objects=-1"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=fill rc=-7 ms=10.5 objects=-1"
+          ]
+        },
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": {
+          "match": [
+            "ts3fixes: cloudedborn: kept-settle lot=0xF57B0023FE0B9190 moved=0 stuck=0 twins=1"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: kept-settle lot=0xF57B0023FE0B9190 moved=1 stuck=0 twins=0"
+          ]
+        },
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": {
+          "match": [
+            "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=1 layer=1 dropped=0 busy=1"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=1 layer=1 dropped=1 busy=0"
+          ]
+        },
+        "^ts3fixes: cloudedborn: household-born lot=0x": {
+          "match": [
+            "ts3fixes: cloudedborn: household-born lot=0x0908001F397A8970 tries=3"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: pagein lot=0x0908001F397A8970 why=fill rc=0"
+          ]
+        },
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": {
+          "match": [
+            "ts3fixes: cloudedborn: roundtrip-diff lot=0x0908001F397A8970 objects 41/43 native 40 sims 0 diff +Chair@L1 x2"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: roundtrip listed 12 equal 12 differs 0 pending 0"
+          ]
+        },
+        "cloudedborn: holder [^ ]+ FAIL": {
+          "match": [
+            "ts3fixes: cloudedborn: holder piano FAIL no born community piano"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: holder piano ok pushed X"
+          ]
+        },
+        "cloudedborn: (weather stone|penthouse check) threw": {
+          "match": [
+            "ts3fixes: cloudedborn: weather stone threw NullReferenceException"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: holder stone ok"
+          ]
+        },
+        "cloudedborn: time portal replay missing": {
+          "match": [
+            "ts3fixes: cloudedborn: time portal replay missing UpdateState/State"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: time portal replay lot=0x1 portals=1"
+          ]
+        },
+        "cloudedborn: travel arrival threw": {
+          "match": [
+            "ts3fixes: cloudedborn: travel arrival threw NullReferenceException"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: travel arrival lot=0x1 frames=0 paged"
+          ]
+        },
+        "^ts3fixes: bornscript: .*threw": {
+          "match": [
+            "ts3fixes: bornscript: bind threw NullReferenceException obj=0x2859003729D21E80"
+          ],
+          "noMatch": [
+            "ts3fixes: bornscript: lot=0xF5900033F6B258B0 not bound (page file)"
+          ]
+        },
+        "cloudedsaveload: ERROR": {
+          "match": [
+            "cloudedsaveload: ERROR 2 deferred lots did not page in before the save (saved as loaded; not refused)"
+          ],
+          "noMatch": [
+            "cloudedsaveload: staged 3"
+          ]
+        },
+        "cloudedsaveload: load-now": {
+          "match": [
+            "cloudedsaveload: load-now lots 14 failed 0 (list for another game or clock, or switch off)"
+          ],
+          "noMatch": [
+            "cloudedsaveload: hold lots 14 objects 230"
+          ]
+        },
+        "cloudedsaveload: .*threw": {
+          "match": [
+            "cloudedsaveload: end-load threw NullReferenceException: x",
+            "cloudedsaveload: before save threw InvalidCastException"
+          ],
+          "noMatch": [
+            "cloudedsaveload: hold lots 1 objects 2"
+          ]
+        },
+        "clouded: saveload defer-match NO": {
+          "match": [
+            "clouded: saveload defer-match NO list guid=1 ticks=2 load guid=1 ticks=3 deferred=4"
+          ],
+          "noMatch": [
+            "clouded: saveload defer-match yes list guid=1 ticks=2 load guid=1 ticks=2 deferred=4"
+          ]
+        },
+        "cloudedborn: saveload-roundtrip .* differs [1-9]": {
+          "match": [
+            "cloudedborn: saveload-roundtrip listed 14 equal 13 differs 1 pending 0 [0x1 objects 3/4 census a/b]"
+          ],
+          "noMatch": [
+            "cloudedborn: saveload-roundtrip listed 14 equal 14 differs 0 pending 0"
+          ]
+        },
+        "cloudedsaveload: household deferred [1-9]": {
+          "match": [
+            "cloudedsaveload: household deferred 1 of 14 (household lots 2) 0x1"
+          ],
+          "noMatch": [
+            "cloudedsaveload: household deferred 0 of 14 (household lots 2)"
+          ]
+        },
+        "cloudedsaveload: household check (unknown|unavailable)": {
+          "match": [
+            "cloudedsaveload: household check unknown (no active household)",
+            "cloudedsaveload: household check unavailable"
+          ],
+          "noMatch": [
+            "cloudedsaveload: household deferred 0 of 1 (household lots 2)"
+          ]
+        },
+        "clouded: saveload defer-list-fail": {
+          "match": [
+            "clouded: saveload defer-list-fail lots=3 clock=1 x"
+          ],
+          "noMatch": [
+            "clouded: saveload defer-list-written lots=3 clock=1 x"
+          ]
+        },
+        "cloudedsaveload: mark refused source": {
+          "match": [
+            "cloudedsaveload: mark refused source rc -2 lot 0x6C11001BA64BDAF0 (no list staged; the next load loads every lot)"
+          ],
+          "noMatch": [
+            "cloudedsaveload: mark source=save lots=12 vacant=1 refused none"
+          ]
+        },
+        "clouded: saveload source snapshot FAILED": {
+          "match": [
+            "clouded: saveload source snapshot FAILED size=1 us=2 x.nhd (copy failed: page-ins read the original, pinned)"
+          ],
+          "noMatch": [
+            "clouded: saveload source snapshot ok size=1 us=2 x.nhd"
+          ]
+        },
+        "SKIP clouded: saveload source recorder": {
+          "match": [
+            "SKIP clouded: saveload source recorder (DBPF vtable 0x00FB2600 slot +0x18 -> .nhd open): slot not mapped"
+          ],
+          "noMatch": [
+            "OK   clouded: saveload source recorder (DBPF vtable 0x00FB2600 slot +0x18 -> .nhd open): read back ok"
+          ]
+        },
+        "cloudedsaveload: pageone .* (in no|equal no)": {
+          "match": [
+            "cloudedsaveload: pageone lot=0x6C11001BA64BDAF0 in no",
+            "cloudedsaveload: pageone lot=0x6C11001BA64BDAF0 in yes equal no objects 1/2 census a/b"
+          ],
+          "noMatch": [
+            "cloudedsaveload: pageone lot=0x6C11001BA64BDAF0 in yes equal yes objects 2/2 census a/a"
+          ]
+        },
+        "clouded: saveload reserve-refused no-ids=[1-9]": {
+          "match": [
+            "clouded: saveload reserve-refused no-ids=2 full=0 (loaded whole"
+          ],
+          "noMatch": [
+            "clouded: saveload reserve-refused no-ids=0 full=1 ("
+          ]
+        },
+        "clouded: saveload reserve-refused no-ids=0 full=[1-9]": {
+          "match": [
+            "clouded: saveload reserve-refused no-ids=0 full=3 ("
+          ],
+          "noMatch": [
+            "clouded: saveload reserve-refused no-ids=0 full=0 ("
+          ]
+        },
+        "clouded: identity remap-fail": {
+          "match": [
+            "clouded: identity remap-fail lot=0x1 old=0x2 (no fresh id)"
+          ],
+          "noMatch": [
+            "clouded: identity collision lot=0x1"
+          ]
+        },
+        "clouded: identity collisions=[1-9]": {
+          "match": [
+            "clouded: identity collisions=3 fails=0 (page-in"
+          ],
+          "noMatch": [
+            "clouded: identity collisions=0 fails=0 ("
+          ]
+        },
+        "^ts3fixes: desimreturn: make failed ": {
+          "match": [
+            "ts3fixes: desimreturn: make failed sim=Ann Bee no Sim try=1"
+          ],
+          "noMatch": [
+            "ts3fixes: desimreturn: made sim=Ann Bee lot=0x0908001F397A8970"
+          ]
+        },
+        "^ts3fixes: desimreturn: tick threw ": {
+          "match": [
+            "ts3fixes: desimreturn: tick threw NullReferenceException: x"
+          ],
+          "noMatch": [
+            "ts3fixes: desimreturn: make failed sim=Ann Bee threw NullReferenceException try=1"
+          ]
+        },
+        "clouded-desim: household-touched": {
+          "match": [
+            "ts3fixes: clouded-desim: household-touched sim=Ann Bee"
+          ],
+          "noMatch": [
+            "ts3fixes: clouded-desim: far-take sim=Ann Bee lot=0x0908001F397A8970 reason=2"
+          ]
+        },
+        "far repro check: (WRONG|error)": {
+          "match": [
+            "ts3fixes: far repro check: WRONG: Ann Bee body True, forced go-far answered \"accepted\", far or parked True, household held 0 (tie expect fixed)",
+            "ts3fixes: far repro check: error NullReferenceException: Object reference not set to an instance of an object (buff-arm)"
+          ],
+          "noMatch": [
+            "ts3fixes: far repro check: as expected: Ann Bee body True, forced go-far answered \"excluded tie\", far or parked False, household held 0 (tie expect fixed)",
+            "ts3fixes: far repro check: armed: woke Ann Bee, has a Sim True (buff-wake-arm)"
+          ]
+        },
+        "far census .* twice=[1-9]": {
+          "match": [
+            "ts3fixes: clouded-desim: far census npc=61 held=0 far=0 nobody=3 twice=1 household=2 why eligible=4"
+          ],
+          "noMatch": [
+            "ts3fixes: clouded-desim: far census npc=61 held=0 far=0 nobody=3 twice=0 household=2 why eligible=4"
+          ]
+        },
+        "^ts3fixes: liveaway: brought .* home-out=1>0 ": {
+          "match": [
+            "ts3fixes: liveaway: brought sim=0x00000000075BCD15 for=venue src=take to=0x0908001F397A8970 home=0x0908001F397A8970 home-out=1>0 onscreen=0"
+          ],
+          "noMatch": [
+            "ts3fixes: liveaway: brought sim=0x00000000075BCD15 for=venue src=take to=0x0908001F397A8970 home=0x0908001F397A8970 home-out=1>1 onscreen=0"
+          ]
+        },
+        "^ts3fixes: liveaway: brought .* onscreen=1$": {
+          "match": [
+            "ts3fixes: liveaway: brought sim=0x00000000075BCD15 for=venue src=take to=0x0908001F397A8970 home=0x0908001F397A8970 home-out=1>1 onscreen=1"
+          ],
+          "noMatch": [
+            "ts3fixes: liveaway: brought sim=0x00000000075BCD15 for=venue src=take to=0x0908001F397A8970 home=0x0908001F397A8970 home-out=1>1 onscreen=0"
+          ]
+        },
+        "farscene check: WRONG": {
+          "match": [
+            "ts3fixes: farscene check: WRONG: shown 0 sceneShownEarly 0 player 0 farsimLateOnScreen +0 live 0 (expect fixed)"
+          ],
+          "noMatch": [
+            "ts3fixes: farscene check: as expected: shown 2 sceneShownEarly 0 player 0 farsimLateOnScreen +0 live 1 (expect fixed)"
+          ]
+        },
+        "^ts3fixes: farscene: .* sceneShownEarly=[1-9]": {
+          "match": [
+            "ts3fixes: farscene: sum live=1 triggers=4 budget=0 nocand=0 nospot=1 built=2 moved=2 noplace=0 shown=1 gaveup=1 taken=1 takeno=0 sceneShownEarly=1 player=0 saveShown=0 saveTaken=0 lost=0 errors=0 inViewHidden=2"
+          ],
+          "noMatch": [
+            "ts3fixes: farscene: sum live=1 triggers=4 budget=0 nocand=0 nospot=1 built=2 moved=2 noplace=0 shown=1 gaveup=1 taken=1 takeno=0 sceneShownEarly=0 player=0 saveShown=0 saveTaken=0 lost=0 errors=0 inViewHidden=2"
+          ]
+        },
+        "^ts3fixes: farscene: (player sim=|.* player=[1-9])": {
+          "match": [
+            "ts3fixes: farscene: player sim=0x00000000075BCD15 lot=0x7D6F001A00D62480",
+            "ts3fixes: farscene: sum live=1 triggers=4 budget=0 nocand=0 nospot=1 built=2 moved=2 noplace=0 shown=1 gaveup=1 taken=1 takeno=0 sceneShownEarly=0 player=2 saveShown=0 saveTaken=0 lost=0 errors=0 inViewHidden=2"
+          ],
+          "noMatch": [
+            "ts3fixes: farscene: sum live=1 triggers=4 budget=0 nocand=0 nospot=1 built=2 moved=2 noplace=0 shown=1 gaveup=1 taken=1 takeno=0 sceneShownEarly=0 player=0 saveShown=0 saveTaken=0 lost=0 errors=0 inViewHidden=2",
+            "ts3fixes: farscene: shown ms=900 ia=Chess_PlayChess sim=0x00000000075BCD15 lot=0x7D6F001A00D62480"
+          ]
+        },
+        "farsim: stood down": {
+          "match": [
+            "ts3fixes: farsim: stood down reason=household tick=12 householdInFar=1 hhCaught=0"
+          ],
+          "noMatch": [
+            "ts3fixes: farsim: shadow started, model v7"
+          ]
+        },
+        "^ts3fixes: farscene: .* errors=[1-9]": {
+          "match": [
+            "ts3fixes: farscene: sum live=1 triggers=4 budget=0 nocand=0 nospot=1 built=2 moved=2 noplace=0 shown=1 gaveup=1 taken=1 takeno=0 sceneShownEarly=0 player=0 saveShown=0 saveTaken=0 lost=0 errors=3 inViewHidden=2"
+          ],
+          "noMatch": [
+            "ts3fixes: farscene: sum live=1 triggers=4 budget=0 nocand=0 nospot=1 built=2 moved=2 noplace=0 shown=1 gaveup=1 taken=1 takeno=0 sceneShownEarly=0 player=0 saveShown=0 saveTaken=0 lost=0 errors=0 inViewHidden=2"
+          ]
+        },
+        "farscenelease check: WRONG": {
+          "match": [
+            "ts3fixes: farscenelease check: WRONG: lease leased 0 taken 0 backpick 1 groups2 1 members 2 schoolCast 0 player 0 errors 0 live 3 (lease expect fixed)"
+          ],
+          "noMatch": [
+            "ts3fixes: farscenelease check: as expected: lease leased 4 taken 2 backpick 1 groups2 1 members 2 schoolCast 0 player 0 errors 0 live 3 (lease expect fixed)"
+          ]
+        },
+        "^ts3fixes: farscenelease: .* errors=[1-9]": {
+          "match": [
+            "ts3fixes: farscenelease: sum leased=2 walkers=0 taken=1 takeno=0 gone=0 scope=0 ring=0 hh=0 excl=0 click=0 unsafe=0 waitsafe=0 full=0 backpick=0 errors=1 live=2"
+          ],
+          "noMatch": [
+            "ts3fixes: farscenelease: sum leased=2 walkers=0 taken=1 takeno=0 gone=0 scope=0 ring=0 hh=0 excl=0 click=0 unsafe=0 waitsafe=0 full=0 backpick=0 errors=0 live=2"
+          ]
+        },
+        "^ts3fixes: farscenegroup: .* (schoolCast|player|errors)=[1-9]": {
+          "match": [
+            "ts3fixes: farscenegroup: sum pending=0 groups=1 members=2 schoolCast=1 player=0 errors=0",
+            "ts3fixes: farscenegroup: sum pending=0 groups=1 members=2 schoolCast=0 player=0 errors=3"
+          ],
+          "noMatch": [
+            "ts3fixes: farscenegroup: sum pending=0 groups=1 members=2 schoolCast=0 player=0 errors=0"
+          ]
+        },
+        "\\(save refused: EA keeps the old file\\)": {
+          "match": [
+            "kind=save (save refused: EA keeps the old file)"
+          ],
+          "noMatch": [
+            "kind=travel (travel: not refused)"
+          ]
+        },
+        "has objects without their saved scripts": {
+          "match": [
+            "ts3fixes: save-guard: ERROR lot=0x6C11001B58EF05C0 has objects without their saved scripts (x): counts as out, saves are refused until the world is loaded again"
+          ],
+          "noMatch": [
+            "ts3fixes: save-guard: lot=0x6C11001B58EF05C0 kept paged"
+          ]
+        },
+        "saves are refused": {
+          "match": [
+            "save-guard: ERROR lot=0x00000000000000A1 has objects without their saved scripts (load-now did not bind its scripts): counts as out, saves are refused until the world is loaded again",
+            "save-guard: ERROR lot=0x00000000000000A1 loaded only in part rc=-21: its page is kept, the rest is tried again, saves are refused until it is in"
+          ],
+          "noMatch": [
+            "cloudedsaveload: load-now lots 4 failed 0 (list for another game or clock, or switch off)"
+          ]
+        },
+        "scripts are missing": {
+          "match": [
+            "clouded: ERROR saveload load-now lot=0x00000000000000A1 bound 0 of 0 save indexes, 3 objects: their saved scripts are missing, the lot counts as out"
+          ],
+          "noMatch": [
+            "clouded: saveload in lot=0x00000000000000A1 bound 3 of 3 save indexes"
+          ]
+        },
+        "farsceneact check: WRONG": {
+          "match": [
+            "ts3fixes: farsceneact check: WRONG: unknown check or row (expect row x)"
+          ],
+          "noMatch": [
+            "ts3fixes: farsceneact check: as expected: row fishing tried 0 farsimForgedPush 0 sceneShownEarly 0 (expect off fishing)"
+          ]
+        },
+        "^ts3fixes: farsceneact: .* farsimForgedPush=[1-9]": {
+          "match": [
+            "ts3fixes: farsceneact: sum live=1 asked=3 farsimForgedPush=1 shown=0"
+          ],
+          "noMatch": [
+            "ts3fixes: farsceneact: sum live=1 asked=3 farsimForgedPush=0 shown=10"
+          ]
+        },
+        "^ts3fixes: farsceneact: .* errors=[1-9]": {
+          "match": [
+            "ts3fixes: farsceneact: sum live=0 asked=3 nohh=0 errors=2 fishing=1/0/1"
+          ],
+          "noMatch": [
+            "ts3fixes: farsceneact: sum live=0 asked=3 nohh=0 errors=0 fishing=1/0/1"
+          ]
+        },
+        "^ts3fixes: farsceneact: unresolved row=(fishing|pool|grill|picnic|chess|reading|workout|swing) ": {
+          "match": [
+            "ts3fixes: farsceneact: unresolved row=grill obj=True def=False"
+          ],
+          "noMatch": [
+            "ts3fixes: farsceneact: unresolved row=ln-bar obj=True def=False",
+            "ts3fixes: farsceneact: unresolved row=fishingx obj=True def=False"
+          ]
+        },
+        "^ts3fixes: farsceneact: dance-end .* same=1 ": {
+          "match": [
+            "ts3fixes: farsceneact: dance-end row=ln-dancefloor why=ended released=1 next=Dance auto=0 same=1 s=2 sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480"
+          ],
+          "noMatch": [
+            "ts3fixes: farsceneact: dance-end row=ln-dancefloor why=ended released=1 next=OrderDrink auto=1 same=0 s=2 sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480"
+          ]
+        },
+        "^ts3fixes: farsceneact: dance-end .* released=1 next=- ": {
+          "match": [
+            "ts3fixes: farsceneact: dance-end row=ln-dancefloor why=ended released=1 next=- auto=0 same=0 s=60 sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480"
+          ],
+          "noMatch": [
+            "ts3fixes: farsceneact: dance-end row=ln-dancefloor why=ended released=0 next=- auto=0 same=0 s=60 sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480",
+            "ts3fixes: farsceneact: dance-end row=ln-dancefloor why=ended released=1 next=OrderDrink auto=1 same=0 s=5 sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480"
+          ]
+        },
+        "^ts3fixes: farsceneact: placed row=\\S+ push=none shape ": {
+          "match": [
+            "ts3fixes: farsceneact: placed row=ln-dancefloor push=none shape sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480"
+          ],
+          "noMatch": [
+            "ts3fixes: farsceneact: placed row=ln-dancefloor push=none sim=0x0123456789ABCDEF lot=0x7D6F001A00D62480"
+          ]
+        },
+        "^ts3fixes: farsceneact: .* nextsame=[1-9]": {
+          "match": [
+            "ts3fixes: farsceneact: sum live=1 asked=3 errors=0 nextauto=1 nextother=0 nextsame=1 nextnone=0"
+          ],
+          "noMatch": [
+            "ts3fixes: farsceneact: sum live=1 asked=3 errors=0 nextauto=1 nextother=0 nextsame=0 nextnone=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "j2-cars",
+      "note": "[J2, NOT RUN] kFarViewCars only, own game start, needs no other job. PROVES: kFarViewCars (a car with a Sim it sent on screen, hard check). HOLLOW = no such car in six tries (about 24 min of waits).",
+      "asi": "game-copy/ts3native.asi.clfinal1231d-ea169",
+      "iniBase": "game-copy/ts3native.ini.clfinal1231d-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.clfinal1231d-ea169",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "menu",
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SaveLoad": 1,
+        "Far.Surface": 1
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+        "cloudedborn: holder [^ ]+ FAIL": 0,
+        "cloudedborn: (weather stone|penthouse check) threw": 0,
+        "cloudedborn: time portal replay missing": 0,
+        "cloudedborn: travel arrival threw": 0,
+        "^ts3fixes: bornscript: .*threw": 0,
+        "cloudedsaveload: ERROR": 0,
+        "cloudedsaveload: load-now": 0,
+        "cloudedsaveload: .*threw": 0,
+        "clouded: saveload defer-match NO": 0,
+        "cloudedborn: saveload-roundtrip .* differs [1-9]": 0,
+        "cloudedsaveload: household deferred [1-9]": 0,
+        "cloudedsaveload: household check (unknown|unavailable)": 0,
+        "clouded: saveload defer-list-fail": 0,
+        "cloudedsaveload: mark refused source": 0,
+        "clouded: saveload source snapshot FAILED": 0,
+        "SKIP clouded: saveload source recorder": 0,
+        "cloudedsaveload: pageone .* (in no|equal no)": 0,
+        "clouded: saveload reserve-refused no-ids=[1-9]": 0,
+        "clouded: saveload reserve-refused no-ids=0 full=[1-9]": 0,
+        "clouded: identity remap-fail": 0,
+        "clouded: identity collisions=[1-9]": 0,
+        "^ts3fixes: desimreturn: make failed ": 0,
+        "^ts3fixes: desimreturn: tick threw ": 0,
+        "clouded-desim: household-touched": 0,
+        "far repro check: (WRONG|error)": 0,
+        "far census .* twice=[1-9]": 0,
+        "^ts3fixes: liveaway: brought .* home-out=1>0 ": 0,
+        "^ts3fixes: liveaway: brought .* onscreen=1$": 0,
+        "farscene check: WRONG": 0,
+        "^ts3fixes: farscene: .* sceneShownEarly=[1-9]": 0,
+        "^ts3fixes: farscene: (player sim=|.* player=[1-9])": 0,
+        "farsim: stood down": 0,
+        "^ts3fixes: farscene: .* errors=[1-9]": 0,
+        "farscenelease check: WRONG": 0,
+        "^ts3fixes: farscenelease: .* errors=[1-9]": 0,
+        "^ts3fixes: farscenegroup: .* (schoolCast|player|errors)=[1-9]": 0
+      },
+      "agentPackage": "game-copy/ts3agent.package.clfinal1231d-ea169",
+      "pinReason": "clfinal1231d-ea169 stands in until the final set exists: repin before the run",
+      "timeoutMin": 60,
+      "run": {
+        "repro": "far-j2-cars-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFarViewCars(, |$)": 1
+      },
+      "regexCases": {
+        "clouded: native fault": {
+          "match": [
+            "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+          ],
+          "noMatch": [
+            "clouded: born list x lots=1"
+          ]
+        },
+        "clouded: fault in": {
+          "match": [
+            "clouded: fault in teardown (0x00AB5130)"
+          ],
+          "noMatch": [
+            "clouded: born list x lots=1"
+          ]
+        },
+        "cloudedborn: .* threw": {
+          "match": [
+            "ts3fixes: cloudedborn: page-in threw InvalidOperationException"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: move notice shown"
+          ]
+        },
+        "clouded: born manifest-fail": {
+          "match": [
+            "clouded: born manifest-fail lots=-1 result=0 clock=0"
+          ],
+          "noMatch": [
+            "clouded: born manifest-written lots=1"
+          ]
+        },
+        "clouded: born mark-fail": {
+          "match": [
+            "clouded: born mark-fail lots=3 x"
+          ],
+          "noMatch": [
+            "clouded: born mark-written lots=3 x"
+          ]
+        },
+        "[/]Users[/][^<]": {
+          "match": [
+            "path C:/Users/user/x",
+            "path C:/Users/user/Documents"
+          ],
+          "noMatch": [
+            "no path here",
+            "path <user>/Documents"
+          ]
+        },
+        "cloudedborn: roundtrip .* differs [1-9]": {
+          "match": [
+            "cloudedborn: roundtrip listed 31 equal 30 differs 1 pending 0 [x]"
+          ],
+          "noMatch": [
+            "cloudedborn: roundtrip listed 31 equal 31 differs 0 pending 0"
+          ]
+        },
+        "clouded: born mark-refused": {
+          "match": [
+            "clouded: born mark-refused lot=0x6C11001BA64BDAF0 found=1 source=0 .world=0 src vt 0x00FFD790 (only a first-visit .world load is marked)"
+          ],
+          "noMatch": [
+            "clouded: born mark-written lots=12 x.txt"
+          ]
+        },
+        "^ts3fixes: cloudedborn: differs lot=": {
+          "match": [
+            "ts3fixes: cloudedborn: differs lot=0x090800218A79BDF0 rc=-21 objects=18/39 census 1a2b3c4d/684e507f worth 4590/4590 classes Bed,Tvx2"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: pagein lot=0x090800218A79BDF0 why=fill rc=0 ms=3.0 objects=39 vanilla=39 worth=4590 vanilla-worth=4590 census=equal"
+          ]
+        },
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": {
+          "match": [
+            "ts3fixes: cloudedborn: pagein lot=0x6C11001A7E037850 why=play flow rc=0 ms=60.8 passes=2 objects=4 vanilla=2 worth=6800 vanilla-worth=6800 census=differs"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: pagein lot=0x6C11001A7E037850 why=play flow rc=0 ms=60.8 passes=2 objects=2 vanilla=2 worth=6800 vanilla-worth=6800 census=equal"
+          ]
+        },
+        "^ts3fixes: cloudedborn: foreign lot=": {
+          "match": [
+            "ts3fixes: cloudedborn: foreign lot=0x0908001D21C2C960 objects=1 classes LotPond",
+            "ts3fixes: cloudedborn: foreign lot=0x0908001F397A8970 objects=2 classes WeatherStone"
+          ],
+          "noMatch": [
+            "clouded: born foreign-objects lot=0x0908001D21C2C960 objects=1: stays born",
+            "ts3fixes: cloudedborn: kept lot=0x0908001F397A8970 spawns=1 hidden=1 classes WeatherStone"
+          ]
+        },
+        "clouded: born manifest-read .* world file changed": {
+          "match": [
+            "clouded: born manifest-read lots=3 of 3 (not empty 0, not found 0) world file changed: refill from the current file born.0000000000004de6.txt"
+          ],
+          "noMatch": [
+            "clouded: born manifest-read lots=3 of 3 (not empty 0, not found 0) born.0000000000004de6.txt"
+          ]
+        },
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": {
+          "match": [
+            "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=must-load: tomb room or apartment shell rc=-7 ms=11.2 objects=-1"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=fill rc=-7 ms=10.5 objects=-1"
+          ]
+        },
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": {
+          "match": [
+            "ts3fixes: cloudedborn: kept-settle lot=0xF57B0023FE0B9190 moved=0 stuck=0 twins=1"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: kept-settle lot=0xF57B0023FE0B9190 moved=1 stuck=0 twins=0"
+          ]
+        },
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": {
+          "match": [
+            "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=1 layer=1 dropped=0 busy=1"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AF257C5D0 arch=1 layer=1 dropped=1 busy=0"
+          ]
+        },
+        "^ts3fixes: cloudedborn: household-born lot=0x": {
+          "match": [
+            "ts3fixes: cloudedborn: household-born lot=0x0908001F397A8970 tries=3"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: pagein lot=0x0908001F397A8970 why=fill rc=0"
+          ]
+        },
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": {
+          "match": [
+            "ts3fixes: cloudedborn: roundtrip-diff lot=0x0908001F397A8970 objects 41/43 native 40 sims 0 diff +Chair@L1 x2"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: roundtrip listed 12 equal 12 differs 0 pending 0"
+          ]
+        },
+        "cloudedborn: holder [^ ]+ FAIL": {
+          "match": [
+            "ts3fixes: cloudedborn: holder piano FAIL no born community piano"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: holder piano ok pushed X"
+          ]
+        },
+        "cloudedborn: (weather stone|penthouse check) threw": {
+          "match": [
+            "ts3fixes: cloudedborn: weather stone threw NullReferenceException"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: holder stone ok"
+          ]
+        },
+        "cloudedborn: time portal replay missing": {
+          "match": [
+            "ts3fixes: cloudedborn: time portal replay missing UpdateState/State"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: time portal replay lot=0x1 portals=1"
+          ]
+        },
+        "cloudedborn: travel arrival threw": {
+          "match": [
+            "ts3fixes: cloudedborn: travel arrival threw NullReferenceException"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedborn: travel arrival lot=0x1 frames=0 paged"
+          ]
+        },
+        "^ts3fixes: bornscript: .*threw": {
+          "match": [
+            "ts3fixes: bornscript: bind threw NullReferenceException obj=0x2859003729D21E80"
+          ],
+          "noMatch": [
+            "ts3fixes: bornscript: lot=0xF5900033F6B258B0 not bound (page file)"
+          ]
+        },
+        "cloudedsaveload: ERROR": {
+          "match": [
+            "cloudedsaveload: ERROR 2 deferred lots did not page in before the save (saved as loaded; not refused)"
+          ],
+          "noMatch": [
+            "cloudedsaveload: staged 3"
+          ]
+        },
+        "cloudedsaveload: load-now": {
+          "match": [
+            "cloudedsaveload: load-now lots 14 failed 0 (list for another game or clock, or switch off)"
+          ],
+          "noMatch": [
+            "cloudedsaveload: hold lots 14 objects 230"
+          ]
+        },
+        "cloudedsaveload: .*threw": {
+          "match": [
+            "cloudedsaveload: end-load threw NullReferenceException: x",
+            "cloudedsaveload: before save threw InvalidCastException"
+          ],
+          "noMatch": [
+            "cloudedsaveload: hold lots 1 objects 2"
+          ]
+        },
+        "clouded: saveload defer-match NO": {
+          "match": [
+            "clouded: saveload defer-match NO list guid=1 ticks=2 load guid=1 ticks=3 deferred=4"
+          ],
+          "noMatch": [
+            "clouded: saveload defer-match yes list guid=1 ticks=2 load guid=1 ticks=2 deferred=4"
+          ]
+        },
+        "cloudedborn: saveload-roundtrip .* differs [1-9]": {
+          "match": [
+            "cloudedborn: saveload-roundtrip listed 14 equal 13 differs 1 pending 0 [0x1 objects 3/4 census a/b]"
+          ],
+          "noMatch": [
+            "cloudedborn: saveload-roundtrip listed 14 equal 14 differs 0 pending 0"
+          ]
+        },
+        "cloudedsaveload: household deferred [1-9]": {
+          "match": [
+            "cloudedsaveload: household deferred 1 of 14 (household lots 2) 0x1"
+          ],
+          "noMatch": [
+            "cloudedsaveload: household deferred 0 of 14 (household lots 2)"
+          ]
+        },
+        "cloudedsaveload: household check (unknown|unavailable)": {
+          "match": [
+            "cloudedsaveload: household check unknown (no active household)",
+            "cloudedsaveload: household check unavailable"
+          ],
+          "noMatch": [
+            "cloudedsaveload: household deferred 0 of 1 (household lots 2)"
+          ]
+        },
+        "clouded: saveload defer-list-fail": {
+          "match": [
+            "clouded: saveload defer-list-fail lots=3 clock=1 x"
+          ],
+          "noMatch": [
+            "clouded: saveload defer-list-written lots=3 clock=1 x"
+          ]
+        },
+        "cloudedsaveload: mark refused source": {
+          "match": [
+            "cloudedsaveload: mark refused source rc -2 lot 0x6C11001BA64BDAF0 (no list staged; the next load loads every lot)"
+          ],
+          "noMatch": [
+            "cloudedsaveload: mark source=save lots=12 vacant=1 refused none"
+          ]
+        },
+        "clouded: saveload source snapshot FAILED": {
+          "match": [
+            "clouded: saveload source snapshot FAILED size=1 us=2 x.nhd (copy failed: page-ins read the original, pinned)"
+          ],
+          "noMatch": [
+            "clouded: saveload source snapshot ok size=1 us=2 x.nhd"
+          ]
+        },
+        "SKIP clouded: saveload source recorder": {
+          "match": [
+            "SKIP clouded: saveload source recorder (DBPF vtable 0x00FB2600 slot +0x18 -> .nhd open): slot not mapped"
+          ],
+          "noMatch": [
+            "OK   clouded: saveload source recorder (DBPF vtable 0x00FB2600 slot +0x18 -> .nhd open): read back ok"
+          ]
+        },
+        "cloudedsaveload: pageone .* (in no|equal no)": {
+          "match": [
+            "cloudedsaveload: pageone lot=0x6C11001BA64BDAF0 in no",
+            "cloudedsaveload: pageone lot=0x6C11001BA64BDAF0 in yes equal no objects 1/2 census a/b"
+          ],
+          "noMatch": [
+            "cloudedsaveload: pageone lot=0x6C11001BA64BDAF0 in yes equal yes objects 2/2 census a/a"
+          ]
+        },
+        "clouded: saveload reserve-refused no-ids=[1-9]": {
+          "match": [
+            "clouded: saveload reserve-refused no-ids=2 full=0 (loaded whole"
+          ],
+          "noMatch": [
+            "clouded: saveload reserve-refused no-ids=0 full=1 ("
+          ]
+        },
+        "clouded: saveload reserve-refused no-ids=0 full=[1-9]": {
+          "match": [
+            "clouded: saveload reserve-refused no-ids=0 full=3 ("
+          ],
+          "noMatch": [
+            "clouded: saveload reserve-refused no-ids=0 full=0 ("
+          ]
+        },
+        "clouded: identity remap-fail": {
+          "match": [
+            "clouded: identity remap-fail lot=0x1 old=0x2 (no fresh id)"
+          ],
+          "noMatch": [
+            "clouded: identity collision lot=0x1"
+          ]
+        },
+        "clouded: identity collisions=[1-9]": {
+          "match": [
+            "clouded: identity collisions=3 fails=0 (page-in"
+          ],
+          "noMatch": [
+            "clouded: identity collisions=0 fails=0 ("
+          ]
+        },
+        "^ts3fixes: desimreturn: make failed ": {
+          "match": [
+            "ts3fixes: desimreturn: make failed sim=Ann Bee no Sim try=1"
+          ],
+          "noMatch": [
+            "ts3fixes: desimreturn: made sim=Ann Bee lot=0x0908001F397A8970"
+          ]
+        },
+        "^ts3fixes: desimreturn: tick threw ": {
+          "match": [
+            "ts3fixes: desimreturn: tick threw NullReferenceException: x"
+          ],
+          "noMatch": [
+            "ts3fixes: desimreturn: make failed sim=Ann Bee threw NullReferenceException try=1"
+          ]
+        },
+        "clouded-desim: household-touched": {
+          "match": [
+            "ts3fixes: clouded-desim: household-touched sim=Ann Bee"
+          ],
+          "noMatch": [
+            "ts3fixes: clouded-desim: far-take sim=Ann Bee lot=0x0908001F397A8970 reason=2"
+          ]
+        },
+        "far repro check: (WRONG|error)": {
+          "match": [
+            "ts3fixes: far repro check: WRONG: Ann Bee body True, forced go-far answered \"accepted\", far or parked True, household held 0 (tie expect fixed)",
+            "ts3fixes: far repro check: error NullReferenceException: Object reference not set to an instance of an object (buff-arm)"
+          ],
+          "noMatch": [
+            "ts3fixes: far repro check: as expected: Ann Bee body True, forced go-far answered \"excluded tie\", far or parked False, household held 0 (tie expect fixed)",
+            "ts3fixes: far repro check: armed: woke Ann Bee, has a Sim True (buff-wake-arm)"
+          ]
+        },
+        "far census .* twice=[1-9]": {
+          "match": [
+            "ts3fixes: clouded-desim: far census npc=61 held=0 far=0 nobody=3 twice=1 household=2 why eligible=4"
+          ],
+          "noMatch": [
+            "ts3fixes: clouded-desim: far census npc=61 held=0 far=0 nobody=3 twice=0 household=2 why eligible=4"
+          ]
+        },
+        "^ts3fixes: liveaway: brought .* home-out=1>0 ": {
+          "match": [
+            "ts3fixes: liveaway: brought sim=0x00000000075BCD15 for=venue src=take to=0x0908001F397A8970 home=0x0908001F397A8970 home-out=1>0 onscreen=0"
+          ],
+          "noMatch": [
+            "ts3fixes: liveaway: brought sim=0x00000000075BCD15 for=venue src=take to=0x0908001F397A8970 home=0x0908001F397A8970 home-out=1>1 onscreen=0"
+          ]
+        },
+        "^ts3fixes: liveaway: brought .* onscreen=1$": {
+          "match": [
+            "ts3fixes: liveaway: brought sim=0x00000000075BCD15 for=venue src=take to=0x0908001F397A8970 home=0x0908001F397A8970 home-out=1>1 onscreen=1"
+          ],
+          "noMatch": [
+            "ts3fixes: liveaway: brought sim=0x00000000075BCD15 for=venue src=take to=0x0908001F397A8970 home=0x0908001F397A8970 home-out=1>1 onscreen=0"
+          ]
+        },
+        "farscene check: WRONG": {
+          "match": [
+            "ts3fixes: farscene check: WRONG: shown 0 sceneShownEarly 0 player 0 farsimLateOnScreen +0 live 0 (expect fixed)"
+          ],
+          "noMatch": [
+            "ts3fixes: farscene check: as expected: shown 2 sceneShownEarly 0 player 0 farsimLateOnScreen +0 live 1 (expect fixed)"
+          ]
+        },
+        "^ts3fixes: farscene: .* sceneShownEarly=[1-9]": {
+          "match": [
+            "ts3fixes: farscene: sum live=1 triggers=4 budget=0 nocand=0 nospot=1 built=2 moved=2 noplace=0 shown=1 gaveup=1 taken=1 takeno=0 sceneShownEarly=1 player=0 saveShown=0 saveTaken=0 lost=0 errors=0 inViewHidden=2"
+          ],
+          "noMatch": [
+            "ts3fixes: farscene: sum live=1 triggers=4 budget=0 nocand=0 nospot=1 built=2 moved=2 noplace=0 shown=1 gaveup=1 taken=1 takeno=0 sceneShownEarly=0 player=0 saveShown=0 saveTaken=0 lost=0 errors=0 inViewHidden=2"
+          ]
+        },
+        "^ts3fixes: farscene: (player sim=|.* player=[1-9])": {
+          "match": [
+            "ts3fixes: farscene: player sim=0x00000000075BCD15 lot=0x7D6F001A00D62480",
+            "ts3fixes: farscene: sum live=1 triggers=4 budget=0 nocand=0 nospot=1 built=2 moved=2 noplace=0 shown=1 gaveup=1 taken=1 takeno=0 sceneShownEarly=0 player=2 saveShown=0 saveTaken=0 lost=0 errors=0 inViewHidden=2"
+          ],
+          "noMatch": [
+            "ts3fixes: farscene: sum live=1 triggers=4 budget=0 nocand=0 nospot=1 built=2 moved=2 noplace=0 shown=1 gaveup=1 taken=1 takeno=0 sceneShownEarly=0 player=0 saveShown=0 saveTaken=0 lost=0 errors=0 inViewHidden=2",
+            "ts3fixes: farscene: shown ms=900 ia=Chess_PlayChess sim=0x00000000075BCD15 lot=0x7D6F001A00D62480"
+          ]
+        },
+        "farsim: stood down": {
+          "match": [
+            "ts3fixes: farsim: stood down reason=household tick=12 householdInFar=1 hhCaught=0"
+          ],
+          "noMatch": [
+            "ts3fixes: farsim: shadow started, model v7"
+          ]
+        },
+        "^ts3fixes: farscene: .* errors=[1-9]": {
+          "match": [
+            "ts3fixes: farscene: sum live=1 triggers=4 budget=0 nocand=0 nospot=1 built=2 moved=2 noplace=0 shown=1 gaveup=1 taken=1 takeno=0 sceneShownEarly=0 player=0 saveShown=0 saveTaken=0 lost=0 errors=3 inViewHidden=2"
+          ],
+          "noMatch": [
+            "ts3fixes: farscene: sum live=1 triggers=4 budget=0 nocand=0 nospot=1 built=2 moved=2 noplace=0 shown=1 gaveup=1 taken=1 takeno=0 sceneShownEarly=0 player=0 saveShown=0 saveTaken=0 lost=0 errors=0 inViewHidden=2"
+          ]
+        },
+        "farscenelease check: WRONG": {
+          "match": [
+            "ts3fixes: farscenelease check: WRONG: lease leased 0 taken 0 backpick 1 groups2 1 members 2 schoolCast 0 player 0 errors 0 live 3 (lease expect fixed)"
+          ],
+          "noMatch": [
+            "ts3fixes: farscenelease check: as expected: lease leased 4 taken 2 backpick 1 groups2 1 members 2 schoolCast 0 player 0 errors 0 live 3 (lease expect fixed)"
+          ]
+        },
+        "^ts3fixes: farscenelease: .* errors=[1-9]": {
+          "match": [
+            "ts3fixes: farscenelease: sum leased=2 walkers=0 taken=1 takeno=0 gone=0 scope=0 ring=0 hh=0 excl=0 click=0 unsafe=0 waitsafe=0 full=0 backpick=0 errors=1 live=2"
+          ],
+          "noMatch": [
+            "ts3fixes: farscenelease: sum leased=2 walkers=0 taken=1 takeno=0 gone=0 scope=0 ring=0 hh=0 excl=0 click=0 unsafe=0 waitsafe=0 full=0 backpick=0 errors=0 live=2"
+          ]
+        },
+        "^ts3fixes: farscenegroup: .* (schoolCast|player|errors)=[1-9]": {
+          "match": [
+            "ts3fixes: farscenegroup: sum pending=0 groups=1 members=2 schoolCast=1 player=0 errors=0",
+            "ts3fixes: farscenegroup: sum pending=0 groups=1 members=2 schoolCast=0 player=0 errors=3"
+          ],
+          "noMatch": [
+            "ts3fixes: farscenegroup: sum pending=0 groups=1 members=2 schoolCast=0 player=0 errors=0"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kFarViewCars(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kFarViewCars"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kFarViewCarsX",
+            "log_match: none"
+          ]
+        }
+      }
+    }
+  ],
+  "rewind": "off",
+  "rewindReason": "each job loads its own world from the menu; repros patch switches and save"
+}

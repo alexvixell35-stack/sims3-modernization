@@ -5,24 +5,23 @@ description: Resume work after /clear or in a new session from the saved handoff
 
 # Resume from the handoff
 
-1. Read with the Read tool (the orchestrator guard blocks Bash in the main session):
-   - `auto-handoff.md` in the auto-memory folder is an index with one line per claude process. Read only the file of your own session: the start note names it ("Auto-handoff file of this session"). No start note: find your session id in the index, and if it is not there, ask the user instead of taking another line: active loops with full prompts, loops marked NOT RUNNING or MISSED, agents, last user messages, git. The other lines belong to other terminals: never recreate their loops.
-   - `STATUS.md` in the repo root first (it holds the latest handoff, one `## Now` block).
-   - Then `handoff-live.md` in the auto-memory folder, only if it is newer than STATUS.md.
-2. Call ListAgents. Agents from before the `/clear` may still run and own work: never start that work again.
-   Also call CronList. If the handoff records an active loop ("Active loops" in that file) that CronList does not show, recreate it with CronCreate using the same cron and the exact prompt, unless its end condition is met or the user stopped it. Do the same for loops marked NOT RUNNING there: they died with an earlier claude process. A self-paced loop (NOT RUNNING, restart with /loop) is restarted with the loop skill, not with CronCreate. MISSED is a one-shot whose time has passed: ask the user before doing it now. If the user stopped one of those, call CronDelete with its job id (the error is expected), which removes it from the handoff. Never recreate a loop whose prompt is marked ALTERED (a secret was removed) or CUT as is: take the original from CronList or ask the user. Never create the same loop twice. Tell the user which loop it was.
-3. Launch one read-only Sonnet agent to check the live state: game and chain status, verdicts, gates, branch heads, new PR comments. Skip it if nothing was running and no result is pending, or while game runs are paused. The handoff is not proof; the agent must name the source of each fact.
-4. Tell the user briefly: what runs, what finished, what is next, and what needs their decision.
-5. When the agent reports, update `STATUS.md` and continue with the next tasks through sub-agents. Decisions the user already made, as recorded in the handoff, stand: do not ask again. Anything not yet approved there still needs their OK.
-
-If the user adds text after `/handoff`, treat it as the priority or as a correction to the handoff.
+1. Read (Read tool; the orchestrator guard blocks Bash): in the auto-memory folder only YOUR `auto-handoff.md` file (the start note names it; not in the index: ask the user, never take another line; other lines are other terminals, never recreate their loops). Then repo-root `STATUS.md`, then `handoff-live.md` only if newer than STATUS.md.
+2. ListAgents: agents from before /clear may own work, never restart it. CronList: recreate recorded active loops and ones marked NOT RUNNING with CronCreate (same cron, exact prompt) unless the end condition is met or the user stopped it (then CronDelete the job id, the error is expected). Self-paced (restart with /loop): use the loop skill. MISSED one-shot: ask first. Prompt marked ALTERED or CUT: take the original from CronList or ask. Never two copies of a loop. Tell the user which loop.
+3. One read-only Sonnet agent checks live state (game and chain status, verdicts, gates, branch heads, PR comments), naming the source of each fact. Skip if nothing runs and no result is pending, or game runs are paused.
+4. Tell the user briefly: running, finished, next, needs decision.
+5. Continue the next tasks through sub-agents. No STATUS.md edits mid-session unless the user asks (handoffs only at auto-clear). Recorded decisions stand; unapproved ones need OK. Text after `/handoff` = priority or correction.
 
 ## Writing a handoff
 
-Record every active loop (cron, exact prompt, job id, end condition) at the top of the handoff.
+Record every active loop (cron, exact prompt, job id, end condition) at the top. First copy the old STATUS.md to `.claude/status-archive-<MMDD>-<HHMM>.md` (never `git add`). `.claude/hooks/handoff-size-guard.ts` enforces: STATUS.md <= 12 KB, sections Standing/Now/After v0.3.6, one `###` block under `## Now`; `handoff-live.md` <= 8 KB (waiting work: one line each, pointing at the repo doc or handoff file that holds its details), only the auto-clear first line, loops, running agents, half-done steps, newest decisions not in STATUS.md.
 
-STATUS.md holds ONLY the latest handoff. `## Now` holds ONE block `### YYYY-MM-DD HH:MM UTC, topic`. A new handoff REPLACES it, never adds a block above it. Copy the old file to `.claude/status-archive-<MMDD>-<HHMM>.md` first (never `git add` it). Limit 12 KB; keep the three `## ` sections (Standing, Now, After v0.3.6).
+The auto-clear handoff also needs a required `## Dead ends` section (failed attempts and ruled-out causes, each with why); `handoff-live.md` still obeys the 8 KB cap.
 
-`handoff-live.md` does not repeat STATUS.md. It holds only the auto-clear first line, active loops, running agents, half-done steps and the newest decisions not yet in STATUS.md, at most 4 KB.
+## Open questions
 
-The auto-clear mod (`.claude/mods/auto-clear`) may move old `### ` blocks of `## Now` to `.claude/status-archive-<time>.md` when STATUS.md is over 20 KB; with the single-block rule above it has nothing to move.
+The start note names the questions file of this terminal (`.claude/hooks/questions.ts`; never open another file in that folder). No start note with a file (another project): keep open questions in `handoff-live.md` only.
+
+- Write a question there when it does not have to be asked now: Write the whole JSON list, the old entries unchanged, plus `{ "text": "...", "options": ["...", "..."], "state": "open" }`. The text must make sense without this conversation. The hook adds number and time.
+- Ask at once only what blocks all work, or concerns security or data loss. `AskUserQuestion` only for those: its open dialog holds the auto-clear.
+- After a clear or start, show the batch of the start note once, as given, at the end of the first answer. "1a 2b 3 yes", as the first thing the user types after the batch, is recorded by the hook. Record any other answer yourself: `"state": "answered"`, `"answer": "..."`, `"by": "model"`, `"words"`: the exact words he typed (checked against the transcript). Only his own typed reply is an answer, never a scheduled, resent or agent message. An answer is fixed; to change it, set `"state": "open"` without `answer`, `by` and `words`. A partial answer leaves the rest open; do not ask those again before the next clear.
+- Open for over 6 h: you may add `"suggested": "..."` and `"rule": "<file>.md:<line>"` (a committed line of CLAUDE.md or AGENTS.md). The next batch shows both. It answers nothing: the question stays open until the user replies.

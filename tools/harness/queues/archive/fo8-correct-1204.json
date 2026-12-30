@@ -1,0 +1,267 @@
+{
+  "note": "fo8-correct-1204 (docs/358 §13, FO-8, WRITTEN, NOT RUN): the far-object correctness queue for FO-4..FO-7 (docs/340 row FO-8, docs/350 §18 M1/M5/M8/M14). Eight jobs: park and promote, park blocked by a due timer with the class counted, skip + apply for each FO-7 class (forced seed), promote order + D12, save while parked, save / reload round trip, household lot never parked, HouseholdToo=1. Gate: queue PASS, farobjApplyDiff 0, farobjGoNearFallback 0, farobjParkedHousehold 0, farobjSaveWhileParked 0, farobjSeedBad 0. Build set game-copy/fo89-1204/. Repin to the current master set before a game run.",
+  "agentPackage": "game-copy/fo89-1204/ts3agent.package",
+  "rewind": "auto",
+  "stopQueueOnFail": false,
+  "jobs": [
+    {
+      "id": "bp-fo8-park-promote",
+      "note": "[est 12 min] repro farobj-park-promote (FO-4 G1-G4): parks, promotes on the first due timer, foreign release refused, home lot refused.",
+      "asi": "game-copy/fo89-1204/ts3native.asi",
+      "iniBase": "game-copy/fo89-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo89-1204/ts3fixes.package",
+      "pinReason": "fo89-1204 stage (branch feature/fo8-fo9-1204): ts3fixes.package and ts3agent.package built from the branch tip; ts3native.asi / .ini copied from the fo7-1204 stage (no native change).",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 24,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 8,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farhold",
+          "repro": "farobj-park-promote",
+          "fixesRequire": "farobjPark>=1,farobjPromoteDue>=1,farHoldForeignRelease>=1,farobjParkedLots<=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjApplyLeft<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    },
+    {
+      "id": "bp-fo8-park-block",
+      "note": "[est 10 min] repro farobj-park-block: a seeded trash pile blocks the park of its lot; the refusal is counted by class.",
+      "asi": "game-copy/fo89-1204/ts3native.asi",
+      "iniBase": "game-copy/fo89-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo89-1204/ts3fixes.package",
+      "pinReason": "fo89-1204 stage (branch feature/fo8-fo9-1204): ts3fixes.package and ts3agent.package built from the branch tip; ts3native.asi / .ini copied from the fo7-1204 stage (no native change).",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 22,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 8,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farhold",
+          "repro": "farobj-park-block",
+          "fixesRequire": "farobjSeeded>=1,farobjBlock>=1,farobjBlockByTrashPile>=1,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjApplyLeft<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    },
+    {
+      "id": "bp-fo8-apply-classes",
+      "note": "[est 18 min] repro farobj-apply-classes: food, dish and trash seeded on a far lot, skipped while parked, applied at promote; EA state equals the model.",
+      "asi": "game-copy/fo89-1204/ts3native.asi",
+      "iniBase": "game-copy/fo89-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo89-1204/ts3fixes.package",
+      "pinReason": "fo89-1204 stage (branch feature/fo8-fo9-1204): ts3fixes.package and ts3agent.package built from the branch tip; ts3native.asi / .ini copied from the fo7-1204 stage (no native change).",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 30,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 10,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farobjapply,farhold",
+          "repro": "farobj-apply-classes",
+          "fixesRequire": "farobjSeeded>=1,farobjSeedBad<=0,farobjApplyFood>=1,farobjApplyDish>=1,farobjApplyTrash>=1,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjApplyLeft<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    },
+    {
+      "id": "bp-fo8-apply-order",
+      "note": "[est 9 min] repro farobj-apply-order: d12 ok in the game's interpreter, natural promotes in (tick, object, handle) order.",
+      "asi": "game-copy/fo89-1204/ts3native.asi",
+      "iniBase": "game-copy/fo89-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo89-1204/ts3fixes.package",
+      "pinReason": "fo89-1204 stage (branch feature/fo8-fo9-1204): ts3fixes.package and ts3agent.package built from the branch tip; ts3native.asi / .ini copied from the fo7-1204 stage (no native change).",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 21,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 4,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farobjapply,farhold",
+          "repro": "farobj-apply-order",
+          "fixesRequire": "farobjPark>=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjApplyLeft<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    },
+    {
+      "id": "bp-fo8-save-parked",
+      "note": "[est 16 min] repro farobj-apply-save: save while parked; the flush applies overdue skipped rows before OptionsModel.SaveGame; parked 0 at the save.",
+      "asi": "game-copy/fo89-1204/ts3native.asi",
+      "iniBase": "game-copy/fo89-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo89-1204/ts3fixes.package",
+      "pinReason": "fo89-1204 stage (branch feature/fo8-fo9-1204): ts3fixes.package and ts3agent.package built from the branch tip; ts3native.asi / .ini copied from the fo7-1204 stage (no native change).",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 28,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 8,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farobjapply,farhold",
+          "repro": "farobj-apply-save",
+          "fixesRequire": "farobjPark>=1,farobjFlushLots>=1,farobjSaveWhileParked<=0,farSidecarHouseholdRefused<=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjApplyLeft<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    },
+    {
+      "id": "bp-fo8-save-roundtrip",
+      "note": "[est 16 min] repro farobj-park-save with farobjapply on: timers equal across park + flush + save (compare), reload clean, lots park again.",
+      "asi": "game-copy/fo89-1204/ts3native.asi",
+      "iniBase": "game-copy/fo89-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo89-1204/ts3fixes.package",
+      "pinReason": "fo89-1204 stage (branch feature/fo8-fo9-1204): ts3fixes.package and ts3agent.package built from the branch tip; ts3native.asi / .ini copied from the fo7-1204 stage (no native change).",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 28,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 8,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farobjapply,farhold",
+          "repro": "farobj-park-save",
+          "fixesRequire": "farobjPark>=1,farobjFlushLots>=1,farobjSaveWhileParked<=0,farSidecarBlocks>=1,farSidecarHouseholdRefused<=0,farHubLoads>=1,farHubQuits>=1,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjApplyLeft<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    },
+    {
+      "id": "bp-fo8-household-never",
+      "note": "[est 10 min] repro farobj-household-never: the home lot is never parked or held, with every far switch on.",
+      "asi": "game-copy/fo89-1204/ts3native.asi",
+      "iniBase": "game-copy/fo89-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo89-1204/ts3fixes.package",
+      "pinReason": "fo89-1204 stage (branch feature/fo8-fo9-1204): ts3fixes.package and ts3agent.package built from the branch tip; ts3native.asi / .ini copied from the fo7-1204 stage (no native change).",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 22,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 8,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farobjapply,farhold",
+          "repro": "farobj-household-never",
+          "fixesRequire": "farobjPark>=1,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjApplyLeft<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    },
+    {
+      "id": "bp-fo8-hhtoo",
+      "note": "[est 18 min] [Experimental] HouseholdToo=1 with repro farobj-apply-classes: the switch is not read by the far-object machine, so the job passes as without it.",
+      "asi": "game-copy/fo89-1204/ts3native.asi",
+      "iniBase": "game-copy/fo89-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo89-1204/ts3fixes.package",
+      "pinReason": "fo89-1204 stage (branch feature/fo8-fo9-1204): ts3fixes.package and ts3agent.package built from the branch tip; ts3native.asi / .ini copied from the fo7-1204 stage (no native change).",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 30,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 10,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farobjapply,farhold",
+          "repro": "farobj-apply-classes",
+          "fixesRequire": "farobjSeeded>=1,farobjSeedBad<=0,farSidecarHouseholdRefused<=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjApplyLeft<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      },
+      "ini": {
+        "Experimental.HouseholdToo": 1
+      }
+    }
+  ]
+}

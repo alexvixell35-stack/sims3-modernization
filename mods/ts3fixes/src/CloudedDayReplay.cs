@@ -32,14 +32,20 @@ namespace Ts3Fixes
     {
         static long sCbBornT0 = -1;   // clock ticks of this session's mark; -1 = list from a save manifest (born since day 0)
 
-        static void CbDayReplay(Lot lot, ulong id)
+        static void CbDayReplay(Lot lot, ulong id) { CbDayReplay(lot, id, CslT0Peek(id), null); }   // docs/418 §4.1: a save-load deferred lot from its save clock
+
+        // t0 < 0 = born (CbBornSince); path "recloud" = docs/clouded-mutations-seasons M16 (CbSeasonRecloud, t0 = page-out clock)
+        static void CbDayReplay(Lot lot, ulong id, long t0, string path)
         {
             if (lot == null) return;
             string clean = "skip", flags = "none", bar = "none";
-            try { clean = CbCleanupReplay(lot); } catch (Exception x) { clean = "threw " + x.GetType().Name; }
+            try { clean = CbCleanupReplay(lot, t0); } catch (Exception x) { clean = "threw " + x.GetType().Name; }
             try { flags = CbFlagReplay(lot); } catch (Exception x) { flags = "threw " + x.GetType().Name; }
             try { bar = CbBarReplay(lot); } catch (Exception x) { bar = "threw " + x.GetType().Name; }
-            CbDiag("cloudedborn: day-replay lot=0x" + id.ToString("X16") + " cleanup=" + clean + " flags=" + flags + " bar=" + bar);
+            CbDiag("cloudedborn: day-replay lot=0x" + id.ToString("X16") + " cleanup=" + clean + " flags=" + flags + " bar=" + bar + (path != null ? " path=" + path : ""));
+            string season;   // docs/370 §161 M6 M8 M10 M12 M13 (kCloudedSeasonReplay; null = off)
+            try { season = SmSeasonStep(lot, t0 >= 0 ? t0 : CbBornSince(SimClock.ConvertToTicks(1f, TimeUnit.Hours))); } catch (Exception x) { season = "threw " + x.GetType().Name; }
+            if (season != null) CbDiag("cloudedborn: season-step lot=0x" + id.ToString("X16") + " " + season + " path=" + (path ?? "born"));
         }
 
         // G5: EA's PostWorldLoad venue step, now that the objects are in
@@ -48,6 +54,7 @@ namespace Ts3Fixes
             if (lot.LotType == LotType.Residential) return;
             bool untagged = lot.CommercialLotSubType == CommercialLotSubType.kCommercialUndefined;
             lot.CalculateMetaAutonomyTypeAndConsiderAddingToPublicMetaObjects();   // public meta add is idempotent
+            RzCatchUp(lot, id);   // docs/415 §2.3: the resort's daily update it missed while out, once
             if (untagged && lot.IsCommunityLot)
             {
                 CommercialLotSubType s = Lot.GetCommercialLotSubTypeFromMetaAutonomyType(lot.GetMetaAutonomyType);
@@ -57,10 +64,10 @@ namespace Ts3Fixes
         }
 
         // G6: the object part of the daily cleanup, when vanilla ran it at least once while the lot was born
-        static string CbCleanupReplay(Lot lot)
+        static string CbCleanupReplay(Lot lot, long since)
         {
             long tph = SimClock.ConvertToTicks(1f, TimeUnit.Hours);
-            long t0 = CbBornSince(tph);
+            long t0 = since >= 0 ? since : CbBornSince(tph);
             int runs = CloudedCore.DailyRunsBetween(t0, SimClock.CurrentTicks, tph, 3.0);
             if (runs <= 0) return "none";
             Sim active = Sim.ActiveActor;

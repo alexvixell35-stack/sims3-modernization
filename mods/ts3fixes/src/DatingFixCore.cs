@@ -1,3 +1,21 @@
+// mutant: ["household Sim changed without the hh switch","return on && (hhOn || !player)","return on"]
+// mutant: ["hh switch alone acts","return on && (hhOn","return (on || hhOn) && (hhOn"]
+// mutant: ["lead swap for a selectable initiator","askedForADate && !initiatorSelectable","askedForADate"]
+// mutant: ["lead swap with a grouped initiator"," && !initiatorGrouped",""]
+// mutant: ["lead swap while another household Sim leads"," && !householdLeads",""]
+// mutant: ["lead swap without EA's swapped start test"," && canStartSwapped",""]
+// mutant: ["jilt reset for a married pair","(propose || commit) && !marry","(propose || commit)"]
+// mutant: ["early neutral date stays neutral","if (l == kNeutral) l = kUnhappy;","if (l == kNeutral) l = kNeutral;"]
+// mutant: ["stay-over date not happy","else if (reason == kAskToStayOver) l = kHappy;","else if (reason == kAskToStayOver) l = kNeutral;"]
+// mutant: ["early stay-over shows the notice","reason != kAskToStayOver || !early","true"]
+// mutant: ["fix result for a non-selectable participant","return scored && participantSelectable","return scored"]
+// mutant: ["group join lowers a motive","after < before ? before : after","after"]
+// mutant: ["teen and adult may date","(aYaPlus && bYaPlus) || (aTeen && bTeen)","(aYaPlus || aTeen) && (bYaPlus || bTeen)"]
+// mutant: ["cooldown ignores an exempt asker","return !askerExempt && hoursSince","return hoursSince"]
+// mutant: ["call not blocked between enemies","|| enemies ",""]
+// mutant: ["Declare Nemesis offered to a spouse"," || ltr == kSpouse",""]
+// mutant: ["phone call let through on the receiver's trait","callerExempt ? kPhoneLift : kPhoneBlock","callerExempt ? kPhoneLift : kPhoneEa"]
+// mutant: ["ceremony listener added twice","return !fieldSet && target","return target"]
 namespace Ts3Fixes
 {
     // Game-independent rules of the dating fixes (DatingFix.cs, docs/2050). Self-check: tools/selftest/datingfix.

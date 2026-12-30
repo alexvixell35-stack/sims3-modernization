@@ -339,6 +339,17 @@ if (argv[0] === '--self-check') {
   assert.equal(matchKnown(sx([...hookBoat.slice(0, 7), src + 'DoSingleRoute', ...buRoute]), known)?.id, 'ea-boat-getout-onto-land-sacs', 'a hook body and its helper of one class (BuRouteHook DoRoute over AlwRoute) fold');
   assert.equal(matchKnown(sx([...hookBoat.slice(0, 7), src + 'DoSingleRoute', ...buRoute.map(f => f.replace('BuRouteHook:DoRoute', 'BuRouteHelper:DoRoute'))]), known), undefined, 'a non-hook ts3fixes frame above a folded helper never matches');
   assert.equal(matchKnown(sx([...hookBoat.slice(0, 7), src + 'DoSingleRoute', ...buRoute.map(f => f.replace('BuRouteHook:DoRoute', 'SflRouteHook:DoRoute'))]), known), undefined, 'a hook frame of another class above a folded helper never matches');
+  // A2-ol 2026-12-18 (real frames of ScriptError 12-18-2026__18-07-35__F857632B.xml): List.get_Item out of range in EA's RoutingComponent.DoRoute under BuRouteHook:DoRoute and FvRouteHook:DoRouteWithFollowers
+  const aoor = 'System.ArgumentOutOfRangeException', G = 'Sims3.Gameplay.', gen = (ns: string, m: string) => G + ns + '.' + G + ns + '.' + m, srcA = 'Sims3.Gameplay.Actors.Sims3.Gameplay.Actors.SimRoutingComponent:';
+  const rto = gen('Core', 'Lot:RouteToDoor');
+  const aoorTop = ['System.Collections.Generic.System.Collections.Generic.List`1:get_Item', gen('ObjectComponents', 'RoutingComponent:DoRoute'), srcA + 'DoSingleRoute'];
+  const aoorLow = [rto, rto, rto, gen('Core', 'Lot:RouteToFrontDoor'), gen('Core', 'GoInsideAtStart:Run'), gen('Interactions', 'InteractionInstance:RunInteractionWithoutCleanup'), gen('ActorSystems', 'InteractionQueue:ProcessOneInteraction'), gen('Actors', 'Sim:DoInteraction'), gen('Actors', 'Sim:Simulate'), 'ScriptCore.ScriptCore.ScriptProxy:Simulate'];
+  const aoorHook = [srcA + 'RouteOrig', 'Ts3Fixes.Fixes+BuRouteHook:DoRoute', srcA + 'DrwOrig', 'Ts3Fixes.Fixes+FvRouteHook:DoRouteWithFollowers', gen('Actors', 'Sim:DoRouteWithFollowers')];
+  const oorX = (frames: string[]) => xml(nre, frames).replace(`${nre}: A null value was found where an object instance was required.`, `${aoor}: Argument is out of range.`);
+  assert.equal(matchKnown(oorX([...aoorTop, ...aoorHook, ...aoorLow]), known)?.id, 'ea-routing-doroute-list-oor', 'real A2-ol stack (BuRouteHook + FvRouteHook pass-through) is known');
+  assert.equal(matchKnown(oorX([...aoorTop, ...aoorHook.map(f => f.replace('BuRouteHook', 'BuRouteHelper')), ...aoorLow]), known), undefined, 'a non-hook Ts3Fixes frame never matches');
+  assert.equal(matchKnown(oorX([...aoorTop, ...aoorHook, gen('Actors', 'Sim:Other'), ...aoorLow.slice(1)]), known), undefined, 'a DoRoute out-of-range from another caller is not known');
+  assert.equal(matchKnown(xml(nre, [...aoorTop, ...aoorHook, ...aoorLow]), known), undefined, 'a NullReferenceException on that stack is not known');
   assert.equal(matchKnown(sx([...hookBoat.slice(0, 7), src + 'DoSingleRoute', ...buRoute.slice(1)]), known), undefined, 'a hook helper with no Orig callee never matches');
   // boat GetOutIntoWater SacsErrorException (real frames: EA-only probe-out 2026-10-19..11-09; through BoatGetOutDiagHook 2026-11-17)
   const water = [smc, smc, boat + 'DoSpecificBoatStateMachineBehaviorOnGetOutIntoWater', boat + 'GetOutIntoWater'];

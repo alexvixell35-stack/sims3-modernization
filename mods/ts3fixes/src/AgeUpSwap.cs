@@ -108,7 +108,7 @@ namespace Ts3Fixes
                     sAusAgedAt = SimClock.CurrentTicks;
                     sAusC0 = c[2006] + c[2007];
                     OutfitCategories post = sAusMode == "outerwear" ? OutfitCategories.Outerwear : sAusMode == "everyday" ? OutfitCategories.Everyday : OutfitCategories.Special;
-                    if (sAusWatch != ObjectGuid.InvalidObjectGuid && Simulator.GetProxy(sAusWatch) != null) Simulator.DestroyObject(sAusWatch);
+                    if (sAusWatch != ObjectGuid.InvalidObjectGuid && Simulator.GetTask(sAusWatch) != null) Simulator.DestroyObject(sAusWatch);
                     sAusWatch = Simulator.AddObject(new LoopTask(delegate
                     {
                         int forced = 0;
@@ -167,7 +167,7 @@ namespace Ts3Fixes
                     sSbtOutfitLoaded.SetValue(sAusTask, true);
                     return "mbOutfitLoaded set; " + AgeUpSwapCheck("state");
                 case "stop":
-                    if (sAusWatch != ObjectGuid.InvalidObjectGuid && Simulator.GetProxy(sAusWatch) != null) Simulator.DestroyObject(sAusWatch);
+                    if (sAusWatch != ObjectGuid.InvalidObjectGuid && Simulator.GetTask(sAusWatch) != null) Simulator.DestroyObject(sAusWatch);
                     sAusWatch = ObjectGuid.InvalidObjectGuid;
                     sAusSim = null;
                     return "stopped";

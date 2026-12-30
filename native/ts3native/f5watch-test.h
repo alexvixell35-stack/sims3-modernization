@@ -57,7 +57,7 @@ static void TestFloat5Watch() {
     assert(F5pSaveHook((u8*)portal, NULL, NULL) == 1 && g_f5tPortalCalls == 2 && g_f5pBad == pb0 + 1);
     g_f5sPortalGuard = true;
     assert(F5pSaveHook((u8*)portal, NULL, NULL) == 0 && g_f5tPortalCalls == 2 && g_f5pSkip >= 1);
-    g_f5sPortalGuard = false, g_f5pSave = (F5pSaveFn)(uintptr_t)0x0064E9A0;
+    g_f5sPortalGuard = false, g_f5pSave = (F5pSaveFn)(uintptr_t)TS3A(0x0064E9A0);
     assert((DWORD)g_f5sAddr == a);  // the portal's float-5 address was only logged: the watch stays
 
     // --- [Float5Watch]: table, outfit / slot registration, window texts, sweep, gone
@@ -67,7 +67,7 @@ static void TestFloat5Watch() {
     u8* mem = (u8*)VirtualAlloc(NULL, 0x5000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
     assert(mem);
     DWORD* o = (DWORD*)(mem + 0x100);
-    o[0] = 0x00FE4A10;
+    o[0] = TS3A(0x00FE4A10);
     DWORD* cells = (DWORD*)(mem + 0x1000);  // 16-aligned: entries 3, 7, ... are 0xC mod 16
     o[0xBC / 4] = (DWORD)(uintptr_t)cells, o[0xC0 / 4] = (DWORD)(uintptr_t)(cells + 8);
     u8* rec = mem + 0x2000;
@@ -93,6 +93,9 @@ static void TestFloat5Watch() {
     assert(strstr(t, "last OK never"));
     F5wEvText(0, true, GetTickCount(), t, sizeof(t));
     assert(strstr(t, "save start #1"));
+    // one sweep = one full table pass: on a loaded machine the real time budget ran out before this entry's index
+    const LONG budget0 = g_f5wBudgetUs;
+    g_f5wBudgetUs = 0x7FFFFFFF;
     g_f5wCur = 0;
     F5wSweep(GetTickCount());
     assert(g_f5w[oi].okSite && !strcmp(g_f5w[oi].okSite, "sweep"));
@@ -114,6 +117,7 @@ static void TestFloat5Watch() {
         assert(g_f5wFinds == fd0 + 4);  // slot component +0x14
         comp[0x14 / 4] = 0;
     }
+    g_f5wBudgetUs = budget0;
     // --- DR rotation: a travel save start opens the window; the newest candidate of each kind is watched
     g_f5wRotAt = 0;
     F5wEvent("travel save start", 2);
@@ -178,7 +182,7 @@ static void TestFloat5Watch() {
     assert(UafInit(60, 262144, 64) && g_uafTravelBytes + (12u << 20) <= (64u << 20));  // the 64 MB clamp holds for the travel cap
     VirtualFree(g_uafRing, 0, MEM_RELEASE), g_uafRing = NULL;
     g_uafOn = false, g_uafTravel = false, g_uafHold = 0;
-    g_uafHeapAt = (void* const*)(uintptr_t)0x011CB864, g_uafFree = NULL;
+    g_uafHeapAt = (void* const*)(uintptr_t)TS3A(0x011CB864), g_uafFree = NULL;
     VirtualFree(um, 0, MEM_RELEASE);
 
     WpDisarm(k);

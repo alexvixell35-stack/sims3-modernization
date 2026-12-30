@@ -304,50 +304,115 @@ namespace Ts3Fixes
             if (res != null) { res.Step = ReachAssistCore.kKeep; res.Walk = null; res.Why = "error"; }
         }
 
-        // Part 2 (after the grace, no sleep): res comes back from SaveHold (null after a load = the game's failed plan).
+        // Part 2 (after the grace): the plans may sleep, so this frame and RaNear / RaNearRing hold the token, game values
+        // and primitives only; res comes back from SaveHold in the helpers (null after a load = the game's failed plan,
+        // with the old route options put back).
         static void RaResolveRest(long rt, Sim sim, Route failed, Vector3 goal, RoutePlanResult saved, int d)
         {
-            ReachResult res = SaveHold.Get<ReachResult>(rt);
-            if (res == null) { if (failed != null) failed.PlanResult = saved; return; }
-            ReachPolicy p = res.Policy;
-            int[] c = PatchCounters();
-            if (sim.HasBeenDestroyed || sim.HasExitReason()) { res.Step = ReachAssistCore.kKeep; res.Walk = null; res.Why = "cancelled or gone during the grace"; return; }  // the game's failure: no repair, clip or snap, no cooldown
+            int opts;
+            if (!RaRestBegin(rt, sim, failed, saved, out opts)) return;
             // 2. the goal repair: slot obstruction and footprints near the goal ignored, a normal walk
-            RaRepairOptions(failed, res);
             RoutePlanResult pr = failed.Plan();
-            if (ReachAssistCore.Step(p, false, pr.Succeeded() && RaPlaceOk(p, pr.mDestination), false, 0f, false, false, false) == ReachAssistCore.kRepair) { RaGo(res, ReachAssistCore.kRepair, failed, c); return; }
-            res.Ops = RaDoors(sim, p) ? RaOpenings(sim, sim.LotCurrent, goal, World.GetRoomId(goal)) : null;
+            bool nearFirst, clipWalk;
+            if (!RaRepaired(rt, sim, failed, goal, saved, pr, opts, out nearFirst, out clipWalk)) return;
             // 4 before 3 (NearFirst: fire): a normal walk to a place in reach, the doorway first, before walking through objects
             Route near = null;
-            if (p.NearFirst)
+            if (nearFirst)
             {
-                RaRestore(failed, res);
-                failed.PlanResult = saved;
-                near = RaNear(sim, res, p, goal, failed.ExecutionFromNonSimTaskIsSafe);
-                if (near != null) { res.At = near.PlanResult.mDestination; { RaGo(res, ReachAssistCore.kNear, near, c); return; } }
-                RaRepairOptions(failed, res);
+                near = RaNear(sim, rt, goal, failed.ExecutionFromNonSimTaskIsSafe);
+                if (!RaNearFirstEnd(rt, failed, saved, opts, near)) return;
             }
             // 3. the clip walk
-            if (p.ClipWalk)
+            if (clipWalk)
             {
                 failed.SetOption(Route.RouteOption.PassThroughObjects, true);
                 pr = failed.Plan();
-                bool ok = pr.Succeeded() && RaPlaceOk(p, pr.mDestination);
-                float len = ok ? (pr.mDistanceTotal > 0f ? pr.mDistanceTotal : failed.GetRouteLength()) : 0f;
-                if (ReachAssistCore.Step(p, false, false, ok, len, ok && BuSimAt(pr.mDestination, sim, sim.LotCurrent), false, false) == ReachAssistCore.kClip)
-                {
-                    res.At = pr.mDestination;
-                    { RaGo(res, ReachAssistCore.kClip, failed, c); return; }
-                }
+                if (!RaClipped(rt, sim, failed, saved, pr, opts)) return;
             }
+            if (!RaBack(rt, failed, saved, opts)) return;
+            // 4. the near spot
+            if (!nearFirst) near = RaNear(sim, rt, goal, failed.ExecutionFromNonSimTaskIsSafe);
+            RaLast(rt, sim, failed, goal, saved, d, opts, near);
+        }
+
+        // False in the helpers below: the case is over (answered, or gone during a plan).
+        static bool RaRestBegin(long rt, Sim sim, Route failed, RoutePlanResult saved, out int opts)
+        {
+            opts = 0;
+            ReachResult res = SaveHold.Get<ReachResult>(rt);
+            if (res == null) { if (failed != null) failed.PlanResult = saved; return false; }
+            if (sim.HasBeenDestroyed || sim.HasExitReason()) { res.Step = ReachAssistCore.kKeep; res.Walk = null; res.Why = "cancelled or gone during the grace"; return false; }  // the game's failure: no repair, clip or snap, no cooldown
+            RaRepairOptions(failed, res);
+            opts = (res.OptObjects ? 1 : 0) | (res.OptOverride ? 2 : 0) | (res.OptChecks ? 4 : 0) | (res.OptNear ? 8 : 0);
+            return true;
+        }
+
+        // The record, or null after putting the route back as the game had it (RaRestore without the record).
+        static ReachResult RaHeld(long rt, Route failed, RoutePlanResult saved, int opts)
+        {
+            ReachResult res = SaveHold.Get<ReachResult>(rt);
+            if (res != null) return res;
+            failed.SetOption(Route.RouteOption.PassThroughObjects, (opts & 1) != 0);
+            failed.SetOption(Route.RouteOption.UserOverrideSlotObstruction, (opts & 2) != 0);
+            failed.SetOption(Route.RouteOption.DoSlotObstructionChecksUserOverride, (opts & 4) != 0);
+            failed.SetOption(Route.RouteOption.CheckForFootprintsNearGoals, (opts & 8) != 0);
+            failed.PlanResult = saved;
+            return null;
+        }
+
+        static bool RaRepaired(long rt, Sim sim, Route failed, Vector3 goal, RoutePlanResult saved, RoutePlanResult pr, int opts, out bool nearFirst, out bool clipWalk)
+        {
+            nearFirst = clipWalk = false;
+            ReachResult res = RaHeld(rt, failed, saved, opts);
+            if (res == null) return false;
+            ReachPolicy p = res.Policy;
+            if (ReachAssistCore.Step(p, false, pr.Succeeded() && RaPlaceOk(p, pr.mDestination), false, 0f, false, false, false) == ReachAssistCore.kRepair) { RaGo(res, ReachAssistCore.kRepair, failed, PatchCounters()); return false; }
+            res.Ops = RaDoors(sim, p) ? RaOpenings(sim, sim.LotCurrent, goal, World.GetRoomId(goal)) : null;
+            nearFirst = p.NearFirst; clipWalk = p.ClipWalk;
+            if (nearFirst) { RaRestore(failed, res); failed.PlanResult = saved; }
+            return true;
+        }
+
+        static bool RaNearFirstEnd(long rt, Route failed, RoutePlanResult saved, int opts, Route near)
+        {
+            ReachResult res = RaHeld(rt, failed, saved, opts);
+            if (res == null) return false;
+            if (near != null) { res.At = near.PlanResult.mDestination; RaGo(res, ReachAssistCore.kNear, near, PatchCounters()); return false; }
+            RaRepairOptions(failed, res);
+            return true;
+        }
+
+        static bool RaClipped(long rt, Sim sim, Route failed, RoutePlanResult saved, RoutePlanResult pr, int opts)
+        {
+            ReachResult res = RaHeld(rt, failed, saved, opts);
+            if (res == null) return false;
+            ReachPolicy p = res.Policy;
+            bool ok = pr.Succeeded() && RaPlaceOk(p, pr.mDestination);
+            float len = ok ? (pr.mDistanceTotal > 0f ? pr.mDistanceTotal : failed.GetRouteLength()) : 0f;
+            if (ReachAssistCore.Step(p, false, false, ok, len, ok && BuSimAt(pr.mDestination, sim, sim.LotCurrent), false, false) != ReachAssistCore.kClip) return true;
+            res.At = pr.mDestination;
+            RaGo(res, ReachAssistCore.kClip, failed, PatchCounters());
+            return false;
+        }
+
+        static bool RaBack(long rt, Route failed, RoutePlanResult saved, int opts)
+        {
+            ReachResult res = RaHeld(rt, failed, saved, opts);
+            if (res == null) return false;
             RaRestore(failed, res);
             failed.PlanResult = saved;
-            // 4. the near spot
-            if (!p.NearFirst) near = RaNear(sim, res, p, goal, failed.ExecutionFromNonSimTaskIsSafe);
+            return true;
+        }
+
+        static void RaLast(long rt, Sim sim, Route failed, Vector3 goal, RoutePlanResult saved, int d, int opts, Route near)
+        {
+            ReachResult res = RaHeld(rt, failed, saved, opts);
+            if (res == null) return;
+            ReachPolicy p = res.Policy;
             if (near != null)
             {
                 res.At = near.PlanResult.mDestination;
-                { RaGo(res, ReachAssistCore.kNear, near, c); return; }
+                { RaGo(res, ReachAssistCore.kNear, near, PatchCounters()); return; }
             }
             // 5. the faded snap
             Vector3 from = sim.Position;
@@ -367,26 +432,78 @@ namespace Ts3Fixes
         // Step 4, second try: places on rings round the goal and out through the doorways of its room (RaPlacesPlan, shared
         // with reachuse, viewlenient and socialreach through RuNearPlan). Reaches the doorway of a small room whose ring lies
         // behind its walls (a Sim in a closet), never through a wall or into a room locked against the Sim.
-        static Route RaNearRing(Sim sim, ReachResult res, ReachPolicy p, bool safeFromNonSimTask)
+        static Route RaNearRing(Sim sim, long rt, bool safeFromNonSimTask)
         {
-            Vector3 g = res.Goal;
-            int goalRoom = World.GetRoomId(g);
-            bool locked = goalRoom != sim.RoomId && HhDoorLockedAgainst(sim, sim.LotCurrent, goalRoom);
+            Vector3 g;
+            float min, reach;
+            ulong lotId;
+            bool locked;
+            long ops;
+            if (!RaRingArgs(sim, rt, out g, out min, out reach, out lotId, out locked, out ops)) return null;
+            long ok = RaOkHold(rt, reach);
             string why;
-            Route r = RaPlacesPlan(sim, g, p.MinDist, p.Reach, res.LotId, safeFromNonSimTask, res.Ops, locked,
-                delegate(Vector3 at) { return RaStand(at, res, p.Reach) == ReachUseCore.kStandOk; }, out why);
-            if (r == null) res.NearWhy = why;
+            Route r;
+            try { r = RaPlacesPlan(sim, g, min, reach, lotId, safeFromNonSimTask, ops, locked, ok, out why); }
+            finally { SaveHold.Drop(ops); SaveHold.Drop(ok); }
+            if (r == null) RaNearWhy(rt, why);
             return r;
         }
 
-        // Step 4: the planner's one nearest place (RuNearPlan's two passes, without its ring fallback), then RaNearRing.
-        static Route RaNear(Sim sim, ReachResult res, ReachPolicy p, Vector3 goal, bool safe)
+        static bool RaRingArgs(Sim sim, long rt, out Vector3 g, out float min, out float reach, out ulong lotId, out bool locked, out long ops)
         {
-            if (p.Reach <= 0f) return null;
+            g = Vector3.Invalid; min = reach = 0f; lotId = 0; locked = false; ops = 0;
+            ReachResult res = SaveHold.Get<ReachResult>(rt);
+            if (res == null || res.Ops == null) return false;
+            g = res.Goal; min = res.Policy.MinDist; reach = res.Policy.Reach; lotId = res.LotId;
+            int goalRoom = World.GetRoomId(g);
+            locked = goalRoom != sim.RoomId && HhDoorLockedAgainst(sim, sim.LotCurrent, goalRoom);
+            ops = SaveHold.Put(res.Ops);
+            return true;
+        }
+
+        static long RaOkHold(long rt, float reach)
+        {
+            return SaveHold.Put(new RaPlaceAt(delegate(Vector3 at) { return RaStandHeld(rt, at, reach) == ReachUseCore.kStandOk; }));
+        }
+
+        static long RaTestHold(long rt, float reach)
+        {
+            return SaveHold.Put(new RuStandAt(delegate(Vector3 at) { return RaStandHeld(rt, at, reach); }));
+        }
+
+        static int RaStandHeld(long rt, Vector3 at, float reach)
+        {
+            ReachResult res = SaveHold.Get<ReachResult>(rt);
+            return res == null ? ReachUseCore.kStandFar : RaStand(at, res, reach);
+        }
+
+        static void RaNearWhy(long rt, string why)
+        {
+            ReachResult res = SaveHold.Get<ReachResult>(rt);
+            if (res != null) res.NearWhy = why;
+        }
+
+        // Step 4: the planner's one nearest place (RuNearPlan's two passes, without its ring fallback), then RaNearRing.
+        static Route RaNear(Sim sim, long rt, Vector3 goal, bool safe)
+        {
+            float min, reach;
+            ulong lotId;
+            if (!RaNearArgs(rt, out min, out reach, out lotId)) return null;
             int stand;
-            Route near = RuNearPlan(sim, goal, p.MinDist, p.Reach, res.LotId, safe, RouteOrientationPreference.TowardsObject,
-                delegate(Vector3 at) { return RaStand(at, res, p.Reach); }, out stand, false);
-            return near ?? (res.Ops != null ? RaNearRing(sim, res, p, safe) : null);
+            Route near;
+            long t = RaTestHold(rt, reach);
+            try { near = RuNearPlan(sim, goal, min, reach, lotId, safe, RouteOrientationPreference.TowardsObject, t, out stand, false); }
+            finally { SaveHold.Drop(t); }
+            return near ?? RaNearRing(sim, rt, safe);
+        }
+
+        static bool RaNearArgs(long rt, out float min, out float reach, out ulong lotId)
+        {
+            min = reach = 0f; lotId = 0;
+            ReachResult res = SaveHold.Get<ReachResult>(rt);
+            if (res == null || res.Policy.Reach <= 0f) return false;
+            min = res.Policy.MinDist; reach = res.Policy.Reach; lotId = res.LotId;
+            return true;
         }
 
         // v0.3.5 release merge: reachuse2's tasks (fire, food, kitchen, carry; ON since v0.3.4) get the goal room's door

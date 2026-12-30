@@ -40,7 +40,7 @@ static void TestEditPathRO() {
                       offsetof(EditPathRoCounters, epOtherForm) == 0x58 && offsetof(EditPathRoCounters, epGuard) == 0x5C &&
                       offsetof(EditPathRoCounters, epRetryOk) == 0x70 && sizeof(EditPathRoCounters) == 0x74,
                   "ts3native_editpathro layout (docs/registry.md)");
-    assert(kEpSite.site == 0x0085FFC2 && kEpSite.target == 0x0085F5A0);
+    assert(kEpSite.site == TS3A(0x0085FFC2) && kEpSite.target == TS3A(0x0085F5A0));
     memset(&k, 0, sizeof(k));
     if (!g_qpf.QuadPart) QueryPerformanceFrequency(&g_qpf);
     const EpFn savedOrig = g_epOrig;

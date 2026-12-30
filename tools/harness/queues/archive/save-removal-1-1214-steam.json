@@ -1,0 +1,123 @@
+{
+  "note": "save-removal-1-steam (2026-12-14): what a save made with the released v0.3.4 loses when it is loaded without our mod, against an unmodded reference. Correctness only. Jobs run in this order: each day job loads the save of the make job before it. Afterwards: save-removal-verdict.ts (docs/handoff/save-removal-1214.md). The saves SaveRm-van and SaveRm-v034 stay for queue 2.",
+  "edition": "steam",
+  "stopQueueOnFail": true,
+  "gateBranch": "test/save-removal-1214",
+  "agentPackage": "game-copy/ts3agent.package.save-removal-1214-steam167",
+  "rewind": "off",
+  "regexCases": {
+    "^ts3native 0\\.36\\.338-rc1211b ": {
+      "match": [
+        "ts3native 0.36.338-rc1211b 2026-12-11 14:00:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.350-v035rc1 2026-12-12 13:21:55",
+        "ts3native 0.36.338-rc1211 2026-12-10 14:00:00"
+      ]
+    },
+    "^FAIL\\b": {
+      "match": [
+        "FAIL detour Route_GetOption"
+      ],
+      "noMatch": [
+        "OK   detour Route_GetOption at 0x0074DF80"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "srm-make-van-steam",
+      "note": "[est 6 min] reference: save made without our mod",
+      "asi": "none",
+      "ourMods": false,
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-removal-make-van"
+      },
+      "timeoutMin": 18
+    },
+    {
+      "id": "srm-day-van-steam",
+      "note": "[est 6 min] reference save, loaded without our mod, one game day: 0 lost",
+      "asi": "none",
+      "ourMods": false,
+      "save": "SaveRm-van",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-removal-day"
+      },
+      "timeoutMin": 16
+    },
+    {
+      "id": "srm-make-v034-steam",
+      "note": "[est 6 min] save made with the released v0.3.4",
+      "asi": "game-copy/rel034-steam/ts3native.asi",
+      "iniBase": "game-copy/rel034-steam/ts3native.ini",
+      "fixesPackage": "game-copy/rel034-steam/ts3fixes.package",
+      "pinReason": "the released v0.3.4 files: this queue shows what a save made with them loses",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-removal-make-v034"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1211b ": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "srm-day-v034-removed-steam",
+      "note": "[est 6 min] v0.3.4 save without our mod, one game day: PASS only when plants lost their growth alarm (gate of the whole test)",
+      "asi": "none",
+      "ourMods": false,
+      "save": "SaveRm-v034",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-removal-day-lost"
+      },
+      "timeoutMin": 16
+    },
+    {
+      "id": "srm-day-v034-kept-steam",
+      "note": "[est 6 min] v0.3.4 save with the mod, one game day: 0 lost",
+      "asi": "game-copy/rel034-steam/ts3native.asi",
+      "iniBase": "game-copy/rel034-steam/ts3native.ini",
+      "fixesPackage": "game-copy/rel034-steam/ts3fixes.package",
+      "pinReason": "the released v0.3.4 files: this queue shows what a save made with them loses",
+      "releaseDefaults": true,
+      "save": "SaveRm-v034",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-removal-day"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1211b ": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "agentArm": "sim_gone_load"
+    }
+  ]
+}

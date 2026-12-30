@@ -13,7 +13,7 @@ namespace Ts3Fixes
 
         public int Ticks, End;
         int mT0, mCapMs;
-        bool mDone;
+        bool mDone; // unused since route-frames-1228; kept, old saves hold this struct's fields
 
         public void Begin(int nowMs, int capMs) { Ticks = 0; End = kReset; mT0 = nowMs; mCapMs = capMs; mDone = false; }
 
@@ -21,8 +21,8 @@ namespace Ts3Fixes
         public bool AfterSleep(int nowMs)
         {
             Ticks++;
-            if (unchecked(nowMs - mT0) < mCapMs) return true;
-            End = kCap; mDone = true;
+            if (!StepAsideCore.Capped(mT0, nowMs, mCapMs)) return true;
+            End = kCap;
             return false;
         }
 
@@ -30,15 +30,19 @@ namespace Ts3Fixes
         public bool Answer(bool busy)
         {
             if (busy) return true;
-            End = kOver; mDone = true;
+            End = kOver;
             return false;
         }
 
-        public int FinalOp() { return End == kOver && mDone ? kOpNone : End == kCap ? kOpEnd : kOpDrop; }
+        public int FinalOp() { return StepAsideCore.FinalOp(End); }
     }
 
     public static class StepAsideCore
     {
+        // StepAside(string) keeps plain ints in its frame (a sleeping frame holds no struct of ours); these are its two rules
+        public static bool Capped(int t0, int nowMs, int capMs) { return unchecked(nowMs - t0) >= capMs; }
+        public static int FinalOp(int end) { return end == StepAsideLoop.kOver ? StepAsideLoop.kOpNone : end == StepAsideLoop.kCap ? StepAsideLoop.kOpEnd : StepAsideLoop.kOpDrop; }
+
         // A plan that the async path keeps synchronous for the game's own order must not sleep here either: a pending
         // social jig (asyncjigsync, docs/240: the partner must not run between CreateObjectOutOfWorld and AddToWorld),
         // held by the planning task's Sim or by the route's Sim.

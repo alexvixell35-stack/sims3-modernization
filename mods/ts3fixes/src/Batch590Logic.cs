@@ -825,26 +825,50 @@ namespace Ts3Fixes
             return n;
         }
 
-        static bool CnImport<T>(IPropertyStreamReader reader, List<T> list, uint key, B12BoolFn orig) where T : class
+        // Split around the original call: the hooks keep no closure of ours on the stack (waitinglocals).
+        static bool CnSeen<T>(List<T> list, bool r) where T : class { if (list != null && list.Contains(null)) PatchCounters()[3110]++; return r; }
+
+        // false = EA's "no names" case: the hook answers true without the original.
+        static bool CnRead<T>(IPropertyStreamReader reader, List<T> list, uint key, out int from) where T : class
         {
-            if (!ShortcutOn("compositionnull")) { bool r = orig(); if (list != null && list.Contains(null)) PatchCounters()[3110]++; return r; }
-            try
-            {
-                string[] names;
-                reader.ReadString(key, out names);
-                if (names == null) { PatchCounters()[3109]++; return true; }
-                int from = list.Count;
-                bool r = orig();
-                if (CnDrop(list, from) > 0) PatchCounters()[3109]++;
-                return r;
-            }
-            catch (Exception) { PatchCounters()[3111]++; return false; }
+            from = 0;
+            string[] names;
+            reader.ReadString(key, out names);
+            if (names == null) { PatchCounters()[3109]++; return false; }
+            from = list.Count;
+            return true;
         }
+
+        static void CnAfter<T>(List<T> list, int from) where T : class { if (CnDrop(list, from) > 0) PatchCounters()[3109]++; }
 
         public class B12CnHook
         {
-            public bool SingHook(IPropertyStreamReader reader, List<SingingInfo.SingingComposition> c, uint key) { return CnImport(reader, c, key, () => SingOrig(reader, c, key)); }
-            public bool BandHook(IPropertyStreamReader reader, List<Sims3.Gameplay.Skills.Guitar.Composition> c, uint key) { return CnImport(reader, c, key, () => BandOrig(reader, c, key)); }
+            public bool SingHook(IPropertyStreamReader reader, List<SingingInfo.SingingComposition> c, uint key)
+            {
+                if (!ShortcutOn("compositionnull")) return CnSeen(c, SingOrig(reader, c, key));
+                try
+                {
+                    int from;
+                    if (!CnRead(reader, c, key, out from)) return true;
+                    bool r = SingOrig(reader, c, key);
+                    CnAfter(c, from);
+                    return r;
+                }
+                catch (Exception) { PatchCounters()[3111]++; return false; }
+            }
+            public bool BandHook(IPropertyStreamReader reader, List<Sims3.Gameplay.Skills.Guitar.Composition> c, uint key)
+            {
+                if (!ShortcutOn("compositionnull")) return CnSeen(c, BandOrig(reader, c, key));
+                try
+                {
+                    int from;
+                    if (!CnRead(reader, c, key, out from)) return true;
+                    bool r = BandOrig(reader, c, key);
+                    CnAfter(c, from);
+                    return r;
+                }
+                catch (Exception) { PatchCounters()[3111]++; return false; }
+            }
             public bool SingOrig(IPropertyStreamReader reader, List<SingingInfo.SingingComposition> c, uint key) { return false; }
             public bool BandOrig(IPropertyStreamReader reader, List<Sims3.Gameplay.Skills.Guitar.Composition> c, uint key) { return false; }
         }

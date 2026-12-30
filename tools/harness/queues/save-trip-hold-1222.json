@@ -1,0 +1,121 @@
+{
+  "note": "save-trip-hold-1222: one correctness job, trip out and home with urns. NOT ARMED. Missing steps: stage an ownerless urn (disposed record, urn paged in); read visa days; stage a cancelled trip (fare refund); list/read save copies.",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.follow-up-fold-1224",
+  "gateBranch": "bugfix/save-trip-hold-1222",
+  "edition": "steam",
+  "rewind": "off",
+  "regexCases": {
+    "^ts3native 0\\.36\\.376-followfold1224b ": {
+      "match": [
+        "ts3native 0.36.376-followfold1224b x"
+      ],
+      "noMatch": [
+        "ts3native 0.36.372 x"
+      ]
+    },
+    "^FAIL\\b": {
+      "match": [
+        "FAIL x"
+      ],
+      "noMatch": [
+        "ok 0 failed 0"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedTravelHold(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kA, kCloudedTravelHold, kB"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kA"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedBornUrns(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kA, kCloudedBornUrns, kB"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kA"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kA, kCloudedSaveComplete, kB"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kA"
+      ]
+    },
+    "^travel-hold: hooks in$": {
+      "match": [
+        "travel-hold: hooks in"
+      ],
+      "noMatch": [
+        "travel-hold: SKIP, a hook did not go in: travel saves keep the 30 s retry"
+      ]
+    },
+    "^travel-hold: board ok ": {
+      "match": [
+        "travel-hold: board ok sims=2"
+      ],
+      "noMatch": [
+        "travel-hold: board refused x"
+      ]
+    },
+    "^bornurn: trip check, parked [0-9]+ not attached [0-9]+$": {
+      "match": [
+        "bornurn: trip check, parked 3 not attached 0"
+      ],
+      "noMatch": [
+        "bornurn: trip check, parked x"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "save-trip-hold-urns",
+      "note": "Correctness, SV: trip to Egypt and home. (b) urn of a clouded Sim: urns ref equal after the trip. (c) ownerless urn: NOT staged; record only, any \"bornurn: trip home urn deleted|left broken\" line is read by hand, FAIL only for a delete without a complete save copy. (a) household urn: a member dies before the trip, urn id must be the same after coming home; one member or no urn = HOLLOW. Visa days, fare refund on cancel, save copy: NOT read (no step). Not staged = HOLLOW for that case, not PASS.",
+      "asi": "game-copy/ts3native.asi.follow-up-fold-1224",
+      "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224",
+      "fixesPackage": "game-copy/ts3fixes.package.follow-up-fold-1224",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 90,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SaveLoad": 1
+      },
+      "run": {
+        "repro": "save-trip-hold-sv"
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.376-followfold1224b ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTravelHold(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornUrns(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": 1,
+        "^travel-hold: hooks in$": 1,
+        "^travel-hold: board ok ": 1,
+        "^bornurn: trip check, parked [0-9]+ not attached [0-9]+$": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "scriptErrorsReport": [
+        "^(?![\\s\\S]*(-- Exception --|#\\d+: 0x))[\\s\\S]*Destroyed Object Found: Sims3\\.Gameplay\\.Actors\\.Sim \\("
+      ],
+      "rerunOf": "save-matrix-recloud-slot-rerun9-1221"
+    }
+  ]
+}

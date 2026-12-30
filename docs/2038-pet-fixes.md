@@ -12,6 +12,8 @@ or pet is involved; the `hh` switch widens it to them (each is an EA bug and the
 `PetFixCore.cs`, self-check `tools/selftest/petfix` (53 rows), repro `petfix-check`, status op `PetFixCheck`. No
 counters, nothing of ours saved. §1 and §9 change EA's own saved state the way EA's code does (see there).
 
+Defaults since 2026-12-22: `lazyracing` and their `hh` twins are ON, the other switches of this doc are OFF (returned 2026-12-20). They count in slots 9591-9609 (docs/registry.md). This replaces "all default on" and "No counters" above.
+
 Numbers below are the shipped tuning XML (the C# defaults differ for several of them).
 
 ## 0. `horsetraitscore` (docs/572 §13) with simler90's core: no double count [verified]
@@ -145,7 +147,8 @@ in [saddle, mount) (same scope and switches); nothing is swapped. Cost: the refu
 - **[inferred]** Exactly -1.0 from another mix (one Lazy share plus -0.5 left by a buff's generic skill multiplier)
   would also be repaired. None was found for Racing: the training posts and set bonuses add and undo their own add.
 - Seen, not built: Fast has the same two paths (`FastPetRacingSkillMultiplier` 1.25): x1.5 instead of x1.25.
-- Scope: the horse.
+- Scope: the horse. The load repair never touches a household, selected or unknown-scope horse, with `lazyracinghh` on
+  too: it rewrites a saved value and never acted in the proof (2026-12-22, docs/1024).
 
 ## 10. Checks
 

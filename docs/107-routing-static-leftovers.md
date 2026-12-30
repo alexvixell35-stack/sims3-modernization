@@ -239,7 +239,7 @@ Corrections (earlier text not edited; ledger rows record them): §1.4 and I-107-
 
 Why the §1.4 scan missed it: the field address comes out of the shared getter and the push happens two calls deeper, in a cdecl callee that only sees a vector pointer.
 
-Nothing writes the route's list (`route+0x158+0x58`) or the job copy (`job+0x40+0x58`): the options code only constructs (`0x81CB60`, `0x81CC40`: empty), clears (`0x81D3C0`), destroys (`0x81CBE0`) and assigns (`0x81D090`, callers `RoutingJob_ctor` via `0x81D440`, route copy `0x760370`, `0x81D3C0`) [verified, every function in `0x81C800..0x81D460` that touches `+0x58..+0x60`, and the options vtable `0x10213E4` has one slot, the destructor]. So the list on the route and in the job is always empty, and the path's list starts empty at each plan (assigned from the route at `0x760F7A`) and then holds what `EditPath` collected [verified writes; "empty at each plan" follows from the assignment order].
+Nothing writes the route's list (`route+0x158+0x58`) or the job copy (`job+0x40+0x58`): the options code only constructs (`0x81CB60`, `0x81CC40`: empty; `0x81D3C0`: copy constructor, empty lists and then the copy with `0x81D090`), destroys (`0x81CBE0`) and assigns (`0x81D090`, callers `RoutingJob_ctor` via `0x81D440`, route copy `0x760370`, `0x81D3C0`) [verified, every function in `0x81C800..0x81D460` that touches `+0x58..+0x60`, and the options vtable `0x10213E4` has one slot, the destructor]. So the list on the route and in the job is always empty, and the path's list starts empty at each plan (assigned from the route at `0x760F7A`) and then holds what `EditPath` collected [verified writes; "empty at each plan" follows from the assignment order].
 
 ### 9.2 Meaning and threads
 

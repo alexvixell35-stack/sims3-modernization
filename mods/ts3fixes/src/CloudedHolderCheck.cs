@@ -24,11 +24,11 @@ namespace Ts3Fixes
         {
             List<ulong> ids = new List<ulong>();
             int n = CbCount();
-            for (int i = 0; i < n; i++) ids.Add(CloudedNative.Id(i));
+            for (int i = 0; i < n; i++) ids.Add(CloudedIc.Id(i));
             foreach (ulong id in ids)
             {
                 Lot lot = LotManager.GetLot(id);
-                if (lot == null || (communityOnly && !lot.IsCommunityLot) || lot == Household.ActiveHouseholdLot) continue;
+                if (!CloudedHolderCheckCore.RowOk(lot != null, communityOnly, lot != null && lot.IsCommunityLot, lot != null && lot == Household.ActiveHouseholdLot)) continue;
                 if (!CbPageIn(id, "holder check")) continue;
                 foreach (GameObject g in lot.GetObjects<GameObject>()) if (g != null && t.IsInstanceOfType(g)) return g;
             }
@@ -73,7 +73,7 @@ namespace Ts3Fixes
                     {
                         Sim sim = Sim.ActiveActor;
                         InteractionInstance cur = sim == null ? null : sim.CurrentInteraction;
-                        bool ok = cur != null && sHcTarget != null && cur.Target == sHcTarget;
+                        bool ok = CloudedHolderCheckCore.UseOk(cur != null, sHcTarget != null, cur != null && cur.Target == sHcTarget);
                         return CbHolderLine(op, ok, cur == null ? "idle" : cur.GetType().FullName);
                     }
                     case "horsejump":
@@ -85,7 +85,7 @@ namespace Ts3Fixes
                         int jumps = 0, linked = 0;
                         foreach (GameObject j in g.LotCurrent.GetObjects<Sims3.Gameplay.Objects.HobbiesSkills.HorseJump>())
                         { jumps++; if (next.GetValue(j) != null || prev.GetValue(j) != null) linked++; }
-                        return CbHolderLine(op, jumps < 2 || linked > 0, "jumps " + jumps + " linked " + linked);
+                        return CbHolderLine(op, CloudedHolderCheckCore.JumpsOk(jumps, linked), "jumps " + jumps + " linked " + linked);
                     }
                     case "spawner":
                     {
@@ -97,7 +97,7 @@ namespace Ts3Fixes
                         {
                             if (s == null || s.TuningObjectSpawner == null) continue;
                             int c = ((System.Collections.ICollection)set.GetValue(s)).Count;
-                            sp++; items += c; if (c > s.TuningObjectSpawner.MaxSpawnCapacity) over++;
+                            sp++; items += c; if (CloudedHolderCheckCore.OverCapacity(c, s.TuningObjectSpawner.MaxSpawnCapacity)) over++;
                         }
                         return CbHolderLine(op, over == 0, "lot=0x" + g.LotCurrent.LotId.ToString("X16") + " spawners " + sp + " items " + items + " over-capacity " + over);
                     }
@@ -110,7 +110,7 @@ namespace Ts3Fixes
                         w = WeatherStone.Instance;
                         bool live = w != null && !w.HasBeenDestroyed;
                         bool onOut = live && w.LotCurrent != null && CbIndex(w.LotCurrent.LotId) >= 0;   // a stone beside a lot still out = the gap
-                        return CbHolderLine(op, (live || !WeatherStone.ShouldSpawn) && !onOut, "live " + live + " should " + WeatherStone.ShouldSpawn + " paged " + (sCbStonePaged - paged) + " on-out-lot " + onOut);
+                        return CbHolderLine(op, CloudedHolderCheckCore.StoneOk(live, WeatherStone.ShouldSpawn, onOut), "live " + live + " should " + WeatherStone.ShouldSpawn + " paged " + (sCbStonePaged - paged) + " on-out-lot " + onOut);
                     }
                 }
                 return CbHolderLine(op, false, "unknown op");

@@ -150,13 +150,49 @@ namespace Ts3Fixes
         // goal (nearest to the Sim first); the first normal plan that ends there and passes `ok` wins. A ring place behind
         // a wall (openings counted as no wall) or, with goalRoomLocked, in another room is not tried; a door locked against
         // the Sim gives no places. Plans only. why: one line on what was tried.
-        static Route RaPlacesPlan(Sim sim, Vector3 g, float min, float max, ulong lotId, bool safe, List<RaOpening> ops, bool goalRoomLocked, RaPlaceAt ok, out string why)
+        static Route RaPlacesPlan(Sim sim, Vector3 g, float min, float max, ulong lotId, bool safe, long opsKey, bool goalRoomLocked, long okKey, out string why)
         {
+            int goalRoom = World.GetRoomId(g);
+            int nDoor, doors, wall, lockedOut, other, failed = 0;
+            string doorWhy;
+            List<Vector3> door = RaPlacesList(sim, g, min, max, lotId, opsKey, goalRoomLocked, out nDoor, out doors, out wall, out lockedOut, out other, out doorWhy);
+            for (int i = 0; i < door.Count && i < ReachAssistCore.kNearTries + nDoor; i++)
+            {
+                Route r = sim.CreateRoute();
+                r.DoRouteFail = false;
+                r.ExecutionFromNonSimTaskIsSafe = safe;
+                RoutePlanResult pr = r.PlanToPointRadialRange(door[i], 0f, 0.3f, RouteDistancePreference.PreferNearestToRouteDestination, RouteOrientationPreference.TowardsObject, lotId, null);
+                if (!pr.Succeeded() || !BuValid(pr.mDestination)) { failed++; continue; }
+                int good = RaPlaceGood(lotId, g, pr.mDestination, min, max, goalRoom, opsKey, goalRoomLocked, okKey);
+                if (good < 0) { why = "records gone during a plan"; return null; }
+                if (good == 0) { failed++; continue; }
+                why = i < nDoor ? "doorway place" : "ring place";
+                return r;
+            }
+            why = "places " + door.Count + " (doorway places " + nDoor + " at " + doors + " doors [" + doorWhy + "]; ring places behind a wall " + wall + ", locked room " + lockedOut + ", other lot or reach " + other + "), plans failed " + failed;
+            return null;
+        }
+
+        // 1 = the place counts, 0 = not, -1 = the openings or the test are gone (a load during the plan).
+        static int RaPlaceGood(ulong lotId, Vector3 g, Vector3 d, float min, float max, int goalRoom, long opsKey, bool goalRoomLocked, long okKey)
+        {
+            List<RaOpening> ops = SaveHold.Get<List<RaOpening>>(opsKey);
+            RaPlaceAt ok = SaveHold.Get<RaPlaceAt>(okKey);
+            if (ok == null || opsKey != 0 && ops == null) return -1;
+            return ReachAssistCore.NearPlaceOk(BuFlat(d, g), d.y - g.y, min, max, RaWallOpen(lotId, d, g, ops), World.GetRoomId(d) != goalRoom && !RaThroughDoor(lotId, d, g, ops), goalRoomLocked)
+                && ok(d) ? 1 : 0;
+        }
+
+        // The places to try, doorway places first (nDoor of them), each part nearest to the Sim first. Never sleeps.
+        static List<Vector3> RaPlacesList(Sim sim, Vector3 g, float min, float max, ulong lotId, long opsKey, bool goalRoomLocked,
+            out int nDoor, out int doors, out int wall, out int lockedOut, out int other, out string doorWhy)
+        {
+            List<RaOpening> ops = SaveHold.Get<List<RaOpening>>(opsKey);
             int goalRoom = World.GetRoomId(g);
             Lot lot = sim.LotCurrent;
             List<Vector3> door = new List<Vector3>(), ring = new List<Vector3>();
-            int wall = 0, lockedOut = 0, other = 0, failed = 0, doors = 0;
-            string doorWhy = "";
+            wall = 0; lockedOut = 0; other = 0; doors = 0;
+            doorWhy = "";
             if (ops != null)
                 foreach (RaOpening o in ops)
                 {
@@ -192,23 +228,14 @@ namespace Ts3Fixes
             Comparison<Vector3> near = delegate(Vector3 x, Vector3 y) { return BuFlat(x, from).CompareTo(BuFlat(y, from)); };
             door.Sort(near);
             ring.Sort(near);
-            int nDoor = door.Count;
+            nDoor = door.Count;
             door.AddRange(ring);
-            for (int i = 0; i < door.Count && i < ReachAssistCore.kNearTries + nDoor; i++)
-            {
-                Route r = sim.CreateRoute();
-                r.DoRouteFail = false;
-                r.ExecutionFromNonSimTaskIsSafe = safe;
-                RoutePlanResult pr = r.PlanToPointRadialRange(door[i], 0f, 0.3f, RouteDistancePreference.PreferNearestToRouteDestination, RouteOrientationPreference.TowardsObject, lotId, null);
-                if (!pr.Succeeded() || !BuValid(pr.mDestination)) { failed++; continue; }
-                Vector3 d = pr.mDestination;
-                if (!ReachAssistCore.NearPlaceOk(BuFlat(d, g), d.y - g.y, min, max, RaWallOpen(lotId, d, g, ops), World.GetRoomId(d) != goalRoom && !RaThroughDoor(lotId, d, g, ops), goalRoomLocked)
-                    || !ok(d)) { failed++; continue; }
-                why = i < nDoor ? "doorway place" : "ring place";
-                return r;
-            }
-            why = "places " + door.Count + " (doorway places " + nDoor + " at " + doors + " doors [" + doorWhy + "]; ring places behind a wall " + wall + ", locked room " + lockedOut + ", other lot or reach " + other + "), plans failed " + failed;
-            return null;
+            return door;
+        }
+
+        static long RdOkHold(long test)
+        {
+            return SaveHold.Put(new RaPlaceAt(delegate(Vector3 at) { return RuTest(test, at) == ReachUseCore.kStandOk; }));
         }
 
         // reachdoor / reachdoorhh scope for a Sim (ReachAssistCore.Scope); no Sim: the Sims the player does not control.
@@ -246,7 +273,7 @@ namespace Ts3Fixes
         }
 
         // RuNearPlan's fallback (reachdoor in scope): the doorway and ring places of RaPlacesPlan, test = the caller's.
-        static Route RdNearPlaces(Sim sim, Vector3 goal, float min, float max, ulong lotId, bool safe, RuStandAt test)
+        static Route RdNearPlaces(Sim sim, Vector3 goal, float min, float max, ulong lotId, bool safe, long test)
         {
             try
             {
@@ -256,8 +283,10 @@ namespace Ts3Fixes
                 int goalRoom = World.GetRoomId(goal);
                 bool locked = goalRoom != sim.RoomId && HhDoorLockedAgainst(sim, sim.LotCurrent, goalRoom);
                 string why;
-                Route r = RaPlacesPlan(sim, goal, min, max, lotId, safe, RaOpenings(sim, sim.LotCurrent, goal, goalRoom), locked,
-                    delegate(Vector3 at) { return test(at) == ReachUseCore.kStandOk; }, out why);
+                Route r;
+                long ops = SaveHold.Put(RaOpenings(sim, sim.LotCurrent, goal, goalRoom)), ok = RdOkHold(test);
+                try { r = RaPlacesPlan(sim, goal, min, max, lotId, safe, ops, locked, ok, out why); }
+                finally { SaveHold.Drop(ops); SaveHold.Drop(ok); }
                 int[] c = PatchCounters();
                 if (r != null) { c[kRdRingPlans]++; if (why == "doorway place") c[kRdRingDoor]++; }
                 sRdLast = BuWho(sim) + " " + sim.FullName + " near " + BuAt(goal) + ": " + (r != null ? why + " at " + BuAt(r.PlanResult.mDestination) : why);

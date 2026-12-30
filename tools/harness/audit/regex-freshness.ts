@@ -5,6 +5,8 @@
 //                  (12-12: `^stonepin` against lines that all carry "ts3fixes: "; preflight treats native lines as any-prefix, so it passed)
 //   regex-cases    (queues not yet started only: 3443 hits on 1244 old queues were noise, 12-12) every logRequire / logForbid / apexLog* / extraAsi key has a regexCases entry (job or queue level) with match + noMatch
 //                  lines (queue.ts parse already refuses this at write; here it is reported with the others, and at register / start)
+//   shortcut-only  (queues not yet started only) a required line whose only source in mods/ts3fixes/src is ShortcutLog: it reaches
+//                  ts3native.log only with DsTrace on, so the rule fails a good build
 //   node tools/harness/audit/regex-freshness.ts --self-check | --mutate
 // Self-contained on purpose (node builtins only): the mutant runner copies this file to a temp dir.
 import { execFileSync } from 'node:child_process';
@@ -98,6 +100,44 @@ export function casesFindings(qname: string, q: any): Finding[] {
   return out;
 }
 
+// ---- rule shortcut-only ----
+// shortcut: literal match on the regex's fixed head (12+ chars), no C# parse; a line split before that or logged through a wrapper is missed
+const LIT = /"((?:[^"\\\r\n]|\\.)*)"/g;
+const litsIn = (s: string) => [...s.matchAll(LIT)].map(m => m[1].replace(/\\(["\\])/g, '$1'));
+export function shortcutLits(sources: string[]): { only: string[]; other: string[] } {
+  const only: string[] = [], other: string[] = [];
+  for (let src of sources) {
+    src = src.replace(/^\s*\/\/.*$/gm, '');
+    const cut: [number, number][] = [];
+    for (const m of src.matchAll(/(?<!void )\bShortcutLog\(((?:"(?:[^"\\\r\n]|\\.)*"|[^";])*)\);/g)) {
+      const id = /^\s*([A-Za-z_]\w*)\s*$/.exec(m[1])?.[1];
+      if (!id) { cut.push([m.index, m.index + m[0].length]); continue; }
+      // ShortcutLog(l): the literals are where l was built, unless l also goes to another logger next to it
+      if (new RegExp(`\\b(?!ShortcutLog\\b)\\w*(?:Line|Log)\\(\\s*${id}\\s*\\)`).test(src.slice(Math.max(0, m.index - 200), m.index + 200))) continue;
+      const built = [...src.slice(0, m.index).matchAll(new RegExp(`\\b${id} = (?:"(?:[^"\\\r\n]|\\.)*"|[^";])*;`, 'g'))].pop();
+      if (built && m.index - built.index < 1000) cut.push([built.index, built.index + built[0].length]);
+    }
+    let at = 0, rest = '';
+    for (const [a, b] of cut.sort((x, y) => x[0] - y[0])) { only.push(...litsIn(src.slice(a, b))); rest += src.slice(at, a) + '\n'; at = b; }
+    other.push(...litsIn(rest + src.slice(at)));
+  }
+  return { only, other };
+}
+export const headOf = (re: string) => re.replace(/^\^/, '').replace(/^ts3fixes: /, '').replace(/\\([.()[\]])/g, '\x00$1')
+  .split(/(?<!\x00)[.()[\]]|[\\*+?{|$^]/)[0].replace(/\x00/g, '');
+export function shortcutFindings(qname: string, q: any, l: { only: string[]; other: string[] }): Finding[] {
+  const out: Finding[] = [];
+  for (const j of jobsOf(q)) for (const [re, n] of Object.entries(j?.logRequire ?? {})) {
+    const h = headOf(re), best = (lits: string[]) => lits.reduce((b, s) => Math.max(b, s.includes(h) ? h.length : s.length >= 12 && h.startsWith(s) ? s.length : 0), 0); // the closest literal wins
+    if (n && h.length >= 12 && best(l.only) && best(l.only) > best(l.other)) out.push({ rule: 'shortcut-only', kind: 'violation', queue: qname,
+      msg: `${j.id}: logRequire /${re}/ is written only by ShortcutLog (needs DsTrace) | fix: require a DiagLine or native line, or drop the rule` });
+  }
+  return out;
+}
+function csSources(dir: string): string[] {
+  return existsSync(dir) ? (readdirSync(dir, { recursive: true }) as string[]).filter(f => f.endsWith('.cs')).map(f => readFileSync(join(dir, f), 'utf8')) : [];
+}
+
 // ---- wiring ----
 const cache = new Map<string, any>();
 function buildsOf(repo: string, base: string): Map<string, string> {
@@ -116,7 +156,8 @@ export function audit(ctx: AuditCtx): Finding[] {
   const builds = buildsOf(ctx.repo, ctx.base);
   const versionOf = (asi: string) => builds.get(asi.split(/[\\/]/).pop()!);
   let lits = cache.get(`lits|${ctx.repo}`); if (!lits) cache.set(`lits|${ctx.repo}`, lits = (({ plain, diag }) => litsOf(plain, diag))(sourceStrings(ctx.repo)));
-  return ctx.queues.flatMap(q => [...versionFindings(q.name, q.json, versionOf), ...anchorFindings(q.name, q.json, lits), ...(ctx.started?.(q.name) ? [] : casesFindings(q.name, q.json))]);
+  let sc = cache.get(`sc|${ctx.repo}`); if (!sc) cache.set(`sc|${ctx.repo}`, sc = shortcutLits(csSources(join(ctx.repo, 'mods', 'ts3fixes', 'src'))));
+  return ctx.queues.flatMap(q => [...versionFindings(q.name, q.json, versionOf), ...anchorFindings(q.name, q.json, lits), ...(ctx.started?.(q.name) ? [] : casesFindings(q.name, q.json)), ...(ctx.started?.(q.name) ? [] : shortcutFindings(q.name, q.json, sc))]);
 }
 
 // ---- self-check ----
@@ -162,6 +203,12 @@ function selfCheck(): void {
   eq(casesFindings('q', { jobs: [job({ apexLogRequire: { x: 1 } })] }).length, 1, 'cases apex');
   eq(casesFindings('q', { jobs: [job({ extraAsi: { logForbid: { x: 0 } } })] }).length, 1, 'cases extraAsi');
   eq(casesFindings('q', [job({})]), [], 'cases none needed');
+  // shortcut-only: direct call, variable, variable also sent to DiagLine, other source, forbid
+  const sl = shortcutLits(['ShortcutLog("save-guard: only here lot=" + id);\nstring a = "save-guard: built only n=" + n;\nShortcutLog(a);\nstring b = "save-guard: both ways n=" + n;\nShortcutLog(b); DiagLine(b);\nShortcutLog("save-guard: also diag x"); DiagLine("save-guard: " + z); }\nDiagLine("save-guard: also diag x");']);
+  const sf = (re: string, n = 1) => shortcutFindings('q', { jobs: [job({ logRequire: { [re]: n } })] }, sl).length;
+  eq(sf('^ts3fixes: save-guard: only here lot=\\d+'), 1, 'shortcut direct'); eq(sf('save-guard: built only n=[0-9]'), 1, 'shortcut variable');
+  eq(sf('save-guard: both ways n='), 0, 'shortcut and DiagLine same variable'); eq(sf('save-guard: also diag x'), 0, 'shortcut with other source');
+  eq(sf('save-guard: only here lot=', 0), 0, 'shortcut zero count'); eq(headOf('a \\(b\\) c\\d'), 'a (b) c', 'head');
   // real shapes: this repo's own queues must be clean of anchor findings that need a source we do not have here (smoke: audit() runs)
   eq(Array.isArray(audit({ moment: 'write', queues: [], repo: join(import.meta.dirname, '..', '..', '..'), base: 'master' })), true, 'audit runs');
   const bare = { name: 'q', path: 'q.json', json: { jobs: [job({ asi: 'tested', logRequire: { zzqx: 1 } })] } }, root = join(import.meta.dirname, '..', '..', '..');
@@ -184,6 +231,9 @@ const MUTANTS: [string, string, string][] = [
   ['anchor: bare literal counts as a start', ' && /^[\\w-]+[ :]/.test(s)', ''],
   ['anchor: DiagList not scanned', 'Diag(?:Line|List)', 'DiagLine'],
   ['anchor: tail tag not recorded', 'if (t && !tails.has(t)) tails.set(t, m[1]);', ''],
+  ['shortcut: nothing reported', 'if (n && h.length >= 12 && best(l.only) && best(l.only) > best(l.other))', 'if (false)'],
+  ['shortcut: other source ignored', '> best(l.other)', '> 0'],
+  ['shortcut: variable calls ignored', 'if (built && m.index - built.index < 1000)', 'if (false)'],
   ['cases: queue-level cases ignored', 'const cases = { ...top, ...(j?.regexCases ?? {}) };', 'const cases = { ...(j?.regexCases ?? {}) };'],
   ['cases: empty noMatch accepted', '|| !c.noMatch.length', ''],
   ['cases: apex keys skipped', '...Object.keys(j?.apexLogRequire ?? {}), ...Object.keys(j?.apexLogForbid ?? {}),', ''],

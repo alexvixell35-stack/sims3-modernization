@@ -1,0 +1,133 @@
+{
+  "note": "Rerun 1: pet-recreate dog on/off after the mustMatch key-order fix (repros.json). Pet rebuild (recreatelostsim) on a broken household pet, on/off, dog only (Rodney 2026-12-23: fallback repairs, a smoke repro is enough), correctness only, NOT run yet. TS3_PROPAGATE=0: the pins are on purpose. Writes only Repro-PetBreak-* saves. No horse (no way to get one into the active household).",
+  "agentPackage": "game-copy/ts3agent.package.lostsim-recreate-1222b",
+  "gateBranch": "bugfix/lostsim-petregex-1223",
+  "gateWaived": "Rodney 2026-12-23: fallback smoke only, gate still required before merge",
+  "edition": "steam",
+  "rewind": "off",
+  "regexCases": {
+    "^FAIL\\b": {
+      "match": [
+        "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+        "FAIL uaf check: ring (err 8)"
+      ],
+      "noMatch": [
+        "OK   cas trim realm shape sites: 5 call sites",
+        "FAILED to open x",
+        "SKIP uaf check: EA heap Free not as expected"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "clouded: fault in": {
+      "match": [
+        "clouded: fault in teardown (0x00AB5130)"
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "cloudedborn: step threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0"
+      ]
+    },
+    "^ts3native 0\\.36\\.373-cfold1221 ": {
+      "match": [
+        "ts3native 0.36.373-cfold1221 2026-12-18 21:20:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.369-rc1219m 2026-12-18 15:20:00"
+      ]
+    },
+    "^OK   clouded: born version 1 Born=1 ": {
+      "match": [
+        "OK   clouded: born version 1 Born=1 Verbose=0: lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok"
+      ],
+      "noMatch": [
+        "SKIP clouded: born version 1 Born=0 Verbose=0: off (Born=0)"
+      ]
+    },
+    "^save: end #[0-9]+ result 0 after ": {
+      "match": [
+        "save: end #2 result 0 after 8123 ms"
+      ],
+      "noMatch": [
+        "save: end #2 result 11 after 40 ms"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "pet-recreate-dog-on",
+      "note": "[est 10 to 15 min] repro pet-recreate-dog-on",
+      "asi": "game-copy/ts3native.asi.cfold1221b-steam167",
+      "iniBase": "game-copy/ts3native.ini.cfold1221b-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.lostsim-recreate-1222d",
+      "pinReason": "fixes.lostsim-recreate-1222d has the pet rebuild; asi and ini: a registered set, the managed fix does not depend on them",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-SV-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "ini": {
+        "Clouded.Verbose": 0
+      },
+      "run": {
+        "repro": "pet-recreate-dog-on"
+      },
+      "timeoutMin": 40,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0\\.36\\.373-cfold1221 ": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0
+      }
+    },
+    {
+      "id": "pet-recreate-dog-off",
+      "note": "[est 10 to 15 min] repro pet-recreate-dog-off",
+      "asi": "game-copy/ts3native.asi.cfold1221b-steam167",
+      "iniBase": "game-copy/ts3native.ini.cfold1221b-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.lostsim-recreate-1222d",
+      "pinReason": "fixes.lostsim-recreate-1222d has the pet rebuild; asi and ini: a registered set, the managed fix does not depend on them",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-SV-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "ini": {
+        "Clouded.Verbose": 0
+      },
+      "run": {
+        "repro": "pet-recreate-dog-off"
+      },
+      "timeoutMin": 40,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0\\.36\\.373-cfold1221 ": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0
+      }
+    }
+  ]
+}

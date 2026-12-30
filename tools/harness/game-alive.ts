@@ -511,7 +511,7 @@ if (process.argv[1]?.endsWith('game-alive.ts') && process.argv.includes('--self-
   assert.match((dumpPlan({ ...dp, freeBytes: 9 * 2 ** 30 }) as any).skip, /disk free 9 GB < 10 GB/);
   assert.match((dumpPlan({ ...dp, pid: null }) as any).skip, new RegExp(`no ${GAME_EXE.replace(/\./g, '\\.')} running`));
   assert.match((dumpPlan({ ...dp, off: true }) as any).skip, /dump off/);
-  assert.match(dumpHungGame('self-check', { image: 'no-such-image-ts3.exe', dir: join((await import('node:os')).tmpdir(), 'ts3-killdump-check') }), /skipped: no TS3W\.exe running/);
+  assert.match(dumpHungGame('self-check', { image: 'no-such-image-ts3.exe', dir: join((await import('node:os')).tmpdir(), 'ts3-killdump-check') }), /skipped: no (TS3W\.exe|Sims3Launcher\.exe) running/);
   // hang capture against fake probes (fixtures): healthy, dead (refused), hung (never answers)
   const { mkdtempSync, readdirSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os');
   const ring = Buffer.alloc(0x10 + 64 * 32);
@@ -569,7 +569,7 @@ if (process.argv[1]?.endsWith('game-alive.ts') && process.argv.includes('--self-
   { // docs/236 #18: the cycle, save-matrix and repro waits check progress (stallGuard) unless a wait opts out with null
     const src = (f: string) => readFileSync(join(import.meta.dirname, f), 'utf8');
     for (const f of ['cycle.ts', 'save-matrix.ts']) assert.match(src(f), /async function until\([^\n]*guard: [^\n]*= stallGuard\(what/, `${f}: until() needs the stallGuard default`);
-    assert.match(src('repro.ts'), /const guard = stallGuard\([^\n]*\n\s*while \(!ok\(last = await ag[^\n]*\n\s*const why = await guard\(\);/, 'repro.ts: the until loop needs a stallGuard');
+    assert.match(src('repro.ts'), /const guard = stallGuard\([^\n]*\n\s*while \(!ok\(last = await ag[^\n]*\n(?:[^\n]*\n){0,12}?\s*const why = await guard\(\);/, 'repro.ts: the until loop needs a stallGuard');
     assert.deepEqual([...src('cycle.ts').matchAll(/await until\('([^']+)'[^\n]*, null\)/g)].map(m => m[1]), ['game closed'], 'cycle.ts: only the game-closed wait may opt out');
   }
   { // 2026-11-06 ip-jit-verify: slow menu under [MonoJit] Mode=2; the dialog wait must outlast it, and a load must survive an unanswered poll

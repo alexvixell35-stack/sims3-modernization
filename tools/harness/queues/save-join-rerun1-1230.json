@@ -1,0 +1,224 @@
+{
+ "note": "Rerun 1 of save-join-1229 (bugfix/save-join-1228, EA 1.69). The GetTask(current) line is a ShortcutLog trace that never reaches ts3native.log in ordinary play, so proof is now native lines: clouded lots out at each save, settings on, worker-copy backup. Not run.",
+ "edition": "ea",
+ "auditWaive": {
+  "wait-progress": "save-join-saveas2-sv: the dialog and load polls are bounded by maxS (<=600 s) and print no progress signal; a stall costs at most the step cap, then FAIL"
+ },
+ "gateBranch": "bugfix/save-join-1228",
+ "rewind": "off",
+ "rewindReason": "each job starts from a fresh load or a new game",
+ "stopQueueOnFail": true,
+ "repin": false,
+ "agentPackage": "game-copy/ts3agent.package.save-join-1228-ea169",
+ "jobs": [
+  {
+   "id": "save-join-overwrite2-sv",
+   "asi": "game-copy/ts3native.asi.save-join-1228-ea169",
+   "iniBase": "game-copy/ts3native.ini.save-join-1229-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.save-join-1228-ea169",
+   "pinReason": "bugfix/save-join-1228 build from 574171017, ini from 7aefc363c",
+   "releaseDefaults": true,
+   "save": "Baseline-SV-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "ini": {
+    "Clouded.Born": 1,
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "run": {
+    "matrix": [
+     "--cases",
+     "overwrite"
+    ]
+   },
+   "saveMatrix": {
+    "fixes": "shipped"
+   },
+   "timeoutMin": 40,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "diag: ts3native [^ ]*savejoin1229 \\(built": 1,
+    "ts3fixes: settings on: [^\\r\\n]*kCloudedSeparateSave\\b": 1,
+    "ts3fixes: settings on: [^\\r\\n]*kCloudedSaveQueue\\b": 1,
+    "clouded: saveload defer-list-written lots=[1-9]": 3,
+    "save: result 0 ": 3,
+    "save: result 0 [^\\r\\n]*\\(worker copy,": 2
+   },
+   "logForbid": {
+    "save backup: worker copy not used": 0,
+    "save backup: rename to": 0,
+    "clouded: native fault": 0,
+    "clouded: fault in": 0
+   }
+  },
+  {
+   "id": "save-join-saveas2-sv",
+   "asi": "game-copy/ts3native.asi.save-join-1228-ea169",
+   "iniBase": "game-copy/ts3native.ini.save-join-1229-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.save-join-1228-ea169",
+   "pinReason": "bugfix/save-join-1228 build from 574171017, ini from 7aefc363c",
+   "releaseDefaults": true,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "ini": {
+    "Clouded.Born": 1,
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "run": {
+    "repro": "save-join-saveas-sv"
+   },
+   "timeoutMin": 45,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "diag: ts3native [^ ]*savejoin1229 \\(built": 1,
+    "save keep: the replaced save renamed [^\\r\\n]*Repro-JoinA-1229": 1,
+    "ts3fixes: settings on: [^\\r\\n]*kCloudedSeparateSave\\b": 1,
+    "ts3fixes: settings on: [^\\r\\n]*kCloudedSaveQueue\\b": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "save backup: worker copy not used": 0,
+    "save backup: rename to": 0
+   }
+  },
+  {
+   "id": "save-join-travel2-bp",
+   "asi": "game-copy/ts3native.asi.save-join-1228-ea169",
+   "iniBase": "game-copy/ts3native.ini.save-join-1229-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.save-join-1228-ea169",
+   "pinReason": "bugfix/save-join-1228 build from 574171017, ini from 7aefc363c",
+   "releaseDefaults": true,
+   "save": "Baseline-BP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "ini": {
+    "Clouded.Born": 1,
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "run": {
+    "matrix": [
+     "--travel",
+     "--cases",
+     "travel"
+    ]
+   },
+   "saveMatrix": {
+    "fixes": "shipped"
+   },
+   "timeoutMin": 90,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "diag: ts3native [^ ]*savejoin1229 \\(built": 1,
+    "ts3fixes: settings on: [^\\r\\n]*kCloudedSeparateSave\\b": 1,
+    "ts3fixes: settings on: [^\\r\\n]*kCloudedSaveQueue\\b": 1,
+    "clouded: saveload defer-list-written lots=[1-9]": 1,
+    "save: result 0 ": 1
+   },
+   "logForbid": {
+    "save backup: worker copy not used": 0,
+    "save backup: rename to": 0,
+    "clouded: native fault": 0,
+    "clouded: fault in": 0
+   }
+  }
+ ],
+ "regexCases": {
+  "diag: ts3native [^ ]*savejoin1229 \\(built": {
+   "match": [
+    "diag: ts3native 0.36.380-savejoin1229 (built x)"
+   ],
+   "noMatch": [
+    "diag: ts3native 0.36.376-pagecopy1228 (built x)"
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault 0xC0000005"
+   ],
+   "noMatch": [
+    "clouded: no fault"
+   ]
+  },
+  "clouded: fault in": {
+   "match": [
+    "clouded: fault in x"
+   ],
+   "noMatch": [
+    "clouded: no fault"
+   ]
+  },
+  "save keep: the replaced save renamed [^\\r\\n]*Repro-JoinA-1229": {
+   "match": [
+    "save keep: the replaced save renamed Repro-JoinA-1229.sims3 -> Repro-JoinA-1229.sims3.keep-1 (err 0)"
+   ],
+   "noMatch": [
+    "save keep: the replaced save renamed Repro-JoinB-1229.sims3 -> x (err 0)",
+    "save keep: the replaced save NOT renamed Repro-JoinA-1229.sims3 -> y (err 5)"
+   ]
+  },
+  "ts3fixes: settings on: [^\\r\\n]*kCloudedSeparateSave\\b": {
+   "match": [
+    "ts3fixes: settings on: kA, kCloudedSeparateSave, kB"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kA, kB"
+   ]
+  },
+  "ts3fixes: settings on: [^\\r\\n]*kCloudedSaveQueue\\b": {
+   "match": [
+    "ts3fixes: settings on: kA, kCloudedSaveQueue, kB"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kA, kB"
+   ]
+  },
+  "clouded: saveload defer-list-written lots=[1-9]": {
+   "match": [
+    "clouded: saveload defer-list-written lots=13 ids-lots=13"
+   ],
+   "noMatch": [
+    "clouded: saveload defer-list-written lots=0 ids-lots=0"
+   ]
+  },
+  "save: result 0 ": {
+   "match": [
+    "save: result 0 travel 0/0 total 1 ms"
+   ],
+   "noMatch": [
+    "save: result 1 travel 0/0 total 1 ms"
+   ]
+  },
+  "save: result 0 [^\\r\\n]*\\(worker copy,": {
+   "match": [
+    "save: result 0 travel 0/0 total 4100 ms: info 10, write 3000, backup 200 (worker copy, worker 150, wait 0), copy 5"
+   ],
+   "noMatch": [
+    "save: result 0 travel 0/0 total 4100 ms: info 10, write 3000, backup 200 (game, worker 0, wait 0), copy 5"
+   ]
+  },
+  "save backup: worker copy not used": {
+   "match": [
+    "save backup: worker copy not used (ok 0, same folder 1), game copies"
+   ],
+   "noMatch": [
+    "save backup: ok"
+   ]
+  },
+  "save backup: rename to": {
+   "match": [
+    "save backup: rename to x failed (err 5), game copies"
+   ],
+   "noMatch": [
+    "save backup: ok"
+   ]
+  }
+ }
+}

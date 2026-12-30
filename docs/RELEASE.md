@@ -108,7 +108,7 @@ instead of sleeps, fixed interleavings) and then go back to plain `assert`.
 
 ## Publishing (after the OKs; never from the private repo)
 
-Via the scrubbed public copy only (Rodney): sync the tree into a clone of the public repo with `<user>` -> `<user>` and the machine name -> `<pc>` replaced, run `node tools/check-docs-code.ts`, open a PR, squash-merge, tag `v0.1.4`. The tag's CI run builds ts3native, checks the stable list and PLAYERS.md, and drafts the release from the CHANGELOG section; attach `ts3fixes.package` to the draft by hand (CI cannot build it: EA assemblies), then publish the draft. Never push local `master` to the public repo.
+Via the scrubbed public copy only (Rodney): sync the tree into a clone of the public repo with `rodne` -> `<user>` and the machine name -> `<pc>` replaced, run `node tools/check-docs-code.ts`, open a PR, squash-merge, tag `v0.1.4`. The tag's CI run builds ts3native, checks the stable list and PLAYERS.md, and drafts the release from the CHANGELOG section; attach `ts3fixes.package` to the draft by hand (CI cannot build it: EA assemblies), then publish the draft. Never push local `master` to the public repo.
 
 **Scripted:** `tools/publish-public.ts` runs these steps. Dry run by default (prints every step, does the clone, scrub, `check-docs-code`, secret scan and commit in a temp clone, stops before the push); `--yes` pushes, opens the PR, watches checks and squash-merges with `--admin`. With `GH_TOKEN="$PERSONAL_GITHUB_TOKEN"` set:
 - `node tools/publish-public.ts sync --strip-extra tools/public-strip-preview.json --message-file msg.txt [--yes]`: public sync up to the merged PR.

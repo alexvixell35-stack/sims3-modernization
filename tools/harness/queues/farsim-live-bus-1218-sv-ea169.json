@@ -1,0 +1,126 @@
+{
+ "gateBranch": "duet/farsim-live-schoolbus",
+ "note": "Lenovo (EA 1.69), correctness only, NOT RUN, [not compiled]. Far-Sim liveness F9 school bus run, option A (farschoolbus): road near the school at 7 h and 14 h on a Monday, Saturday 7 h, and a save with our bus on the road. Pins the rc1219 fold2 native pair and a ts3fixes package of branch duet/farsim-live-schoolbus that is not built yet (register it as ts3fixes.package.farsim-live-schoolbus-1218 first). Run after the Dec 19 release reruns. Plus one 1-minute recording of the school road stop for the look by eye.",
+ "rewind": "off",
+ "rewindReason": "one tour, the two visits of a stop are the repeat",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/ts3agent.package.follow-up-fold-1224-ea169",
+ "regexCases": {
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1"
+   ]
+  },
+  "clouded: fault in": {
+   "match": [
+    "clouded: fault in teardown (0x00AB5130)"
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1"
+   ]
+  },
+  "cloudedborn: .* threw": {
+   "match": [
+    "cloudedborn: step threw NullReferenceException: x"
+   ],
+   "noMatch": [
+    "cloudedborn: status left 0"
+   ]
+  },
+  "\\(save refused: EA keeps the old file\\)": {
+   "match": [
+    "kind=save (save refused: EA keeps the old file)"
+   ],
+   "noMatch": [
+    "kind=travel (travel: not refused)"
+   ]
+  },
+  "has objects without their saved scripts": {
+   "match": [
+    "ts3fixes: save-guard: ERROR lot=0x6C11001B58EF05C0 has objects without their saved scripts (x): counts as out, saves are refused until the world is loaded again"
+   ],
+   "noMatch": [
+    "ts3fixes: save-guard: lot=0x6C11001B58EF05C0 kept paged"
+   ]
+  },
+  "saves are refused": {
+   "match": [
+    "save-guard: ERROR lot=0x00000000000000A1 has objects without their saved scripts (load-now did not bind its scripts): counts as out, saves are refused until the world is loaded again",
+    "save-guard: ERROR lot=0x00000000000000A1 loaded only in part rc=-21: its page is kept, the rest is tried again, saves are refused until it is in"
+   ],
+   "noMatch": [
+    "cloudedsaveload: load-now lots 4 failed 0 (list for another game or clock, or switch off)"
+   ]
+  },
+  "scripts are missing": {
+   "match": [
+    "clouded: ERROR saveload load-now lot=0x00000000000000A1 bound 0 of 0 save indexes, 3 objects: their saved scripts are missing, the lot counts as out"
+   ],
+   "noMatch": [
+    "clouded: saveload in lot=0x00000000000000A1 bound 3 of 3 save indexes"
+   ]
+  },
+  "^ts3fixes: farschoolbus check: WRONG": {
+   "match": [
+    "ts3fixes: farschoolbus check: WRONG: made 0 seen 0 player 0 made-onscreen 0 errors 0 (bus expect fixed)"
+   ],
+   "noMatch": [
+    "ts3fixes: farschoolbus check: as expected: made 1 seen 1 player 0 made-onscreen 0 errors 0 (bus expect fixed)"
+   ]
+  },
+  "^ts3fixes: farschoolbus: end why=forced": {
+   "match": [
+    "ts3fixes: farschoolbus: end why=forced secs=480 seen=1 drive=no"
+   ],
+   "noMatch": [
+    "ts3fixes: farschoolbus: end why=removed secs=95 seen=1 drive=ok"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "sv-farschoolbus-road",
+   "asi": "game-copy/rc1219-fold2-1218-ea169/ts3native.asi",
+   "iniBase": "game-copy/rc1219-fold2-1218-ea169/ts3native.ini",
+   "fixesPackage": "game-copy/ts3fixes.package.follow-up-fold-1224-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Clouded.SaveLoad": 1,
+    "Far.Surface": 1
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "note": "[est 30 min, not measured, NOT RUN] Sunset Valley, road near the school (FarSchoolBusCheck aim): Monday 7 h and 14 h, Saturday 7 h, Tuesday 7 h with a save while our bus drives. PASS: off arm nothing made; each school window a bus made unseen and seen on screen, then gone with none forced; Saturday none; the save removes it (savedrop); player 0, made-onscreen 0, errors 0. Hollow FAIL when the household's own bus blocks the whole window (hhblocked in the status line) or the school hours differ from 8-14 (the aim line prints them).",
+   "timeoutMin": 75,
+   "run": {
+    "repro": "farschoolbus-sv"
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "cloudedborn: .* threw": 0,
+    "\\(save refused: EA keeps the old file\\)": 0,
+    "has objects without their saved scripts": 0,
+    "saves are refused": 0,
+    "scripts are missing": 0,
+    "^ts3fixes: farschoolbus check: WRONG": 0,
+    "^ts3fixes: farschoolbus: end why=forced": 0
+   }
+  }
+ ]
+}

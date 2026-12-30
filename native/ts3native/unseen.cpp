@@ -420,12 +420,19 @@ static bool g_utInOpen;
 static DWORD g_utInHave;
 static float g_utInCur[3];
 static void IcGuardRegister();  // icguard.inl (docs/67 §51)
+static u8 RkGatesMsg(DWORD stamp);  // clouded-recskip.inl (retail: clouded.cpp)
+static const DWORD TS3N_PAIR = 2;  // = NativeGateCore.kPair (tools/selftest/nativegate); bump both on every release
 static u8 UtViewerMsg(DWORD lo, DWORD hi) {
     IcGuardRegister();
     Ts3nCounters& k = ts3native_counters;
     const DWORD code = (hi >> 16) & 0xFF;
+    // the mark is read out of the file by tools/harness/preflight.ts
+    if (code == 40 && lo && lo != TS3N_PAIR) Log("viewer: ts3fixes asks for pair %lu, this file is ts3n-pair=2: ts3fixes turns itself off", lo);
+    // mutant: ["another pair is accepted", "lo == TS3N_PAIR;", "lo;"]
+    if (code == 40) return !lo || lo == TS3N_PAIR;  // ts3fixes NativeGate.cs: present (lo 0) / the matching pair
     if (code == 25 || code == 26) return UtbReadyMsg(code);
     if (code == 38) return ClReadyMsg();  // docs/370 P2: ts3fixes cloudedborn may call CloudedNative
+    if (code == 39) return RkGatesMsg(lo);  // RecordSkip: ts3fixes patched every player-path gate (stamp; 0 = not)
     if (code == 27 || code == 28) return UbAutMsg(code, lo);
     if (code >= 29 && code <= 37) return NsLotMsg(code, lo);  // docs/329: the lot table (nonsim.cpp)  // docs/322: the autonomy search's actor (unseenband.cpp)  // docs/227 §6 [UnseenTable]: ts3fixes may call UnseenTableNative (unseentable.cpp)
     // the viewer table also feeds [AutShadow] TierMs, [UnseenAnim], [UnseenTable]; [UnseenAnim] reads the held table too (docs/249: refused

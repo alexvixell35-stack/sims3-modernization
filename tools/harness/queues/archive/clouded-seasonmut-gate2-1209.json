@@ -1,0 +1,142 @@
+{
+  "note": "docs/370 sec. 161 M18 gate 2, Steam, Apex + bridge, CORRECTNESS, NOT RUN. Fix arm (always-on M18 hook; requires recloud-lottype-left forbidden=0). Rerun of the gate 1 sv job: the repro moves the camera to world view before the re-cloud, waits 3 s past the 1 s flush settle (gate 1 on EA ran the type change inside it: STILL-OUT), checks recloud-status out >= 1, then changes the type. Pair: clouded-seasonmut-gate2-vanilla-1209.json. PIN before running: fixesPackage game-copy/ts3fixes.package.seasonmut-1209-gate2 does not exist yet; build it at the 1208p fold (ts3fixes with ops recloud-lottype-m18 and recloud-lottype-left), register in builds.json with sha256, repin it; asi, iniBase and agentPackage (clouded-cost-1208n) must also be repinned to the 1208p set. About 15 min.",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.clouded-cost-1208p",
+  "regexCases": {
+    "^ts3fixes: cloudedborn: lot-type page-in lot=0x[0-9A-F]{16} to=Commercial/kMisc_NoVisitors/kResidentialUndefined ok$": {
+      "match": [
+        "ts3fixes: cloudedborn: lot-type page-in lot=0x0908001F397A8970 to=Commercial/kMisc_NoVisitors/kResidentialUndefined ok"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: lot-type page-in lot=0x0908001F397A8970 to=Commercial/kMisc_NoVisitors/kResidentialUndefined STILL-OUT (EA reads an empty lot)"
+      ]
+    },
+    "lot-type page-in lot=0x[0-9A-F]{16} .*STILL-OUT": {
+      "match": [
+        "ts3fixes: cloudedborn: lot-type page-in lot=0x0908001F397A8970 to=Commercial/kEP10_Resort/kResidentialUndefined STILL-OUT (EA reads an empty lot)"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: lot-type page-in lot=0x0908001F397A8970 to=Commercial/kEP10_Resort/kResidentialUndefined ok"
+      ]
+    },
+    "^ts3fixes: recloud-lottype: lot=0x[0-9A-F]{16} to=kMisc_NoVisitors ok=1 was-out=1 out-now=0 forbidden-left=0 ": {
+      "match": [
+        "ts3fixes: recloud-lottype: lot=0x0908001F397A8970 to=kMisc_NoVisitors ok=1 was-out=1 out-now=0 forbidden-left=0 objects-before=212 forbidden-before=14 objects-after=197 ensure-delta=-1"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud-lottype: lot=0x0908001F397A8970 to=kMisc_NoVisitors ok=1 was-out=1 out-now=1 forbidden-left=0 objects-before=-1 forbidden-before=-1 objects-after=0 ensure-delta=?",
+        "ts3fixes: recloud-lottype: lot=0x0908001F397A8970 to=kMisc_NoVisitors ok=1 was-out=1 out-now=0 forbidden-left=3 objects-before=212 forbidden-before=14 objects-after=200 ensure-delta=2"
+      ]
+    },
+    "forbidden-left=[1-9]": {
+      "match": [
+        "recloud-lottype: lot=0x0908001F397A8970 to=kMisc_NoVisitors ok=1 was-out=1 out-now=0 forbidden-left=12 objects-before=-1"
+      ],
+      "noMatch": [
+        "recloud-lottype: lot=0x0908001F397A8970 to=kMisc_NoVisitors ok=1 was-out=1 out-now=0 forbidden-left=0 objects-before=212"
+      ]
+    },
+    "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: festival ": {
+      "match": [
+        "ts3fixes: recloud refused lot=0x7D6F001A00D62480: festival (markers=1 sub=kEP8_Festival)",
+        "ts3fixes: recloud refused lot=0xF59000345CBEAA20: festival (markers=0 sub=kEP8_Festival)"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud refused lot=0x7D6F001A00D62480: object 00000000000000FF: script init pending",
+        "ts3fixes: recloud out lot=0xF59000345CBEAA20 objects=20 census=0x1234ABCD same=0 festival"
+      ]
+    },
+    "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": {
+      "match": [
+        "ts3fixes: recloud refused lot=0x0908001F397A8970: household"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud refused lot=0x7D6F001A00D62480: festival (markers=1 sub=kEP8_Festival)"
+      ]
+    },
+    "^ts3fixes: recloud-lottype-left: lot=0x[0-9A-F]{16} type=kMisc_NoVisitors out-now=0 objects=[1-9][0-9]* forbidden=0$": {
+      "match": [
+        "ts3fixes: recloud-lottype-left: lot=0xAE66005049690B20 type=kMisc_NoVisitors out-now=0 objects=186 forbidden=0"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud-lottype-left: lot=0xAE66005049690B20 type=kMisc_NoVisitors out-now=0 objects=200 forbidden=14",
+        "ts3fixes: recloud-lottype-left: lot=0xAE66005049690B20 type=kMisc_NoVisitors out-now=1 objects=0 forbidden=0"
+      ]
+    },
+    "^ts3fixes: cloudedborn: lot-type m18-off-test lot=0x[0-9A-F]{16} to=Commercial/kMisc_NoVisitors/kResidentialUndefined out$": {
+      "match": [
+        "ts3fixes: cloudedborn: lot-type m18-off-test lot=0xAE66005049690B20 to=Commercial/kMisc_NoVisitors/kResidentialUndefined out"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: lot-type page-in lot=0xAE66005049690B20 to=Commercial/kMisc_NoVisitors/kResidentialUndefined ok"
+      ]
+    },
+    "^ts3fixes: recloud-lottype: lot=0x[0-9A-F]{16} to=kMisc_NoVisitors ok=1 was-out=1 out-now=1 forbidden-left=0 ": {
+      "match": [
+        "ts3fixes: recloud-lottype: lot=0xAE66005049690B20 to=kMisc_NoVisitors ok=1 was-out=1 out-now=1 forbidden-left=0 objects-before=-1 forbidden-before=-1 objects-after=0 ensure-delta=?"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud-lottype: lot=0xAE66005049690B20 to=kMisc_NoVisitors ok=1 was-out=1 out-now=0 forbidden-left=0 objects-before=200 forbidden-before=14 objects-after=186 ensure-delta=0"
+      ]
+    },
+    "^ts3fixes: recloud-lottype-left: lot=0x[0-9A-F]{16} type=kMisc_NoVisitors out-now=0 objects=[1-9][0-9]* forbidden=[1-9][0-9]*$": {
+      "match": [
+        "ts3fixes: recloud-lottype-left: lot=0xAE66005049690B20 type=kMisc_NoVisitors out-now=0 objects=200 forbidden=14"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud-lottype-left: lot=0xAE66005049690B20 type=kMisc_NoVisitors out-now=0 objects=186 forbidden=0",
+        "ts3fixes: recloud-lottype-left: lot=0xAE66005049690B20 type=kMisc_NoVisitors out-now=1 objects=0 forbidden=0"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "sv-lottype-fix",
+      "note": "[seasonmut-m18-1209 gate 2] M18 fix arm, Sunset Valley (repro clouded-lottype-sv).",
+      "asi": "game-copy/ts3native.asi.clouded-cost-1208p",
+      "iniBase": "game-copy/ts3native.ini.clouded-cost-1208p",
+      "fixesPackage": "game-copy/ts3fixes.package.seasonmut-1209-gate2",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0
+      },
+      "run": {
+        "repro": "clouded-lottype-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "^ts3fixes: cloudedborn: lot-type page-in lot=0x[0-9A-F]{16} to=Commercial/kMisc_NoVisitors/kResidentialUndefined ok$": 1,
+        "^ts3fixes: recloud-lottype: lot=0x[0-9A-F]{16} to=kMisc_NoVisitors ok=1 was-out=1 out-now=0 forbidden-left=0 ": 1,
+        "^ts3fixes: recloud-lottype-left: lot=0x[0-9A-F]{16} type=kMisc_NoVisitors out-now=0 objects=[1-9][0-9]* forbidden=0$": 1
+      },
+      "logForbid": {
+        "cloudedborn: .* threw": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "census=differs": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: recloud.* (FAIL|fail) ": 0,
+        "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": 0,
+        "clouded-desim: household-touched": 0,
+        "[/]Users[/][^<]": 0,
+        "ChangeLotTypeHelper.*(REFUSED|not patched|PATCHED TWICE)": 0,
+        "lot-type page-in lot=0x[0-9A-F]{16} .*STILL-OUT": 0,
+        "forbidden-left=[1-9]": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    }
+  ]
+}

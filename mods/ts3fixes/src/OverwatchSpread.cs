@@ -114,7 +114,7 @@ namespace Ts3Fixes
         // spacing the types (OwAlarmHook).
         static void OwChainTheirs()
         {
-            if (WaitWhileFrozen(1731, WorldGone) < 0) { OwLog("chain dropped: world gone"); return; } // live and running only (docs/205 §2.3d)
+            if (WaitWhileFrozen(1731, kWfWorldGone) < 0) { OwLog("chain dropped: world gone"); return; } // live and running only (docs/205 §2.3d)
             PatchCounters()[244]++;
             sOwChaining = true;
             sOwChainStop = false;
@@ -128,6 +128,46 @@ namespace Ts3Fixes
         public class OwAlarmHook
         {
             public void PerformHook()
+            {
+                // the Stuck Check marked as running for overwatchstuckslice (OverwatchStuck.cs, docs/145 §12); inline: this body
+                // runs with Overwatch's option as this, so no other instance method of the hook class is called
+                bool stuck = OwName(this) == "StuckCheck";
+                if (!sOwChaining)
+                {
+                    if (stuck) OwStuckBegin();
+                    try { PerformOrig(); }
+                    finally { if (stuck) OwStuckEnd(); }
+                    return;
+                }
+                if (sOwChainStop) return;
+                bool may = MayYield();
+                if (OverwatchSpreadCore.SleepBefore(sOwChainIndex++, may))
+                {
+                    Simulator.Sleep(0);
+                    PatchCounters()[245]++;
+                    WaitWhileFrozen(1731, kWfWorldGone); // paused, clock stopped or out of live mode: the next type waits (docs/205 §2.3d)
+                    if (WorldGone()) { sOwChainStop = true; OwLog("chain stopped: world gone"); return; }
+                }
+                object option = this;
+                bool inv = OwIsInventory(option);
+                OverwatchSpreadCore.TypeRun run = OverwatchSpreadCore.ChainType(inv, inv && (bool)sOwInvSetting.GetValue(sOwSettings.GetValue(null, null)), may);
+                if (run == OverwatchSpreadCore.TypeRun.Nothing) return;
+                if (run == OverwatchSpreadCore.TypeRun.OursInventory)
+                {
+                    try { OwInventoryPass(ShortcutOn("overwatchspreadverify")); }
+                    catch (Exception e) { OwLog("inventory pass failed: " + e.Message); }
+                    return;
+                }
+                if (sOwTypeWatch == null) sOwTypeWatch = StopWatch.Create(StopWatch.TickStyles.Microseconds);
+                sOwTypeWatch.Restart();
+                long tick = Simulator.TicksElapsed();
+                if (stuck) OwStuckBegin();
+                try { PerformOrig(); }
+                finally { if (stuck) OwStuckEnd(); }
+                OwTypeTime(option, tick, sOwTypeWatch.GetElapsedTime());
+            }
+            // Released body (v0.3.5, v0.3.6), kept unused: a saved frame lands here by its IL checksum (docs/1021). Frozen.
+            public void PerformHook_v035()
             {
                 // the Stuck Check marked as running for overwatchstuckslice (OverwatchStuck.cs, docs/145 §12); inline: this body
                 // runs with Overwatch's option as this, so no other instance method of the hook class is called
@@ -166,6 +206,7 @@ namespace Ts3Fixes
                 finally { if (stuck) OwStuckEnd(); }
                 OwTypeTime(option, tick, sOwTypeWatch.GetElapsedTime());
             }
+
             public void PerformOrig() { } // receives AlarmOption.PerformAlarm's original header
         }
 
@@ -235,7 +276,7 @@ namespace Ts3Fixes
 
         static void OwStartTask(object option, bool ours)
         {
-            Simulator.AddObject(new LoopTask(delegate { if (WaitWhileFrozen(1731, WorldGone) >= 0) OwRunType(option, ours); }));
+            Simulator.AddObject(new LoopTask(delegate { if (WaitWhileFrozen(1731, kWfWorldGone) >= 0) OwRunType(option, ours); }));
         }
 
         // Our alarm: Overwatch's option list, one alarm per type, gapMinutes apart (the first one right away).
@@ -377,6 +418,10 @@ namespace Ts3Fixes
             return n[0] + n[1] + n[2] + n[3] + n[4] + n[5];
         }
 
+        // The delegates are built here so OwInventoryPass's sleeping frame holds no closure (waitinglocals).
+        static Action<GameObject> OwCollect(List<Inventory> all) { return delegate(GameObject o) { if (!o.HasBeenDestroyed && o.Inventory != null) all.Add(o.Inventory); }; }
+        static PartnersOf<Inventory, SpreadUnit> OwUnits(int[] n) { return delegate(Inventory inv) { return OwInventoryUnits(inv, n); }; }
+
         // Our inventory cleanup, sliced over sim ticks. Runs in its own one-shot task.
         static void OwInventoryPass(bool verify)
         {
@@ -394,7 +439,7 @@ namespace Ts3Fixes
             List<Inventory> all = new List<Inventory>();
             Simulator.Sleep(0);
             ticks++;
-            if (WorldGone() || !RunSliced(new SlicedPass<GameObject>(objects), delegate(GameObject o) { if (!o.HasBeenDestroyed && o.Inventory != null) all.Add(o.Inventory); },
+            if (WorldGone() || !RunSliced(new SlicedPass<GameObject>(objects), OwCollect(all),
                     OverwatchSpreadCore.kMaxScanPerSlice, 1731, ref ticks, ref maxUs))
             {
                 OwLog("inventory pass stopped: world gone");
@@ -402,7 +447,7 @@ namespace Ts3Fixes
             }
             OwHouseholdInventories(all);
             // the budget counts items, not inventories: one inventory with hundreds of items continues in the next tick
-            if (!RunUnits(all, delegate(Inventory inv) { return OwInventoryUnits(inv, n); }, OverwatchSpreadCore.kMaxItemsPerSlice, n, 1731, ref ticks, ref maxUs, ref mostItems))
+            if (!RunUnits(all, OwUnits(n), OverwatchSpreadCore.kMaxItemsPerSlice, n, 1731, ref ticks, ref maxUs, ref mostItems))
             {
                 OwLog("inventory pass stopped: world gone");
                 return;
@@ -456,7 +501,7 @@ namespace Ts3Fixes
                 // with a spreading Overwatch build nothing is patched: its own OnTimer is the alarm
                 Simulator.AddObject(new LoopTask(delegate
                 {
-                    if (WaitWhileFrozen(1731, WorldGone) < 0) return;
+                    if (WaitWhileFrozen(1731, kWfWorldGone) < 0) return;
                     if (sOwSpreadReady) OverwatchSpreadHook.TimerHook(); else sOwTimer.Invoke(null, null);
                 }));
                 return mode.ToString();

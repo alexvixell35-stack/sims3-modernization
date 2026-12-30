@@ -1,0 +1,396 @@
+{
+ "note": "Byte stamp arms left out of rerun2, on the rebuilt asi (region cache, docs/12391): smoke (decide), shadow, new-1, new-2. Compare with rerun2 release arms, run it first. In rerun1 the stamped walk slices took 4-5 s (frozen-timeout forbidden here). About 40 min. Timing: needs quiet machine. Not run.",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/ts3agent.package.clouding-final-1229b-ea169",
+ "gateBranch": "feature/recloud-stamp-1230",
+ "edition": "ea",
+ "rewind": "off",
+ "regexCases": {
+  "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedA, kCloudedRecloud, kCloudedZ",
+    "ts3fixes: settings on: kCloudedRecloud",
+    "ts3fixes: settings on: kCloudedBorn, kCloudedRecloud, kCloudedVacant"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedRecloudX, kCloudedZ",
+    "ts3fixes: settings on: kCloudedBornUrns",
+    "ts3fixes: settings on: kCloudedRecloudAuto"
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault 0xC0000005 at 0x00000000, step 'x'.",
+    "clouded: native fault at 0x1"
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1",
+    "clouded: native ok"
+   ]
+  },
+  "cloudedborn: .* threw": {
+   "match": [
+    "cloudedborn: save flush threw NullReferenceException",
+    "cloudedborn: mark lot 0x7D6F001A00D62480 threw NullReferenceException (stays loaded)"
+   ],
+   "noMatch": [
+    "cloudedborn: rhleave hooked type=Sims3.Gameplay.Careers.LawEnforcement method=LeaveJobNow slot=RhSLjn01 ea"
+   ]
+  },
+  "clouded: fault in": {
+   "match": [
+    "clouded: fault in teardown (0x00AB5130)"
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1"
+   ]
+  },
+  "[/]Users[/][^<]": {
+   "match": [
+    "path C:/Users/someone/x",
+    "path C:/Users/someone/Documents",
+    "C:/Users/someone/x"
+   ],
+   "noMatch": [
+    "no path here",
+    "path <user>/Documents",
+    "C:/Users/<user>/x"
+   ]
+  },
+  "recloud: out lot=0x[0-9A-F]+ (refused|fail|FAIL)": {
+   "match": [
+    "ts3fixes: recloud: out lot=0x7D6F001A00D62480 FAIL write -20 tokens 5",
+    "recloud: out lot=0x7D6F001A00D62480 refused x (aborted 0, lot untouched)"
+   ],
+   "noMatch": [
+    "recloud: slicing lot=0x7D6F001A00D62480 objects=734"
+   ]
+  },
+  "recloud-stamp: (lot=0x[0-9A-F]+ result=ok .* missed=[1-9]|disagreement)": {
+   "match": [
+    "recloud-stamp: lot=0x7D6F001A00D62480 result=ok nodes=5 changed=1 stamp-ms=2.0 record-ms=1.0 walk-ms=200.0 missed=1 extra=0",
+    "recloud-stamp: disagreement, old walk for the rest of the session"
+   ],
+   "noMatch": [
+    "recloud-stamp: lot=0x7D6F001A00D62480 result=ok nodes=5 changed=1 missed=0 extra=2"
+   ]
+  },
+  "recloud-stamp: ": {
+   "match": [
+    "recloud-stamp: lot=0x7D6F001A00D62480 result=ok"
+   ],
+   "noMatch": [
+    "recloud-commit: lot=0x7D6F001A00D62480 ms census=1"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedRecloudStampDecide(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedRecloud, kCloudedRecloudStampDecide, kX"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedRecloud, kCloudedRecloudStampShadow"
+   ]
+  },
+  "recloud-commit: lot=0x6C11001BA64BDBA0 ms ": {
+   "match": [
+    "ts3fixes: recloud-commit: lot=0x6C11001BA64BDBA0 ms census=1.0"
+   ],
+   "noMatch": [
+    "recloud-commit: lot=0x6C11001AE960E9F0 ms census=1.0"
+   ]
+  },
+  "recloud-commit: lot=0x6C11001B93EA3970 ms ": {
+   "match": [
+    "ts3fixes: recloud-commit: lot=0x6C11001B93EA3970 ms census=1.0"
+   ],
+   "noMatch": [
+    "recloud-commit: lot=0x6C11001AE960E9F0 ms census=1.0"
+   ]
+  },
+  "recloud-commit: lot=0x6C11001FE4606BD0 ms ": {
+   "match": [
+    "ts3fixes: recloud-commit: lot=0x6C11001FE4606BD0 ms census=1.0"
+   ],
+   "noMatch": [
+    "recloud-commit: lot=0x6C11001AE960E9F0 ms census=1.0"
+   ]
+  },
+  "recloud-stamp: lot=0x[0-9A-F]+ ": {
+   "match": [
+    "recloud-stamp: lot=0x7D6F001A00D62480 result=ok nodes=5 changed=0 stamp-ms=2.0 record-ms=1.0 walk-ms=200.0 missed=0 extra=0"
+   ],
+   "noMatch": [
+    "recloud-stamp: disagreement, old walk for the rest of the session"
+   ]
+  },
+  "recloud-stamp: lot=0x[0-9A-F]+ result=ok .* missed=0 ": {
+   "match": [
+    "recloud-stamp: lot=0x7D6F001A00D62480 result=ok nodes=5 changed=0 stamp-ms=2.0 record-ms=1.0 walk-ms=200.0 missed=0 extra=0"
+   ],
+   "noMatch": [
+    "recloud-stamp: lot=0x7D6F001A00D62480 result=ok nodes=5 changed=0 stamp-ms=2.0 record-ms=1.0 walk-ms=200.0 missed=1 extra=0"
+   ]
+  },
+  "recloud-stamp: lot=0x[0-9A-F]+ result=ok .* stamp-ms=([4-9][0-9]|[1-9][0-9][0-9]+)[.]": {
+   "match": [
+    "recloud-stamp: lot=0x7D6F001A00D62480 result=ok nodes=5 changed=0 stamp-ms=40.0 record-ms=1.0 walk-ms=200.0 missed=0 extra=0",
+    "recloud-stamp: lot=0x7D6F001A00D62480 result=ok nodes=5 changed=0 stamp-ms=123.4 record-ms=1.0 walk-ms=200.0 missed=0 extra=0"
+   ],
+   "noMatch": [
+    "recloud-stamp: lot=0x7D6F001A00D62480 result=ok nodes=5 changed=0 stamp-ms=39.9 record-ms=1.0 walk-ms=200.0 missed=0 extra=0",
+    "recloud-stamp: lot=0x7D6F001A00D62480 result=ok nodes=5 changed=0 stamp-ms=4.0 record-ms=1.0 walk-ms=200.0 missed=0 extra=0"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedRecloudStampShadow(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedRecloud, kCloudedRecloudStampShadow, kX"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedRecloud, kCloudedRecloudStampDecide"
+   ]
+  },
+  "recloud-seed: lot=0x6C11001BA64BDBA0 ms=.* objs=[1-9]": {
+   "match": [
+    "ts3fixes: recloud-seed: lot=0x6C11001BA64BDBA0 ms=120.0 sliceable=80.0 open=40.0 write=150.0 objs=55 statics=1.0 scan=2.0"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud-seed: lot=0x6C11001BA64BDBA0 ms=1.0 sliceable=1.0 open=0.0 write=1.0 objs=0 statics=0.0 scan=0.0",
+    "ts3fixes: recloud-commit: lot=0x6C11001BA64BDBA0 ms census=1.0"
+   ]
+  },
+  "recloud-seed: lot=0x6C11001B93EA3970 ms=.* objs=[1-9]": {
+   "match": [
+    "ts3fixes: recloud-seed: lot=0x6C11001B93EA3970 ms=120.0 sliceable=80.0 open=40.0 write=150.0 objs=55 statics=1.0 scan=2.0"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud-seed: lot=0x6C11001B93EA3970 ms=1.0 sliceable=1.0 open=0.0 write=1.0 objs=0 statics=0.0 scan=0.0",
+    "ts3fixes: recloud-commit: lot=0x6C11001B93EA3970 ms census=1.0"
+   ]
+  },
+  "recloud-seed: lot=0x6C11001FE4606BD0 ms=.* objs=[1-9]": {
+   "match": [
+    "ts3fixes: recloud-seed: lot=0x6C11001FE4606BD0 ms=120.0 sliceable=80.0 open=40.0 write=150.0 objs=55 statics=1.0 scan=2.0"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud-seed: lot=0x6C11001FE4606BD0 ms=1.0 sliceable=1.0 open=0.0 write=1.0 objs=0 statics=0.0 scan=0.0",
+    "ts3fixes: recloud-commit: lot=0x6C11001FE4606BD0 ms census=1.0"
+   ]
+  },
+  "frozen-timeout": {
+   "match": [
+    "ts3fixes: recloud: out lot=0x7D6F001A00D62480 frozen-timeout"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud: out lot=0x7D6F001A00D62480 objects=55"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "recloud-sizes-smoke",
+   "asi": "game-copy/ts3native.asi.recloud-commit-1230-ea169",
+   "iniBase": "game-copy/ts3native.ini.v037rc3-1226-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.recloud-commit-dec-1229-ea169",
+   "pinReason": "recloud-commit: stamp arm on the region-cache asi (rcm1230); packages unchanged since 215571a1b",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 20,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "HitchAttr.HitchMs": 50,
+    "HitchAttr.HitchLinesPerMin": 600,
+    "Clouded.SaveLoad": 1
+   },
+   "run": {
+    "repro": "recloud-commit-sizes-smoke-sv"
+   },
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+    "recloud-commit: lot=0x6C11001BA64BDBA0 ms ": 2,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloudStampDecide(, |$)": 1,
+    "recloud-stamp: ": 2,
+    "recloud-seed: lot=0x6C11001BA64BDBA0 ms=.* objs=[1-9]": 2
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "cloudedborn: .* threw": 0,
+    "clouded: fault in": 0,
+    "[/]Users[/][^<]": 0,
+    "recloud: out lot=0x[0-9A-F]+ (refused|fail|FAIL)": 0,
+    "recloud-stamp: (lot=0x[0-9A-F]+ result=ok .* missed=[1-9]|disagreement)": 0,
+    "frozen-timeout": 0
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "stopQueueOnFail": true
+  },
+  {
+   "id": "recloud-sizes-shadow",
+   "asi": "game-copy/ts3native.asi.recloud-commit-1230-ea169",
+   "iniBase": "game-copy/ts3native.ini.v037rc3-1226-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.recloud-commit-shadow-1229-ea169",
+   "pinReason": "recloud-commit: stamp arm on the region-cache asi (rcm1230); packages unchanged since 215571a1b",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 30,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "HitchAttr.HitchMs": 50,
+    "HitchAttr.HitchLinesPerMin": 600,
+    "Clouded.SaveLoad": 1
+   },
+   "run": {
+    "repro": "recloud-commit-sizes-sv"
+   },
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+    "recloud-commit: lot=0x6C11001BA64BDBA0 ms ": 2,
+    "recloud-commit: lot=0x6C11001B93EA3970 ms ": 2,
+    "recloud-commit: lot=0x6C11001FE4606BD0 ms ": 2,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloudStampShadow(, |$)": 1,
+    "recloud-stamp: lot=0x[0-9A-F]+ ": 6,
+    "recloud-stamp: lot=0x[0-9A-F]+ result=ok .* missed=0 ": 1,
+    "recloud-seed: lot=0x6C11001BA64BDBA0 ms=.* objs=[1-9]": 2,
+    "recloud-seed: lot=0x6C11001B93EA3970 ms=.* objs=[1-9]": 2,
+    "recloud-seed: lot=0x6C11001FE4606BD0 ms=.* objs=[1-9]": 2
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "cloudedborn: .* threw": 0,
+    "clouded: fault in": 0,
+    "[/]Users[/][^<]": 0,
+    "recloud: out lot=0x[0-9A-F]+ (refused|fail|FAIL)": 0,
+    "recloud-stamp: (lot=0x[0-9A-F]+ result=ok .* missed=[1-9]|disagreement)": 0,
+    "recloud-stamp: lot=0x[0-9A-F]+ result=ok .* stamp-ms=([4-9][0-9]|[1-9][0-9][0-9]+)[.]": 0,
+    "frozen-timeout": 0
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "stopQueueOnFail": false
+  },
+  {
+   "id": "recloud-sizes-new-1",
+   "asi": "game-copy/ts3native.asi.recloud-commit-1230-ea169",
+   "iniBase": "game-copy/ts3native.ini.v037rc3-1226-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.recloud-commit-dec-1229-ea169",
+   "pinReason": "recloud-commit: stamp arm on the region-cache asi (rcm1230); packages unchanged since 215571a1b",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 30,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "HitchAttr.HitchMs": 50,
+    "HitchAttr.HitchLinesPerMin": 600,
+    "Clouded.SaveLoad": 1
+   },
+   "run": {
+    "repro": "recloud-commit-sizes-sv"
+   },
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+    "recloud-commit: lot=0x6C11001BA64BDBA0 ms ": 2,
+    "recloud-commit: lot=0x6C11001B93EA3970 ms ": 2,
+    "recloud-commit: lot=0x6C11001FE4606BD0 ms ": 2,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloudStampDecide(, |$)": 1,
+    "recloud-stamp: ": 6,
+    "recloud-seed: lot=0x6C11001BA64BDBA0 ms=.* objs=[1-9]": 2,
+    "recloud-seed: lot=0x6C11001B93EA3970 ms=.* objs=[1-9]": 2,
+    "recloud-seed: lot=0x6C11001FE4606BD0 ms=.* objs=[1-9]": 2
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "cloudedborn: .* threw": 0,
+    "clouded: fault in": 0,
+    "[/]Users[/][^<]": 0,
+    "recloud: out lot=0x[0-9A-F]+ (refused|fail|FAIL)": 0,
+    "recloud-stamp: (lot=0x[0-9A-F]+ result=ok .* missed=[1-9]|disagreement)": 0,
+    "frozen-timeout": 0
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "stopQueueOnFail": false
+  },
+  {
+   "id": "recloud-sizes-new-2",
+   "asi": "game-copy/ts3native.asi.recloud-commit-1230-ea169",
+   "iniBase": "game-copy/ts3native.ini.v037rc3-1226-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.recloud-commit-dec-1229-ea169",
+   "pinReason": "recloud-commit: stamp arm on the region-cache asi (rcm1230); packages unchanged since 215571a1b",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 30,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "HitchAttr.HitchMs": 50,
+    "HitchAttr.HitchLinesPerMin": 600,
+    "Clouded.SaveLoad": 1
+   },
+   "run": {
+    "repro": "recloud-commit-sizes-sv"
+   },
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+    "recloud-commit: lot=0x6C11001BA64BDBA0 ms ": 2,
+    "recloud-commit: lot=0x6C11001B93EA3970 ms ": 2,
+    "recloud-commit: lot=0x6C11001FE4606BD0 ms ": 2,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloudStampDecide(, |$)": 1,
+    "recloud-stamp: ": 6,
+    "recloud-seed: lot=0x6C11001BA64BDBA0 ms=.* objs=[1-9]": 2,
+    "recloud-seed: lot=0x6C11001B93EA3970 ms=.* objs=[1-9]": 2,
+    "recloud-seed: lot=0x6C11001FE4606BD0 ms=.* objs=[1-9]": 2
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "cloudedborn: .* threw": 0,
+    "clouded: fault in": 0,
+    "[/]Users[/][^<]": 0,
+    "recloud: out lot=0x[0-9A-F]+ (refused|fail|FAIL)": 0,
+    "recloud-stamp: (lot=0x[0-9A-F]+ result=ok .* missed=[1-9]|disagreement)": 0,
+    "frozen-timeout": 0
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "stopQueueOnFail": false
+  }
+ ]
+}

@@ -1,4 +1,4 @@
-// recloud_all repro step (docs/270 §43): re-cloud every eligible loaded lot at runtime, one "recloud" op at a time (the managed op
+// recloud_all repro step (docs/270 §51): re-cloud every eligible loaded lot at runtime, one "recloud" op at a time (the managed op
 // takes one lot: changed lots first, then lots with a born baseline, then the rest; RecloudPick in CloudedRecloud.cs), until it
 // answers "REFUSED no lot RecloudDecide accepts". Used to build snapshot S2 (= S1 + every eligible lot clouded at runtime).
 //   args: { max?: lots (default 400), lotS?: s per op (default 90), pollS?: s (default 2) }

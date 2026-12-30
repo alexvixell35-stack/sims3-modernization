@@ -10,6 +10,8 @@
 param([string]$GameDir = '', [string]$UserDir = '', [switch]$ReportOnly, [switch]$Yes, [switch]$IgnoreRunning, [switch]$SelfTest)
 
 $ErrorActionPreference = 'Continue'
+# Windows PowerShell 5.1 started from a PowerShell 7 window inherits PS7 module folders first and loses Get-FileHash etc: put its own modules first (this process only)
+if ($PSVersionTable.PSVersion.Major -le 5) { $env:PSModulePath = "$PSHOME\Modules;$env:PSModulePath" }
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $desktop = [Environment]::GetFolderPath('Desktop')
@@ -93,6 +95,7 @@ if ($SelfTest) {
   $pe = New-Object byte[] 512; [BitConverter]::GetBytes([int]0x80).CopyTo($pe, 0x3C); [BitConverter]::GetBytes([uint32]0x6707155C).CopyTo($pe, 0x88)
   [IO.File]::WriteAllBytes((Join-Path $t 'TS3.exe'), $pe)
   Check ((PeStamp (Join-Path $t 'TS3.exe')) -eq '6707155C') 'PE stamp read'
+  Check ((Hash (Join-Path $t 'TS3.exe')).Length -eq 12) 'file hash readable'
   $e = GameEdition $t; Check ($e[0] -eq 'unknown' -and $e[1] -eq 'TS3.exe') "unknown exe -> unknown ($($e -join ' '))"
   Check ((GameEdition (Join-Path $t 'none'))[0] -eq 'unknown') 'no exe -> unknown'
   Check ($knownExes.Count -eq 2 -and @($knownExes.Values) -contains 'EA app 1.69.47') 'known exe table'

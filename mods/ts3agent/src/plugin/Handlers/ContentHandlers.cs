@@ -38,6 +38,7 @@ namespace Ts3Agent
             Dispatcher.Register("camera_sweep", CameraSweep);
             Dispatcher.Register("camera_line", CameraLine);
             Dispatcher.Register("camera_to_tagged", CameraToTagged);
+            Dispatcher.Register("sim_census", SimCensus);
         }
 
         const string kWearOutfit = "Ts3AgentWear";
@@ -288,6 +289,45 @@ namespace Ts3Agent
             r["tracked"] = SpawnedSims().Count;
         }
 
+        // test only, read-only. sim_census {"mark":true} remembers the description ids (survives a load); sim_census {} compares.
+        // missing: marked ids no household has now; dupes: an id listed twice, or on more than one Sim object
+        static object SimCensus(Args a)
+        {
+            List<ulong> marked = DomainState<List<ulong>>("ts3agent.content.census");
+            Dictionary<ulong, bool> ids = new Dictionary<ulong, bool>();
+            Dictionary<ulong, bool> bodies = new Dictionary<ulong, bool>();
+            int dupes = 0, missing = 0, noBody = 0;
+            foreach (Household h in Household.sHouseholdList)
+                foreach (SimDescription d in h.AllSimDescriptions)
+                {
+                    if (ids.ContainsKey(d.SimDescriptionId)) dupes++;
+                    ids[d.SimDescriptionId] = true;
+                    if (d.CreatedSim == null) noBody++;
+                }
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (s.SimDescription == null) continue;
+                if (bodies.ContainsKey(s.SimDescription.SimDescriptionId)) dupes++;
+                bodies[s.SimDescription.SimDescriptionId] = true;
+            }
+            if (a.Bool("mark", false)) { marked.Clear(); marked.AddRange(ids.Keys); }
+            foreach (ulong id in marked) if (!ids.ContainsKey(id)) missing++;
+            Dictionary<string, object> r = new Dictionary<string, object>();
+            r["marked"] = marked.Count;
+            r["ids"] = ids.Count;
+            r["noBody"] = noBody;
+            r["missing"] = missing;
+            r["dupes"] = dupes;
+            // the ids themselves, for a check that has to outlive the game process (quit-cycle.ts --record / --expect)
+            if (a.Bool("list", false))
+            {
+                List<object> list = new List<object>();
+                foreach (ulong id in ids.Keys) list.Add(id.ToString());
+                r["list"] = list;
+            }
+            return r;
+        }
+
         // Horses only go where they can walk in: a household whose lot has a box stall first; else a lot with no elevator,
         // no apartment shell and its outside door on the ground floor (IsApartmentLot is only University's subtype, so a
         // Late Night tower unit passed it; a horse there fails GoHome with result 16/18). Dogs and cats may live anywhere.
@@ -432,6 +472,7 @@ namespace Ts3Agent
         // camera {lot?, at?: object, offset?:{x,y,z}, pos?:{x,y,z}, target?:{x,y,z}}: set the camera (CameraController.SetPositionAndTarget, what
         // -campos/-camtarget do at load); no args = read only. Returns the current pose.
         // M10: max zoom out (high pos.y) and pan the town, diffing commitMB and the largest free block between poses.
+        // world {up?}: view over the town from the clear spot nearest its lots, eye and target out of must-load range (WorldView.cs); returns clear_m.
         // lot: onto that lot's centre (FindLotByName: "home", "far" or a name), so a world-neutral repro needs no coordinates.
         // Any pose set first drops the game's object follow (Camera.FollowSim -> EnableObjectFollow, e.g. RabbitHole
         // re-enabling it for the selected Sim going to work): a follow overrides the pose every frame (docs/222 §11.12).
@@ -440,7 +481,7 @@ namespace Ts3Agent
         {
             RequireLive();
             Dictionary<string, object> r = Util.Obj();
-            if (a.Has("lot") || a.Has("pos") || a.Has("target") || a.Has("at"))
+            if (a.Has("lot") || a.Has("pos") || a.Has("target") || a.Has("at") || a.Has("world"))
             {
                 ulong followed = CameraController.GetObjectFollowId();
                 r["followed_id"] = followed;
@@ -451,7 +492,51 @@ namespace Ts3Agent
                     CameraController.DisableObjectFollow();
                 }
             }
-            if (a.Has("lot"))
+            if (a.Has("world"))
+            {
+                // world: a view looking down over the town's lots (up m above the lots' mean height, default 150). The eye goes to the
+                // clear spot nearest the lots' centroid, searched up to 400 m past the lot area (sea or empty ground counts), and looks
+                // toward the centroid; the target is the last point on that line still 250 m from every lot (WorldView.Aim), so
+                // ts3fixes' near-the-camera must-load (target and eye) does not page clouded lots in. bp-publicroom c1205d3: eye
+                // (tx, +600, tz-60) came back as y 130.9 with the target re-derived 806 m north at a 4 deg pitch (the game clamps the
+                // height and keeps the yaw), so frames showed hills and sea. clear_m = eye clearance; target_clear_m = clearance of the
+                // target the game kept (read back); zoom/zoom_max/pitch_deg = the camera's own read-back.
+                List<float> wx = new List<float>(), wz = new List<float>(); float wy = 0f;
+                foreach (Lot l in LotManager.AllLots) if (l != null && !l.IsWorldLot) { Vector3 lc = l.GetCenterPosition(); wx.Add(lc.x); wz.Add(lc.z); wy += lc.y; }
+                if (wx.Count == 0) throw new McpException("world: no lots");
+                float[] ax = wx.ToArray(), az = wz.ToArray();
+                float ex, ez, clear, tx, tz, zmin, zmax;
+                WorldView.Pick(ax, az, 0f, 400f, out ex, out ez, out clear);
+                WorldView.Aim(ax, az, ex, ez, out tx, out tz);
+                // The game re-derives the target it keeps (bp-publicroom rerun1-1206: Aim's target >= 250 m clear came back at -45 m,
+                // zoom 830 > zoom_max 110; c1205d3: 806 m at a 4 deg pitch), so the kept target and eye are read back per try: the aim
+                // point at full, then quarter distance, turned 0, +-45, +-90, +-135, 180 deg off the centroid line, first pose with both
+                // 250 m clear wins (toward the town first, then away over empty ground). Never clear: the old pose back, then FAIL.
+                Vector3 oldPos = CameraController.GetPosition(), oldTarget = CameraController.GetTarget();
+                float y = wy / wx.Count, up = (float)a.Double("up", 150), f = 1f, yaw = 0f;
+                Vector3 kept = oldTarget, eye = oldPos;
+                int[] yaws = { 0, 45, -45, 90, -90, 135, -135, 180 };
+                int tries = 0;
+                for (; tries < 16; tries++)
+                {
+                    f = tries % 2 == 0 ? 1f : 0.25f; yaw = (float)(yaws[tries / 2] * Math.PI / 180);
+                    float dx = (tx - ex) * f, dz = (tz - ez) * f, c = (float)Math.Cos(yaw), s = (float)Math.Sin(yaw);
+                    CameraController.SetPositionAndTarget(new Vector3(ex, y + up, ez), new Vector3(ex + dx * c - dz * s, y, ez + dx * s + dz * c));
+                    kept = CameraController.GetTarget(); eye = CameraController.GetPosition();
+                    if (WorldView.Clear(ax, az, kept.x, kept.z) >= WorldView.NearM && WorldView.Clear(ax, az, eye.x, eye.z) >= WorldView.NearM) break;
+                }
+                if (tries == 16)
+                {
+                    float kc = WorldView.Clear(ax, az, kept.x, kept.z);
+                    CameraController.SetPositionAndTarget(oldPos, oldTarget);
+                    throw new McpException("world: no pose kept the target and eye 250 m from every lot (last target " + Math.Round(kc) + " m, eye clear " + Math.Round(clear) + " m)");
+                }
+                CameraController.GetRegularZoomLimits(out zmin, out zmax);
+                r["world_lots"] = wx.Count; r["clear_m"] = Math.Round(clear); r["target_clear_m"] = Math.Round(WorldView.Clear(ax, az, kept.x, kept.z));
+                r["eye_clear_m"] = Math.Round(WorldView.Clear(ax, az, eye.x, eye.z)); r["aim_frac"] = Math.Round(f, 3); r["aim_yaw_deg"] = yaws[tries / 2]; r["tries"] = tries + 1;
+                r["zoom"] = Math.Round(CameraController.GetZoom(), 1); r["zoom_max"] = Math.Round(zmax, 1); r["pitch_deg"] = Math.Round(CameraController.GetPitchDegrees(), 1);
+            }
+            else if (a.Has("lot"))
             {
                 string ln = a.Str("lot");
                 Lot vl = ln.StartsWith("lot:") ? FindLot(ln.Substring(4)) : FindLotByName(ln);  // lot:<id> too (a stitched world has no lot names to rely on)

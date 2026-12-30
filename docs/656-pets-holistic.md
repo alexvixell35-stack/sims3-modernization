@@ -211,7 +211,7 @@ lot with a front door; a unicorn that had one would get EA's own mailbox plan), 
 ## 6. Repro (`pet_repro`, `PetReproHandlers.cs`; entries in `tools/harness/repros.json`)
 
 `pet_repro {mode, start: true, seconds} | {result: true} | {stop: true}`; result: pet, lot, current interaction, reached /
-left and when, counter deltas 4170-4180 and 4622. Same steps in both arms, only the `patches` switch differs (`$on`):
+left and when, counter deltas 4170-4180 and 4622. Same steps in both arms, only the `patches` switch differs (false, then true, each read back):
 
 | Repro id | Mode | OFF | ON |
 |---|---|---|---|
@@ -220,8 +220,8 @@ left and when, counter deltas 4170-4180 and 4622. Same steps in both arms, only 
 | `pet-long-visit` | visit: an owned NPC pet at a lot >= 250 m from the active Sim, EA's VisitCommunityLot to a far community lot | walks | 4179 +1, `petlonghome: placed ... via visit` |
 | `pet-long-home` | home: the same, EA's GoHome to its far home lot (petlonghome, §8.2) | walks | 4622 +1, `petlonghome: placed ... via gohome` |
 
-Run as an off/on pair: `node tools/harness/queue.ts` with a job per arm (`fixesOff` / `fixesOn`, or the repro's `$on`
-resolved per arm), BP save; a pick that finds nothing is "not triggered" (N/A), not FAIL.
+Run as an off/on pair: `node tools/harness/queue.ts` with one job: since 2026-12-22 the repro itself runs
+the off arm, then the on arm, BP save; a pick that finds nothing is "not triggered" (N/A), not FAIL.
 
 ### 6.1 First run, s133 (Bridgeport, phase-20261119-1902): the repro stressed nothing; reworked
 

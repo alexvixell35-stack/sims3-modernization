@@ -1,0 +1,78 @@
+start,end,functions,subsystem,detail,confidence,stutter_rank,verified_names,functions_with_strings,evidence
+0x00401000,0x00405129,94,resource system,low-level async file streaming (RWFS),medium,4,4,5,verified RWFS names
+0x00405130,0x0040FF8D,246,script/config text,ArgScript parser,high,8,0,73,Services/ArgScript tags
+0x00410000,0x00414E62,82,platform,"window canvas, mouse, IME",high,7,13,9,Services/EAApp tags
+0x004150F0,0x00419CD0,39,unknown,,none,9,0,0,no strings or names
+0x00419CE0,0x004303F4,211,middleware,JPEG codec,medium,8,0,2,JPEGMEM string
+0x00430400,0x00441E14,183,middleware,zlib and PNG,high,6,1,61,"zlib and libpng messages, verified zlib_inflate"
+0x00441E20,0x004462A1,93,middleware,EAGimex image library,high,8,0,4,UI/EAGimex tags
+0x004462B0,0x0044D59D,97,platform,locale and message server,high,8,10,36,"Services/EALocale, EAMessage tags"
+0x0044D800,0x00467EDC,460,UI,"EAText: fonts, styles, typesetter",high,5,13,63,UI/EAText tags
+0x00467EE0,0x00470B65,92,unknown,,none,9,0,8,no strings or names
+0x00470B70,0x004723EC,44,script/config text,XML reader (EA),medium,7,0,2,verified XmlReader names
+0x004723F0,0x0047A252,72,unknown,,none,9,0,0,font code follows; no direct evidence
+0x0047A2C0,0x0049BA25,267,middleware,font rasteriser (Type 1 / TrueType),medium,8,0,11,Type 1 font keywords
+0x0049BA30,0x004A0976,97,platform,"input manager, XInput",high,7,6,7,Services/InputMan tags
+0x004A0980,0x004B3EBD,366,resource system,"ResourceMan, DBPF packages, resource config",high,2,35,46,ResourceSystem and ResourceLoad tags
+0x004B3EC0,0x004CC7BB,264,script/config text,UTFXML DOM and reader,high,7,0,43,Services/UTFXML tags
+0x004CC810,0x004D8C9F,205,debug/crash,"call stack, asserts, profiler",high,8,0,52,Services/EACallStack tags
+0x004D8E80,0x004DF599,169,platform,"EAIO files, directory watch",high,4,3,30,Services/EAIO tags
+0x004DF5A0,0x004E8555,221,memory/threads,"EAThread, general allocator, zone objects",high,2,39,14,verified GeneralAllocator and EAThread names
+0x004E8590,0x00500303,425,platform,"UTFFoundation: command line, ini, shared libraries, timers",high,7,12,63,Services/UTFFoundation tags
+0x00500310,0x0055C033,1164,UI,UTFWin window manager and controls,high,4,64,126,UI/UTFWin tags
+0x0055C040,0x00588768,815,animation,"clips, controllers, rigs, IK",high,3,17,94,Animation tags
+0x00588770,0x005928EB,180,platform,"service manager, config, crash reporter",high,7,12,73,Services tags
+0x005928F0,0x005A1BE0,313,platform,"job manager, frame database, game input, string tables",high,2,66,76,"Services/JobManager tags, verified JobManager names"
+0x005A1BF0,0x0060AD8F,1834,CAS,"part caches, search, compositor, model and Sim builder",high,3,182,401,"CAS tags, verified SimService names"
+0x0060AE00,0x0060CDDE,34,online,"user log, message pipe",medium,9,0,15,SIGS tags
+0x0060CDE0,0x0061A454,320,renderer,"D3D9 device, textures, buffers",high,1,88,24,"Services/Device tags, verified Device and Texture names"
+0x0061A460,0x0067DC3A,1102,routing,"cell A*, lot path planner, footprints, room graph",high,1,275,217,Routing tags; docs/669: 61% of sim CPU in hitch windows lies in 0x618000-0x680000
+0x0067DC50,0x0068730B,121,routing,"terrain rays, physics quadtree and shapes",medium,2,50,21,Physics tags; docs/669: terrain rays 20-23% of routing samples
+0x006873D0,0x0069D7D2,385,renderer,"instances, materials, text rendering",high,1,20,54,Renderer tags
+0x0069D7E0,0x006C930D,853,renderer,"lighting: rooms, solver, probes",high,1,2,81,Lighting tags
+0x006C9310,0x0070D362,1119,renderer,"materials, models, render system, scene manager",high,1,62,193,"Renderer tags, verified Renderer and Scene names"
+0x0070D3C0,0x00718AAA,111,renderer,SpeedTree renderer,high,3,1,24,SpeedTree tags
+0x00718AB0,0x007260BB,198,renderer,"Swarm glue, render services, UI renderer",medium,2,13,36,Renderer and Swarm tags
+0x007260E0,0x00739FEC,373,resource system,"async loader, factories, memory DB, resource cache",high,1,21,84,"ResourceLoad tags, verified AsyncLoader and ResourceCache names"
+0x0073A140,0x0074A7FC,287,script glue,"animation, online and general script hosts",high,3,100,96,"Scripting tags, internal calls"
+0x0074A850,0x00766DF7,242,script glue,"routing host: routes, goals, destinations",high,1,86,54,"Routing tags, verified Route names"
+0x00766E80,0x00798DD5,619,script glue,"script, UI and world hosts",high,3,322,134,"Scripting tags, internal calls"
+0x00798DE0,0x007A1E93,210,renderer,shader system,high,1,27,37,Shader tags
+0x007A1EA0,0x007C4491,445,middleware,SpeedTree library,high,7,1,102,SpeedTree tags
+0x007C44A0,0x007CC348,119,online,"cookies, CSV files",high,9,0,57,SIGS and CsvFile tags
+0x007CC350,0x007DD1D3,404,platform,"product info, ini, registry, streams",high,8,11,86,Services tags
+0x007DD260,0x007F365F,371,UI,"game UI: collections, layouts, IME, cursor",high,4,24,82,UI tags
+0x007F3660,0x008066BD,335,animation,SACS state machines,high,3,1,69,SACS tags
+0x00806700,0x00837B49,516,routing,"routing world, options, jobs, path results",high,1,103,106,"Routing tags, verified RoutingWorld names"
+0x00837B60,0x00861128,387,locomotion,"route following, vehicles, avoidance",high,1,16,79,"Locomotion tags, verified RouteFollow names"
+0x00861130,0x00872E27,289,audio,"ambience, music, playlists",high,5,2,61,Audio tags
+0x00872E50,0x0089F429,670,online,"downloads, web services",high,9,6,277,SIGS tags
+0x0089F4D0,0x008C20A8,506,audio,"sound resources, emitters, submixes",high,5,4,99,Audio tags
+0x008C20B0,0x00929140,926,effects,Swarm particles and effect scripts,high,3,4,215,Swarm tags
+0x009291B0,0x00968F9F,1019,objects,"object service, components",high,2,78,132,"Objects tags, verified ObjectService names"
+0x00968FA0,0x009821EA,283,camera,camera controllers,high,3,5,38,"Misc/Camera tags, verified CameraCtl names"
+0x009821F0,0x009D7281,1019,content install,"download content, exports, store items",high,9,30,381,DownloadContent tags
+0x009D72A0,0x009E403A,219,audio/video,"video textures, video capture",high,8,0,53,Video and VideoRecording tags
+0x009E4040,0x00A4422B,1463,online,"ads, web browser, SOAP, wall posts, passport",high,9,2,441,SIGS and SOAP strings
+0x00A44230,0x00AAB20A,1433,world/lot,"build surfaces: ceilings, columns, fences, floors",high,3,4,294,Lot and LotRenderer tags
+0x00AAB320,0x00B08938,1428,world/lot,"save, lots, LOD creation, impostors, terrain, water",high,1,54,225,"World and Lot tags, verified Lot and LotLODCreator names"
+0x00B08940,0x00B70032,1046,world/lot,"walls, stairs, placement tests, pools",high,3,8,237,Lot and World tags
+0x00B70040,0x00B894AE,242,world/lot,roads,high,4,0,62,RoadNetwork tags
+0x00B894B0,0x00C0EB99,807,world/lot,"roofs, rooms",high,4,2,153,Roof and RoomManager tags
+0x00C0EBA0,0x00C21A11,263,renderer,"sky, sea life, weather",medium,3,1,62,Misc/Weather and Renderer tags
+0x00C21A20,0x00C5D00F,953,world/lot,"terrain data, blend maps, wall geometry",high,3,19,140,Terrain and WallGeometry tags
+0x00C5D010,0x00C7E49C,395,world/lot,"world manager, lot grid, object manager",high,1,55,89,"World tags, verified WorldManager names"
+0x00C7E4B0,0x00C8FCBD,344,world/lot,terrain LOD and chunks,high,3,9,45,Terrain tags
+0x00C8FCC0,0x00D4A5B4,2153,world/lot,catalog and build tools,high,6,25,449,UserTool and Catalog tags
+0x00D4A5C0,0x00D657F7,278,UI,thumbnail manager and renderer,high,2,11,69,ThumbnailManager tags
+0x00D65800,0x00D6FF9D,93,world/lot,precipitation,medium,4,0,14,World/Weather tags
+0x00D6FFA0,0x00D9D376,363,Mono VM,script host,high,1,25,42,"Scripting/MonoScriptHost tags, verified ScriptHost names"
+0x00D9D3B0,0x00E39C54,1913,Mono VM,natively compiled class library bodies,medium,2,4,0,docs/130: native body range 0xD9D2D0-0xE3A530
+0x00E39C60,0x00E5278C,386,Mono VM,garbage collector,high,1,59,99,"collector messages, verified GC names"
+0x00E52790,0x00EBFF23,1300,Mono VM,"interpreter, metadata, eglib",high,1,66,524,"Mono source paths, verified mono names"
+0x00EBFF70,0x00ECCBCE,193,game shell,"app start, main loop, load states",high,2,36,70,"Services/GameHost tags, verified App names"
+0x00ECCBD0,0x00F20001,809,audio,"rw::audio core, sound and movie players",high,5,0,53,rw::audio strings
+0x00F20010,0x00F4855C,390,audio/video,video and audio codecs,high,8,0,16,"encoder and decoder names, codec messages"
+0x00F48DE0,0x00F6D65D,731,online,"telemetry beacon, embedded Lua and sockets",high,9,0,182,rad_ and Lua messages
+0x00F6D670,0x00F7CCD8,244,online,"UPnP, HTTP client",medium,9,1,22,UPnP and HTTP strings
+0x00F7CCDC,0x00F9093D,210,CRT,"C runtime glue, import thunks, exception handlers",medium,9,1,10,verified entry point; unwind bodies after 0xF7F000

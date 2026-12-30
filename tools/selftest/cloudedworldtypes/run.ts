@@ -2,6 +2,7 @@
 // Windows (.NET Framework csc).
 //   node tools/selftest/cloudedworldtypes/run.ts
 import { execFileSync, CSC } from '../csc-shim.ts';
+import { killed as kill, testPasses } from '../mutant.ts';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
@@ -11,14 +12,14 @@ const out = join(ROOT, 'build', 'selftest');
 mkdirSync(out, { recursive: true });
 const test = join(import.meta.dirname, 'CloudedWorldTypesTest.cs');
 const exe = join(out, 'cloudedworldtypes-test.exe');
-execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`, test, join(SRC, 'CloudedWorldTypesCore.cs')], { stdio: 'inherit' });
-execFileSync(exe, [], { stdio: 'inherit' });
+execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`, test, join(SRC, 'CloudedWorldTypesCore.cs')], { windowsHide: true, stdio: 'inherit' });
+execFileSync(exe, [], { windowsHide: true, stdio: 'inherit' });
 
 // wiring by source text (the game DLLs are not loadable here): mark, live scan, pin, replay and the switch
 const fail = (m: string) => { console.log('FAIL ' + m); process.exit(1); };
 const born = readFileSync(join(SRC, 'CloudedBorn.cs'), 'utf8'), cen = readFileSync(join(SRC, 'CloudedCensus.cs'), 'utf8');
 const glue = readFileSync(join(SRC, 'CloudedWorldTypes.cs'), 'utf8'), inst = readFileSync(join(SRC, 'Instantiator.cs'), 'utf8');
-if (!inst.includes('[Tunable] public static bool kCloudedWorldTypes = false;')) fail('kCloudedWorldTypes must exist, default off');
+if (!inst.includes('[Tunable] public static bool kCloudedWorldTypes = true;')) fail('kCloudedWorldTypes must exist, default on');
 if (!glue.includes('ShortcutOn("cloudedborn") && Instantiator.kCloudedWorldTypes')) fail('lever must need cloudedborn');
 if (!born.includes('bool spawnerQuiet = CwtSpawnerQuiet(future);')) fail('mark spawner rule not from CloudedWorldTypes');
 if (!(born.indexOf('CwtMarkStart(future);') >= 0 && born.indexOf('CwtMarkStart(future);') < born.indexOf('CwtFutureRefuses(future, lot)'))) fail('mark must read the cause-effect dirty flag before the lot loop');
@@ -29,8 +30,8 @@ if (!pick.includes('lot.Household.IsFutureDescendantHousehold') || !pick.include
 if (!glue.includes('cc.SetValue(sd, keep);')) fail('mark must restore the cached cost it computed');
 if (!born.includes('CldFacts(f, lot, null, active, cam, sims, refs, refsKnown, CwtFutureRefuses(future, lot))')) fail('mark rule 12 not per lot');
 if (!born.includes('CloudedWorldTypes.FutureRefuses(future, CwtOn(), sCwtHooked, lot.IsResidentialLot, CwtLivePickServed(lot.LotId))')) fail('live scan rule 12 must read the row record (would page every future lot in)');
-if (!born.includes('uint rowExt = CwtRow(future, lot.LotId)') || !born.includes('if (rowExt != 0) CloudedNative.MarkExt(Lo(lot.LotId), Hi(lot.LotId), rowExt);')) fail('mark row ext word must carry the lever bits (pick record, spawner, docs/370 §55)');
-if (!glue.includes('static uint CwtRowOf(ulong id) { return CloudedNative.Expect(Lo(id), Hi(id), 5); }')) fail('lever bits must be read from the ext word (docs/370 §55)');
+if (!born.includes('uint rowExt = CwtRow(future, lot.LotId)') || !born.includes('if (rowExt != 0) CloudedIc.MarkExt(Lo(lot.LotId), Hi(lot.LotId), rowExt);')) fail('mark row ext word must carry the lever bits (pick record, spawner, docs/370 §55)');
+if (!glue.includes('static uint CwtRowOf(ulong id) { return CloudedIc.Expect(Lo(id), Hi(id), 5); }')) fail('lever bits must be read from the ext word (docs/370 §55)');
 if (!(glue.indexOf('PassPageIn(pass != 0') < glue.lastIndexOf('sCwtBornAtPass.Clear();'))) fail('spawner lots page in before the born set is taken');
 if (!pick.includes('CloudedWorldTypes.RowPick(row)') || pick.includes('sCwtPick.')) fail('pick must serve the persisted row, not mark-session memory');
 if (!born.includes('CbWorldStartReplay(lot, k.Flags); CwtReplay(lot);')) fail('arrival-pass replay must follow the world-start replay');
@@ -66,8 +67,10 @@ for (const [name, from, to] of mutants) {
   if (!core.includes(from)) fail('mutant anchor missing: ' + name);
   const mf = join(out, 'CloudedWorldTypesCore.mutant.cs'), me = join(out, 'cloudedworldtypes-mutant.exe');
   writeFileSync(mf, core.replace(from, to));
-  execFileSync(CSC, ['/nologo', '/platform:x86', '/langversion:5', `/out:${me}`, test, mf], { stdio: 'ignore' });
-  try { execFileSync(me, [], { stdio: 'ignore' }); console.log('FAIL mutant survived: ' + name); } catch { killed++; }
+  if (kill(name, () => {
+    execFileSync(CSC, ['/nologo', '/platform:x86', '/langversion:5', `/out:${me}`, test, mf], { windowsHide: true, stdio: 'ignore' });
+    return testPasses(me, name, 120_000);
+  })) killed++;
 }
 if (killed !== mutants.length) process.exit(1);
 console.log(`mutations killed ${killed}/${mutants.length}`);

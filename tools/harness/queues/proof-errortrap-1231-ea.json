@@ -1,0 +1,391 @@
+{
+ "note": "proof-errortrap-1231 (WRITTEN, NOT RUN): does kCloudedErrorTrap keep an object ErrorTrap would delete. EA. Limit: a queued delete is kept while lots are out, not that the holder was on an out lot. About 12 min. docs/handoff/proof-errortrap-1231.md.",
+ "edition": "ea",
+ "gateBranch": "merge/clouding-final-1231",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/ts3agent.package.clfinal1231d-ea169",
+ "rewind": "off",
+ "rewindReason": "each job starts its own new game",
+ "jobs": [
+  {
+   "id": "proof-errortrap-1231",
+   "note": "[est 12 min] Stress test with a synthetic queued object. NRaas ErrorTrap (player's copy, mod set) + one test object in its silent delete list at the load scan: kept, then save and reload.",
+   "asi": "game-copy/ts3native.asi.clfinal1231d-ea169",
+   "iniBase": "game-copy/ts3native.ini.clfinal1231d-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.proof-errortrap-1231",
+   "agentPackage": "game-copy/ts3agent.package.clfinal1231d-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 60,
+   "ini": {
+    "Clouded.Born": 1,
+    "Clouded.Verbose": 0,
+    "Startup.DxDiagCache": 1,
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "run": {
+    "repro": "clouded-errortrap-sv"
+   },
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kCloudedErrorTrap(, |$)": 1,
+    "errortrapcloud: ErrorTrap found version=\\d+( \\(not the version read, same members\\))? guard=on ": 1,
+    "errortrapcloud: test fired id=0x[0-9A-F]+ type=\\S+ lot=0x[0-9A-F]{16} veto=lot-out": 1,
+    "errortrapcloud: kept \\S+ id=0x[0-9A-F]+ lot=0x[0-9A-F]{16} reason=lot-out test=1": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "cloudedborn: .* threw": 0,
+    "recloud: .* threw": 0,
+    "errortrapcloud: ErrorTrap version \\d+ has other members": 0,
+    "errortrapcloud: .*delete step not hooked": 0,
+    "errortrapcloud: .*threw": 0
+   },
+   "modSet": "game-copy/mod-sets/proof-j5-1231-errortrap",
+   "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kCloudedErrorTrap(, |$)": {
+     "match": [
+      "ts3fixes: settings on: kA, kCloudedErrorTrap, kB"
+     ],
+     "noMatch": [
+      "ts3fixes: settings on: kCloudedErrorTrapX"
+     ]
+    },
+    "errortrapcloud: ErrorTrap found version=\\d+( \\(not the version read, same members\\))? guard=on ": {
+     "match": [
+      "errortrapcloud: ErrorTrap found version=100 guard=on (delete lists, reference clearing, load scan lists) lots-out=12",
+      "errortrapcloud: ErrorTrap found version=101 (not the version read, same members) guard=on (delete lists, reference clearing, load scan lists) lots-out=12"
+     ],
+     "noMatch": [
+      "errortrapcloud: ErrorTrap found version=100 guard=off (delete lists, reference clearing, load scan lists) lots-out=12"
+     ]
+    },
+    "errortrapcloud: test fired id=0x[0-9A-F]+ type=\\S+ lot=0x[0-9A-F]{16} veto=lot-out": {
+     "match": [
+      "errortrapcloud: test fired id=0x9A0F type=Sims3.Gameplay.Objects.Seating.ChairDining lot=0x0A12BC0000000001 veto=lot-out"
+     ],
+     "noMatch": [
+      "errortrapcloud: test fired id=0x9A0F type=Sims3.Gameplay.Objects.Seating.ChairDining lot=0x0A12BC0000000001 veto=none"
+     ]
+    },
+    "errortrapcloud: ErrorTrap version \\d+ has other members": {
+     "match": [
+      "errortrapcloud: ErrorTrap version 101 has other members, nothing guarded"
+     ],
+     "noMatch": [
+      "errortrapcloud: ErrorTrap found version=101 guard=on (delete lists, reference clearing, load scan lists) lots-out=12"
+     ]
+    },
+    "errortrapcloud: .*delete step not hooked": {
+     "match": [
+      "errortrapcloud: ErrorTrap version 100, delete step not hooked, nothing guarded"
+     ],
+     "noMatch": [
+      "errortrapcloud: world quit threw Exception"
+     ]
+    },
+    "errortrapcloud: .*threw": {
+     "match": [
+      "errortrapcloud: world quit threw Exception",
+      "errortrapcloud: read threw NullReferenceException, its lists stay"
+     ],
+     "noMatch": [
+      "errortrapcloud: test armed, no lot out",
+      "errortrapcloud: test op failed NullReferenceException"
+     ]
+    },
+    "clouded: native fault": {
+     "match": [
+      "clouded: native fault at 0x1"
+     ],
+     "noMatch": [
+      "clouded: no fault"
+     ]
+    },
+    "clouded: fault in": {
+     "match": [
+      "clouded: fault in page-in"
+     ],
+     "noMatch": [
+      "clouded: default"
+     ]
+    },
+    "cloudedborn: .* threw": {
+     "match": [
+      "cloudedborn: finish threw Exception"
+     ],
+     "noMatch": [
+      "cloudedborn: status left 0"
+     ]
+    },
+    "recloud: .* threw": {
+     "match": [
+      "recloud: step threw Exception"
+     ],
+     "noMatch": [
+      "recloud: step done"
+     ]
+    },
+    "errortrapcloud: kept \\S+ id=0x[0-9A-F]+ lot=0x[0-9A-F]{16} reason=lot-out test=1": {
+     "match": [
+      "errortrapcloud: kept Sims3.Gameplay.Objects.Seating.ChairDining id=0x9A0F lot=0x0A12BC0000000001 reason=lot-out test=1",
+      "errortrapcloud: kept Sims3.Gameplay.Objects.Seating.ChairDining id=0x9A0F lot=0x0A12BC0000000001 reason=lot-out test=1 (last line of this load)"
+     ],
+     "noMatch": [
+      "errortrapcloud: kept Sims3.Gameplay.Objects.Seating.ChairDining id=0x9A0F lot=0x0A12BC0000000001 reason=lot-out"
+     ]
+    }
+   }
+  }
+ ],
+ "regexCases": {
+  "^ts3fixes: settings on: (.*, )?kCloudedModGuardG1(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedBorn, kCloudedModGuardG1"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedModGuardG1X"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedModGuardG2(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedBorn, kCloudedModGuardG2"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedModGuardG2X"
+   ]
+  },
+  "recloud: guard act=cancel entry=E2 by=\\S+ phase=F lot=0x[0-9A-F]{16}": {
+   "match": [
+    "ts3fixes: recloud: guard act=cancel entry=E2 by=op phase=F lot=0x6C11001A7E037850"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud: guard act=refuse entry=E2 by=op phase=F lot=0x6C11001A7E037850"
+   ]
+  },
+  "recloud: guard act=flush entry=E2 by=\\S+ phase=D lot=0x[0-9A-F]{16}": {
+   "match": [
+    "ts3fixes: recloud: guard act=flush entry=E2 by=op phase=D lot=0x6C11001A7E037850"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud: guard act=refuse entry=E2 by=op phase=D lot=0x6C11001A7E037850"
+   ]
+  },
+  "recloud: guard act=cancel entry=E5 by=\\S+ phase=F lot=0x[0-9A-F]{16}": {
+   "match": [
+    "ts3fixes: recloud: guard act=cancel entry=E5 by=op phase=F lot=0x6C11001A7E037850"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud: guard act=refuse entry=E5 by=op phase=F lot=0x6C11001A7E037850"
+   ]
+  },
+  "recloud: guard act=tombstone entry=E5 by=\\S+ phase=D lot=0x[0-9A-F]{16}": {
+   "match": [
+    "ts3fixes: recloud: guard act=tombstone entry=E5 by=op phase=D lot=0x6C11001A7E037850"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud: guard act=refuse entry=E5 by=op phase=D lot=0x6C11001A7E037850"
+   ]
+  },
+  "recloud: guard tombstone lot=0x[0-9A-F]{16} ids=[1-9][0-9]* destroyed=[1-9]": {
+   "match": [
+    "ts3fixes: recloud: guard tombstone lot=0x6C11001A7E037850 ids=1 destroyed=1"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud: guard tombstone lot=0x6C11001A7E037850 ids=1 destroyed=0"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedMasterPush(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedBorn, kCloudedMasterPush"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedMasterPushX"
+   ]
+  },
+  "clouded-masterpush: lot=0x[0-9A-F]{16} pushed=\\d+ list-fx=[1-9]": {
+   "match": [
+    "ts3fixes: clouded-masterpush: lot=0x6C11001A7E037850 pushed=0 list-fx=1"
+   ],
+   "noMatch": [
+    "ts3fixes: clouded-masterpush: lot=0x6C11001A7E037850 pushed=0 list-fx=0"
+   ]
+  },
+  "clouded-masterpush: check lot=0x[0-9A-F]{16} dependents=[1-9][0-9]*( late=1)? equal": {
+   "match": [
+    "ts3fixes: clouded-masterpush: check lot=0x6C11001A7E037850 dependents=1 equal"
+   ],
+   "noMatch": [
+    "ts3fixes: clouded-masterpush: check lot=0x6C11001A7E037850 dependents=1 differs [x]"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedBorn, kCloudedRecordSkip"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedRecordSkipX"
+   ]
+  },
+  "recskip: pick lots=3 skips=[1-9][0-9]*": {
+   "match": [
+    "recskip: pick lots=3 skips=18 rabbithole=True written=18"
+   ],
+   "noMatch": [
+    "recskip: pick lots=3 skips=0 rabbithole=True written=0"
+   ]
+  },
+  "recskip: census lots=[1-9][0-9]* equal=[1-9][0-9]* differs=0$": {
+   "match": [
+    "recskip: census lots=3 equal=3 differs=0"
+   ],
+   "noMatch": [
+    "recskip: census lots=3 equal=2 differs=1"
+   ]
+  },
+  "clouded: recskip open rows=[1-9][0-9]* measured=\\d+ skipped=[1-9]": {
+   "match": [
+    "clouded: recskip open rows=41022 measured=1 skipped=18"
+   ],
+   "noMatch": [
+    "clouded: recskip open rows=41022 measured=1 skipped=0"
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault"
+   ],
+   "noMatch": [
+    "recskip: census lots=3 equal=3 differs=0"
+   ]
+  },
+  "clouded: fault in": {
+   "match": [
+    "clouded: fault in"
+   ],
+   "noMatch": [
+    "recskip: census lots=3 equal=3 differs=0"
+   ]
+  },
+  "cloudedborn: .* threw": {
+   "match": [
+    "cloudedborn: x threw"
+   ],
+   "noMatch": [
+    "recskip: census lots=3 equal=3 differs=0"
+   ]
+  },
+  "recloud: .* threw": {
+   "match": [
+    "recloud: x threw"
+   ],
+   "noMatch": [
+    "recskip: census lots=3 equal=3 differs=0"
+   ]
+  },
+  "FAIL frozen-check": {
+   "match": [
+    "recloud: FAIL frozen-check lot"
+   ],
+   "noMatch": [
+    "recskip: census lots=3 equal=3 differs=0"
+   ]
+  },
+  "clouded-masterpush: check .* differs": {
+   "match": [
+    "clouded-masterpush: check x differs"
+   ],
+   "noMatch": [
+    "recskip: census lots=3 equal=3 differs=0"
+   ]
+  },
+  "clouded-masterpush: .* threw": {
+   "match": [
+    "clouded-masterpush: x threw"
+   ],
+   "noMatch": [
+    "recskip: census lots=3 equal=3 differs=0"
+   ]
+  },
+  "recskip: .* threw": {
+   "match": [
+    "recskip: x threw"
+   ],
+   "noMatch": [
+    "recskip: census lots=3 equal=3 differs=0"
+   ]
+  },
+  "recskip: census .* differs=[1-9]": {
+   "match": [
+    "recskip: census x differs=1"
+   ],
+   "noMatch": [
+    "recskip: census lots=3 equal=3 differs=0"
+   ]
+  },
+  "recskip: pagein .* fail=[1-9]": {
+   "match": [
+    "ts3fixes: recskip: pagein lots=3 created=40 fail=1"
+   ],
+   "noMatch": [
+    "ts3fixes: recskip: pagein lots=3 created=40 fail=0"
+   ]
+  },
+  "recloud: FAIL": {
+   "match": [
+    "ts3fixes: recloud: FAIL frozen-check x"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud: frozen done lot=0x6C11001A7E037850"
+   ]
+  },
+  "recloud: frozen cancel lot=0x[0-9A-F]{16} step=pre-write ms=[0-9.]+ max-slice-ms=[0-9.]+ why=guard-E2": {
+   "match": [
+    "ts3fixes: recloud: frozen cancel lot=0x6C11001A7E037850 step=pre-write ms=12.5 max-slice-ms=4.0 why=guard-E2"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud: frozen done lot=0x6C11001A7E037850 step=end ms=12.5 max-slice-ms=4.0"
+   ]
+  },
+  "recloud: frozen cancel lot=0x[0-9A-F]{16} step=pre-write ms=[0-9.]+ max-slice-ms=[0-9.]+ why=guard-E5": {
+   "match": [
+    "ts3fixes: recloud: frozen cancel lot=0x6C11001A7E037850 step=pre-write ms=12.5 max-slice-ms=4.0 why=guard-E5"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud: frozen done lot=0x6C11001A7E037850 step=end ms=12.5 max-slice-ms=4.0"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedModGuardLog(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedBorn, kCloudedModGuardLog"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedModGuardLogX"
+   ]
+  },
+  "recloud: frozen dirty-why lot=0x[0-9A-F]{16} why=(mark|both) ": {
+   "match": [
+    "ts3fixes: recloud: frozen dirty-why lot=0x6C11001A7E037850 why=mark mark=arrive base=1"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud: frozen dirty-why lot=0x6C11001A7E037850 threw NullReferenceException"
+   ]
+  },
+  "recloud: out lot=.* FAIL ": {
+   "match": [
+    "ts3fixes: recloud: out lot=0x6C11001A7E037850 FAIL write -20 tokens 5"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud: out lot=0x6C11001A7E037850 fail write -3 (lot stays loaded, script tasks may have ended)"
+   ]
+  }
+ }
+}

@@ -22,10 +22,11 @@ static class CompatResolveTest
                 Check(!(t[k].Asm == t[i].Asm && t[k].Type == t[i].Type && t[k].Method == t[i].Method), "listed once " + t[i].Type);
             }
             string fix = new string[] { "cleanupvfx", "lifeguardquit", "stairwaitend", "harvestextras", "wishupdatelost", "doorgen", "doorgen", "boatroamcap", "birthroute", "birthroute",
-                "visit", "elevatorresetriders", "privateeyecase", "privateeyecase", "modquitguard", "failreplan", "woohootywait", "casrowleak", "casrowleak" }[t[i].Kind];
+                "visit", "elevatorresetriders", "privateeyecase", "privateeyecase", "modquitguard", "failreplan", "woohootywait", "casrowleak", "casrowleak", "unloaddesim",
+                "overwatchshim", "storyprogressionshim" }[t[i].Kind];
             Check(t[i].Fix == fix, "fix name matches kind " + t[i].Type);
             string m = new string[] { "Cleanup", "SurveyLot", "OnPortalStart", "DoHarvest", "Update", "AddOccultType", "Remove", "Run", "HaveTheBaby", "Cleanup",
-                "Run", "OnReset", "Run", "Cleanup", "OnWorldQuit", "SetRouteOptions", "GoToLotSuccessEx", "AddGridItem", "CreateGridItems" }[t[i].Kind];
+                "Run", "OnReset", "Run", "Cleanup", "OnWorldQuit", "SetRouteOptions", "GoToLotSuccessEx", "AddGridItem", "CreateGridItems", "Allowed", "Perform", "PassesHomeInspection" }[t[i].Kind];
             Check(t[i].Method == m, "method matches kind " + t[i].Type);
         }
         // a fixture table: more entries of a kind than slots -> the extra one gets -1
@@ -100,6 +101,17 @@ static class CompatResolveTest
         Check(CompatResolveCore.SurveyStop(false, false), "no occupation: stop");
         Check(CompatResolveCore.SurveyStop(true, false), "occupation without a job (quit or fired mid-shift): stop");
         Check(!CompatResolveCore.SurveyStop(true, true), "on the job: the mod's loop runs");
+
+        // docs/386 G2 (rerun-open-1209): RecoverMissingSimTask.Allowed in Overwatch and ErrorTrap, one slot each
+        int nRm = 0;
+        foreach (string asm in new string[] { "NRaasOverwatch", "NRaasErrorTrap" })
+        {
+            bool found = false;
+            foreach (int i in CompatResolveCore.Loaded(t, new string[] { "Sims3GameplaySystems", asm }))
+                if (t[i].Kind == CompatResolveCore.RecoverAllowed) { found = true; nRm++; Check(t[i].Type == "NRaas.CommonSpace.Tasks.RecoverMissingSimTask" && t[i].Fix == "unloaddesim", "recover target " + asm); }
+            Check(found, "recover target listed for " + asm);
+        }
+        Check(nRm == 2 && CompatResolveCore.Slots[CompatResolveCore.RecoverAllowed] == 2, "recover: 2 targets, 2 slots");
 
         string line = CompatResolveCore.Line(fx[0], "1234abcd", "ok");
         Check(line == "compat precedence: cleanupvfx on A.X.Cleanup (ModA 1234abcd): ok", "log line format (" + line + ")");

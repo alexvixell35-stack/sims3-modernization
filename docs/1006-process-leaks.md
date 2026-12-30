@@ -48,7 +48,7 @@ Goal (Rodney): the exclusive lock covers only real timing checks, and real timin
   code the self-check path never runs), 2 SLOW-TRAP (trap clean, TIMEOUT_S heavy), 39 stay TIMING (trap hit on a clock read that the timeout-only rule
   cannot clear, C# sources with Stopwatch/sleep the trap cannot see, or the check did not run cleanly here: night-run, machine-load, rewind-smoke, reftable).
   Not converted with fake clocks in this lane (left TIMING): orchestrator-guard, apex-run, cleanup, fixes-require, game-alive, gate-check, idle-watchdog,
-  queue-rewind, queue, quit-cycle, reap-watchers, rewind-census, status, story-fuzzer, track, p5-lock-model, mts-helper, proctree,
+  queue-rewind, queue, quit-cycle, reap-watchers, repro-gif, rewind-census, status, story-fuzzer, track, p5-lock-model, mts-helper, proctree,
   publish-public, registry, selftest-all, selftest-lock. Machine-state readers without timing: none needed a class of their own (SLOW is the lock-free one).
 - Lock code: `<path> PURE-TRAP|SLOW-TRAP` in tools/selftest-pure.txt (`loadTrapOnly`): the runtime trap is the proof, the static scan only covers .cs
   (`trapOnlyViolations`), SLOW-TRAP checks run under the trap too. The trap now goes through NODE_OPTIONS and a per-run file (`SELFTEST_CLOCK_FILE`), so a

@@ -163,7 +163,7 @@ User rule (2026-11-15): "fix, make it as EA intended, even for our household". N
 - §7: AllowMoreStoryProgressionMoveIns is not changed: its uint difference is cast to int, so an "underflow" already reads negative and refuses. Only the numerator's lot test is aligned.
 - §11: EA's selectors and AddRoommate's dorm branch all exclude the active household, so the recheck is EA's intent. A Sim id that resolves to nothing cannot be an active-household member, so it does not block; an error while checking blocks (unknown scope counts as household). AddRoommate's apartment branch has no active-household test; the recheck covers it.
 - §12: the pension prompt is asked first; the identical prompt EA asks later in the same call is answered yes for the player (the player already said yes), so the pension still ends where EA ends it.
-- §13: unshared members are moved into the larger household (EA's Household.Add, as its own re-home pass does). EA's re-test of sHousehold3 also stopped a second fold; that is kept as a break. No active-household exemption (user rule).
+- §13 (superseded 2026-12-29, see section 8): unshared members are moved into the larger household (EA's Household.Add, as its own re-home pass does). EA's re-test of sHousehold3 also stopped a second fold; that is kept as a break. No active-household exemption (user rule).
 - §14: the tunable's comment ("lower end percentage of buildable shells habitable by service sims") and the cost-sorted list make Min the reading.
 - §15: OnLevelModified's `<=` is left: equal levels only re-check the skill and journal and show nothing.
 - §2 (P1 in §4): the fix keeps the old career's cleanup (location, coworkers, alarms) and only stops its AssignOccupation(null) from clearing a newer occupation.
@@ -176,3 +176,31 @@ User rule (2026-11-15): "fix, make it as EA intended, even for our household". N
 - C7 Genetics: needs a caller with no parents (none in EA code); the inverted IsFemale test has no effect.
 - P2 service pool cap: returning null when full needs every FindSimForAssignment override to retry; a wrong cap means a service never arrives.
 - P3 FakeMetaAutonomy pool: EA set the cap to int.MaxValue, so a cap is not EA's intent; the per-tick cost is a perf design of its own.
+
+## 8. §13 hhcleanupdup, rules of 2026-12-29 (default on, built, NOT RUN in game)
+
+Design (`mods/ts3fixes/src/HhCleanupCore.cs`): a household with Sims is never disposed. Duplicate and null member entries are removed; a missing link object is made again first. No Sim leaves a normal household; a special or tourist household gives up a Sim that a normal household lists. A home pointer is changed only when the current home does not list the Sim; the Sim then points to the first household recorded as played that lists it, else the first that lists it. Disposed: empty normal households and, without World Adventures, the tourist one. A household that throws is kept. A lot hand-over that fails restores the old owner and throws, so nothing is disposed. "disposed" is logged only after the disposal returned.
+
+### Static review
+- Two product reviews failed earlier versions; the third passed with small findings, fixed here: home pointer of a Sim given up by a special household, stray pointer of a shared Sim, "disposed" logged before the disposal, stale texts.
+- `Lot.MoveIn` stores `lot.Household` before it returns [verified, IL], so the hand-over check does not fail a good move-in.
+- No household exemption: the fix only keeps and repairs (no teleport, no fake; it stops EA's own save-changing disposal).
+- Offline self-check `tools/selftest/hhcleanup/run.ts`; mutants not run (the merger runs them at the fold).
+
+### Pre-mortem
+- A household made whole again may not save, reload or show in the UI like a healthy one [inferred]; the damage repro queue checks it, not run.
+- A Sim listed in two households stays in both, so EA may make it twice [inferred]; the queue counts it (`count_sim`).
+- `Household.Members` or `Simulator.AddObject` may not work this early in the load [inferred]; the household then logs "kept, error" and is not disposed.
+- A later step of `Lot.MoveIn` throwing after the lot changed owner: the undo moves the old owner back in; if that fails too, the old household is kept, possibly without its lot [inferred].
+- Player sees more households than before in a damaged save. Accepted: nothing is lost.
+
+### Null entries removed at post-load (2026-12-30, `bugfix/hhnull-early-1230`, built, NOT RUN in game)
+
+`HhCleanupCore.DropNulls` runs from `LoadSaveManager.ObjectGroupsPostLoad`, ahead of the `World.OnWorldLoadFinished` handlers in which NRaas walks the household members (a null entry gave 4 NRaas NREs, run `hhcleanup-keep-ea-rerun2-1229`). Null entries only, all households, nothing moved or disposed; switch `hhcleanupdup` (default ON). Log: `removed null member entries (n, at post-load)`. Queue: `tools/harness/queues/hhnull-early-1230-ea.json`.
+
+Static review: one pass over the household list; a household that throws is kept and counted [2967]; the handler swallows everything; the full cleanup is unchanged and still removes nulls if post-load saw none.
+
+Pre-mortem:
+- Post-load is raised before the household list is filled [inferred]: no log line in the job, the NRaas errors stay.
+- Raised again on a later partial load: a second pass finds nothing.
+- Another mod adds a null after post-load: the full cleanup still removes it, after that mod.

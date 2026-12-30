@@ -298,7 +298,7 @@ cost of that choice in the shadow build.
 |---|---|---|---|
 | sleep | `W - 8 h - j`, j in 0..90 min | `W` (`Occupation.WakeupTime`, else 6:00) | `sleepJitter` |
 | work / school (only `farsimwork` on) | shift start minus travel time | shift end plus travel time | - |
-| venue (only `farsimvenue` on) | start of a free block of at least 2 h, if the draw picks a venue | seeded stay of 60..180 min, cut at closing time and at the next sleep, shift or visit edge | `venuePick`, `stayLen` |
+| venue (only `farsimvenue` on) | model v2 (docs/911 §3.1): up to two tries per free block, each after a seeded 0..120 min at home; a try goes with `VenueGoPct` (75), else the Sim stays home 2 h; at most 2 trips a day, 1 on a shift day (v1: one try at the start of a free block of at least 2 h, 40%) | seeded stay of 120..360 min (v1: 60..180), cut at closing time and at the next sleep, shift or visit edge | `venueGap`, `venueGo`, `venuePick`, `stayLen` |
 | visit (only `farsimvisit` on) | drawn hour inside a free block | hand-over to EA at T16 | `visitDraw`, `visitHour` |
 | home | everything else | | - |
 
@@ -440,6 +440,7 @@ slot 3)` = `a0fea6b83f171b02`; `range(90)` = 56.
 | 4 | `stayLen` | same | T10 |
 | 5 | `visitDraw` | day | T14 |
 | 6 | `visitHour` | day | T14 |
+| 7 | `venueGap` (minutes at home before a venue try; model v2, docs/911) | day, plus block index in bits 8-15 and try index in bits 16-23 (also on slots 2-4 from v2) | T10 |
 | 0x200 + ledger kind, mixed with the other id by one more `M` | `drift` | day | §6.4 |
 
 A new slot or a changed table bumps the model version `fs` (docs/343 §4): the seed changes and old `S` / `D` / `E`
@@ -562,7 +563,7 @@ covers each row].
 | live, running | runs | runs | runs | everything |
 | paused | no | no (sim tick does not advance, nothing comes due) | no | hooks queue I7 / I8 requests by id; drained in (tick, id) order on the first running tick; counter `farsimSkippedPaused` |
 | CAS, Build / Buy, Edit Town | no | no | no | as paused; entering Build / Buy or Edit Town on a lot is a near trigger for Sims placed on it, queued |
-| loading screen, world load | no | no | no | table reset, sidecar read, `CleanOnLoad` (docs/343 §7) |
+| loading screen, world load | no | no | no | table reset, sidecar read, `CleanOnLoad` (docs/343 §7); with `farsimloadbatch` (FS-12, docs/355 §8.7) also the first boundary pass with the dwell credit, and parks at the park point until the first running frame |
 | save in progress | no | no | flush only (§9.4) | flush |
 | travel start, quit to menu, world shutdown | no | no | T15 reason `quit` for all, at once, then table reset | restore and reset only |
 | main menu | no | no | no | nothing; tables empty (`farsimRecords` = 0) |
@@ -662,6 +663,9 @@ All default off. Names follow docs/324 §1.2 and docs/332; registry rows and ini
 | `farsimwork` (own switch for `FarWork` / `FarSchool`; default 0 in the first build and after) | EA runs shifts through `eaPush` (§6.2). On = computed shifts (T7-T9). Goes on by default only after M20 shows a clear gain and the correctness queue passes |
 | `farsimvisit` | T14 never fires; a pending `VisitProposed` takes T17 |
 | `farsimdrift` | no drift computed or applied |
+| `farsimprebuild` (FS-12) | no build ahead of a go-live; the restore builds what it needs |
+| `farsimloadbatch` (FS-12) | the first pass after a load runs in slices in play; no dwell credit, no park before the first running frame |
+| `farsimvisitlive` (FS-12) | a `FarVenue` lot near a viewer starts no go-live; no visit push after T18 (a T16 Sim goes live and starts from idle) |
 | `farhold` (shared with the far-object model, docs/346) | no alarm is held, so no T4 (§6.5) |
 | `farsimt4` | stage 2b (SD-4); stays off even with `farsim` on (docs/324 decision 5) |
 | `[Diag] FarTrace` (DT-2) | no trace file |
@@ -672,8 +676,8 @@ load): any household counter above 0; `ownerConflict` above 0; `goLiveReset` abo
 `FallbackMaxPerDay` (default 5) in one sim day; `farFlushFailed` above 0; `tuneHash` changed mid-session. Stand-down by compat rule (no counter, logged once):
 NRaas Overwatch loaded before FS-17 (§9.2); NRaas StoryProgression loaded before FS-14.
 
-With ts3native missing or old, or the sidecar refused, the machine runs with a per-session seed and writes nothing
-(docs/343 §9).
+With ts3native missing or old, or the sidecar refused, the machine runs with a seed derived from the save and writes nothing
+(docs/343 §9). That seed is `FarSeedCore.WorldSeed(world name, sim ticks at load, Sim descriptions of the households at load)`, the helper FO uses too, no real time, so a reload of the same save seeds the same (RX-5 audit, 2026-12-04); the shadow start logs it and the DT-1 record header (`farsim: record` + the W line) carries it.
 
 ## 15. Dependencies on the other phase R lanes
 

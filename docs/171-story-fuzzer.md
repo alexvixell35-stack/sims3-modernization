@@ -370,7 +370,7 @@ Open: `pregnancy_advance` NullReferenceException (Katelyn, partner Bobbie), `cas
 
 ## 14. Story-smoke rerun crash: 0x575651 after a pet `make_sim` (2026-10-23; static + logs, fixes built, no game run)
 
-Sources: `probe-out/queue/chain148.log` (asi.0332, BP, change set 87c8880d5982), `xcpt <pc> 26-10-23 11.20.26.txt` (the game's own report in `Documents\Electronic Arts\The Sims 3\`), `probe-out/profile/story-smoke-2026-10-23-bp-story-smoke-story.jsonl`. Disassembly of the Steam `TS3W.exe` copy with capstone (no decompiled code here). Ledger §294.
+Sources: `probe-out/queue/chain148.log` (asi.0332, BP, change set 87c8880d5982), `xcpt LAPTOP-M15 26-10-23 11.20.26.txt` (the game's own report in `Documents\Electronic Arts\The Sims 3\`), `probe-out/profile/story-smoke-2026-10-23-bp-story-smoke-story.jsonl`. Disassembly of the Steam `TS3W.exe` copy with capstone (no decompiled code here). Ledger §294.
 
 **Fault [verified: registers + disassembly].** ACCESS_VIOLATION reading `0x30` at `0x575651`, 03:20:26 UTC. `0x575650` is a vector size helper (`(end - begin) / 0x70`, reads `[ecx+4]`/`[ecx+8]`); `ecx = 0x28`, `eax = 0`, so its caller passed `null + 0x28`. Caller frame `0x950F56` is in `0x950DD0`, the Sim component's message handler (vtable slot `0x1044060`), branch for message `0x7334B554`: it loads the message's `+0x14` pointer and calls `0x575650` on `+0x28` of it **without a null check**; the sibling branch for message `0xD07EF517` checks `+0x14` first (`0x950DE5`). `ebp = 0x7334B554` in the dispatcher frame `0x44D78C` (EAMessage handler loop, docs/61) confirms the message id. The game's stack scan also lists `0x59ED59` (an update list) and three addresses outside any module (scan noise).
 

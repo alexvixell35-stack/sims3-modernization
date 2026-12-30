@@ -50,11 +50,13 @@ namespace Ts3Agent
             RegisterTravel();
             RegisterLotsSpecial();   // LotsSpecialHandlers.cs (docs/370 sec. 59 repros)
             RegisterRouteFreeze();
+            RegisterMeteorLot();      // MeteorLotHandlers.cs: meteor_lot (docs/1036, test only)
             RegisterDesignedRepros(); // DesignedReproHandlers.cs (lane L10 2026-11-15)
             RegisterStoveWall();
             RegisterLayout();
             RegisterGarden();         // GardenHandlers.cs: garden_plant (repro tendskip-check, docs/895)
             RegisterPlantAlarm();     // PlantAlarmHandlers.cs: plant_alarm (repro plant-alarm-repair)
+            RegisterSituationClear(); // SituationClearHandlers.cs: situation_clear (end the visits of a lot)
             RegisterForcedRepro();
             RegisterPkgAbba();
             RegisterStory();
@@ -76,6 +78,7 @@ namespace Ts3Agent
             Dispatcher.Register("enter_live_mode", EnterLiveMode);
             Dispatcher.Register("reflect_call_async", ReflectCallAsync);
             Dispatcher.Register("sims_activity", SimsActivity);
+            RegisterLiveCensus();
             Dispatcher.Register("keep_alive", KeepAlive);
             Dispatcher.Register("decline_requests", DeclineRequests);
             Dispatcher.Register("queues", Queues);
@@ -594,7 +597,12 @@ namespace Ts3Agent
             // answer is fine, so take the first enabled button ("" matches every caption) instead of one rule per question.
             new[] { new[] { "at the coffee machine, your coworker" }, new[] { "" } },
             new[] { new[] { "mod scripts found" }, new[] { "accept", "ok", "continue" } },
+            // ts3fixes "Switch anyway?" (CloudedPlayPickCore.Question): Yes would play the family without its house
+            new[] { new[] { "could not be loaded, so the family would arrive on an empty lot" }, new[] { "no" } },
+            // Time portal confirm (accepted under the old accept_all): travel only when a travel step asked for it (RuleFor)
+            new[] { new[] { "sim travel to the future", "travel back to the present" }, new[] { "cancel", "no" } },
         };
+        static readonly string[] kTripAccept = { "accept", "yes" };
 
         // A World Adventures trip asks to name its travel save, and cancelling that dialog drops the trip (2026-11-04 #208 save
         // matrix: France, China and Egypt all "trip dropped"). travel_vacation and travel_home set this; until it runs out the
@@ -606,7 +614,12 @@ namespace Ts3Agent
         {
             foreach (string[][] rule in kDialogRules)
                 foreach (string frag in rule[0])
-                    if (text.IndexOf(frag) >= 0) return frag == "name your saved game" && TripSavePending() ? null : rule[1];
+                    if (text.IndexOf(frag) >= 0)
+                    {
+                        if (TripSavePending() && frag == "name your saved game") return null;
+                        if (TripSavePending() && frag.IndexOf("travel ") >= 0) return kTripAccept;
+                        return rule[1];
+                    }
             return null;
         }
 
@@ -668,12 +681,24 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj();
             if (modal == null) { r["open"] = false; return r; }
             r["open"] = true;
+            // expect (substring) / key (localization key): press only the dialog with that text, before every other answer path
+            string expect = a.Str("expect", null), key = a.Str("key", null);
+            if (key != null) expect = Sims3.Gameplay.Utilities.Localization.LocalizeString(key);
+            if (expect != null)
+            {
+                List<string> seenText = new List<string>();
+                CollectTexts(modal, seenText, 0);
+                string have = string.Join(" ", seenText.ToArray());
+                if (expect.Length == 0 || have.IndexOf(expect, StringComparison.OrdinalIgnoreCase) < 0)
+                    throw new McpException("dialog is not the expected one, nothing clicked: '" + have + "' expected: '" + expect + "'");
+            }
             // a start-path step answers this dialog itself (StartPathHandlers: purchase confirm, Edit Town place dialog)
             if (HarnessOwnsDialog()) { r["title"] = null; r["clicked"] = "(left to a harness step)"; return r; }
             if (AnswerLifetimeWish(modal, r)) return r;
             List<string> texts = new List<string>();
             CollectTexts(modal, texts, 0);
             r["title"] = texts.Count > 0 ? texts[0] : null;
+            r["type"] = modal.GetType().Name;
             string allText = string.Join(" ", texts.ToArray()).ToLowerInvariant();
             string[] preferred = a.Bool("rules", true) ? RuleFor(allText) : null; // rules:false: the harness wants this dialog accepted even where a rule declines it (dialog_expect)
             r["rule"] = preferred != null ? preferred[0] : null;
@@ -766,6 +791,7 @@ namespace Ts3Agent
         {
             Dictionary<string, object> r = Util.Obj();
             r["in_world"] = GameStates.IsInWorld();
+            if (GameStates.IsInWorld()) r["world"] = GameUtils.GetCurrentWorld().ToString(); // after a travel save an in-world reload opened the holiday world
             r["sub_state"] = SubState();
             r["shutting_down"] = GameStates.IsGameShuttingDown;
             Household active = Household.ActiveHousehold;
@@ -773,8 +799,10 @@ namespace Ts3Agent
             r["households"] = Household.sHouseholdList != null ? Household.sHouseholdList.Count : 0;
             r["save_name"] = Sims3.Gameplay.UI.Responder.Instance.OptionsModel.SaveName;
             r["load_file"] = GameStates.LoadFileName; // set by load_save too; save_name stays null until a save
-            r["save_in_progress"] = Sims3.Gameplay.UI.Responder.Instance.OptionsModel.SaveGameInProgress;
+            // a save_game still waiting for a popup counts: every poller reads "false" as "the save is over"
+            r["save_in_progress"] = Sims3.Gameplay.UI.Responder.Instance.OptionsModel.SaveGameInProgress || SaveWaiting();
             r["modal"] = UIManager.GetModalWindow() != null; // repro waits "until modal false" after a save (its own dialog) read a missing key before
+            if ((bool)r["modal"]) r["modal_title"] = ModalTitle(UIManager.GetModalWindow());
             return r;
         }
 
@@ -810,6 +838,8 @@ namespace Ts3Agent
             string file = a.Str("file");
             // GetSaveFileDetails accepts a bare name and the load then fails with "A serious error has occurred" (2026-11-02)
             if (!file.EndsWith(".sims3", StringComparison.OrdinalIgnoreCase)) file += ".sims3";
+            // GetSaveFileDetails does not tell a missing file
+            if (!SaveFileListed(file)) throw new McpException("no save '" + file + "' in the Saves folder");
             SaveGameMetadata info = new SaveGameMetadata();
             info.mSaveFile = file;
             if (!Sims3.Gameplay.UI.Responder.Instance.MainMenuModel.GetSaveFileDetails(ref info))
@@ -941,9 +971,64 @@ namespace Ts3Agent
             return r;
         }
 
+        // reset_sim (quit-sim-reset savequit jobs, docs/12389): quit to desktop resets no Sim by itself, so reset one in
+        // InWorldToQuit (6). The world-quit callback runs after the teardown (0 Sims) and a task added before the quit never ran
+        // (chain98, 12-29), so this state replaces EA's and resets in Startup, before EA's Startup starts the teardown.
+        // Never a household or selectable Sim; no active household = unknown scope = none. The save is already written.
+        static Household sQuitActive;
+        class QuitResetState : Sims3.Gameplay.InWorldToQuitState
+        {
+            public override void Startup()
+            {
+                try
+                {
+                    Sim[] sims = Sims3.Gameplay.Queries.GetObjects<Sim>();
+                    DiagLine("quit_game reset_sim: state " + StateMachine.CurStateId + " sims " + sims.Length + " tasks " + Sims3.UI.UIManager.TaskCount);
+                    if (StateMachine.CurStateId == 6 && sQuitActive != null)
+                        foreach (Sim s in sims)
+                        {
+                            Household h = s.Household;
+                            if (h == null || h == sQuitActive || s.IsSelectable) continue;
+                            DiagLine("quit_game reset_sim: done " + s.AttemptToPutInSafeLocation(false) + " id " + (s.SimDescription == null ? 0UL : s.SimDescription.SimDescriptionId));
+                            break;
+                        }
+                }
+                catch (Exception x) { DiagLine("quit_game reset_sim: error: " + DescribeError(x)); }
+                base.Startup();
+            }
+        }
+
+        sealed class QuietQuitTask : Task
+        {
+            public override void Simulate()
+            {
+                try { GameStates.TransitionToGameStateQuitNoCheck(); }
+                catch (Exception x) { DiagLine("quit_game error: " + DescribeError(x)); }
+                finally { Simulator.DestroyObject(ObjectId); }
+            }
+        }
+
+        static void SwapQuitState()
+        {
+            BindingFlags f = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
+            object game = typeof(GameStates).GetField("sSingleton", f).GetValue(null);
+            StateMachine m = (StateMachine)typeof(GameStates).GetField("mStateMachine", f).GetValue(game);
+            System.Collections.IList states = (System.Collections.IList)typeof(StateMachine).GetField("mStateList", f).GetValue(m);
+            QuitResetState w = new QuitResetState();
+            m.AddState(w); // sets the state's back reference; then it takes EA's place in the list
+            states.Remove(w);
+            for (int i = 0; i < states.Count; i++)
+                if (((StateMachineState)states[i]).StateId == 6) { states[i] = w; sQuitActive = Household.ActiveHousehold; return; }
+            throw new McpException("no quit state (6) in the state machine");
+        }
+
         static object QuitGame(Args a)
         {
-            RunAsync("quit_game", delegate { GameStates.TransitionToGameStateQuitNoCheck(); });
+            if (a.Bool("reset_sim", false)) SwapQuitState();
+            // reset_sim: not RunAsync, whose Gameplay one-shot task counts in UIManager.TaskCount; still alive at the reset, it made
+            // quitsimreset keep EA's search (why=tasks:1). A plain Task does not count.
+            if (a.Bool("reset_sim", false)) Simulator.AddObject(new QuietQuitTask());
+            else RunAsync("quit_game", delegate { GameStates.TransitionToGameStateQuitNoCheck(); });
             Dictionary<string, object> r = Util.Obj();
             r["quitting"] = true;
             return r;
@@ -1012,7 +1097,7 @@ namespace Ts3Agent
                 float hours = (float)a.Double("hours", 6);
                 if (a.Has("season"))
                 {
-                    Season season = (Season)Enum.Parse(typeof(Season), a.Str("season"), true);
+                    Season season = EnabledSeason((Season)Enum.Parse(typeof(Season), a.Str("season"), true), r);
                     Sims3.Gameplay.Seasons.SeasonsManager.ForceRequestSeason(season);
                     r["season_set"] = season.ToString();
                 }
@@ -1059,6 +1144,122 @@ namespace Ts3Agent
             sent["wind"] = Math.Round(ws.WindStrength, 3);
             r["sent"] = sent;
             return r;
+        }
+
+        // season_settings (docs/408, approved test tooling): change which seasons are enabled and their lengths mid-game through
+        // EA's own Options path (IOptionsModel.<Season>Enabled / SetSeasonLength, then ResetWeatherQueue, as OptionsDialog.ApplySeasonChanges
+        // does), so EA's handlers run (ProgressManager.SetSeasonEnabled / SetSeasonLength: next season, shortened end of a disabled
+        // current season, kCurrentSeasonLengthChanged). Never DeviceConfig.SaveOptions: the player's Options.ini stays as it was; a
+        // new world load reads it again. Live mode only (GateHandlers).
+        //   season_settings {}                                       read: current / next / previous season, enabled, lengths, end
+        //   season_settings {"winter":false,"summer_days":3,...}     set (keys summer|fall|winter|spring, <season>_days); refuses
+        //                                                            to disable the last enabled season
+        //   season_settings {"reset":true}                           back to the values before the first set of this session
+        static Dictionary<string, object> sSeasonSettingsOrig;
+        static readonly Season[] kSeasonOrder = { Season.Summer, Season.Fall, Season.Winter, Season.Spring };
+        static object SeasonSettingsCmd(Args a)
+        {
+            if (!GameUtils.IsInstalled(ProductVersion.EP8)) throw new McpException("season_settings needs Seasons (EP8)");
+            const BindingFlags kPriv = BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
+            object sm = typeof(Sims3.Gameplay.Seasons.SeasonsManager).GetField("sInstance", kPriv).GetValue(null);
+            if (sm == null) throw new McpException("no SeasonsManager in this world");
+            IOptionsModel om = Sims3.Gameplay.UI.Responder.Instance.OptionsModel;
+            Dictionary<string, object> r = Util.Obj();
+            Dictionary<string, object> want = Util.Obj();
+            if (a.Bool("reset", false))
+            {
+                if (sSeasonSettingsOrig == null) { r["reset"] = "nothing to reset"; }
+                else { foreach (KeyValuePair<string, object> kv in sSeasonSettingsOrig) want[kv.Key] = kv.Value; r["reset"] = true; }
+            }
+            else foreach (Season s in kSeasonOrder)
+            {
+                string k = s.ToString().ToLowerInvariant();
+                if (a.Has(k)) want[k] = a.Bool(k, true);
+                if (a.Has(k + "_days")) want[k + "_days"] = (uint)a.Long(k + "_days");
+            }
+            if (want.Count > 0)
+            {
+                int on = 0;
+                foreach (Season s in kSeasonOrder)
+                {
+                    string k = s.ToString().ToLowerInvariant();
+                    object v;
+                    if (want.TryGetValue(k, out v) ? (bool)v : Sims3.Gameplay.Seasons.SeasonsManager.GetSeasonEnabled(s)) on++;
+                }
+                if (on == 0) throw new McpException("refused: at least one season stays enabled (EA's Options dialog needs one)");
+                if (sSeasonSettingsOrig == null)
+                {
+                    sSeasonSettingsOrig = new Dictionary<string, object>();
+                    foreach (Season s in kSeasonOrder)
+                    {
+                        string k = s.ToString().ToLowerInvariant();
+                        sSeasonSettingsOrig[k] = Sims3.Gameplay.Seasons.SeasonsManager.GetSeasonEnabled(s);
+                        sSeasonSettingsOrig[k + "_days"] = Sims3.Gameplay.Seasons.SeasonsManager.GetSeasonLength(s);
+                    }
+                }
+                List<object> changed = new List<object>();
+                foreach (Season s in kSeasonOrder)   // OptionsDialog.ApplySeasonChanges order: per season enabled, then length
+                {
+                    string k = s.ToString().ToLowerInvariant();
+                    object v;
+                    if (want.TryGetValue(k, out v) && (bool)v != Sims3.Gameplay.Seasons.SeasonsManager.GetSeasonEnabled(s))
+                    {
+                        bool en = (bool)v;
+                        switch (s)
+                        {
+                            case Season.Summer: om.SummerEnabled = en; break;
+                            case Season.Fall: om.FallEnabled = en; break;
+                            case Season.Winter: om.WinterEnabled = en; break;
+                            default: om.SpringEnabled = en; break;
+                        }
+                        changed.Add(k + "=" + (en ? "on" : "off"));
+                    }
+                    if (want.TryGetValue(k + "_days", out v))
+                    {
+                        uint d = Convert.ToUInt32(v);
+                        d = (uint)Math.Max(om.MinSeasonDays, Math.Min(om.MaxSeasonDays, (int)d));
+                        if (d != om.GetSeasonLength(s)) { om.SetSeasonLength(s, d); changed.Add(k + "_days=" + d); }
+                    }
+                }
+                if (changed.Count > 0) om.ResetWeatherQueue();
+                if (a.Bool("reset", false)) sSeasonSettingsOrig = null;   // the next set captures again (a new world reads Options.ini)
+                r["changed"] = changed;
+            }
+            object pm = sm.GetType().GetField("mProgressManager", kPriv).GetValue(sm);
+            Season cur = Sims3.Gameplay.Seasons.SeasonsManager.CurrentSeason;
+            r["season"] = cur.ToString();
+            r["current_enabled"] = Sims3.Gameplay.Seasons.SeasonsManager.GetSeasonEnabled(cur);
+            r["next"] = Sims3.Gameplay.Seasons.SeasonsManager.GetNextEnabledSeason(cur).ToString();
+            foreach (string f in new[] { "mNextSeason", "mPreviousSeason", "mExpectedEndTime", "mIsEnding" })
+            {
+                FieldInfo fi = pm != null ? pm.GetType().GetField(f, kPriv) : null;
+                if (fi != null) r[f.Substring(1)] = Convert.ToString(fi.GetValue(pm));
+            }
+            r["days_elapsed"] = Math.Round(Sims3.Gameplay.Seasons.SeasonsManager.DaysElapsed, 2);
+            Dictionary<string, object> en2 = Util.Obj(), len = Util.Obj();
+            foreach (Season s in kSeasonOrder)
+            {
+                en2[s.ToString().ToLowerInvariant()] = Sims3.Gameplay.Seasons.SeasonsManager.GetSeasonEnabled(s);
+                len[s.ToString().ToLowerInvariant()] = (long)Sims3.Gameplay.Seasons.SeasonsManager.GetSeasonLength(s);
+            }
+            r["enabled"] = en2;
+            r["lengths"] = len;
+            r["year_days"] = (long)Sims3.Gameplay.Seasons.SeasonsManager.GetYearLength();
+            return r;
+        }
+
+        // docs/408: Options can disable seasons mid-game; a season a test forces that is now disabled becomes EA's next enabled
+        // one (ProgressManager.GetNextEnabledSeason), as EA's own season walk would (never starts a disabled season)
+        static Season EnabledSeason(Season s, Dictionary<string, object> r)
+        {
+            try
+            {
+                if (Sims3.Gameplay.Seasons.SeasonsManager.GetSeasonEnabled(s)) return s;
+                Season n = Sims3.Gameplay.Seasons.SeasonsManager.GetNextEnabledSeason(s);
+                if (r != null) r["season_mapped"] = s + "->" + n;
+                return n;
+            }
+            catch (Exception) { return s; }
         }
 
         // The skating rink nearest the selected Sim (LOCAL 2026-11-27, EA exit-queue bug hunt): skaters with their current interaction,
@@ -1190,7 +1391,7 @@ namespace Ts3Agent
         // mode realistic (default): the save's own season, weather and moon play out; winter or extreme cold switches to spring
         //   (freezing needs extreme cold), and a full moon closer than min_days_to_full (default 3) moves the moon to first
         //   quarter. Idempotent: profile-world calls it again every 30 s as a guard (min_days_to_full 1 there).
-        // mode fixed: season (summer|fall|winter|spring, default summer), sunny weather for weather_hours (default 48),
+        // mode fixed: season (summer|fall|winter|spring|keep, default summer; keep = no season force), sunny weather for weather_hours (default 48),
         //   moon_phase (0 full .. 7 waning crescent, LunarCycleManager.LunarPhase; default 2 first quarter): identical runs.
         static object TestEnv(Args a)
         {
@@ -1208,8 +1409,12 @@ namespace Ts3Agent
                 else if (fixedMode)
                 {
                     string s = a.Str("season", "summer").ToLowerInvariant();
-                    Season season = s == "fall" ? Season.Fall : s == "winter" ? Season.Winter : s == "spring" ? Season.Spring : Season.Summer;
-                    Sims3.Gameplay.Seasons.SeasonsManager.ForceRequestSeason(season);
+                    // "keep": no ForceRequestSeason, so a clock jump does not restart the season (DaysElapsed; gap2-rerun7 festival)
+                    if (s != "keep")
+                    {
+                        Season season = EnabledSeason(s == "fall" ? Season.Fall : s == "winter" ? Season.Winter : s == "spring" ? Season.Spring : Season.Summer, r);
+                        Sims3.Gameplay.Seasons.SeasonsManager.ForceRequestSeason(season);
+                    }
                     // weather (Weather enum name, default sunny) with intensity (Light/Moderate/Heavy) for rain or snow:
                     // heavy rain = thunderstorm (lightning strikes need Heavy). docs/117 rare-scenario repros.
                     float hours = (float)a.Double("weather_hours", 48);
@@ -1247,8 +1452,9 @@ namespace Ts3Agent
                 else if (Sims3.Gameplay.Seasons.SeasonsManager.CurrentSeason == Season.Winter || Sims3.Gameplay.Seasons.SeasonsManager.IsExtremeCold())
                 {
                     changed.Add("winter or extreme cold -> spring");
-                    if (Sims3.Gameplay.Seasons.SeasonsManager.CurrentSeason != Season.Spring)
-                        Sims3.Gameplay.Seasons.SeasonsManager.ForceRequestSeason(Season.Spring);
+                    Season thaw = EnabledSeason(Season.Spring, r);   // docs/408: spring may be disabled in Options
+                    if (Sims3.Gameplay.Seasons.SeasonsManager.CurrentSeason != thaw)
+                        Sims3.Gameplay.Seasons.SeasonsManager.ForceRequestSeason(thaw);
                     // the season switch keeps the running weather: snow or hail would keep it freezing into spring
                     // (2026-10-17 first run: spring, snow, 21.5 degrees); end it with a few hours of sun, then the
                     // spring weather queue takes over
@@ -1260,6 +1466,7 @@ namespace Ts3Agent
                     }
                 }
                 r["season"] = Sims3.Gameplay.Seasons.SeasonsManager.CurrentSeason.ToString();
+                r["days_elapsed"] = Math.Round(Sims3.Gameplay.Seasons.SeasonsManager.DaysElapsed, 2);   // days into the current season (festival target, gap2-rerun7)
                 r["weather"] = Sims3.Gameplay.Seasons.SeasonsManager.CurrentWeather.ToString();
                 r["temperature"] = Sims3.Gameplay.Seasons.SeasonsManager.Temperature;
                 r["snow_level"] = Sims3.Gameplay.Seasons.SeasonsManager.CurrentSnowLevel.ToString();

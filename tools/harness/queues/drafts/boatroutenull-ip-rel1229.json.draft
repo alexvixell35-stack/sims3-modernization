@@ -1,0 +1,129 @@
+{
+ "note": "DRAFT, not runnable, NOT RUN: waits for the EA package set of merge/clouding-final-1229 (20f51184e). To finish: build and register ts3native.asi / ts3native.ini / ts3fixes.package for EA 1.69, add asi, iniBase, fixesPackage, agentPackage (ts3agent.package.clouding-final-1229-ea169 is registered) and pinReason to every job, set gateBranch, check the version regex against the built asi, git mv to tools/harness/queues/<name>.json, then queue.ts --dry-run and test-audit.ts. boatroutenull-ip-rel1229 replaces boatroutenull-ip-1127 (docs/51 §636), same repro (atlas-houseboat-ip-1127) and arms. Also needed: two fixes packages from the release source, off = release tuning + the boatroutenull detector line, on = the same + kBoatRouteNull; and, because the repro calls Atlas.*, an Atlas asi (extraAsi) and Atlas mod set (modSet) built to match (Atlas is parked; the m1126 ones are gone). Smoke job needs only the off package and no Atlas. Natural hit rate: 1 in 1 run so far; a miss is no data, not a pass.",
+ "stopQueueOnFail": false,
+ "regexCases": {
+  "^ts3native 0[.]36[.]379-clrel1228 ": {
+   "match": [
+    "ts3native 0.36.379-clrel1228 2026-12-28 17:51:00"
+   ],
+   "noMatch": [
+    "ts3native 0.36.299-m1123 2026-11-23 15:00:00",
+    "ts3native 0.36.306-m1126b 2026-11-26 18:37:48"
+   ]
+  },
+  "^\\[Rewind\\] Park on: ": {
+   "match": [
+    "[Rewind] Park on: the route worker parks in its idle wait when Local\\rewind-ts3n-59840 asks"
+   ],
+   "noMatch": [
+    "[Rewind] PoolPark on: EA thread-pool workers wait for a job without the 500 ms idle end (004E1EEE, test-only)",
+    "FAIL [Rewind] Park: mapping Local\\rewind-ts3n-1 (err 5)"
+   ]
+  },
+  "^atlas:script pkg=ddc1c4ce ": {
+   "match": [
+    "atlas:script pkg=ddc1c4ce (script half loadA-4)"
+   ],
+   "noMatch": [
+    "atlas:script pkg=273b675c (script half loadA-4)",
+    "atlas:script pkg=8cda3053 (script half loadA-4)"
+   ]
+  },
+  "^atlas:script init failed: ": {
+   "match": [
+    "atlas:script init failed: Instantiator threw TypeInitializationException"
+   ],
+   "noMatch": [
+    "atlas:script pkg=6ca205e2 (script half loadA-4)",
+    "atlas:ready 3 early lines written late (said before the log call was registered)"
+   ]
+  },
+  "tuning: broken script mod AtlasMod": {
+   "match": [
+    "ts3fixes: tuning: broken script mod AtlasMod: GetTypes failed, missing assembly Sims3StoreBuilder; skipped, other mods tuned"
+   ],
+   "noMatch": [
+    "ts3fixes: tuning: broken script mod icarusallsorts.WOBakeWithAnyIngredient: GetTypes failed, missing assembly icarusallsorts.CookWithAnyIngredient; skipped"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "save": "Baseline-IP-Spring",
+   "rewind": false,
+   "noiseCheck": false,
+   "logRequire": {
+    "^ts3native 0[.]36[.]379-clrel1228 ": 1
+   },
+   "id": "brn-ip-smoke",
+   "note": "[est 9 min] SMOKE (stops the queue): IP 3 min natural play, off package: build loads, version read-back, 0 script errors.",
+   "run": {
+    "profile": {
+     "seed": 12345,
+     "minutes": 3,
+     "noSamplers": true
+    }
+   },
+   "scriptErrorsMax": 0,
+   "timeoutMin": 20,
+   "stopQueueOnFail": true
+  },
+  {
+   "id": "brn-ip-off",
+   "note": "[est 25 min] boatroutenull natural repro, arm off: the atlas-houseboat-ip fd0 setup (Isla Paradiso Baseline-IP-Spring, Atlas main 0.3.20 houseboat FarDock=0) that gave the first natural NRE in Boat.RouteBoatToLandOnWayToPosition (NPC Christopher Collins, GoHome, SittingInBoat, 2026-11-27 17:43). Atlas read-backs dropped (not under study; that run already had houseboat lots 0). The NRE ScriptError is REPORTed, not failed; the ts3fixes detector line boatroutenull: names the boat state (destroyed / inWorld / driver) on any hit. Household rule: no agent action on any Sim; the fix returns EA failure result only.",
+   "rewind": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 1,
+   "ini": {
+    "Rewind.Park": 1,
+    "IlPatch.Enabled": 1,
+    "IlPatch.ilp_tuneisolate": 1
+   },
+   "save": "Baseline-IP-Spring",
+   "timeoutMin": 45,
+   "run": {
+    "repro": "atlas-houseboat-ip-1127"
+   },
+   "logRequire": {
+    "^ts3native 0[.]36[.]379-clrel1228 ": 1,
+    "^\\[Rewind\\] Park on: ": 1
+   },
+   "scriptErrorsReport": [
+    "Boat:RouteOrig",
+    "RouteBoatToLandOnWayToPosition"
+   ],
+   "logForbid": {
+    "tuning: broken script mod AtlasMod": 0
+   }
+  },
+  {
+   "id": "brn-ip-on",
+   "note": "[est 25 min] boatroutenull natural repro, arm on: the atlas-houseboat-ip fd0 setup (Isla Paradiso Baseline-IP-Spring, Atlas main 0.3.20 houseboat FarDock=0) that gave the first natural NRE in Boat.RouteBoatToLandOnWayToPosition (NPC Christopher Collins, GoHome, SittingInBoat, 2026-11-27 17:43). Atlas read-backs dropped (not under study; that run already had houseboat lots 0). The NRE ScriptError is REPORTed, not failed; the ts3fixes detector line boatroutenull: names the boat state (destroyed / inWorld / driver) on any hit. Household rule: no agent action on any Sim; the fix returns EA failure result only.",
+   "rewind": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "ini": {
+    "Rewind.Park": 1,
+    "IlPatch.Enabled": 1,
+    "IlPatch.ilp_tuneisolate": 1
+   },
+   "save": "Baseline-IP-Spring",
+   "timeoutMin": 45,
+   "run": {
+    "repro": "atlas-houseboat-ip-1127"
+   },
+   "logRequire": {
+    "^ts3native 0[.]36[.]379-clrel1228 ": 1,
+    "^\\[Rewind\\] Park on: ": 1
+   },
+   "scriptErrorsReport": [
+    "Boat:RouteOrig",
+    "RouteBoatToLandOnWayToPosition"
+   ],
+   "logForbid": {
+    "tuning: broken script mod AtlasMod": 0
+   }
+  }
+ ],
+ "edition": "ea"
+}

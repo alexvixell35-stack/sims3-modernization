@@ -38,6 +38,8 @@ export const expiryLines = (lines: string[]) => lines.filter(l => /dialog_expect
 // pure (self-check): did the household move? Baseline snapshot vs now (world flag, sub state, active household)
 export type Snap = { inWorld: boolean; sub: string | null; hh: string | null };
 export const movedWhy = (base: Snap, cur: Snap): string => !cur.inWorld ? 'out of the world' : cur.sub !== base.sub ? `sub state ${base.sub} -> ${cur.sub}` : cur.hh !== base.hh ? `household ${base.hh} -> ${cur.hh}` : '';
+// The move flow's dialogs this step's purpose needs accepted; accept_all answers every other dialog by rule or safe default.
+const MOVE_DIALOGS = ['new towns available', 'preparing to move', 'moving to a new town', 'save your game prior to mov', 'name your saved game'];
 export const allLines = (lines: string[]) => lines.filter(l => /dialog_expect accept_all: /.test(l));
 export const allEnded = (lines: string[]) => lines.some(l => /dialog_expect accept_all ended: /.test(l));
 // docs/236 Round 9: an offer that never appeared is not a result either way (Steam showed no "new towns" offer in the vanilla matrix)
@@ -81,7 +83,7 @@ async function acceptFlow(title: string, minutes: number, after: number, allSec:
   while (!triggered && Date.now() < end) {
     if (Date.now() >= armedUntil) {
       const sec = Math.min(900, Math.ceil((end - Date.now()) / 1000));
-      const r = await agent('dialog_expect', { title, accept_all: true, all_seconds: allSec, seconds: sec });
+      const r = await agent('dialog_expect', { title, accept_all: true, names: MOVE_DIALOGS, all_seconds: allSec, seconds: sec });
       if (!r.ok || r.result?.accept_all !== true) throw new Error(`dialog_expect accept_all not supported by this ts3agent: ${JSON.stringify(r).slice(0, 200)}`);
       armedUntil = Date.now() + sec * 1000; windows++;
       log(`dialog_expect armed: "${title}", accept_all ${allSec} s after the first match, waiting ${sec} s (window ${windows})`);

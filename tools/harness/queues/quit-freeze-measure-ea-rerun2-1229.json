@@ -1,0 +1,144 @@
+{
+  "note": "quit-freeze A/B (docs/handoff/quit-freeze-repro-1228.md), EA 1.69. Off arm: a quit burst >= 5 s must show (else HOLLOW). On arm: quitsimreset skips Sims and no such burst. Second run of rerun1 (chain94, 12-29: on 0 of 5 froze, off 3 of 5 over 5 s); NOT RUN.",
+  "gateBranch": "test/quit-freeze-repro-1228",
+  "agentPackage": "game-copy/ts3agent.package.quit-freeze-repro-1228-ea169",
+  "edition": "ea",
+  "rewind": "off",
+  "rewindReason": "save and reload cycles in one process",
+  "regexCases": {
+    "^ts3native 0[.]36[.]377-v037into ": {
+      "match": [
+        "ts3native 0.36.377-v037into 2026-12-24 12:00:00",
+        "ts3native 0.36.377-v037into 2026-12-25 01:02:03"
+      ],
+      "noMatch": [
+        "ts3native 0.36.373-v037 2026-12-24 12:00:00",
+        "ts3native 0.36.372-v036rc4 2026-12-19 12:00:00",
+        "ts3native 0.36.373-v037rc1 2026-12-24 12:00:00"
+      ]
+    },
+    "^(ts3fixes: )?savefail: savefail_ours \\d+ savefail_game \\d+ savefail_unknown \\d+ ": {
+      "match": [
+        "ts3fixes: savefail: savefail_ours 0 savefail_game 0 savefail_unknown 0 (session: ours 0 game 0 unknown 0)",
+        "savefail: savefail_ours 2 savefail_game 1 savefail_unknown 0 (session: ours 2 game 1 unknown 0)"
+      ],
+      "noMatch": [
+        "savefail: task=1 scope=other ours=yes why=method frames=A>B",
+        "ts3fixes: savefail_ours 0 savefail_game 0"
+      ]
+    },
+    "^sync burst frame: t=\\d+, \\d+ plans ([5-9]\\d{3}|\\d{5,}) ms": {
+      "match": [
+        "sync burst frame: t=223403625, 6381 plans 13101 ms, 0 over cap, 0 unlisted",
+        "sync burst frame: t=223782234, 3765 plans 10502 ms, 0 over cap, 0 unlisted"
+      ],
+      "noMatch": [
+        "hitch: frame 21903 ms (#6), cause sim-cpu",
+        "sync burst frame: t=223403625, 12 plans 4999 ms, 3 over cap, 0 unlisted"
+      ]
+    },
+    "^ts3fixes: quitsimreset: state=7 sims=\\d+ skipped=0 ms=\\d+ final why=off$": {
+      "match": [
+        "ts3fixes: quitsimreset: state=7 sims=7 skipped=0 ms=20109 final why=off"
+      ],
+      "noMatch": [
+        "ts3fixes: quitsimreset: state=7 sims=4 skipped=0 ms=14656 why=off",
+        "ts3fixes: quitsimreset: state=7 sims=1 skipped=0 ms=31 first why=off"
+      ]
+    },
+    "^ts3fixes: quitsimreset: state=7 sims=\\d+ skipped=[1-9]\\d* ms=\\d+ final$": {
+      "match": [
+        "ts3fixes: quitsimreset: state=7 sims=5 skipped=5 ms=0 final"
+      ],
+      "noMatch": [
+        "ts3fixes: quitsimreset: state=7 sims=7 skipped=0 ms=20109 final why=off",
+        "ts3fixes: quitsimreset: state=7 sims=1 skipped=1 ms=0 first"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "quit-freeze-on-ea",
+      "note": "[est 22 min] quitsimreset on, same 5 cycles.",
+      "asi": "game-copy/ts3native.asi.v037-ea-smoke-1228-ea169",
+      "iniBase": "game-copy/ts3native.ini.v037-ea-smoke-1228-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.quit-sim-reset-1228d-ea169",
+      "releaseDefaults": true,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "quit-freeze-fix-ea"
+      },
+      "timeoutMin": 45,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0[.]36[.]377-v037into ": 1,
+        "^(ts3fixes: )?savefail: savefail_ours \\d+ savefail_game \\d+ savefail_unknown \\d+ ": 1,
+        "^ts3fixes: quitsimreset: state=7 sims=\\d+ skipped=[1-9]\\d* ms=\\d+ final$": 1
+      },
+      "ini": {
+        "RouteAsync.LogFallbackCaller": 8,
+        "StallWatch.Enabled": 1,
+        "StallWatch.StallS": 4,
+        "StallWatch.EveryS": 10,
+        "StallWatch.Lines": 30,
+        "StallWatch.MainThread": 1,
+        "StallWatch.Managed": 16,
+        "StallWatch.Names": 1,
+        "HitchAttr.HitchMs": 4000,
+        "StallWatch.KeepNoSim": 1,
+        "StallWatch.StackKB": 1024
+      },
+      "pinReason": "asi, ini: released v0.3.7 EA set v037-ea-smoke-1228-ea169; ts3fixes: bugfix/quit-sim-reset-ea-1228; ts3agent: this branch (docs/data/builds.json).",
+      "logForbid": {
+        "^sync burst frame: t=\\d+, \\d+ plans ([5-9]\\d{3}|\\d{5,}) ms": 0
+      }
+    },
+    {
+      "id": "quit-freeze-off-ea",
+      "note": "[est 22 min] quitsimreset off, 5 save+reload cycles; expected FAIL on a burst frame >= 5 s (2 of 5 quits on 12-29).",
+      "asi": "game-copy/ts3native.asi.v037-ea-smoke-1228-ea169",
+      "iniBase": "game-copy/ts3native.ini.v037-ea-smoke-1228-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.quit-sim-reset-1228d-ea169",
+      "releaseDefaults": true,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "quit-freeze-measure-ea"
+      },
+      "timeoutMin": 45,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0[.]36[.]377-v037into ": 1,
+        "^(ts3fixes: )?savefail: savefail_ours \\d+ savefail_game \\d+ savefail_unknown \\d+ ": 1,
+        "^ts3fixes: quitsimreset: state=7 sims=\\d+ skipped=0 ms=\\d+ final why=off$": 1,
+        "^sync burst frame: t=\\d+, \\d+ plans ([5-9]\\d{3}|\\d{5,}) ms": 1
+      },
+      "ini": {
+        "RouteAsync.LogFallbackCaller": 8,
+        "StallWatch.Enabled": 1,
+        "StallWatch.StallS": 4,
+        "StallWatch.EveryS": 10,
+        "StallWatch.Lines": 30,
+        "StallWatch.MainThread": 1,
+        "StallWatch.Managed": 16,
+        "StallWatch.Names": 1,
+        "HitchAttr.HitchMs": 4000,
+        "StallWatch.KeepNoSim": 1,
+        "StallWatch.StackKB": 1024
+      },
+      "pinReason": "asi, ini: released v0.3.7 EA set v037-ea-smoke-1228-ea169; ts3fixes: bugfix/quit-sim-reset-ea-1228; ts3agent: this branch (docs/data/builds.json).",
+      "expectFail": true,
+      "expectFailSeen": "^sync burst frame: t=\\d+, \\d+ plans ([5-9]\\d{3}|\\d{5,}) ms",
+      "logForbid": {
+        "^sync burst frame: t=\\d+, \\d+ plans ([5-9]\\d{3}|\\d{5,}) ms": 0
+      }
+    }
+  ]
+}

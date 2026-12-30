@@ -8,6 +8,22 @@ namespace Ts3Fixes
     // read from a save is invalid until SimDescription.Fixup runs). Self-check: tools/selftest/deadrefs.
     public static class DeadRefsCore
     {
+        // HeldRefs.cs: the Sim has no body because of us and gets one again. stub = an unload-stub claim, far = a far-Sim record.
+        // A dead or disposed description never returns.
+        // check for the mutants: --check "node tools/selftest/deadrefs/run.ts"
+        // mutant: ["held: the stub's claim","(stub || far)","far"]
+        // mutant: ["held: far-Sim's record","(stub || far)","stub"]
+        // mutant: ["held: a dead Sim does not return","valid && !dead &&","valid &&"]
+        // mutant: ["held: a disposed description does not return","valid && !dead &&","!dead &&"]
+        public static bool HeldBodiless(bool valid, bool dead, bool stub, bool far) { return valid && !dead && (stub || far); }
+
+        // seasonsdeadsim: may a Motives' season listener go? A Sim that still has its object keeps it when it is a player Sim or of
+        // unknown scope, whatever the description or the Autonomy says at this moment.
+        // mutant: ["season: a live player Sim keeps its listener","gone || !player &&","gone ||"]
+        // mutant: ["season: a destroyed Sim's goes","return gone || !player","return !player"]
+        // mutant: ["season: a live NPC's current one stays","(notItsSim || replaced)","true"]
+        public static bool SeasonDrop(bool gone, bool player, bool notItsSim, bool replaced) { return gone || !player && (notItsSim || replaced); }
+
         // Entries for which gone() is true, removed in place; returns how many.
         public static int DropAll<T>(List<T> list, Predicate<T> gone)
         {

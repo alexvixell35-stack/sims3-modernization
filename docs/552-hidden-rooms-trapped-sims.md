@@ -326,6 +326,25 @@ ts3fixes, ts3native). The one confirmed path:
   static only: it needs EA's placement to fail too, which the repro does not force.
 - Upstream: Chain-Reaction/NRaas PR #55 (the same check inside `Instantiation.AttemptToPutInSafeLocation`). With it,
   the prevention finds nothing to change.
+- **Household Sims (decision 2026-12-03, review wave 2 Q1): bug fix, household allowed.** Rodney's rule: a bug fix may
+  change household Sims; a performance shortcut needs the exemption. Evidence:
+  - Overwatch's Stuck Check has no household filter: `StuckCheck.OnPostPlan` tracks every routing Sim by
+    SimDescriptionId and calls `ResetTask.Perform(sim, r.GetDestPoint(), "Unroutable")` for any of them
+    (NRaasOverwatch/OverwatchSpace/Alarms/StuckCheck.cs, OnPostPlan ~l.60-115). With a destination,
+    `Instantiation.AttemptToPutInSafeLocation(sim, dest, ...)` (NRaas/Helpers/Instantiation.cs:84-110) runs
+    `SetPosition(FindRoutableLocation(dest))` (:65-78) for household Sims too: a FindGoodLocation with no room, hidden-room
+    or routability test [verified, NRaas source read 2026-12-03]. So a household Sim whose route to a spot behind a wall
+    or locked door keeps failing is put inside that room by Overwatch [inferred for household: same code path; the
+    forced repros s740/s741 used NPCs].
+  - The landing is a broken state no player wants: a world-builder hidden room is unreachable and not drawn, and a
+    closed room (no portal EA lets that Sim through, `HrReachesOutside`) traps the Sim. s740 off: 2/2 left inside, s741
+    off: 3/3 [verified, NPCs].
+  - The fix only changes the landing, and only when it is bad (`HrSpotBad`): to a spot EA's own reset accepts
+    (`IsPointInLotSafelyRoutable`, EA's `AttemptToFindSafeLocation`, the lot entry point). Overwatch's teleport happens
+    either way; a good landing is untouched; no door is crossed. That is EA's own reset placement, not a skip, cap,
+    throttle or fake.
+  - Result: `owresethidden` applies to household, selected and unknown-scope Sims. `owresethiddenhhx` stays as an
+    opt-out switch, default off (players who want Overwatch's raw landing for their own Sims). docs/51 §845.
 
 Judged and not a path (static, with the in-game scans from sec 12):
 

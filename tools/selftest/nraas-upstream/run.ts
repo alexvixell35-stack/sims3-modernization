@@ -14,7 +14,7 @@ const out = join(root, 'build', 'selftest', 'nraas-upstream');
 mkdirSync(out, { recursive: true });
 
 function region(ref: string, cls: string): string {
-  const src = execFileSync('git', ['-C', clone, 'show', `${ref}:NRaas/Helpers/Inventories.cs`], { encoding: 'utf8' }).replace(/\r\n/g, '\n');
+  const src = execFileSync('git', ['-C', clone, 'show', `${ref}:NRaas/Helpers/Inventories.cs`], { windowsHide: true, encoding: 'utf8' }).replace(/\r\n/g, '\n');
   const cut = (from: string, to: string) => {
     const a = src.indexOf(from), b = src.indexOf(to, a);
     if (a < 0 || b < 0) throw new Error(`${ref}: marker not found: ${a < 0 ? from : to}`);
@@ -36,6 +36,6 @@ const csc = ['C:/Program Files/Microsoft Visual Studio/2022/Professional/Msbuild
 if (!csc) { console.error('Roslyn csc.exe not found (Visual Studio 2022)'); process.exit(2); }
 const exe = join(out, 'check.exe');
 execFileSync(csc, ['/nologo', '/langversion:10', '/warn:0', '/out:' + exe, join(here, 'Stubs.cs'), join(here, 'Program.cs'),
-  join(out, 'V0.cs'), join(out, 'V2.cs'), join(out, 'Usings.cs')], { stdio: 'inherit', timeout: 280000 });
-try { execFileSync(exe, [], { stdio: 'inherit', timeout: 120000 }); }
+  join(out, 'V0.cs'), join(out, 'V2.cs'), join(out, 'Usings.cs')], { windowsHide: true, stdio: 'inherit', timeout: 280000 });
+try { execFileSync(exe, [], { windowsHide: true, stdio: 'inherit', timeout: 120000 }); }
 catch { process.exit(1); }

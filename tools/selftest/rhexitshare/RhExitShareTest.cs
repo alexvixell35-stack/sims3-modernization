@@ -41,6 +41,7 @@ static class RhExitShareTest
         Check(!RhExitShareCore.Ready(50, 149, 100) && RhExitShareCore.Ready(50, 150, 100), "ready once the gap has passed");
         Check(RhExitShareCore.Ready(50, 50, 0), "gap 0: at once");
         Check(RhExitShareCore.Gap(1f) == 1f && RhExitShareCore.Gap(0f) == 0f && RhExitShareCore.Gap(-3f) == 0f && RhExitShareCore.Gap(float.NaN) == 0f, "the tuned gap, never negative");
+        Check(RhExitShareCore.Gap(60f) == 5f, "the gap's ceiling is 5");
         Check(RhExitShareCore.Gap(60f) == RhExitShareCore.kMaxGap, "the gap's ceiling");
         Check(!RhExitShareCore.GiveUp(15f) && RhExitShareCore.GiveUp(15.1f), "our wait ends at the game's 15 sim-minutes");
         Check(RhExitShareCore.Tenths(0f) == 0 && RhExitShareCore.Tenths(-1f) == 0 && RhExitShareCore.Tenths(1.26f) == 13, "tenths of a sim-minute");

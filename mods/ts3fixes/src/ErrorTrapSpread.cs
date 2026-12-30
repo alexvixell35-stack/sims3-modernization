@@ -114,6 +114,14 @@ namespace Ts3Fixes
 
         // A tick, then (docs/205 §2.3d) a wait while frozen: stop = WorldGone in our pass task (waits through CAS / Buy / Build),
         // NotLiveOrGone inside ErrorTrap's load-up chain (waits only while paused in live mode; never holds a load).
+        static void EtSleep(int stopKind)
+        {
+            if (!MayYield()) return;
+            Simulator.Sleep(0);
+            WaitWhileFrozen(1732, stopKind);
+        }
+
+        // Released body (v0.3.5, v0.3.6): CheckHook_v035 and CheckHook_v036 call it. Do not change.
         static void EtSleep(Gate stop)
         {
             if (!MayYield()) return;
@@ -153,7 +161,7 @@ namespace Ts3Fixes
         static void EtPass(object log, object debugLog, bool checkDestroyed)
         {
             int[] c = PatchCounters();
-            EtSleep(WorldGone);
+            EtSleep(kWfWorldGone);
             if (sEtWatch == null) sEtWatch = StopWatch.Create(StopWatch.TickStyles.Microseconds);
             GameObject[] objects = Sims3.Gameplay.Queries.GetObjects<GameObject>();
             List<Household> houses = new List<Household>(Household.sHouseholdList);
@@ -175,7 +183,7 @@ namespace Ts3Fixes
                     if (sliceItems > mostItems) mostItems = sliceItems;
                     if (diag) { sliceUsSum += us; if (System.Environment.TickCount - diagT >= 30000) { diagT = System.Environment.TickCount; EtLog("diag: progress #" + i + " of " + (objects.Length + houses.Count) + ", " + (c[168] - checkedBefore) + " inventories, " + ticks + " ticks, slice mean " + (sliceUsSum / ticks) + " us, longest " + maxUs + " us"); } }
                     sliceItems = 0;
-                    EtSleep(WorldGone);
+                    EtSleep(kWfWorldGone);
                     if (GameStates.IsWorldShuttingDown || !GameStates.IsInWorld()) { EtLog("inventory pass stopped: world gone"); return; }
                     ticks++;
                     sEtWatch.Restart();
@@ -261,6 +269,14 @@ namespace Ts3Fixes
         {
             // Inventories.CheckInventories(Logger, Logger, bool) in ErrorTrap's assembly; its Logger delegates as object.
             public static void CheckHook(object log, object debugLog, bool checkDestroyed)
+            {
+                OverwatchSpreadCore.Mode mode = EtMode();
+                if (mode != OverwatchSpreadCore.Mode.Ours) { EtRun(log, debugLog, checkDestroyed, mode); return; }
+                EtStart(log, debugLog, checkDestroyed, mode);
+                EtSleep(kWfNotLive); // the dereference controllers start in a fresh tick
+            }
+
+            public static void CheckHook_v036(object log, object debugLog, bool checkDestroyed)
             {
                 OverwatchSpreadCore.Mode mode = EtMode();
                 if (mode != OverwatchSpreadCore.Mode.Ours) { EtRun(log, debugLog, checkDestroyed, mode); return; }

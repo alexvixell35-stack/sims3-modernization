@@ -16,8 +16,8 @@ namespace Ts3Fixes
         public const float kCooldownMinutes = 360f;
         public const int kMaxRecs = 64;         // Sims tracked; the table is cleared past it
 
-        // Counter slots (reservation fixes-9654, docs/registry.md).
-        public const int kSlot = 9654;
+        // Counter slots (reservation fixes-119204, docs/registry.md).
+        public const int kSlot = 119204;
         public const int kCNoDest = 0;      // no-destination plans looked at (switch on)
         public const int kCDump = 1;        // dumps written
         public const int kCDumpBoat = 2;    // of them, Sims whose current lot is a houseboat lot

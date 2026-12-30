@@ -957,6 +957,7 @@ namespace Ts3Fixes
         {
             public bool AcquireHook(AcquireOccupationParameters occupationParameters)
             {
+                if (sPpSd != null) FsnTouch(sPpSd.GetValue(this) as SimDescription, FarSimNraasCore.KJoin);  // FS-14: a far Sim wakes first (FarSimNraas.cs)
                 string text = null;
                 if (sPpMissing.Length == 0)
                 {
@@ -988,26 +989,35 @@ namespace Ts3Fixes
         // sharing a member into a larger one. Its inner guard re-tests sHousehold3 where sHousehold4 was meant
         // (copy-paste): the larger household may be special or already queued for deletion, and gets the lot anyway. The
         // members of the smaller one that the larger does not have are cleared and left pointing at a disposed household.
-        // The passes also scan with List.Contains, O(H^2 n m). Fix (switch on): EA's Cleanup, in EA's order, with the guard
-        // on sHousehold4 (and the stop-after-merge EA's re-test gave, kept as a break), the unshared members moved into the
-        // larger household (EA's Household.Add, as its own re-home pass does), dictionaries for the membership tests, and
-        // null list entries skipped. No household exemption (user: as EA intended, even for ours). Household-visible:
-        // possibly (a load where a household Sim is in two households). Counters: [2965] cleanups run fixed, [2966] loads
-        // with a member in two households seen with the switch off, [2967] errors.
+        // The passes also scan with List.Contains, O(H^2 n m). Fix (switch on, HhCleanupCore.cs; Rodney
+        // 2026-12-29): a normal household with Sims is never disposed. Duplicate and null entries are removed, a missing
+        // Proxy is made again, a Sim listed in two normal households stays in both (only a special or tourist household
+        // gives it up), and only empty households (the tourist one only without EP1) go. A household that throws is kept.
+        // No household exemption: all households alike. Counters: [2965] cleanups run fixed, [2966] loads with a member in two
+        // households seen with the switch off, [2967] errors.
         static readonly FieldInfo sHdLotHome = typeof(Household).GetField("mLotHome", kInstAll);
         static readonly FieldInfo sHdNpc = typeof(Household).GetField("sNpcHousehold", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
         static readonly FieldInfo sHdTourist = typeof(Household).GetField("sTouristHousehold", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
         static string sHdMissing = "";
 
+        // ObjectGroupsPostLoad: every saved object is back, World.OnWorldLoadFinished (where NRaas walks the members) is
+        // still to come, so the package load order does not matter. Null entries only; all households, like the full step.
+        static void HhNullPostLoad()
+        {
+            try
+            {
+                if (ShortcutOn("hhcleanupdup")) HhCleanupCore.DropNulls(Household.sHouseholdList, new HdTown());
+            }
+            catch (Exception) { PatchCounters()[2967]++; }
+        }
+
         static void ApplyHhCleanupDup()
         {
+            LoadSaveManager.ObjectGroupsPostLoad += HhNullPostLoad;   // needs no field lookup, so ahead of the guard below
             sHdMissing = SpNames("Household.mLotHome", sHdLotHome, "Household.sNpcHousehold", sHdNpc, "Household.sTouristHousehold", sHdTourist);
             if (sHdMissing.Length > 0) { AppliedLog().Add("hhcleanupdup: not found: " + sHdMissing); return; }
             Patch(typeof(Household), "Cleanup", Type.EmptyTypes, typeof(BHhCleanupHook), "CleanupHook", "CleanupOrig");
         }
-
-        // Pure: may household 3 fold into household 4? (EA's re-test of 3 vs the fix's test of 4)
-        internal static bool HdMayFold(bool on, bool h4Listed, bool h4Special) { return !on || (!h4Listed && !h4Special); }
 
         static bool HdSharedMember()
         {
@@ -1026,6 +1036,65 @@ namespace Ts3Fixes
             return false;
         }
 
+        // The game side of HhCleanupCore. Log: one line per disposal or repair (Core caps repairs, errors are capped here).
+        class HdTown : IHhTown<Household, SimDescription>
+        {
+            int mErrors;
+            readonly Dictionary<ulong, bool> mPlayed = new Dictionary<ulong, bool>();
+
+            void Line(Household h, string what)
+            {
+                try { DiagLine("hhcleanup: hh=" + h.HouseholdId + " \"" + h.Name + "\" members=" + h.AllSimDescriptions.Count + ": " + what); }
+                catch (Exception) { try { DiagLine("hhcleanup: hh=" + h.HouseholdId + " (gone): " + what); } catch (Exception) { } }
+            }
+
+            public void Note(Household h, string what) { Line(h, what); }
+            public void Error(Household h, Exception e) { PatchCounters()[2967]++; if (mErrors++ < 40) Line(h, "kept, error: " + e.GetType().Name); }
+            public bool Special(Household h) { return h.IsSpecialHousehold; }
+            public List<SimDescription> Members(Household h) { return h.AllSimDescriptions; }
+            public bool HasLink(Household h) { return h.Proxy != null; }
+            public void MakeLink(Household h) { Simulator.AddObject(h); }   // as Household.Create
+            public Household HomeOf(SimDescription s) { return s.Household; }
+            public void SetHome(SimDescription s, Household h) { if (s.Household != h) s.OnHouseholdChanged(h, true); }
+
+            // No Sim is selected yet at this point of the load, so "played" comes from the played-household sidecar
+            // (PlayedHouseholds.cs); PlayedWorldLoad opens it again later. A missing file also answers "ready", so only
+            // a set that names a household of this town counts as recorded. Also writes the one at-cleanup log line.
+            public void ReadPlayed(List<Household> all)
+            {
+                bool id = false;
+                try
+                {
+                    using (LoadSaveFileInfo info = LoadSaveManager.GetCurrentSaveGameInfo()) id = info != null && !string.IsNullOrEmpty(info.ID);
+                }
+                catch (Exception) { }
+                try
+                {
+                    if (DiagLine("played: open " + PlayedSaveKey() + " " + GameUtils.GetCurrentWorld()) && DiagSend(6, 0))
+                        foreach (Household h in all)
+                            if (h != null && DiagLine("played: ask " + h.HouseholdId) && DiagSend(6, 0)) mPlayed[h.HouseholdId] = true;
+                }
+                catch (Exception) { mPlayed.Clear(); PatchCounters()[2967]++; }
+                DiagLine("hhcleanup: at cleanup saveId=" + (id ? "yes" : "no") + " played=" + (mPlayed.Count > 0 ? "known" : "unknown") + " n=" + mPlayed.Count);
+            }
+
+            public bool Played(Household h) { return h.IsActive || mPlayed.ContainsKey(h.HouseholdId); }
+
+            public void Dispose(Household h, Household heir)
+            {
+                Lot lot = h.LotHome;
+                if (heir != null && !heir.IsSpecialHousehold && heir.LotHome == null && lot != null && lot.Household == h)
+                {
+                    HhCleanupCore.HandOver(delegate { h.MoveOut(); }, delegate { lot.MoveIn(heir); },
+                        delegate { return lot.Household == heir; },
+                        delegate { if (heir.LotHome == lot) heir.MoveOut(); lot.MoveIn(h); });
+                }
+                if (h.Proxy != null) { Simulator.DestroyObject(h.ObjectId); return; }
+                h.Dispose();
+                Household.sHouseholdList.Remove(h);
+            }
+        }
+
         public class BHhCleanupHook
         {
             public static void CleanupHook()
@@ -1037,108 +1106,39 @@ namespace Ts3Fixes
                     CleanupOrig();
                     return;
                 }
+                HdClean();
+            }
+
+            // Not in CleanupHook: that frame calls the game method, so it must hold no local of our own class (waitinglocals).
+            // Nothing here may sleep.
+            static void HdClean()
+            {
                 List<Household> all = Household.sHouseholdList;
-                List<Household> list = new List<Household>();
-                Dictionary<Household, bool> listed = new Dictionary<Household, bool>();
+                HdTown town = new HdTown();
+                town.ReadPlayed(all);
                 Household npc = sHdNpc.GetValue(null) as Household;
                 foreach (Household h in all)
                 {
                     if (h == null) continue;
-                    if (h.LotHome != null)
+                    try
                     {
-                        if (h.LotHome.Household != h) sHdLotHome.SetValue(h, null);
-                        else if (h == npc) h.MoveOut();
-                    }
-                    if (h.VirtualLotHome != null && !h.VirtualLotHome.VirtualSlotHouseholds.Contains(h)) h.SetVirtualLot(null);
-                    h.AllSimDescriptions.RemoveAll(delegate (SimDescription s) { return s == null; });
-                }
-                foreach (Household h in all)
-                {
-                    if (h == null) continue;
-                    h.LogDumpSummary();
-                    if (h.IsSpecialHousehold) continue;
-                    if (h.Proxy == null || (h.InWorld && h.AllSimDescriptions.Count == 0)) { HdMark(h, list, listed); continue; }
-                    Dictionary<SimDescription, bool> mem = new Dictionary<SimDescription, bool>();
-                    foreach (SimDescription sd in h.AllSimDescriptions)
-                    {
-                        if (mem.ContainsKey(sd)) { HdMark(h, list, listed); break; }
-                        mem[sd] = true;
-                    }
-                }
-                foreach (Household h3 in all)
-                {
-                    if (h3 == null || listed.ContainsKey(h3) || h3.IsSpecialHousehold) continue;
-                    List<SimDescription> m3 = h3.AllSimDescriptions;
-                    foreach (Household h4 in all)
-                    {
-                        if (listed.ContainsKey(h3)) break;  // EA's re-test of h3: folded once, stop
-                        if (h4 == null || h4 == h3 || !HdMayFold(true, listed.ContainsKey(h4), h4.IsSpecialHousehold)) continue;
-                        List<SimDescription> m4 = h4.AllSimDescriptions;
-                        if (m3.Count >= m4.Count) continue;
-                        Dictionary<SimDescription, bool> in4 = new Dictionary<SimDescription, bool>();
-                        foreach (SimDescription sd in m4) in4[sd] = true;
-                        bool shared = false;
-                        foreach (SimDescription sd in m3) if (in4.ContainsKey(sd)) { shared = true; break; }
-                        if (!shared) continue;
-                        if (h3.LotHome != null && h3.LotHome.Household == h3)
+                        if (h.LotHome != null)
                         {
-                            Lot lotHome = h3.LotHome;
-                            h3.MoveOut();
-                            lotHome.MoveIn(h4);
+                            if (h.LotHome.Household != h) sHdLotHome.SetValue(h, null);
+                            else if (h == npc) h.MoveOut();
                         }
-                        foreach (SimDescription sd in new List<SimDescription>(m3)) if (!in4.ContainsKey(sd)) h4.Add(sd);  // re-home, not orphan
-                        h3.AllSimDescriptions.Clear();
-                        HdMark(h3, list, listed);
+                        if (h.VirtualLotHome != null && !h.VirtualLotHome.VirtualSlotHouseholds.Contains(h)) h.SetVirtualLot(null);
+                        h.LogDumpSummary();
                     }
-                }
-                foreach (Household h5 in all)
-                {
-                    if (h5 == null || listed.ContainsKey(h5) || h5.IsSpecialHousehold) continue;
-                    int i = 0;
-                    while (i < h5.CurrentMembers.AllSimDescriptionList.Count)
-                    {
-                        SimDescription sd = h5.CurrentMembers.AllSimDescriptionList[i];
-                        if (sd.Household == null) sd.OnHouseholdChanged(h5, true);
-                        else if (sd.Household != h5)
-                        {
-                            if (!listed.ContainsKey(sd.Household))
-                            {
-                                Household other = sd.Household;
-                                h5.Remove(sd);
-                                if (!other.Contains(sd)) other.Add(sd);
-                                continue;
-                            }
-                            sd.OnHouseholdChanged(h5, true);
-                        }
-                        i++;
-                    }
-                    if (h5.CurrentMembers.Count == 0) HdMark(h5, list, listed);
+                    catch (Exception e) { town.Error(h, e); }
                 }
                 Household tourist = sHdTourist.GetValue(null) as Household;
-                bool dropTourist = false;
-                if (tourist != null && !GameUtils.IsInstalled(ProductVersion.EP1))
-                {
-                    HdMark(tourist, list, listed);
-                    dropTourist = true;
-                }
-                foreach (Household h in list)
-                {
-                    if (h.Proxy != null) { Simulator.DestroyObject(h.ObjectId); continue; }
-                    h.Dispose();
-                    all.Remove(h);
-                }
-                if (dropTourist) sHdTourist.SetValue(null, null);
+                if (GameUtils.IsInstalled(ProductVersion.EP1)) tourist = null;
+                if (HhCleanupCore.Run(new List<Household>(all), tourist, town)) sHdTourist.SetValue(null, null);
                 PatchCounters()[2965]++;
             }
 
             public static void CleanupOrig() { }
-        }
-
-        static void HdMark(Household h, List<Household> list, Dictionary<Household, bool> listed)
-        {
-            if (listed.ContainsKey(h)) return;
-            listed[h] = true;
-            list.Add(h);
         }
 
         // ---- B10 §14 virtualhomeshare (tuning kVirtualHomeShare) ---------------------------------------------------------

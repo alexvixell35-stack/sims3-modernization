@@ -262,6 +262,8 @@ if (import.meta.main) {
   if (process.argv.includes('--verdict-only')) { console.log('self-check PASS (verdict only)'); process.exit(0); }
   const secs = Number(process.argv[2] ?? 30), file = `${process.env.TEMP ?? '.'}/machine-load-selfcheck-${Date.now()}.jsonl`;
   const stop = startMachineLoad(file, 5);
+  // a row takes 8 s on an idle machine and far longer with a game running (Get-Process / CIM / GPU counters stall): wait the asked
+  // time, then until the first row is written (90 s grace) instead of failing "no samples" on a fixed clock
   await new Promise(r => setTimeout(r, (secs + 3) * 1000));
   await firstRow(file, 90000);
   await stop();

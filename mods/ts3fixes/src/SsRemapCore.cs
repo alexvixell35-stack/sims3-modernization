@@ -11,7 +11,8 @@ namespace Ts3Fixes
     // no mark: it is one of our methods like any other.
     // mutant: ["twins taken", "else if (had != m) mBySum[sum] = IntPtr.Zero;", "else mBySum[sum] = m;"]
     // mutant: ["one method listed twice refused", "else if (had != m) mBySum[sum] = IntPtr.Zero;", "else mBySum[sum] = IntPtr.Zero;"]
-    // mutant: ["stub sums taken over", "if (mStubSums == null || !mStubSums.ContainsKey(sum)) Add(sum, m);", "Add(sum, m);"]
+    // mutant: ["stub sums taken over", " && (mStubSums == null || !mStubSums.ContainsKey(sum))) Add(sum, m);", ") Add(sum, m);"]
+    // mutant: ["refused sum taken by our method", "Array.IndexOf(Refused, sum) < 0 && ", ""]
     // mutant: ["seal ignored", "foreach (uint k in mBySum.Keys) mStubSums[k] = true;", ";"]
     public sealed class SsSumTable
     {
@@ -27,7 +28,23 @@ namespace Ts3Fixes
             foreach (uint k in mBySum.Keys) mStubSums[k] = true;
         }
 
-        public void AddOwn(uint sum, IntPtr m) { if (mStubSums == null || !mStubSums.ContainsKey(sum)) Add(sum, m); }
+        // Released (v0.2.5 to v0.3.7) sums of methods of ours that now point at ANOTHER method (same IL shape). A dropped frame has
+        // no name left to tell them apart, so none of our methods takes it: the game drops the whole task and resets its
+        // object; the task itself is gone, not started again.
+        // tools/selftest/oldframes reads this list and fails on a new collision or an entry that catches none.
+        public static readonly uint[] Refused = {
+            0x08d81b80,  // LswFind(Sim, ..), would go on in SituWatchCore.Decide
+            0x3cd0d8bd,  // RuNearPlan with the RuStandAt delegate, would go on in the `long test` one
+            0x4add9a7c,  // the RaNear lambda, would go on in an FcTick lambda
+            0x799c82e1,  // the SrNearPlan lambda, would go on in the SrTestHold lambda
+            0xce86443d,  // RoutableCacheHook.RoutableHook, would go on in VnScan.FarHook
+            0xfb4e1505,  // VehicleLegHook.PerformActionHook, would go on in the BoatLegHook one
+            0xd4ffb0c0,  // StartErrorTrapSims, would go on in CallCensusWorldLoad
+            0xa5aab5f2,  // the StartErrorTrapSims lambda, would go on in ApplyEpBatch5b
+            0x02ccead1,  // DoorGenHouseholdHook.AddHook, would go on in RemoveHook
+        };
+
+        public void AddOwn(uint sum, IntPtr m) { if (Array.IndexOf(Refused, sum) < 0 && (mStubSums == null || !mStubSums.ContainsKey(sum))) Add(sum, m); }
 
         void Add(uint sum, IntPtr m)
         {

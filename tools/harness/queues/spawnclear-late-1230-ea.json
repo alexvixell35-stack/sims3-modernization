@@ -1,0 +1,176 @@
+{
+ "note": "spawnclear-late (docs/370 §106.1): one smoke save matrix on lot 0xF5900033F11ED680. The re-cloud destroys nothing; the spawn clear runs after the page-in compare. No expected-fail control: the old package loses rocks only if the lot holds some, and an expectFail job that passes would fail the queue.",
+ "gateBranch": "bugfix/spawnclear-late-1230",
+ "edition": "ea",
+ "agentPackage": "game-copy/ts3agent.package.quit-reload-join-1229-ea169",
+ "rewind": "off",
+ "rewindReason": "each job runs save-matrix.ts from a fresh load of its baseline save",
+ "stopQueueOnFail": true,
+ "jobs": [
+  {
+   "id": "smoke-savematrix-spawnclear-late-1230-ea",
+   "note": "[est 10 min] SMOKE, case reload only: lot 0xF5900033F11ED680 out and back, save off and on, load each, compare the lot object by object. Clear order: save-matrix check \"spawngate clear order\".",
+   "asi": "game-copy/ts3native.asi.quit-reload-join-1229-ea169",
+   "iniBase": "game-copy/ts3native.ini.v037rc3-1226-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.spawnclear-late-1230a-ea169",
+   "pinReason": "spawnclear-late fixes (460bc28b7b, script only) on the quit-reload-join-1229 asi and agent: one commit, registered, in this head",
+   "releaseDefaults": true,
+   "save": "Baseline-BP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "rewind": false,
+   "ini": {
+    "Clouded.Born": 1,
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "saveMatrix": {
+    "fixes": "shipped"
+   },
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "recloud out lot=0xF5900033F11ED680 objects=[1-9][0-9]* ": 1,
+    "recloud in lot=0xF5900033F11ED680 census=equal ": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedSpawnGate(, |$)": 1,
+    "^ts3native 0\\.36\\.379-clrel1228 ": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "[/]Users[/][^<]": 0,
+    "recloud save page-in lot=0x[0-9A-F]{16} .*(threw|rc-fail)": 0,
+    "census=differs": 0,
+    "static dangling": 0
+   },
+   "run": {
+    "matrix": [
+     "--recloud-first",
+     "--lot",
+     "0xF5900033F11ED680",
+     "--cases",
+     "reload"
+    ]
+   },
+   "timeoutMin": 40,
+   "agentArm": "sim_gone_load"
+  }
+ ],
+ "regexCases": {
+  "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kA, kCloudedBorn, kZ"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedBornUrns",
+    "ts3fixes: settings off: kCloudedBorn"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedBorn, kCloudedRecloud, kCloudedVacant",
+    "ts3fixes: settings on: kCloudedRecloud"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedBorn, kCloudedRecloudUnits, kCloudedVacant",
+    "ts3fixes: settings on: kCloudedBorn, kCloudedVacant"
+   ]
+  },
+  "^FAIL\\b": {
+   "match": [
+    "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+    "FAIL uaf check: ring (err 8)"
+   ],
+   "noMatch": [
+    "OK   cas trim realm shape sites: 5 call sites",
+    "FAILED to open x",
+    "SKIP uaf check: EA heap Free not as expected"
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1"
+   ]
+  },
+  "clouded: fault in": {
+   "match": [
+    "clouded: fault in teardown (0x00AB5130)"
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1"
+   ]
+  },
+  "[/]Users[/][^<]": {
+   "match": [
+    "path C:/Users/someone/x",
+    "path C:/Users/someone/Documents"
+   ],
+   "noMatch": [
+    "no path here",
+    "path <user>/Documents"
+   ]
+  },
+  "recloud save page-in lot=0x[0-9A-F]{16} .*(threw|rc-fail)": {
+   "match": [
+    "ts3fixes: recloud save page-in lot=0xF5900033BA9E8C60 objects=1 ms=2.0 rc-fail"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud save page-in lot=0xF59000345CBEAE40 objects=97 ms=1359.7"
+   ]
+  },
+  "recloud out lot=0xF5900033F11ED680 objects=[1-9][0-9]* ": {
+   "match": [
+    "ts3fixes: recloud out lot=0xF5900033F11ED680 objects=163 census=0x0 "
+   ],
+   "noMatch": [
+    "ts3fixes: recloud out lot=0xF5900033F11ED680 objects=0 census=0x0 "
+   ]
+  },
+  "recloud in lot=0xF5900033F11ED680 census=equal ": {
+   "match": [
+    "ts3fixes: recloud in lot=0xF5900033F11ED680 census=equal objects=1/1"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud in lot=0xF5900033F11ED680 census=differs objects=1/2"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedSpawnGate(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kA, kCloudedSpawnGate, kB"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedSpawnGateHh"
+   ]
+  },
+  "census=differs": {
+   "match": [
+    "recloud in lot=0xF5900033F11ED680 census=differs objects=1/2"
+   ],
+   "noMatch": [
+    "recloud in lot=0xF5900033F11ED680 census=equal objects=1/1"
+   ]
+  },
+  "static dangling": {
+   "match": [
+    "clouded: static dangling ref"
+   ],
+   "noMatch": [
+    "clouded: static refs ok"
+   ]
+  },
+  "^ts3native 0\\.36\\.379-clrel1228 ": {
+   "match": [
+    "ts3native 0.36.379-clrel1228 2026-12-29 10:43:00"
+   ],
+   "noMatch": [
+    "ts3native 0.36.369-rc1219m 2026-12-18 15:20:00"
+   ]
+  }
+ }
+}

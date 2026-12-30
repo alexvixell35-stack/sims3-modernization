@@ -1,0 +1,100 @@
+{
+  "note": "Rerun 9 (12-26): followfold-chain2-1226 dog-off failed, autopilot refused (previous request still pending) while the sim thread ran failed sync routes; repro.ts now resends a refused command, pre-break steps wait 180 s. Build follow-up-fold-1224. No gateBranch: all pins are the follow-up-fold-1224 master set. Dog-off only, correctness only. TS3_PROPAGATE=0",
+  "agentPackage": "game-copy/ts3agent.package.follow-up-fold-1224",
+  "gateWaived": "Rodney 2026-12-23: fallback smoke only, gate still required before merge",
+  "edition": "steam",
+  "rewind": "off",
+  "regexCases": {
+    "^FAIL\\b": {
+      "match": [
+        "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+        "FAIL uaf check: ring (err 8)"
+      ],
+      "noMatch": [
+        "OK   cas trim realm shape sites: 5 call sites",
+        "FAILED to open x",
+        "SKIP uaf check: EA heap Free not as expected"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "clouded: fault in": {
+      "match": [
+        "clouded: fault in teardown (0x00AB5130)"
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "cloudedborn: step threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0"
+      ]
+    },
+    "^ts3native 0\\.36\\.376-followfold1224b ": {
+      "match": [
+        "ts3native 0.36.376-followfold1224b 2026-12-18 21:20:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.369-rc1219m 2026-12-18 15:20:00"
+      ]
+    },
+    "^OK   clouded: born version 1 Born=1 ": {
+      "match": [
+        "OK   clouded: born version 1 Born=1 Verbose=0: lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok"
+      ],
+      "noMatch": [
+        "SKIP clouded: born version 1 Born=0 Verbose=0: off (Born=0)"
+      ]
+    },
+    "^save: end #[0-9]+ result 0 after ": {
+      "match": [
+        "save: end #2 result 0 after 8123 ms"
+      ],
+      "noMatch": [
+        "save: end #2 result 11 after 40 ms"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "pet-recreate-dog-off",
+      "note": "[est 4 min] repro pet-recreate-dog-off",
+      "asi": "game-copy/ts3native.asi.follow-up-fold-1224",
+      "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224",
+      "fixesPackage": "game-copy/ts3fixes.package.follow-up-fold-1224",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-SV-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "ini": {
+        "Clouded.Verbose": 0
+      },
+      "run": {
+        "repro": "pet-recreate-dog-off"
+      },
+      "timeoutMin": 40,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0\\.36\\.376-followfold1224b ": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0
+      }
+    }
+  ]
+}

@@ -36,6 +36,7 @@ static class LifeStageFixTest
     {
         // household gate
         Check(LifeStageFixCore.Applies(true, false, false) && LifeStageFixCore.Applies(true, true, false), "base switch: non-household Sims");
+        Check(!LifeStageFixCore.PetRoundOff(0u, 0.25f), "pet option 0 keeps EA's default");
         Check(!LifeStageFixCore.Applies(true, false, true), "base switch alone: not a household Sim");
         Check(LifeStageFixCore.Applies(true, true, true), "both switches: household Sims too");
         Check(!LifeStageFixCore.Applies(false, true, true) && !LifeStageFixCore.Applies(false, true, false), "hh switch alone does nothing");

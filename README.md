@@ -10,7 +10,7 @@ Target: The Sims 3 **Steam** edition, patch 1.67, all expansion and stuff packs,
 
 **Questions?** [docs/FAQ.md](docs/FAQ.md): save safety, what the switches change, NRaas / S3SS / S3PP overlap, Apex Radiance, how we measure, antivirus flags and known mod conflicts.
 
-**Status:** research project. Latest release: **v0.3.6** (TO-FILL date), Steam and the EA app 1.69.47, a contributor release: fixes by Dalexlol for bugs in the game itself (moving house, dating, trips, food, pets, careers, Seasons), and many fixes now also work for your own Sims; lot clouding is in the code but off. No new speed numbers: the table below is still v0.3.1. Earlier releases: see `CHANGELOG.md`.
+**Status:** research project. Latest release: **v0.3.7** (2026-12-26), Steam and the EA app 1.69.47, a contributor release on top of v0.3.6: 186 pull requests by Dalexlol (fixes for bugs in the game itself, crash and script-error guards, speed-ups); lot clouding is in the code but off. No new speed numbers: the table below is still v0.3.1. Earlier releases: see `CHANGELOG.md`.
 
 **Recommended setup (since 2026-11-13):** [Apex Radiance](https://github.com/loinyx/Sims3-ApexRadiance) with its RTX Remix bridge, which moves rendering into a separate 64-bit process, plus our release. Plain DXVK still works but is legacy and best effort: v0.3.0 and v0.3.1 had no DXVK test run.
 
@@ -72,7 +72,7 @@ All numbers come from one machine and one set of saves. Treat percentages as "th
 | Community fixes installer | `tools/setup/install-fixes.ts`, `fixes.json` | Installs the known community fixes from their official sources (never re-hosted), checks SHA-256 where `fixes.json` pins one, backs up every file it replaces, `uninstall` restores. Also `check-conflicts.ts` (clashing mods) and `content-health.ts` (read-only CC check). |
 | `ts3fixes` player mod | `mods/ts3fixes` | C# script mod (one `.package`). Replaces game methods at startup: off-screen trip shortcuts, route fixes, stuck watchdog, broadcaster throttle, optional save cleanup and caches, and over 400 fixes for EA bugs. One tuning switch per fix. See `mods/ts3fixes/README.md`. |
 | `ts3native` ASI plugin | `native/ts3native` | 32-bit native plugin loaded by Ultimate ASI Loader. GC heap patches, faster water route search, background route planning, faster decompression, save write, the script compiler and crash guards, plus opt-in experiments (route cache, route worker, allocator cache). Every patch checks the original bytes first and skips itself on a different exe. Settings in `ts3native.ini`. |
-| `ts3agent` test agent | `mods/ts3agent` | In-game script mod that lets our tools read and drive the game (load saves, place Sims, trigger routes, switch fixes, count things). Test-only, never for players. Forked from Sims3-MCP (MIT). |
+| `ts3agent` test agent | `mods/ts3agent` | In-game script mod that lets our tools read and drive the game (load saves, place Sims, trigger routes, switch fixes, count things). Test-only. Shipped to players only inside the Apex bench kit (`bench/ts3agent.package`), which `TS3Bench.ps1` copies into Mods for the duration of a bench run and removes after. Forked from Sims3-MCP (MIT). |
 | Probe and harness | `tools/probe`, `tools/frida`, `tools/harness` | Frida-based probe server (memory, stacks, native counters), stutter profiler, frame-time hook, repro library, profiling and A/B runs, crash and change ledgers. |
 | Research | `docs/01`-`docs/857` | Community fixes compared, reverse-engineering findings (native and C#), designs, measurements. Raw data in `docs/data`. |
 

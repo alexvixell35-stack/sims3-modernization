@@ -76,7 +76,7 @@ address,mono_function,match,evidence,ext_call_sites,ext_caller_functions,caller_
 0xE75750,mono_get_single_class,inferred,[0x1220E78] (+0x38),4,3,host-core:3 host-mem:1,0xD71100 0xD7D2F0 0xD7BD40
 0xE75760,mono_get_double_class,inferred,[0x1220E7C] (+0x3C),1,1,host-core:1,ScriptHost_InvokeDelegate
 0xE76F00,mono_get_exception_divide_by_zero,verified,"same pattern, DivideByZeroException",8,7,IC-bodies:8,0xDCA870 0xDDAC00 0xE138D0
-0xE770E0,mono_get_exception_null_reference,verified,exception.c strings System/NullReferenceException + 'o != NULL' (mono_exception_from_name_domain inlined); corlib via 0xE75690,1493,896,IC-bodies:1152 host-glue:341,ScriptHost_GlueCaller 0xD9B410 0xDC6530
+0xE770E0,mono_get_exception_null_reference,verified,exception.c strings System/NullReferenceException + 'o != NULL' (mono_exception_from_name_domain inlined); corlib via 0xE75690,1493,896,IC-bodies:1152 host-glue:341,MonoType_ctor_NativeBody 0xD9B410 0xDC6530
 0xE771C0,mono_get_exception_invalid_cast,verified,"same pattern, InvalidCastException",5,2,host-glue:5,0xD89B40 0xD89A50
 0xE772A0,mono_get_exception_index_out_of_range,verified,"same pattern, IndexOutOfRangeException",142,104,IC-bodies:115 host-glue:27,0xD9B5D0 0xD9BCB0 0xDB8240
 0xE82550,mono_add_internal_call,prior,loader lock + g_hash_table_insert on [0x11F436C],3,1,host-core:3,MonoScriptHost_Init
@@ -116,7 +116,7 @@ address,mono_function,match,evidence,ext_call_sites,ext_caller_functions,caller_
 0xEA3140,mono_value_box,verified,"object.c 'class->valuetype', memcpy",52,33,IC-bodies:36 host-glue:13 host-core:3,0xDBC350 0xDA82F0 0xD9F6E0
 0xEA3220,mono_object_isinst_mbyref,verified,"'CanCastTo' (remoting), interface slots assert",2,2,host-glue:2,0xD89AB0 0xD89B40
 0xEA3370,mono_runtime_class_init,prior,'TypeInitializationException',3,3,host-glue:3,0xD89BF0 0xD89C60 0xD89CD0
-0xEA36F0,mono_object_new,prior,mono_class_vtable + 0xEA2DA0,388,230,IC-bodies:234 host-glue:153 host-core:1,ScriptHost_CreateMonoClass ScriptHost_GlueCaller 0xDC6530
+0xEA36F0,mono_object_new,prior,mono_class_vtable + 0xEA2DA0,388,230,IC-bodies:234 host-glue:153 host-core:1,ScriptHost_CreateMonoClass MonoType_ctor_NativeBody 0xDC6530
 0xEA3820,mono_object_isinst,prior,docs/29,85,20,IC-bodies:64 host-glue:16 host-core:5,0xD74C00 ScriptHost_RegisterManagedObject 0xD79800
 0xEA3FE0,mono_string_new_utf16,verified,"object.c 's != NULL', memcpy",3,2,host-core:3,0xD7D2F0 ScriptHost_InvokeDelegate
 0xEA40B0,mono_string_new,prior,UTF-8 to UTF-16 via eglib,4,4,host-core:3 host-mem:1,0xD73590 ScriptHost_InvokeDirect_A 0xD7FE80

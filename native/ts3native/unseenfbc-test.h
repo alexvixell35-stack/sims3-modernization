@@ -23,7 +23,7 @@ static void TestUnseenFallbackSites() {
                       offsetof(Ts3nCounters, ufcMaxWaitUs) == 0x5418 && offsetof(Ts3nCounters, ufcStale) == 0x5420 &&
                       offsetof(Ts3nCounters, ufEffCutUs) == 0x5424 && offsetof(Ts3nCounters, ufOverSamples) == 0x543C &&
                       offsetof(Ts3nCounters, ufwMode) == 0x5440 && offsetof(Ts3nCounters, ufwRelease) == 0x545C &&
-                      offsetof(Ts3nCounters, ufwFull) == 0x5470 && offsetof(Ts3nCounters, ufcBb) == 0x5474 && sizeof(Ts3nCounters) == 6902 * 4,
+                      offsetof(Ts3nCounters, ufwFull) == 0x5470 && offsetof(Ts3nCounters, ufcBb) == 0x5474 && sizeof(Ts3nCounters) == 6981 * 4,
                   "counters v139 / v140 layout after v138 (docs/registry.md)");
     assert(k.version == 912);
     if (!g_qpf.QuadPart) QueryPerformanceFrequency(&g_qpf);
@@ -425,7 +425,7 @@ static void TestUnseenFallbackSites() {
         DeleteFileW(ini);
     }
     // restore
-    g_ufcAcq = (LockAcquireFn)(uintptr_t)0x004E16F0, g_ufcRel = (LockReleaseFn)(uintptr_t)0x004E17B0;
+    g_ufcAcq = (LockAcquireFn)(uintptr_t)TS3A(0x004E16F0), g_ufcRel = (LockReleaseFn)(uintptr_t)TS3A(0x004E17B0);
     g_ufcListNext = (UtListFn)(uintptr_t)UT_LIST, g_ufcAvA = (UfcAvAFn)(uintptr_t)UFC_AV_A;
     g_unComp = compSave, g_unPos = posSave, g_unFrustum = frSave, g_unInFrustum = inSave, g_unCamPos = cpSave, g_unCamTgt = ctSave;
     g_unFind = findSave, g_unBitTransform = btSave, g_unBitSim = bsSave, g_unObjMgr = mgrSave;
@@ -565,7 +565,7 @@ static void TestUfStrict() {
     assert(g_ufOver[1][2].n == 1 && fj.ufCut == 1);
 
     // a job's host waits are not overrun (player log c4677d89: cut jobs 1849 ms late, under 30 ms of each not host)
-    static_assert(offsetof(Ts3nCounters, ufHlMode) == 0x5E38 && offsetof(Ts3nCounters, rjnDropped) == 0x5E48 && sizeof(Ts3nCounters) == 6902 * 4,
+    static_assert(offsetof(Ts3nCounters, ufHlMode) == 0x5E38 && offsetof(Ts3nCounters, rjnDropped) == 0x5E48 && sizeof(Ts3nCounters) == 6981 * 4,
                   "counters v173 layout (docs/registry.md)");
     Reset();
     const LONGLONG tickMs = g_qpf.QuadPart / 1000;
@@ -629,7 +629,7 @@ static void TestUfStrict() {
     t_ufLockFail = false;
     // restore
     g_ufcFkR = 1;
-    g_ufcAcq = (LockAcquireFn)(uintptr_t)0x004E16F0, g_ufcRel = (LockReleaseFn)(uintptr_t)0x004E17B0;
+    g_ufcAcq = (LockAcquireFn)(uintptr_t)TS3A(0x004E16F0), g_ufcRel = (LockReleaseFn)(uintptr_t)TS3A(0x004E17B0);
     g_async = asyncSave, t_pd = pdSave, t_ufSess = sessSave;
     memcpy(g_ufOver, save, sizeof(save));
     k.ufUs = us0, k.ufMode = mode0, k.workerMode = wm0;

@@ -23,7 +23,7 @@ namespace Ts3Fixes
     // such plans, 11 of them for Sims on screen, all FailedBecauseNoDestinationSpecified in 0 ms (the planner had no
     // destination point left for the lot; why is not in that log: the vhomenodest line below records the lot's facts).
     // Fix: when EA's route of that run fails for a Sim someone may see (UfWhy), the Sim first walks (an ordinary route, no
-    // teleport) to the road spot EA's own off-screen search gives (World.FindPlaceOnRoadOffScreen, 200 m, as EA's service
+    // teleport) to an off-screen road spot (FarRoadAsk, up to 200 m, the radius of EA's service
     // code), then EA's fade runs as before. Unseen Sims, household and selectable Sims, and runs where the Sim already
     // stands on the lot are left to EA. Nothing else in Run changes (the public-area reaction, NPC door, elevators).
     // Hooks (installed only when the switch is on at load, ApplyTuned): RoutingComponent.RouteToLot and
@@ -94,7 +94,7 @@ namespace Ts3Fixes
             catch (Exception) { c[8504]++; }
         }
 
-        // EA's own off-screen road spot for a Sim at start (World.FindPlaceOnRoadOffScreen, 30 m then 200 m, as EA's service
+        // An off-screen road spot for a Sim at start (FarRoadAsk, 30 m then 200 m, the radii of EA's service
         // code); the first answer of each ask that GoalOk takes. sVfwNoSpot says why none was taken (for the log line).
         static string sVfwNoSpot;
         static bool VfwRoadSpot(Vector3 start, out Vector3 spot)
@@ -104,14 +104,13 @@ namespace Ts3Fixes
             foreach (float ask in VhomeFadeWalkCore.kAsks)
             {
                 Vector3[] pos;
-                Quaternion[] rot;
-                if (!World.FindPlaceOnRoadOffScreen(null, start, FindPlaceOnRoadOption.FootpathOrSidewalk, ask, out pos, out rot) || pos == null || pos.Length == 0)
+                if (!FarRoadAsk(start, FindPlaceOnRoadOption.FootpathOrSidewalk, ask, out pos) || pos.Length == 0)
                 {
                     sVfwNoSpot = (sVfwNoSpot != null ? sVfwNoSpot + ", " : "") + ask.ToString("0") + " m: none";
                     continue;
                 }
                 foreach (Vector3 p in pos)
-                    if (VhomeFadeWalkCore.GoalOk((p - start).Length(), ask)) { spot = p; return true; }
+                    if (VhomeFadeWalkCore.GoalOk((p - start).Length(), ask)) { spot = p; FarRoadTook(); return true; }
                 sVfwNoSpot = (sVfwNoSpot != null ? sVfwNoSpot + ", " : "") + ask.ToString("0") + " m: " + pos.Length + " refused (first " + (pos[0] - start).Length().ToString("0.0") + " m)";
             }
             return false;

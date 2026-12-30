@@ -12,5 +12,5 @@ mkdirSync(out, { recursive: true });
 const exe = join(out, 'vhomefadewalk-test.exe');
 const src = join(ROOT, 'mods', 'ts3fixes', 'src');
 execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`,
-  join(import.meta.dirname, 'VhomeFadeWalkTest.cs'), join(src, 'VhomeFadeWalkCore.cs')], { stdio: 'inherit' });
-execFileSync(exe, [], { stdio: 'inherit' });
+  join(import.meta.dirname, 'VhomeFadeWalkTest.cs'), join(src, 'VhomeFadeWalkCore.cs')], { windowsHide: true, stdio: 'inherit' });
+execFileSync(exe, [], { windowsHide: true, stdio: 'inherit' });

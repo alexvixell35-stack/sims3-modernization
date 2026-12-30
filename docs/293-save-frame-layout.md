@@ -8,8 +8,20 @@ portability, and the fix. Static work plus `native/monohost`; game runs are the 
 A parked script task is saved as `ScriptCore.TaskFrame` records: method, IL checksum, `mIPOffset`, stack offsets, `this`,
 eval stack. `mIPOffset` is the **raw word index into the method's transformed (mint) code** [verified: yield save
 `0xE53620` cell +8; `TaskControl_SetTaskContext` `0xD844D4` copies element +8 into cell +8; the resume `0xE53F18` adds it
-to the code the method has at that time]. The only guard is the checksum over the IL. So a frame resumes at the right
+to the code the method has at that time]. The main guard is the checksum over the IL; a second,
+weaker one compares the eval stack (§1.1). So a frame resumes at the right
 instruction only if the transform produces the same word layout as in the session that saved it.
+
+### 1.1 What the native load checks and rebuilds (read 2026-12-24)
+
+All [verified] in the disassembly of `TaskControl_GetTaskContext` `0xD83DD0`, `TaskControl_SetTaskContext` `0xD84360`, the yield save `0xE53620` and the resume `0xE53F18`, Steam 1.67.
+
+- **Eval stack check.** `RuntimeMethod+0x30` holds rows of (code word index, count, types). The load looks for the row with the frame's index (`0xD84571`-`0xD845A6`, row reader `0xD83D50`). No row means "empty stack". The number of saved values must equal the count, and their types must fit, or the whole load of that task is refused. So a moved index is refused when the frame held stack values, and passes when it held none.
+- **Top frame.** `state+0x14C` is the method whose return value was pending at the yield; its return type is added to the row (`0xD83C10`). It is 0 after the `sim_sleep` opcode itself (`0xE59794`).
+- **Cell `+0x10`** is the used size of the value-type area, and cell `+0x14` is the locals pointer minus its fixed place. Only `+0x10` goes into the save; the load sets `+0x14` to 0.
+- **Return slot.** Both the load (`0xD8453E`) and the resume (`0xE53FAC`) write into the callee's return slot the address of the caller's value-type area plus the caller's `+0x10`. So the caller's saved `+0x10` has to be right when the callee returns a struct.
+- **Prepare.** The load calls `0xE52B90` for each frame, which transforms the method. It returns 0 when the transform throws, and the load does not test that: it then reads address `0x38` at `0xD844FB`. A crash there means a saved method that could not be transformed [the crash itself is inferred, never seen].
+- **Outermost frame.** After a load `state+0x2C` (arguments) and `state+0x38` (return buffer) are 0. A saved task whose outermost method returns a value would write through 0 at its end [inferred; the outermost methods seen return nothing].
 
 ## 2. The layout change, named
 

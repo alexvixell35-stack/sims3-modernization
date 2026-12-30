@@ -61,3 +61,17 @@ Older audit of the same rule: docs/249 (`docs/data/household-audit.csv`), whose 
 ## 4. What needs a game run
 
 Correctness only (no timing claim): one load with `HouseholdToo=1`, DoorMemoX=3 and the go-live shadow switches, household Sims routing through doors and taking autonomous actions; `hhTooLift` and slot 1057 above 0, `dmx` self-check mismatches 0, no new exceptions or stuck household Sims. A flag-off load must show both counters at 0.
+
+## 5. Household twins of R6 (2026-12-16)
+The R6 review (2026-12-15) wanted 37 household twins default ON. Each was classified by reading its gating site (merge/clouding-1216):
+- **Default ON, EA bug fix** (household rule allows EA bug fixes; base switch is ON for all): sendhomenullhh, sibstalehh,
+  horsejumploophh, tvdisclistenhh, fryertargethh, weatherstonestuckhh, fertilitybuffhh, celebwaitreacthh, celebimpresshh,
+  npcshowautonomyhh, beeperendhh, inusesweephh, siteatchairhh, napseathh, tileguardhh, penwaithh, portalaskhh,
+  fglnadjroomhh, fglropfloorhh.
+- **HouseholdToo=1 only, realistic** (`Fixes.sHhTooTwins`): flagwaithh (its 10 min toy-oven cap is a deadline), fglsocialmidhh,
+  fglnsaneanyhh, viewlenienthh, socialreachhh, lineswitchhh, bathtwinhh, elevholdhh, elevparkedhh.
+- **Household-exempt, flag on or off**: autographfanhh (cancels the fan's ask), showstagereleasehh (pushes the owed death),
+  boxstallwaithh (ends a possibly ordered action), sinkfreehh (dishes handed to another Sim's wash), fridgelinehh (no
+  route-fail animation, clicked order retried), ladderkeephh and spiralkeephh (walk through the portal foot), and the
+  share/stair/stand-wait twins of R6. autographfan, showstagerelease and sinkfree could be split (the EA-fix half ON).
+- basementgreethh and reachprophh do not exist on this lineage (v0.3.5 line).

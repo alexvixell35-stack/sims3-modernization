@@ -123,6 +123,11 @@ export function parseIni(text: string): Map<string, string> {
   return out;
 }
 
+// Mutants (node tools/harness/run-mutants.ts tools/compat-scan.ts):
+// mutant: ["a && b read as a || b","t.split('&&').every((a) => term(a.trim()))","t.split('&&').some((a) => term(a.trim()))"]
+// mutant: ["tuning XML does not override the source default","tun.set(m[1], m[2] === 'True');","void m;"]
+// mutant: ["ShortcutOn inside SwDefault not followed","? sw(t.slice(12, -2)) : false;","? false : false;"]
+// mutant: ["feature with every switch off counts as live","!switches.length || switches.some((s) => defs.get(s) === true)","!switches.length || switches.length > 0"]
 /** Release default of every ts3fixes switch name, derived the way ShortcutOn answers with no test override: Fixes.SwDefault's
  *  case -> return expression (true / false / Instantiator.kX / IniUnseen(), joined by ||), kX = its initializer in
  *  Instantiator.cs unless build-fixes.ts TUNING_XML sets it, IniUnseen() = ts3native ini [AutShadow] Unseen=1.
@@ -134,16 +139,27 @@ export function switchDefaults(fixesSrc: string, instSrc: string, buildFixesSrc:
   for (const m of xml.matchAll(/<(k\w+)\s+value="(True|False)"/g)) tun.set(m[1], m[2] === 'True');
   const unseen = parseIni(iniText).get('autshadow.unseen') === '1';
   const body = /static bool SwDefault\(string name\)[\s\S]*?default:\s*return false;/.exec(fixesSrc)?.[0] ?? '';
-  const term = (t: string) => t === 'true' ? true : t === 'false' ? false : t === 'IniUnseen()' ? unseen
-    : /^Instantiator\.(k\w+)$/.test(t) ? tun.get(t.slice(13)) ?? false : false; // unknown term: off (conservative for "default on")
-  const out = new Map<string, boolean>();
+  // ShortcutOn("x"): the default of x (farhold, farsim, farsimring = on with farfirst); a name with no case, or a cycle, is off
+  const expr = new Map<string, string>(), out = new Map<string, boolean>(), busy = new Set<string>();
+  const sw = (n: string): boolean => {
+    if (out.has(n)) return out.get(n)!;
+    if (!expr.has(n) || busy.has(n)) return false;
+    busy.add(n);
+    const v = expr.get(n)!.split('||').some((t) => t.split('&&').every((a) => term(a.trim())));  // a && b: farsimnraas = its tuning and farfirst
+    busy.delete(n);
+    out.set(n, v);
+    return v;
+  };
+  const term = (t: string): boolean => t === 'true' ? true : t === 'false' ? false : t === 'IniUnseen()' ? unseen
+    : /^Instantiator\.(k\w+)$/.test(t) ? tun.get(t.slice(13)) ?? false
+    : /^ShortcutOn\("(\w+)"\)$/.test(t) ? sw(t.slice(12, -2)) : false; // unknown term: off (conservative for "default on")
   let names: string[] = [];
   for (const m of body.replace(/\/\/.*$/gm, '').matchAll(/case\s+"(\w+)"\s*:|return\s+([^;]+);/g)) {
     if (m[1]) { names.push(m[1]); continue; }
-    const v = m[2].split('||').some((t) => term(t.trim()));
-    for (const n of names) out.set(n, v);
+    for (const n of names) expr.set(n, m[2]);
     names = [];
   }
+  for (const n of expr.keys()) sw(n);
   return out;
 }
 
@@ -926,6 +942,12 @@ function selfCheck() {
   assert([...d0].map(([k, v]) => `${k}=${+v}`).join() === 'a=0,b=1,b2=1,v=0,u=0,w=0,t=1', `switch defaults ${[...d0]}`);
   const d1 = switchDefaults(fx, inst, '', '[autshadow]\nUnseen = 1\n');
   assert(d1.get('a') === true && d1.get('b') === false && d1.get('u') === true && d1.get('w') === true && !d1.has('c'), 'switch defaults: initializers, ini Unseen=1');
+  const fi = 'static bool SwDefault(string name) { switch (name) {\n case "ring": return Instantiator.kRing || ShortcutOn("first");\n case "sim": case "t3": return ShortcutOn("first");\n case "first": return Instantiator.kFirst;\n case "loop": return ShortcutOn("loop") || ShortcutOn("nosuch");\n default: return false; } }';
+  const di = (first: boolean, ring: boolean) => [...switchDefaults(fi, `static bool kFirst = ${first};\nstatic bool kRing = ${ring};`, '', '')].map(([k, v]) => `${k}=${+v}`).sort().join();
+  assert(di(true, false) === 'first=1,loop=0,ring=1,sim=1,t3=1' && di(false, false) === 'first=0,loop=0,ring=0,sim=0,t3=0' && di(false, true) === 'first=0,loop=0,ring=1,sim=0,t3=0', `switch defaults: ShortcutOn("x") terms ${di(true, false)}`);
+  const fa = 'static bool SwDefault(string name) { switch (name) {\n case "nr": return Instantiator.kNr && ShortcutOn("first");\n case "first": return Instantiator.kFirst;\n default: return false; } }';
+  const da = (first: boolean, nr: boolean) => switchDefaults(fa, `static bool kFirst = ${first};\nstatic bool kNr = ${nr};`, '', '').get('nr');
+  assert(da(true, true) === true && da(true, false) === false && da(false, true) === false, 'switch defaults: a && b needs both (an explicit False tuning wins over the implied switch)');
   assert(featureOn([], d0) && featureOn(['v', 'b'], d0) && !featureOn(['v', 'a'], d0) && !featureOn(['nosuch'], d0), 'featureOn');
   // ts3native module gates: Enabled / Mode reads, ini value else the read's default
   const ini = parseIni('[Alloc]\nEnabled=1\n[CasTrim]\nMode=0\n');

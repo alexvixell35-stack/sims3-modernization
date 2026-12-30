@@ -132,6 +132,17 @@
    "evidence": [
     "ts3-runs phase-20261202-1454/scripterrors (Sims University, ts3fixes on)"
    ]
+  },
+  {
+   "id": "ea-routing-doroute-list-oor",
+   "exception": "System.ArgumentOutOfRangeException",
+   "message": "^Argument is out of range\\.",
+   "frames": ["List`1:get_Item","RoutingComponent:DoRoute","SimRoutingComponent:DoSingleRoute","SimRoutingComponent:DoRoute","SimRoutingComponent:DoRouteWithFollowers","Sim:DoRouteWithFollowers","Lot:RouteToDoor","Lot:RouteToDoor","Lot:RouteToDoor","Lot:RouteToFrontDoor","GoInsideAtStart:Run"],
+   "why": "EA RoutingComponent.DoRoute throws in List.get_Item (the throw is in EA's own body, not in RouteOrig) when GoInsideAtStart.Run -> Lot.RouteToFrontDoor -> Lot.RouteToDoor -> Sim.DoRouteWithFollowers routes a Future NPC on a hoverboard (A2-ol). Our BuRouteHook:DoRoute / FvRouteHook:DoRouteWithFollowers frames are only the call path (RouteOrig / DrwOrig renamed EA bodies, folded by unhook). EA bug [inferred: all throwing frames are EA, not run with our hooks off]. Pinned down to GoInsideAtStart:Run so other DoRoute out-of-range stacks stay unknown.",
+   "first_seen": "2026-12-18",
+   "evidence": [
+    "<Documents>/Electronic Arts/The Sims 3/ScriptError_*__12-18-2026__18-07-35__F857632B.xml (A2-ol, chain rc1219-fold2-full-1218)"
+   ]
   }
  ],
  "ours": [

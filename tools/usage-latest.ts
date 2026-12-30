@@ -10,6 +10,9 @@ import { join, resolve } from 'node:path';
 export type Usage = { percent: number; at: number; resetsAt: number; fiveHour?: number };
 export const USAGE_FILE = join(homedir(), '.claude', 'usage-latest.json');
 export const STALE_MS = 3 * 3600e3;
+// Every own usage cap goes through usageCap: 100% from 2026-12-22 to the end of 2026-12-24 PHT (Rodney 2026-12-22, free reset until December 24 midnight), then the normal value again.
+const CAP_100_FROM = Date.parse('2026-12-22T00:00:00+08:00'), CAP_100_UNTIL = Date.parse('2026-12-25T00:00:00+08:00');
+export const usageCap = (normal: number, now = Date.now()) => (now >= CAP_100_FROM && now < CAP_100_UNTIL ? 100 : normal);
 
 // seven_day only; null when the value, its resets_at or `at` is missing. Throws on broken JSON.
 export function parseUsage(json: string): Usage | null {
@@ -60,6 +63,7 @@ function selfCheck() {
     [mk(96), 95, reset - 1, true], [mk(96), 95, reset, false], [mk(96, '2026-12-10T00:00:00Z'), 95, now, true]];
   const impls: Record<string, typeof overMax> = { real: overMax, ge: (u, m, n = 0) => !!u && n < u.resetsAt && u.percent >= m, noReset: (u, m) => !!u && u.percent > m, staleUnknown: (u, m, n = 0) => !!u && n < u.resetsAt && n - u.at < STALE_MS && u.percent > m, unknownCaps: (u, m, n = 0) => !u || (n < u.resetsAt && u.percent > m) };
   for (const [name, f] of Object.entries(impls)) { const fails = cases.filter(([u, m, n, e]) => f(u, m, n) !== e).length; assert.equal(fails === 0, name === 'real', `${name}: ${fails} failing cases`); }
+  for (const c of [80, 90, 95]) for (const [t, want] of [['2026-12-21T23:59:59', c], ['2026-12-22T00:00:00', 100], ['2026-12-24T23:59:59', 100], ['2026-12-25T00:00:00', c]] as const) assert.equal(usageCap(c, T(t + '+08:00')), want, `usageCap(${c}) at ${t} PHT`);
   assert.equal(cli(['--now'], now) >= 0, true);
   console.log('usage-latest self-check ok');
 }

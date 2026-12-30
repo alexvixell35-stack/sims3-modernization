@@ -46,6 +46,15 @@ static DWORD g_mtSimRet;     // the caller's return address while a hooked Simul
 static DWORD g_mtSimRetThunk;
 static void(__cdecl* g_mtPushExtra)();  // [AutShadow] Satb: the log's old values and words (satb.cpp), world stopped
 
+// true = esp is below base inside the reservation that holds base - 4 (that thread's registered stack); a fiber's stack
+// is another reservation. VirtualQuery only (safe in the mark: no allocation, no lock).
+static bool MtEspOnStack(DWORD esp, DWORD base) {
+    if (!esp || esp >= base) return false;
+    MEMORY_BASIC_INFORMATION a, b;
+    return VirtualQuery((const void*)(uintptr_t)(base - 4), &a, sizeof a) && VirtualQuery((const void*)(uintptr_t)esp, &b, sizeof b) &&
+           a.AllocationBase && a.AllocationBase == b.AllocationBase;
+}
+
 // GC root hook. Runs inside the mark with other threads suspended (one may hold the CRT heap or a game lock):
 // no allocation, no Log, no lock, no CRT call.
 static void __cdecl MtPushOtherRoots() {
@@ -62,10 +71,15 @@ static void __cdecl MtPushOtherRoots() {
         if (!base || e[4] != 1 || e[1] == me) continue;  // same test as GC_stop_world/GC_start_world, plus "suspended"
         DWORD lo = 0;
         g_mtCtx.ContextFlags = CONTEXT_INTEGER | CONTEXT_CONTROL;  // also completes the asynchronous SuspendThread
-        // an ESP outside (base - 64 MB, base) is not on this stack (no game thread reserves more): treat as a failure
-        if (GetThreadContext((HANDLE)(uintptr_t)e[2], &g_mtCtx) && g_mtCtx.Esp < base && base - g_mtCtx.Esp < (64u << 20)) {
+        const bool ctx = GetThreadContext((HANDLE)(uintptr_t)e[2], &g_mtCtx) != 0;
+        if (ctx) {  // live registers are roots wherever ESP is (on a fiber too)
             g_mtPushOne(g_mtCtx.Eax); g_mtPushOne(g_mtCtx.Ebx); g_mtPushOne(g_mtCtx.Ecx); g_mtPushOne(g_mtCtx.Edx);
             g_mtPushOne(g_mtCtx.Esi); g_mtPushOne(g_mtCtx.Edi); g_mtPushOne(g_mtCtx.Ebp);
+        }
+        // ESP must lie in the same reservation as the registered stack base: the sim thread on the sliced page-in fiber
+        // (docs/384 §14.2) has ESP in the fiber's stack, and [fiber ESP, base) would span unrelated memory. The fiber itself is
+        // pushed by ClSlGcPush (chained in front of this hook); here the registered stack goes in whole.
+        if (ctx && MtEspOnStack(g_mtCtx.Esp, base)) {
             lo = g_mtCtx.Esp;
         } else {
             // an unscanned stack frees live objects: push the whole committed stack instead (conservative, slower)

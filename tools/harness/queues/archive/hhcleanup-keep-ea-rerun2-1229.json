@@ -1,0 +1,164 @@
+{
+  "note": "hhcleanup-keep-ea-1229 (docs/handoff/hhcleanup-keep-1229.md) rerun2: damaged households, save, load, check, save, reload, check. rerun1 smoke void (0 async route jobs): the game window was minimized during the world load (probe events 14:38:49Z, never restored), so the sim clock stayed frozen and the walk never ran; same package, asi and ini as rerun1. The repros now poll clock_state after the walk (hollow with that reason when the clock does not move). Do not minimize the game window. NOT RUN.",
+  "independentJobs": false,
+  "gateBranch": "bugfix/hhcleanup-keep-1229",
+  "agentPackage": "game-copy/ts3agent.package.hhcleanup-keep2-1229-ea169",
+  "edition": "ea",
+  "rewind": "off",
+  "rewindReason": "the check needs real save files loaded from disk",
+  "regexCases": {
+    "^ts3native 0\\.36\\.379-clrel1228 ": {
+      "match": [
+        "ts3native 0.36.379-clrel1228 loaded"
+      ],
+      "noMatch": [
+        "ts3native 0.36.370-rc1219n loaded"
+      ]
+    },
+    "^FAIL\\b": {
+      "match": [
+        "FAIL uaf check: ring (err 8)"
+      ],
+      "noMatch": [
+        "FAILED to open x",
+        "SKIP uaf check: x"
+      ]
+    },
+    ": already compiled": {
+      "match": [
+        "ts3fixes: CastSpell.Cleanup: already compiled",
+        "Localization.LocalizeString: already compiled"
+      ],
+      "noMatch": [
+        "ts3fixes: CastSpell.Cleanup: ok",
+        "AutShadow: already on"
+      ]
+    },
+    "hhcleanup: at cleanup saveId=": {
+      "match": [
+        "hhcleanup: at cleanup saveId=yes played=unknown n=0"
+      ],
+      "noMatch": [
+        "hhcleanup: hh=1 \"x\" members=1: disposed: no members"
+      ]
+    },
+    "hhcleanup: hh=": {
+      "match": [
+        "hhcleanup: hh=1 \"x\" members=0: disposed: no members",
+        "hhcleanup: hh=2 \"y\" members=2: removed a duplicate member entry"
+      ],
+      "noMatch": [
+        "hhcleanup: at cleanup saveId=yes played=known n=1"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "hhcleanup-keep-smoke-ea",
+      "note": "[est 5 min] smoke: load, damage step answers.",
+      "asi": "game-copy/ts3native.asi.clouding-final-1229-ea169",
+      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.hhcleanup-keep-1229-ea169",
+      "releaseDefaults": true,
+      "save": "Baseline-SV",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "hhcleanup-keep-smoke"
+      },
+      "timeoutMin": 15,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0\\.36\\.379-clrel1228 ": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        ": already compiled": 0
+      },
+      "agentPackage": "game-copy/ts3agent.package.hhcleanup-keep2-1229-ea169"
+    },
+    {
+      "id": "hhcleanup-keep-control-ea",
+      "note": "[est 5 min] control: undamaged town, zero repairs and zero disposals.",
+      "asi": "game-copy/ts3native.asi.clouding-final-1229-ea169",
+      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.hhcleanup-keep-1229-ea169",
+      "releaseDefaults": true,
+      "save": "Baseline-SV",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "hhcleanup-keep-control"
+      },
+      "timeoutMin": 15,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0\\.36\\.379-clrel1228 ": 1,
+        "hhcleanup: at cleanup saveId=": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        ": already compiled": 0,
+        "hhcleanup: hh=": 0
+      },
+      "agentPackage": "game-copy/ts3agent.package.hhcleanup-keep2-1229-ea169"
+    },
+    {
+      "id": "hhcleanup-keep-recorded-ea",
+      "note": "[est 12 min] played household recorded.",
+      "asi": "game-copy/ts3native.asi.clouding-final-1229-ea169",
+      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.hhcleanup-keep-1229-ea169",
+      "releaseDefaults": true,
+      "save": "Baseline-SV",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "hhcleanup-keep-recorded"
+      },
+      "timeoutMin": 25,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0\\.36\\.379-clrel1228 ": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        ": already compiled": 0
+      },
+      "agentPackage": "game-copy/ts3agent.package.hhcleanup-keep2-1229-ea169"
+    },
+    {
+      "id": "hhcleanup-keep-unrecorded-ea",
+      "note": "[est 12 min] first load with the mod: record unknown.",
+      "asi": "game-copy/ts3native.asi.clouding-final-1229-ea169",
+      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.hhcleanup-keep-1229-ea169",
+      "releaseDefaults": true,
+      "save": "Baseline-SV",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "hhcleanup-keep-unrecorded"
+      },
+      "timeoutMin": 25,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0\\.36\\.379-clrel1228 ": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        ": already compiled": 0
+      },
+      "agentPackage": "game-copy/ts3agent.package.hhcleanup-keep2-1229-ea169"
+    }
+  ],
+  "stopQueueOnFail": true
+}

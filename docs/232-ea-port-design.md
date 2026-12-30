@@ -195,3 +195,24 @@ tools/ini-sections.json gained [Binder], [Crash2Diag], [EqualsFast], [ThumbStall
 
 Left: EA laptop correctness runs of the folded EA asi (A alone, B + S3SS, E + Apex bridge, as #391), the address mapping above, and a
 Steam smoke of the folded master asi (same code as master by the proof; data placement differs).
+
+## EA 1.69 native selftest: Steam literals in tests (2026-12-28, `bugfix/ea-selftest-addr-1228`)
+
+The selftest built with `/DTS3A_TABLE` runs to its end. Only `native/ts3native/*-test.h` and `selftest.cpp` changed.
+Every stop was a test fault; no shipped code changed. Compile commands: `docs/handoff/ea-selftest-addr-1228.md`.
+
+- `apex-test.h`: on EA three modules stand down, not four: `[Alloc]` yields only to Apex FastMemory, a Steam-only Apex
+  patch (`apex.cpp` clears the bit). The late `[SaveWrite]` give-back returns false on EA on purpose (`savewrite.cpp`).
+- `thumbstall-test.h`: the expected call bytes carry each exe's own rel32 (EA values read from the 1.69 exe).
+- `yieldrefuse-test.h`: the four `E8` calls behind `kYrRunRet` are 5 bytes on EA too (read from the exe).
+- `plancand-test.h`: the candidate-cut return sites have no EA row (known gap, `docs/369`); the membership test uses
+  plain values.
+
+Static review (this pass's diff, read line by line; the earlier bulk `TS3A` wrap was not re-read): no assert removed or
+made weaker; expected values are per build and exact; no file that ships is in the diff.
+
+Pre-mortem: a new EA exe or a changed table row changes the `thumbstall-test.h` EA rel32 values and fails that assert
+(intended). The retail 1.67 selftest was not built; its outfit call site has no address row, so that assert would still
+fail there. An assert that passed on EA with a Steam literal (a negative check) can pass for the wrong reason; 350
+literals without a table row were not checked. `saveslim-test.h:208` failed once: its folder is named by process id, so
+a shared name is unlikely; a passing file lock from another program is inferred, not measured.

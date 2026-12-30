@@ -177,6 +177,25 @@ namespace Ts3Fixes
         {
             public void RemoveHook(SimDescription simDescription, bool deleteHouseholdIfEmpty)
             {
+                FsnTouch(simDescription, FarSimNraasCore.KRemove);  // FS-14: a far Sim wakes first (FarSimNraas.cs)
+                Lot lot = null;
+                List<CommonDoor> held = null;
+                try
+                {
+                    lot = ((Household)(object)this).LotHome;
+                    held = DlListsHolding(lot, simDescription);
+                }
+                catch (Exception) { }
+                try { RemoveOrig(simDescription, deleteHouseholdIfEmpty); }
+                finally
+                {
+                    DlEmptied(held);  // EA's own HouseholdSimChanged may already have taken the id out (an instantiated Sim)
+                    DlAfter(lot);
+                }
+            }
+            // Released v0.3.7 body, kept for saved frames (docs/1021). Do not change.
+            public void RemoveHook_v037(SimDescription simDescription, bool deleteHouseholdIfEmpty)
+            {
                 Lot lot = null;
                 List<CommonDoor> held = null;
                 try

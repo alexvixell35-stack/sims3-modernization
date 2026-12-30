@@ -14,7 +14,13 @@ namespace Ts3Fixes
     {
         static void ApplyFewerPlans()
         {
-            Patch(typeof(Sim), "IsPointInLotSafelyRoutable", typeof(RoutableCacheHook), "RoutableHook", "RoutableOrig");
+            // EaCheck replaces EA's body, so a mod that swapped it before us would be skipped: then we call its code instead
+            MethodInfo check = typeof(Sim).GetMethod("IsPointInLotSafelyRoutable");
+            sRoutableForeign = check != null && !L3Ok(check) && !OwnSwap(check);
+            if (sRoutableForeign) AppliedLog().Add("Sim.IsPointInLotSafelyRoutable: another mod's hook is there, its check is kept (a save during it can fail)");
+            sRoutableSwapped = Patch(typeof(Sim), "IsPointInLotSafelyRoutable", new[] { typeof(Lot), typeof(Vector3) }, typeof(RoutableCacheHook), "RoutableHook", "RoutableOrig");
+            World.OnWorldQuitEventHandler -= RoutableWorldQuit;
+            World.OnWorldQuitEventHandler += RoutableWorldQuit;
             SemHookWorld();  // docs/636 spotedgememo: drop the per-lot memo on world load / quit and lot add / remove
             Type helper = typeof(LotManager).GetNestedType("RunStuckCheckHelper", BindingFlags.NonPublic);
             if (helper == null) { AppliedLog().Add("LotManager.RunStuckCheckHelper: not found, skipped"); return; }
@@ -32,12 +38,23 @@ namespace Ts3Fixes
         // Sim has no use for a subclass here, so the hook is a plain class (as BroadcasterPulseHook).
         // Switch "routablecache" (default off). Counters: [65] cache hits, [66] plans run and recorded.
         // Every EA call below goes through SemRoutable (docs/636 spotedgememo, SpotEdgeMemo.cs; EA's own call when off).
+        static void RoutableWorldQuit(object sender, EventArgs e) { sRoutableDepth.Clear(); sDiagSync.Clear(); }
+
+        // The diagnostic commands hold lists and closures on their frames, so their checks plan sync (RouteBackoff's START gate).
+        static readonly UrTaskDepth sDiagSync = new UrTaskDepth();
+        static bool DiagRoutable(Sim s, Lot lot, Vector3 pos)
+        {
+            ulong task = Simulator.CurrentTask.Value;
+            sDiagSync.Enter(task);
+            try { return s.IsPointInLotSafelyRoutable(lot, pos); }
+            finally { sDiagSync.Exit(task); }
+        }
         public class RoutableCacheHook
         {
             public bool RoutableHook(Lot lot, Vector3 pos)
             {
-                bool was = sInRoutableCheck;  // docs/202: unseenfbplan never marks these plans (a cut "false" sends the game to its safe-location logic)
-                sInRoutableCheck = true;
+                ulong task = Simulator.CurrentTask.Value;
+                sRoutableDepth.Enter(task);  // docs/202: unseenfbplan never marks these plans (a cut "false" sends the game to its safe-location logic)
                 Vector3 rfpPrev;
                 bool rfpHad = RfpEnter(pos, out rfpPrev);  // routefailprobe (docs/627 §2): the spot this check plans from
                 Sim sim = (Sim)(object)this;
@@ -45,10 +62,10 @@ namespace Ts3Fixes
                 bool ow = OwSpawnEnter(sim, pos, out owId, out owTask);  // owprobespawn (docs/2075): a spawn-spot probe, hidden from Overwatch
                 try
                 {
-                    if (RsOwnPlan(sim)) return RsAdjust(sim, RoutableOrig(lot, pos), lot, pos);  // residentspawnslot (docs/582 B5 §8)
+                    if (RsOwnPlan(sim)) return RsAdjust(sim, EaCheck(sim, lot, pos), lot, pos);  // residentspawnslot (docs/582 B5 §8)
                     return RsAdjust(sim, RoutableCheck(lot, pos), lot, pos);  // residentspawnwalk too (docs/582 B8 §8)
                 }
-                finally { sInRoutableCheck = was; RfpLeave(rfpHad, rfpPrev); if (ow) OwProbeExit(owId, owTask); }
+                finally { sRoutableDepth.Exit(task); RfpLeave(rfpHad, rfpPrev); if (ow) OwProbeExit(owId, owTask); }
             }
 
             // RoutableHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
@@ -66,21 +83,56 @@ namespace Ts3Fixes
                 }
                 finally { sInRoutableCheck = was; RfpLeave(rfpHad, rfpPrev); }
             }
+            // RoutableHook as released in v0.3.7, kept unused: a task saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public bool RoutableHook_v037(Lot lot, Vector3 pos)
+            {
+                bool was = sInRoutableCheck;  // docs/202: unseenfbplan never marks these plans (a cut "false" sends the game to its safe-location logic)
+                sInRoutableCheck = true;
+                Vector3 rfpPrev;
+                bool rfpHad = RfpEnter(pos, out rfpPrev);  // routefailprobe (docs/627 §2): the spot this check plans from
+                Sim sim = (Sim)(object)this;
+                ulong owId, owTask;
+                bool ow = OwSpawnEnter(sim, pos, out owId, out owTask);  // owprobespawn (docs/2075): a spawn-spot probe, hidden from Overwatch
+                try
+                {
+                    if (RsOwnPlan(sim)) return RsAdjust(sim, RoutableOrig(lot, pos), lot, pos);  // residentspawnslot (docs/582 B5 §8)
+                    return RsAdjust(sim, RoutableCheck(lot, pos), lot, pos);  // residentspawnwalk too (docs/582 B8 §8)
+                }
+                finally { sInRoutableCheck = was; RfpLeave(rfpHad, rfpPrev); if (ow) OwProbeExit(owId, owTask); }
+            }
             bool RoutableCheck(Lot lot, Vector3 pos)
             {
                 Sim sim = (Sim)(object)this;
                 if (sInOwnCheck || lot == null || lot.IsWorldLot || !ShortcutOn("routablecache")) return SemRoutable(this, lot, pos);
+                long held = CellHold(sim, lot, pos);  // no type of ours as a local across the check (docs/1016 §20)
+                if (held == 0) return SemRoutable(this, lot, pos);
+                try
+                {
+                    bool ok;
+                    if (CellGet(held, out ok)) { PatchCounters()[65]++; return ok; }
+                    ok = SemRoutable(this, lot, pos);
+                    CellPut(held, ok);
+                    PatchCounters()[66]++;
+                    return ok;
+                }
+                finally { SaveHold.Drop(held); }
+            }
+            sealed class CellHeld { public SpotVerdicts Spot; public VerdictKey Key; }
+            static long CellHold(Sim sim, Lot lot, Vector3 pos)
+            {
                 RouteProfile p = ProfileOf(sim);
-                if (!p.Ok) return SemRoutable(this, lot, pos);
-                SpotVerdicts v = Verdicts(lot);
-                VerdictKey key = KeyOf(p, pos);
-                int[] c = PatchCounters();
-                bool ok;
-                if (v.Cells.TryGetValue(key, out ok)) { c[65]++; return ok; }
-                ok = SemRoutable(this, lot, pos);
-                v.Cells[key] = ok;
-                c[66]++;
-                return ok;
+                return p.Ok ? SaveHold.Put(new CellHeld { Spot = Verdicts(lot), Key = KeyOf(p, pos) }) : 0;
+            }
+            static bool CellGet(long held, out bool ok)
+            {
+                CellHeld h = SaveHold.Get<CellHeld>(held);
+                ok = false;
+                return h != null && h.Spot.Cells.TryGetValue(h.Key, out ok);
+            }
+            static void CellPut(long held, bool ok)
+            {
+                CellHeld h = SaveHold.Get<CellHeld>(held);
+                if (h != null) h.Spot.Cells[h.Key] = ok;
             }
             public bool RoutableOrig(Lot lot, Vector3 pos) { return false; } // receives Sim.IsPointInLotSafelyRoutable's original header
         }

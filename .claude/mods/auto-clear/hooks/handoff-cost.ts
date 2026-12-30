@@ -3,9 +3,8 @@
 // In input-token equivalents: keep = K * pRead * (C - R), restart = pWrite * R + pOut * H + L; advise when keep > restart,
 // never below min, always stop at max.
 
-/** pRead: price of a cache read by model id (regex, first match wins, "" is all others); platform.claude.com/docs/en/about-claude/pricing. */
 export type Config = {
-  min: number; max: number; handoffTokens: number; pRead: Record<string, number>; pWrite: number; pOut: number; lostDetail: number
+  min: number; max: number; handoffTokens: number; pRead: number; pWrite: number; pOut: number; lostDetail: number
   defaultK: number; defaultStart: number; minSamples: number; bucket: number; staleDays: number; remindEvery: number
 }
 /** [n, p25, median, p75] of the total turns of the agents whose context reached the bucket's floor. */
@@ -69,7 +68,7 @@ export function isStale(stats: { generatedAt?: string } | null, now: number, day
   return !(at <= now) || now - at >= days * 86_400_000
 }
 
-export function decide(C: number, type: string, calls: number, stats: Stats | null, cfg: Config, model = ''): Decision {
+export function decide(C: number, type: string, calls: number, stats: Stats | null, cfg: Config): Decision {
   const none: Decision = { level: 'none', C, R: 0, K: 0, keep: 0, restart: 0, from: '' }
   if (C < cfg.min) return none
   const own = stats?.types[type]
@@ -80,8 +79,7 @@ export function decide(C: number, type: string, calls: number, stats: Stats | nu
   const floor = String(Math.floor(C / (stats?.bucket || cfg.bucket)) * (stats?.bucket || cfg.bucket))
   const k = pick(t => (t.k[floor]?.[0] ?? 0) >= cfg.minSamples)
   const K = k ? Math.max(0, k[1].k[floor]![2] - calls) : cfg.defaultK
-  const pRead = Object.entries(cfg.pRead).find(([re]) => new RegExp(re).test(model))?.[1] ?? 0.1
-  const keep = Math.round(K * pRead * Math.max(0, C - R))
+  const keep = Math.round(K * cfg.pRead * Math.max(0, C - R))
   const restart = Math.round(cfg.pWrite * R + cfg.pOut * cfg.handoffTokens + cfg.lostDetail)
   const level = C >= cfg.max ? 'stop' : keep > restart ? 'advise' : 'none'
   return { level, C, R, K, keep, restart, from: k ? k[0] : 'default' }

@@ -173,6 +173,9 @@ static class Test
         Is(M(typeof(Sims3.Gameplay.ActorSystems.InteractionQueue), "InsertInteraction"), SaveNames.Resolve("Ts3Fixes.Fixes+VnQueue", "InsertInteraction", Type.EmptyTypes), "a venue hook that is not installed leads to the game's method");
         // UnseenFallbackFinish.cs (docs/1016 section 13.1): builds up to v0.3.5 always had UfFinishActionHook; since then only with unseenfbfinish on
         Is(M(typeof(Sims3.Gameplay.Routing.FollowSubPathRouteAction), "PerformAction"), SaveNames.Resolve("Ts3Fixes.Fixes+UfFinishActionHook", "PerformAction", Type.EmptyTypes), "UfFinishActionHook: the retired hook class leads to the game's method");
+        // BurntTileFloor.cs: builds up to v0.3.5 hooked GetMoppableLocations on a non-public nested Definition
+        Type mopDef = typeof(Sims3.Gameplay.Actors.Sim.MopBurntTiles).GetNestedType("Definition", BindingFlags.NonPublic);
+        Is(M(mopDef, "GetMoppableLocations"), SaveNames.Resolve("Ts3Fixes.Fixes+BurntTileHook", "GetMoppableLocations", new Type[] { typeof(ulong) }), "BurntTileHook: the retired hook class leads to the game's method");
 
         Swap(run, "RunHook", E, "Run", E);
         Swap(stat, "RunHook", E, "Stat", E);

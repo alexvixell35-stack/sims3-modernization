@@ -109,6 +109,9 @@ export function fixesSinks(files: Record<string, string>): SinkLit[] {
       if (!d.params.length || d.name in BASE || NOT_WRAPPER.test(d.name)) continue;
       const body = s.src.slice(d.start, d.end), taint = new Set(d.params);
       for (const m of body.matchAll(/(\w+)\s*=\s*([^;]*);/g)) if ([...taint].some(p => new RegExp(`\\b${p}\\b`).test(m[2]))) taint.add(m[1]);
+      // foreach (string p in Split(s)) DiagLine(p): the loop variable is built from the parameter too (CbDiag).
+      // Not in a body that also calls ShortcutLog: there the rows can be other lines looked up by the logged key.
+      if (!/\bShortcutLog\s*\(/.test(body)) for (const m of body.matchAll(/foreach\s*\(\s*[\w.<>\[\]]+\s+(\w+)\s+in\s+([^;{}]*?)\)\s*(?=[\w{])/g)) if ([...taint].some(p => new RegExp(`\\b${p}\\b`).test(m[2]))) taint.add(m[1]);
       for (const c of s.calls) {
         if (c.at < d.start || c.at >= d.end || c.name === d.name || !c.idents.some(x => taint.has(x))) continue;
         const ks = callKinds(si, c);
@@ -230,6 +233,16 @@ export function loadMap(root = ROOT): SinkMap {
 }
 const repoUserDiag = () => { try { return !/=\s*0\s*$/.test(iniLine(readFileSync(join(NATIVE_SRC, 'ts3native.ini'), 'utf8'), 'UserDiag.Enabled')); } catch { return true; } };
 
+// mutant: ["ShortcutLog counts as the file", "ShortcutLog: 'ring' };", "ShortcutLog: 'file' };"]
+// mutant: ["foreach rows tainted beside ShortcutLog", "if (!/\\bShortcutLog\\s*\\(/.test(body)) ", ""]
+// mutant: ["foreach wrapper not followed", "foreach\\s*\\(\\s*", "foreachx\\s*\\(\\s*"]
+// mutant: ["buffered lines not followed", "KEEP.test(c.name) && c.recv", "false && c.recv"]
+// mutant: ["optional character kept in the literal", "lit = lit.slice(0, -1); break;", "break;"]
+// mutant: ["alternation keeps the first branch", "c === '|' && depth === 0", "false"]
+// mutant: ["whole match ranks as partial", "return 3;", "return 2;"]
+// mutant: ["overlap may cut a word", "&& !wordCut(lit, k)", ""]
+// mutant: ["ring-only never reported", "r(ringOnly ? 'ring-only' : 'unknown'", "r('unknown'"]
+// mutant: ["UserDiag off ignored", "v.verdict === 'diag' && off", "false"]
 function selfCheck(): void {
   // literal scan: a call's own literal, concatenation, holes, comments and char literals
   const s = scanCs('F("a {0} b", x); // G("no")\nchar c = \'"\'; G($"p{q("z")}r {{s}}" + @"v""w");');
@@ -243,7 +256,10 @@ function selfCheck(): void {
     static bool DiagLine(string s) { return DiagSend(2, 0); }
     static void BgoLine(string line) { sBgoLines++; DiagLine(line); }
     static bool DiagList(string head, List<string> items) { StringBuilder b = new StringBuilder(head); return DiagLine(b.ToString()); }
+    static void CbDiag(string s) { foreach (string p in Core.Pieces(s, Core.kMax)) DiagLine(p); }
+    static void UdLog(string s) { ShortcutLog(s); CbDiag(s); }
     static void Census() {
+      UdLog("wake-home sim=" + n);
       ShortcutLog("farcensus: lots " + n + " sims " + m);
       DiagLine("settings on: " + list);
       BgoLine("boatgetout: " + sim);
@@ -255,10 +271,12 @@ function selfCheck(): void {
       string t = "tooltip text here";
     }
     static string FhStatus() { return "farhub: status " + n; }
-  }`, B = 'public static partial class Fixes { static void T() { DiagLine(sClwLast); DiagLine(FhStatus()); } }';
+  }`, B = 'public static partial class Fixes { static void T() { DiagLine(sClwLast); DiagLine(FhStatus()); }\n static void Dump(string key) { ShortcutLog(key); foreach (string row in RowsOf(key)) DiagLine(row); }\n static void U() { Dump("dumpkey sim=" + n); } }';
   const fx = fixesSinks({ 'A.cs': A, 'B.cs': B }), kindOf = (head: string) => fx.find(l => l.segs.some(x => x.startsWith(head)))?.kinds.join(',');
   assert.equal(kindOf('farcensus: lots'), 'ring'); assert.equal(kindOf('settings on: '), 'file'); assert.equal(kindOf('boatgetout: '), 'file', 'wrapper');
   assert.equal(kindOf('script assemblies ('), 'file', 'wrapper through a StringBuilder'); assert.equal(kindOf('deadrefs: sweep'), 'file,ring', 'both sinks');
+  assert.equal(kindOf('wake-home sim='), 'ring,file', 'wrapper through a foreach variable');
+  assert.equal(kindOf('dumpkey sim='), 'ring', 'the key goes to the ring only; the foreach rows looked up by it go to the file');
   assert.equal(kindOf('farhold: '), 'file', 'StringBuilder head'); assert.equal(kindOf('released '), 'file', 'Append'); assert.equal(kindOf('clipwait: skipped'), 'file', 'static field logged in another file');
   assert.equal(kindOf('farhub: status'), 'file', 'method result'); assert.equal(kindOf(' -> inside '), 'ring'); assert.equal(kindOf('tooltip text'), '', 'not traced');
   // native: Log("yieldrefuse: EA yield refused #%ld (thread %lu): %s", ...) yieldrefuse.cpp:80, the cas trim mode line, a version line
@@ -340,7 +358,7 @@ function selfCheck(): void {
     { id: 'bare', logRequire: { '^settings on: ': 1, 'settings on: ': 1 }, extraAsi: { logRequire: { '^nothing here': 1 } } }] };
   const f = queueFindings(q, map), probs = f.filter(x => x.problem).map(x => `${x.job} ${x.verdict}`);
   assert.deepEqual(probs, ['census ring-only', 'off diag'], 'the ring-only rule and the DiagLine rule with [UserDiag] off; a native rule needs no UserDiag');
-  assert.match(f.find(x => x.problem)!.text, /^census: logRequire .* written only through ShortcutLog \(A\.cs:7\)/);
+  assert.match(f.find(x => x.problem)!.text, /^census: logRequire .* written only through ShortcutLog \(A\.cs:10\)/);
   assert.equal(f.filter(x => /needs that prefix/.test(x.text)).map(x => x.re).join(), '^settings on: ', 'anchored without the prefix: WARN; unanchored is fine');
   assert.equal(queueFindings(q, map, false).filter(x => x.problem).length, 5, 'repo ini with [UserDiag] off: every diag rule of a job that does not set it');
   assert.equal(queueFindings(q, fixed).filter(x => x.problem && x.job === 'census').length, 0, 'mutation: fixed source, no census problem');
@@ -350,7 +368,7 @@ function selfCheck(): void {
   assert.equal(rv('^ts3fixes: settings on: (.*, )?kFollowVeh(, |$)'), 'diag'); assert.equal(rv('^yieldrefuse: EA yield refused #\\d+'), 'file'); assert.equal(rv('^diag: mem #\\d+ mark ev=base '), 'file');
   assert.equal(repoUserDiag(), true, 'the repo ini ships [UserDiag] Enabled=1');
   assert.equal(rv('^ts3fixes: deadrefdescrev scan: .* pins 1 hooked / 1 no-hook / 0 mismatch / 0 refused'), 'diag', 'a buffered line of the repo');
-  assert.equal(rv('^ts3fixes: zzqx never written'), 'unwritten'); assert.equal(rv('removal first: mode 1'), 'file'); assert.equal(rv('stove-oven: arm 0 CookInOven seen'), 'file', 'a ts3agent marker line');
+  assert.equal(rv('^ts3fixes: zzqx jjvw qqkz'), 'unwritten'); assert.equal(rv('removal first: mode 1'), 'file'); assert.equal(rv('stove-oven: arm 0 CookInOven seen'), 'file', 'a ts3agent marker line');
   console.log('log-sinks self-check ok');
 }
 

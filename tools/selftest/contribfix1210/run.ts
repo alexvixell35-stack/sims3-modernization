@@ -2,6 +2,7 @@
 // situwatch checks) with a mutation review: each mutant of the changed decision code must make its check fail.
 //   node tools/selftest/contribfix1210/run.ts
 import { execFileSync, CSC } from '../csc-shim.ts';
+import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
@@ -28,6 +29,10 @@ const suites: Record<string, { test: string; cores: string[] }> = {
   situ: { test: join(ROOT, 'tools', 'selftest', 'situwatch', 'SituWatchTest.cs'), cores: ['SituWatchCore.cs'] },
 };
 
+// the mutants run in SHARDS child processes (--shard=k): one csc per mutant in turn went past the 120 s limit under load
+const SHARDS = 4;
+const shard = process.argv.find(a => a.startsWith('--shard='))?.slice(8);
+
 function build(suite: string, mutate?: { file: string; from: string; to: string }): number {
   const s = suites[suite];
   const files = [s.test];
@@ -37,17 +42,17 @@ function build(suite: string, mutate?: { file: string; from: string; to: string 
       if (!text.includes(mutate.from)) throw new Error(`mutant source not found in ${c}: ${mutate.from}`);
       text = text.replace(mutate.from, mutate.to);
     }
-    const p = join(out, (mutate ? 'm-' : '') + c);
+    const p = join(out, (mutate ? `m${shard}-` : '') + c);
     writeFileSync(p, text);
     files.push(p);
   }
-  const exe = join(out, `${suite}${mutate ? '-mutant' : ''}.exe`);
+  const exe = join(out, `${suite}${mutate ? `-mutant${shard}` : ''}.exe`);
   execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`, ...files], { stdio: 'pipe' });
   try { execFileSync(exe, [], { stdio: mutate ? 'pipe' : 'inherit' }); return 0; } catch { return 1; }
 }
 
 let bad = 0;
-for (const s of Object.keys(suites)) if (build(s) !== 0) bad++;
+if (shard === undefined) for (const s of Object.keys(suites)) if (build(s) !== 0) bad++;
 
 const mutants: { suite: string; file: string; from: string; to: string; what: string }[] = [
   { suite: 'gate', file: 'FixGateCore.cs', from: 'switchOn && !exempt', to: 'switchOn && exempt', what: 'Cap: household check inverted (#901/#908)' },
@@ -96,10 +101,17 @@ const mutants: { suite: string; file: string; from: string; to: string; what: st
   { suite: 'lst', file: 'LineStaleCore.cs', from: 'return on || hhOn || logOn;', to: 'return on;', what: 'Track: hh / log switch ignored (#784)' },
   { suite: 'lst', file: 'LineStaleCore.cs', from: 'return simAlive;', to: 'return true;', what: 'KeepHead: gone Sim kept (#784)' },
 ];
-let killed = 0;
-for (const m of mutants) {
-  const survived = build(m.suite, m) === 0;
-  if (survived) { bad++; console.log(`SURVIVED: ${m.what}`); } else killed++;
+if (shard === undefined) {
+  const codes = await Promise.all(Array.from({ length: SHARDS }, (_, k) => new Promise<number>(done =>
+    spawn(process.execPath, [...process.execArgv, import.meta.filename, `--shard=${k}`], { stdio: 'inherit', windowsHide: true }).on('error', () => done(-1)).on('close', c => done(c ?? -1)))));
+  if (codes.some(c => c !== 0)) { bad++; console.log('FAIL mutant shards exit ' + codes.join(',')); }
+  else console.log(`contribfix1210 mutations killed ${mutants.length}/${mutants.length}`);
+  process.exit(bad === 0 ? 0 : 1);
 }
-console.log(`contribfix1210 mutations killed ${killed}/${mutants.length}`);
-process.exit(bad === 0 ? 0 : 1);
+let killed = 0, survivors = 0;
+for (const [i, m] of mutants.entries()) {
+  if (i % SHARDS !== Number(shard)) continue;
+  if (build(m.suite, m) === 0) { survivors++; console.log(`SURVIVED: ${m.what}`); } else killed++;
+}
+console.log(`contribfix1210 shard ${shard}: ${killed} killed, ${survivors} survived`);
+process.exit(survivors === 0 ? 0 : 1);

@@ -1,0 +1,88 @@
+{
+ "note": "proof-fireparty-1231-ea (WRITTEN, NOT RUN): EA, on-proof of kCloudedNpcParty and kCloudedMeteorSkip, about 35 min. Correctness only. kCloudedCatchUpFireDamp not covered (docs/handoff).",
+ "edition": "ea",
+ "agentPackage": "game-copy/ts3agent.package.clfinal1231d-ea169",
+ "gateBranch": "merge/clouding-final-1231",
+ "rewind": "off",
+ "rewindReason": "each job starts from the menu save",
+ "regexCases": {
+  "0": {
+   "match": [
+    "0"
+   ],
+   "noMatch": [
+    "12"
+   ]
+  },
+  "cloudedborn: npc party home lot=0x[0-9A-F]{16} why=.* paged=0": {
+   "match": [
+    "cloudedborn: npc party home lot=0x0123456789ABCDEF why=bonfire party paged=0 n=1"
+   ],
+   "noMatch": [
+    "cloudedborn: npc party home lot=0x0123456789ABCDEF why=bonfire party paged=1 n=1"
+   ]
+  },
+  "cloudedborn: meteor draw loaded-only lot=0x[0-9A-F]{16} n=[1-9]": {
+   "match": [
+    "cloudedborn: meteor draw loaded-only lot=0x0123456789ABCDEF n=1"
+   ],
+   "noMatch": [
+    "cloudedborn: meteor draw loaded-only lot=none n=1"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "cloud-fp-party-br",
+   "note": "[est 15 min] stress: NPC party pages its born host home in.",
+   "asi": "game-copy/ts3native.asi.clfinal1231d-ea169",
+   "iniBase": "game-copy/ts3native.ini.clfinal1231d-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.fireparty1231-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "callSites": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "ini": {
+    "UserDiag.Enabled": 1
+   },
+   "run": {
+    "repro": "cloud-fp-party-br"
+   },
+   "timeoutMin": 60,
+   "pinReason": "clfinal1231d-ea169 source plus the test-only party-state check",
+   "logForbid": {
+    "cloudedborn: npc party home lot=0x[0-9A-F]{16} why=.* paged=0": 0
+   }
+  },
+  {
+   "id": "cloud-fp-meteor-ol",
+   "note": "[est 20 min] stress: random meteor draws among loaded lots only; born lots equal their world state after it. Space rocks stay, none expected gone.",
+   "asi": "game-copy/ts3native.asi.clfinal1231d-ea169",
+   "iniBase": "game-copy/ts3native.ini.clfinal1231d-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.fireparty1231-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "callSites": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "ini": {
+    "UserDiag.Enabled": 1
+   },
+   "run": {
+    "repro": "clouded-spawner-ol"
+   },
+   "timeoutMin": 60,
+   "pinReason": "clfinal1231d-ea169 source plus the test-only party-state check",
+   "logRequire": {
+    "cloudedborn: meteor draw loaded-only lot=0x[0-9A-F]{16} n=[1-9]": 1
+   }
+  }
+ ]
+}

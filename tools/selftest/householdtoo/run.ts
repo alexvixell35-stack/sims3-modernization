@@ -12,5 +12,5 @@ const out = join(ROOT, 'build', 'selftest');
 mkdirSync(out, { recursive: true });
 const exe = join(out, 'householdtoo-test.exe');
 execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`, join(import.meta.dirname, 'HouseholdTooTest.cs'),
-  join(src, 'HouseholdTooCore.cs'), join(src, 'AutLiveCore.cs'), join(src, 'UnseenFallbackCore.cs'), join(src, 'NoStartCore.cs')], { stdio: 'inherit' });
-execFileSync(exe, [], { stdio: 'inherit' });
+  join(src, 'HouseholdTooCore.cs'), join(src, 'AutLiveCore.cs'), join(src, 'UnseenFallbackCore.cs'), join(src, 'NoStartCore.cs')], { windowsHide: true, stdio: 'inherit' });
+execFileSync(exe, [], { windowsHide: true, stdio: 'inherit' });

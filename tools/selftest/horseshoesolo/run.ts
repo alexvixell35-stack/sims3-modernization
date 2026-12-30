@@ -11,5 +11,5 @@ const out = join(ROOT, 'build', 'selftest');
 mkdirSync(out, { recursive: true });
 const exe = join(out, 'horseshoesolo-test.exe');
 execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`,
-  join(import.meta.dirname, 'HorseshoeSoloTest.cs'), join(ROOT, 'mods', 'ts3fixes', 'src', 'HorseshoeSoloCore.cs')], { stdio: 'inherit' });
-execFileSync(exe, [], { stdio: 'inherit' });
+  join(import.meta.dirname, 'HorseshoeSoloTest.cs'), join(ROOT, 'mods', 'ts3fixes', 'src', 'HorseshoeSoloCore.cs')], { windowsHide: true, stdio: 'inherit' });
+execFileSync(exe, [], { windowsHide: true, stdio: 'inherit' });

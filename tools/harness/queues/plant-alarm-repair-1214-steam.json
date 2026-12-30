@@ -1,0 +1,54 @@
+{
+  "note": "plant-alarm-repair-1214 (2026-12-14, written, NOT RUN): the v0.3.5 candidate gives plants back the growth alarm that v0.3.0 to v0.3.4 lost (docs/1016 §9). Correctness only, about 15 minutes.",
+  "edition": "steam",
+  "stopQueueOnFail": true,
+  "gateBranch": "test/v035-steam-queues-1214",
+  "agentPackage": "game-copy/ts3agent.package.removal-plant-1214-steam167",
+  "rewind": "off",
+  "regexCases": {
+    "^FAIL\\b": {
+      "match": [
+        "FAIL detour Route_GetOption"
+      ],
+      "noMatch": [
+        "OK   detour Route_GetOption at 0x0074DF80"
+      ]
+    },
+    "^ts3native 0\\.36\\.350-v035rc1 ": {
+      "match": [
+        "ts3native 0.36.350-v035rc1 2026-12-12 21:20:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.338-rc1211b 2026-12-11 14:00:00",
+        "ts3native 0.36.350-v035rc10 2026-12-12 21:20:00"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "plant-alarm-repair-steam",
+      "note": "[est 15 min] forced loss on one household and one NPC plant; control load with the switch off, repair load, second load",
+      "asi": "game-copy/ts3native.asi.steam-v035-1213b",
+      "iniBase": "game-copy/ts3native.ini.steam-v035-1213b",
+      "fixesPackage": "game-copy/ts3fixes.package.v035-saves3-1214-steam167",
+      "pinReason": "the v0.3.5 candidate package (v035-saves3-1214) with the v0.3.5 asi and ini (steam-v035-1213b), the pair players get",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "plant-alarm-repair"
+      },
+      "timeoutMin": 30,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0\\.36\\.350-v035rc1 ": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    }
+  ]
+}

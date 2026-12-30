@@ -1,0 +1,1132 @@
+{
+ "about": "our verdicts from verdict.ts --json; MISSING = no rows found, VOID is not a pass",
+ "rows": [
+  {
+   "queue": "srm3-rc5-1220",
+   "job": "v036-smoke-rc5-steam",
+   "kind": "FAIL",
+   "fixes": [
+    "v036-smoke-rc5-steam"
+   ],
+   "build": "f976232868",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "srm3-rc5-1220",
+   "job": "bp-savematrix-v036rc5-steam",
+   "kind": "PASS",
+   "fixes": [
+    "bp-savematrix-v036rc5-steam"
+   ],
+   "build": "f976232868",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "srm3-rc5-1220",
+   "job": "srm3-sf-rc5-steam",
+   "kind": "FAIL",
+   "fixes": [
+    "srm3-sf-rc5-steam"
+   ],
+   "build": "f976232868",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "srm3-rc5c-1220",
+   "job": "*",
+   "kind": "VOID",
+   "fixes": [
+    "srm3-rc5c-1220"
+   ],
+   "build": "0e0ae8587e",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "srm3-rc5d-1220-ea",
+   "job": "*",
+   "kind": "VOID",
+   "fixes": [
+    "srm3-rc5d-1220-ea"
+   ],
+   "build": "0e0ae8587e",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "srm3-rc5d-1220",
+   "job": "v036-smoke-rc5-steam",
+   "kind": "PASS",
+   "fixes": [
+    "v036-smoke-rc5-steam"
+   ],
+   "build": "0e0ae8587e",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "srm3-rc5d-1220",
+   "job": "bp-savematrix-v036rc5-steam",
+   "kind": "PASS",
+   "fixes": [
+    "bp-savematrix-v036rc5-steam"
+   ],
+   "build": "0e0ae8587e",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "srm3-rc5d-1220",
+   "job": "srm3-sf-rc5-steam",
+   "kind": "PASS",
+   "fixes": [
+    "srm3-sf-rc5-steam"
+   ],
+   "build": "0e0ae8587e",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-ea-buffgrid-rounds-1220",
+   "job": "*",
+   "kind": "VOID",
+   "fixes": [
+    "v036-ea-buffgrid-rounds-1220"
+   ],
+   "build": "a09d8d394",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-ea-privacyshoo-shower-1220",
+   "job": "*",
+   "kind": "VOID",
+   "fixes": [
+    "v036-ea-privacyshoo-shower-1220"
+   ],
+   "build": "06be150f13",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-ea-v036rc3-0306",
+   "job": "*",
+   "kind": "VOID",
+   "fixes": [
+    "v036-ea-v036rc3-0306"
+   ],
+   "build": "a77688de25",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-ea-v036rc4-1219",
+   "job": "*",
+   "kind": "VOID",
+   "fixes": [
+    "v036-ea-v036rc4-1219"
+   ],
+   "build": "ad691ce5bd",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-ea-v036rc4b-1219",
+   "job": "*",
+   "kind": "VOID",
+   "fixes": [
+    "v036-ea-v036rc4b-1219"
+   ],
+   "build": "06be150f13",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-ea-v036rc4b-rest-1220",
+   "job": "*",
+   "kind": "VOID",
+   "fixes": [
+    "v036-ea-v036rc4b-rest-1220"
+   ],
+   "build": "06be150f13",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-ea-v036rc4b-smoke-1220",
+   "job": "*",
+   "kind": "VOID",
+   "fixes": [
+    "v036-ea-v036rc4b-smoke-1220"
+   ],
+   "build": "06be150f13",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-ea-v036rc4b-smoke-rerun-1220",
+   "job": "*",
+   "kind": "VOID",
+   "fixes": [
+    "v036-ea-v036rc4b-smoke-rerun-1220"
+   ],
+   "build": "06be150f13",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-fireclip-rerun1-1220",
+   "job": "*",
+   "kind": "VOID",
+   "fixes": [
+    "v036-fireclip-rerun1-1220"
+   ],
+   "build": "06be150f13",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-fireclip-rounds-1220-ea",
+   "job": "*",
+   "kind": "VOID",
+   "fixes": [
+    "v036-fireclip-rounds-1220-ea"
+   ],
+   "build": "0e0ae8587e",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-fireclip-rounds-1220",
+   "job": "v036-fireclip-rounds-1",
+   "kind": "PASS",
+   "fixes": [
+    "fire-clip-rounds",
+    "fireclip"
+   ],
+   "build": "0e0ae8587e",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-fireclip-rounds-1220",
+   "job": "v036-fireclip-rounds-2",
+   "kind": "PASS",
+   "fixes": [
+    "fire-clip-rounds-2",
+    "fireclip"
+   ],
+   "build": "0e0ae8587e",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-riskfixes-1220",
+   "job": "v036-fireclip-arms-steam",
+   "kind": "HOLLOW",
+   "fixes": [
+    "fire-clip-arms"
+   ],
+   "build": "06be150f13",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-0306",
+   "job": "v036-smoke-steam",
+   "kind": "PASS",
+   "fixes": [
+    "v036-smoke-steam"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-0306",
+   "job": "v036-hh-stairlanding-steam",
+   "kind": "FAIL",
+   "fixes": [
+    "stairwaitendhh-landing"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-0306",
+   "job": "v036-npcstall-venue-steam",
+   "kind": "VOID",
+   "fixes": [
+    "npcloopexit-venue"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-0306",
+   "job": "srm3-make-fix-steam",
+   "kind": "VOID",
+   "fixes": [
+    "srm3-make-fix-steam"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-0306",
+   "job": "srm3-day-fix-removed-steam",
+   "kind": "VOID",
+   "fixes": [
+    "srm3-day-fix-removed-steam"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-0306",
+   "job": "v036-showerpeeplan-steam",
+   "kind": "VOID",
+   "fixes": [
+    "showerpeeplan-fill"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun1-1219",
+   "job": "v036-npcstall-venue-steam",
+   "kind": "FAIL",
+   "fixes": [
+    "npcloopexit-venue"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun1-1219",
+   "job": "srm3-make-fix-steam",
+   "kind": "VOID",
+   "fixes": [
+    "srm3-make-fix-steam"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun1-1219",
+   "job": "srm3-day-fix-removed-steam",
+   "kind": "VOID",
+   "fixes": [
+    "srm3-day-fix-removed-steam"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun1-1219",
+   "job": "v036-showerpeeplan-steam",
+   "kind": "VOID",
+   "fixes": [
+    "showerpeeplan-fill"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun1-1219",
+   "job": "v036-hh-stairlanding-steam",
+   "kind": "VOID",
+   "fixes": [
+    "stairwaitendhh-landing"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun2-1219",
+   "job": "v036-npcstall-venue-steam",
+   "kind": "FAIL",
+   "fixes": [
+    "npcloopexit-venue"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun2-1219",
+   "job": "srm3-make-fix-steam",
+   "kind": "PASS",
+   "fixes": [
+    "srm3-make-fix-steam"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun2-1219",
+   "job": "srm3-day-fix-removed-steam",
+   "kind": "FAIL",
+   "fixes": [
+    "srm3-day-fix-removed-steam"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun2-1219",
+   "job": "v036-showerpeeplan-steam",
+   "kind": "HOLLOW",
+   "fixes": [
+    "showerpeeplan-fill"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun2-1219",
+   "job": "v036-hh-stairlanding-steam",
+   "kind": "HOLLOW",
+   "fixes": [
+    "stairwaitendhh-landing"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun3-1219",
+   "job": "v036-npcstall-venue-steam",
+   "kind": "HOLLOW",
+   "fixes": [
+    "npcloopexit-venue"
+   ],
+   "build": "a77688de25",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun4-1219",
+   "job": "srm3-day-fix-removed-steam",
+   "kind": "PASS",
+   "fixes": [
+    "srm3-day-fix-removed-steam"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun4-1219",
+   "job": "srm3-day-van-steam",
+   "kind": "PASS",
+   "fixes": [
+    "srm3-day-van-steam"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun4-1219",
+   "job": "v036-showerpeeplan-steam",
+   "kind": "HOLLOW",
+   "fixes": [
+    "showerpeeplan-fill"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun4-1219",
+   "job": "v036-hh-stairlanding-steam",
+   "kind": "HOLLOW",
+   "fixes": [
+    "stairwaitendhh-landing"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun5-srm3-1219",
+   "job": "srm3-day-fix-removed-steam",
+   "kind": "FAIL",
+   "fixes": [
+    "srm3-day-fix-removed-steam"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun5-srm3-1219",
+   "job": "srm3-day-van-steam",
+   "kind": "PASS",
+   "fixes": [
+    "srm3-day-van-steam"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun5sh-shower-1219",
+   "job": "v036-showerpeeplan-steam",
+   "kind": "VOID",
+   "fixes": [
+    "showerpeeplan-fill"
+   ],
+   "build": "a77688de25",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun5sh-shower-1219",
+   "job": "v036-showerpeeplan-off-steam",
+   "kind": "PASS",
+   "fixes": [
+    "showerpeeplan-off"
+   ],
+   "build": "a77688de25",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun5sh-stair-1219",
+   "job": "v036-hh-stairhold-steam",
+   "kind": "HOLLOW",
+   "fixes": [
+    "stairwaitendhh-hold"
+   ],
+   "build": "a77688de25",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun6-srm3-1219",
+   "job": "srm3-day-fix-removed-steam",
+   "kind": "FAIL",
+   "fixes": [
+    "srm3-day-fix-removed-steam"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun6-srm3-1219",
+   "job": "srm3-day-van-steam",
+   "kind": "PASS",
+   "fixes": [
+    "srm3-day-van-steam"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun6sh-1219",
+   "job": "*",
+   "kind": "VOID",
+   "fixes": [
+    "v036-steam-v036rc3-rerun6sh-1219"
+   ],
+   "build": "a77688de25",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun7sh-1219",
+   "job": "v036-showerpeeplan-steam",
+   "kind": "VOID",
+   "fixes": [
+    "showerpeeplan-fill"
+   ],
+   "build": "a77688de25",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun7sh-1219",
+   "job": "v036-showerpeeplan-off-steam",
+   "kind": "PASS",
+   "fixes": [
+    "showerpeeplan-off"
+   ],
+   "build": "a77688de25",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun7sh-1219",
+   "job": "v036-hh-stairhold-steam",
+   "kind": "HOLLOW",
+   "fixes": [
+    "stairwaitendhh-hold"
+   ],
+   "build": "a77688de25",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun7sh-1219",
+   "job": "v036-smoke-steam",
+   "kind": "PASS",
+   "fixes": [
+    "v036-smoke-steam"
+   ],
+   "build": "a77688de25",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun7sh-1219",
+   "job": "v036-hh-stairlanding-steam",
+   "kind": "PASS",
+   "fixes": [
+    "stairwaitendhh-landing"
+   ],
+   "build": "a77688de25",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun7sh-1219",
+   "job": "v036-npcstall-venue-steam",
+   "kind": "FAIL",
+   "fixes": [
+    "npcloopexit-venue"
+   ],
+   "build": "a77688de25",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun8hold-1219",
+   "job": "v036-hh-stairhold-steam",
+   "kind": "PASS",
+   "fixes": [
+    "stairwaitendhh-hold"
+   ],
+   "build": "a77688de25",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun8hold-1219",
+   "job": "v036-showerpeeplan-off-steam",
+   "kind": "PASS",
+   "fixes": [
+    "showerpeeplan-off"
+   ],
+   "build": "a77688de25",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun8sh-shower-1219",
+   "job": "v036-showerpeeplan-steam",
+   "kind": "PASS",
+   "fixes": [
+    "showerpeeplan-fill"
+   ],
+   "build": "a77688de25",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc3-rerun9-npcstall-1219",
+   "job": "*",
+   "kind": "VOID",
+   "fixes": [
+    "v036-steam-v036rc3-rerun9-npcstall-1219"
+   ],
+   "build": "a77688de25",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc4-1219",
+   "job": "*",
+   "kind": "VOID",
+   "fixes": [
+    "v036-steam-v036rc4-1219"
+   ],
+   "build": "ad691ce5bd",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc4b-1219",
+   "job": "v036-smoke-steam",
+   "kind": "FAIL",
+   "fixes": [
+    "v036-smoke-steam"
+   ],
+   "build": "06be150f13",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc4b-1219",
+   "job": "bgf-smoke",
+   "kind": "PASS",
+   "fixes": [
+    "bgf-smoke",
+    "ui-buffgridtick-forced-smoke"
+   ],
+   "build": "06be150f13",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc4b-1219",
+   "job": "bgf-forced",
+   "kind": "PASS",
+   "fixes": [
+    "bgf-forced",
+    "ui-buffgridtick-forced-new",
+    "ui-buffgridtick-forced-old"
+   ],
+   "build": "06be150f13",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc4b-1219",
+   "job": "v036-showerpeeplan-steam",
+   "kind": "PASS",
+   "fixes": [
+    "showerpeeplan-fill"
+   ],
+   "build": "06be150f13",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc4b-1219",
+   "job": "v036-showerpeeplan-off-steam",
+   "kind": "PASS",
+   "fixes": [
+    "showerpeeplan-off"
+   ],
+   "build": "06be150f13",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc4b-1219",
+   "job": "v036-hh-stairhold-steam",
+   "kind": "PASS",
+   "fixes": [
+    "stairwaitendhh-hold"
+   ],
+   "build": "06be150f13",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc4b-1219",
+   "job": "v036-hh-stairlanding-steam",
+   "kind": "PASS",
+   "fixes": [
+    "stairwaitendhh-landing"
+   ],
+   "build": "06be150f13",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc4b-1219",
+   "job": "v036-npcstall-venue-steam",
+   "kind": "HOLLOW",
+   "fixes": [
+    "npcloopexit-venue"
+   ],
+   "build": "06be150f13",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036rc4-savematrix-1220",
+   "job": "bp-savematrix-v036rc4b-steam",
+   "kind": "FAIL",
+   "fixes": [
+    "bp-savematrix-v036rc4b-steam"
+   ],
+   "build": "06be150f13",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036rc4-savematrix-1220",
+   "job": "sv-savematrix-v036rc4b-steam",
+   "kind": "PASS",
+   "fixes": [
+    "sv-savematrix-v036rc4b-steam"
+   ],
+   "build": "06be150f13",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036rc4-savematrix-1220",
+   "job": "ip-savematrix-v036rc4b-steam",
+   "kind": "PASS",
+   "fixes": [
+    "ip-savematrix-v036rc4b-steam"
+   ],
+   "build": "06be150f13",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-ea-privacyshoo-shower-rc5d-1220",
+   "job": "*",
+   "kind": "VOID",
+   "fixes": [
+    "v036-ea-privacyshoo-shower-rc5d-1220"
+   ],
+   "build": "0e0ae8587e",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "savefade-fire-pen-exit-1220",
+   "job": "*",
+   "kind": "VOID",
+   "fixes": [
+    "savefade-fire-pen-exit-1220"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "savefade-fire-pen-smoke-1220",
+   "job": "sfg-fire-pen-setup-steam",
+   "kind": "HOLLOW",
+   "fixes": [
+    "sfg-fire-pen-setup-steam"
+   ],
+   "build": "0e0ae8587e",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "savefade-fire-pen-smoke3-1220",
+   "job": "sfg-fire-pen-setup-steam",
+   "kind": "FAIL",
+   "fixes": [
+    "sfg-fire-pen-setup-steam"
+   ],
+   "build": "0e0ae8587e",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "savefade-fire-rerun-1220",
+   "job": "sfg-fire-snap-save-steam-rc5d",
+   "kind": "HOLLOW",
+   "fixes": [
+    "sfg-fire-snap-save-steam-rc5d"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "savefade-fire-rerun-1220",
+   "job": "sfg-fire-snap-save-steam",
+   "kind": "HOLLOW",
+   "fixes": [
+    "sfg-fire-snap-save-steam"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "savefade-fire-rerun3-1220",
+   "job": "*",
+   "kind": "VOID",
+   "fixes": [
+    "savefade-fire-rerun3-1220"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "savefade-fire-rerun4-1220",
+   "job": "*",
+   "kind": "VOID",
+   "fixes": [
+    "savefade-fire-rerun4-1220"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "savefade-fire-smoke-1220",
+   "job": "*",
+   "kind": "VOID",
+   "fixes": [
+    "savefade-fire-smoke-1220"
+   ],
+   "build": "0e0ae8587e",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "savefade-proof-rc5d-1220",
+   "job": "sfg-bu-snap-save-steam-rc5d",
+   "kind": "PASS",
+   "fixes": [
+    "sfg-bu-snap-save-steam-rc5d"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "savefade-proof-rc5d-1220",
+   "job": "sfg-fire-snap-save-steam-rc5d",
+   "kind": "HOLLOW",
+   "fixes": [
+    "sfg-fire-snap-save-steam-rc5d"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "savefade-proof-rc5d-1220",
+   "job": "sfg-bu-snap-save-steam",
+   "kind": "FAIL",
+   "fixes": [
+    "sfg-bu-snap-save-steam"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "savefade-proof-rc5d-1220",
+   "job": "sfg-fire-snap-save-steam",
+   "kind": "HOLLOW",
+   "fixes": [
+    "sfg-fire-snap-save-steam"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-save-fade-gaps-1220",
+   "job": "sfg-bu-snap-save-steam-rc5d",
+   "kind": "HOLLOW",
+   "fixes": [
+    "sfg-bu-snap-save-steam-rc5d"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-save-fade-gaps-1220",
+   "job": "sfg-fire-snap-save-steam-rc5d",
+   "kind": "FAIL",
+   "fixes": [
+    "sfg-fire-snap-save-steam-rc5d"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-save-fade-gaps-1220",
+   "job": "sfg-bu-snap-save-steam",
+   "kind": "FAIL",
+   "fixes": [
+    "sfg-bu-snap-save-steam"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-save-fade-gaps-1220",
+   "job": "sfg-fire-snap-save-steam",
+   "kind": "EXPECTED-FAIL",
+   "fixes": [
+    "sfg-fire-snap-save-steam"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-ea-rc1-0306",
+   "job": "*",
+   "kind": "VOID",
+   "fixes": [
+    "v036-ea-rc1-0306"
+   ],
+   "build": "a58c273ca2",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-ea-v036rc2-0306",
+   "job": "*",
+   "kind": "VOID",
+   "fixes": [
+    "v036-ea-v036rc2-0306"
+   ],
+   "build": "ea43014937",
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-rc1-0306",
+   "job": "*",
+   "kind": "VOID",
+   "fixes": [
+    "v036-steam-rc1-0306"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc2-0306",
+   "job": "*",
+   "kind": "VOID",
+   "fixes": [
+    "v036-steam-v036rc2-0306"
+   ],
+   "build": null,
+   "scope": "full",
+   "source": "verdict.ts --json"
+  },
+  {
+   "queue": "v036-steam-v036rc4b-rerun1-1220",
+   "job": "v036-npcstall-venue-steam",
+   "kind": "PASS",
+   "fixes": [
+    "npcloopexit-venue"
+   ],
+   "build": "06be150f13",
+   "scope": "full",
+   "source": "coordinator triage d928468ec0 (reported PASS; results by path were NOT confirmed by verdict.ts: log-guard refused the .jsonl path)"
+  },
+  {
+   "queue": "v036-steam-v036rc4b-rerun1-1220",
+   "job": "v036-smoke-steam",
+   "kind": "PASS",
+   "fixes": [
+    "v035-final3-smoke"
+   ],
+   "build": "06be150f13",
+   "scope": "full",
+   "source": "coordinator triage d928468ec0 (reported PASS; results by path were NOT confirmed by verdict.ts: log-guard refused the .jsonl path)"
+  },
+  {
+   "queue": "v036-steam-v036final2-1221",
+   "job": "v036-smoke-rc5-steam",
+   "kind": "PASS",
+   "fixes": [
+    "v036-smoke-rc5-steam"
+   ],
+   "build": "f5739722bf",
+   "scope": "full",
+   "source": "coordinator report 2026-12-21 (chain v036-steam-v036final2-1221; queue tools/harness/queues/v036-steam-v036-steam-v036final2-1221.json on merge/v036-candidate-1220; pin ts3fixes.package.v036final2-1221-steam167)"
+  },
+  {
+   "queue": "v036-steam-v036final2-1221",
+   "job": "v036-showerpeeplan-steam",
+   "kind": "PASS",
+   "fixes": [
+    "v036-showerpeeplan-steam"
+   ],
+   "build": "f5739722bf",
+   "scope": "full",
+   "source": "coordinator report 2026-12-21 (chain v036-steam-v036final2-1221; queue tools/harness/queues/v036-steam-v036-steam-v036final2-1221.json on merge/v036-candidate-1220; pin ts3fixes.package.v036final2-1221-steam167)"
+  },
+  {
+   "queue": "v036-steam-v036final2-1221",
+   "job": "v036-showerpeeplan-off-steam",
+   "kind": "PASS",
+   "fixes": [
+    "v036-showerpeeplan-off-steam"
+   ],
+   "build": "f5739722bf",
+   "scope": "full",
+   "source": "coordinator report 2026-12-21 (chain v036-steam-v036final2-1221; queue tools/harness/queues/v036-steam-v036-steam-v036final2-1221.json on merge/v036-candidate-1220; pin ts3fixes.package.v036final2-1221-steam167)"
+  },
+  {
+   "queue": "v036-steam-v036final2-1221",
+   "job": "v036-hh-stairhold-steam",
+   "kind": "PASS",
+   "fixes": [
+    "v036-hh-stairhold-steam"
+   ],
+   "build": "f5739722bf",
+   "scope": "full",
+   "source": "coordinator report 2026-12-21 (chain v036-steam-v036final2-1221; queue tools/harness/queues/v036-steam-v036-steam-v036final2-1221.json on merge/v036-candidate-1220; pin ts3fixes.package.v036final2-1221-steam167)"
+  },
+  {
+   "queue": "v036-steam-v036final2-1221",
+   "job": "v036-npcstall-venue-steam",
+   "kind": "PASS",
+   "fixes": [
+    "v036-npcstall-venue-steam"
+   ],
+   "build": "f5739722bf",
+   "scope": "full",
+   "source": "coordinator report 2026-12-21 (chain v036-steam-v036final2-1221; queue tools/harness/queues/v036-steam-v036-steam-v036final2-1221.json on merge/v036-candidate-1220; pin ts3fixes.package.v036final2-1221-steam167)"
+  },
+  {
+   "queue": "v036-steam-v036final3-1221",
+   "job": "v036-smoke-rc5-steam",
+   "kind": "PASS",
+   "fixes": [
+    "v036-smoke-rc5-steam"
+   ],
+   "build": "09baaeb69c",
+   "scope": "full",
+   "source": "coordinator report 2026-12-21 (chain v036-steam-v036final3-1221; queue tools/harness/queues/v036-steam-v036-steam-v036final3-1221.json on merge/v036-candidate-1220; pin ts3fixes.package.v036final3-1221-steam167)"
+  },
+  {
+   "queue": "v036-steam-v036final3-1221",
+   "job": "bgf-forced",
+   "kind": "PASS",
+   "fixes": [
+    "bgf-forced"
+   ],
+   "build": "09baaeb69c",
+   "scope": "full",
+   "source": "coordinator report 2026-12-21 (chain v036-steam-v036final3-1221; queue tools/harness/queues/v036-steam-v036-steam-v036final3-1221.json on merge/v036-candidate-1220; pin ts3fixes.package.v036final3-1221-steam167)"
+  }
+ ]
+}

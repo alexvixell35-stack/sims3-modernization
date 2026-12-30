@@ -282,7 +282,37 @@ static void TestUncutCeil() {
     printf("KdUncutCeilMs (docs/264): counters v198; ini range 0 / 5-300 s, ceiling only for a job with no deadline, switch and 0 off, "
            "hit counter + max only for a capped ceiling job ok\n");
 }
+// sync burst diagnostic: three over-cap plans make one caller row and one frame reset; a short plan under 1 s total is not listed
+static int g_burstFirst, g_burstFrame;
+static void BurstTap(const char* l) {
+    g_burstFirst += !strncmp(l, "sync burst first:", 17), g_burstFrame += !strncmp(l, "sync burst frame:", 17);
+}
+static void TestSyncBurst() {
+    void (*tap)(const char*) = g_logTap;
+    g_logTap = BurstTap, g_pdBurstOneTick = GetTickCount() - 2000, g_pdBurstLines = 0;
+    PdBurstNote(400000, true), PdBurstNote(400000, true), PdBurstNote(400000, true);
+    assert(g_pdBurst.n == 3 && g_pdBurst.over == 3 && g_pdBurst.us == 1200000 && g_burstFirst == 1 && g_pdBurst.w[0].n == 3 && !g_pdBurst.w[1].n);
+    PdBurstFrameEnd();
+    assert(!g_pdBurst.n && g_burstFrame == 1);
+    g_pdBurstOneTick = GetTickCount() - 2000;
+    PdBurstNote(400000, false);  // one long search alone is named
+    assert(g_pdBurst.n == 1 && g_pdBurst.w[0].n == 1 && g_burstFirst == 2);
+    PdBurstFrameEnd();
+    PdBurstNote(1000, false);
+    assert(g_pdBurst.n == 1 && !g_pdBurst.w[0].n);
+    PdBurstFrameEnd();
+    // 40 first lines (2 s apart) do not take from the 20 frame lines
+    for (int i = 0; i < 40; i++) {
+        g_pdBurstOneTick = GetTickCount() - 2000;
+        PdBurstNote(400000, true), PdBurstNote(400000, true);
+        PdBurstFrameEnd();
+    }
+    assert(g_burstFirst == 42 && g_burstFrame == 20);
+    g_logTap = tap, g_pdBurstLines = 0;
+}
+
 static void TestPlanDeadline() {
+    TestSyncBurst();
     static_assert(offsetof(Ts3nCounters, fbjdMode) == 0x440C && offsetof(Ts3nCounters, fbjdCapped) == 0x441C &&
                       offsetof(Ts3nCounters, fbjdLines) == 0x4438 && offsetof(Ts3nCounters, owReady) == 0x443C &&
                       offsetof(Ts3nCounters, owWaitHist) == 0x444C && offsetof(Ts3nCounters, gsReady) == 0x4468 &&
@@ -291,7 +321,7 @@ static void TestPlanDeadline() {
     static_assert(offsetof(Ts3nCounters, pdMode) == 0x4244 && offsetof(Ts3nCounters, pdSessions) == 0x4254 &&
                       offsetof(Ts3nCounters, pdLines) == 0x427C && offsetof(Ts3nCounters, fmMode) == 0x4280 &&
                       offsetof(Ts3nCounters, fmInval) == 0x4298 && offsetof(Ts3nCounters, fmServedUs) == 0x42C4 &&
-                      sizeof(Ts3nCounters) == 6902 * 4,
+                      sizeof(Ts3nCounters) == 6981 * 4,
                   "counters v99 layout after v98 (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     assert(k.version == 912);
@@ -416,7 +446,7 @@ static void TestPlanDeadline() {
     //     exempt even as NoStart, once; nested in an open session it cannot be: a cut there counts pdCutSc
     {
         static_assert(offsetof(Ts3nCounters, pdExemptSc) == 0x52C0 && offsetof(Ts3nCounters, pdCutSc) == 0x52C4 &&
-                          offsetof(Ts3nCounters, pdSpare) == 0x52C8 && sizeof(Ts3nCounters) == 6902 * 4,
+                          offsetof(Ts3nCounters, pdSpare) == 0x52C8 && sizeof(Ts3nCounters) == 6981 * 4,
                       "counters v135 layout after v134 (docs/registry.md)");
         g_icPlanOrig = [](u8* o, DWORD) -> u8* {
             assert(t_pdNoCut && !PdPlanBegin() && !t_pd.open && !g_pdTid);

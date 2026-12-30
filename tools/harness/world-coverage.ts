@@ -5,7 +5,7 @@
 //   node tools/harness/world-coverage.ts --update   rewrite the baseline          [--full] print the whole table + cover
 //   node tools/harness/world-coverage.ts --rescan   re-run tools/clouded-world-scan.ts (offline, needs game-copy) as the scan input
 //   --quiet: print nothing when no difference (queue.ts preflight hook; exit code unchanged)
-//   [--root <dir>] repo to read (queues, repros.json, data CSVs; default: this repo)  [--queues a,b] sweep queue ids (default: all
+//   [--root <dir>] repo to read (queues, repros.json, data CSVs; default: this repo)  [--with a,b] add queues to the set (queue audit rule 30)  [--queues a,b] sweep queue ids (default: all
 //   clouded-sweep* / clouded-worlds-sweeps* queue files without smoke / rerun)  [--gap-classes] add the scan's uncovered object classes
 //   node tools/harness/world-coverage.ts --self-check
 // Exit 0 = nothing uncovered, 1 = a feature no swept world / named repro covers, 2 = usage or input error.
@@ -40,7 +40,9 @@ export function parseCsv(text: string): Record<string, string>[] {
 }
 
 // ---- features ---------------------------------------------------------------------------------------------------------
-export const worldKey = (w: string) => w.replace(/\.world$/i, '').trim().toLowerCase();
+// store csv rows carry EA's internal world name (Rivervue_0x00000000.nhd = Riverview.world): drop the id suffix, map the alias
+const WORLD_ALIAS: Record<string, string> = { rivervue: 'riverview' };
+export const worldKey = (w: string) => { const k = w.replace(/\.world$/i, '').replace(/_0x[0-9a-f]+\.nhd$/i, '').trim().toLowerCase(); return WORLD_ALIAS[k] ?? k; };
 const split = (s: string) => (s || '').replace(/"/g, '').split(/[;,|]/).map(x => x.trim()).filter(Boolean);
 const reasonKey = (r: string) => /^community: purchasable not known/.test(r) ? 'purchasable not known' : r.replace(/^community: venue type not in this record version$/, 'venue type not in record version');
 
@@ -85,7 +87,8 @@ export function ruleFeatures(src: string): string[] {
 
 // ---- sweep queues -----------------------------------------------------------------------------------------------------------
 export type Swept = Record<string, string[]>;   // worldKey -> queue ids sweeping it
-export const SWEEP_QUEUE_RE = /^clouded-(sweep|worlds-sweeps)/;
+// current census queues count as sweeps too (the 12-18 archive of clouded-sweep-a / -allworlds left 11 worlds "unswept" while rc1219-census-* sweep them)
+export const SWEEP_QUEUE_RE = /^(clouded-(sweep|worlds-sweeps)|rc1219-(census|[A-C])-|ol-clouded-sweep|clouding-gap-tests)/;
 export function defaultQueues(files: string[]): string[] {
   return files.filter(f => f.endsWith('.json') && SWEEP_QUEUE_RE.test(f) && !/smoke|rerun/.test(f)).map(f => f.replace(/\.json$/, '')).sort();
 }
@@ -176,7 +179,7 @@ export function diff(b: Base, c: Base): string[] {
 // ---- io ---------------------------------------------------------------------------------------------------------------------------
 const readJson = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
 const newest = (dir: string, re: RegExp) => { const f = existsSync(dir) ? readdirSync(dir).filter(x => re.test(x)).sort() : []; return f.length ? join(dir, f[f.length - 1]) : ''; };
-export function gather(root: string, o: { queues?: string[]; gapClasses?: boolean; scanOverride?: string }): { scans: string[]; queues: string[]; table: Table; rules: string[]; swept: Swept; mech: Mech; known: (id: string) => boolean } {
+export function gather(root: string, o: { queues?: string[]; withQueues?: string[]; gapClasses?: boolean; scanOverride?: string }): { scans: string[]; queues: string[]; table: Table; rules: string[]; swept: Swept; mech: Mech; known: (id: string) => boolean } {
   const data = join(root, 'docs', 'data');
   const scans = [o.scanOverride || newest(data, /^clouded-world-scan-.*\.csv$/), newest(data, /^clouded-holders-store-.*\.csv$/)].filter(Boolean);
   if (!scans.length) throw new Error('no scan csv in ' + data);
@@ -184,14 +187,15 @@ export function gather(root: string, o: { queues?: string[]; gapClasses?: boolea
   const scanSrc = join(root, 'tools', 'clouded-world-scan.ts');
   const rules = existsSync(scanSrc) ? ruleFeatures(readFileSync(scanSrc, 'utf8')) : [];
   const qdir = join(root, 'tools', 'harness', 'queues');
-  const qids = o.queues?.length ? o.queues : defaultQueues(existsSync(qdir) ? readdirSync(qdir) : []);
+  const qids = [...new Set([...(o.queues?.length ? o.queues : defaultQueues([qdir, join(qdir, 'archive')].flatMap(d => existsSync(d) ? readdirSync(d) : []))), ...(o.withQueues ?? [])])].sort();   // --with: coverage is a set property, a queue under audit joins the set
   const reproPath = join(root, 'tools', 'harness', 'repros.json');
   const repros: any[] = existsSync(reproPath) ? readJson(reproPath) : [];
-  const queues = qids.filter(q => existsSync(join(qdir, q + '.json'))).map(q => ({ id: q, jobs: readJson(join(qdir, q + '.json')).jobs ?? [] }));
+  const qfile = (q: string) => [join(qdir, q + '.json'), join(qdir, 'archive', q + '.json')].find(existsSync) ?? '';   // finished queues live in archive/
+  const queues = qids.filter(q => qfile(q)).map(q => ({ id: q, jobs: readJson(qfile(q)).jobs ?? [] }));
   const cfgPath = join(data, 'world-coverage-config.json');
   const mech: Mech = existsSync(cfgPath) ? (readJson(cfgPath).mechanics ?? {}) : {};
   const ids = new Set<string>(repros.map(r => r.id));
-  const known = (id: string) => ids.has(id) || existsSync(join(qdir, id + '.json'));
+  const known = (id: string) => ids.has(id) || !!qfile(id);
   return { scans: scans.map(p => p.slice(root.length + 1).replace(/\\/g, '/')), queues: qids, table: buildTable(rows, !!o.gapClasses), rules, swept: sweptOf(queues, sweepWorlds(repros)), mech, known };
 }
 
@@ -222,6 +226,7 @@ function selfCheck() {
     ['gap:Plant', 'gap:Tree', 'kind:rabbit hole', 'pin:BikeRack', 'pin:Crib', 'pin:Crib', 'venue:kGym']);
   assert.deepEqual(lotFeatures({ lot_kind: 'community', venue: '', pin_reasons_today: 'rabbit hole ;purchasable venue type' }, false), ['kind:community', 'pin:rabbit hole', 'reason:purchasable venue type']);
   assert.deepEqual(lotFeatures({ kind: 'empty', reason: 'community: purchasable not known for kHangout' }, false), ['kind:empty', 'reason:purchasable not known']);
+  assert.equal(worldKey('Rivervue_0x00000000.nhd'), 'riverview'); assert.equal(worldKey('Riverview.world'), 'riverview'); assert.equal(worldKey('Lucky Palms_0x0A1B.nhd'), 'lucky palms');
   // table: worlds normalized, sorted
   const t = buildTable([{ world: 'B.world', kind: 'k1', venue: 'v1' }, { world: 'a', kind: 'k1' }, { world: 'C', kind: 'k2', venue: 'v1' }]);
   assert.deepEqual(t, { 'kind:k1': ['a', 'b'], 'kind:k2': ['c'], 'venue:v1': ['b', 'c'] });
@@ -229,6 +234,7 @@ function selfCheck() {
   assert.deepEqual(ruleFeatures("export const PIN_CLASSES = new Set(['Bed', 'Crib',\n 'Counter']);\nexport const OWNABLES = ['Vehicle'];\nexport const PURCHASABLE = new Set(['kBeach']);"), ['pin:Bed', 'pin:Counter', 'pin:Crib', 'pin:Vehicle', 'venue:kBeach']);
   // queues: default set drops smoke / rerun; swept from repros, smoke repro ignored
   assert.deepEqual(defaultQueues(['clouded-sweep-a.json', 'clouded-sweep-sv-smoke-1.json', 'clouded-worlds-sweeps-x-rerun1.json', 'other.json', 'clouded-worlds-sweeps-y.json']), ['clouded-sweep-a', 'clouded-worlds-sweeps-y']);
+  assert.deepEqual(defaultQueues(['rc1219-census-ap-rb.json', 'rc1219-census-vac-rerun1-1219.json', 'rc1219-B-ss-rcfold.json', 'ol-clouded-sweep-rc1219-rerun1-1218.json', 'clouding-gap-tests-rc1219d-1219.json', 'rc1219-pwguard-rerun1.json', 'rc1219-school-rcfold.json', 'clouded-census-1204.json']), ['clouding-gap-tests-rc1219d-1219', 'rc1219-B-ss-rcfold', 'rc1219-census-ap-rb']);
   const rw = sweepWorlds([{ id: 'r-a', steps: [{ cmd: 'load_world', args: { file: 'X.world' } }, { cmd: 'clouded_sweep', args: { file: 'A.world' } }] }, { id: 'r-smoke', steps: [{ cmd: 'clouded_sweep', args: { file: 'B.world' } }] }]);
   assert.deepEqual([...rw], [['r-a', 'a']]);
   const sw = sweptOf([{ id: 'q1', jobs: [{ run: { repro: 'r-a' } }, { run: { repro: 'nope' } }] }], rw);
@@ -260,6 +266,11 @@ function selfCheck() {
     const g = gather(root, {}), s = snapshot(g);
     assert.deepEqual(Object.keys(s.uncovered), ['kind:community', 'pin:Crib', 'venue:kGym']);
     assert.deepEqual(s.cover, ['b', 'a']);   // b has 3 features, a has 1 (kind:residential)
+    // --with joins a queue to the default set (rule 30 audits one queue against the whole set, not alone)
+    writeFileSync(join(root, 'tools', 'harness', 'repros.json'), JSON.stringify([{ id: 'cs-a', steps: [{ cmd: 'clouded_sweep', args: { file: 'A.world' } }] }, { id: 'cs-b', steps: [{ cmd: 'clouded_sweep', args: { file: 'B.world' } }] }]));
+    writeFileSync(join(root, 'tools', 'harness', 'queues', 'other-q.json'), JSON.stringify({ jobs: [{ id: 'j', run: { repro: 'cs-b' } }] }));
+    assert.deepEqual(gather(root, { withQueues: ['other-q'] }).queues, ['clouded-sweep-x', 'other-q']);
+    assert.deepEqual(Object.keys(snapshot(gather(root, { withQueues: ['other-q'] })).uncovered), []);
   } finally { rmSync(root, { recursive: true, force: true }); }
   // mutants: each must break an assertion above
   for (const m of MUTANTS) {
@@ -276,7 +287,7 @@ function selfCheck() {
 
 // ---- main -------------------------------------------------------------------------------------------------------------------------------
 function main() {
-  const { values: v } = parseArgs({ options: { update: { type: 'boolean' }, full: { type: 'boolean' }, rescan: { type: 'boolean' }, root: { type: 'string' }, queues: { type: 'string' }, 'gap-classes': { type: 'boolean' }, 'self-check': { type: 'boolean' }, quiet: { type: 'boolean' }, baseline: { type: 'string' } } });
+  const { values: v } = parseArgs({ options: { update: { type: 'boolean' }, full: { type: 'boolean' }, rescan: { type: 'boolean' }, root: { type: 'string' }, queues: { type: 'string' }, with: { type: 'string' }, 'gap-classes': { type: 'boolean' }, 'self-check': { type: 'boolean' }, quiet: { type: 'boolean' }, baseline: { type: 'string' } } });
   if (v['self-check']) return selfCheck();
   const root = resolve(v.root ?? HERE), basePath = v.baseline ?? join(root, 'docs', 'data', 'world-coverage.json');
   let scanOverride = '';
@@ -286,7 +297,7 @@ function main() {
     if (r.status !== 0 || !existsSync(out)) { console.error('world-coverage: --rescan failed (needs game-copy world files): ' + (r.stderr || r.stdout || '').trim().split('\n').pop()); process.exit(2); }
     scanOverride = out;
   }
-  let g; try { g = gather(root, { queues: v.queues?.split(','), gapClasses: v['gap-classes'], scanOverride }); } catch (e: any) { console.error('world-coverage: ' + e.message); process.exit(2); }
+  let g; try { g = gather(root, { queues: v.queues?.split(','), withQueues: v.with?.split(','), gapClasses: v['gap-classes'], scanOverride }); } catch (e: any) { console.error('world-coverage: ' + e.message); process.exit(2); }
   const cur = snapshot(g);
   if (v.update) { writeFileSync(basePath, JSON.stringify(cur, null, 1) + '\n'); const n = Object.keys(cur.uncovered).length; console.log(`world-coverage: baseline written (${cur.worlds.length} worlds, ${Object.keys(cur.features).length} features, cover ${cur.cover.length}, ${n} uncovered)`); process.exit(n ? 1 : 0); }
   const base: Base | null = existsSync(basePath) ? readJson(basePath) : null;

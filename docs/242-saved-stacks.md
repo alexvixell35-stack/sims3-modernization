@@ -26,6 +26,7 @@ The original IL still exists: it is in the stub, with the saved checksum. `Fixes
 - Switch `savedstacks` (on). Counters: [760] entries remapped, [761] entries left dropped, [762] stubs with no checksum.
 - The table also holds every hooked target and every method of ts3fixes. A save by our own build names a frame in a hook's body by the hook's class (`SwapMethod` moves the class word too), and a hook that does not derive from the game class cannot find the method again (`UfFinishActionHook`, seen as 1B2FF7C7 in `ss-bp-c-after`). A sum already in the table stays: a hook shares its target's sum. Two stubs or targets with one sum are refused, as EA would.
 - Limit: a frame in a hook's own body is matched by the hook's checksum. A build that changes that hook's IL, or removes the hook, refuses it once, on the first load after the update: this is why `ss-*-c-upgrade` (master's save on the fix) stays high: a Sim in the removed `DoRoute` hook cannot come back.
+- Refused sums (2026-12-28, static and offline, NOT RUN in game): after `Read` a dropped entry has only its saved checksum; type, name and parameters are gone. Nine released sums (v0.2.5 to v0.3.7, listed in `SsRemapCore.cs`) now point at another method of ours, so `SsSumTable.Refused` keeps them from every method of ours and the game drops the task. Stubs are not affected. A current-build frame of the method that now has one of those sums is dropped too, if its name lookup fails. A sleeping hook is saved as (hook class, game method name), so two hook classes carry the body under that name as well (`DoorGenHouseholdHook.Remove`, `VnScan.GetFarthestLot`; never installed); `oldframes` checks every refused sum for this. `oldframes` reads the list, counts those rows as dropped, and fails on a new collision or an unused entry. Not covered: saves by unreleased builds.
 - Limit: removing ts3fixes from a save made with it refuses the frames that sit in stubs and hooks, which resets those Sims once. The save still loads (`ss-*-c-removed`).
 
 ## 3. The second cause: the ErrorTrap spread moved ErrorTrap's route check
@@ -116,3 +117,11 @@ Sim reset and regressions on the final package (`saved-stacks-verify.json`, Erro
 | ErrorTrap `CheckHook` | moved to own task | once per load | same slices; ErrorTrap's scan and the slices now share ticks after the load [inferred: no longer hitch] |
 
 Timing is not measured: `final-bundle.json` has the fix in both arms, because nothing here has a switch that a profile can flip (docs/222 §11.9, 2026-11-06). It needs a quiet ABBA only if the bundle regresses: the scan and inventory slices sharing ticks after a load, and the DoRoute saving. Queue `tools/harness/queues/saved-stacks-abba.json` (written, not run: no quiet window was left, ~95 min): BP and IP, ABBA master package vs fix package, same asi and ini pinned in `game-copy/swapfix/`, noise check on; `node tools/harness/arm-ms.ts saved-stacks-abba` gives ms/s per arm.
+
+## Clouding release build 2026-12-28
+
+The release head carries method bodies that older saves may hold on saved stacks; `oldframes` checks every released frame against it.
+
+Pre-mortem: a released frame resolves to the wrong body and a save resumes into different code (guard: checksum match, `oldframes`); a merge drops one side of a protection (guard: per-lane selftests); the sliced re-cloud walks and commit-step timers misbehave in a real town (not game-proven; queues pending). One restart at load is accepted for older saves.
+
+Static review: lanes were reviewed one by one before the merge (`docs/handoff/clouding-merge-1228.md`); the merged head has compile, selftests and refs-resolve for 1.67 and EA 1.69, and a rule review of the head is required by the gate. Nothing here ran in game.

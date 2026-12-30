@@ -98,7 +98,7 @@ Rules that follow (all for model-owned NPCs only):
 | P3 | The placeholder stands on the Sim's **home lot**, and the Sim has a home lot | R3 and R6 look only there (as NRaas does, docs/324 §5.6); `DoDematerialize` dereferences `LotHome`. EA's own order gets this for free: go home, go inside, then demote |
 | P4 | Whenever a model-owned description gets a Sim by any path, destroy our placeholder. At load, destroy every placeholder we own whose description is invalid or has a Sim | R5 instantiates household members directly and leaves a base placeholder behind as a saved orphan. A switch to that household also makes its Sims household Sims: they must be live at once, which R5 does by itself |
 | P5 | Rematerialise through `Placeholder.Rematerialize` (or the same `Instantiate(Vector3)` entry), then apply the model's snap position | it already uses the cheap entry (docs/324 §6.1) and removes the placeholder |
-| P6 | An elder close to the end of its lifespan is not T4 eligible, and `AgingManager.AgeTransitionWithoutCake` is an on-demand guard site (promote first) | §2.2 ageing: with no Sim an elder is never killed |
+| P6 | (docs/1056, 2026-12-21: elders are taken with `fartakete` when Hook A wakes them before the death alarm; refused without Hook A) An elder close to the end of its lifespan is not T4 eligible, and `AgingManager.AgeTransitionWithoutCake` is an on-demand guard site (promote first) | §2.2 ageing: with no Sim an elder is never killed |
 | P7 | Pregnant Sims stay excluded (docs/324 §5.3) | pregnancy alarms are owned by the Sim object (Pregnancy.cs:1776-1877) and die with it; `AgeUp.Execute` also refuses a pregnant Sim |
 | P8 | Career rules C-a and C-b of §2.3 | two career sites throw with no Sim |
 

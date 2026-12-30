@@ -1,0 +1,152 @@
+{
+ "note": "docs/370 sec. 157 M18 exactness gate, EA app 1.69.47 fix arm (lane A port: M18 + M4 only, no kCloudedSeasonReplay), build set clouded-1208l-ea169-sp-fix1-sm2 (sm with only ts3fixes swapped: test-only op recloud-lottype-m18, recloud-lottype-left). EA laptop: TS3_MACHINE=ea-laptop TS3_LAUNCH=ea (TS3_EXE/TS3_BIN as for the EA runs); correctness only, plain DXVK, no Apex / bridge. Pair: clouded-seasonmut-gate2-vanilla-1209-ea.json. About 15 min. NOT RUN. Rerun 2 of clouded-seasonmut-gate-1209-ea: the repro now moves the camera to world view before the re-cloud and waits past the 1 s flush settle (gate 1 ran the type change inside it on a near-the-camera home: STILL-OUT).",
+ "stopQueueOnFail": false,
+ "repin": false,
+ "agentPackage": "game-copy/ts3agent.package.clouded-1208l-ea169-sp-fix1-sm2",
+ "jobs": [
+  {
+   "id": "as-lottype-fix-sm2-ea",
+   "note": "Fix arm on EA 1.69.47: Aurora Skies, a furnished vacant home re-clouded, EA ChangeLotType(Commercial, kMisc_NoVisitors) by the harness op; the always-on M18 hook pages it in first. Exactness: lot-type page-in line ok (counter 6091 STILL-OUT = 0), forbidden-left=0, census=equal at page-in, ids equal (clouded-ids differs forbidden via census/differs rules), scriptErrorsMax 0, household untouched.",
+   "asi": "game-copy/ts3native.asi.clouded-1208l-ea169-sp-fix1-sm2",
+   "iniBase": "game-copy/ts3native.ini.clouded-1208l-ea169-sp-fix1-sm2",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-1208l-ea169-sp-fix1-sm2",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "scriptErrorsMax": 0,
+   "timeoutMin": 60,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.SlicedPageIn": 1
+   },
+   "run": {
+    "repro": "clouded-lottype-as"
+   },
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+    "^OK   clouded: born version 1 Born=1 ": 1,
+    "^ts3fixes: cloudedborn: lot-type page-in lot=0x[0-9A-F]{16} to=Commercial/kMisc_NoVisitors/kResidentialUndefined ok$": 1,
+    "^ts3fixes: recloud-lottype: lot=0x[0-9A-F]{16} to=kMisc_NoVisitors ok=1 was-out=1 out-now=0 forbidden-left=0 ": 1,
+    "^ts3native 0.36.322-cc1208k ": 1,
+    "^OK   clouded: sliced page-in SlicedPageIn=1 ": 1,
+    "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* rc=0 .* census=equal": 1,
+    "^ts3fixes: recloud-lottype-left: lot=0x[0-9A-F]{16} type=kMisc_NoVisitors out-now=0 objects=[1-9][0-9]* forbidden=0$": 1
+   },
+   "logForbid": {
+    "cloudedborn: .* threw": 0,
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "census=differs": 0,
+    "^ts3fixes: cloudedborn: differs lot=": 0,
+    "^ts3fixes: recloud.* (FAIL|fail) ": 0,
+    "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": 0,
+    "clouded-desim: household-touched": 0,
+    "[/]Users[/][^<]": 0,
+    "ChangeLotTypeHelper.*(REFUSED|not patched|PATCHED TWICE)": 0,
+    "lot-type page-in lot=0x[0-9A-F]{16} .*STILL-OUT": 0,
+    "forbidden-left=[1-9]": 0,
+    "sliced-pagein: fault": 0,
+    "^OK   pkglock: ": 0
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ]
+  }
+ ],
+ "regexCases": {
+  "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedA, kCloudedBorn, kCloudedZ",
+    "ts3fixes: settings on: kCloudedBorn",
+    "ts3fixes: settings on: kCastFill, kCloudedBorn, kCloudedVacant"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedBornX, kCloudedZ",
+    "ts3fixes: settings on: kCloudedBornX"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedA, kCloudedRecloud, kCloudedZ",
+    "ts3fixes: settings on: kCloudedRecloud",
+    "ts3fixes: settings on: kCloudedBorn, kCloudedRecloud, kCloudedVacant"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedRecloudX, kCloudedZ",
+    "ts3fixes: settings on: kCloudedRecloudX, kCloudedBorn"
+   ]
+  },
+  "^OK   clouded: born version 1 Born=1 ": {
+   "match": [
+    "OK   clouded: born version 1 Born=1 Verbose=0: lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok",
+    "OK   clouded: born version 1 Born=1 Verbose=0 KeepObjects=0: lot vtable"
+   ],
+   "noMatch": [
+    "SKIP clouded: born version 1 Born=0 Verbose=0: off (Born=0)",
+    "SKIP clouded: born version 1 Born=0 Verbose=0"
+   ]
+  },
+  "^ts3native 0.36.322-cc1208k ": {
+   "match": [
+    "ts3native 0.36.322-cc1208k 2026-12-09 18:00:00"
+   ],
+   "noMatch": [
+    "ts3native 0.36.319-b3r1f1208fe 2026-12-08 18:00:00",
+    "ts3native 0.36.319-b3r1f1208fe 2026-12-06 03:30:00",
+    "ts3native 0.36.312-c1205b 2026-12-05 18:00:00",
+    "ts3native 0.36.312-c1205cx 2026-12-05",
+    "ts3native 0.36.312-c1205c 2026-12-05 18:00:00",
+    "ts3native 0.36.312-c1205c1 2026-12-05 18:00:00",
+    "ts3native 0.36.319-b3r1f1208e 2026-12-08 11:07:08"
+   ]
+  },
+  "^OK   clouded: sliced page-in SlicedPageIn=1 ": {
+   "match": [
+    "OK   clouded: sliced page-in SlicedPageIn=1 (create 0xC71067, progress 0xC7112C, destroy 0xC7122A patched and read back; script context +8/+0xC and lot vtable +0x30 by copy; fiber 64 KB commit / 1 MB reserve, one per session; GC root push chained at the first sliced page-in; icalls PageInBegin/Step/Flush/Sliced, version 1)"
+   ],
+   "noMatch": [
+    "SKIP clouded: sliced page-in SlicedPageIn=1: call sites not patched (create)"
+   ]
+  },
+  "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* rc=0 .* census=equal": {
+   "match": [
+    "ts3fixes: cloudedborn: pagein lot=0xF57B0023FE0B9190 why=fill rc=0 ms=2.1 objects=2 vanilla=2 worth=5640 vanilla-worth=5640 census=equal",
+    "ts3fixes: cloudedborn: pagein lot=0x0908001F82494770 why=play flow rc=0 ms=20.2 passes=3 objects=2 vanilla=2 worth=14700 vanilla-worth=14700 census=equal"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: pagein lot=0xF57B0023FE0B9190 why=fill rc=0 ms=2.1 objects=2 vanilla=2 worth=5000 vanilla-worth=5640 census=differs",
+    "ts3fixes: cloudedborn: pagein lot=0x0908001F82494770 why=play flow rc=0 ms=20.2 objects=4 vanilla=2 worth=14700 vanilla-worth=14700 census=differs"
+   ]
+  },
+  "^ts3fixes: cloudedborn: lot-type page-in lot=0x[0-9A-F]{16} to=Commercial/kMisc_NoVisitors/kResidentialUndefined ok$": {
+   "match": [
+    "ts3fixes: cloudedborn: lot-type page-in lot=0x0908001F397A8970 to=Commercial/kMisc_NoVisitors/kResidentialUndefined ok"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: lot-type page-in lot=0x0908001F397A8970 to=Commercial/kMisc_NoVisitors/kResidentialUndefined STILL-OUT (EA reads an empty lot)"
+   ]
+  },
+  "^ts3fixes: recloud-lottype: lot=0x[0-9A-F]{16} to=kMisc_NoVisitors ok=1 was-out=1 out-now=0 forbidden-left=0 ": {
+   "match": [
+    "ts3fixes: recloud-lottype: lot=0x0908001F397A8970 to=kMisc_NoVisitors ok=1 was-out=1 out-now=0 forbidden-left=0 objects-before=212 forbidden-before=14 objects-after=197 ensure-delta=-1"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud-lottype: lot=0x0908001F397A8970 to=kMisc_NoVisitors ok=1 was-out=1 out-now=1 forbidden-left=0 objects-before=-1 forbidden-before=-1 objects-after=0 ensure-delta=?",
+    "ts3fixes: recloud-lottype: lot=0x0908001F397A8970 to=kMisc_NoVisitors ok=1 was-out=1 out-now=0 forbidden-left=3 objects-before=212 forbidden-before=14 objects-after=200 ensure-delta=2",
+    "ts3fixes: recloud-lottype: lot=0xAE66005049690B20 to=kMisc_NoVisitors ok=1 was-out=1 out-now=1 forbidden-left=0 objects-before=-1 forbidden-before=-1 objects-after=0 ensure-delta=?"
+   ]
+  },
+  "^ts3fixes: recloud-lottype-left: lot=0x[0-9A-F]{16} type=kMisc_NoVisitors out-now=0 objects=[1-9][0-9]* forbidden=0$": {
+   "match": [
+    "ts3fixes: recloud-lottype-left: lot=0xAE66005049690B20 type=kMisc_NoVisitors out-now=0 objects=186 forbidden=0"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud-lottype-left: lot=0xAE66005049690B20 type=kMisc_NoVisitors out-now=0 objects=200 forbidden=14",
+    "ts3fixes: recloud-lottype-left: lot=0xAE66005049690B20 type=kMisc_NoVisitors out-now=1 objects=0 forbidden=0"
+   ]
+  }
+ }
+}

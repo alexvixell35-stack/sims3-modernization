@@ -31,10 +31,10 @@ static void TestIdleCheckC() {
     Ts3nCounters& k = ts3native_counters;
     static_assert(offsetof(Ts3nCounters, icReady) == 0x5B84 && offsetof(Ts3nCounters, icMode) == 0x5B88 &&
                       offsetof(Ts3nCounters, icShadow) == 0x5B8C && offsetof(Ts3nCounters, icFb) == 0x5BA4 &&
-                      offsetof(Ts3nCounters, icShadowMismatch) == 0x5BC8 && sizeof(Ts3nCounters) == 6902 * 4,
+                      offsetof(Ts3nCounters, icShadowMismatch) == 0x5BC8 && sizeof(Ts3nCounters) == 6981 * 4,
                   "counters v903 layout after v902 (docs/registry.md)");
     assert(k.version == 912);
-    assert(kIcSite.site == 0x0075598B && kIcSite.target == 0x0082EDB0);
+    assert(kIcSite.site == TS3A(0x0075598B) && kIcSite.target == TS3A(0x0082EDB0));
     memset(&k.icReady, 0, sizeof(Ts3nCounters) - offsetof(Ts3nCounters, icReady));
     const LONG gvTaken0 = k.gvTaken, gvCalls0 = k.gvCalls, gvShadow0 = k.gvShadowRuns;  // GoalValidRO's own, untouched here
     if (!g_qpf.QuadPart) QueryPerformanceFrequency(&g_qpf);
@@ -116,8 +116,8 @@ static void TestIdleCheckC() {
         *(DWORD**)(fr + 0x18) = ids, *(DWORD*)(fr + 0x1C) = 2, *(DWORD**)(fr + 0x34) = ids + 4, *(DWORD*)(fr + 0x4C) = 0x5EC;
         static DWORD vtA[4], svK5[9], svK7[9];
         static u8 a[0x40], b[0x40], c5[0x40];
-        svK7[2] = 0x00624ED0, svK7[3] = 0x00620E00, svK7[7] = 0x00620D20;  // kind 7: class slot, type byte
-        svK5[1] = 0x00620E60, svK5[3] = 0x00624E60;                         // kind 5: the id slot
+        svK7[2] = TS3A(0x00624ED0), svK7[3] = TS3A(0x00620E00), svK7[7] = TS3A(0x00620D20);  // kind 7: class slot, type byte
+        svK5[1] = TS3A(0x00620E60), svK5[3] = TS3A(0x00624E60);                         // kind 5: the id slot
         *(DWORD**)a = vtA, *(DWORD**)(a + 4) = svK7;
         *(DWORD**)b = vtA, *(DWORD**)(b + 4) = svK7;
         *(DWORD**)c5 = vtA, *(DWORD**)(c5 + 4) = svK5;
@@ -128,9 +128,9 @@ static void TestIdleCheckC() {
         g_icClass = icl::Class, g_icFind = icl::Find, g_icMask = &icl::mask;
         a[0x35] = 3, b[0x35] = 1;
         assert(IcLoopOne(a, fr) == 0 && IcLoopOne(b, fr) == 0x10);
-        svK7[3] = 0x00624E00;  // kind 9 (0xFEBA74): the class path too
+        svK7[3] = TS3A(0x00624E00);  // kind 9 (0xFEBA74): the class path too
         assert(IcLoopOne(b, fr) == 0x10);
-        svK7[3] = 0x00620E00;
+        svK7[3] = TS3A(0x00620E00);
         b[0x35] = 12;
         assert(IcLoopOne(b, fr) == 8);
         b[0x35] = 23;
@@ -140,17 +140,17 @@ static void TestIdleCheckC() {
         icl::clsVal = 0xD;
         assert(IcLoopOne(b, fr) == 0);
         icl::clsVal = 5;
-        svK7[2] = 0x00620E50;  // type 10
+        svK7[2] = TS3A(0x00620E50);  // type 10
         assert(IcLoopOne(b, fr) == 0);
         svK7[2] = 0x00012345;
         assert(IcLoopOne(b, fr) < 0);
-        svK7[2] = 0x00624ED0, svK7[7] = 0x00624F70;  // the member footprint: IsKind false
+        svK7[2] = TS3A(0x00624ED0), svK7[7] = TS3A(0x00624F70);  // the member footprint: IsKind false
         assert(IcLoopOne(b, fr) == 0);
-        svK7[7] = 0x00620D20, icl::clsOk = false;
+        svK7[7] = TS3A(0x00620D20), icl::clsOk = false;
         assert(IcLoopOne(b, fr) < 0);
         icl::clsOk = true, svK7[3] = 0x00999999;
         assert(IcLoopOne(b, fr) < 0);
-        svK7[3] = 0x00620E00;
+        svK7[3] = TS3A(0x00620E00);
         assert(IcLoopOne(c5, fr) == 0);  // kind 5, id in the list
         *(DWORD*)(c5 + 0x14) = 0x77;
         assert(IcLoopOne(c5, fr) == 0x20 && icl::fLo == 0x77 && icl::fHi == 0 && icl::fSvc == (const void*)(uintptr_t)0x5EC);
@@ -161,8 +161,8 @@ static void TestIdleCheckC() {
         *(DWORD*)(fr + 0x1C) = 0;  // no ids: 0x20 before the lookup
         assert(IcLoopOne(c5, fr) == 0x20);
         *(DWORD*)(fr + 0x1C) = 2, svK5[1] = 0;
-        assert(IcLoopOne(c5, fr) == -3 && g_icDoubt.why == 3 && g_icDoubt.sv3 == 0x00624E60);
-        svK5[1] = 0x00620E60, *(DWORD*)(c5 + 0x14) = 0x66, b[0x35] = 1;
+        assert(IcLoopOne(c5, fr) == -3 && g_icDoubt.why == 3 && g_icDoubt.sv3 == TS3A(0x00624E60));
+        svK5[1] = TS3A(0x00620E60), *(DWORD*)(c5 + 0x14) = 0x66, b[0x35] = 1;
         const u8* l0[3] = {a, NULL, b};  // first decisive answer, NULL skipped
         assert(IcLoopRun(l0, 3, 0, fr) == 0x10 && IcLoopRun(l0, 1, 0, fr) == 0);
         const u8* l4[2] = {a + 4, b + 4};  // the game's vector: interface pointers
@@ -184,23 +184,23 @@ static void TestIdleCheckC() {
         assert(lcall() == 0xABCD01 && origCalls == o0 + 1 && k.icLoopCode[2] == 1 && k.icLoopRuns == 2);
         svK7[3] = 0x00999999;
         assert(lcall() == 0xABCD01 && origCalls == o0 + 2 && k.icLoopDoubt == 1 && k.icLoopRuns == 3);
-        svK7[3] = 0x00620E00, k.icLoopMode = 0;  // switch off: footprints call the game as in C1
+        svK7[3] = TS3A(0x00620E00), k.icLoopMode = 0;  // switch off: footprints call the game as in C1
         assert(lcall() == 0xABCD01 && origCalls == o0 + 3 && k.icFb[GV_FB_HITS] == hits0 + 1 && k.icLoopRuns == 3);
         assert(k.icLoopTaken == 1 && !t_qlShared && !t_inRo && !g_srInClone);
         {  // SiteCLoopJump (C2b): a deciding footprint returns to the IC's exit for its answer (the test records the exit)
             k.icLoopMode = 1, k.icJumpMode = 1, g_icJumpOk = true, g_icJumpTo = 0;
             const LONG o1 = origCalls, j0 = k.icJumped, c0 = k.icLoopCode[2];
-            assert(lcall() == 1 && fv[0] == fv[1] && origCalls == o1 && g_icJumpTo == 0x00755A97 && k.icJumped == j0 + 1 &&
+            assert(lcall() == 1 && fv[0] == fv[1] && origCalls == o1 && g_icJumpTo == TS3A(0x00755A97) && k.icJumped == j0 + 1 &&
                    k.icLoopCode[2] == c0 + 1);
             b[0x35] = 12;
-            assert(lcall() == 1 && g_icJumpTo == 0x00755A82 && origCalls == o1);
+            assert(lcall() == 1 && g_icJumpTo == TS3A(0x00755A82) && origCalls == o1);
             b[0x35] = 1, svK7[3] = 0x00999999, g_icJumpTo = 0;  // a doubt still calls the game
             assert(lcall() == 0xABCD01 && origCalls == o1 + 1 && !g_icJumpTo);
-            svK7[3] = 0x00620E00, g_icJumpOk = false;  // exits not verified: the game
+            svK7[3] = TS3A(0x00620E00), g_icJumpOk = false;  // exits not verified: the game
             assert(lcall() == 0xABCD01 && origCalls == o1 + 2 && !g_icJumpTo);
             g_icJumpOk = true, k.icJumpMode = 0;  // switch off: the game, as in C2
             assert(lcall() == 0xABCD01 && origCalls == o1 + 3 && !g_icJumpTo && k.icJumped == j0 + 2);
-            assert(IcExit(4) == 0x00755A12 && IcExit(0x20) == 0x00755A6D && !IcExit(0) && !IcExit(-1));
+            assert(IcExit(4) == TS3A(0x00755A12) && IcExit(0x20) == TS3A(0x00755A6D) && !IcExit(0) && !IcExit(-1));
             k.icLoopMode = 0, g_icJumpOk = false;
         }
         // shadow, no job: the loop on the game's vector (fill = interface pointers) and on the clone, compared

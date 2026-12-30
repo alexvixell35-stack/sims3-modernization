@@ -1,0 +1,19 @@
+// which scanned files add a whole top-level entry (no '/'), per TIMING check closure
+import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+const [root] = process.argv.slice(2);
+const C = await import(pathToFileURL(join(root, 'tools/selftest-cache.ts')).href);
+const ix = C.treeIndex(root);
+const files = [...ix.blob.keys()].filter((p: string) => /\.(ts|mts|cjs|mjs|js)$/.test(p) && p.startsWith('tools/') || p.startsWith('.claude/hooks/'));
+const out: Record<string, string[]> = {};
+for (const f of files) {
+  // plan of a single file without recursion: use read override that returns '' for others? simpler: planInputs with read restricted
+  const p = C.planInputs(root, f, { ...ix }, (q: string) => q === f ? (() => { try { return readFileSync(join(root, q), 'utf8'); } catch { return undefined; } })() : '');
+  const tops = p.inputs.map(([q]: [string]) => q).filter((q: string) => !q.includes('/') && q !== f);
+  if (tops.length) out[f] = tops;
+}
+const cnt: Record<string, number> = {};
+for (const [f, t] of Object.entries(out)) for (const x of t) cnt[x] = (cnt[x] ?? 0) + 1;
+console.log(JSON.stringify(cnt));
+for (const [f, t] of Object.entries(out)) if (t.length > 4 || process.argv.includes('--all')) console.log(f, t.join(','));

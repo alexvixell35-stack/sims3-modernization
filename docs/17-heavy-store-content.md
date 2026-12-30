@@ -49,7 +49,7 @@ Tags: **[verified]** we saw it in our docs, binaries, files or code. **[communit
 
 `cache-clear` already deletes `CASPartCache`, `compositorCache`, `scriptCache`, `simCompositorCache`, `socialCache`, `WorldCaches\*`, `Thumbnails\*` (`CASThumbnails`, `ObjectThumbnails`, `DownloadsThumbnails`), `DCCache\dcc.ent`, `missingdeps.idx` and `FeaturedItems\*` [verified, `fixes.json`]. The community also lists `SigsCache\` (launcher issues) and the `DCBackup\` contents except `ccmerged.package` [community, EA forums]. Added 2026-10-13 (candidate 6): `SigsCache/*` and `DCBackup/*`, with `config.keep` sparing `DCBackup/ccmerged.package` (the exe names it [verified strings]); that the launcher recreates the rest is [community].
 
-**Side finding:** the 2026-10-11 backup holds `compositorCache-<pc>.package` (99 MB), `simCompositorCache-<pc>.package` (251 MB), and `CASThumbnails-` / `ObjectThumbnails-<pc>.package`. The exe only names the unsuffixed files [verified strings]. The `-<PC name>` suffix is OneDrive's conflict-copy pattern [inferred], so these files are dead weight on disk and **not** the game's live caches. docs/08 §1 treats them as live caches and should be read with that in mind.
+**Side finding:** the 2026-10-11 backup holds `compositorCache-LAPTOP-M15.package` (99 MB), `simCompositorCache-LAPTOP-M15.package` (251 MB), and `CASThumbnails-` / `ObjectThumbnails-LAPTOP-M15.package`. The exe only names the unsuffixed files [verified strings]. The `-<PC name>` suffix is OneDrive's conflict-copy pattern [inferred], so these files are dead weight on disk and **not** the game's live caches. docs/08 §1 treats them as live caches and should be read with that in mind.
 
 ---
 
@@ -231,7 +231,7 @@ Candidate 2 now exists as a separate read-only script, `node tools/setup/content
 |---|---|---|
 | DCCache | 1 `.ebc` file, ~0 MB, no `dcc.ent` | 1 `.dbc` (11 KB), no `dcc.ent`; far under `DBCacheMaxSizeMB` 200 |
 | `.sims3pack` in Downloads | none | 6 `dynamicchallenge_*.Sims3Pack` files (0.3 MB) |
-| Sync conflict copies | none | 18 (`*-<pc>`, `*-LAPTOP-G3`), 415 MB, mostly `simCompositorCache-` (251 MB) and `compositorCache-<pc>` (99 MB) |
+| Sync conflict copies | none | 18 (`*-LAPTOP-M15`, `*-LAPTOP-G3`), 415 MB, mostly `simCompositorCache-` (251 MB) and `compositorCache-LAPTOP-M15` (99 MB) |
 | `DCCache` line in `Mods/Resource.cfg` | no | **yes** (`PackedFile DCCache/*.dbc`) |
 | Caches at their cap | none | none (the live names are tiny; the big files are the conflict copies) |
 | Mods | 172 packages, 5.2 GB; 5.1 GB of that is the 4 store repacks | same set |

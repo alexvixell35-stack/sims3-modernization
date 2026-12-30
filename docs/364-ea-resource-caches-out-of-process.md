@@ -87,8 +87,15 @@ another process (1,200-1,500 round trips of 6-17 us = 7-25 ms/s, more than the w
   `DatabasePackedFile` object (docs/08 §2 "920 B per package object" [verified]).
 - reads `"UnboundedTCC"` and `"ClearTCC"` debug switches (`0x58B100`), opens the package, then registers it with the
   resource manager (getter `0x4AFD20`, slot `+0x34`, `0x5BC84B`).
-- trims: `[budget +0x38] + 0x100000` compared with the package's size (`0x4A6EB0`) at `0x5BC8B4`; over it, it lists
+- trims: `[budget +0x38] + 0x100000` compared with the end of the package's used space (`0x4A6EB0`, see the note below) at `0x5BC8B4`; over it, it lists
   keys into `"CAS/CompositorCache/TempKeyList"` and deletes until under.
+
+What `0x4A6EB0` returns [verified, disassembly 2026-12-24]: field `+0x344`, under the package's lock `+0x270`. It is the first
+field of the hole table (constructor `0x4AB5C0`, start value -1) and holds the offset where the used part of the file ends.
+Opening for write sets it to the file size minus the base offset `+0x25C` (`0x4A8810` -> `0x4AB070`); an allocation that
+fits no hole raises it (`0x4AC4E0`); freeing the last range lowers it (`0x4AC610`); the flush `0x4A9B70` sets the file size
+to it (`0x4A7560`). So it is the size the file gets at the next flush: holes inside the file count, and it can differ from
+the size on disk until then. In a package opened only for reading it is not set by this path.
 
 So the compositor caches hold their bytes in a package file; in memory there is the package object and its index.
 `docs/08 §2.5` marked this [inferred]; it is now [verified]. S3SS's "WorldCache 512 MB uncap" (Steam address commented

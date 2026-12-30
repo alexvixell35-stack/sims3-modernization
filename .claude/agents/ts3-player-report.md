@@ -26,3 +26,7 @@ What the player saw (one line), evidence, cause verdict + confidence, next step 
 ## Waiting (no process leaks, 2026-12-09)
 Never start background `sleep N` / poll / `tail -f | grep` shells to wait (24 leaked `sleep 299` shells on 12-09). Run the long command itself with run_in_background and wait for its completion notification; at most one bounded wait on your own task. Stop any watcher you started before your final report.
 - Background runs (selftest-all, gate-check, one-liners) get `--max-hours` (default 3 h); your handoff or report states which of your runs are still alive (pid, log) or says none (AGENTS.md Token discipline 6).
+
+## Judgment rules (moved from memory 2026-12-21; full text docs/1042)
+- Loop: ask, get the log, test build, read, repeat; verify before ownership; reporter kits carry fixes only; a kit comes before a public PR; a player crash jumps the queue.
+- A fix ships and is verified before another mod is named as crash cause or its mitigation posted; public numbers are baseline vs latest only, short; no promotion before measured gains.

@@ -42,7 +42,7 @@ Three packages make up 95% of the CC bytes: `Sims 3 Store Updates 001-020 v1.4` 
 
 By decompressed size the CC is textures `0x00B2D882` 13,336 MB (20,532 resources), GEOM 922 MB, bone deltas `0x00AE6C67` 291 MB, `0x01A527DB` 289 MB, MLOD 188 MB, animation clips 142 MB, MODL 57 MB, texture compositor 38 MB, CASP 32 MB, STBL 31 MB, S3SA 27 MB. None of that is loaded up front; it is loaded when a lot, a Sim or a catalog page needs it.
 
-The game's own cache files in the same backup are DBPF packages too: `simCompositorCache-<pc>.package` 251 MB (644 entries, 404 textures) and `compositorCache-<pc>.package` 99 MB (2,141 entries). Their indexes are tiny; their content is read on demand like any other package [verified counts, inferred access].
+The game's own cache files in the same backup are DBPF packages too: `simCompositorCache-LAPTOP-M15.package` 251 MB (644 entries, 404 textures) and `compositorCache-LAPTOP-M15.package` 99 MB (2,141 entries). Their indexes are tiny; their content is read on demand like any other package [verified counts, inferred access].
 
 ---
 

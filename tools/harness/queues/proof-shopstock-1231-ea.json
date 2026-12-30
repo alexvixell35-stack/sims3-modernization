@@ -1,0 +1,31 @@
+{
+ "note": "Proof of kCloudedShopStock + kCloudedSmallReplays on EA 1.69. NOT RUN. Needs a fixes package built from 890fafe4 or later as fixes.proof-shopstock-1231.",
+ "gateBranch": "merge/clouding-final-1231",
+ "edition": "ea",
+ "agentPackage": "game-copy/ts3agent.package.clfinal1231d-ea169",
+ "rewind": "off",
+ "rewindReason": "single job, fresh load",
+ "stopQueueOnFail": true,
+ "jobs": [
+  {
+   "id": "clouded-shopstock-proof-ea",
+   "note": "stress: forced re-cloud, bulk placement [est 15 min; limit 30]",
+   "run": {
+    "repro": "clouded-shopstock-proof-sv"
+   },
+   "asi": "game-copy/ts3native.asi.clfinal1231d-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.proof-shopstock-1231-ea169",
+   "pinReason": "first build with the proof lines",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "rewind": false,
+   "ini": {
+    "Clouded.Born": 1,
+    "Clouded.SaveLoad": 1,
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "scriptErrorsMax": 0,
+   "timeoutMin": 30
+  }
+ ]
+}

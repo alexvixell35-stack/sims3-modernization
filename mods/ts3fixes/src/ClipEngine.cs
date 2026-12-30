@@ -49,6 +49,7 @@ namespace Ts3Fixes
         static GameObject CcNextBlocker(Sim sim, Vector3 at, Lot lot, GameObject target, RoutePlanResult pr, float near, List<ObjectGuid> ignored,
             List<GameObject> doors, bool doorsFirst)
         {
+            Reframe(0);
             GameObject named = pr.mBlockerObjectId != 0 ? GameObject.GetObject(new ObjectGuid(pr.mBlockerObjectId)) as GameObject : null;
             if (CcIgnorable(named, at, target, ignored)) return named;
             GameObject best = doorsFirst ? CcNearDoors(lot, target, ignored, doors) : null;
@@ -67,6 +68,7 @@ namespace Ts3Fixes
         // the ignorable object nearest one of `doors` (within kCcLaneNear, on the door's level): what may cover its lane ends
         static GameObject CcNearDoors(Lot lot, GameObject target, List<ObjectGuid> ignored, List<GameObject> doors)
         {
+            Reframe(0);
             GameObject best = null;
             float bestD = float.MaxValue;
             if (doors != null)
@@ -79,6 +81,9 @@ namespace Ts3Fixes
                     }
             return best;
         }
+
+        // Does nothing: the call changes a body's opcodes, so a released frame that does not fit it is dropped on load.
+        static void Reframe(int slot) { }
 
         static float CcSegDist(Vector3 p, Vector3 a, Vector3 b)
         {
@@ -132,6 +137,7 @@ namespace Ts3Fixes
         static int CcPlan(Sim sim, Route r, RoutePlanResult saved, Vector3 at, Lot lot, GameObject target, float near, float endMax,
             List<ObjectGuid> ignored, List<GameObject> doors, bool doorsFirst, out Vector3 end, out string why)
         {
+            Reframe(0);
             end = Vector3.Invalid;
             why = "";
             bool graceOk = CcGrace(sim);

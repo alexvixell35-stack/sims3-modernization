@@ -278,7 +278,7 @@ namespace Ts3Fixes
             {
                 Vector3 pos, fwd;
                 if (!GlobalFunctions.FindGoodLocation(npc, new World.FindGoodLocationParams(lot.Position), out pos, out fwd)) return "none";
-                return HrRoomTag(lot, pos, npc, problems) + (npc.IsPointInLotSafelyRoutable(lot, pos) ? " safe" : " unsafe");
+                return HrRoomTag(lot, pos, npc, problems) + (DiagRoutable(npc, lot, pos) ? " safe" : " unsafe");
             }));
             int land = 0, acc = 0, tried = 0;
             for (int i = 0; i < samples; i++)
@@ -293,7 +293,7 @@ namespace Ts3Fixes
                     int room = World.GetRoomId(pos);
                     if (!problems.ContainsKey(room) && !lot.IsRoomHidden(room)) continue;
                     land++;
-                    if (npc.IsPointInLotSafelyRoutable(lot, pos)) acc++;
+                    if (DiagRoutable(npc, lot, pos)) acc++;
                 }
                 catch (Exception) { }
             }

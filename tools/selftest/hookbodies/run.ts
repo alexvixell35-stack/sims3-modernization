@@ -2,7 +2,7 @@
 // 2026-12-14): the game matches a saved frame by the method's IL checksum (docs/242 §2), so a changed body restarts every Sim
 // asleep in it once, on the first load after the update. No game files needed: the source at HEAD against `git show <base>:<path>`.
 // Source equality is a proxy for IL equality (same compiler and options); a body that only changes whitespace or comments passes.
-//   node tools/selftest/hookbodies/run.ts [--base=<ref>] [--self-check] [--verbose]   (--verbose: the new methods and the names without a body)   (default base: the v0.3.5 tag, else release/v035-final-6 on origin or dev, else its commit 06fe70f0b4)
+//   node tools/selftest/hookbodies/run.ts [--base=<ref>] [--self-check] [--verbose]   (--verbose: the new methods and the names without a body)   (default: every release in RELEASES; for v0.3.5 its tag, else release/v035-final-6 on origin or dev, else its commit 06fe70f0b4)
 // Methods: every hook entry method the patch table names (`typeof(Hook), "Method", "Stub")` in mods/ts3fixes/src, the stub
 // included), and every method of the hooks that can sleep on a stack: Fixes.sSmAllowed in SaveStackHooks.cs plus EXTRA below.
 // A changed method FAILs unless the class keeps the base body under another name (`PlanHook_v034`: normalized source equal but for
@@ -20,6 +20,16 @@ const SRC = 'mods/ts3fixes/src';
 const ALLOW = join(import.meta.dirname, 'allow.txt');
 // v0.3.5's release branch: on the public clone, else on the dev remote, else its commit
 const DEFAULT_BASES = ['v0.3.5', 'origin/release/v035-final-6', 'dev/release/v035-final-6', '06fe70f0b4'];  // the v0.3.5 players have (final-6, hash 0140b3c5; final-3 was not shipped)
+// allow.txt lines `@v0.3.5` count against any of them (the name differs per clone)
+const DEFAULT_TAG = 'v0.3.5';
+// the releases players have saves from; each is compared
+const RELEASES = ['v0.3.5', 'v0.3.6', 'v0.3.7'];
+// a release tag newer than every base: its players' saves would go unchecked (same rule as oldframes)
+// mutant: ["newer release not noticed", "return newest && !bases.includes(newest) ? newest : null;", "return null;"]
+export function unlisted(tags: string[], bases: string[]): string | null {
+  const newest = tags.filter(t => /^v\d+\.\d+\.\d+$/.test(t)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).at(-1);
+  return newest && !bases.includes(newest) ? newest : null;
+}
 // The first of them this clone has; none: the first, so the message names it.
 // mutant: ["only the first default base tried", "refs.find(has) ??", "refs.slice(0, 1).find(has) ??"]
 export function pickBase(refs: string[], has: (ref: string) => boolean): string { return refs.find(has) ?? refs[0]; }
@@ -375,7 +385,7 @@ export function parseAllow(text: string, ref?: string): Map<string, string> {
 }
 
 function git(args: string[], input?: string): string {
-  return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', input, maxBuffer: 512 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'] });
+  return execFileSync('git', args, { windowsHide: true, cwd: ROOT, encoding: 'utf8', input, maxBuffer: 512 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'] });
 }
 
 function baseSources(ref: string): string[] {
@@ -494,18 +504,20 @@ function selfCheck(): void {
   const unrelated = (v: number) => `class R { const int kA = ${v}; }\n` + kc;
   ok(kv(unrelated(5), unrelated(6)).changed.length === 0, 'a same-named const of an unrelated class');
   ok(pickBase(['a', 'b', 'c'], r => r !== 'a') === 'b' && pickBase(['a', 'b'], () => true) === 'a' && pickBase(['a', 'b'], () => false) === 'a', 'default base: first one present, else the first');
+  ok(unlisted(['v0.3.9', 'v0.3.10', 'v0.4.0-exp.1'], ['v0.3.9']) === 'v0.3.10' && unlisted(['v0.3.6', 'v0.3.7'], ['v0.3.7']) === null, 'newest release by number, pre-releases aside');
   console.log(`hookbodies self-check: ${n} cases PASS`);
 }
 
 const args = process.argv.slice(2);
 const baseArg = args.find(a => a.startsWith('--base='));
 const hasRef = (r: string) => { try { git(['rev-parse', '--verify', '--quiet', r + '^{commit}']); return true; } catch { return false; } };
-const ref = baseArg ? baseArg.slice(7) : pickBase(DEFAULT_BASES, hasRef);
 selfCheck();
-if (!args.includes('--self-check')) {
+
+// true: every method is as in ref, kept or allowed
+function check(ref: string): boolean {
   if (!hasRef(ref)) {
-    if (process.env.CI) { console.log(`hookbodies: SKIP, base ${ref} not in this clone (CI)`); process.exit(0); }
-    console.log(`hookbodies: FAIL, base ${ref} not found (fetch it, or give --base=<ref>)`); process.exit(1);
+    if (process.env.CI) { console.log(`hookbodies: SKIP, base ${ref} not in this clone (CI)`); return true; }
+    console.log(`hookbodies: FAIL, base ${ref} not found (fetch it, or give --base=<ref>)`); return false;
   }
   const files = readdirSync(join(ROOT, SRC)).filter(f => f.endsWith('.cs')).sort().map(f => readFileSync(join(ROOT, SRC, f), 'utf8'));
   const now = new Map<string, Cls[]>(), sh = new Map<string, string[]>(), kh: Consts = { values: new Map(), parents: new Map() };
@@ -513,7 +525,7 @@ if (!args.includes('--self-check')) {
   const was = new Map<string, Cls[]>(), sb = new Map<string, string[]>(), kb: Consts = { values: new Map(), parents: new Map() };
   for (const f of baseSources(ref)) { classesOf(f, was); structsOf(f, sb); constsOf(f, kb); }
   const list = targets(files, now);
-  const v = compare(list, now, was, parseAllow(readFileSync(ALLOW, 'utf8'), ref), { structs: [sb, sh], consts: [kb, kh] });
+  const v = compare(list, now, was, parseAllow(readFileSync(ALLOW, 'utf8'), DEFAULT_BASES.includes(ref) ? DEFAULT_TAG : ref), { structs: [sb, sh], consts: [kb, kh] });
   // a base that is not an ancestor: a method HEAD still has as at the merge base changed on the base's side only (merge it first)
   let fork: Map<string, Cls[]> | null = null;
   if (v.changed.length) {
@@ -535,5 +547,16 @@ if (!args.includes('--self-check')) {
   if (args.includes('--verbose')) console.log(`hookbodies: new: ${v.added.join(', ') || 'none'}; named without a body: ${v.missing.join(', ') || 'none'}`);
   const fail = v.changed.length + v.locals.length;
   console.log(`hookbodies: ${fail ? 'FAIL' : 'PASS'}, ${v.compared} methods compared with ${ref}, ${v.changed.length} changed, ${v.kept.length} kept, ${v.allowed.length} allowed, ${v.locals.length} with other local types, ${v.added.length} new, ${v.missing.length} named without a body here`);
-  if (fail) process.exit(1);
+  return !fail;
+}
+
+if (!args.includes('--self-check')) {
+  let refs: string[];
+  if (baseArg) refs = [baseArg.slice(7)];
+  else {
+    const missed = unlisted(git(['tag']).split(/\r?\n/), RELEASES);
+    if (missed) { console.log(`hookbodies: FAIL, release ${missed} is not in RELEASES`); process.exit(1); }
+    refs = [pickBase(DEFAULT_BASES, hasRef), ...RELEASES.slice(1)];
+  }
+  if (!refs.map(check).every(Boolean)) process.exit(1);
 }

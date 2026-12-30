@@ -55,8 +55,8 @@ namespace Ts3Fixes
                     ulong id = rh.ObjectId.Value, g = (ulong)rh.Guid;
                     Vector3 p = rh is IStation ? rh.Position : px.Position;   // EA's closest pick reads the proxy, the station lookup the station
                     uint key = CloudedRhQueryCore.TypeHash(rh.GetType().FullName);
-                    if (CloudedNative.Mark(7, Lo(lot.LotId), Hi(lot.LotId), Lo(id), Hi(id), key, Lo(g)) <= 0) return;
-                    CloudedNative.Mark(8, Lo(lot.LotId), Hi(lot.LotId), CloudedRhQueryCore.FloatBits(p.x), CloudedRhQueryCore.FloatBits(p.y), CloudedRhQueryCore.FloatBits(p.z), Hi(g));
+                    if (CloudedIc.Mark(7, Lo(lot.LotId), Hi(lot.LotId), Lo(id), Hi(id), key, Lo(g)) <= 0) return;
+                    CloudedIc.Mark(8, Lo(lot.LotId), Hi(lot.LotId), CloudedRhQueryCore.FloatBits(p.x), CloudedRhQueryCore.FloatBits(p.y), CloudedRhQueryCore.FloatBits(p.z), Hi(g));
                     MtMarkTag(lot.LotId, rh);   // sec. 62.7: EA's own map-tag draw point while the object is in
                 }
                 MtMarkShells();   // sec. 62.7: shells after every rabbit hole (rabbit-hole record ranks unchanged), then the marker
@@ -81,19 +81,19 @@ namespace Ts3Fixes
                 List<RhqRec> r = new List<RhqRec>();
                 List<RhqRec> shells = new List<RhqRec>();   // sec. 62.7: shell records follow the rabbit holes; kept apart (ranks are rabbit-hole only)
                 bool shellsMarked = false;
-                int n = (int)CloudedNative.RhRec(-1, 0);
+                int n = (int)CloudedIc.RhRec(-1, 0);
                 for (int i = 0; i < n; i++)
                 {
                     RhqRec e = new RhqRec();
-                    e.Lot = CloudedNative.RhRec(i, 0) | (ulong)CloudedNative.RhRec(i, 1) << 32;
-                    e.Obj = CloudedNative.RhRec(i, 2) | (ulong)CloudedNative.RhRec(i, 3) << 32;
-                    uint key = CloudedNative.RhRec(i, 4);
+                    e.Lot = CloudedIc.RhRec(i, 0) | (ulong)CloudedIc.RhRec(i, 1) << 32;
+                    e.Obj = CloudedIc.RhRec(i, 2) | (ulong)CloudedIc.RhRec(i, 3) << 32;
+                    uint key = CloudedIc.RhRec(i, 4);
                     if (key == CloudedMapTagCore.kShellsMarkedKey && e.Lot == CloudedMapTagCore.kShellsMarkedLot) { shellsMarked = true; continue; }
                     if (!types.TryGetValue(key, out e.Type)) { sRhqBad = true; ShortcutLog("rhquery: record type unknown, fail closed"); return null; }
-                    e.Guid = CloudedNative.RhRec(i, 5) | (ulong)CloudedNative.RhRec(i, 9) << 32;
-                    e.Pos = new Vector3(CloudedRhQueryCore.BitsFloat(CloudedNative.RhRec(i, 6)), CloudedRhQueryCore.BitsFloat(CloudedNative.RhRec(i, 7)), CloudedRhQueryCore.BitsFloat(CloudedNative.RhRec(i, 8)));
-                    if (CloudedNative.RhRec(i, 13) == 1)   // sec. 62.7: EA's draw point at the mark (old native or old list: 0 = none)
-                        e.Tag = new Vector3(CloudedRhQueryCore.BitsFloat(CloudedNative.RhRec(i, 10)), CloudedRhQueryCore.BitsFloat(CloudedNative.RhRec(i, 11)), CloudedRhQueryCore.BitsFloat(CloudedNative.RhRec(i, 12)));
+                    e.Guid = CloudedIc.RhRec(i, 5) | (ulong)CloudedIc.RhRec(i, 9) << 32;
+                    e.Pos = new Vector3(CloudedRhQueryCore.BitsFloat(CloudedIc.RhRec(i, 6)), CloudedRhQueryCore.BitsFloat(CloudedIc.RhRec(i, 7)), CloudedRhQueryCore.BitsFloat(CloudedIc.RhRec(i, 8)));
+                    if (CloudedIc.RhRec(i, 13) == 1)   // sec. 62.7: EA's draw point at the mark (old native or old list: 0 = none)
+                        e.Tag = new Vector3(CloudedRhQueryCore.BitsFloat(CloudedIc.RhRec(i, 10)), CloudedRhQueryCore.BitsFloat(CloudedIc.RhRec(i, 11)), CloudedRhQueryCore.BitsFloat(CloudedIc.RhRec(i, 12)));
                     (typeof(Shell).IsAssignableFrom(e.Type) ? shells : r).Add(e);
                 }
                 sMtShellRecs = shellsMarked ? shells : null;
@@ -113,7 +113,7 @@ namespace Ts3Fixes
             if (all == null) return null;
             Dictionary<ulong, bool> rows = new Dictionary<ulong, bool>();
             int c = CbCount();
-            for (int i = 0; i < c; i++) { ulong id = CloudedNative.Id(i); if (CbIsProxy(id, CloudedReaderProxyCore.kPxRabbitHole)) rows[id] = false; }
+            for (int i = 0; i < c; i++) { ulong id = CloudedIc.Id(i); if (CbIsProxy(id, CloudedReaderProxyCore.kPxRabbitHole)) rows[id] = false; }
             List<RhqRec> r = new List<RhqRec>();
             foreach (RhqRec e in all)
             {
@@ -175,7 +175,7 @@ namespace Ts3Fixes
         static bool RhqPageOne(ulong lot, string why)
         {
             bool ok = CbPageIn(lot, why);
-            if (ok) PatchCounters()[1956]++;
+            if (ok) PatchCounters()[6007]++;
             sRhAnyOut = CbRhOut();
             return ok;
         }
@@ -197,7 +197,7 @@ namespace Ts3Fixes
         static int RhOutRows()
         {
             int n = 0, c = CbCount();
-            for (int i = 0; i < c; i++) if (CbIsProxy(CloudedNative.Id(i), CloudedReaderProxyCore.kPxRabbitHole)) n++;
+            for (int i = 0; i < c; i++) if (CbIsProxy(CloudedIc.Id(i), CloudedReaderProxyCore.kPxRabbitHole)) n++;
             return n;
         }
 
@@ -260,11 +260,46 @@ namespace Ts3Fixes
                 "Sims3.Gameplay.Tutorial.IntroTutorial.TutorialOverEvents",   // IStadium / ITheatre / ShoppingRabbitHole
             }) CloudedRhQueryCore.Site(s, CloudedRhQueryCore.kPad);
             CloudedRhQueryCore.Site("Sims3.Gameplay.Situations.BarBrawlSituation.CallPoliceAndJoinBrawl", CloudedRhQueryCore.kPadDraw);   // draw, result unused
+            CloudedRhQueryCore.Site("Sims3.Gameplay.Abstracts.RabbitHole.InitAmbientSounds", CloudedRhQueryCore.kAway);   // rerun-open-1209: exact not-there (CloudedRhQueryCore.ExactNotThere)
+            // kCloudedRhqLength's class 1 Length sites: ApplyCloudedRhqLengthTuned (Fixes.ApplyTuned), here the tuning read false
             sRhqJoin["Sims3.Gameplay.Actors.Sim+GoShopping.Run"] = new RabbitHoleType[] { RabbitHoleType.Clothing, RabbitHoleType.Grocery };
             Patch(typeof(SimRoutingComponent), "CheckAndUpdateRouteForStations", typeof(RhqStationHook), "StationsHook", "StationsOrig");
             Patch(typeof(Sims3.SimIFace.Queries), "CountObjects", new Type[] { typeof(Type) }, typeof(RhLiveQueryHook), "CountObjHook", "CountObjOrig");
             Patch(typeof(RabbitHole), "GetRabbitHolesOfType", typeof(RhqHelperHook), "OfTypeHook", "OfTypeOrig");
             Patch(typeof(RabbitHole), "GetClosestRabbitHoleOfType", typeof(RhqHelperHook), "ClosestHook", "ClosestOrig");
+        }
+
+        // docs/370 §133 class 1 (kCloudedRhqLength, default off; RUN FIRST gate: build only pays if the rhquery run shows lookups
+        // cost): these sites read only the array Length [verified, decompiled 1.67: Subway.cs:706 / :943 `Length > 1`, School.cs:2435
+        // `Length == 0`], so the null-padded answer (loaded objects in their slots, nulls for out records) is exact and pages nothing
+        // in. Opportunity.CheckRequirement stays paging in: it removes the workplace, filters by type name and university (reads each).
+        // Fixes.ApplyTuned: until 2026-12-08 this sat in ApplyCloudedRhQuery (Apply), where the tuning read false, so the sites were
+        // never registered (tools/apply-tuning-gate.ts). No key is shared with ApplyCloudedRhQuery's or RhAway's sites.
+        static void ApplyCloudedRhqLengthTuned()
+        {
+            if (!Instantiator.kCloudedRhqLength) return;
+            string[] sites = {
+                "Sims3.Gameplay.Objects.RabbitHoles.Subway+TravelTo+Definition.Test",
+                "Sims3.Gameplay.Objects.RabbitHoles.Subway+TravelToWith+Definition.Test",
+                "Sims3.Gameplay.Careers.School.ShowGraduationMessageCallback",
+            };
+            foreach (string s in sites) CloudedRhQueryCore.Site(s, CloudedRhQueryCore.kPadDraw);
+            TunedLog("kCloudedRhqLength", true, sites.Length + " Length-only query sites");
+        }
+
+        // CloudedRhQueryCore.NotThere's household guard, read only for an exact not-there site: an active-household Sim on an out lot
+        // (or an unreadable household) keeps EA's page-in
+        static bool RhqHhOnOut(int cls, string site)
+        {
+            if (cls != CloudedRhQueryCore.kAway || !CloudedRhQueryCore.ExactNotThere(site)) return false;
+            try
+            {
+                Sims3.Gameplay.CAS.Household h = Sims3.Gameplay.CAS.Household.ActiveHousehold;
+                if (h == null || h.Sims == null) return false;   // no selectable Sim yet (world load): nothing to start
+                foreach (Sim s in h.Sims) { Lot l = s == null ? null : s.LotCurrent; if (l != null && !l.IsWorldLot && CbIndex(l.LotId) >= 0) return true; }
+                return false;
+            }
+            catch (Exception) { return true; }
         }
 
         static bool RhqLive() { return RhqOn() && sRhAnyOut && !sRhPaging && !tRhqPass && !OnWorker(); }
@@ -298,6 +333,7 @@ namespace Ts3Fixes
                         if (pl != null) return pl;
                         site += " (pad fallback)"; cls = CloudedRhQueryCore.kUnknown;
                     }
+                    if (CloudedRhQueryCore.NotThere(cls, site, RhAwayOn(), RhqHhOnOut(cls, site))) { RhqNote(CloudedRhQueryCore.kAway, site, 0); return OfTypeOrig(t); }   // docs/376 sec. 11.1: not there
                     List<RhqRec> outs = RhqOut(typeof(RabbitHole), t);
                     if (cls == CloudedRhQueryCore.kCount && outs != null)
                     {
@@ -391,11 +427,11 @@ namespace Ts3Fixes
                 catch (Exception) { sRhqRngType = 0; }
             }
             bool held;
-            try { held = sRhqRngType == 1 && CloudedNative.Rng(1) == 1; }
+            try { held = sRhqRngType == 1 && CloudedIc.Rng(1) == 1; }
             catch (Exception) { sRhqRngType = 0; held = false; }   // native without the Rng IC
             if (!held) return draw ? null : RhqLiveOf(c[0], t);   // one out candidate: no draw to keep, the page-in's own draws stay (as sec. 68)
             try { return RhqLiveOf(c[draw ? Sims3.Gameplay.Core.RandomUtil.GetInt(0, c.Count - 1) : 0], t); }
-            finally { CloudedNative.Rng(2); }
+            finally { CloudedIc.Rng(2); }
         }
 
         static object RhqLiveOf(object o, Type t)
@@ -516,7 +552,7 @@ namespace Ts3Fixes
         static string RhqStats()
         {
             string s = "cloudedborn: rhqstats on " + RhqOn() + " records " + (sRhqRecs == null ? (sRhqBad ? "bad" : "unread") : sRhqRecs.Count.ToString());
-            string[] names = { "unknown", "count", "serve", "pick", "all", "pad", "paddraw", "station" };
+            string[] names = { "unknown", "count", "serve", "pick", "all", "pad", "paddraw", "station", "away" };
             s += " lookups " + sRhqLookups + "/" + sRhqLookupUs + "us";
             for (int c = 0; c < CloudedRhQueryCore.kClasses; c++) s += " " + names[c] + " " + sRhqClass[c * 2] + "/" + sRhqClass[c * 2 + 1];
             int shown = 0;

@@ -1,5 +1,21 @@
 using System;
 
+// mutant: ["household Sim changed without the hh switch","return on && (hhOn || !player)","return on"]
+// mutant: ["hh switch alone acts","return on && (hhOn","return (on || hhOn) && (hhOn"]
+// mutant: ["Marryable given to a ghost","return !ghostAfter && !marryable","return !marryable"]
+// mutant: ["teen counted stuck unmarryable","human && youngAdultOrOlder","human"]
+// mutant: ["service Sim counted stuck unmarryable"," && !serviceSim",""]
+// mutant: ["genie counted stuck unmarryable"," && !genie",""]
+// mutant: ["vampire teen not re-added","(oldTeen || oldBaby) && vampire","oldBaby && vampire"]
+// mutant: ["vampire teen gets the baby outfit","(oldBaby ? kVampireOutfit : 0)","kVampireOutfit"]
+// mutant: ["mermaid toddler not re-added","if (newTeen || newToddler) f |= kMermaid;","if (newTeen) f |= kMermaid;"]
+// mutant: ["twin draw not skipped","public static bool TwinSkip(bool genderSet) { return genderSet; }","public static bool TwinSkip(bool genderSet) { return false; }"]
+// mutant: ["life fruit extension shrinks","ea < keep ? keep : ea","ea"]
+// mutant: ["trip merge loses the gender","\"mGender\", ",""]
+// mutant: ["super vampire teen kept","return elder && superVampire","return superVampire"]
+// mutant: ["pet option 0 reported as rounded","days != 0 && ",""]
+// mutant: ["lifespan text keeps the live chance","return ea - a + b;","return ea;"]
+// mutant: ["half-life loop off","while (num < 0.5f);","while (num < 0.6f);"]
 namespace Ts3Fixes
 {
     // Game-independent rules of the life-stage fixes (LifeStageFix.cs, docs/2037). Self-check: tools/selftest/lifestagefix.

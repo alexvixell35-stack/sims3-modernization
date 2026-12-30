@@ -325,3 +325,49 @@ Data: `probe-out/20261013-011301-taskstall.jsonl` [verified]. Five stalls over 2
 ## F20. ScriptHost_InvokeDelegate reads past a zero-parameter delegate signature [verified disassembly 2026-11-09, docs/539 §20]
 - 0xD70F90 (only caller 0xD75FA0 at 0xD75FD3; eax = delegate handle, bool in al) reads params[0] (`mov edi,[esi+0x10]`) and calls mono_type_get_type 0xF4AC60 on it before it checks `param_count == 1` (`cmp word [esi+4],1`). For a zero-parameter Invoke (GameUtils.SwapLoadScreen's `SwapLoadScreen()` delegate, via 0x7F1760 / global 0x11D8C4C / 0x7F1480) that reads the dword after the 0x10-byte signature; two travel-screen crashes read `[1+6]` at 0xF4AC64 [verified: float5-round3 all-off logs].
 - Every param_count != 1 answers false anyway (0xD70FEB), so checking the count first changes no result. `[MonoSigGuard]` (monosig.cpp, 0.36.232) does that at 0xD70FB2.
+
+## F21. The lot imposter build merges same-model SpeedTrees and destroys the extras [verified disassembly + decompile 2026-12-07, docs/370 §120]
+- 0xACB8A0 (lot imposter builder) calls 0xC6DE80(lot, 1, 1, 0, 0) at 0xACBA28 -> 0x95EC10. Groups: tree resource key (tree component +0x10..+0x1F), the +0x18 value of the 0x11ECF08 component, grid cell over the world bounds with a 1 x 1 grid. Member 0 is kept, members 1..n are merged into it (0x95C810) and destroyed through lot vcall +0x3C 0xACE060 -> 0xC70150 -> DestroyById 0x939420 (0xC701FB). Seen at a save in vanilla Bridgeport (2 trees).
+- Not a visible-tree delete [verified, docs/370 §120 verdict, ledger §703]: 0x95EC10 is EA's tree clustering, the same call as `World.LotClusterTrees(lot, true)` (icall 0x7868A0 -> 0xC6DE80(1,1,0,0); `false` -> 0xC71C90 unclusters), which LotManager runs on Build/Buy exit (and unclusters on entry) and in `ClusterAllLotTrees`. The removed tree's instance (0x50 bytes) is appended to the kept tree's instance list (0x95C810 -> 0x7B7D20), the tree component's serializers (vtable 0x1044988, writers 0x95BC70 / 0x95BD60) write the instance count and every instance (that the lot save reaches one of them through the object writer 0x939220 is inferred, I-703-1), and 0xC71C90 splits any list with more than 1 instance (0x95BBE0) back into tree objects (0x95DC60). Twins have different positions by design; only the object ids go away.
+- Saved-game loads skip the bind loop of the script drain 0x94EF80: `jne 0x94F10C` at 0x94EFEE when host vt+0x3C 0xD7CF90 (host+0xA20 != 0) is true.
+
+## F22. In-world reload and the save manager's trip byte [static 2026-12-29, Steam 1.67 native + IL; no game run]
+Read from IL text and dumpbin (decompiled tree missing, REA did not connect). Managed callers from the 1.67 gameplay IL and the 1.69 UI IL.
+
+Who reaches the in-world reload:
+- [verified] `GameStates.TransitionToGameStateReloadWorld` is the only code that enters state 7. Its only caller is `InWorldState.ReloadLastWorld` (private), which nothing in the IL references. Trigger code `ReloadWorld` 0x44C094BE has only its enum definition. EA 1.69: same single caller.
+- [verified] The in-game option model has save and quit actions, no load. `LoadAndTransitionToSaveGame` is called only from the UI class `MainMenu` (three calls) and `ReturnFromMoveWorldState`. A failed world load goes to `ToMainMenu`.
+- [verified] In our code the callers are the ts3agent `load_save reload:true` and the old Compaction route (removed by de514cc7e).
+- [inferred] No reflection or other-mod caller (NRaas sources: no match for `ReloadWorld`, `ResetSaveLocation` or `TransitionToNotInWorld`).
+
+Byte +0x1C of the native save manager (manager from 0xAAB380):
+- [verified] Writers in the manager code (0xAAA000-0xAB4000): constructor 0xAAE65E (0), reset 0xAAF49C (0), travel save 0xAB146C (1, in `Save_Native` 0xAB1030). No other writer in a pattern scan of 0x60 bytes after each of the 35 calls of 0xAAB380 and each direct global reference. [inferred] So none outside; a write further away or through another pointer was not ruled out.
+- [verified] Travel saves come from `SwitchWorlds` and `EditOtherTownSwitchWorlds`, so "edit another town" sets it too. A normal save only reads +0x1D (0xAB1061) and never clears +0x1C.
+- [verified] Load 0xAB14B0 reads it at 0xAB14C9 and never writes it. When set, the load skips the copy `Saves\<name>` to `CurrentGame.sims3` (0xAB16ED) and does not take over the chosen save info (0xAB1628), so it opens the working copy as it is.
+- [verified] The general world load 0xEC7140 sends a `.sims3` name to 0xAB14B0 (call at 0xEC7226), a `.world` name to 0xEC72B4 (only reads +0x1D, 0xEC7341). 0xAAB3B0, called after the load, writes another object (+0x106). Neither clears the byte.
+- [verified] `ResetSaveLocation` (0x742AA0, then 0xAAF450) clears it and drops the current save info; the only direct call or jump to 0xAAF450 is this script reset. Its only managed caller is `ClearStaticsOnReturnToMainMenu` (from `MainMenuState.Startup`), which also clears `sTravelData` and MiniSims. So the byte stays set after a trip, also after coming home, until the main menu.
+
+In-world reload on a trip:
+- [inferred] It opens the holiday world because the working copy's world marker names that world. Fits the game test.
+- [verified] A normal save writes the current world into `CurrentGame.sims3`, backs up the old target (0xAB0F80), then copies the whole working copy over `Saves\<name>` (0xAB0E80).
+- [inferred] So a save after such a reload would overwrite the good save of that name with the damaged state (null household, fewer households); the previous one stays as `.backup` until the next save, and the home world file would be the one from the travel save. Not tested.
+- [inferred] `ResetSaveLocation` before the load is not enough alone: `ReloadWorld` also skips `ClearTravelStatics` and `MiniSimDescription.Clear`. The full main-menu route is the right fix.
+- [verified] The reset is not free: it drops the save info, writes +0x58 (game guid) and calls 0xAAEFA0; if that fails it sets +0x1D, after which saves (0xAB1061) and loads (0xAB14DB) are refused. 0xAAEFA0 finds the `CurrentGame.sims3` folder, makes sure it exists and retries up to 10 times at 500 ms; its other caller is 0xAAF445 (only when +0x1E is set). [inferred] It empties the folder. Never call the reset before the player has confirmed, nor while the world still plays.
+- [verified] `CloudedTravelHold.cs` and `CloudedSaveBarrier.cs` reference neither the reset, the reload nor `CurrentGame`.
+- No fix for `ReloadWorld`; keep de514cc7e. Harness: do not use `load_save reload:true` after a trip.
+
+"Load old town" after a household move (skips the main menu, byte still set, no wrong save in the normal flow):
+- [verified] Path: button, `PlayFlowModel.ShowLoadAfterMoveDialog`, state 13, `ReturnFromMoveWorldState.SendToNextState`. It takes the save with the newest mTime of all saves, not a remembered name, then `LoadAndTransitionToSaveGame`, then 0xEC7140 and 0xAB14B0.
+- [verified] The move itself (`MoveToNewWorld` / `MoveToWorld`) makes no save and clears nothing. The move dialog offers a normal synchronous save or "continue without saving"; the button shows only when the player saved (`WasMovingWorldSaved`).
+- [verified] A normal save copies the whole working copy to `Saves\<name>` (0xAB1363). [inferred] So both are equal, that save is the newest, and `CurrentGame.sims3` holds the old town as saved in the dialog. "Continue without saving" is the dangerous case, and it has no button.
+- [inferred] Left over: `SaveGame` returning true after a failed copy; another save with a time in the future (EA would pick it; with the byte set the just-saved town opens, but the loading screen shows the other).
+- No fix and no game test needed; calling 0xAAF450 here would add a failure path (+0x1D) for no gain.
+- Other skips of the main menu: [verified] `TravelDepartureState` ([inferred] it wants the working copy, so the set byte is right there); `MoveOtherWorldState` loads a `.world`.
+
+Not checked: any game run of these paths; S3SS; 0x4DCC00 / 0x4DCD40 (the folder emptying); the rest of the function at 0xAAF445; 0xC6D970 (`.world` load) for writes to the working folder; the `SaveGame` return value to the end.
+
+## Save replace order (Steam 1.67 / EA 1.69) [verified 2026-12-28, static]
+
+- (a) Save function 0xAB1030 / 0xAAFB70: non-travel saves make `.backup` (backup function 0xAB0F80 / 0xAAFAC0) only when check 0xAB1338 / 0xAAFE78 passes; otherwise an existing target folder is deleted and replaced with no copy. A failed copy-new (0xAB1363 / 0xAAFEA3) returns 0x10 and the old save may be gone.
+- (b) The check passes only when the target folder holds the current world's `.nhd`.
+- (c) Copy-dir 0xAAFC50 / 0xAAE790 deletes the old `.backup` before copying; a failed copy leaves a partial one; flush results are ignored.

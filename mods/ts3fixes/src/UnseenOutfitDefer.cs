@@ -287,6 +287,16 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[kOdThrew]++; }
         }
 
+        // FS-12 farsimprebuild (FarSimVisit.cs): the waiting outfit of a parked far Sim next in the time-to-view order, built
+        // ahead of its go-live (counted as applied near). True when one was waiting.
+        static bool OdPrebuild(ulong id)
+        {
+            OdEntry e;
+            if (sOdPending.Count == 0 || !sOdPending.TryGetValue(id, out e)) return false;
+            OdApply(id, e, kOdAppNear);
+            return true;
+        }
+
         static void OdApply(ulong id, OdEntry e, int counter)
         {
             int[] c = PatchCounters();

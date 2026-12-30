@@ -1,0 +1,10 @@
+# Queue srm3-fixarm-1220 2026-12-19
+
+Tool: `tools/harness/queue.ts` (docs/TESTING.md). Times UTC (PHT in brackets). Rows: `probe-out/queue/srm3-fixarm-1220-2026-12-19.jsonl`.
+
+## 2026-12-19T23:03 UTC, build 4371adab53, jobs v036-smoke-fixarm-steam, srm3-sf-fix-steam
+
+| job | start | min | result | verdict | exit | commit / private / largest free MB (before -> after) | counters changed | note |
+|---|---|---|---|---|---|---|---|---|
+| v036-smoke-fixarm-steam | 23:03 (07:03) | 6.5 | PASS | v035-final3-smoke: PASS: steps done (no watch) (expected: both status lines before and after the reload: hooks complete, errors=0, not-found=none, shipped switches; the save finishes and loads; 0 script errors)<br>PASS: repro events fired<br>PASS: no forbidden log lines<br>PASS: 0 new script errors (max 0, 1 known EA ignored) | 0 | 1879.1/1783.9/1338.3 -> 2135.1/2051.5/1208 | - | timing: invalid (noise high; correctness-only tool ProbeSnap.CallSites); build: asi 567d7a7e99a3 ts3native.asi.v036rc4-steam167/ts3native.asi.v036rc4b-steam167/ts3native.asi.v036ufrc4-steam167 ts3native 0.36.372-v036rc4 (log ok); ts3fixes tuning 04a41cb236f0 ts3fixes.package.v036ufrc4-steam167/ts3fixes.package.v036ufrc4-ea169 (expected game-copy/ts3fixes.package.v036ufrc4-steam167) [cut: full row in the jsonl] |
+| srm3-sf-fix-steam | 23:10 (07:10) | 16.5 | PASS | srm3-savefail-fix: PASS: steps done (no watch) (expected: 30 saves SvFail-fix-01...30 written; srm3-scan.ts counts failed tasks in them)<br>PASS: repro events fired<br>PASS: no forbidden log lines<br>PASS: 0 new script errors (max 0, 1 known EA ignored) | 0 | 1956.1/1771.2/1345.9 -> 2027.6/1735.3/1336.1 | - | timing: invalid (noise high; correctness-only tool ProbeSnap.CallSites); build: asi 567d7a7e99a3 ts3native.asi.v036rc4-steam167/ts3native.asi.v036rc4b-steam167/ts3native.asi.v036ufrc4-steam167 ts3native 0.36.372-v036rc4 (log ok); ts3fixes tuning 04a41cb236f0 ts3fixes.package.v036ufrc4-steam167/ts3fixes.package.v036ufrc4-ea169 (expected game-copy/ts3fixes.package.v036ufrc4-steam167) [cut: full row in the jsonl] |

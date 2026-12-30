@@ -24,7 +24,7 @@ static DWORD WINAPI RwtProducer(LPVOID arg) {
 static void TestRouteWorkerWait() {
     static_assert(offsetof(Ts3nCounters, caOn) == 0x5480 && offsetof(Ts3nCounters, tpNoSlot) == 0x54AC &&
                       offsetof(Ts3nCounters, rwMode) == 0x54B0 && offsetof(Ts3nCounters, rwMaxBlockUs) == 0x54D4 &&
-                      offsetof(Ts3nCounters, rwWorkerCpuMs) == 0x54D8 && offsetof(Ts3nCounters, rwSpare) == 0x54DC && sizeof(Ts3nCounters) == 6902 * 4,
+                      offsetof(Ts3nCounters, rwWorkerCpuMs) == 0x54D8 && offsetof(Ts3nCounters, rwSpare) == 0x54DC && sizeof(Ts3nCounters) == 6981 * 4,
                   "counters v142 layout after v141 (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     assert(k.version == 912 && g_rgOffSimOpen == 0 && g_g0Win == 0);
@@ -86,7 +86,7 @@ static void TestRouteWorkerWait() {
         const LONG waits1 = k.rwWaits, held0 = k.g0wJobsHeld;
         HANDLE w = CreateThread(NULL, 0, W::Run, NULL, 0, NULL);
         assert(w);
-        while (!g_rwParked) Sleep(0);
+        WAIT_WHILE(!g_rwParked, 0);
         Sleep(5);
         InterlockedExchange(&g_g0Win, 0), RwWake();
         assert(WaitForSingleObject(w, 1000) == WAIT_OBJECT_0);
@@ -102,7 +102,7 @@ static void TestRouteWorkerWait() {
         struct W { static DWORD WINAPI Run(LPVOID) { G0wHold h = {}; RwStartWait(h); return 0; } };
         HANDLE w = CreateThread(NULL, 0, W::Run, NULL, 0, NULL);
         assert(w);
-        Sleep(20);
+        WAIT_WHILE(!k.rwTimeouts, 1);  // latched: a late worker parks and times out all the same
         InterlockedDecrement(&g_rgOffSimOpen);  // no RwWake
         assert(WaitForSingleObject(w, 1000) == WAIT_OBJECT_0);
         CloseHandle(w);

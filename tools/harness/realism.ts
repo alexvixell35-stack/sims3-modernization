@@ -18,7 +18,7 @@ export type Row = { command: string; states: string[]; realism: string; player_a
 const RANK: Record<string, number> = { harness: 0, natural: 0, cas: 0, cheat: 1, stress: 2 };
 // repro steps the harness runs itself (probe and window calls, not agent commands): no game action
 // mutant: ["value steps count as stress", "'value_mark', 'value_check', ", ""]
-const PROBE = new Set(['native_set', 'native_mark', 'native_check', 'value_mark', 'value_check', 'window_restore', 'window_minimize', 'screenshot']);
+const PROBE = new Set(['native_set', 'native_mark', 'native_check', 'value_mark', 'value_check', 'window_restore', 'window_minimize', 'screenshot', 'gif_begin', 'gif_label', 'gif_end']);
 
 // minimal CSV: quoted fields may hold commas
 export function parseCsv(text: string): Record<string, string>[] {
@@ -66,17 +66,23 @@ const NEXT: Record<string, (a: any) => string> = {
   load_world: a => (a?.state === 'PlayFlow' ? 'Map' : a?.state === 'EditTown' ? 'EditTown' : 'Live'), enter_play_flow: () => 'Map',
   picker_play: () => 'Live', picker_nav: a => ((a?.nav ?? 'Play') === 'Play' ? 'Live' : 'Map'), picker_cas: () => 'CAS',
   et_move_lot: () => 'EditTown',
+  // Edit Town "Switch to" ends in live mode (Yes, or no question); No is handled in modeViolations
+  et_switch: () => 'Live',
 };
 export function modeViolations(steps: { cmd: string; args?: any }[], t = table(), start = 'Live'): string[] {
   const out: string[] = [];
-  let mode = start, casBack = 'Live'; // CAS Done returns to where CAS was opened from (the picker's CAS flow = Map)
+  let mode = start, casBack = 'Live', noBack = 'Map'; // CAS Done returns to where CAS was opened from (the picker's CAS flow = Map)
   for (const [i, s] of steps.entries()) {
     const r = t.get(s.cmd);
     const ok = !r || r.states.includes('Any') || r.states.includes(mode) || (mode === 'Travel' && r.states.includes('Live'));
     if (!ok) out.push(`step ${i} ${s.cmd} in ${mode} (valid: ${r!.states.join('/')})`);
     if (s.cmd === 'picker_cas' || s.cmd === 'cas_open') casBack = s.cmd === 'picker_cas' ? 'Map' : 'Live';
-    if (s.cmd === 'cas_close' || s.cmd === 'cas_accept') mode = casBack;
-    else if (NEXT[s.cmd]) mode = NEXT[s.cmd](s.args);
+    // No to "Switch anyway?" (auto_dialog with expect, not accept) returns to where the switch was asked: picker or Edit Town
+    if (s.cmd === 'et_switch') noBack = 'EditTown';
+    else if (s.cmd.startsWith('picker_')) noBack = 'Map';
+    if (s.cmd === 'auto_dialog' && s.args?.expect && !s.args.accept) mode = noBack;
+    else if (s.cmd === 'cas_close' || s.cmd === 'cas_accept') mode = casBack;
+    else if (NEXT[s.cmd]) mode = NEXT[s.cmd](s.args) ?? mode;
   }
   return out;
 }
@@ -140,6 +146,10 @@ function selfCheck() {
   assert.deepEqual(labelRepro({ save: 'menu', steps: cas }).modes, []);
   assert.deepEqual(modeViolations([{ cmd: 'picker_play' }]), ['step 0 picker_play in Live (valid: Map)']);
   assert.deepEqual(modeViolations([{ cmd: 'et_move_lot', args: { action: 'enter' } }, { cmd: 'et_move_lot' }, { cmd: 'enter_live_mode' }, { cmd: 'go_here' }]), []);
+  // Edit Town "Switch to": Yes to "Switch anyway?" ends in live mode, No stays in Edit Town
+  const sw = (accept: boolean) => [{ cmd: 'et_move_lot', args: { action: 'enter' } }, { cmd: 'et_switch' }, { cmd: 'auto_dialog', args: { expect: 'x', accept } }, { cmd: 'set_speed' }, { cmd: 'et_switch' }];
+  assert.deepEqual(modeViolations(sw(true)), ['step 4 et_switch in Live (valid: EditTown)']);
+  assert.deepEqual(modeViolations(sw(false)), ['step 3 set_speed in EditTown (valid: Live)']);
   const repros = JSON.parse(readFileSync(join(import.meta.dirname, 'repros.json'), 'utf8'));
   const bad = repros.flatMap((r: any) => labelRepro(r, t).modes.map(m => `${r.id}: ${m}`));
   assert.deepEqual(bad, [], 'repros.json: no step in a game mode a player could not send it in');

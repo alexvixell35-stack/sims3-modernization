@@ -1,3 +1,7 @@
+// mutant: ["overspend counted twice (EA)","(long)balance - debit + familyFunds","(long)balance + familyFunds"]
+// mutant: ["no clamp at int.MaxValue","a > int.MaxValue ? int.MaxValue : (int)a","(int)a"]
+// mutant: ["EA's change test","(long)familyFunds + balance + delta - debit >= 0","(long)familyFunds + delta - balance >= 0"]
+// mutant: ["debit already taken ignored","+ balance + delta - debit >= 0","+ balance + delta >= 0"]
 namespace Ts3Fixes
 {
     // Game-independent rules of designerfunds (MoneyFix1214.cs, docs/2047). Self-check: tools/selftest/moneyfix1214.

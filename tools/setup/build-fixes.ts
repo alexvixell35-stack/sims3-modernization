@@ -4,10 +4,12 @@
 //   --tag: a `<!-- build name -->` comment in the tuning XML, so the package's tuningDigest names this build; the game ignores it)
 // Also builds the TEST-ONLY mod mods/portalplan-test (MonoPatcher [TypePatch] on Lot.OnPortalPathPlan, docs/94 §20 job 17)
 // into build/ts3-portalplan-test.package when MonoPatcher's package is in the installer cache; skipped otherwise.
-// check for the mutants: --check "node tools/selftest/tendskip/run.ts && node tools/selftest/bunkmakebed/run.ts" (a marker quotes \" so it is no XML line)
+// check for the mutants: --check "node tools/selftest/tendskip/run.ts && node tools/selftest/bunkmakebed/run.ts && node tools/setup/tuning-defaults.ts --self-test" (reads this XML; a marker quotes \" so it is no XML line)
 // mutant: ["tendskip off in the package","<kTendSkip value=\"True\" />","<kTendSkip value=\"False\" />"]
 // mutant: ["tendskip on for the household","<kTendSkipHh value=\"False\" />","<kTendSkipHh value=\"True\" />"]
 // mutant: ["bunk bed fix off for the household","<kBunkMakeBedHousehold value=\"True\" />","<kBunkMakeBedHousehold value=\"False\" />"]
+// mutant: ["destroy gate off in the package","kCloudedDestroyGate value=\"True\"","kCloudedDestroyGate value=\"False\""]
+// mutant: ["EP venue re-cloud off in the package","kCloudedEpVenueRecloud value=\"True\"","kCloudedEpVenueRecloud value=\"False\""]
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -15,6 +17,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { TYPE_S3SA, fnv64, s3saEncode, writePackage } from '../dbpf.ts';
 import { publicize } from './publicize.ts';
+import { applyOn, readSources, tuningDefaultProblems } from './tuning-defaults.ts';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const CSC = process.env.TS3_CSC ?? 'C:/Windows/Microsoft.NET/Framework/v4.0.30319/csc.exe'; // TS3_CSC: another C# compiler, e.g. Roslyn on Linux
@@ -398,11 +401,13 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPrePlanCallbackGreet value="True" />
     <kStuckCheckCap value="False" />
     <kUnseenFallbackStuck value="True" />
+    <kLevelPin value="False" />
+    <kLevelPinHousehold value="False" />
     <kUnseenFallbackPlan value="True" />
     <kUnseenFallbackTeleport value="True" />
     <kUnseenFallbackGhost value="True" />
     <kUnseenFallbackNoSync value="True" />
-    <kUnseenHouseboatView value="False" />
+    <kUnseenHouseboatView value="True" />
     <kUnseenGhostMediumM value="200" />
     <kUnseenGhostGoalM value="120" />
     <kUnseenFallbackSites value="False" />
@@ -434,6 +439,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kRhImportCache value="True" />
     <kDnpSubjZero value="True" />
     <kOwResetHidden value="True" />
+    <kOwResetHiddenHhExempt value="False" />
     <kSeatClash value="True" />
     <kSeatClashHh value="True" />
     <kSeatClashLog value="False" />
@@ -444,44 +450,173 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFamilyBath value="True" />
     <kFamilyBathHh value="True" />
     <kFamilyBathLog value="False" />
+    <kCloudedBorn value="True" />
+    <kCloudedVacant value="True" />
+    <kCloudedVenues value="True" />
+    <kCloudedResorts value="True" />
+    <kCloudedWorldTypes value="True" />
+    <kCloudedPlayPick value="True" />
+    <kCloudedTimeStatue value="True" />
+    <kCloudedAlarmCarry value="True" />
+    <kCloudedAlarmCarryAll value="True" />
+    <kCloudedMasterPush value="True" />
+    <kSpeakerReloadFix value="True" />
+    <kCloudedCatchUp value="True" />
+    <kRecloudWriteProbe value="False" />
+    <kCloudedRecloud value="True" />
+    <kCloudedRecloudState value="True" />
+    <kCloudedRecloudUnits value="True" />
+    <kCloudedFutureReplays value="True" />
+    <kCloudedGenericClass value="True" />
+    <kCloudedHorseJump value="True" />
+    <kCloudedStereoState value="True" />
+    <kCloudedSpawners value="True" />
+    <kCloudedSeasonReplay value="True" />
+    <kCloudedFestivalLots value="True" />
+    <kCloudedWeatherStone value="True" />
+    <kCloudedShellRecord value="True" />
+    <kCloudedSmallReplays value="True" />
+    <kCloudedCeCatchUp value="True" />
+    <kCloudedMeteorSkip value="True" />
+    <kCloudedWildflowerSkip value="True" />
+    <kCloudedShopStock value="True" />
+    <kCloudedNpcParty value="True" />
+    <kCloudedTimePortal value="True" />
+    <kCloudedSpawnerCatchUp value="True" />
+    <kCloudedCatchUpFishingSpots value="True" />
+    <kCloudedCatchUpPlausible value="True" />
+    <kCloudedCatchUpFireDamp value="True" />
+    <kCloudedCatchUpFishTankDirt value="True" />
+    <kCloudedCatchUpCoopEggs value="True" />
+    <kCloudedCatchUpSeasonJump value="True" />
+    <kCloudedProtestPage value="True" />
+    <kCloudedHolidayLights value="True" />
+    <kCloudedCatchUpStaleOnce value="True" />
+    <kCloudedCatchUpCost value="True" />
+    <kCloudedCatchUpFrameUs value="2000" />
+    <kCloudedGenericCatchUp value="True" />
+    <kCloudedGenericProducers value="False" />
+    <kCloudedGenericDecay value="False" />
+    <kCloudedGenericProcesses value="False" />
+    <kCloudedErrorTrap value="True" />
+    <kCloudedGraveLookup value="True" />
+    <kCloudedStoneCleanup value="True" />
+    <kCloudedAlarmPark value="True" />
+    <kCloudedDesimStub value="True" />
+    <kCloudedDesimReturn value="True" />
+    <kCloudedVisit value="True" />
+    <kFarRebuildUnseen value="True" />
+    <kCloudedDesimWake value="True" />
+    <kCloudedRecloudRouteWait value="True" />
+    <kCloudedRecloudStampShadow value="False" />
+    <kCloudedRecloudStampDecide value="False" />
+    <kCloudedRecloudIdsSlice value="True" />
+    <kCloudedResortStaff value="True" />
+    <kCloudedResortGuests value="True" />
+    <kCloudedRecloudFarRoute value="True" />
+    <kCloudedRecloudMarkerLast value="True" />
+    <kCloudedTakeoutEndDefer value="True" />
+    <kCloudedDesimTied value="True" />
+    <kDesimRefs value="True" />
+    <kDesimSitKeep value="True" />
+    <kCloudedHomesKeepOccupied value="False" />
+    <kUnloadDesimFar value="True" />
+    <kDirectSimItems value="False" />
+    <kClearLostNpc value="True" />
+    <kRepairLostSim value="True" />
+    <kLostSimKeep value="True" />
+    <kRecreateLostSim value="False" />
+    <kHouseholdBodyRepair value="True" />
+    <kDirectSimSave value="False" />
+    <kUnloadDesimFarSave value="True" />
+    <kUnloadDesimFarWake value="True" />
+    <kUnloadDesimHomeWake value="False" />
+    <kUnloadDesimFarBlock value="False" />
+    <kHouseholdTargets value="True" />
+    <kCloudedSaveLoadNpc value="True" />
+    <kCloudedHouseboats value="True" />
+    <kCloudedHbSail value="True" />
+    <kCloudedHbSailLive value="True" />
+    <kHbDockDoubleBookFix value="True" />
+    <kCloudedOwnables value="True" />
+    <kCloudedKeepObjects value="True" />
+    <kCloudedKeepVehicles value="True" />
+    <kCloudedKeepUrns value="True" />
+    <kCloudedKeepRoleSets value="True" />
+    <kCloudedKeepGangways value="True" />
+    <kCloudedRecloudKeep value="True" />
+    <kCloudedRetryRefs value="True" />
+    <kCloudedKeepWeatherStone value="True" />
+    <kCloudedNamedWarpTargets value="True" />
+    <kCloudedReslotFx value="True" />
+    <kCloudedReaderProxy value="True" />
+    <kCloudedRabbitHoleHold value="True" />
+    <kCloudedCreateDetect value="True" />
     <kFridgeSkip value="True" />
     <kFridgeSkipHh value="False" />
-    <kCloudedBorn value="False" />
-    <kCloudedVacant value="False" />
-    <kCloudedVenues value="False" />
-    <kCloudedWorldTypes value="False" />
-    <kCloudedTimeStatue value="False" />
-    <kCloudedCatchUp value="False" />
-    <kCloudedRecloud value="False" />
-    <kCloudedFutureReplays value="False" />
-    <kCloudedHorseJump value="False" />
-    <kCloudedSpawners value="False" />
-    <kCloudedWeatherStone value="False" />
-    <kCloudedShellRecord value="False" />
-    <kCloudedSmallReplays value="False" />
-    <kCloudedSpawnerCatchUp value="False" />
-    <kCloudedDesimStub value="False" />
-    <kCloudedHouseboats value="False" />
-    <kCloudedOwnables value="False" />
-    <kCloudedKeepObjects value="False" />
-    <kCloudedReaderProxy value="False" />
-    <kCloudedRabbitHoleHold value="False" />
-    <kCloudedCreateDetect value="False" />
-    <kCloudedRecordSkip value="False" />
-    <kCloudedStableIds value="False" />
-    <kCloudedSaveComplete value="False" />
-    <kCloudedRabbitHoleLive value="False" />
-    <kCloudedRabbitHoleDeferredQuery value="False" />
-    <kCloudedMapTags value="False" />
-    <kCloudedRabbitHoleHousehold value="False" />
-    <kCloudedTombs value="False" />
-    <kCloudedTombKeys value="False" />
-    <kCloudedTombTreasure value="False" />
-    <kCloudedFestivals value="False" />
-    <kCloudedDiveSites value="False" />
-    <kCloudedBeaches value="False" />
-    <kCloudedBornUrns value="False" />
-    <kCloudedBornScriptState value="False" />
+    <kCloudedRecordSkip value="True" />
+    <kCloudedStableIds value="True" />
+    <kCloudedPinUnderRe value="False" />
+    <kCloudedSecondMark value="True" />
+    <kCloudedHomesAtLoad value="False" />
+    <kCloudedSpawnGate value="True" />
+    <kCloudedBornIdentity value="True" />
+    <kCloudedPageInCost value="False" />
+    <kCloudedSaveMergeMeasure value="False" />
+    <kCloudedLeftovers value="True" />
+    <kCloudedOwnedHold value="True" />
+    <kCloudedModPlaced value="True" />
+    <kCloudedSlicedPageIn value="True" />
+    <kCloudedPageInEta value="True" />
+    <kCloudedSliceBudgetMs value="0" />
+    <kCloudedPreload value="True" />
+    <kCloudedSaveComplete value="True" />
+    <kCloudedNoEmptyLot value="True" />
+    <kCloudedSliceSaveComplete value="True" />
+    <kCloudedSaveRefuseShort value="False" />
+    <kCloudedSeparateSave value="True" />
+    <kCloudedSaveQueue value="True" />
+    <kCloudedTravelHold value="True" />
+    <kCloudedTravelHoldTraveler value="True" />
+    <kCloudedSavePageInFirst value="True" />
+    <kCloudedLotRepair value="True" />
+    <kCloudedRabbitHoleLive value="True" />
+    <kCloudedRabbitHoleDeferredQuery value="True" />
+    <kCloudedRhAway value="True" />
+    <kCloudedMapTags value="True" />
+    <kCloudedRabbitHoleHousehold value="True" />
+    <kCloudedRhHhProSports value="True" />
+    <kCloudedArrivalDefer value="True" />
+    <kCloudedNativeEventDefer value="True" />
+    <kCloudedDestroyGate value="True" />
+    <kCloudedEpVenueRecloud value="True" />
+    <kCloudedVenueRouteHook value="True" />
+    <kCloudedVenueRunGate value="False" />
+    <kCloudedRhqLength value="True" />
+    <kCloudedTombs value="True" />
+    <kCloudedTombKeys value="True" />
+    <kCloudedTombTreasure value="True" />
+    <kCloudedFestivals value="True" />
+    <kCloudedDiveSites value="True" />
+    <kCloudedBeaches value="True" />
+    <kCloudedHouseholdPlan value="True" />
+    <kCloudedBornUrns value="True" />
+    <kCloudedBornScriptState value="True" />
+    <kCloudedSaveLoad value="True" />
+    <kCloudedCarrySave value="True" />
+    <kCloudedFrozenPageOut value="True" />
+    <kCloudedRecloudAuto value="True" />
+    <kCloudedRecloudDistance value="370" />
+    <kCloudedRecloudCamDistance value="390" />
+    <kCloudedVisitorCensus value="False" />
+    <kCloudedRecloudHomes value="True" />
+    <kCloudedRecloudRouteCross value="True" />
+    <kCloudedRecloudNpcCancel value="True" />
+    <kRecloudRefusalRelease value="True" />
+    <kCloudedModGuardLog value="True" />
+    <kCloudedTokenPrune value="False" />
+    <kCloudedModGuardG1 value="True" />
+    <kCloudedModGuardG2 value="True" />
     <kCloudedCensus value="False" />
     <kWindowReachMemo value="True" />
     <kWindowReachMemoHh value="False" />
@@ -632,6 +767,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSnorkelShellCount value="True" />
     <kSwapInvokeDiag value="False" />
     <kBlankTns value="False" />
+    <kPlayWaitGuard value="False" />
+    <kPlayWaitGuardMinMs value="120000" />
+    <kPlayWaitGuardStillMs value="60000" />
+    <kPlayWaitTestStall value="False" />
+    <kCloudedUrnTripDestroy value="True" />
+    <kCloudedUrnTestOps value="False" />
     <kBoatGetOutDiag value="False" />
     <kBoatGetOutGuard value="False" />
     <kUnseenOutfitDefer value="True" />
@@ -647,11 +788,25 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kViewerPushDelta value="True" />
     <kViewerRideHooks value="False" />
     <kViewerRideHookShadow value="False" />
+    <kFarCareer value="True" />
+    <kFarRhL1 value="True" />
     <kFarHold value="False" />
+    <kFarSimSearch value="True" />
+    <kFarSimBuffs value="True" />
+    <kFarSimOccult value="False" />
+    <kFarSimOccultTypes value="2147485189" />
+    <kFarFirst value="True" />
+    <kFarSimRing value="False" />
+    <kFarSimNraas value="True" />
     <kFarHoldShadow value="False" />
     <kFarObj value="False" />
     <kFarObjLight value="False" />
     <kFarObjShadow value="False" />
+    <kFarObjLot value="False" />
+    <kFarObjLotShadow value="False" />
+    <kFarObjApply value="False" />
+    <kFarFo6Oracle value="False" />
+    <kFarObjFire value="False" />
     <kFarObjPulseProbe value="False" />
     <kAlarmQuitRemove value="True" />
     <kOutfitWaitSavedCache value="False" />
@@ -726,14 +881,14 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kLtwCountNull value="False" />
     <kLtwCareerHighest value="False" />
     <kLtwCareerHighestHh value="False" />
-    <kResurrectMarryable value="False" />
-    <kResurrectMarryableHh value="False" />
+    <kResurrectMarryable value="True" />
+    <kResurrectMarryableHh value="True" />
     <kNpcAgeOccult value="False" />
     <kNpcAgeOccultHh value="False" />
     <kTwinGenderDraw value="False" />
     <kTwinGenderDrawHh value="False" />
-    <kLifeFruitExtend value="False" />
-    <kLifeFruitExtendHh value="False" />
+    <kLifeFruitExtend value="True" />
+    <kLifeFruitExtendHh value="True" />
     <kTripPregnancyMerge value="False" />
     <kTripPregnancyMergeHh value="False" />
     <kSuperVampElder value="False" />
@@ -769,8 +924,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kLitterBoxNauseaHh value="False" />
     <kFeedTreatSkittish value="False" />
     <kFeedTreatSkittishHh value="False" />
-    <kLazyRacing value="False" />
-    <kLazyRacingHh value="False" />
+    <kLazyRacing value="True" />
+    <kLazyRacingHh value="True" />
     <kKissBoothPay value="True" />
     <kKissBoothPayHh value="True" />
     <kLoveTesterOccult value="True" />
@@ -846,10 +1001,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kVampCureTraitHh value="False" />
     <kCureBite value="False" />
     <kCureBiteHh value="False" />
-    <kZombieFlagSwap value="False" />
-    <kZombieFlagSwapHh value="False" />
-    <kWerewolfVoice value="False" />
-    <kWerewolfVoiceHh value="False" />
+    <kZombieFlagSwap value="True" />
+    <kZombieFlagSwapHh value="True" />
+    <kWerewolfVoice value="True" />
+    <kWerewolfVoiceHh value="True" />
     <kMermaidTimer value="False" />
     <kMermaidTimerHh value="False" />
     <kZombieGoHomeHh value="False" />
@@ -1135,6 +1290,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kShellDoorSummon value="True" />
     <kDisposeBase value="True" />
     <kBoardingSchoolMoney value="True" />
+    <kSaveOwnSwap value="True" />
     <kFreshClothingResume value="True" />
     <kTwinBellyShape value="True" />
     <kBoatStaleSwimmer value="True" />
@@ -1530,6 +1686,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kComboOpp value="True" />
     <kHiddenRoomNpc value="True" />
     <kHiddenRoomSpawn value="True" />
+    <kQuitSimReset value="True" />
     <kAptLeave value="True" />
     <kPartyOutcome value="False" />
     <kPartyMotive value="True" />
@@ -1910,6 +2067,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCrowdPortWait value="1" />
     <kRhExitShare value="True" />
     <kRhExitShareHh value="False" />
+    <kRhExitShareClear value="True" />
     <kRhExitGap value="1" />
     <kTreasureSpawnInvDup value="True" />
     <kRouteFailProbe value="True" />
@@ -1964,6 +2122,33 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kEnumCmpNoBox value="True" />
     <kAlarmCmpNoBox value="True" />
     <kSarcMummyNpc value="True" />
+    <kBalloonDepth value="False" />
+    <kTaxiWarm value="False" />
+    <kShoreMemoVerify value="False" />
+    <kServiceWarm value="False" />
+    <kServiceChurnLog value="False" />
+    <kInUseSweepLog value="False" />
+    <kResetCleanupLog value="False" />
+    <kCompatOverwatchShim value="False" />
+    <kFarScene value="True" />
+    <kFarSceneAct value="True" />
+    <kFarSceneGroup value="True" />
+    <kFarSceneLease value="True" />
+    <kFarScenePacks value="True" />
+    <kFarSceneYard value="True" />
+    <kFarSchoolBus value="True" />
+    <kFarView value="True" />
+    <kFarViewCars value="True" />
+    <kFarWalk value="True" />
+    <kFarSimFloor value="True" />
+    <kFarSimVisitT4 value="True" />
+    <kFarTakeTeenElder value="True" />
+    <kFarSimAway value="True" />
+    <kNpcPartyHostWake value="True" />
+    <kClubKeep value="True" />
+    <kEventCrowd value="True" />
+    <kLiveCensus value="False" />
+    <kCompatStoryProgressionShim value="False" />
     <kPregMoodUnsub value="True" />
     <kRhTryBaby value="True" />
     <kPregReveal value="True" />
@@ -2013,13 +2198,12 @@ const compile = (srcDir: string, out: string, extraRefs: string[] = []) => (lint
     ...readdirSync(srcDir).filter(f => f.endsWith('.cs'))], { windowsHide: true, stdio: 'inherit', cwd: srcDir }));
 // builds.json tuning (and queue.ts tuningPinMiss) reads this XML only: a default-ON tunable missing here reads as off
 // (far-rh-l1-1210 12-10: kFarCareer / kFarRhL1 absent, repin dry-run refused, pins hand-edited)
-for (const f of readdirSync(src).filter(f => f.endsWith('.cs')))
-  for (const m of readFileSync(join(src, f), 'utf8').matchAll(/\[Tunable\]\s*public static bool (k\w+)\s*=\s*true\s*;/g))
-    if (!TUNING_XML.includes(`<${m[1]} value=`)) throw new Error(`${f}: [Tunable] ${m[1]} = true is not in TUNING_XML: add <${m[1]} value="True" />`);
+{ const bad = tuningDefaultProblems(TUNING_XML, readSources(ROOT)); if (bad.length) throw new Error(bad.join('\n')); }
 compile(src, dll);
 // what only the game's Mono finds: unresolved refs and name-only GetMethod lookups that are ambiguous in the game's
 // assemblies (one in a static initializer killed every fix in r43). Local-only: skipped without game-copy.
-execFileSync(process.execPath, [join(ROOT, 'tools', 'static', 'refs-resolve-check.ts'), dll, '--src', src], { windowsHide: true, stdio: 'inherit' });
+execFileSync(process.execPath, [join(ROOT, 'tools', 'static', 'refs-resolve-check.ts'), dll, '--src', src,
+  ...(process.env.TS3_REF_DIR ? ['--game', REF_DIR] : [])], { windowsHide: true, stdio: 'inherit' });
 const pkg = writePackage([
   { type: TYPE_S3SA, group: 0, instance: fnv64(ASSEMBLY), data: s3saEncode(readFileSync(dll)) },
   { type: TYPE_XML, group: 0, instance: fnv64(`${ASSEMBLY}.Instantiator`), data: Buffer.from(tagXml(TUNING_XML), 'utf8') },
@@ -2034,18 +2218,7 @@ const onArg = process.argv.indexOf('--on');
 if (onArg > 0) {
   const names = (process.argv[onArg + 1] ?? '').split(',').filter(Boolean);
   let xml = tagXml(TUNING_XML);
-  for (const n of names) {
-    const [key, value] = n.split('=');
-    if (value !== undefined) { // any tuning, e.g. kAutUnseenPacePct=50 or kAutLive=False
-      const line = new RegExp(`<${key} value="[^"]*" />`);
-      if (!line.test(xml)) { console.error(`--on: ${key} is not in TUNING_XML`); process.exit(1); }
-      xml = xml.replace(line, `<${key} value="${value}" />`);
-      continue;
-    }
-    const off = `<${n} value="False" />`;
-    if (!xml.includes(off)) { console.error(`--on: ${n} is not a False tuning in TUNING_XML`); process.exit(1); }
-    xml = xml.replace(off, `<${n} value="True" />`);
-  }
+  try { xml = applyOn(xml, names); } catch (e: any) { console.error(e.message); process.exit(1); }
   const variant = writePackage([
     { type: TYPE_S3SA, group: 0, instance: fnv64(ASSEMBLY), data: s3saEncode(readFileSync(dll)) },
     { type: TYPE_XML, group: 0, instance: fnv64(`${ASSEMBLY}.Instantiator`), data: Buffer.from(xml, 'utf8') },

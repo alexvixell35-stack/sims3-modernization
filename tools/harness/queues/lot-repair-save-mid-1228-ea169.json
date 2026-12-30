@@ -1,0 +1,158 @@
+{
+ "note": "A save between the automatic lot repair and its check (docs/1074). Writes only its own save Repro-RepairMid-1. NOT RUN. Repin fixesPackage to the merged build that holds bugfix/lot-repair-followup2-1228 before running.",
+ "edition": "ea",
+ "gateBranch": "bugfix/lot-repair-followup2-1228",
+ "rewind": "off",
+ "agentPackage": "game-copy/ts3agent.package.follow-up-fold-1224-ea169",
+ "jobs": [
+  {
+   "id": "lot-repair-save-mid-ea169",
+   "asi": "game-copy/ts3native.asi.lot-repair-page-1228-ea169",
+   "iniBase": "game-copy/ts3native.ini.lot-repair-page-1228-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.lot-repair-page-1228-ea169",
+   "pinReason": "lane build lot-repair-page-1228",
+   "releaseDefaults": true,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "ini": {
+    "Clouded.Born": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Clouded.PageCopy": 0
+   },
+   "run": {
+    "repro": "clouded-lot-repair-save-mid-sv"
+   },
+   "timeoutMin": 60,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kCloudedLotRepair(, |$)": 1,
+    "clouded: recloud page-refused lot=0x6C11001CBF267060 ": 1,
+    "cloudedsaveload: save retry tries=\\d+ left=[1-9]\\d* ms=\\d+": 1,
+    "save-guard: ERROR written with lots still out: .*\\(full copy first\\)": 1,
+    "save-guard: notice: Saved with lots that could not be loaded back": 1,
+    "save-guard: repaired lot=0x6C11001CBF267060 from an older page": 1,
+    "diag: ts3native 0\\.36\\.376-lotrepair1228 \\(built": 1,
+    "save keep: full copy of the old save made .*Repro-RepairMid-1": 1,
+    "cloudedborn: save-flush game pending=[1-9]\\d* frames=\\d+ left=0 ": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "save-guard: lot=0x6C11001CBF267060 restored from an older copy kind=": 1,
+    "save-guard: lot=0x6C11001CBF267060 (?!restored from an older copy kind=).*kind=": 0
+   }
+  }
+ ],
+ "regexCases": {
+  "^ts3fixes: settings on: (.*, )?kCloudedLotRepair(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedBorn, kCloudedLotRepair, kCloudedRecloud",
+    "ts3fixes: settings on: kCloudedLotRepair"
+   ],
+   "noMatch": [
+    "ts3fixes: settings off: kCloudedBorn, kCloudedLotRepair",
+    "ts3fixes: settings on: kCloudedLotRepairX"
+   ]
+  },
+  "clouded: recloud page-refused lot=0x6C11001CBF267060 ": {
+   "match": [
+    "ts3native: clouded: recloud page-refused lot=0x6C11001CBF267060 gen=1: page crc"
+   ],
+   "noMatch": [
+    "clouded: recloud page-refused lot=0x6C11001D27D24720 gen=1: x"
+   ]
+  },
+  "cloudedsaveload: save retry tries=\\d+ left=[1-9]\\d* ms=\\d+": {
+   "match": [
+    "ts3fixes: cloudedsaveload: save retry tries=190 left=1 ms=10012"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedsaveload: save retry tries=3 left=0 ms=1012"
+   ]
+  },
+  "save-guard: ERROR written with lots still out: .*\\(full copy first\\)": {
+   "match": [
+    "ts3fixes: save-guard: ERROR written with lots still out: 1 Lot (full copy first)"
+   ],
+   "noMatch": [
+    "save-guard: ERROR written with lots still out: 1 Lot (no copy)"
+   ]
+  },
+  "save-guard: notice: Saved with lots that could not be loaded back": {
+   "match": [
+    "save-guard: notice: Saved with lots that could not be loaded back: x."
+   ],
+   "noMatch": [
+    "save-guard: notice: Saved without a Sim for x."
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault 0xC0000005"
+   ],
+   "noMatch": [
+    "clouded: no fault"
+   ]
+  },
+  "clouded: fault in": {
+   "match": [
+    "clouded: fault in x"
+   ],
+   "noMatch": [
+    "clouded: default in"
+   ]
+  },
+  "save-guard: repaired lot=0x6C11001CBF267060 from an older page": {
+   "match": [
+    "ts3fixes: save-guard: repaired lot=0x6C11001CBF267060 from an older page rc=0"
+   ],
+   "noMatch": [
+    "ts3fixes: save-guard: repair lot=0x6C11001CBF267060 no usable older page, pages kept"
+   ]
+  },
+  "diag: ts3native 0\\.36\\.376-lotrepair1228 \\(built": {
+   "match": [
+    "ts3native: diag: ts3native 0.36.376-lotrepair1228 (built Dec 28 2026), send this whole file"
+   ],
+   "noMatch": [
+    "diag: ts3native 0.36.376-copyfirst1227 (built Dec 28 2026)"
+   ]
+  },
+  "save keep: full copy of the old save made .*Repro-RepairMid-1": {
+   "match": [
+    "save keep: full copy of the old save made Repro-RepairMid-1.sims3 -> Repro-RepairMid-1.sims3.keep-20261228-000000 (err 0)"
+   ],
+   "noMatch": [
+    "save keep: full copy of the old save FAILED Repro-RepairMid-1.sims3 -> x (err 112)"
+   ]
+  },
+  "cloudedborn: save-flush game pending=[1-9]\\d* frames=\\d+ left=0 ": {
+   "match": [
+    "cloudedborn: save-flush game pending=1 frames=3 left=0 forced=0 swept=0"
+   ],
+   "noMatch": [
+    "cloudedborn: save-flush game pending=0 frames=0 left=0 forced=0",
+    "cloudedborn: save-flush game pending=1 frames=180 left=1 forced=1"
+   ]
+  },
+  "save-guard: lot=0x6C11001CBF267060 restored from an older copy kind=": {
+   "match": [
+    "save-guard: lot=0x6C11001CBF267060 restored from an older copy kind=save (not refused: written as it is)"
+   ],
+   "noMatch": [
+    "save-guard: lot=0x6C11001CBF267060 older copy loaded in part kind=play"
+   ]
+  },
+  "save-guard: lot=0x6C11001CBF267060 (?!restored from an older copy kind=).*kind=": {
+   "match": [
+    "save-guard: lot=0x6C11001CBF267060 older copy loaded in part kind=play"
+   ],
+   "noMatch": [
+    "save-guard: lot=0x6C11001CBF267060 restored from an older copy kind=save (not refused: written as it is)"
+   ]
+  }
+ }
+}

@@ -1,0 +1,515 @@
+{
+  "note": "recloud-boats-1224 (branch feature/recloud-boats-1224): houseboat + dock page out, save, reload, page in (the save pages the unit in). Same classes, count and pose (recloud status), 10 moored hulls throughout, HOLLOW when no boat went out. Longest hitch: read the largest \"hitch:\" line (HitchAttr) and the ms= of the \"recloud\" lines in the job log. Harness ops only: the in-play trigger is not exercised. NOT RUN, not armed. Correctness only. Third job recloud-boats-auto: default ini, in-play trigger. gateBranch removed: pins the gated set follow-up-fold-1224 (gate PASS 955fc05bdd)",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.follow-up-fold-1224",
+  "regexCases": {
+    "^ts3fixes: recloud unit out unit=[0-9]+ houseboat=0x[0-9A-F]{16} port=0x[0-9A-F]{16} household=npc$": {"match":["ts3fixes: recloud unit out unit=3 houseboat=0x0908001F397A8970 port=0x0908001F397A8A10 household=npc"],"noMatch":["ts3fixes: recloud unit out unit=3 houseboat=0x0908001F397A8970 port=0x0908001F397A8A10 household=none","ts3fixes: recloud unit refused port lot=0x0908001F397A8A10: household sails"]},
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCastFill, kCloudedBorn, kCloudedVacant",
+        "ts3fixes: settings on: kCloudedBorn"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBornX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedRecloud, kCloudedVacant",
+        "ts3fixes: settings on: kCloudedRecloud"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedRecloudX, kCloudedBorn"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloudUnits(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedRecloud, kCloudedRecloudUnits, kCloudedVacant",
+        "ts3fixes: settings on: kCloudedRecloudUnits"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedRecloud, kCloudedVacant",
+        "ts3fixes: settings on: kCloudedRecloudUnitsX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedDesimStub(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedDesimStub",
+        "ts3fixes: settings on: kCloudedDesimStub"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedDesimStubX"
+      ]
+    },
+    "^OK   clouded: born version 1 Born=1 ": {
+      "match": [
+        "OK   clouded: born version 1 Born=1 Verbose=0: lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok"
+      ],
+      "noMatch": [
+        "SKIP clouded: born version 1 Born=0 Verbose=0: off (Born=0)"
+      ]
+    },
+    "^ts3fixes: recloud unit out unit=[0-9]+ houseboat=0x[0-9A-F]{16} port=0x[0-9A-F]{16} ": {
+      "match": [
+        "ts3fixes: recloud unit out unit=3 houseboat=0x0908001F397A8970 port=0x0908001F397A8A10 household=none"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud unit refused port lot=0x0908001F397A8A10: household sails"
+      ]
+    },
+    "^ts3fixes: recloud unit hull 0x[0-9A-F]{16} detached from houseboat lot=0x[0-9A-F]{16}$": {
+      "match": [
+        "ts3fixes: recloud unit hull 0x00000000ABCDEF01 detached from houseboat lot=0x0908001F397A8970"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud unit rebind houseboat lot=0x0908001F397A8970 hull=0x00000000ABCDEF01 id=same"
+      ]
+    },
+    "^ts3fixes: recloud unit rebind houseboat lot=0x[0-9A-F]{16} hull=0x[0-9A-F]{16} id=same$": {
+      "match": [
+        "ts3fixes: recloud unit rebind houseboat lot=0x0908001F397A8970 hull=0x00000000ABCDEF01 id=same"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud unit rebind houseboat lot=0x0908001F397A8970 hull=0x00000000ABCDEF01 id=new",
+        "ts3fixes: recloud unit rebind houseboat lot=0x0908001F397A8970 FAIL threw NullReferenceException"
+      ]
+    },
+    "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=equal ": {
+      "match": [
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=equal objects=13/13 same=0 kept=0/0 tokens=4200 byref=0 ms=12.0 passes=2"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=differs objects=14/13 same=0"
+      ]
+    },
+    "^ts3fixes: recloud save page-in lot=0x[0-9A-F]{16} objects=[1-9][0-9]* ms=[0-9.]+$": {
+      "match": [
+        "ts3fixes: recloud save page-in lot=0x0908001F397A8970 objects=14 ms=35.2"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud save page-in lot=0x0908001F397A8970 objects=14 ms=35.2 rc-fail",
+        "ts3fixes: recloud save keep lot=0x0908001F397A8970 state=16 same=1"
+      ]
+    },
+    "^ts3fixes: recloud reload lot=0x[0-9A-F]{16} census=equal ": {
+      "match": [
+        "ts3fixes: recloud reload lot=0x0908001F397A8970 census=equal objects=14/14 ids=same"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud reload lot=0x0908001F397A8970 census=differs objects=13/14 ids=changed"
+      ]
+    },
+    "census=differs": {
+      "match": [
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=differs objects=14/13",
+        "ts3fixes: cloudedborn: pagein lot=0x1 why=fill rc=0 census=differs"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=equal objects=13/13"
+      ]
+    },
+    "^ts3fixes: recloud:? .*(unresolved|Dangling|walk-incomplete|problem:)": {
+      "match": [
+        "ts3fixes: recloud in lot=0x1 census=equal objects=1/1 same=0 kept=0/0 tokens=9 byref=0 ms=1.0 passes=1 unresolved=2 first 1:x",
+        "ts3fixes: recloud: in lot=0x0908001F397A8970 Dangling Sims3.Gameplay.Objects.Lamp",
+        "ts3fixes: recloud in lot=0x1 census=equal objects=1/1 problem: kept 1/2 layout diff 1"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x1 census=equal objects=1/1 same=0 kept=0/0 tokens=9 byref=0 ms=1.0 passes=1"
+      ]
+    },
+    "^ts3fixes: recloud.* (FAIL|fail) ": {
+      "match": [
+        "ts3fixes: recloud: out lot=0x1 FAIL write -20 tokens x",
+        "ts3fixes: recloud: out lot=0x1 fail write -21 (lot untouched)",
+        "ts3fixes: recloud: drop lot=0x1 FAIL outside destroyed 1, kept destroyed 0, left 0"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud out lot=0x1 objects=2 census=0x00000001 same=0 kept=0"
+      ]
+    },
+    "^ts3fixes: recloud reload .*census=differs|reload equal \\d+ differs [1-9]": {
+      "match": [
+        "ts3fixes: recloud: status out 0 reload equal 1 differs 1 pending 0"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud: status out 0 reload equal 2 differs 0 pending 0"
+      ]
+    },
+    "^ts3fixes: cloudedborn: differs lot=": {
+      "match": [
+        "ts3fixes: cloudedborn: differs lot=0x090800218A79BDF0 rc=-21 objects=18/39 census 1a2b3c4d/684e507f worth 4590/4590 classes Bed,Tvx2"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x090800218A79BDF0 why=fill rc=0 ms=3.0 objects=39 vanilla=39 worth=4590 vanilla-worth=4590 census=equal"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "cloudedborn: step threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "clouded: fault in": {
+      "match": [
+        "clouded: fault in teardown (0x00AB5130)"
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "clouded: born manifest-fail": {
+      "match": [
+        "clouded: born manifest-fail lots=-1 result=0 clock=0"
+      ],
+      "noMatch": [
+        "clouded: born manifest-written lots=1"
+      ]
+    },
+    "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": {
+      "match": [
+        "ts3fixes: recloud refused lot=0x0908001F397A8970: household home lot"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud refused lot=0x0908001F397A8970: a Sim is on the lot"
+      ]
+    },
+    "pose=differs|pose equal [0-9]+ differs [1-9]": {
+      "match": [
+        "ts3fixes: recloud reload lot=0x0908001F397A8970 census=equal objects=13/13 ids=same pose=differs",
+        "ts3fixes: recloud: status out 0 reload equal 1 differs 0 pending 0 damaged 0 counters outs 2 pose equal 0 differs 1"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud reload lot=0x0908001F397A8970 census=equal objects=13/13 ids=same pose=equal",
+        "ts3fixes: recloud: status out 0 reload equal 1 differs 0 pending 0 damaged 0 counters outs 2 pose equal 1 differs 0"
+      ]
+    },
+    "clouded: recloud same ignored": {
+      "match": [
+        "clouded: recloud same ignored lot=0x0908001F397A8970: every re-clouded lot is a page row (exact rule)"
+      ],
+      "noMatch": [
+        "clouded: recloud page-written lot=0x0908001F397A8970 gen=1 objects=13"
+      ]
+    },
+    "clouded-desim: household-touched": {
+      "match": [
+        "clouded-desim: household-touched sim=Bella Goth (refused)"
+      ],
+      "noMatch": [
+        "clouded-desim: lot=0x1 sims=1 walkoff=0 refs=recloud"
+      ]
+    },
+    "^ts3fixes: recloud unit .*(FAIL|fail)": {
+      "match": [
+        "ts3fixes: recloud unit FAIL port lot=0x0908001F397A8A10: PagedExt refused",
+        "ts3fixes: recloud unit rebind houseboat lot=0x0908001F397A8970 FAIL threw NullReferenceException"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud unit out unit=3 houseboat=0x0908001F397A8970 port=0x0908001F397A8A10 household=none"
+      ]
+    },
+    "recloud in .* (nulled|changed)=[1-9]": {
+      "match": [
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=equal objects=13/13 same=0 kept=0/0 tokens=40 byref=0 ms=1.0 passes=2 pose=equal nulled=0 changed=2 repaired=0 [Plant.PlantDef changed x2]"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=equal objects=13/13 same=0 kept=0/0 tokens=40 byref=0 ms=1.0 passes=2 pose=equal"
+      ]
+    },
+    "Plant\\.StartVFX": {
+      "match": [
+        "ScriptError at Sims3.Gameplay.Objects.Gardening.Plant.StartVFX"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x0908001F397A8970 census=equal"
+      ]
+    },
+    "^ts3native 0\\.36\\.312-lb3hb1205 ": {
+      "match": [
+        "ts3native 0.36.312-lb3hb1205 2026-12-05 18:02:11"
+      ],
+      "noMatch": [
+        "ts3native 0.36.312-c1205b 2026-12-05 18:02:11",
+        "ts3native 0.36.312-lb1205 2026-12-05 18:02:11"
+      ]
+    },
+    "^hbsail: pairs hulls=10 ok=10 bad=0$": {
+      "match": [
+        "hbsail: pairs hulls=10 ok=10 bad=0"
+      ],
+      "noMatch": [
+        "hbsail: pairs hulls=9 ok=9 bad=0",
+        "hbsail: pairs hulls=10 ok=9 bad=1 [hull=0x1]"
+      ]
+    },
+    "^hbsail: pairs hulls=9 ok=9 bad=0$": {
+      "match": [
+        "hbsail: pairs hulls=9 ok=9 bad=0"
+      ],
+      "noMatch": [
+        "hbsail: pairs hulls=10 ok=10 bad=0"
+      ]
+    },
+    "^recloud: status out [1-9][0-9]* reload ": {
+      "match": [
+        "recloud: status out 2 reload equal 0 differs 0"
+      ],
+      "noMatch": [
+        "recloud: status out 0 reload equal 2 differs 0"
+      ]
+    },
+    "^ts3native 0\\.36\\.376-followfold1224b ": {
+      "match": [
+        "ts3native 0.36.376-followfold1224b loaded"
+      ],
+      "noMatch": [
+        "ts3native 0.36.375-thirdfold1223s loaded"
+      ]
+    },
+    "[/]Users[/][^<]": {
+      "match": [
+        "ts3fixes: path C:/Users/x/mods"
+      ],
+      "noMatch": [
+        "ts3fixes: path C:/Users/<user>/mods"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloudAuto(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedRecloud, kCloudedRecloudAuto, kCloudedVacant"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedRecloudAutoX"
+      ]
+    },
+    "^ts3fixes: recloud-auto: start lot=0x[0-9A-F]{16} ": {
+      "match": [
+        "ts3fixes: recloud-auto: start lot=0x0908001F397A8A10 d-m=500 idle-s=130 tight=0"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8A10 x"
+      ]
+    },
+    "^recloud-auto: on=1 .* unit-outs=[1-9][0-9]* hh-out=0 last ": {
+      "match": [
+        "recloud-auto: on=1 scans=9 unit-outs=1 hh-out=0 last x"
+      ],
+      "noMatch": [
+        "recloud-auto: on=1 scans=9 unit-outs=0 hh-out=0 last x",
+        "recloud-auto: on=1 scans=9 unit-outs=1 hh-out=1 last x"
+      ]
+    },
+    "^recloud-auto: off$": {
+      "match": [
+        "recloud-auto: off"
+      ],
+      "noMatch": [
+        "recloud-auto: on"
+      ]
+    },
+    "^recloud-auto: on$": {
+      "match": [
+        "recloud-auto: on"
+      ],
+      "noMatch": [
+        "recloud-auto: on=1 x"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "recloud-boats-vacant",
+      "note": "CORRECTNESS (Bin state apex, ~45 min, Isla Paradiso): repro recloud-boats-vacant. Pass: steps, switch read-back, 0 script errors, census and pose equal, 10 moored hulls before / after page-in / save / reload. HOLLOW: no unit went out, or no hull out right before the save. Household: the unit op refuses household and unknown-scope boats.",
+      "asi": "game-copy/ts3native.asi.follow-up-fold-1224",
+      "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224",
+      "fixesPackage": "game-copy/ts3fixes.package.follow-up-fold-1224",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 90,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.RecloudKeep": 0,
+        "HitchAttr.Enabled": 1
+      },
+      "run": {
+        "repro": "recloud-boats-vacant"
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.376-followfold1224b ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudUnits(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimStub(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "^ts3fixes: recloud unit out unit=[0-9]+ houseboat=0x[0-9A-F]{16} port=0x[0-9A-F]{16} ": 2,
+        "^ts3fixes: recloud unit hull 0x[0-9A-F]{16} detached from houseboat lot=0x[0-9A-F]{16}$": 2,
+        "^ts3fixes: recloud unit rebind houseboat lot=0x[0-9A-F]{16} hull=0x[0-9A-F]{16} id=same$": 1,
+        "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=equal ": 2,
+        "^ts3fixes: recloud save page-in lot=0x[0-9A-F]{16} objects=[1-9][0-9]* ms=[0-9.]+$": 1,
+        "^ts3fixes: recloud reload lot=0x[0-9A-F]{16} census=equal ": 1
+      },
+      "logForbid": {
+        "census=differs": 0,
+        "^ts3fixes: recloud:? .*(unresolved|Dangling|walk-incomplete|problem:)": 0,
+        "^ts3fixes: recloud.* (FAIL|fail) ": 0,
+        "^ts3fixes: recloud reload .*census=differs|reload equal \\d+ differs [1-9]": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "clouded: born manifest-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": 0,
+        "pose=differs|pose equal [0-9]+ differs [1-9]": 0,
+        "clouded: recloud same ignored": 0,
+        "clouded-desim: household-touched": 0,
+        "^ts3fixes: recloud unit .*(FAIL|fail)": 0,
+        "recloud in .* (nulled|changed)=[1-9]": 0,
+        "Plant\\.StartVFX": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    },
+    {
+      "id": "recloud-boats-npc",
+      "note": "CORRECTNESS (Bin state apex, ~45 min, Isla Paradiso): repro recloud-boats-npc. Pass: steps, switch read-back, 0 script errors, census and pose equal, 10 moored hulls before / after page-in / save / reload. HOLLOW: no unit went out, or no hull out right before the save. Household: the unit op refuses household and unknown-scope boats.",
+      "asi": "game-copy/ts3native.asi.follow-up-fold-1224",
+      "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224",
+      "fixesPackage": "game-copy/ts3fixes.package.follow-up-fold-1224",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 90,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.RecloudKeep": 0,
+        "HitchAttr.Enabled": 1
+      },
+      "run": {
+        "repro": "recloud-boats-npc"
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.376-followfold1224b ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudUnits(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimStub(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "^ts3fixes: recloud unit out unit=[0-9]+ houseboat=0x[0-9A-F]{16} port=0x[0-9A-F]{16} ": 2,
+        "^ts3fixes: recloud unit hull 0x[0-9A-F]{16} detached from houseboat lot=0x[0-9A-F]{16}$": 2,
+        "^ts3fixes: recloud unit rebind houseboat lot=0x[0-9A-F]{16} hull=0x[0-9A-F]{16} id=same$": 1,
+        "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=equal ": 2,
+        "^ts3fixes: recloud save page-in lot=0x[0-9A-F]{16} objects=[1-9][0-9]* ms=[0-9.]+$": 1,
+        "^ts3fixes: recloud reload lot=0x[0-9A-F]{16} census=equal ": 1
+      },
+      "logForbid": {
+        "census=differs": 0,
+        "^ts3fixes: recloud:? .*(unresolved|Dangling|walk-incomplete|problem:)": 0,
+        "^ts3fixes: recloud.* (FAIL|fail) ": 0,
+        "^ts3fixes: recloud reload .*census=differs|reload equal \\d+ differs [1-9]": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "clouded: born manifest-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": 0,
+        "pose=differs|pose equal [0-9]+ differs [1-9]": 0,
+        "clouded: recloud same ignored": 0,
+        "clouded-desim: household-touched": 0,
+        "^ts3fixes: recloud unit .*(FAIL|fail)": 0,
+        "recloud in .* (nulled|changed)=[1-9]": 0,
+        "Plant\\.StartVFX": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    },
+    {
+      "id": "recloud-boats-auto",
+      "note": "CORRECTNESS (Bin state apex, ~45 min, Isla Paradiso): repro recloud-boats-auto, shipped NPC default (no RecloudKeep=0) and in-play trigger. HOLLOW if the trigger never takes a unit.",
+      "asi": "game-copy/ts3native.asi.follow-up-fold-1224",
+      "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224",
+      "fixesPackage": "game-copy/ts3fixes.package.follow-up-fold-1224",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 90,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "HitchAttr.Enabled": 1
+      },
+      "run": {
+        "repro": "recloud-boats-auto"
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.376-followfold1224b ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudUnits(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimStub(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "^ts3fixes: recloud unit out unit=[0-9]+ houseboat=0x[0-9A-F]{16} port=0x[0-9A-F]{16} ": 1,
+        "^ts3fixes: recloud save page-in lot=0x[0-9A-F]{16} objects=[1-9][0-9]* ms=[0-9.]+$": 1,
+        "^ts3fixes: recloud reload lot=0x[0-9A-F]{16} census=equal ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudAuto(, |$)": 1,
+        "^ts3fixes: recloud-auto: start lot=0x[0-9A-F]{16} ": 1,
+        "^ts3fixes: recloud unit out unit=[0-9]+ houseboat=0x[0-9A-F]{16} port=0x[0-9A-F]{16} household=npc$": 1
+      },
+      "logForbid": {
+        "census=differs": 0,
+        "^ts3fixes: recloud:? .*(unresolved|Dangling|walk-incomplete|problem:)": 0,
+        "^ts3fixes: recloud.* (FAIL|fail) ": 0,
+        "^ts3fixes: recloud reload .*census=differs|reload equal \\d+ differs [1-9]": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "clouded: born manifest-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "pose=differs|pose equal [0-9]+ differs [1-9]": 0,
+        "clouded: recloud same ignored": 0,
+        "clouded-desim: household-touched": 0,
+        "^ts3fixes: recloud unit .*(FAIL|fail)": 0,
+        "recloud in .* (nulled|changed)=[1-9]": 0,
+        "Plant\\.StartVFX": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    }
+  ],
+  "rewind": "off",
+  "rewindReason": "save and reload are what is tested"
+}

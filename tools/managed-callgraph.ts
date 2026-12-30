@@ -144,6 +144,8 @@ const blob = (a: Asm, i: number): [number, number] => { const [len, n] = cuint(a
 const asms: Asm[] = [];
 const typeByFull = new Map<string, TypeDef>();
 const methods: Method[] = [];
+// the loaded method of index position gi (same numbering as an index built with the same --asm / --mods); tools/jit-cloudwarm.ts
+export function methodAt(gi: number): Method | undefined { if (!asms.length) loadAll(ASM_DIR); return methods[gi]; }
 
 function typeRefName(a: Asm, row: number): string {
   const r = tbl(a, 1)[row - 1];
@@ -1170,7 +1172,7 @@ function selfCheck(): void {
   // Synthetic: compressed ints and an IL stream (ldarg.0; call tok; ldc.i4.s 5; switch(2); ldfld tok; ret).
   const c = Buffer.from([0x03, 0x80, 0x80, 0xc0, 0x00, 0x40, 0x00]);
   if (cuint(c, 0)[0] !== 3 || cuint(c, 1)[0] !== 0x80 || cuint(c, 3)[0] !== 0x4000) throw new Error('selfcheck: cuint');
-  const il = Buffer.from([0x02, 0x28, 1, 0, 0, 6, 0x1f, 5, 0x45, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x7b, 2, 0, 0, 4, 0xfe, 0x06, 3, 0, 0, 6, 0x2a]);
+  const il = Buffer.from([0x02, 0x28, 1, 0, 0, 6, 0x1f, 5, 0x45, 2, 0, 0, 0, 0x28, 0, 0, 0, 0, 0, 0, 0, 0x7b, 2, 0, 0, 0x2b, 0xfe, 0x06, 3, 0, 0, 6, 0x2a]);
   const ins = decodeIl(il, 0, il.length);
   if (ins.length !== 3 || ins[0].tok !== 0x06000001 || ins[1].op !== 0x7b || ins[2].op !== 0xfe06) throw new Error('selfcheck: IL decode');
   if (!existsSync(ASM_DIR)) { console.log('self-check: synthetic ok; no assemblies at', ASM_DIR, '(real-data checks skipped)'); return; }

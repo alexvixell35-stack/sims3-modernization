@@ -113,7 +113,7 @@ export function analyze(a: Asm, ix: Index, dlg = true, vtFn: VtFn = realVt) {
     for (const n of ids) { if (g.yes[n] >= 0) return { cls: 'yes', why: witness(g, n) }; if (g.unk[n] >= 0) u = true; }
     return u ? { cls: 'unknown', why: 'unresolved call below ' + ix.methods[i].k.replace(/\(.*/, '') } : { cls: 'no', why: '' };
   };
-  const isOwnStub = (m: Method) => /Orig$/.test(m.name);
+  const isOwnStub = (m: Method) => /Orig$|^O$/.test(m.name);
   const classifyCallee = (callee: string, name: string, virt: boolean): { cls: Cls; why: string } => {
     const id = stripRet(callee);
     const om = own.get(callee) ?? own.get(id);
@@ -170,7 +170,7 @@ export function analyze(a: Asm, ix: Index, dlg = true, vtFn: VtFn = realVt) {
     const hash = createHash('sha1').update([...new Set(allCalls)].sort().join('\n')).digest('hex').slice(0, 10);
     results.push({ id: m.id, cls: fr.reduce<Cls>((c, x) => worst(c, x.cls), 'no'), findings: fr, hash });
   }
-  return { results, smap, g };
+  return { results, smap, g, ownCls };
 }
 const loadIx = (): Index => JSON.parse(readFileSync(INDEX, 'utf8'));
 export const allowLine = (r: MResult, f: FResult) => `allow ${r.id} ${f.f.type} # no-sleep ${r.hash}: ${f.why}`;
@@ -201,4 +201,4 @@ if (process.argv[1]?.endsWith('waiting-hook-sleep.ts')) {
 // mutant: ["yield marker reached", "if (g.yes[n] >= 0) return", "if (g.yes[n] >= 99) return"]
 // mutant: ["override expansion", "if (virt && (ix.methods[i].f & 0x40)) ids.push", "if (false && (ix.methods[i].f & 0x40)) ids.push"]
 // mutant: ["unresolved is unknown", "return u ? { cls: 'unknown'", "return false ? { cls: 'unknown'"]
-// mutant: ["own stub recognised", "/Orig$/.test(m.name)", "/OrigX$/.test(m.name)"]
+// mutant: ["own stub recognised", "/Orig$|^O$/.test(m.name)", "/OrigX$/.test(m.name)"]

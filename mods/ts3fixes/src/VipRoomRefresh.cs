@@ -33,6 +33,7 @@ namespace Ts3Fixes
             public void RefreshHook()
             {
                 ResortManager rm = (object)this as ResortManager;
+                try { if (RgSkipRefresh(rm)) return; } catch (Exception x) { DiagLine("resortguests: refresh check threw " + x.GetType().Name); }
                 bool fix = false;
                 try { fix = VipCount(rm) && ShortcutOn("viproomrefresh"); } catch (Exception) { PatchCounters()[2419]++; }
                 if (!fix) { RefreshOrig(); return; }

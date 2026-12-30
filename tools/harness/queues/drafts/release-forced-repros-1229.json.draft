@@ -1,0 +1,30 @@
+{
+  "note": "DRAFT, NOT RUN. Forced repros of the release build (correctness). Fill: every FILL (asi, iniBase, fixesPackage of the release build's EA package), agentPackage, gateBranch; rename to ../<name>.json; queue.ts --dry-run.",
+  "gateBranch": "merge/clouding-final-1229",
+  "agentPackage": "FILL",
+  "rewind": "off",
+  "rewindReason": "own loads",
+  "repin": false,
+  "stopQueueOnFail": false,
+  "jobs": [
+    {
+      "id": "route-save-names",
+      "note": "[est 6-13 min] walk and save until a save holds a sleeping plan hook (N/A when none), scan every save, load the hit",
+      "asi": "FILL",
+      "iniBase": "FILL",
+      "fixesPackage": "FILL",
+      "pinReason": "FILL: the release build's EA 1.69 package",
+      "releaseDefaults": true,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "route-save-names"
+      },
+      "timeoutMin": 18,
+      "scriptErrorsMax": 0
+    }
+  ]
+}

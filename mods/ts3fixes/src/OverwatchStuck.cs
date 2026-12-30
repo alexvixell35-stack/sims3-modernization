@@ -95,6 +95,28 @@ namespace Ts3Fixes
                     {
                         OwStuckStretch();
                         Simulator.Sleep(0);
+                        WaitWhileFrozen(1731, kWfNotLive); // paused / clock stopped in live mode: the walk waits (docs/205 §2.3d)
+                        c[255]++;
+                        sOwStuckWatch.Restart();
+                        if (OverwatchSpreadCore.SkipAfterSlice(sim == null || sim.HasBeenDestroyed, sim != null && sim.InWorld, sim != null && sim.Proxy != null)) return true;
+                    }
+                }
+                return SelectOrig(sim);
+            }
+            // Released body (v0.3.5, v0.3.6), kept unused: a saved frame lands here by its IL checksum (docs/1021). Frozen.
+            public static bool SelectHook_v035(Sim sim)
+            {
+                if (sOwInStuck)
+                {
+                    int[] c = PatchCounters();
+                    c[256]++;
+                    long us = sOwStuckWatch.GetElapsedTime();
+                    if (us > c[302]) c[302] = (int)Math.Min(us, int.MaxValue); // [257] also counts stretches that end in a route check; this is what the slice check sees
+                    if (OverwatchSpreadCore.SliceDue(us) && ShortcutOn("overwatchstuckslice")
+                        && OverwatchSpreadCore.OurStuckSlice(sOwUpstreamVersion) && MayYield())
+                    {
+                        OwStuckStretch();
+                        Simulator.Sleep(0);
                         WaitWhileFrozen(1731, NotLiveOrGone); // paused / clock stopped in live mode: the walk waits (docs/205 §2.3d)
                         c[255]++;
                         sOwStuckWatch.Restart();
@@ -103,12 +125,40 @@ namespace Ts3Fixes
                 }
                 return SelectOrig(sim);
             }
+
             public static bool SelectOrig(Sim sim) { return false; } // receives SimTypes.IsSelectable(Sim)'s original header
         }
 
         public static class OverwatchStuckHook
         {
             public static bool RoutableHook(Sim ths, Lot lot, Vector3 pos)
+            {
+                bool ok;
+                sInOwnCheck = true; // not counted as the Sim's own route failures (watchdog route-fail case)
+                try { ok = RoutableOrig(ths, lot, pos); } finally { sInOwnCheck = false; }
+                int[] c = PatchCounters();
+                c[44]++;
+                if (!ShortcutOn("overwatchstuck")) return ok;
+                if (!OverwatchSpreadCore.OurStuckYield(sOwUpstreamVersion)) return ok; // Overwatch v2+ sleeps after each check itself
+                if (MayYield()) // not inside a native->managed call (RouteBackoff.cs MayYield)
+                {
+                    c[45]++;
+                    if (sOwInStuck) OwStuckStretch();
+                    Simulator.Sleep(0);
+                    WaitWhileFrozen(1731, kWfNotLive); // paused / clock stopped in live mode: the walk waits (docs/205 §2.3d)
+                    if (sOwInStuck) sOwStuckWatch.Restart();
+                }
+                else if (!sOwNoYieldLogged)
+                {
+                    // which gate refused (docs/145 §11): EA's may-yield test 0xE53550 / yielding-disabled flag, or ts3native's root-state answer
+                    sOwNoYieldLogged = true;
+                    OwLog("StuckCheck plan without a yield: context " + Simulator.CheckYieldingContext(false) + ", yielding disabled " + Simulator.YieldingDisabled
+                        + ", ts3native no-yield " + sYieldProbe.GetOption2(kNoYield));
+                }
+                return ok;
+            }
+            // Released body (v0.3.5, v0.3.6), kept unused: a saved frame lands here by its IL checksum (docs/1021). Frozen.
+            public static bool RoutableHook_v035(Sim ths, Lot lot, Vector3 pos)
             {
                 bool ok;
                 sInOwnCheck = true; // not counted as the Sim's own route failures (watchdog route-fail case)
@@ -134,6 +184,7 @@ namespace Ts3Fixes
                 }
                 return ok;
             }
+
             public static bool RoutableOrig(Sim ths, Lot lot, Vector3 pos) { return false; } // receives SimEx.IsPointInLotSafelyRoutable's original header
         }
     }

@@ -1,0 +1,252 @@
+{
+ "note": "NOT ARMED, NOT RUN, NOT PINNED. Move-in and family switch always go through (handoff movein-switch-go-1228), EA 1.69; replaces the refused-move jobs of 12-27. Correctness. Writes only Repro-* scratch saves. The *.movein-go-1228-ea169 files do not exist yet: build, pin and set agentPackage after the merge (no new agent step). The notice text is not readable by the agent: one move line plus the screenshot stand for it. Gap: Edit Town merge/split has no agent step.",
+ "rewind": "off",
+ "rewindGroupBySave": true,
+ "gateBranch": "bugfix/movein-switch-go-1228",
+ "independentJobs": true,
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/ts3agent.package.movein-go-1228-ea169",
+ "jobs": [
+  {
+   "id": "sv-movein-go",
+   "note": "Lot loads normally: move in, house whole, save, reload, house whole",
+   "asi": "game-copy/ts3native.asi.movein-go-1228-ea169",
+   "iniBase": "game-copy/ts3native.ini.movein-go-1228-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.movein-go-1228-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 45,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0
+   },
+   "run": {
+    "repro": "clouded-movein-go-sv"
+   },
+   "logRequire": {
+    "recloud: recloud out lot=0x6C11001AFEEEF710 ": 1
+   },
+   "logForbid": {
+    "cloudedborn: move goes on": 0,
+    "cloudedborn: .* threw": 0,
+    "save refused: EA keeps the old file": 0
+   },
+   "regexCases": {
+    "recloud: recloud out lot=0x6C11001AFEEEF710 ": {
+     "match": [
+      "recloud: recloud out lot=0x6C11001AFEEEF710 objects=1"
+     ],
+     "noMatch": [
+      "recloud: recloud out lot=0x0000000000000001 objects=1"
+     ]
+    },
+    "cloudedborn: move goes on": {
+     "match": [
+      "ts3fixes: cloudedborn: move goes on lot=0x6C11001AFEEEF710 (still clouded) copy=1"
+     ],
+     "noMatch": [
+      "ts3fixes: cloudedborn: move notice shown"
+     ]
+    },
+    "cloudedborn: .* threw": {
+     "match": [
+      "ts3fixes: cloudedborn: page-in threw InvalidOperationException"
+     ],
+     "noMatch": [
+      "ts3fixes: cloudedborn: move notice shown"
+     ]
+    },
+    "save refused: EA keeps the old file": {
+     "match": [
+      "save refused: EA keeps the old file"
+     ],
+     "noMatch": [
+      "save-guard: ERROR written with lots still out: x"
+     ]
+    }
+   }
+  },
+  {
+   "id": "sv-movein-go-out",
+   "note": "Lot kept out: move goes through, one move line (the notice is raised right after it), full copy, next save written",
+   "asi": "game-copy/ts3native.asi.movein-go-1228-ea169",
+   "iniBase": "game-copy/ts3native.ini.movein-go-1228-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.movein-go-1228-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 45,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0
+   },
+   "run": {
+    "repro": "clouded-movein-go-out-sv"
+   },
+   "logRequire": {
+    "cloudedborn: move goes on lot=0x6C11001AFEEEF710 \\(still clouded\\) copy=1": 1,
+    "save-guard: page-in refused by keepout lot=0x6C11001AFEEEF710 why=move dialog accept": 1,
+    "save-guard: ERROR written with lots still out: ": 1
+   },
+   "logForbid": {
+    "cloudedborn: move goes on": 1,
+    "cloudedborn: .* threw": 0,
+    "save refused: EA keeps the old file": 0
+   },
+   "regexCases": {
+    "cloudedborn: move goes on lot=0x6C11001AFEEEF710 \\(still clouded\\) copy=1": {
+     "match": [
+      "ts3fixes: cloudedborn: move goes on lot=0x6C11001AFEEEF710 (still clouded) copy=1"
+     ],
+     "noMatch": [
+      "ts3fixes: cloudedborn: move goes on lot=0x6C11001AFEEEF710 (still clouded) copy=-1"
+     ]
+    },
+    "save-guard: page-in refused by keepout lot=0x6C11001AFEEEF710 why=move dialog accept": {
+     "match": [
+      "ts3fixes: save-guard: page-in refused by keepout lot=0x6C11001AFEEEF710 why=move dialog accept"
+     ],
+     "noMatch": [
+      "ts3fixes: save-guard: page-in refused by keepout lot=0x1 why=move dialog accept"
+     ]
+    },
+    "save-guard: ERROR written with lots still out: ": {
+     "match": [
+      "ts3fixes: save-guard: ERROR written with lots still out: Lot (full copy first)"
+     ],
+     "noMatch": [
+      "ts3fixes: save-guard: nothing written"
+     ]
+    },
+    "cloudedborn: move goes on": {
+     "match": [
+      "ts3fixes: cloudedborn: move goes on lot=0x6C11001AFEEEF710 (still clouded) copy=1"
+     ],
+     "noMatch": [
+      "ts3fixes: cloudedborn: move notice shown"
+     ]
+    },
+    "cloudedborn: .* threw": {
+     "match": [
+      "ts3fixes: cloudedborn: page-in threw InvalidOperationException"
+     ],
+     "noMatch": [
+      "ts3fixes: cloudedborn: move notice shown"
+     ]
+    },
+    "save refused: EA keeps the old file": {
+     "match": [
+      "save refused: EA keeps the old file"
+     ],
+     "noMatch": [
+      "save-guard: ERROR written with lots still out: x"
+     ]
+    }
+   }
+  },
+  {
+   "id": "sv-famswitch-yes-save",
+   "note": "Family switch to a clouded lot, dialog accepted (repro of the family-switch lane, unchanged)",
+   "asi": "game-copy/ts3native.asi.movein-go-1228-ea169",
+   "iniBase": "game-copy/ts3native.ini.movein-go-1228-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.movein-go-1228-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 45,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0
+   },
+   "run": {
+    "repro": "family-switch-picker-yes-save-sv"
+   },
+   "logRequire": {
+    "page-in refused by keepout lot=0x[0-9A-F]{16} why=play pick": 1,
+    "cloudedborn: family switch lot=0x[0-9A-F]{16} picker=1 result=switch": 1,
+    "save keep: full copy of the old save made ": 1,
+    "save-guard: ERROR written with lots still out: .+ \\(full copy first\\)": 1
+   },
+   "logForbid": {
+    "cloudedborn: .* threw": 0,
+    "census=differs": 0,
+    "save-guard: ERROR written with lots still out: .+ \\(full copy first\\)": 1,
+    "save refused: EA keeps the old file": 0
+   },
+   "regexCases": {
+    "page-in refused by keepout lot=0x[0-9A-F]{16} why=play pick": {
+     "match": [
+      "ts3fixes: save-guard: page-in refused by keepout lot=0x6C11001AFEEEF710 why=play pick"
+     ],
+     "noMatch": [
+      "ts3fixes: save-guard: page-in refused by keepout lot=0x6C11001AFEEEF710 why=move-in"
+     ]
+    },
+    "cloudedborn: family switch lot=0x[0-9A-F]{16} picker=1 result=switch": {
+     "match": [
+      "ts3fixes: cloudedborn: family switch lot=0x6C11001AFEEEF710 picker=1 result=switch"
+     ],
+     "noMatch": [
+      "ts3fixes: cloudedborn: family switch lot=0x6C11001AFEEEF710 picker=1 result=stay"
+     ]
+    },
+    "cloudedborn: .* threw": {
+     "match": [
+      "cloudedborn: page-in threw InvalidOperationException"
+     ],
+     "noMatch": [
+      "cloudedborn: move notice shown"
+     ]
+    },
+    "census=differs": {
+     "match": [
+      "cloudedrecloud: check lot=0x1 census=differs"
+     ],
+     "noMatch": [
+      "cloudedrecloud: check lot=0x1 census=same"
+     ]
+    },
+    "save keep: full copy of the old save made ": {
+     "match": [
+      "save keep: full copy of the old save made Saves\\a.sims3 -> a.sims3.keep-1 (err 0)"
+     ],
+     "noMatch": [
+      "save keep: full copy of the old save FAILED Saves\\a.sims3 -> a.sims3.keep-1 (err 5)"
+     ]
+    },
+    "save-guard: ERROR written with lots still out: .+ \\(full copy first\\)": {
+     "match": [
+      "ts3fixes: save-guard: ERROR written with lots still out: Goth (full copy first)"
+     ],
+     "noMatch": [
+      "ts3fixes: save-guard: ERROR written with lots still out: Goth (copied before an earlier save)"
+     ]
+    },
+    "save refused: EA keeps the old file": {
+     "match": [
+      "save-guard: lot=0x6C11001AFEEEF710 (save refused: EA keeps the old file)"
+     ],
+     "noMatch": [
+      "(refused before: written as it is)"
+     ]
+    }
+   }
+  }
+ ]
+}

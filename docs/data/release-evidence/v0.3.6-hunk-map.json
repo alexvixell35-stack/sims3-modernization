@@ -1,0 +1,1725 @@
+[
+ {
+  "file": "mods/ts3fixes/src/Batch589Logic.cs",
+  "at": 406,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 2956d965d1 Save stack group E: rabbit hole wait, crowd exit, bunk bed walk and carpool run keep no ob"
+ },
+ {
+  "file": "mods/ts3fixes/src/Batch589Logic.cs",
+  "at": 422,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 2956d965d1 Save stack group E: rabbit hole wait, crowd exit, bunk bed walk and carpool run keep no ob"
+ },
+ {
+  "file": "mods/ts3fixes/src/Batch589Logic.cs",
+  "at": 429,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 2956d965d1 Save stack group E: rabbit hole wait, crowd exit, bunk bed walk and carpool run keep no ob"
+ },
+ {
+  "file": "mods/ts3fixes/src/Batch589Logic.cs",
+  "at": 525,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 2956d965d1 Save stack group E: rabbit hole wait, crowd exit, bunk bed walk and carpool run keep no ob"
+ },
+ {
+  "file": "mods/ts3fixes/src/BlockedUse.cs",
+  "at": 77,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: a3c773b80a Save stack: faded snaps hold no class of ours; stale mutant markers"
+ },
+ {
+  "file": "mods/ts3fixes/src/BlockedUse.cs",
+  "at": 437,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: a3c773b80a Save stack: faded snaps hold no class of ours; stale mutant markers"
+ },
+ {
+  "file": "mods/ts3fixes/src/BlockedUse.cs",
+  "at": 462,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: f83ea4f92a Save stack group A: BuRouteHook rules and VisitCommunityLotHook keep their case in SaveHol"
+ },
+ {
+  "file": "mods/ts3fixes/src/BlockedUse.cs",
+  "at": 1195,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: a3c773b80a Save stack: faded snaps hold no class of ours; stale mutant markers"
+ },
+ {
+  "file": "mods/ts3fixes/src/BlockedUse.cs",
+  "at": 1197,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: a3c773b80a Save stack: faded snaps hold no class of ours; stale mutant markers"
+ },
+ {
+  "file": "mods/ts3fixes/src/BlockedUse.cs",
+  "at": 1236,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: a3c773b80a Save stack: faded snaps hold no class of ours; stale mutant markers"
+ },
+ {
+  "file": "mods/ts3fixes/src/CrowdPort.cs",
+  "at": 375,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 2956d965d1 Save stack group E: rabbit hole wait, crowd exit, bunk bed walk and carpool run keep no ob"
+ },
+ {
+  "file": "mods/ts3fixes/src/CrowdPort.cs",
+  "at": 385,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 2956d965d1 Save stack group E: rabbit hole wait, crowd exit, bunk bed walk and carpool run keep no ob"
+ },
+ {
+  "file": "mods/ts3fixes/src/CrowdPort.cs",
+  "at": 390,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 2956d965d1 Save stack group E: rabbit hole wait, crowd exit, bunk bed walk and carpool run keep no ob"
+ },
+ {
+  "file": "mods/ts3fixes/src/DoorSeat.cs",
+  "at": 256,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: fa0c23c828 Save stack group F2: BuApproach and SrGrace keep a SaveHold token, not the case"
+ },
+ {
+  "file": "mods/ts3fixes/src/EventRouteRetry.cs",
+  "at": 337,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: f541d3e1e1 Save stack group G (part): ShsWaitPartnerOut, FglRetry, EvrClear keep no object of ours ac"
+ },
+ {
+  "file": "mods/ts3fixes/src/FireClip.cs",
+  "at": 195,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: b2125439b7 Save stack group G part 3: SafeSpotBody, FcpFallback, FireReachResolve keep no object of o"
+ },
+ {
+  "file": "mods/ts3fixes/src/FireClip.cs",
+  "at": 246,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: b2125439b7 Save stack group G part 3: SafeSpotBody, FcpFallback, FireReachResolve keep no object of o"
+ },
+ {
+  "file": "mods/ts3fixes/src/FireClip.cs",
+  "at": 250,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: b2125439b7 Save stack group G part 3: SafeSpotBody, FcpFallback, FireReachResolve keep no object of o"
+ },
+ {
+  "file": "mods/ts3fixes/src/FireClip.cs",
+  "at": 269,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: b2125439b7 Save stack group G part 3: SafeSpotBody, FcpFallback, FireReachResolve keep no object of o"
+ },
+ {
+  "file": "mods/ts3fixes/src/Fixes.cs",
+  "at": 124,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: b44e24ec4e savestackmap: the hooks that write a saved stack in the game's own form (off)"
+ },
+ {
+  "file": "mods/ts3fixes/src/Fixes.cs",
+  "at": 2289,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: b44e24ec4e savestackmap: the hooks that write a saved stack in the game's own form (off)"
+ },
+ {
+  "file": "mods/ts3fixes/src/Fixes.cs",
+  "at": 3986,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: b44e24ec4e savestackmap: the hooks that write a saved stack in the game's own form (off)"
+ },
+ {
+  "file": "mods/ts3fixes/src/Fixes.cs",
+  "at": 4350,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: b2125439b7 Save stack group G part 3: SafeSpotBody, FcpFallback, FireReachResolve keep no object of o"
+ },
+ {
+  "file": "mods/ts3fixes/src/Fixes.cs",
+  "at": 4352,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: b2125439b7 Save stack group G part 3: SafeSpotBody, FcpFallback, FireReachResolve keep no object of o"
+ },
+ {
+  "file": "mods/ts3fixes/src/Fixes.cs",
+  "at": 4362,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: b2125439b7 Save stack group G part 3: SafeSpotBody, FcpFallback, FireReachResolve keep no object of o"
+ },
+ {
+  "file": "mods/ts3fixes/src/Fixes.cs",
+  "at": 4375,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: b2125439b7 Save stack group G part 3: SafeSpotBody, FcpFallback, FireReachResolve keep no object of o"
+ },
+ {
+  "file": "mods/ts3fixes/src/Fixes.cs",
+  "at": 4382,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: b2125439b7 Save stack group G part 3: SafeSpotBody, FcpFallback, FireReachResolve keep no object of o"
+ },
+ {
+  "file": "mods/ts3fixes/src/Fixes.cs",
+  "at": 4405,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: b2125439b7 Save stack group G part 3: SafeSpotBody, FcpFallback, FireReachResolve keep no object of o"
+ },
+ {
+  "file": "mods/ts3fixes/src/Fixes.cs",
+  "at": 4411,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: b2125439b7 Save stack group G part 3: SafeSpotBody, FcpFallback, FireReachResolve keep no object of o"
+ },
+ {
+  "file": "mods/ts3fixes/src/Fixes.cs",
+  "at": 4415,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: b2125439b7 Save stack group G part 3: SafeSpotBody, FcpFallback, FireReachResolve keep no object of o"
+ },
+ {
+  "file": "mods/ts3fixes/src/Fixes.cs",
+  "at": 4421,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: b2125439b7 Save stack group G part 3: SafeSpotBody, FcpFallback, FireReachResolve keep no object of o"
+ },
+ {
+  "file": "mods/ts3fixes/src/Fixes.cs",
+  "at": 4770,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: b2125439b7 Save stack group G part 3: SafeSpotBody, FcpFallback, FireReachResolve keep no object of o"
+ },
+ {
+  "file": "mods/ts3fixes/src/Fixes.cs",
+  "at": 4780,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: b2125439b7 Save stack group G part 3: SafeSpotBody, FcpFallback, FireReachResolve keep no object of o"
+ },
+ {
+  "file": "mods/ts3fixes/src/Fixes.cs",
+  "at": 4836,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: b2125439b7 Save stack group G part 3: SafeSpotBody, FcpFallback, FireReachResolve keep no object of o"
+ },
+ {
+  "file": "mods/ts3fixes/src/Fixes.cs",
+  "at": 4853,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: b2125439b7 Save stack group G part 3: SafeSpotBody, FcpFallback, FireReachResolve keep no object of o"
+ },
+ {
+  "file": "mods/ts3fixes/src/FlagWait.cs",
+  "at": 292,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 0a73d20983 Save stack group C: eight sleeping hooks keep a SaveHold token, not our objects"
+ },
+ {
+  "file": "mods/ts3fixes/src/FlagWait.cs",
+  "at": 319,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 0a73d20983 Save stack group C: eight sleeping hooks keep a SaveHold token, not our objects"
+ },
+ {
+  "file": "mods/ts3fixes/src/FridgeBusy.cs",
+  "at": 172,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: f541d3e1e1 Save stack group G (part): ShsWaitPartnerOut, FglRetry, EvrClear keep no object of ours ac"
+ },
+ {
+  "file": "mods/ts3fixes/src/FridgeBusy.cs",
+  "at": 177,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: f541d3e1e1 Save stack group G (part): ShsWaitPartnerOut, FglRetry, EvrClear keep no object of ours ac"
+ },
+ {
+  "file": "mods/ts3fixes/src/FridgeBusy.cs",
+  "at": 179,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: f541d3e1e1 Save stack group G (part): ShsWaitPartnerOut, FglRetry, EvrClear keep no object of ours ac"
+ },
+ {
+  "file": "mods/ts3fixes/src/FridgeBusy.cs",
+  "at": 193,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: f541d3e1e1 Save stack group G (part): ShsWaitPartnerOut, FglRetry, EvrClear keep no object of ours ac"
+ },
+ {
+  "file": "mods/ts3fixes/src/FridgeBusy.cs",
+  "at": 197,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: f541d3e1e1 Save stack group G (part): ShsWaitPartnerOut, FglRetry, EvrClear keep no object of ours ac"
+ },
+ {
+  "file": "mods/ts3fixes/src/NextPlan.cs",
+  "at": 169,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 588112a66c NpPass: gap record off the waiting frame (NpPassPre)"
+ },
+ {
+  "file": "mods/ts3fixes/src/NextPlan.cs",
+  "at": 174,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 588112a66c NpPass: gap record off the waiting frame (NpPassPre)"
+ },
+ {
+  "file": "mods/ts3fixes/src/PenWait.cs",
+  "at": 596,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 0a73d20983 Save stack group C: eight sleeping hooks keep a SaveHold token, not our objects"
+ },
+ {
+  "file": "mods/ts3fixes/src/ReachAssist.cs",
+  "at": 241,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 17b3e5df11 Save stack group F2: RaResolve and TryResolve keep SaveHold tokens across the grace"
+ },
+ {
+  "file": "mods/ts3fixes/src/ReachAssist.cs",
+  "at": 243,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 17b3e5df11 Save stack group F2: RaResolve and TryResolve keep SaveHold tokens across the grace"
+ },
+ {
+  "file": "mods/ts3fixes/src/ReachAssist.cs",
+  "at": 246,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 17b3e5df11 Save stack group F2: RaResolve and TryResolve keep SaveHold tokens across the grace"
+ },
+ {
+  "file": "mods/ts3fixes/src/ReachAssist.cs",
+  "at": 256,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 17b3e5df11 Save stack group F2: RaResolve and TryResolve keep SaveHold tokens across the grace"
+ },
+ {
+  "file": "mods/ts3fixes/src/ReachAssist.cs",
+  "at": 260,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 17b3e5df11 Save stack group F2: RaResolve and TryResolve keep SaveHold tokens across the grace"
+ },
+ {
+  "file": "mods/ts3fixes/src/ReachAssist.cs",
+  "at": 266,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 17b3e5df11 Save stack group F2: RaResolve and TryResolve keep SaveHold tokens across the grace"
+ },
+ {
+  "file": "mods/ts3fixes/src/ReachAssist.cs",
+  "at": 318,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 17b3e5df11 Save stack group F2: RaResolve and TryResolve keep SaveHold tokens across the grace"
+ },
+ {
+  "file": "mods/ts3fixes/src/ReachAssist.cs",
+  "at": 327,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 17b3e5df11 Save stack group F2: RaResolve and TryResolve keep SaveHold tokens across the grace"
+ },
+ {
+  "file": "mods/ts3fixes/src/ReachAssist.cs",
+  "at": 340,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 17b3e5df11 Save stack group F2: RaResolve and TryResolve keep SaveHold tokens across the grace"
+ },
+ {
+  "file": "mods/ts3fixes/src/ReachAssist.cs",
+  "at": 350,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 17b3e5df11 Save stack group F2: RaResolve and TryResolve keep SaveHold tokens across the grace"
+ },
+ {
+  "file": "mods/ts3fixes/src/ReachAssist.cs",
+  "at": 361,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 17b3e5df11 Save stack group F2: RaResolve and TryResolve keep SaveHold tokens across the grace"
+ },
+ {
+  "file": "mods/ts3fixes/src/ReachAssist.cs",
+  "at": 363,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 17b3e5df11 Save stack group F2: RaResolve and TryResolve keep SaveHold tokens across the grace"
+ },
+ {
+  "file": "mods/ts3fixes/src/ReachAssist.cs",
+  "at": 410,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: a3c773b80a Save stack: faded snaps hold no class of ours; stale mutant markers"
+ },
+ {
+  "file": "mods/ts3fixes/src/ReachAssist.cs",
+  "at": 428,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: a3c773b80a Save stack: faded snaps hold no class of ours; stale mutant markers"
+ },
+ {
+  "file": "mods/ts3fixes/src/ReachAssist.cs",
+  "at": 503,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 17b3e5df11 Save stack group F2: RaResolve and TryResolve keep SaveHold tokens across the grace"
+ },
+ {
+  "file": "mods/ts3fixes/src/RouteFixes.cs",
+  "at": 469,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 3e2ec00503 Save stack group G4: watchdog idle check and ghost hold keep SaveHold tokens across the sl"
+ },
+ {
+  "file": "mods/ts3fixes/src/SavedStacks.cs",
+  "at": 86,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: b44e24ec4e savestackmap: the hooks that write a saved stack in the game's own form (off)"
+ },
+ {
+  "file": "mods/ts3fixes/src/SeatClash.cs",
+  "at": 103,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 8e10bc8adb Unsavable hook frames, rc4 fix B: seat hooks without a ScRun local (WIP, handoff)"
+ },
+ {
+  "file": "mods/ts3fixes/src/SeatClash.cs",
+  "at": 105,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 8e10bc8adb Unsavable hook frames, rc4 fix B: seat hooks without a ScRun local (WIP, handoff)"
+ },
+ {
+  "file": "mods/ts3fixes/src/SeatClash.cs",
+  "at": 127,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 8e10bc8adb Unsavable hook frames, rc4 fix B: seat hooks without a ScRun local (WIP, handoff)"
+ },
+ {
+  "file": "mods/ts3fixes/src/SeatClash.cs",
+  "at": 129,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 8e10bc8adb Unsavable hook frames, rc4 fix B: seat hooks without a ScRun local (WIP, handoff)"
+ },
+ {
+  "file": "mods/ts3fixes/src/SeatClash.cs",
+  "at": 261,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 8e10bc8adb Unsavable hook frames, rc4 fix B: seat hooks without a ScRun local (WIP, handoff)"
+ },
+ {
+  "file": "mods/ts3fixes/src/ShowerShare.cs",
+  "at": 276,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: f541d3e1e1 Save stack group G (part): ShsWaitPartnerOut, FglRetry, EvrClear keep no object of ours ac"
+ },
+ {
+  "file": "mods/ts3fixes/src/ShowerShare.cs",
+  "at": 291,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: f541d3e1e1 Save stack group G (part): ShsWaitPartnerOut, FglRetry, EvrClear keep no object of ours ac"
+ },
+ {
+  "file": "mods/ts3fixes/src/ShowerShare.cs",
+  "at": 295,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: f541d3e1e1 Save stack group G (part): ShsWaitPartnerOut, FglRetry, EvrClear keep no object of ours ac"
+ },
+ {
+  "file": "mods/ts3fixes/src/TendSkip.cs",
+  "at": 196,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 77aa8909bd TcRoute/CcPlan: no closure on the waiting frame"
+ },
+ {
+  "file": "mods/ts3fixes/src/TendSkip.cs",
+  "at": 231,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 77aa8909bd TcRoute/CcPlan: no closure on the waiting frame"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallback.cs",
+  "at": 1027,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 3e2ec00503 Save stack group G4: watchdog idle check and ghost hold keep SaveHold tokens across the sl"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallback.cs",
+  "at": 1030,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 3e2ec00503 Save stack group G4: watchdog idle check and ghost hold keep SaveHold tokens across the sl"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallback.cs",
+  "at": 1039,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 3e2ec00503 Save stack group G4: watchdog idle check and ghost hold keep SaveHold tokens across the sl"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallback.cs",
+  "at": 1061,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 3e2ec00503 Save stack group G4: watchdog idle check and ghost hold keep SaveHold tokens across the sl"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallback.cs",
+  "at": 1063,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 3e2ec00503 Save stack group G4: watchdog idle check and ghost hold keep SaveHold tokens across the sl"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallback.cs",
+  "at": 1438,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 3e2ec00503 Save stack group G4: watchdog idle check and ghost hold keep SaveHold tokens across the sl"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallback.cs",
+  "at": 1445,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 3e2ec00503 Save stack group G4: watchdog idle check and ghost hold keep SaveHold tokens across the sl"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallback.cs",
+  "at": 1447,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 3e2ec00503 Save stack group G4: watchdog idle check and ghost hold keep SaveHold tokens across the sl"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallback.cs",
+  "at": 1461,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 3e2ec00503 Save stack group G4: watchdog idle check and ghost hold keep SaveHold tokens across the sl"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallback.cs",
+  "at": 1493,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 3e2ec00503 Save stack group G4: watchdog idle check and ghost hold keep SaveHold tokens across the sl"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallback.cs",
+  "at": 1639,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 3e2ec00503 Save stack group G4: watchdog idle check and ghost hold keep SaveHold tokens across the sl"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallback.cs",
+  "at": 1644,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 3e2ec00503 Save stack group G4: watchdog idle check and ghost hold keep SaveHold tokens across the sl"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallback.cs",
+  "at": 1661,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 3e2ec00503 Save stack group G4: watchdog idle check and ghost hold keep SaveHold tokens across the sl"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallback.cs",
+  "at": 1843,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 3e2ec00503 Save stack group G4: watchdog idle check and ghost hold keep SaveHold tokens across the sl"
+ },
+ {
+  "file": "mods/ts3fixes/src/VhomeFadeWalk.cs",
+  "at": 56,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: fdb09fd4ed savestackmap: GoHomeHook and VirtualHomeHook join, walk style handed to the interaction"
+ },
+ {
+  "file": "mods/ts3fixes/src/SaveHold.cs",
+  "at": 1,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: f126500bd1 SaveHold: shared token table for hook frames that sleep (no hook converted yet)"
+ },
+ {
+  "file": "mods/ts3fixes/src/SyncWaitLog.cs",
+  "at": 138,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 8bb48cc109 Save-stack group B: SyncWait, ErrorTrapSpread, FireDoorKeep, SellCursorLeak, BSpTry, BCh h"
+ },
+ {
+  "file": "mods/ts3fixes/src/SyncWaitLog.cs",
+  "at": 141,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 8bb48cc109 Save-stack group B: SyncWait, ErrorTrapSpread, FireDoorKeep, SellCursorLeak, BSpTry, BCh h"
+ },
+ {
+  "file": "mods/ts3fixes/src/SyncWaitLog.cs",
+  "at": 147,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 8bb48cc109 Save-stack group B: SyncWait, ErrorTrapSpread, FireDoorKeep, SellCursorLeak, BSpTry, BCh h"
+ },
+ {
+  "file": "mods/ts3fixes/src/SyncWaitLog.cs",
+  "at": 154,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 8bb48cc109 Save-stack group B: SyncWait, ErrorTrapSpread, FireDoorKeep, SellCursorLeak, BSpTry, BCh h"
+ },
+ {
+  "file": "mods/ts3fixes/src/SyncWaitLog.cs",
+  "at": 158,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 8bb48cc109 Save-stack group B: SyncWait, ErrorTrapSpread, FireDoorKeep, SellCursorLeak, BSpTry, BCh h"
+ },
+ {
+  "file": "mods/ts3fixes/src/SyncWaitLog.cs",
+  "at": 165,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 8bb48cc109 Save-stack group B: SyncWait, ErrorTrapSpread, FireDoorKeep, SellCursorLeak, BSpTry, BCh h"
+ },
+ {
+  "file": "mods/ts3fixes/src/EpBatch1bLogic.cs",
+  "at": 662,
+  "item": "save-stack-savehold",
+  "reason": "blame of the added lines: 8bb48cc109 Save-stack group B: SyncWait, ErrorTrapSpread, FireDoorKeep, SellCursorLeak, BSpTry, BCh h"
+ },
+ {
+  "file": "mods/ts3fixes/src/FlagWait.cs",
+  "at": 108,
+  "switches": [
+   "kFlagWait"
+  ],
+  "reason": "blame of the added lines: cf4a36d6b8 flagwait: watcher start flag reset at world quit (Duet PR #3)"
+ },
+ {
+  "file": "mods/ts3fixes/src/FlagWait.cs",
+  "at": 118,
+  "switches": [
+   "kFlagWait"
+  ],
+  "reason": "blame of the added lines: cf4a36d6b8 flagwait: watcher start flag reset at world quit (Duet PR #3)"
+ },
+ {
+  "file": "mods/ts3fixes/src/FlagWait.cs",
+  "at": 122,
+  "switches": [
+   "kFlagWait"
+  ],
+  "reason": "blame of the added lines: cf4a36d6b8 flagwait: watcher start flag reset at world quit (Duet PR #3)"
+ },
+ {
+  "file": "mods/ts3fixes/src/FlagWait.cs",
+  "at": 141,
+  "switches": [
+   "kFlagWait"
+  ],
+  "reason": "blame of the added lines: cf4a36d6b8 flagwait: watcher start flag reset at world quit (Duet PR #3)"
+ },
+ {
+  "file": "mods/ts3fixes/src/FireClip.cs",
+  "at": 341,
+  "switches": [
+   "kFireClip",
+   "kFireClipHh"
+  ],
+  "reason": "blame of the added lines: b97524cd61 fireclip: no stay plan, flee over EA's own plan, EA put-out conditions, flame-path guard"
+ },
+ {
+  "file": "mods/ts3fixes/src/FireClip.cs",
+  "at": 370,
+  "switches": [
+   "kFireClip",
+   "kFireClipHh"
+  ],
+  "reason": "blame of the added lines: b97524cd61 fireclip: no stay plan, flee over EA's own plan, EA put-out conditions, flame-path guard | f7204151f9 fireclip: non-extinguishing Sims flee the fire instead of panicking inside the burning "
+ },
+ {
+  "file": "mods/ts3fixes/src/FireClip.cs",
+  "at": 465,
+  "switches": [
+   "kFireClip",
+   "kFireClipHh"
+  ],
+  "reason": "blame of the added lines: f7204151f9 fireclip: non-extinguishing Sims flee the fire instead of panicking inside the burning roo"
+ },
+ {
+  "file": "mods/ts3fixes/src/FireClipCore.cs",
+  "at": 75,
+  "switches": [
+   "kFireClip",
+   "kFireClipHh"
+  ],
+  "reason": "blame of the added lines: f7204151f9 fireclip: non-extinguishing Sims flee the fire instead of panicking inside the burning roo | b97524cd61 fireclip: no stay plan, flee over EA's own plan, EA put-out conditions, flame-path gu"
+ },
+ {
+  "file": "mods/ts3fixes/src/NpcStallEnd.cs",
+  "at": 151,
+  "switches": [
+   "kNpcStallEnd"
+  ],
+  "reason": "blame of the added lines: 0132b6b83d npcstallend: household Sims get 12 sim-hours, ordered interactions are kept"
+ },
+ {
+  "file": "mods/ts3fixes/src/NpcStallEnd.cs",
+  "at": 166,
+  "switches": [
+   "kNpcStallEnd"
+  ],
+  "reason": "blame of the added lines: 0132b6b83d npcstallend: household Sims get 12 sim-hours, ordered interactions are kept"
+ },
+ {
+  "file": "mods/ts3fixes/src/BlockedUse.cs",
+  "at": 1208,
+  "switches": [
+   "kBlockedUse"
+  ],
+  "reason": "blame of the added lines: d63409f5a8 blockeduse: a tub, bed side, toilet or seat whose slot is closed by furniture or a wall is"
+ },
+ {
+  "file": "mods/ts3fixes/src/CompatResolve.cs",
+  "at": 227,
+  "switches": [
+   "kStairWaitEndHh"
+  ],
+  "reason": "blame of the added lines: 3f1289cb85 stairwaitendhh: household stair waits walk through after 5 sim-min, never a reset"
+ },
+ {
+  "file": "mods/ts3fixes/src/ShowerShare.cs",
+  "at": 538,
+  "switches": [
+   "kShowerPeePlan"
+  ],
+  "reason": "blame of the added lines: e7b8573c55 showerpeeplan: count the plan's would (4761) with the switch off, show it in ShowerShareCh"
+ },
+ {
+  "file": "mods/ts3fixes/src/ShowerShare.cs",
+  "at": 551,
+  "switches": [
+   "kShowerPeePlan"
+  ],
+  "reason": "blame of the added lines: e7b8573c55 showerpeeplan: count the plan's would (4761) with the switch off, show it in ShowerShareCh"
+ },
+ {
+  "file": "mods/ts3fixes/src/ShowerShareCore.cs",
+  "at": 94,
+  "switches": [
+   "kShowerPeePlan"
+  ],
+  "reason": "blame of the added lines: e7b8573c55 showerpeeplan: count the plan's would (4761) with the switch off, show it in ShowerShareCh"
+ },
+ {
+  "file": "mods/ts3fixes/src/FridgeBusy.cs",
+  "at": 175,
+  "switches": [
+   "kFridgeLine"
+  ],
+  "reason": "blame of the added lines: aa0a8e7148 fridgeline ON: no route-fail balloon at a busy fridge's line (import of #738, Dalexlol)"
+ },
+ {
+  "file": "native/ts3native/retired-modules.inc",
+  "at": 1,
+  "switches": [
+   "RetiredModules"
+  ],
+  "reason": "blame of the added lines: db7fd1d0bb Add [Cleanup] RetiredModules: move retired shipped modules aside, never delete"
+ },
+ {
+  "file": "native/ts3native/ts3native.cpp",
+  "at": 7166,
+  "switches": [
+   "RetiredModules"
+  ],
+  "reason": "blame of the added lines: dfdb513417 Merge feature/retired-module-cleanup-1217: [Cleanup] RetiredModules"
+ },
+ {
+  "file": "mods/ts3fixes/src/AutonomyFixCore.cs",
+  "at": 1,
+  "switches": [
+   "bedtimeenergydesire",
+   "resortpoolhygiene",
+   "decayfreezerestore"
+  ],
+  "reason": "FLAGGED broad (not narrowed 2026-12-21): the whole PR switch list is credited to a whole-file hunk; the file may hold code of only some of them. whole-file hunk of the Core file added by \"Import PR #1122\" (git log of the file); the PR's switches from v0.3.6-contributor.json",
+  "broad": true
+ },
+ {
+  "file": "mods/ts3fixes/src/DatingFixCore.cs",
+  "at": 1,
+  "switches": [
+   "datenpcask",
+   "groupmotiveraise",
+   "nemesispartner",
+   "jiltbreakup",
+   "dateresult",
+   "ceremonylisten",
+   "attractioncallgate",
+   "phonedatecooldown"
+  ],
+  "reason": "FLAGGED broad (not narrowed 2026-12-21): the whole PR switch list is credited to a whole-file hunk; the file may hold code of only some of them. whole-file hunk of the Core file added by \"Import PR #1126\" (git log of the file); the PR's switches from v0.3.6-contributor.json",
+  "broad": true
+ },
+ {
+  "file": "mods/ts3fixes/src/DeadTuningCore.cs",
+  "at": 1,
+  "switches": [
+   "studybuffbonus",
+   "geniusiqboost",
+   "lunacychance",
+   "consignskillcurve"
+  ],
+  "reason": "FLAGGED broad (not narrowed 2026-12-21): the whole PR switch list is credited to a whole-file hunk; the file may hold code of only some of them. whole-file hunk of the Core file added by \"Import PR #1088\" (git log of the file); the PR's switches from v0.3.6-contributor.json",
+  "broad": true
+ },
+ {
+  "file": "mods/ts3fixes/src/FamilyFixCore.cs",
+  "at": 1,
+  "switches": [
+   "inlawmarriedonly",
+   "marrymovefunds",
+   "paparazzizeroweight",
+   "newbornparentltr",
+   "movesharegiver",
+   "movesharegiverhh"
+  ],
+  "reason": "FLAGGED broad (not narrowed 2026-12-21): the whole PR switch list is credited to a whole-file hunk; the file may hold code of only some of them. whole-file hunk of the Core file added by \"Import PR #1109\" (git log of the file); the PR's switches from v0.3.6-contributor.json",
+  "broad": true
+ },
+ {
+  "file": "mods/ts3fixes/src/LifeStageFixCore.cs",
+  "at": 1,
+  "switches": [
+   "resurrectmarryable",
+   "lifefruitextend",
+   "lifespantext",
+   "twingenderdraw",
+   "tripregnancymerge",
+   "supervampelder",
+   "petaginground",
+   "petagingroundhh"
+  ],
+  "reason": "FLAGGED broad (not narrowed 2026-12-21): the whole PR switch list is credited to a whole-file hunk; the file may hold code of only some of them. whole-file hunk of the Core file added by \"Import PR #1111\" (git log of the file); the PR's switches from v0.3.6-contributor.json",
+  "broad": true
+ },
+ {
+  "file": "mods/ts3fixes/src/LtwFixCore.cs",
+  "at": 1,
+  "switches": [
+   "bsltwguard",
+   "ltwretest",
+   "lifetime wishes (six fixes)",
+   "ltwcashcount",
+   "ltwrecurse",
+   "ltwcountnull",
+   "ltwcareerhighest",
+   "ltwcareerhighesthh"
+  ],
+  "reason": "FLAGGED broad (not narrowed 2026-12-21): the whole PR switch list is credited to a whole-file hunk; the file may hold code of only some of them. whole-file hunk of the Core file added by \"Import PR #1106\" (git log of the file); the PR's switches from v0.3.6-contributor.json",
+  "broad": true
+ },
+ {
+  "file": "mods/ts3fixes/src/MoveFixCore.cs",
+  "at": 1,
+  "switches": [
+   "marrymovehomevalue",
+   "marrymoveinventory",
+   "automoveinventory",
+   "movebiokeep",
+   "boardingmovein",
+   "automovelotpick",
+   "privatelotcarpool"
+  ],
+  "reason": "FLAGGED broad (not narrowed 2026-12-21): the whole PR switch list is credited to a whole-file hunk; the file may hold code of only some of them. whole-file hunk of the Core file added by \"Import PR #1117\" (git log of the file); the PR's switches from v0.3.6-contributor.json",
+  "broad": true
+ },
+ {
+  "file": "mods/ts3fixes/src/MoveHangCore.cs",
+  "at": 1,
+  "switches": [
+   "movefinish",
+   "movereachguard",
+   "moveflagkeep",
+   "automovelotpickhh",
+   "movefinishminutes",
+   "movefinishnearmeters"
+  ],
+  "reason": "FLAGGED broad (not narrowed 2026-12-21): the whole PR switch list is credited to a whole-file hunk; the file may hold code of only some of them. whole-file hunk of the Core file added by \"Import PR #1123\" (git log of the file); the PR's switches from v0.3.6-contributor.json",
+  "broad": true
+ },
+ {
+  "file": "mods/ts3fixes/src/OccultFixCore.cs",
+  "at": 1,
+  "switches": [
+   "vampcuretrait",
+   "curebite",
+   "zombieflagswap",
+   "mermaidtimer",
+   "werewolfvoice",
+   "zombiegohomehh"
+  ],
+  "reason": "FLAGGED broad (not narrowed 2026-12-21): the whole PR switch list is credited to a whole-file hunk; the file may hold code of only some of them. whole-file hunk of the Core file added by \"Import PR #1110\" (git log of the file); the PR's switches from v0.3.6-contributor.json",
+  "broad": true
+ },
+ {
+  "file": "mods/ts3fixes/src/PetFixCore.cs",
+  "at": 1,
+  "switches": [
+   "feedtreatskittish",
+   "littledoggrowl",
+   "littledoggreet",
+   "horsethrowrider",
+   "horsemountltr",
+   "horsemountltrhh",
+   "horsesleepspot",
+   "horsesleepspothh",
+   "shoostrayroute",
+   "shoostrayroutehh",
+   "litterboxnausea",
+   "litterboxnauseahh",
+   "lazyracing",
+   "lazyracinghh"
+  ],
+  "reason": "FLAGGED broad (not narrowed 2026-12-21): the whole PR switch list is credited to a whole-file hunk; the file may hold code of only some of them. whole-file hunk of the Core file added by \"Import PR #1113\" (git log of the file); the PR's switches from v0.3.6-contributor.json",
+  "broad": true
+ },
+ {
+  "file": "mods/ts3fixes/src/ReactionsCore.cs",
+  "at": 1,
+  "switches": [
+   "evilfirelaugh",
+   "heartbrokentravel",
+   "interviewanims",
+   "dancetargetexit",
+   "dancetargetexithh",
+   "mournguard",
+   "mournguardhh"
+  ],
+  "reason": "FLAGGED broad (not narrowed 2026-12-21): the whole PR switch list is credited to a whole-file hunk; the file may hold code of only some of them. whole-file hunk of the Core file added by \"Import PR #1104\" (git log of the file); the PR's switches from v0.3.6-contributor.json",
+  "broad": true
+ },
+ {
+  "file": "mods/ts3fixes/src/SimbotWaterCore.cs",
+  "at": 1,
+  "switches": [
+   "forcedtraitroom",
+   "hydrophobicwaterplay",
+   "simbotwatergate",
+   "simbotwatergatehh",
+   "mermaidhydrophobic",
+   "mermaidhydrophobichh"
+  ],
+  "reason": "FLAGGED broad (not narrowed 2026-12-21): the whole PR switch list is credited to a whole-file hunk; the file may hold code of only some of them. whole-file hunk of the Core file added by \"Import PR #1089\" (git log of the file); the PR's switches from v0.3.6-contributor.json",
+  "broad": true
+ },
+ {
+  "file": "mods/ts3fixes/src/SocialAvailCore.cs",
+  "at": 1,
+  "switches": [
+   "juicedromance",
+   "saaallgroups",
+   "akttfix",
+   "frankentopicbot",
+   "frankentopicbothh"
+  ],
+  "reason": "FLAGGED broad (not narrowed 2026-12-21): the whole PR switch list is credited to a whole-file hunk; the file may hold code of only some of them. whole-file hunk of the Core file added by \"Import PR #1105\" (git log of the file); the PR's switches from v0.3.6-contributor.json",
+  "broad": true
+ },
+ {
+  "file": "mods/ts3fixes/src/SocialRelCore.cs",
+  "at": 1,
+  "switches": [
+   "petbonushuman",
+   "dislikeschildrenvisit",
+   "petbffactor",
+   "ltrgainloss",
+   "kissmakeupliking",
+   "contextswitchfun",
+   "stcdecayoffender"
+  ],
+  "reason": "FLAGGED broad (not narrowed 2026-12-21): the whole PR switch list is credited to a whole-file hunk; the file may hold code of only some of them. whole-file hunk of the Core file added by \"Import PR #1101\" (git log of the file); the PR's switches from v0.3.6-contributor.json",
+  "broad": true
+ },
+ {
+  "file": "mods/ts3fixes/src/SpawnPopCore.cs",
+  "at": 1,
+  "switches": [
+   "npcanimalbigpark",
+   "occultpopdenom",
+   "mausoleumghostguard"
+  ],
+  "reason": "FLAGGED broad (not narrowed 2026-12-21): the whole PR switch list is credited to a whole-file hunk; the file may hold code of only some of them. whole-file hunk of the Core file added by \"Import PR #1118\" (git log of the file); the PR's switches from v0.3.6-contributor.json",
+  "broad": true
+ },
+ {
+  "file": "mods/ts3fixes/src/TraitScanCore.cs",
+  "at": 1,
+  "switches": [
+   "couchpotatojog",
+   "lovestoswimscuba",
+   "hydrophobicpetpuddle",
+   "traitrandomweight",
+   "traitrollconflicts",
+   "traitinheritweight"
+  ],
+  "reason": "FLAGGED broad (not narrowed 2026-12-21): the whole PR switch list is credited to a whole-file hunk; the file may hold code of only some of them. whole-file hunk of the Core file added by \"Import PR #1102\" (git log of the file); the PR's switches from v0.3.6-contributor.json",
+  "broad": true
+ },
+ {
+  "file": "mods/ts3fixes/src/TravelFix1214Core.cs",
+  "at": 1,
+  "switches": [
+   "tripbillsmerge",
+   "earlydepcap",
+   "vachomerezone",
+   "midlifetripmerge",
+   "lasttriptime",
+   "tripcostreset",
+   "dyingtripend",
+   "portalboarding"
+  ],
+  "reason": "FLAGGED broad (not narrowed 2026-12-21): the whole PR switch list is credited to a whole-file hunk; the file may hold code of only some of them. whole-file hunk of the Core file added by \"Import PR #1127\" (git log of the file); the PR's switches from v0.3.6-contributor.json",
+  "broad": true
+ },
+ {
+  "file": "mods/ts3fixes/src/AlarmSib1205.cs",
+  "at": 274,
+  "item": "hh-audit-1024",
+  "reason": "blame: household exemption removed for alarm teardown, auto"
+ },
+ {
+  "file": "mods/ts3fixes/src/AlarmSib1205.cs",
+  "at": 278,
+  "item": "hh-audit-1024",
+  "reason": "blame: household exemption removed for alarm teardown, auto"
+ },
+ {
+  "file": "mods/ts3fixes/src/AlarmSib1205Core.cs",
+  "at": 6,
+  "item": "hh-audit-1024",
+  "reason": "by code read (not by blame): the hunk removes or adds a household/selected-Sim exemption (docs/1024, 12-17 rule): bab430b322 🐛 alarmsib: typed alarm rules"
+ },
+ {
+  "file": "mods/ts3fixes/src/AutLive.cs",
+  "at": 469,
+  "item": "hh-audit-1024",
+  "reason": "blame: UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/AutLive.cs",
+  "at": 534,
+  "item": "hh-audit-1024",
+  "reason": "blame: UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/AutLive.cs",
+  "at": 542,
+  "item": "hh-audit-1024",
+  "reason": "blame: UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/AutLive.cs",
+  "at": 1310,
+  "item": "hh-audit-1024",
+  "reason": "blame: UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/AutLive.cs",
+  "at": 1332,
+  "item": "hh-audit-1024",
+  "reason": "blame: UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/AutLive.cs",
+  "at": 1400,
+  "item": "hh-audit-1024",
+  "reason": "blame: UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/AutLive.cs",
+  "at": 1541,
+  "item": "hh-audit-1024",
+  "reason": "blame: UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/AutOffload.cs",
+  "at": 335,
+  "item": "hh-audit-1024",
+  "reason": "blame: hh-audit c1 rows 3-7, 20-43 (UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/AutOffload.cs",
+  "at": 1582,
+  "item": "hh-audit-1024",
+  "reason": "blame: hh-audit c1 rows 3-7, 20-43 (UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/AutOffload.cs",
+  "at": 1586,
+  "item": "hh-audit-1024",
+  "reason": "blame: hh-audit c1 rows 3-7, 20-43 (UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/AutOffload.cs",
+  "at": 1600,
+  "item": "hh-audit-1024",
+  "reason": "blame: household exemption removed for alarm teardown, auto"
+ },
+ {
+  "file": "mods/ts3fixes/src/AutOffload.cs",
+  "at": 1602,
+  "item": "hh-audit-1024",
+  "reason": "blame: hh-audit c1 rows 3-7, 20-43 (UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/AutOffload.cs",
+  "at": 1605,
+  "item": "hh-audit-1024",
+  "reason": "blame: hh-audit c1 rows 3-7, 20-43 (UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/AutShadow.cs",
+  "at": 1027,
+  "item": "hh-audit-1024",
+  "reason": "blame: household exemption removed for alarm teardown, auto"
+ },
+ {
+  "file": "mods/ts3fixes/src/Batch582hLogic.cs",
+  "at": 90,
+  "switches": [
+   "midlifetripmerge"
+  ],
+  "reason": "PR #1127 docs/2052 section 4 midlifetripmerge (kMidlifeTripMerge, on)"
+ },
+ {
+  "file": "mods/ts3fixes/src/Batch589Logic.cs",
+  "at": 416,
+  "item": "save-stack-savehold",
+  "reason": "save path docs/1016 (old hook bodies kept for saves, SaveHold numbers on sleeping frames, savestackmap dump, G4 hold): 2c160e150c 📥 Import PR #485 (Dalexlol)×1 |"
+ },
+ {
+  "file": "mods/ts3fixes/src/BoatRoamCap.cs",
+  "at": 71,
+  "item": "hh-audit-1024",
+  "reason": "by code read (not by blame): the hunk removes or adds a household/selected-Sim exemption (docs/1024, 12-17 rule): c6d26cc0b0 📥 Import PR #585 (Dalexlol):"
+ },
+ {
+  "file": "mods/ts3fixes/src/BoatRoamCap.cs",
+  "at": 123,
+  "item": "hh-audit-1024",
+  "reason": "by code read (not by blame): the hunk removes or adds a household/selected-Sim exemption (docs/1024, 12-17 rule): c6d26cc0b0 📥 Import PR #585 (Dalexlol):"
+ },
+ {
+  "file": "mods/ts3fixes/src/CallCensus.cs",
+  "at": 199,
+  "item": "save-stack-savehold",
+  "reason": "save path docs/1016 (old hook bodies kept for saves, SaveHold numbers on sleeping frames, savestackmap dump, G4 hold): 2636c59e8e 📥 Import PR #540 (Dalexlol batch"
+ },
+ {
+  "file": "mods/ts3fixes/src/CelebrityFans.cs",
+  "at": 63,
+  "item": "hh-audit-1024",
+  "reason": "blame: hh-audit c1 rows 3-7, 20-43 (UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/CloudedBorn.cs",
+  "at": 784,
+  "item": "save-stack-savehold",
+  "reason": "save path docs/1016 (old hook bodies kept for saves, SaveHold numbers on sleeping frames, savestackmap dump, G4 hold): fdb09fd4ed ✨ savestackmap: GoHomeHook and VirtualHomeHook join,"
+ },
+ {
+  "file": "mods/ts3fixes/src/DeadRefsDescRev.cs",
+  "at": 698,
+  "item": "save-stack-savehold",
+  "reason": "save path docs/1016 (old hook bodies kept for saves, SaveHold numbers on sleeping frames, savestackmap dump, G4 hold): 85a5c65ff9 🐛 deadref travel return: no simler90"
+ },
+ {
+  "file": "mods/ts3fixes/src/EpBatch1bLogic.cs",
+  "at": 567,
+  "item": "save-stack-savehold",
+  "reason": "save path docs/1016 (old hook bodies kept for saves, SaveHold numbers on sleeping frames, savestackmap dump, G4 hold): 2636c59e8e 📥 Import PR #540 (Dalexlol batch"
+ },
+ {
+  "file": "mods/ts3fixes/src/Fixes.cs",
+  "at": 603,
+  "item": "save-stack-savehold",
+  "reason": "save path docs/1016 (old hook bodies kept for saves, SaveHold numbers on sleeping frames, savestackmap dump, G4 hold): 85d0a68fad 🔧 unseenfbfinish swaps PerformAction only when"
+ },
+ {
+  "file": "mods/ts3fixes/src/Fixes.cs",
+  "at": 4880,
+  "item": "hh-audit-1024",
+  "reason": "blame: hh-audit c4: household exemption dropp"
+ },
+ {
+  "file": "mods/ts3fixes/src/Fixes.cs",
+  "at": 4892,
+  "item": "hh-audit-1024",
+  "reason": "blame: hh-audit c4: household exemption dropp"
+ },
+ {
+  "file": "mods/ts3fixes/src/Fixes.cs",
+  "at": 4894,
+  "item": "hh-audit-1024",
+  "reason": "blame: hh-audit c4: household exemption dropp"
+ },
+ {
+  "file": "mods/ts3fixes/src/FlagWaitCore.cs",
+  "at": 23,
+  "switches": [
+   "flagwait"
+  ],
+  "reason": "Duet PR #3 watcher start flag reset at world quit (kFlagWait)"
+ },
+ {
+  "file": "mods/ts3fixes/src/ObjFailMemo.cs",
+  "at": 50,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household audit c3: throttles, memos, ca"
+ },
+ {
+  "file": "mods/ts3fixes/src/OutfitWait.cs",
+  "at": 180,
+  "item": "hh-audit-1024",
+  "reason": "blame: hh-audit: mutants for 5 Core files, Ou"
+ },
+ {
+  "file": "mods/ts3fixes/src/OutfitWait.cs",
+  "at": 266,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household audit c3: throttles, memos, ca"
+ },
+ {
+  "file": "mods/ts3fixes/src/PaparazziCooldown.cs",
+  "at": 55,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household audit c3: throttles, memos, ca"
+ },
+ {
+  "file": "mods/ts3fixes/src/PenWait.cs",
+  "at": 57,
+  "switches": [
+   "flagwait"
+  ],
+  "reason": "Duet PR #3: KidsWaitWorldQuit also quits the flagwait watcher (kFlagWait)"
+ },
+ {
+  "file": "mods/ts3fixes/src/PenWait.cs",
+  "at": 98,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household audit c3: throttles, memos, ca"
+ },
+ {
+  "file": "mods/ts3fixes/src/PetArrivePoint.cs",
+  "at": 68,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household audit c3: throttles, memos, ca"
+ },
+ {
+  "file": "mods/ts3fixes/src/PetRelax.cs",
+  "at": 115,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household audit c3: throttles, memos, ca"
+ },
+ {
+  "file": "mods/ts3fixes/src/PoolFailMemo.cs",
+  "at": 42,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household audit c3: throttles, memos, ca"
+ },
+ {
+  "file": "mods/ts3fixes/src/ReachAssist.cs",
+  "at": 357,
+  "item": "hh-audit-1024",
+  "reason": "by code read (not by blame): the hunk removes or adds a household/selected-Sim exemption (docs/1024, 12-17 rule): b55a9583de 🐛 Reach snaps: real household"
+ },
+ {
+  "file": "mods/ts3fixes/src/ReachAssistCore.cs",
+  "at": 343,
+  "item": "hh-audit-1024",
+  "reason": "by code read (not by blame): the hunk removes or adds a household/selected-Sim exemption (docs/1024, 12-17 rule): b55a9583de 🐛 Reach snaps: real household"
+ },
+ {
+  "file": "mods/ts3fixes/src/ReachCache.cs",
+  "at": 216,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household audit c3: throttles, memos, ca"
+ },
+ {
+  "file": "mods/ts3fixes/src/ReachDoor.cs",
+  "at": 219,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household audit c3: throttles, memos, ca"
+ },
+ {
+  "file": "mods/ts3fixes/src/ReachMemo.cs",
+  "at": 193,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household audit c3: throttles, memos, ca"
+ },
+ {
+  "file": "mods/ts3fixes/src/ReachMemoDish.cs",
+  "at": 79,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household audit c3: throttles, memos, ca"
+ },
+ {
+  "file": "mods/ts3fixes/src/ReplanDefer.cs",
+  "at": 83,
+  "item": "hh-audit-1024",
+  "reason": "by code read (not by blame): the hunk removes or adds a household/selected-Sim exemption (docs/1024, 12-17 rule): f738856fd8 🐛 Drains and one-shot tasks"
+ },
+ {
+  "file": "mods/ts3fixes/src/RouteBackoff.cs",
+  "at": 629,
+  "item": "hh-audit-1024",
+  "reason": "blame: hh-audit c3: revert SimRefsDeadSim hou"
+ },
+ {
+  "file": "mods/ts3fixes/src/RouteBackoff.cs",
+  "at": 903,
+  "item": "hh-audit-1024",
+  "reason": "blame: hh-audit c3: revert SimRefsDeadSim hou"
+ },
+ {
+  "file": "mods/ts3fixes/src/RouteFixes.cs",
+  "at": 475,
+  "item": "save-stack-savehold",
+  "reason": "save path docs/1016 (old hook bodies kept for saves, SaveHold numbers on sleeping frames, savestackmap dump, G4 hold): 93a8c03dc5 ⚡️ watchdoglockskip: idle route check skips"
+ },
+ {
+  "file": "mods/ts3fixes/src/RouteSources.cs",
+  "at": 284,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household audit c3: throttles, memos, ca"
+ },
+ {
+  "file": "mods/ts3fixes/src/SaveNames.cs",
+  "at": 39,
+  "item": "save-stack-savehold",
+  "reason": "save path docs/1016 (old hook bodies kept for saves, SaveHold numbers on sleeping frames, savestackmap dump, G4 hold): 85d0a68fad 🔧 unseenfbfinish swaps PerformAction only when"
+ },
+ {
+  "file": "mods/ts3fixes/src/SaveStackDump.cs",
+  "at": 1,
+  "item": "save-stack-savehold",
+  "reason": "save path docs/1016 (old hook bodies kept for saves, SaveHold numbers on sleeping frames, savestackmap dump, G4 hold): 3d3f049d0d ✨ Log-only dump of real saved"
+ },
+ {
+  "file": "mods/ts3fixes/src/SavedStacks.cs",
+  "at": 58,
+  "item": "save-stack-savehold",
+  "reason": "save path docs/1016 (old hook bodies kept for saves, SaveHold numbers on sleeping frames, savestackmap dump, G4 hold): b44e24ec4e ✨ savestackmap: the hooks that write"
+ },
+ {
+  "file": "mods/ts3fixes/src/SavedStacks.cs",
+  "at": 66,
+  "item": "save-stack-savehold",
+  "reason": "save path docs/1016 (old hook bodies kept for saves, SaveHold numbers on sleeping frames, savestackmap dump, G4 hold): c71e88bbbf 🐛 WIP: saved stacks kept at"
+ },
+ {
+  "file": "mods/ts3fixes/src/SeatClash.cs",
+  "at": 268,
+  "item": "save-stack-savehold",
+  "reason": "save path docs/1016 (old hook bodies kept for saves, SaveHold numbers on sleeping frames, savestackmap dump, G4 hold): 8e10bc8adb 🚧 Unsavable hook frames, rc4 fix"
+ },
+ {
+  "file": "mods/ts3fixes/src/ServiceFix.cs",
+  "at": 221,
+  "item": "hh-audit-1024",
+  "reason": "by code read (not by blame): the hunk removes or adds a household/selected-Sim exemption (docs/1024, 12-17 rule): 6972f044bd 🐛 Import PR #1115: service"
+ },
+ {
+  "file": "mods/ts3fixes/src/ShareLanes.cs",
+  "at": 155,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household audit c3: throttles, memos, ca"
+ },
+ {
+  "file": "mods/ts3fixes/src/ShowStageRelease.cs",
+  "at": 107,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household audit c3: throttles, memos, ca"
+ },
+ {
+  "file": "mods/ts3fixes/src/ShowerShareCore.cs",
+  "at": 68,
+  "switches": [
+   "showerpee",
+   "showerpeehh",
+   "showerpeeplan",
+   "showerpeeplanhh"
+  ],
+  "reason": "PeeScope: hh switch scope of showerpee/showerpeeplan (commit b84d7ff659); Steam final2 and EA final3 showerpeeplan jobs ran it"
+ },
+ {
+  "file": "mods/ts3fixes/src/ShowtimeLogic.cs",
+  "at": 219,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household audit c3: throttles, memos, ca"
+ },
+ {
+  "file": "mods/ts3fixes/src/ShuffleboardNpcCap.cs",
+  "at": 63,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household audit c3: throttles, memos, ca"
+ },
+ {
+  "file": "mods/ts3fixes/src/SibHits.cs",
+  "at": 163,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household audit c3: throttles, memos, ca"
+ },
+ {
+  "file": "mods/ts3fixes/src/SibHits.cs",
+  "at": 204,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household audit c3: throttles, memos, ca"
+ },
+ {
+  "file": "mods/ts3fixes/src/SimResetAlarms.cs",
+  "at": 150,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household audit c3: throttles, memos, ca"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenBoatLand.cs",
+  "at": 98,
+  "item": "hh-audit-1024",
+  "reason": "blame: hh-audit c4: household exemption dropp"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallback.cs",
+  "at": 235,
+  "item": "hh-audit-1024",
+  "reason": "blame: UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallback.cs",
+  "at": 239,
+  "item": "hh-audit-1024",
+  "reason": "blame: UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallback.cs",
+  "at": 253,
+  "item": "hh-audit-1024",
+  "reason": "blame: UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallback.cs",
+  "at": 527,
+  "item": "hh-audit-1024",
+  "reason": "blame: UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallback.cs",
+  "at": 1106,
+  "item": "hh-audit-1024",
+  "reason": "blame: UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallback.cs",
+  "at": 1245,
+  "item": "hh-audit-1024",
+  "reason": "blame: UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallback.cs",
+  "at": 1259,
+  "item": "hh-audit-1024",
+  "reason": "blame: UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallback.cs",
+  "at": 1261,
+  "item": "hh-audit-1024",
+  "reason": "blame: UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallback.cs",
+  "at": 1269,
+  "item": "hh-audit-1024",
+  "reason": "blame: UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallback.cs",
+  "at": 1301,
+  "item": "hh-audit-1024",
+  "reason": "blame: UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallbackCore.cs",
+  "at": 27,
+  "item": "hh-audit-1024",
+  "reason": "blame: UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenFallbackCore.cs",
+  "at": 103,
+  "item": "hh-audit-1024",
+  "reason": "by code read (not by blame): the hunk removes or adds a household/selected-Sim exemption (docs/1024, 12-17 rule): f40e1b5e22 📥 Import PR #589 (Dalexlol):"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenSkip.cs",
+  "at": 134,
+  "item": "hh-audit-1024",
+  "reason": "blame: hh-audit ufwhy: rest of the UfWhyCut r"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenSkip.cs",
+  "at": 170,
+  "item": "hh-audit-1024",
+  "reason": "blame: hh-audit ufwhy: rest of the UfWhyCut r"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenThrottle.cs",
+  "at": 74,
+  "item": "hh-audit-1024",
+  "reason": "by code read (not by blame): the hunk removes or adds a household/selected-Sim exemption (docs/1024, 12-17 rule): 33088be812 ✨ Unseen script throttle: per-Sim"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenThrottle.cs",
+  "at": 191,
+  "item": "hh-audit-1024",
+  "reason": "blame: UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenThrottle.cs",
+  "at": 199,
+  "item": "hh-audit-1024",
+  "reason": "blame: UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenThrottle.cs",
+  "at": 215,
+  "item": "hh-audit-1024",
+  "reason": "by code read (not by blame): the hunk removes or adds a household/selected-Sim exemption (docs/1024, 12-17 rule): a7a7a10b34 ✨ D1 unseenpark: idle unseen"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenTraffic.cs",
+  "at": 192,
+  "item": "hh-audit-1024",
+  "reason": "by code read (not by blame): the hunk removes or adds a household/selected-Sim exemption (docs/1024, 12-17 rule): 056eb1917a 📥 Import PR #499 (Dalexlol):"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenTraffic.cs",
+  "at": 227,
+  "item": "hh-audit-1024",
+  "reason": "by code read (not by blame): the hunk removes or adds a household/selected-Sim exemption (docs/1024, 12-17 rule): 056eb1917a 📥 Import PR #499 (Dalexlol):"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenViewers.cs",
+  "at": 207,
+  "item": "hh-audit-1024",
+  "reason": "blame: hh-audit c4: household exemption dropp"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenViewers.cs",
+  "at": 251,
+  "switches": [
+   "viewerpushdelta"
+  ],
+  "reason": "commit 73bada4627: viewer push cadence (kViewerPushDelta)"
+ },
+ {
+  "file": "mods/ts3fixes/src/UnseenViewers.cs",
+  "at": 411,
+  "item": "hh-audit-1024",
+  "reason": "blame: hh-audit c4: household exemption dropp"
+ },
+ {
+  "file": "mods/ts3fixes/src/VehicleLeaks.cs",
+  "at": 208,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household rule docs/1024: group c4 bug"
+ },
+ {
+  "file": "mods/ts3fixes/src/VehicleLeaks.cs",
+  "at": 452,
+  "item": "hh-audit-1024",
+  "reason": "by code read (not by blame): the hunk removes or adds a household/selected-Sim exemption (docs/1024, 12-17 rule): 0c7f63596f 🐛 Import PR #368: UI,"
+ },
+ {
+  "file": "mods/ts3fixes/src/VehicleLeaks.cs",
+  "at": 460,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household rule docs/1024: group c4 bug"
+ },
+ {
+  "file": "mods/ts3fixes/src/VehicleLeaks.cs",
+  "at": 470,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household rule docs/1024: group c4 bug"
+ },
+ {
+  "file": "mods/ts3fixes/src/VehicleLeaks.cs",
+  "at": 485,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household rule docs/1024: group c4 bug"
+ },
+ {
+  "file": "mods/ts3fixes/src/VhomeFadeWalk.cs",
+  "at": 86,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household rule docs/1024: group c4 bug"
+ },
+ {
+  "file": "mods/ts3fixes/src/VhomeFadeWalk.cs",
+  "at": 242,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household rule docs/1024: group c4 bug"
+ },
+ {
+  "file": "mods/ts3fixes/src/VhomeFadeWalk.cs",
+  "at": 305,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household rule docs/1024: group c4 bug"
+ },
+ {
+  "file": "mods/ts3fixes/src/WakePark.cs",
+  "at": 114,
+  "item": "hh-audit-1024",
+  "reason": "blame: UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/WakePark.cs",
+  "at": 117,
+  "item": "hh-audit-1024",
+  "reason": "blame: UfWhyCut"
+ },
+ {
+  "file": "mods/ts3fixes/src/WalkStyleLeak77.cs",
+  "at": 144,
+  "item": "save-stack-savehold",
+  "reason": "save path docs/1016 (old hook bodies kept for saves, SaveHold numbers on sleeping frames, savestackmap dump, G4 hold): fdb09fd4ed ✨ savestackmap: GoHomeHook and VirtualHomeHook join,"
+ },
+ {
+  "file": "mods/ts3fixes/src/WildLotSkip.cs",
+  "at": 56,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household rule docs/1024: group c4 bug"
+ },
+ {
+  "file": "mods/ts3fixes/src/WildLotSkip.cs",
+  "at": 190,
+  "switches": [
+   "wildlotskip"
+  ],
+  "reason": "reflection Invoke replaced by a bound delegate inside WildLotSkip (kWildLotSkip, ships off)"
+ },
+ {
+  "file": "mods/ts3fixes/src/WildLotSkip.cs",
+  "at": 193,
+  "switches": [
+   "wildlotskip"
+  ],
+  "reason": "same delegate swap (kWildLotSkip, ships off)"
+ },
+ {
+  "file": "mods/ts3fixes/src/WindowReachMemo.cs",
+  "at": 93,
+  "item": "hh-audit-1024",
+  "reason": "blame: Household rule docs/1024: group c4 bug"
+ },
+ {
+  "file": "native/ts3native/autshadow-run.cpp",
+  "at": 51,
+  "item": "icall-stub-infra",
+  "reason": "always-on inert icall stubs (icguard.inl, g_icGuardDone), no switch; commits db0ba91e37, ca90565884; reviewed OK in Session 9 (task A)"
+ },
+ {
+  "file": "native/ts3native/autshadow-run.cpp",
+  "at": 1045,
+  "item": "icall-stub-infra",
+  "reason": "always-on inert icall stubs (icguard.inl, g_icGuardDone), no switch; commits db0ba91e37, ca90565884; reviewed OK in Session 9 (task A)"
+ },
+ {
+  "file": "native/ts3native/doorshare.cpp",
+  "at": 164,
+  "item": "hh-audit-1024",
+  "reason": "blame: hh-audit native, 5 of 9 REMOVE rows ed"
+ },
+ {
+  "file": "native/ts3native/hostcalls.cpp",
+  "at": 349,
+  "item": "hh-audit-1024",
+  "reason": "blame: hh-audit native, 5 of 9 REMOVE rows ed"
+ },
+ {
+  "file": "native/ts3native/plandeadline.cpp",
+  "at": 125,
+  "item": "hh-audit-1024",
+  "reason": "by code read (not by blame): the hunk removes or adds a household/selected-Sim exemption (docs/1024, 12-17 rule): 47c58bc583 🐛 Import PR #405: sim-cycle"
+ },
+ {
+  "file": "native/ts3native/ts3native.cpp",
+  "at": 4906,
+  "item": "hh-audit-1024",
+  "reason": "by code read (not by blame): the hunk removes or adds a household/selected-Sim exemption (docs/1024, 12-17 rule): eb495ba13c 🐛 KdExemptSeen: no KindDeadlines cut"
+ },
+ {
+  "file": "native/ts3native/ts3native.cpp",
+  "at": 6238,
+  "item": "hh-audit-1024",
+  "reason": "blame: HouseholdToo: opt-in switch lift"
+ },
+ {
+  "file": "native/ts3native/ts3native.cpp",
+  "at": 6290,
+  "item": "hh-audit-1024",
+  "reason": "blame: hh-audit native, all REMOVE rows edite"
+ },
+ {
+  "file": "native/ts3native/ts3native.cpp",
+  "at": 7323,
+  "item": "icall-stub-infra",
+  "reason": "always-on inert icall stubs (icguard.inl, g_icGuardDone), no switch; commits db0ba91e37, ca90565884; reviewed OK in Session 9 (task A)"
+ },
+ {
+  "file": "native/ts3native/unseen.cpp",
+  "at": 422,
+  "item": "icall-stub-infra",
+  "reason": "always-on inert icall stubs (icguard.inl, g_icGuardDone), no switch; commits db0ba91e37, ca90565884; reviewed OK in Session 9 (task A)"
+ },
+ {
+  "file": "native/ts3native/unseen.cpp",
+  "at": 424,
+  "item": "icall-stub-infra",
+  "reason": "always-on inert icall stubs (icguard.inl, g_icGuardDone), no switch; commits db0ba91e37, ca90565884; reviewed OK in Session 9 (task A)"
+ },
+ {
+  "file": "native/ts3native/worldpre.cpp",
+  "at": 167,
+  "item": "hh-audit-1024",
+  "reason": "blame: hh-audit native, all REMOVE rows edite"
+ },
+ {
+  "file": "native/ts3native/worldpre.cpp",
+  "at": 179,
+  "item": "hh-audit-1024",
+  "reason": "by code read (not by blame): the hunk removes or adds a household/selected-Sim exemption (docs/1024, 12-17 rule): aeb052a914 📥 Import PR #681 (Dalexlol)×4"
+ },
+ {
+  "file": "mods/ts3fixes/src/CrowdPort.cs",
+  "at": 372,
+  "switches": [
+   "crowdport"
+  ],
+  "reason": "PR #658 (dnf commit dafbfbec5b): CrowdPort exit table change"
+ },
+ {
+  "file": "mods/ts3fixes/src/CelebrityFans.cs",
+  "at": 59,
+  "item": "hh-audit-1024",
+  "reason": "by code read, NEW since c3b4b3e957 (final candidate commits 5a52ec9952, 2462b1bd3f, 52e6b9f8b4): celebwaitreact keeps the released CfGo signature (hook bodies)"
+ },
+ {
+  "file": "mods/ts3fixes/src/CelebrityFans.cs",
+  "at": 65,
+  "item": "hh-audit-1024",
+  "reason": "by code read, NEW since c3b4b3e957 (final candidate commits 5a52ec9952, 2462b1bd3f, 52e6b9f8b4): celebwaitreact: household, selected and unknown-scope pairs keep their saved list"
+ },
+ {
+  "file": "mods/ts3fixes/src/CelebrityFansCore.cs",
+  "at": 34,
+  "item": "hh-audit-1024",
+  "reason": "by code read, NEW since c3b4b3e957 (final candidate commits 5a52ec9952, 2462b1bd3f, 52e6b9f8b4): same: scope test of celebwaitreact"
+ },
+ {
+  "file": "mods/ts3fixes/src/SibHits.cs",
+  "at": 236,
+  "item": "hh-audit-1024",
+  "reason": "by code read, NEW since c3b4b3e957 (final candidate commits 5a52ec9952, 2462b1bd3f, 52e6b9f8b4): fertilitybuff: household, selected and unknown-scope Sims keep EA body (save data)"
+ },
+ {
+  "file": "mods/ts3fixes/src/SibHits.cs",
+  "at": 285,
+  "item": "hh-audit-1024",
+  "reason": "by code read, NEW since c3b4b3e957 (final candidate commits 5a52ec9952, 2462b1bd3f, 52e6b9f8b4): same: fertilitybuff scope test"
+ }
+]

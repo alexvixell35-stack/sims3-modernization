@@ -1,0 +1,104 @@
+{
+  "note": "fo11-fire-1204 (docs/358 §18, FO-11, WRITTEN, NOT RUN): the fire model. Three jobs: a lit fireplace blocks the park with farobjfire off and a live fire excludes the lot (X10); the fireplace check skipped while parked and left to EA at promote, EA fire count 0 as the model; the home lot never parked and nothing modelled near the household. Gate: queue PASS, fireNearHousehold 0, farFireSeedBad 0, farobjParkedHousehold 0. Build set game-copy/fo11-1204/. Repin to the current master set before a game run.",
+  "agentPackage": "game-copy/fo11-1204/ts3agent.package",
+  "rewind": "auto",
+  "stopQueueOnFail": false,
+  "jobs": [
+    {
+      "id": "bp-fo11-fire-block",
+      "note": "[est 12 min] repro farfire-block: a lit fireplace ends the park (farobjBlockByFire); a live fire excludes the lot (X10).",
+      "asi": "game-copy/fo11-1204/ts3native.asi",
+      "iniBase": "game-copy/fo11-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo11-1204/ts3fixes.package",
+      "pinReason": "fo11-1204 stage (branch feature/fo11-fire-1204): ts3fixes.package and ts3agent.package built from the branch tip; ts3native.asi / .ini copied from the fo89-1204 stage (no native change).",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 24,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 8,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farobjapply,farhold",
+          "repro": "farfire-block",
+          "fixesRequire": "farFireSeeded>=1,farobjBlockByFire>=1,farFireBurns>=1,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjParkedHousehold<=0,fireNearHousehold<=0,farFireSeedBad<=0,farFireErrors<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farFire,fireNear,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    },
+    {
+      "id": "bp-fo11-fire-model",
+      "note": "[est 12 min] repro farfire-model-promote: the fireplace check is skipped while parked, left to EA at promote; EA fire count 0 as the model.",
+      "asi": "game-copy/fo11-1204/ts3native.asi",
+      "iniBase": "game-copy/fo11-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo11-1204/ts3fixes.package",
+      "pinReason": "fo11-1204 stage (branch feature/fo11-fire-1204): ts3fixes.package and ts3agent.package built from the branch tip; ts3native.asi / .ini copied from the fo89-1204 stage (no native change).",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 24,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 8,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farobjapply,farhold,farobjfire",
+          "repro": "farfire-model-promote",
+          "fixesRequire": "farFireSeeded>=1,farobjFireSkip>=1,farobjFireLeft>=1,farobjFireChecks>=1,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjParkedHousehold<=0,fireNearHousehold<=0,farFireSeedBad<=0,farFireErrors<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farFire,fireNear,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    },
+    {
+      "id": "bp-fo11-fire-household",
+      "note": "[est 10 min] repro farfire-household-never: home lot gate-true, never parked or held; nothing modelled near the household.",
+      "asi": "game-copy/fo11-1204/ts3native.asi",
+      "iniBase": "game-copy/fo11-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo11-1204/ts3fixes.package",
+      "pinReason": "fo11-1204 stage (branch feature/fo11-fire-1204): ts3fixes.package and ts3agent.package built from the branch tip; ts3native.asi / .ini copied from the fo89-1204 stage (no native change).",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 24,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 8,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farobjapply,farhold,farobjfire",
+          "repro": "farfire-household-never",
+          "fixesRequire": "farobjPark>=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjParkedHousehold<=0,fireNearHousehold<=0,farFireSeedBad<=0,farFireErrors<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farFire,fireNear,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    }
+  ]
+}

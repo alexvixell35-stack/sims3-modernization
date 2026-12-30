@@ -52,7 +52,7 @@ static void TestDirWatchGuard() {
     // the logged watch path never holds the profile path (players share ts3native.log): \Users\ rule with no needles,
     // <TS3User> with them
     static unsigned char obj[0x244];
-    const wchar_t* const kWatched = L"C:\\Users\\<user>\\Documents\\Electronic Arts\\The Sims 3\\Mods";
+    const wchar_t* const kWatched = L"C:\\Users\\Alice\\Documents\\Electronic Arts\\The Sims 3\\Mods";
     memset(obj, 0, sizeof(obj));
     memcpy(obj + 0xC, kWatched, (wcslen(kWatched) + 1) * sizeof(wchar_t));
     const int saved = g_crNeedleN;
@@ -60,8 +60,8 @@ static void TestDirWatchGuard() {
     g_crNeedleN = 0;
     DwgPath(obj, p, sizeof(p));
     assert(!strstr(p, "Alice") && !strcmp(p, "C:\\Users\\<user>\\Documents\\Electronic Arts\\The Sims 3\\Mods"));
-    CrAddNeedle(L"C:\\Users\\<user>\\Documents\\Electronic Arts\\The Sims 3\\", "<TS3User>", 4);
-    CrAddNeedle(L"C:\\Users\\<user>", "<home>", 4);
+    CrAddNeedle(L"C:\\Users\\alice\\Documents\\Electronic Arts\\The Sims 3\\", "<TS3User>", 4);
+    CrAddNeedle(L"C:\\Users\\alice", "<home>", 4);
     DwgPath(obj, p, sizeof(p));
     assert(!strcmp(p, "<TS3User>\\Mods"));
     g_crNeedleN = saved;

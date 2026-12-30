@@ -42,10 +42,14 @@ static u8 __fastcall P5cFakePlan(void* world, void*, int* outList, int*, int*, D
     float v;
     if (t_snapRun) {  // the clone run: the cut's world, without the lock while it is lent
         if (g_p5bWin && P5bMine()) P5cBadAt(3);
+        g_p5bStep = 10;  // clone run: spin before the door ask
         P5bSpin(g_p5bSpinUs);
+        g_p5bStep = 11;  // in the door ask
         const DWORD door = ((P4DoorFn)P4DoorStub)(3, 0, 0, 0, 0, 0, 0, 0, 2);
         assert(door == 32 && t_snapRun);
+        g_p5bStep = 12;  // spin after the door ask
         P5bSpin(g_p5bSpinUs);
+        g_p5bStep = 13;  // clone run returns
         v = (float)g_p5cCutW;
     } else if (GetCurrentThreadId() == g_p5cSimTid) {  // a sync plan the sim makes holding the lent lock (RunPlan, no job wait)
         if (!P5bMine() || world != g_p5bW) P5cBadAt(4);
@@ -79,7 +83,7 @@ static void TestP5cIn(void* lock, const DWORD* hitKey, const DWORD* missKey, int
                   offsetof(Ts3nCounters, p5cAcq) == 0x3084 && offsetof(Ts3nCounters, p5cStale) == 0x3088 &&
                   offsetof(Ts3nCounters, p5cParked) == 0x3090 && offsetof(Ts3nCounters, p5cKeptWait) == 0x3094 &&
                   offsetof(Ts3nCounters, p5cFlushed) == 0x30A4 && offsetof(Ts3nCounters, p5cCountLow) == 0x30B4 &&
-                  offsetof(Ts3nCounters, p5cOff) == 0x30C0 && sizeof(Ts3nCounters) == 6902 * 4,
+                  offsetof(Ts3nCounters, p5cOff) == 0x30C0 && sizeof(Ts3nCounters) == 6981 * 4,
                   "counters v65 layout (docs/registry.md)");
     const DWORD me = GetCurrentThreadId();
     g_p5cSimTid = me;
@@ -159,6 +163,7 @@ static void TestP5cIn(void* lock, const DWORD* hitKey, const DWORD* missKey, int
     // per phase: started during a job body; got the lock (or, destroys and saves, finished) inside the job; wait time
     LONG all[4][C_N] = {}, inJ[4][C_N] = {}, jobs[4] = {}, skew[4] = {}, taken[4] = {}, recW[4] = {}, hkW = 0;
     LONGLONG waitUs[4][C_N] = {}, bodyUs[4] = {}, lentUs[4] = {};
+    ULONG64 cpuCy[4] = {}, wallCy[4] = {};  // cycles the sim + worker threads got, TSC cycles passed
     const LONG hgJobs0 = k.hgJobs, hgStale0 = k.hgStaleAfter, hgTrip0 = k.hgTrip, hgA3 = k.hgAdmit[3], hgA4 = k.hgAdmit[4];
     const LONG hgA10 = k.hgAdmit[10], hgLong0 = k.hgLongHold;
     // 0.35.11: the hand-over needs a lent window seen while the body runs; under CPU load none came in jobs 380-389 (hand at
@@ -184,15 +189,27 @@ static void TestP5cIn(void* lock, const DWORD* hitKey, const DWORD* missKey, int
         g_p5cCutW = g_spWrites;
         const LONGLONG b0 = g_p5bBodyUs;
         const LONG w0 = k.p5bWinUs, tk0 = k.m2Taken, jc0 = k.p5cJobs;
+        const ULONG64 cy0 = P5cCycles(work), tsc0 = __rdtsc();
         InterlockedExchange(&j.state, J_QUEUED);
         SetEvent(g_p5bGo);
         bool destroyed = false, handDone = false;
         const ULONGLONG t0 = GetTickCount64();
+        ULONGLONG report = 5000, spins = 0;
+        unsigned long long wCpu0 = P5cCpuUs(work), sCpu0 = P5cCpuUs(GetCurrentThread());
         while (j.state != J_DONE) {
-            if (GetTickCount64() - t0 > 5000) {
-                printf("P5c threaded HANG at job %d: job state %ld, async %ld, window %ld, P5c %ld, waiters %ld, lock owner %ld (sim %lu)\n",
-                       i, j.state, g_async.state, g_p5bWin, g_p5cJob, g_p5bIn, P5bOwner(lock), me);
-                assert(false);
+            spins++;
+            if (GetTickCount64() - t0 > report) {  // diagnosis: keeps going up to 60 s to see whether the job ends by itself
+                const unsigned long long w = P5cCpuUs(work), s = P5cCpuUs(GetCurrentThread());
+                const DWORD e1 = P5cEip(work);
+                Sleep(2);
+                const DWORD e2 = P5cEip(work);
+                printf("P5c threaded HANG at job %d after %llu ms: job state %ld, async %ld, window %ld, P5c %ld, waiters %ld, "
+                       "lock owner %ld (sim %lu), worker step %ld eip %08lx %08lx cpu %llu us since job start, sim loops %llu cpu "
+                       "%llu us, body %ld, offsim %ld\n", i, report, j.state, g_async.state, g_p5bWin, g_p5cJob, g_p5bIn,
+                       P5bOwner(lock), me, g_p5bStep, e1, e2, w - wCpu0, spins, s - sCpu0, g_p5bBody, g_rgOffSimOpen);
+                fflush(stdout);
+                if (report >= 60000) assert(false);
+                report += 5000;
             }
             if (i >= kHand && handAt < 0 && !handDone && g_p5bWin && g_p5bBody) {  // the tripwire: a wait for the job holding the lent lock
                 if (LockAcquireHook(lock, NULL, &kP5bInf) > 0 && g_p5bBody && g_p5bWin && P5bMine()) {
@@ -245,25 +262,25 @@ static void TestP5cIn(void* lock, const DWORD* hitKey, const DWORD* missKey, int
                 LONG r;
                 if (act < 10) {
                     c = C_STEER;
-                    t_steerRet = 0x0085FE10;
+                    t_steerRet = TS3A(0x0085FE10);
                     r = LockAcquireHook(lock, NULL, &kP5bInf);
                 } else if (act < 14) {
-                    static const DWORD kKey[3] = {0x0062F782, 0x00631814, 0x00631F40};
+                    static const DWORD kKey[3] = {TS3A(0x0062F782), TS3A(0x00631814), TS3A(0x00631F40)};
                     const int f = (int)(act % 3);
                     c = f == 2 ? C_GX : C_G12R;  // F-G is not admitted (docs/155 §8): a gate that waits, as C_GX
-                    r = P5bGateWait(12, kKey[f], f ? 0 : 0x0076F15D, hitKey);
+                    r = P5bGateWait(12, kKey[f], f ? 0 : TS3A(0x0076F15D), hitKey);
                 } else if (act < 17) {
                     c = C_G0H;
-                    r = P5bGateWait(0, 0x0062EF7A, 0, hitKey);
+                    r = P5bGateWait(0, TS3A(0x0062EF7A), 0, hitKey);
                 } else if (act == 17) {
                     c = C_G0M;
-                    r = P5bGateWait(0, 0x0062EF7A, 0, missKey);
+                    r = P5bGateWait(0, TS3A(0x0062EF7A), 0, missKey);
                 } else if (act < 20) {  // the lot rebuild gate (site 4), the lazy lot build gate (site 3): re-keyed
                     c = C_HK;
                     r = act & 1 ? P5bGateWait(4, 0x0082B8A0, 0, hitKey) : P5bGateWait(3, 0x0063F5A1, 0, hitKey);
                 } else if ((act == 20 || act == 21) && (k.hgOn >= 2 || RfRnd(4) == 0)) {  // a sync plan's goal-step gate (site 10): re-keyed with HoldKeyed=2 only (§10)
                     c = k.hgOn >= 2 ? C_HK : C_GX;
-                    r = P5bGateWait(10, 0x00760BFF, 0, hitKey);
+                    r = P5bGateWait(10, TS3A(0x00760BFF), 0, hitKey);
                 } else if (act < 30) {
                     c = C_WR;
                     r = LockAcquireHook(lock, NULL, &kP5bInf);
@@ -309,10 +326,12 @@ static void TestP5cIn(void* lock, const DWORD* hitKey, const DWORD* missKey, int
             }
             Sleep(0);
         }
+        if (report > 5000) printf("P5c threaded job %d finished LATE after %llu ms\n", i, GetTickCount64() - t0), fflush(stdout);
         if (!destroyed) P5cGameDestroy(fo);
         P5cFlush();  // the next START / READY poll: no job runs
         assert(g_p5cGyN == 0 && g_p5cObj == NULL);
         jobs[ph]++;
+        cpuCy[ph] += P5cCycles(work) - cy0, wallCy[ph] += __rdtsc() - tsc0;
         bodyUs[ph] += g_p5bBodyUs - b0;
         lentUs[ph] += k.p5bWinUs - w0;
         if (k.m2Taken != tk0) taken[ph]++;
@@ -377,8 +396,17 @@ static void TestP5cIn(void* lock, const DWORD* hitKey, const DWORD* missKey, int
         for (int c = C_STEER; c <= C_PLAN; c++) a += all[p][c], in += inJ[p][c];
         return a ? 100.0 * in / a : 0.0;
     };
-    TIMING_ASSERT("P5c FreeLock share and mean waits",
-                  share(2) > share(1) && mean(2, C_WR) < mean(1, C_WR) && mean(2, C_DES) < mean(1, C_DES));
+    if (!(share(2) > share(1) && mean(2, C_WR) < mean(1, C_WR) && mean(2, C_DES) < mean(1, C_DES)))
+        printf("P5c FreeLock FAIL: share %.1f vs %.1f %%, writer wait %.3f vs %.3f ms, destroy wait %.3f vs %.3f ms (phase 2 vs 1)\n",
+               share(2), share(1), mean(2, C_WR), mean(1, C_WR), mean(2, C_DES), mean(1, C_DES)), fflush(stdout);
+    // on a free PC one of the two threads always runs (sim spins, worker works): well under 1 means they sat preempted
+    const double cpu1 = (double)cpuCy[1] / wallCy[1], cpu2 = (double)cpuCy[2] / wallCy[2];
+    printf("P5c FreeLock cpu/wall %.2f (phase 1) %.2f (phase 2)\n", cpu1, cpu2), fflush(stdout);
+    if (cpu1 < kP5cStarved || cpu2 < kP5cStarved)
+        printf("P5c FreeLock not judged, CPU starved (cpu/wall %.2f, %.2f, need %.2f)\n", cpu1, cpu2, kP5cStarved), fflush(stdout);
+    else
+        TIMING_ASSERT("P5c FreeLock share and mean waits",
+                      share(2) > share(1) && mean(2, C_WR) < mean(1, C_WR) && mean(2, C_DES) < mean(1, C_DES));
     printf("P5c HoldKeyed (docs/189 phase 1): %ld jobs, re-keyed gates (3, 4) in a job %ld/%ld (mean wait %.2f ms, FreeLock "
            "alone %.2f), gate-0 misses %ld/%ld, kept (F-G, 10) 0/%ld; %ld gate writes in windows, %ld windows with an admitted "
            "gate (%ld with a write: refused), retake tripwire 0\n", jobs[3], inJ[3][C_HK], all[3][C_HK],

@@ -1,0 +1,93 @@
+{
+  "note": "Walk-hold far-route comparison, control (cloudedrecloudfarroute OFF) and fix (ON). Not run. Pins are old builds: the fold repins (ts3fixes needs this branch).",
+  "rewind": "off",
+  "gateBranch": "merge/clouding-final-1231",
+  "independentJobs": true,
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.clfinal1231d-ea169",
+  "jobs": [
+    {
+      "id": "sv-walkstale-control",
+      "asi": "game-copy/ts3native.asi.clfinal1231d-ea169",
+      "iniBase": "game-copy/ts3native.ini.clfinal1231d-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.proof-npccancel-1231-ea169",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "scriptErrorsMax": 0,
+      "timeoutMin": 90,
+      "ini": {
+        "Clouded.Born": 1
+      },
+      "run": {
+        "repro": "recloud-walk-stale-forced-control-sv"
+      },
+      "logForbid": {
+        "cloudedborn: .* threw": 0
+      },
+      "logRequire": {
+        "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: walk stale, ": 1,
+        "^ts3fixes: recloud: stale lot=0x[0-9A-F]{16} changed: .*sim 0x[0-9A-F]+ \\[[^\\]]*route-end=none\\] -> \\[[^\\]]*route-end=far\\]": 1
+      },
+      "regexCases": {
+        "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: walk stale, ": {
+          "match": [
+            "ts3fixes: recloud refused lot=0x0908001F397A8970: walk stale, x"
+          ],
+          "noMatch": [
+            "ts3fixes: recloud refused lot=0x0908001F397A8970: sliced walk threw"
+          ]
+        },
+        "cloudedborn: .* threw": {
+          "match": [
+            "cloudedborn: x threw"
+          ],
+          "noMatch": [
+            "cloudedborn: ok"
+          ]
+        },
+        "^ts3fixes: recloud: stale lot=0x[0-9A-F]{16} changed: .*sim 0x[0-9A-F]+ \\[[^\\]]*route-end=none\\] -> \\[[^\\]]*route-end=far\\]": {
+          "match": [
+            "ts3fixes: recloud: stale lot=0x0908001F397A8970 changed: sim 0x1A2B [near=0 on-lot=0 target=0 posture=0 route-end=none] -> [near=0 on-lot=0 target=0 posture=0 route-end=far]"
+          ],
+          "noMatch": [
+            "ts3fixes: recloud: stale lot=0x0908001F397A8970 changed: sim 0x1A2B [near=0 on-lot=0 target=0 posture=0 route-end=none] -> [near=0 on-lot=0 target=0 posture=0 route-end=none]",
+            "ts3fixes: recloud: stale lot=0x0908001F397A8970 changed: sim 0x1A2B [near=0 on-lot=0 target=0 posture=0 route-end=far] -> [near=0 on-lot=0 target=0 posture=0 route-end=none]",
+            "ts3fixes: recloud: stale lot=0x0908001F397A8970 changed: sim 0x1A2B [near=0 on-lot=0 target=0 posture=0 route-end=near] -> [near=0 on-lot=0 target=0 posture=0 route-end=far]",
+            "ts3fixes: recloud: stale lot=0x0908001F397A8970 changed: sim 0x1A2B [near=0 on-lot=0 target=0 posture=0 route-end=none] -> [near=0 on-lot=0 target=0 posture=0 route-end=near]"
+          ]
+        }
+      }
+    },
+    {
+      "id": "sv-walkstale-fix",
+      "asi": "game-copy/ts3native.asi.clfinal1231d-ea169",
+      "iniBase": "game-copy/ts3native.ini.clfinal1231d-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.proof-npccancel-1231-ea169",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "scriptErrorsMax": 0,
+      "timeoutMin": 90,
+      "ini": {
+        "Clouded.Born": 1
+      },
+      "run": {
+        "repro": "recloud-walk-stale-forced-fix-sv"
+      },
+      "logForbid": {
+        "cloudedborn: .* threw": 0
+      },
+      "regexCases": {
+        "cloudedborn: .* threw": {
+          "match": [
+            "cloudedborn: x threw"
+          ],
+          "noMatch": [
+            "cloudedborn: ok"
+          ]
+        }
+      }
+    }
+  ]
+}

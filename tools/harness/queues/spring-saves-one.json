@@ -1,11 +1,15 @@
-[
-  {
-    "id": "make-spring-all",
-    "note": "All three spring base saves in one session",
-    "asi": "tested",
-    "run": {
-      "repro": "make-spring-all"
-    },
-    "timeoutMin": 40
-  }
-]
+{
+  "rewind": "off",
+  "rewindReason": "one job that writes the three spring base saves in one session: nothing to rewind to",
+  "jobs": [
+    {
+      "id": "make-spring-all",
+      "note": "All three spring base saves in one session",
+      "asi": "tested",
+      "run": {
+        "repro": "make-spring-all"
+      },
+      "timeoutMin": 40
+    }
+  ]
+}

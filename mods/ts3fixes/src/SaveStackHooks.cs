@@ -108,7 +108,10 @@ namespace Ts3Fixes
             // vhomewalk); GoHomeHook's HgrRun is houseboatgangwayrescue (never IsPlayerSim), VirtualHomeHook's VfwLeave forgets
             // vhomefadewalk's memo (cleared at world quit). A stack is mapped only after the request was handed to the interaction
             // at the save's start (WalkHand.cs), so EA's Cleanup releases it; else "hook holds a change" (SmWalkFree)
-            typeof(GoHomeHook), typeof(VirtualHomeHook)
+            typeof(GoHomeHook), typeof(VirtualHomeHook),
+            // the venue gate (R12, docs/370 sec. 237 PROPOSED): a refusal returns before the body; the pass branch ends
+            // `return TestOrig(ii)` / `return InsertOrig(entry, index)`, nothing after the body (its page-in and flush run before it)
+            typeof(VnTestGate), typeof(VnQueue)
         };
 
         // Of those, the hooks whose helpers between the hook and the game's body pass the hook's own arguments on and return the
@@ -169,6 +172,30 @@ namespace Ts3Fixes
                 if (nested) SaveStackMap.Nested++;  // a save inside a save: written as today, the outer one goes on after it
                 else s = SmBegin();
                 SfWatch watch = new SfWatch();
+                watch.Waiting = sRoutableDepth.Tasks;  // tasks asleep in the routable check as their stacks are written
+                try { SaveFailure += watch.OnFail; } catch (Exception) { }  // savefail detector (docs/1041): read-only, no switch
+                sSmSave = s;
+                sSmWriting = true;
+                try { WriteOrig(writer, s == null ? pw : new SmWriter(pw, s)); }
+                finally
+                {
+                    sSmSave = outer;
+                    sSmWriting = nested;
+                    try { SaveFailure -= watch.OnFail; } catch (Exception) { }
+                    watch.Log();
+                    sCheckHold = false;  // test hold: the save is written
+                    if (s != null) SmLog();
+                }
+            }
+
+            // WriteHook as released in v0.3.6 and v0.3.7, kept unused: a task saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public void WriteHook_v037(FastStreamWriter writer, IPersistWriter pw)
+            {
+                SmSave outer = sSmSave, s = null;
+                bool nested = sSmWriting;
+                if (nested) SaveStackMap.Nested++;  // a save inside a save: written as today, the outer one goes on after it
+                else s = SmBegin();
+                SfWatch watch = new SfWatch();
                 try { SaveFailure += watch.OnFail; } catch (Exception) { }  // savefail detector (docs/1041): read-only, no switch
                 sSmSave = s;
                 sSmWriting = true;
@@ -192,7 +219,7 @@ namespace Ts3Fixes
 
         sealed class SfWatch
         {
-            public int Ours, Game, Unk;  // Unk: frames could not be read, counted apart from the game's
+            public int Ours, Game, Unk, Waiting;  // Unk: frames could not be read, counted apart from the game's
             // Never throws into the save.
             public void OnFail(ulong id, string message)
             {
@@ -209,7 +236,7 @@ namespace Ts3Fixes
 
             public void Log()
             {
-                try { DiagLine("savefail: savefail_ours " + Ours + " savefail_game " + Game + " savefail_unknown " + Unk + " (session: ours " + sSfOursAll + " game " + sSfGameAll + " unknown " + sSfUnkAll + ")"); }
+                try { DiagLine("savefail: savefail_ours " + Ours + " savefail_game " + Game + " savefail_unknown " + Unk + " (session: ours " + sSfOursAll + " game " + sSfGameAll + " unknown " + sSfUnkAll + ") routable_waiting " + Waiting); }
                 catch (Exception) { }  // the save itself is done
             }
         }
@@ -693,8 +720,8 @@ namespace Ts3Fixes
 // mutant: ["EpkApproachHook not reviewed","typeof(EpkApproachHook),",""]
 // mutant: ["slotretry parts reviewed","typeof(VisitLotHook),","typeof(VisitLotHook), typeof(SlrPartsHook),"]
 // mutant: ["DanceFloorDiagHook may have helpers (DfGuard)","typeof(SyncWaitHook) };","typeof(SyncWaitHook), typeof(DanceFloorDiagHook) };"]
-// mutant: ["GoHomeHook not reviewed","typeof(GoHomeHook), typeof(VirtualHomeHook)\n        };","typeof(VirtualHomeHook)\n        };"]
-// mutant: ["VirtualHomeHook not reviewed","typeof(GoHomeHook), typeof(VirtualHomeHook)\n        };","typeof(GoHomeHook)\n        };"]
+// mutant: ["GoHomeHook not reviewed", "typeof(GoHomeHook), typeof(VirtualHomeHook),", "typeof(VirtualHomeHook),"]
+// mutant: ["VirtualHomeHook not reviewed", "typeof(GoHomeHook), typeof(VirtualHomeHook),", "typeof(GoHomeHook),"]
 // mutant: ["walk hold ignored","if (ms[i].Top && ms[i].On.Walk && !SmWalkFree(fs[i].mThisObj)) f[i].Held = true;",""]
 // mutant: ["walk hold on any hook","if (ms[i].Top && ms[i].On.Walk && !SmWalkFree","if (ms[i].Top && !SmWalkFree"]
 // mutant: ["GoHomeHook not marked","hook == typeof(GoHomeHook) || hook == typeof(VirtualHomeHook)","hook == typeof(VirtualHomeHook)"]
@@ -704,8 +731,8 @@ namespace Ts3Fixes
 // mutant: ["detector not unsubscribed","try { SaveFailure -= watch.OnFail; } catch (Exception) { }",""]
 // mutant: ["no line per save","watch.Log();\n",";\n"]
 // mutant: ["ours counted as the game's","if (ours) { Ours++; sSfOursAll++; } else","if (false) { Ours++; sSfOursAll++; } else"]
-// mutant: ["game counted as ours","if (ours) { Ours++; sSfOursAll++; } else { Game++; sSfGameAll++; }","{ Ours++; sSfOursAll++; }"]
-// mutant: ["handler error reaches the save","catch (Exception) { Game++; }","catch (ArithmeticException) { Game++; }"]
+// mutant: ["game counted as ours", "} else if (unk) { Unk++; sSfUnkAll++; } else { Game++; sSfGameAll++; }", "} else if (unk) { Unk++; sSfUnkAll++; } else { Ours++; sSfOursAll++; }"]
+// mutant: ["handler error reaches the save", "catch (Exception) { Unk++; sSfUnkAll++; }", "catch (ArithmeticException) { Unk++; sSfUnkAll++; }"]
 // mutant: ["hook method not ours","if (m != null && SmOursMethod(m)) return \"method\";",""]
 // mutant: ["value of ours not looked at","if (SmOurs(SmReadHook.ValueOrig(id, r))) return \"field\";",""]
 // mutant: ["line cap ignored","if (sSfLines < kSfLines) {","if (true) {"]

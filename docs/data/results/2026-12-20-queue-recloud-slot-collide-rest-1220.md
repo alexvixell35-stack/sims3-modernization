@@ -1,0 +1,16 @@
+# Queue recloud-slot-collide-rest-1220 2026-12-20
+
+Tool: `tools/harness/queue.ts` (docs/TESTING.md). Times UTC (PHT in brackets). Rows: `probe-out/queue/recloud-slot-collide-rest-1220-2026-12-20.jsonl`.
+
+## 2026-12-20T11:17 UTC, build 740b18447d, jobs slot-epvenue-control-rc1219d, sv-save-epvenue-pending-slot, sv-savematrix-recloud-slot
+
+| job | start | min | result | verdict | exit | commit / private / largest free MB (before -> after) | counters changed | note |
+|---|---|---|---|---|---|---|---|---|
+
+## 2026-12-20T17:41 UTC, build 740b18447d, jobs slot-epvenue-control-rc1219d, sv-save-epvenue-pending-slot, sv-savematrix-recloud-slot
+
+| job | start | min | result | verdict | exit | commit / private / largest free MB (before -> after) | counters changed | note |
+|---|---|---|---|---|---|---|---|---|
+| slot-epvenue-control-rc1219d | 17:41 (01:41) | 23 | PASS | PASS: failed as expected (expectFail): FAIL: step failed<br>PASS: repro events fired<br>PASS: no forbidden log lines<br>REPORT: ErrorTrap correction lines (not a FAIL, data loss to review): 7 SimDescription Removed, 0 Destroyed: Sims3, 0 Out of World in ScriptError_LAPTOP-M15__12-21-2026__01-46-36__8D06C5CD.xml<br>PASS: 0 new script errors (max 0, 1 known EA ignored) [cut: full row in the jsonl] | 0 | 1341.1/1243.5/1901.3 -> 2002.9/1927.9/1577.2 | - | timing: invalid (noise medium; correctness-only tool ProbeSnap.CallSites); build: asi ad2fc973c218 ts3native.asi.rc1219b-fold-1218-steam167/ts3native.asi.rc1219c-fold-1219-steam167/ts3native.asi.rc1219d-fold-1219-steam167/ts3native.asi.recloud-slot-cand-1219-steam167 ts3native 0.36.370-rc1219n (log ok) [cut: full row in the jsonl] |
+| sv-save-epvenue-pending-slot | 18:04 (02:04) | 11.6 | **FAIL** | FAIL: hollow repro: no other job took the slot before 0x6C11001AEE894380 read its answer; value_check kept2: change 0 (2 -> 2), want >= 1<br>PASS: repro events fired<br>PASS: no forbidden log lines<br>REPORT: 0 script errors matching ^(?![\s\S]*(-- Exception --/#\d+: 0x))[\s\S]*Destroyed Object Found: Sims3\.Gameplay\.Actors\.Sim \(<br>REPORT: ErrorTrap correction lines (not a FAIL [cut: full row in the jsonl] | 1 | 1404/1341.2/1901.3 -> 2093.1/2024.7/1450.1 | - | timing: invalid (job FAIL: FAIL: hollow repro: no other job took the slot before 0x6C11001AEE894380 read its answer; value_check kept2: change 0 (2; noise medium; correctness-only tool ProbeSnap.CallSites) [cut: full row in the jsonl] |
+| sv-savematrix-recloud-slot | 18:16 (02:16) | 11.1 | PASS | overwrite: PASS<br>back-to-back: PASS<br>unpaused: PASS<br>build-mode: PASS<br>verify-counters: PASS<br>== reload: paused: save all off, then all on; load each (two restarts): households match, 60 s at speed 3, game alive; FAIL only on ScriptErrors with ON that OFF does not have<br>reload off: reload: PASS<br>reload off: summary: 1 cases, 1 passed, 0 failed<br>PASS: repro events fired [cut: full row in the jsonl] | 0 | 1850.3/1785.1/1809.2 -> 1872.4/1645.1/1769.5 | - | timing: invalid (noise medium; correctness-only tool ProbeSnap.CallSites); build: asi ad2fc973c218 ts3native.asi.rc1219b-fold-1218-steam167/ts3native.asi.rc1219c-fold-1219-steam167/ts3native.asi.rc1219d-fold-1219-steam167/ts3native.asi.recloud-slot-cand-1219-steam167 ts3native 0.36.370-rc1219n (log ok) [cut: full row in the jsonl] |

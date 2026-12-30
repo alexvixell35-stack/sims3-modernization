@@ -24,6 +24,33 @@ namespace Ts3Fixes
         // Group 2's SfWait (SimFrozen.cs, bugfix/pausegate-drains-1123) is the same loop with a fixed stop (SfLeaving, which also
         // ends on travel and game shutdown); kept apart because these passes need their own stop (WorldGone waits through travel,
         // the save cleanup's SpreadCleanupUnsafe, NotLiveOrGone).
+        // Live callers pass a stop kind: a delegate argument must not be on a saved stack (waitinglocals).
+        const int kWfWorldGone = 0, kWfNotLive = 1, kWfDeadRef = 2, kWfSpreadCleanup = 3;
+        static bool WfStopped(int kind)
+        {
+            switch (kind)
+            {
+                case kWfNotLive: return NotLiveOrGone();
+                case kWfDeadRef: return DeadRefUnsafe(false) != null;
+                case kWfSpreadCleanup: return SpreadCleanupUnsafe() != null;
+                default: return WorldGone();
+            }
+        }
+
+        static int WaitWhileFrozen(int slot, int stopKind)
+        {
+            int[] c = PatchCounters();
+            for (int waited = 0; ; waited = 1)
+            {
+                if (WfStopped(stopKind)) return -1;
+                if (!SimFrozenOrNotLive()) return waited;
+                c[slot]++;
+                Simulator.Sleep(0);
+            }
+        }
+
+        // Released body (v0.3.5, v0.3.6): a saved frame lands here. Do not change. Also called by the kept _v035 bodies
+        // SleepHook, PerformHook, SelectHook and RoutableHook, and by EtSleep(Gate) (kept CheckHook bodies).
         static int WaitWhileFrozen(int slot, Gate stop)
         {
             int[] c = PatchCounters();

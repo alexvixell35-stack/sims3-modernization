@@ -1,0 +1,67 @@
+{
+  "note": "rc1219-school-rcfold (2026-12-18): repin of v035-school-1213 to the RC fold set (rc1219-fold2-1218-steam167); the fold keeps the school fix in the WorkPush path. Original 2026-12-13: normal-play proof that children and teens in town go to school again (docs/574 §9, our bug in v0.3.0 to v0.3.4, fixed in release/v035). Steam 1.67. Sunset Valley, clock moved only to 05:00, then normal speed through the school start; school_census counts who went. HOLLOW = no school day or nobody of school age. Fits after the running 1212d run or at the v0.3.5 start check, about 15 min.",
+  "stopQueueOnFail": false,
+  "gateWaived": "RC fold: fold/rc1219-1217 itself is gate-checked at fold head (gate-check --branch fold/rc1219-1217, result in docs/handoff/fold-rc1219-1217.md Part 8); its only FAILs are the inherited ones (proven-fixes, queue-wiring-selftest, pre-gate, selftest-all self-check, householdexempt, savebarrier), so the lane gateBranch stamp cannot pass for the fold-built pins.",
+  "edition": "steam",
+  "agentPackage": "game-copy/ts3agent.package.rc1219-fold2-1218-steam167",
+  "rewind": "off",
+  "regexCases": {
+    "^ts3native 0\\.36\\.369-rc1219m ": {
+      "match": [
+        "ts3native 0.36.369-rc1219m loaded"
+      ],
+      "noMatch": [
+        "ts3native 0.36.355-int1212e loaded",
+        "ts3native 0.36.366-cc1216 loaded"
+      ]
+    },
+    "^FAIL\\b": {
+      "match": [
+        "FAIL detour Route_GetOption"
+      ],
+      "noMatch": [
+        "OK   detour Route_GetOption at 0x0074DF80"
+      ]
+    },
+    "^school_census sample: .*; went npc children [1-9]\\d* teens \\d+ hh children \\d+ teens \\d+$": {
+      "match": [
+        "school_census sample: day Monday hour 9.5 school start 8.5; went npc children 3 teens 2 hh children 0 teens 0"
+      ],
+      "noMatch": [
+        "school_census sample: went npc children 0 teens 0 hh children 0 teens 0"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "sv-school-morning-1213",
+      "note": "[est 15 min] school-morning-census on Baseline-SV-Spring: nobody forced. Pass: begin line shows a school day and NPC school-age Sims, the last sample says at least 1 NPC child went to school (or teens). HOLLOW: no school day / nobody of school age. 0 script errors.",
+      "asi": "game-copy/ts3native.asi.rc1219-fold2-1218-steam167",
+      "iniBase": "game-copy/ts3native.ini.rc1219-fold2-1218-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.rc1219-fold2-1218",
+      "save": "Baseline-SV-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 14,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "school-morning-census"
+        }
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3native 0\\.36\\.369-rc1219m ": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    }
+  ]
+}

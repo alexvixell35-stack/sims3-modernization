@@ -15,7 +15,7 @@ import type { AuditCtx, Finding } from './types.ts';
 // mutant: ["folder pin sha not compared", "(b as any).sha256 === createHash", "(b as any).sha256 !== createHash"]
 // mutant: ["pin name strips game-copy not", "(?:game-copy\\/)?(ts3", "(ts3"]
 
-export type Build = { name: string; kind?: string; version?: string; commit?: string; created?: string; lineage?: string };
+export type Build = { name: string; kind?: string; version?: string; commit?: string; created?: string; lineage?: string; srcDigest?: string };
 export type Fix = { at: string; branch: string; commit: string; kind: string; scope: string; note?: string };
 export type Env = {
   builds: Build[];                 // docs/data/builds.json of the queue's tree
@@ -76,7 +76,7 @@ export function envFor(ctx: AuditCtx): Env {
   const wc = join(ctx.repo, 'tools/harness/world-coverage.ts');
   const coverage = (q: { name: string }) => {
     if (!existsSync(wc)) return null;
-    try { execFileSync(process.execPath, [wc, '--quiet', '--queues', q.name, '--root', ctx.repo], { encoding: 'utf8', windowsHide: true, timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'] }); return []; }
+    try { execFileSync(process.execPath, [wc, '--quiet', '--with', q.name, '--root', ctx.repo], { encoding: 'utf8', windowsHide: true, timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'] }); return []; }
     catch (e: any) { return String(e.stdout ?? '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 5); }
   };
   let main = ctx.repo; try { main = resolve(ctx.repo, git(ctx.repo, ['rev-parse', '--git-common-dir']).trim(), '..'); } catch { /* not a git tree */ }

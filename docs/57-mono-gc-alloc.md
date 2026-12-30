@@ -34,7 +34,7 @@ Tags: **[verified]** = read in the disassembly or the Ghidra reference manager f
 
 The callers of the Mono wrappers fan out widely: `mono_object_new_specific`-style `0xEA3140` alone has 49 callers, among them about 35 EA script-binding functions in `0xD9xxxx`-`0xE3xxxx` that create managed objects from native code. Everything below those wrappers reaches the four entries.
 
-**EA edit in the fast paths** [verified bytes, purpose inferred]: every fast path calls `0xE4C1E0` after the pop. It clears the new object's mark bit and stores `GC_gc_no` `[0x11F2F90]` at block header `+0x18`. `GC_free` sets the bit again. Stock 7.1 does neither. It is a read-modify-write on the block's mark word, so it has to sit under the same lock as the pop. It does, as long as the entry is detoured.
+**EA edit in the fast paths** [verified bytes, purpose inferred]: every fast path calls `0xE4C1E0` after the pop. It clears the new object's free bit (second bit array of the block header, `+0x9C`; the mark bits are at `+0x1C`) and stores `GC_gc_no` `[0x11F2F90]` at block header `+0x18`. `GC_free` sets the bit again. Stock 7.1 does neither. It is a read-modify-write on the block's free word, so it has to sit under the same lock as the pop. It does, as long as the entry is detoured.
 
 ## 2. The lock [verified]
 

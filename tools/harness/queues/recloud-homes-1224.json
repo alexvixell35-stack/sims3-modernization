@@ -1,0 +1,204 @@
+{
+ "note": "docs/416 sec. 6: NPC homes go out by default. Not armed, not run. Run after the household-leftovers-1224 object count is added.",
+ "gateBranch": "feature/recloud-homes-1224",
+ "rewind": "off",
+ "rewindReason": "each job starts a new game",
+ "independentJobs": true,
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/ts3agent.package.follow-up-fold-1224",
+ "regexCases": {
+  "^ts3native 0[.]36[.]376-followfold1224b ": {
+   "match": [
+    "ts3native 0.36.376-followfold1224b 2026-12-24 00:00:00"
+   ],
+   "noMatch": [
+    "ts3native 0.0.0 2026-12-24 00:00:00"
+   ]
+  },
+  "^ts3fixes: recloud-auto: start lot=0x[0-9A-F]{16} ": {
+   "match": [
+    "ts3fixes: recloud-auto: start lot=0x0908001F397A8970 d-m=493 idle-s=130 tight=0 out-m=370 cam-m=390"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud-auto: lot=0x0908001F397A8970 out home=0 n=1 hour=1 answer=recloud: recloud out lot=0x0908001F397A8970 objects=8"
+   ]
+  },
+  "^ts3fixes: recloud-auto: lot=0x6C11001CBF267060 out ": {
+   "match": [
+    "ts3fixes: recloud-auto: lot=0x6C11001CBF267060 out home=0 n=1 hour=1 answer=recloud: recloud out lot=0x6C11001CBF267060 objects=8"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud-auto: lot=0x6C11001CC6D05A30 out home=0 n=1 hour=1 answer=recloud: recloud out lot=0x6C11001CC6D05A30 objects=8",
+    "ts3fixes: recloud-auto: lot=0x6C11001CBF267060 retry answer=x"
+   ]
+  },
+  "^ts3fixes: recloud in lot=0x6C11001CBF267060 census=equal ": {
+   "match": [
+    "ts3fixes: recloud in lot=0x6C11001CBF267060 census=equal objects=112/112"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud in lot=0x6C11001CBF267060 census=differs objects=111/112"
+   ]
+  },
+  "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=differs": {
+   "match": [
+    "ts3fixes: recloud in lot=0x6C11001CC6D05A30 census=differs objects=255/256"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud in lot=0x6C11001CC6D05A30 census=equal objects=256/256"
+   ]
+  },
+  "^ts3fixes: recloud-auto: in lot=0x[0-9A-F]{16} .*n-in=(9|[1-9][0-9]+) ": {
+   "match": [
+    "ts3fixes: recloud-auto: in lot=0x6C11001CC6D05A30 home=0 n-out=9 n-in=9 out-s=300 why=near a household Sim",
+    "ts3fixes: recloud-auto: in lot=0x6C11001CC6D05A30 home=0 n-out=12 n-in=12 out-s=300 why=near a household Sim"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud-auto: in lot=0x6C11001CC6D05A30 home=0 n-out=8 n-in=8 out-s=300 why=near a household Sim",
+    "ts3fixes: recloud-auto: in lot=0x6C11001CC6D05A30 home=0 n-out=1 n-in=1 out-s=300 why=near a household Sim"
+   ]
+  },
+  "^ts3fixes: recloud-auto: lot=0x[0-9A-F]{16} out .*hour=([4-9]|[1-9][0-9]+) ": {
+   "match": [
+    "ts3fixes: recloud-auto: lot=0x6C11001CC6D05A30 out home=0 n=4 hour=4 answer=recloud: recloud out lot=0x6C11001CC6D05A30 objects=8",
+    "ts3fixes: recloud-auto: lot=0x6C11001CC6D05A30 out home=0 n=10 hour=10 answer=recloud: recloud out lot=0x6C11001CC6D05A30 objects=8"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud-auto: lot=0x6C11001CC6D05A30 out home=0 n=4 hour=3 answer=recloud: recloud out lot=0x6C11001CC6D05A30 objects=8"
+   ]
+  },
+  "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": {
+   "match": [
+    "ts3fixes: recloud refused lot=0x6C11001CC6D05A30: household home"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud refused lot=0x6C11001CC6D05A30: walk stale, x"
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault at 0x1"
+   ],
+   "noMatch": [
+    "clouded: native ok"
+   ]
+  },
+  "cloudedborn: .* threw": {
+   "match": [
+    "ts3fixes: cloudedborn: pagein threw NullReferenceException"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: pagein ok"
+   ]
+  },
+  "recloud-auto: round threw": {
+   "match": [
+    "ts3fixes: recloud-auto: round threw NullReferenceException"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud-auto: start lot=0x1"
+   ]
+  },
+  "clouded-desim: household-touched": {
+   "match": [
+    "ts3fixes: clouded-desim: household-touched sim=X"
+   ],
+   "noMatch": [
+    "ts3fixes: clouded-desim: far gate open"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "sv-rcauto-homes-1224",
+   "note": "CORRECTNESS (~30 min, not measured): occupied home of Jamie Jolina goes out and comes back (release defaults); Sims and objects counted before, after and after save+reload; no home paged out = HOLLOW.",
+   "asi": "game-copy/ts3native.asi.follow-up-fold-1224",
+   "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224",
+   "fixesPackage": "game-copy/ts3fixes.package.follow-up-fold-1224",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "rewind": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 60,
+   "recloudAuto": true,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Far.Surface": 1
+   },
+   "run": {
+    "repro": "recloud-auto-homes-sv"
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "logRequire": {
+    "^ts3fixes: recloud-auto: start lot=0x[0-9A-F]{16} ": 1,
+    "^ts3fixes: recloud-auto: lot=0x6C11001CBF267060 out ": 1,
+    "^ts3fixes: recloud in lot=0x6C11001CBF267060 census=equal ": 1,
+    "^ts3native 0[.]36[.]376-followfold1224b ": 1
+   },
+   "logForbid": {
+    "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=differs": 0,
+    "^ts3fixes: recloud-auto: in lot=0x[0-9A-F]{16} .*n-in=(9|[1-9][0-9]+) ": 0,
+    "^ts3fixes: recloud-auto: lot=0x[0-9A-F]{16} out .*hour=([4-9]|[1-9][0-9]+) ": 0,
+    "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": 0,
+    "clouded: native fault": 0,
+    "cloudedborn: .* threw": 0,
+    "recloud-auto: round threw": 0,
+    "clouded-desim: household-touched": 0
+   }
+  },
+  {
+   "id": "sv-rcauto-homesave-1224",
+   "note": "CORRECTNESS (~30 min, not measured): the home of Jamie Jolina and the suburban park are out at a save; after reload no object lost and no Sim gone; no home paged out = HOLLOW.",
+   "asi": "game-copy/ts3native.asi.follow-up-fold-1224",
+   "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224",
+   "fixesPackage": "game-copy/ts3fixes.package.follow-up-fold-1224",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "rewind": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 60,
+   "recloudAuto": true,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Far.Surface": 1
+   },
+   "run": {
+    "repro": "recloud-auto-homesave-sv"
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "logRequire": {
+    "^ts3fixes: recloud-auto: start lot=0x[0-9A-F]{16} ": 1,
+    "^ts3fixes: recloud-auto: lot=0x6C11001CBF267060 out ": 1,
+    "^ts3native 0[.]36[.]376-followfold1224b ": 1
+   },
+   "logForbid": {
+    "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=differs": 0,
+    "^ts3fixes: recloud-auto: in lot=0x[0-9A-F]{16} .*n-in=(9|[1-9][0-9]+) ": 0,
+    "^ts3fixes: recloud-auto: lot=0x[0-9A-F]{16} out .*hour=([4-9]|[1-9][0-9]+) ": 0,
+    "^ts3fixes: recloud refused lot=0x[0-9A-F]{16}: (active lot|household|unknown fact)": 0,
+    "clouded: native fault": 0,
+    "cloudedborn: .* threw": 0,
+    "recloud-auto: round threw": 0,
+    "clouded-desim: household-touched": 0
+   }
+  }
+ ]
+}

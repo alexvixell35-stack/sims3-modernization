@@ -1,0 +1,271 @@
+{
+ "note": "lostsimkeep: one NPC left without a body through two saves and reload, the two refusal paths, out and back through a trip, then the save matrix. Not armed.",
+ "agentPackage": "game-copy/ts3agent.package.follow-up-fold-1224",
+ "gateBranch": "bugfix/bodiless-sim-keep-1224",
+ "edition": "steam",
+ "rewind": "off",
+ "regexCases": {
+  "^ts3fixes: lostsim: noted [1-9]": {
+   "match": [
+    "ts3fixes: lostsim: noted 1 written=True"
+   ],
+   "noMatch": [
+    "ts3fixes: lostsim: noted 0 written=True"
+   ]
+  },
+  "^ts3fixes: lostsim: (rebuilt|no longer needed) ": {
+   "match": [
+    "ts3fixes: lostsim: rebuilt Ann Lee"
+   ],
+   "noMatch": [
+    "ts3fixes: lostsim: load rebuilt 0 failed 0 kept 0"
+   ]
+  },
+  "^ts3fixes: repairtest: repair failed on purpose sim=": {
+   "match": [
+    "ts3fixes: repairtest: repair failed on purpose sim=Ann Lee"
+   ],
+   "noMatch": [
+    "ts3fixes: desimsave: repair failed for sim=Ann Lee reset=none"
+   ]
+  },
+  "^ts3fixes: lostsim: load rebuilt [0-9]+ failed [1-9]": {
+   "match": [
+    "ts3fixes: lostsim: load rebuilt 0 failed 1 kept 0"
+   ],
+   "noMatch": [
+    "ts3fixes: lostsim: load rebuilt 1 failed 0 kept 0"
+   ]
+  },
+  "^ts3native 0[.]36[.]376-followfold1224b ": {
+   "match": [
+    "ts3native 0.36.376-followfold1224b loaded"
+   ],
+   "noMatch": [
+    "ts3native 0.36.376-lostsim1224 loaded"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kRepairLostSim(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kInstantiator, kRepairLostSim, kGoHomeShortcut"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kInstantiator, kRepairLostSimX, kGoHomeShortcut"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kLostSimKeep(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kInstantiator, kLostSimKeep, kGoHomeShortcut"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kInstantiator, kLostSimKeepX, kGoHomeShortcut"
+   ]
+  },
+  "^FAIL\\b": {
+   "match": [
+    "FAIL save case reload"
+   ],
+   "noMatch": [
+    "failed 0"
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault at 0x0"
+   ],
+   "noMatch": [
+    "clouded: ready"
+   ]
+  },
+  "clouded: fault in": {
+   "match": [
+    "clouded: fault in pass"
+   ],
+   "noMatch": [
+    "clouded: ready"
+   ]
+  },
+  "[/]Users[/][^<]": {
+   "match": [
+    "C:/Users/user/x"
+   ],
+   "noMatch": [
+    "C:/Users/<user>/x"
+   ]
+  },
+  "^ts3fixes: lostsim: no native, refused once": {
+   "match": [
+    "ts3fixes: lostsim: no native, refused once, sims=1"
+   ],
+   "noMatch": [
+    "ts3fixes: lostsim: no native, warned before, save goes on, sims=1"
+   ]
+  },
+  "^ts3fixes: lostsim: no native, warned before": {
+   "match": [
+    "ts3fixes: lostsim: no native, warned before, save goes on, sims=1"
+   ],
+   "noMatch": [
+    "ts3fixes: lostsim: no native, refused once, sims=1"
+   ]
+  },
+  "^ts3fixes: lostsim: save refused, list not writable": {
+   "match": [
+    "ts3fixes: lostsim: save refused, list not writable, household at risk 1"
+   ],
+   "noMatch": [
+    "ts3fixes: lostsim: noted 1 written=False"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "lostsim-census",
+   "note": "[est 20 min] save twice with one bodiless NPC, reload, census",
+   "asi": "game-copy/ts3native.asi.follow-up-fold-1224",
+   "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224",
+   "fixesPackage": "game-copy/ts3fixes.package.follow-up-fold-1224-ea169-arrive",
+   "releaseDefaults": true,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "run": {
+    "repro": "lostsim-census-bp"
+   },
+   "timeoutMin": 45,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "^ts3fixes: lostsim: noted [1-9]": 1,
+    "^ts3fixes: lostsim: (rebuilt|no longer needed) ": 1,
+    "^ts3fixes: repairtest: repair failed on purpose sim=": 1,
+    "^ts3native 0[.]36[.]376-followfold1224b ": 1,
+    "^ts3fixes: settings on: (.*, )?kRepairLostSim(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kLostSimKeep(, |$)": 1
+   },
+   "logForbid": {
+    "^ts3fixes: lostsim: load rebuilt [0-9]+ failed [1-9]": 0
+   }
+  },
+  {
+   "id": "lostsim-nonative",
+   "note": "[est 20 min] no clouding native: refused once, then written; reload, census. arm-nonative only fakes it (the ASI stays loaded): no job proves the true no-ASI case",
+   "asi": "game-copy/ts3native.asi.follow-up-fold-1224",
+   "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224",
+   "fixesPackage": "game-copy/ts3fixes.package.follow-up-fold-1224-ea169-arrive",
+   "releaseDefaults": true,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "run": {
+    "repro": "lostsim-nonative-bp"
+   },
+   "timeoutMin": 45,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "^ts3fixes: lostsim: no native, refused once": 1,
+    "^ts3fixes: lostsim: no native, warned before": 1,
+    "^ts3fixes: repairtest: repair failed on purpose sim=": 1,
+    "^ts3native 0[.]36[.]376-followfold1224b ": 1,
+    "^ts3fixes: settings on: (.*, )?kRepairLostSim(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kLostSimKeep(, |$)": 1
+   },
+   "logForbid": {
+    "^ts3fixes: lostsim: load rebuilt [0-9]+ failed [1-9]": 0
+   }
+  },
+  {
+   "id": "lostsim-nolist",
+   "note": "[est 20 min] list not writable: two refusals, written once the fault ends; reload, census",
+   "asi": "game-copy/ts3native.asi.follow-up-fold-1224",
+   "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224",
+   "fixesPackage": "game-copy/ts3fixes.package.follow-up-fold-1224-ea169-arrive",
+   "releaseDefaults": true,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "run": {
+    "repro": "lostsim-nolist-bp"
+   },
+   "timeoutMin": 45,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "^ts3fixes: lostsim: save refused, list not writable": 2,
+    "^ts3fixes: repairtest: repair failed on purpose sim=": 1,
+    "^ts3native 0[.]36[.]376-followfold1224b ": 1,
+    "^ts3fixes: settings on: (.*, )?kRepairLostSim(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kLostSimKeep(, |$)": 1
+   },
+   "logForbid": {
+    "^ts3fixes: lostsim: load rebuilt [0-9]+ failed [1-9]": 0
+   }
+  },
+  {
+   "id": "lostsim-travel",
+   "note": "[est 25 min] bodiless NPC at a travel save, trip to France and home, census",
+   "asi": "game-copy/ts3native.asi.follow-up-fold-1224",
+   "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224",
+   "fixesPackage": "game-copy/ts3fixes.package.follow-up-fold-1224-ea169-arrive",
+   "releaseDefaults": true,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "run": {
+    "repro": "lostsim-travel-bp"
+   },
+   "timeoutMin": 60,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "^ts3fixes: lostsim: noted [1-9]": 1,
+    "^ts3fixes: lostsim: (rebuilt|no longer needed) ": 1,
+    "^ts3fixes: repairtest: repair failed on purpose sim=": 1,
+    "^ts3native 0[.]36[.]376-followfold1224b ": 1,
+    "^ts3fixes: settings on: (.*, )?kRepairLostSim(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kLostSimKeep(, |$)": 1
+   },
+   "logForbid": {
+    "^ts3fixes: lostsim: load rebuilt [0-9]+ failed [1-9]": 0
+   }
+  },
+  {
+   "id": "lostsim-savematrix",
+   "note": "[est 12 min] save matrix in release mode on the lane build: all cases pass, 0 script errors, version and switches read back",
+   "asi": "game-copy/ts3native.asi.follow-up-fold-1224",
+   "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224",
+   "fixesPackage": "game-copy/ts3fixes.package.follow-up-fold-1224-ea169-arrive",
+   "releaseDefaults": true,
+   "agentArm": "sim_gone_load",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "matrix": []
+   },
+   "saveMatrix": {
+    "fixes": "shipped"
+   },
+   "timeoutMin": 90,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "^ts3native 0[.]36[.]376-followfold1224b ": 1,
+    "^ts3fixes: settings on: (.*, )?kRepairLostSim(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kLostSimKeep(, |$)": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "[/]Users[/][^<]": 0
+   }
+  }
+ ]
+}

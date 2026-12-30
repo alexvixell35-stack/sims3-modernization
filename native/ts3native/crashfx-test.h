@@ -13,9 +13,9 @@ static const DWORD kCfRdTest[2048] = {0x11111111, 0x22222222, 0x33333333};  // 8
 static void TestCfL7() {
     const DWORD e0 = g_cfExeLo, e1 = g_cfExeHi, c0 = g_cfCrtLo, c1 = g_cfCrtHi;
     g_cfExeLo = g_cfExeHi = g_cfCrtLo = g_cfCrtHi = 0;
-    assert(!CfOsGate(0x005E621C));  // no ranges: nothing passes
+    assert(!CfOsGate(TS3A(0x005E621C)));  // no ranges: nothing passes
     g_cfExeLo = 0x00400000, g_cfExeHi = 0x0125A000, g_cfCrtLo = 0x78130000, g_cfCrtHi = 0x781CB000;
-    assert(CfOsGate(0x005E621C) && CfOsGate(0x78138C3A) && !CfOsGate(0x6F5E672C) && !CfOsGate(0x0125A000) && !CfOsGate(0x781CB000));
+    assert(CfOsGate(TS3A(0x005E621C)) && CfOsGate(0x78138C3A) && !CfOsGate(0x6F5E672C) && !CfOsGate(0x0125A000) && !CfOsGate(0x781CB000));
     CfModInit();
     assert(CfOsGate((DWORD)(uintptr_t)&TestCfL7));  // this exe plays TS3W
     g_cfExeLo = e0, g_cfExeHi = e1, g_cfCrtLo = c0, g_cfCrtHi = c1;
@@ -57,7 +57,7 @@ static void TestCrashForensics() {
                       offsetof(Ts3nCounters, cfDumps) == 0x4790,
                   "counters v114 layout after v113 (docs/registry.md)");
     static_assert(offsetof(Ts3nCounters, cdReady) == 0x4794 && offsetof(Ts3nCounters, cdBad) == 0x4798 &&
-                      offsetof(Ts3nCounters, ceRecs) == 0x47A8 && sizeof(Ts3nCounters) == 6902 * 4,
+                      offsetof(Ts3nCounters, ceRecs) == 0x47A8 && sizeof(Ts3nCounters) == 6981 * 4,
                   "counters v115 layout after v114 (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     assert(k.version == 912);
@@ -160,7 +160,7 @@ static void TestCrashForensics() {
     // 0x7B0A00 trampoline: cmp [ecx+30h],0 ; je 0x7B0A24 (rel32) ; jmp 0x7B0A06
     const u8* t = (const u8*)CfClrTramp();
     assert(t && !memcmp(t, kCfClrPro, 4) && t[4] == 0x0F && t[5] == 0x84 && t[10] == 0xE9);
-    assert((DWORD)(uintptr_t)t + 10 + *(const LONG*)(t + 6) == 0x007B0A24 && (DWORD)(uintptr_t)t + 15 + *(const LONG*)(t + 11) == 0x007B0A06);  // a pool slot (TrampAlloc): never freed
+    assert((DWORD)(uintptr_t)t + 10 + *(const LONG*)(t + 6) == TS3A(0x007B0A24) && (DWORD)(uintptr_t)t + 15 + *(const LONG*)(t + 11) == TS3A(0x007B0A06));  // a pool slot (TrampAlloc): never freed
 
     // crash dump on a fake access violation whose address and ecx lie in a freed ring block
     EXCEPTION_RECORD r = {};
@@ -186,7 +186,7 @@ static void TestCrashForensics() {
     r.ExceptionCode = EXCEPTION_PRIV_INSTRUCTION;
     CfOnFault(&xp);
     assert(k.cfDumps == dm0 + 3 && XcptWild(EXCEPTION_PRIV_INSTRUCTION) && !XcptWild(EXCEPTION_ACCESS_VIOLATION));
-    DWORD dstk[2] = {0x0059386B, 0x1010};  // message at 0x1000: unreadable
+    DWORD dstk[2] = {TS3A(0x0059386B), 0x1010};  // message at 0x1000: unreadable
     cx.Esp = (DWORD)(uintptr_t)dstk, cx.Ecx = 0x1000;
     AaDrainFaultDump(&cx);
     cx.Esp = (DWORD)(uintptr_t)stk;
@@ -196,11 +196,11 @@ static void TestCrashForensics() {
     static DWORD pAgent[4] = {0x00FB0000, 1, 2, 3};
     DWORD pVec[1] = {(DWORD)(uintptr_t)pAgent};
     DWORD pPart[8] = {0, 0, 0, 1, (DWORD)(uintptr_t)pVec, (DWORD)(uintptr_t)(pVec + 1), 0, 0};
-    DWORD pFrame[5] = {0, 0x00847503, (DWORD)(uintptr_t)pPart, 0x1000, 0};
+    DWORD pFrame[5] = {0, TS3A(0x00847503), (DWORD)(uintptr_t)pPart, 0x1000, 0};
     EXCEPTION_RECORD pr = {};
-    pr.ExceptionCode = EXCEPTION_BREAKPOINT, pr.ExceptionAddress = (PVOID)(uintptr_t)0x0058D996;
+    pr.ExceptionCode = EXCEPTION_BREAKPOINT, pr.ExceptionAddress = (PVOID)(uintptr_t)TS3A(0x0058D996);
     CONTEXT pcx = {};
-    pcx.Eip = 0x0058D996, pcx.Ebp = (DWORD)(uintptr_t)pFrame, pcx.Esp = (DWORD)(uintptr_t)stk;
+    pcx.Eip = TS3A(0x0058D996), pcx.Ebp = (DWORD)(uintptr_t)pFrame, pcx.Esp = (DWORD)(uintptr_t)stk;
     EXCEPTION_POINTERS pxp = {&pr, &pcx};
     assert(XcptPure(&pr) && !XcptPure(&r));
     g_cfPureAgent0 = 0;
@@ -322,7 +322,7 @@ static void TestCrashForensicsDraw() {
     EXCEPTION_RECORD r = {};
     CONTEXT cx = {};
     r.ExceptionCode = EXCEPTION_ACCESS_VIOLATION, r.NumberParameters = 2, r.ExceptionInformation[1] = 0x44;
-    cx.Ecx = (DWORD)(uintptr_t)(obj + 1), cx.Eip = 0x6C93D0;
+    cx.Ecx = (DWORD)(uintptr_t)(obj + 1), cx.Eip = TS3A(0x6C93D0);
     EXCEPTION_POINTERS xp = {&r, &cx};
     g_cfOn = 1;
     const LONG dm0 = k.cfDumps;
@@ -330,7 +330,7 @@ static void TestCrashForensicsDraw() {
     assert(k.cfDumps == dm0 + 1);
 
     g_cfOn = 0, g_ceOn = 0, g_cfDumpN = 0;
-    g_cdModelFn = 0x0068EEF0, g_cdResFn = 0x006C93D0, g_cdFxBack = 0x0071D56B, g_cdBindFn = 0x0068E8F0;
+    g_cdModelFn = TS3A(0x0068EEF0), g_cdResFn = TS3A(0x006C93D0), g_cdFxBack = TS3A(0x0071D56B), g_cdBindFn = TS3A(0x0068E8F0);
     for (int i = 0; i < 4; i++) g_cdLogs[i] = 0;
     printf("crash forensics draw: our-events ring, spans, model/resource/effect/binding guards on dummies, dump ok\n");
 }
@@ -431,10 +431,10 @@ static void TestCrashForensicsFx() {
     for (DWORD i = 0; i < kFxRing + 5; i++) FxRemHook(g_fxtList, NULL, 3);
     assert(g_fxSeq == w0 + (LONG)kFxRing + 5 && g_fxRing[(DWORD)(g_fxSeq - 1) & (kFxRing - 1)].seq == g_fxSeq);
     // vtable slot swap: only over the expected function
-    static DWORD slot = 0x0071FF10;
-    assert(FxSlot((DWORD)(uintptr_t)&slot, 0x0071FF10, (void*)FxRemHook, "test") && slot == (DWORD)(uintptr_t)FxRemHook);
+    static DWORD slot = TS3A(0x0071FF10);
+    assert(FxSlot((DWORD)(uintptr_t)&slot, TS3A(0x0071FF10), (void*)FxRemHook, "test") && slot == (DWORD)(uintptr_t)FxRemHook);
     slot = 0x12345678;
-    assert(!FxSlot((DWORD)(uintptr_t)&slot, 0x0071FF10, (void*)FxRemHook, "test") && slot == 0x12345678);
+    assert(!FxSlot((DWORD)(uintptr_t)&slot, TS3A(0x0071FF10), (void*)FxRemHook, "test") && slot == 0x12345678);
     // the dump (P5, ours, all draw guard sites, effect parts)
     EXCEPTION_RECORD r = {};
     CONTEXT cx = {};
@@ -447,8 +447,8 @@ static void TestCrashForensicsFx() {
 
     g_fxOn = 0, g_ceOn = 0, g_cfOn = 0, g_cfDumpN = 0, g_fxRemSince = 0, g_fxStaleLogs = 0, g_fxGatherQpc = 0;
     g_mainTid = savedMain;
-    g_fxAddFn = 0x0071FD20, g_fxRemFn = 0x0071FF10, g_fxGatherFn = 0x00722190, g_fxDrawFn = 0x0071D660;
-    g_cdModelFn = 0x0068EEF0, g_cdFxBack = 0x0071D56B;
+    g_fxAddFn = TS3A(0x0071FD20), g_fxRemFn = TS3A(0x0071FF10), g_fxGatherFn = TS3A(0x00722190), g_fxDrawFn = TS3A(0x0071D660);
+    g_cdModelFn = TS3A(0x0068EEF0), g_cdFxBack = TS3A(0x0071D56B);
     for (int i = 0; i < 4; i++) g_cdLogs[i] = 0;
     printf("crash forensics effect log: add/remove/gather/draw hooks, stale-list draw + dangling walk, off-main removes, slot swap, "
            "round-1 guards with EffectLog on, dump ok\n");
@@ -491,7 +491,7 @@ static __declspec(naked) void OrtCallRes() {  // as 0x6FA2DB: edi = the object, 
 
 static void TestCrashForensicsObjRes() {
     static_assert(offsetof(Ts3nCounters, mhReady) == 0x47C4 && offsetof(Ts3nCounters, mhFxQueued) == 0x47D8 &&
-                      sizeof(Ts3nCounters) == 6902 * 4, "counters v117 layout after v116 (docs/registry.md)");
+                      sizeof(Ts3nCounters) == 6981 * 4, "counters v117 layout after v116 (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     const DWORD savedMain = g_mainTid;
     g_mainTid = GetCurrentThreadId();
@@ -563,7 +563,7 @@ static void TestCrashForensicsObjRes() {
     EXCEPTION_RECORD r = {};
     CONTEXT cx = {};
     r.ExceptionCode = EXCEPTION_ACCESS_VIOLATION, r.NumberParameters = 2, r.ExceptionInformation[1] = 0x44;
-    cx.Eip = 0x6C93D0, cx.Edi = (DWORD)(uintptr_t)g_ortObj;
+    cx.Eip = TS3A(0x6C93D0), cx.Edi = (DWORD)(uintptr_t)g_ortObj;
     EXCEPTION_POINTERS xp = {&r, &cx};
     const LONG dm0 = k.cfDumps;
     CfOnFault(&xp);
@@ -575,9 +575,9 @@ static void TestCrashForensicsObjRes() {
 
     g_orOn = 0, g_fxOn = 0, g_ceOn = 0, g_cfOn = 0, g_cfDumpN = 0, g_fxRemSince = 0, g_fxStaleLogs = 0, g_fxGatherQpc = 0;
     g_mainTid = savedMain;
-    g_orUnloadFn = 0x006DBCE0, g_orLoadFn = 0x006DCD90, g_orRelFn = 0x006DBB50, g_orUpdFn = 0x006DC5B0;
-    g_fxAddFn = 0x0071FD20, g_fxRemFn = 0x0071FF10, g_fxGatherFn = 0x00722190, g_fxDrawFn = 0x0071D660;
-    g_cdResFn = 0x006C93D0;
+    g_orUnloadFn = TS3A(0x006DBCE0), g_orLoadFn = TS3A(0x006DCD90), g_orRelFn = TS3A(0x006DBB50), g_orUpdFn = TS3A(0x006DC5B0);
+    g_fxAddFn = TS3A(0x0071FD20), g_fxRemFn = TS3A(0x0071FF10), g_fxGatherFn = TS3A(0x00722190), g_fxDrawFn = TS3A(0x0071D660);
+    g_cdResFn = TS3A(0x006C93D0);
     for (int i = 0; i < 4; i++) g_cdLogs[i] = 0;
     printf("crash forensics model handle log: unload/load/release/node-update hooks, lod-set + drain caller, update table, resource "
            "DRAW BAD with the queued node, stale Swarm draw with the drawable queued, dump ok\n");

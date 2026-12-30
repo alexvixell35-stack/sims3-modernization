@@ -102,7 +102,7 @@ namespace Ts3Fixes
             StopWatch w = EaWatch();
             while (true)
             {
-                if (WaitWhileFrozen(waitSlot, WorldGone) < 0) return false;
+                if (WaitWhileFrozen(waitSlot, kWfWorldGone) < 0) return false;
                 w.Restart();
                 pass.RunSlice(work, maxItems, EaSpreadCore.kSliceUs, delegate { return w.GetElapsedTime(); });
                 long us = w.GetElapsedTime();
@@ -122,7 +122,7 @@ namespace Ts3Fixes
             StopWatch w = EaWatch();
             while (true)
             {
-                if (WaitWhileFrozen(waitSlot, WorldGone) < 0) { pass.Abandon(); return false; }
+                if (WaitWhileFrozen(waitSlot, kWfWorldGone) < 0) { pass.Abandon(); return false; }
                 w.Restart();
                 int units;
                 bool done = pass.Slice(maxUnits, EaSpreadCore.kSliceUs, delegate { return w.GetElapsedTime(); }, out units);
@@ -297,6 +297,7 @@ namespace Ts3Fixes
         // (an hour for a community lot with Sims on it, sent home first; else a minute). Private timer field and callback.
         static void SeasonKick(Lot lot)
         {
+            if (RcSlicing(lot.LotId)) return;   // half dropped: the page-in replays the season
             SeasonalLotMarker[] markers = lot.GetObjects<SeasonalLotMarker>();
             if (markers.Length <= 0 || !markers[0].IsKickNeeded()) return;
             if (lot.IsCommunityLot && lot.GetAllActors().Count > 0)
@@ -373,7 +374,7 @@ namespace Ts3Fixes
             {
                 Simulator.Sleep(0);
                 ticks++;
-                whole = WaitWhileFrozen(1728, WorldGone) >= 0;
+                whole = WaitWhileFrozen(1728, kWfWorldGone) >= 0;
             }
             if (whole)
             {
@@ -386,7 +387,7 @@ namespace Ts3Fixes
             {
                 Simulator.Sleep(0);
                 ticks++;
-                whole = WaitWhileFrozen(1728, WorldGone) >= 0;
+                whole = WaitWhileFrozen(1728, kWfWorldGone) >= 0;
                 if (whole)
                 {
                     StopWatch aw = EaWatch();
@@ -399,14 +400,14 @@ namespace Ts3Fixes
             {
                 Simulator.Sleep(0);
                 ticks++;
-                whole = WaitWhileFrozen(1728, WorldGone) >= 0;
+                whole = WaitWhileFrozen(1728, kWfWorldGone) >= 0;
                 if (whole) SimlerCall(sSimMissing, null, n, 10); // sleeps between households itself
             }
             if (whole)
             {
                 Simulator.Sleep(0); // the hot-spot pick gets a tick of its own, timed into the longest tick (docs/147 §6)
                 ticks++;
-                whole = WaitWhileFrozen(1728, WorldGone) >= 0;
+                whole = WaitWhileFrozen(1728, kWfWorldGone) >= 0;
             }
             if (!whole) { c[183]++; EaLog("venue cleanup stopped: world gone"); return; }
             StopWatch w = EaWatch();
@@ -478,7 +479,7 @@ namespace Ts3Fixes
             sPetTask = Simulator.AddObject(new LoopTask(delegate
             {
                 // the build starts only live and running, and waits again at each of EA's sleep points (PetSleepHook, docs/205 §2.3d)
-                if (WaitWhileFrozen(1729, WorldGone) < 0) { EaLog(what + " (ours) dropped: world gone"); return; }
+                if (WaitWhileFrozen(1729, kWfWorldGone) < 0) { EaLog(what + " (ours) dropped: world gone"); return; }
                 int before = PetsInPools(), waits0 = c[1729];
                 long t0 = Simulator.TicksElapsed();
                 try { body(); }
@@ -501,8 +502,15 @@ namespace Ts3Fixes
             public static void SleepHook()
             {
                 SleepOrig();
+                if (sPetTask.IsValid && Simulator.CurrentTask.Value == sPetTask.Value && Simulator.CheckYieldingContext(false)) WaitWhileFrozen(1729, kWfWorldGone);
+            }
+            // Released body (v0.3.5, v0.3.6), kept unused: a saved frame lands here by its IL checksum (docs/1021). Frozen.
+            public static void SleepHook_v035()
+            {
+                SleepOrig();
                 if (sPetTask.IsValid && Simulator.CurrentTask.Value == sPetTask.Value && Simulator.CheckYieldingContext(false)) WaitWhileFrozen(1729, WorldGone);
             }
+
             public static void SleepOrig() { } // receives GeneticsPet.SleepIfPossible's original body
         }
 
@@ -714,7 +722,7 @@ namespace Ts3Fixes
             StopWatch w = EaWatch();
             while (true)
             {
-                if (WaitWhileFrozen(1730, WorldGone) < 0) { sDecay.Abandon(); EaLog("relationship decay stopped: world gone"); return; }
+                if (WaitWhileFrozen(1730, kWfWorldGone) < 0) { sDecay.Abandon(); EaLog("relationship decay stopped: world gone"); return; }
                 w.Restart();
                 int stepped;
                 bool done = sDecay.Slice(EaSpreadCore.kMaxDecayPairs, EaSpreadCore.kSliceUs, delegate { return w.GetElapsedTime(); }, out stepped);

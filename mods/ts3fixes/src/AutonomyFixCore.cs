@@ -1,3 +1,16 @@
+// mutant: ["household Sim changed without the hh switch","return on && (hhOn || !player)","return on"]
+// mutant: ["hh switch alone acts","return on && (hhOn","return (on || hhOn) && (hhOn"]
+// mutant: ["non-household Sim needs the hh switch","(hhOn || !player)","(hhOn)"]
+// mutant: ["pet gets the human fun-exit limit","human ? humanLimit : petLimit","humanLimit"]
+// mutant: ["at the limit does not count as crossed","value <= limit","value < limit"]
+// mutant: ["hot temperature limit exclusive","value >= hot","value > hot"]
+// mutant: ["stays for a satiable motive above the limit","return crosses && satiable","return satiable"]
+// mutant: ["future start counted as a quick exit","minutesRunning >= 0f && ",""]
+// mutant: ["zero Energy change keeps the bedtime constant","change > 0f","change >= 0f"]
+// mutant: ["Pristine buff ignored in the pool loss"," && !freezeBuff",""]
+// mutant: ["chlorinated pool loses Hygiene","resort && !chlorinated","resort"]
+// mutant: ["update at the auto-satisfy cap gets no loss","hours <= maxHours","hours < maxHours"]
+// mutant: ["refreeze without the buff","return buffActive && hasDecay","return hasDecay"]
 namespace Ts3Fixes
 {
     // Game-independent rules of the autonomy and motive fixes (AutonomyFix.cs, docs/2034). Self-check: tools/selftest/autonomyfix.

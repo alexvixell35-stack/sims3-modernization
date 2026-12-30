@@ -209,6 +209,7 @@ namespace Ts3Fixes
             // ---- spawn attempts (all three callers: the alarm, the vacation pre-spawn, the force call) ----
             public void TrySpawnHook()
             {
+                if (SgPreBlock((object)this as ObjectSpawner)) return;   // docs/370 §116: nothing is created for a clouded lot
                 bool fix = ShortcutOn("spawnfix"), off = ShortcutOn("spawnoffworld");
                 if (!fix && !off) { TrySpawnOrig(); return; }
                 int[] c = PatchCounters();

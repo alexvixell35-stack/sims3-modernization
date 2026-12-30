@@ -137,7 +137,8 @@
             "ts3fixes: savefail_ours 0 savefail_game 0"
           ]
         }
-      }
+      },
+      "pinReason": "v0.3.6 release candidate queue, superseded: kept as the record of the build it pins (predates the lostsim repair); repin before any rerun"
     },
     {
       "id": "bp-savematrix-v036rc5-steam",
@@ -159,7 +160,8 @@
       },
       "minCounters": 79,
       "timeoutMin": 90,
-      "scriptErrorsMax": 0
+      "scriptErrorsMax": 0,
+      "pinReason": "v0.3.6 release candidate queue, superseded: kept as the record of the build it pins (predates the lostsim repair); repin before any rerun"
     },
     {
       "id": "srm3-sf-rc5-steam",
@@ -294,7 +296,8 @@
             "ts3fixes: savefail_ours 0 savefail_game 0"
           ]
         }
-      }
+      },
+      "pinReason": "v0.3.6 release candidate queue, superseded: kept as the record of the build it pins (predates the lostsim repair); repin before any rerun"
     }
   ]
 }

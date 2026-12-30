@@ -36,12 +36,29 @@ namespace Ts3Fixes
         static readonly Dictionary<string, int> sSidPer = new Dictionary<string, int>();
         static readonly Type[] kSidArgs = { typeof(object), typeof(BindingFlags), typeof(Binder), typeof(object[]), typeof(CultureInfo) };
 
+        static bool sSidPatched;
+
+        // Fixes.Apply: the diag kit's ask only (docs/316: after repeated script errors); kSwapInvokeDiag reads false there
         static void ApplySwapInvokeDiag()
         {
-            if (!Instantiator.kSwapInvokeDiag && !AdaptWantsSwapInvokeDiag()) return;  // docs/316: the diag kit asks for it after repeated script errors
+            if (AdaptWantsSwapInvokeDiag()) ApplySidPatch();
+        }
+
+        // Fixes.ApplyTuned: the tuning. MonoMethod.Invoke may be compiled by then: Patch refuses it and the line says MISSING
+        static void ApplySwapInvokeDiagTuned()
+        {
+            if (!Instantiator.kSwapInvokeDiag) return;
+            ApplySidPatch();
+            TunedLog("kSwapInvokeDiag", sSidPatched, "MonoMethod.Invoke");
+        }
+
+        // an Apply* name: tools/static/check-live-map.ts maps the SidHook swap from it
+        static void ApplySidPatch()
+        {
+            if (sSidPatched) return;
             Type mm = typeof(object).Assembly.GetType("System.Reflection.MonoMethod");
             if (mm == null) { AppliedLog().Add("swapinvokediag: System.Reflection.MonoMethod not found, not patched"); return; }
-            Patch(mm, "Invoke", kSidArgs, typeof(SidHook), "InvokeHook", "InvokeOrig");
+            sSidPatched = Patch(mm, "Invoke", kSidArgs, typeof(SidHook), "InvokeHook", "InvokeOrig");
         }
 
         public class SidHook

@@ -310,3 +310,84 @@ Measured (probe, 63 TIMING checks, before = 43 docs-only / 41 code-only): docs-o
 - A data file that lists paths can shift the read set without making the entry stale; bounded by CARRY_DEPTH 3, `--stale` after folds and `--full-timing`.
 - A check that reads a file only on some runs traces one path.
 - 4 checks stay untraced (broad), so they rerun on most diffs.
+
+## 13. Limits of two checks that timed out under load (2026-12-27, branch `bugfix/selftest-limits-1227`, harness tooling only, no game run)
+
+`tools/pr-preflight.ts` (60.5 s) and `tools/selftest/cloudedhouseboats/run.ts` (62.6 s) passed the 60 s default on a machine at 85 to 100% CPU, also in the retry alone. Both now have 180 s in `TIMEOUT_S`. A PURE line may not have a `TIMEOUT_S` entry, so both moved to SLOW (`pr-preflight` keeps the runtime clock trap as SLOW-TRAP). SLOW checks still run on lanes and take no exclusive lock.
+The pr-preflight self-check gathered the same two refs four times; it now does so once: 217 to 160 git calls, 23.7 s to 19.3 s at 100% CPU. The self-check of `selftest-all.ts` took 221 s under load, so its limit went from 240 to 420 s.
+
+### Static review (§13)
+- The reused gather result is read only: each case spreads it and overrides one field, and neither ref moves between the cases.
+- PURE checks run below normal priority, also in the retry alone. SLOW checks run at normal priority.
+
+### Pre-mortem (§13)
+- A real hang in one of the two checks now costs up to 180 s, twice with the retry, instead of 60 s.
+- Branches cut before this change keep the 60 s limit until they take it.
+- The csc run per mutant in cloudedhouseboats is unchanged, so its time grows with each new mutant.
+
+## Folder scans and the incremental scope (selftest-select-1230, 2026-12-30)
+
+Fault [verified]: `selectChanged` picked a suite only when its text named a changed path, so a suite that reads a folder by scan was not picked for a file in it. `mods/ts3fixes/src/Batch588Logic.cs` (lane bugfix/hhnull-early-1230) did not select `waitinglocals`; the fault showed after the merge.
+
+Rule before: core set, the changed script, `<dir>/run.ts` for a changed dir file, and scripts naming a changed path or basename (8+ chars). Rule now: all of that, plus scripts whose `SCANS` globs (tools/selftest-lock.ts), own or inherited through relative imports, match a changed path. It only adds. A scan call in any script under tools, mods or .claude/hooks, with no `SCANS` entry, fails the selftest-lock self-check (an empty entry must sit in a `NO_SCAN` group with its reason; renames are diffed with `--no-renames`) (core set, always runs). old-frames.ts has an entry without a scan call: it builds the working tree through build-fixes.ts.
+
+Cost [verified count, inferred minutes]: a ts3fixes `.cs` change selects 101 checks instead of 8 (of 958 scripts, counted by `selectChanged` over all scripts); `native/ts3native/ts3native.cpp` 45 instead of 23. No per-check times are recorded; at about 1.5 s per check of wall time (recent incremental stamps) that is about 2 more minutes.
+
+Scan trap (tools/selftest-scan-trap.mjs, preloaded by selftest-all into every non-CORE check): listing a tracked folder outside the check's globs (readdir, opendir, glob, cpSync, git ls-files / ls-tree / grep) fails the check, naming script and folder; untracked folders are free. It closes the second-scan gap for code a check actually runs. The audit also fixed verdict.ts (reads its golden set), swap-stack-audit.ts (walks ts3agent) and meteor-target-core.ts (git grep over the whole repo).
+
+Pre-mortem: a scan on a path no self-check executes is not trapped; a child spawned with a from-scratch env is not watched; a suite that reads a folder through a spawned child (not an import) needs its own entry, as old-frames.ts has; a scan call the regex does not know (a shell `find`, a PowerShell listing) passes the check; the imports of broad modules (queue.ts) make many checks inherit globs, which costs time but cannot hide a fault.
+
+Static review: `selectChanged` and `carrySelect` take `scans` as a new optional argument and only add to the result; the stamp format, carry refusal and TIMING deferral are unchanged. Traced checks in `carrySelect` are still picked by their read trace only (unchanged, not audited here). Mutants run by hand on the four new ones: all killed.
+
+## 14. `reserve fixes --at` scan (2026-12-26, branch `bugfix/registry-reserve-scan-1226`, harness tooling only, no game run)
+
+Rule: a slot is free only if no registry row, reservation or ts3fixes source names it, in any local or remote branch tip,
+worktree HEAD, stash, index or changed worktree file, and no variable index can reach it. [verified: self-check]
+
+- Rows and reservations come from `docs/registry.md` and `docs/data/registry-reservations.json` of all those places.
+  A file absent from a commit is no error; one that cannot be read or parsed stops the reserve. [verified: self-check]
+- Every integer literal and constant value in the source refuses its slot, also when the parser cannot tie it to the
+  counter array. False refusals (a time in ms, say) are accepted; `check` does not report such numbers. [verified: self-check]
+- `--own-branch <b>` must be the current branch. A remote copy is skipped only when it is an ancestor of the branch; after
+  a rebase the old remote copy refuses the slots until it is pushed. [verified: self-check]
+- Unresolvable commits, broken refs, git read warnings and a prunable worktree with its folder present stop the reserve.
+
+### Pre-mortem (§14)
+- [verified: self-check] Fixed: slot constants were merged by name across files (first definition wins), so a used slot could look free (19
+  such names on 2026-12-26). Now the file's own definition wins; a name defined only in other files with different
+  values counts every value. Two self-check cases fail on the old resolver. DRY scan of 9766-9783 after the fix
+  (`--own-branch bugfix/cancelfirst-port-1226`, 523 worktrees, 58 s): no source holds a slot; the only holder is that
+  branch's own reservation `fixes-9766`.
+- [verified: self-check] Fixed by a second review: `Class.kX`, `c[kX + variable]`, `k[..]` reads and ternary offsets were not seen;
+  fix rows with `and` or comma lists were skipped by `--at` and `check`; `--at` with no value allocated a normal block.
+  An index with a variable part counts its constant base as used, and `--at` refuses from that base up to the next
+  registered block. Every index of the counter array that is not fully constant is printed as a warning with file:line.
+- A one-line helper `void F(int i) { c[kX + i]++; }` has its calls resolved. Dry scan after these fixes: 9256, 9257,
+  9260, 9265, 9292, 9293, 9298, 915, 919 and 925 are used; no source holds or reaches 9766-9783; 534 distinct
+  warnings over all branches; 180 s (58 s before: each source tree is now evaluated more fully).
+- Open: the scan matches text; it is not a C# compiler. A slot can still look free when [inferred from the code]:
+  - it is only the result of arithmetic the parser cannot follow (`*`, `<<`, a cast, `kX - i`, a helper with more than
+    one line) and no literal or constant has its value; an index with no constant part is warned, never refused;
+  - a variable index reaches past the next registered block that is not its own;
+  - it is named only outside `mods/ts3fixes/src/*.cs`, or only in a tag, an unreferenced commit or an unfetched remote.
+- Open: `reserve native|ledger|doc` still read only this worktree and the main checkout. [verified in code]
+- [verified: self-check] Fixed: plain `reserve fixes` (no `--at`) ignored `and` / comma rows and the variable-index reach. It now runs the
+  same scan and the same check as `--at`: it starts above the highest registered or used slot of the pool and skips
+  every block that is taken or in reach. It therefore costs one scan (about 180 s).
+- Reach rule for `c[kX + variable]`: from `kX` up to the next registered block (row or reservation) that starts above
+  it; with none above, to the end of the block holding `kX`; with neither, 100 slots from `kX` (`OPEN_REACH`), printed
+  as a warning. Before this, the last case refused everything above `kX`. An index that runs past 100 slots there is
+  not seen.
+- Dry scan [verified, 2026-12-26: 4006 commits, 530 worktrees, 222 s with a second scan running]: 9754-9760,
+  9763-9765, 9865-9866, 9890-9976 and 9980-9997 (117 slots an earlier version gave out) are all refused. Free from
+  9200 up: 9244-9245, 9457, 9464-9519, 9748-9749, 9812, 9814-9829, 9998-9999; free in 6000-6999: 6393-6399, 6401-6419.
+- Plain `reserve fixes` starts above the highest taken slot (9997), so it gives 9998 for one slot and says "blocks are
+  full" for 5 or 20. Larger blocks need `--at` in a gap above, or a new maintainer block.
+- A broken ref, or one prunable worktree whose folder still exists, stops every `reserve fixes` until repaired.
+- A worktree whose folder is gone loses its uncommitted slots; its HEAD and branch tip still count.
+- A locked worktree with its folder gone still stops the scan.
+
+### Static review (§14)
+- `reserve fixes` and `check --worktrees` use the scan; `reserve native|ledger|doc`, `release` and `list` do not.
+- Every new failure path throws before the registry lock, so nothing is half-reserved.
+- Cost of the per-worktree step: one `git ls-files -v` per worktree; 523 worktrees scanned in 42 s.

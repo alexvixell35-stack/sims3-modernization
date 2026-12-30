@@ -1,0 +1,69 @@
+{
+  "note": "DRAFT, smoke length. Fill every <...>. Repro clouded-save-refused-sv (id historical): the save waits for a lot that cannot come back, ends by itself, is written.",
+  "rewind": "off",
+  "gateBranch": "<branch that carries this build>",
+  "independentJobs": true,
+  "stopQueueOnFail": false,
+  "agentPackage": "<ts3agent.package>",
+  "jobs": [
+    {
+      "id": "sv-save-ceiling",
+      "asi": "<ts3native.asi>",
+      "iniBase": "<ts3native.ini>",
+      "fixesPackage": "<ts3fixes.package>",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "scriptErrorsMax": 0,
+      "timeoutMin": 45,
+      "ini": {
+        "Clouded.Born": 1
+      },
+      "run": {
+        "repro": "clouded-save-refused-sv"
+      },
+      "logRequire": {
+        "cloudedsaveload: save retry tries=[0-9]+ left=[1-9][0-9]* ms=3[0-9]{4}": 1,
+        "save-guard: ERROR written with lots still out: ": 1
+      },
+      "logForbid": {
+        "cloudedsaveload: save retry tries=[0-9]+ left=[1-9][0-9]* ms=([4-9][0-9]{4}|[0-9]{6,})": 0,
+        "separatesave: written under a new name": 0
+      },
+      "regexCases": {
+        "cloudedsaveload: save retry tries=[0-9]+ left=[1-9][0-9]* ms=3[0-9]{4}": {
+          "match": [
+            "ts3fixes: cloudedsaveload: save retry tries=570 left=1 ms=30012"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedsaveload: save retry tries=190 left=1 ms=10012"
+          ]
+        },
+        "save-guard: ERROR written with lots still out: ": {
+          "match": [
+            "ts3fixes: save-guard: ERROR written with lots still out: House Plan B"
+          ],
+          "noMatch": [
+            "ts3fixes: save-guard: TEST MODE page-ins refused"
+          ]
+        },
+        "cloudedsaveload: save retry tries=[0-9]+ left=[1-9][0-9]* ms=([4-9][0-9]{4}|[0-9]{6,})": {
+          "match": [
+            "ts3fixes: cloudedsaveload: save retry tries=900 left=1 ms=45000"
+          ],
+          "noMatch": [
+            "ts3fixes: cloudedsaveload: save retry tries=570 left=1 ms=30012"
+          ]
+        },
+        "separatesave: written under a new name": {
+          "match": [
+            "ts3fixes: separatesave: written under a new name"
+          ],
+          "noMatch": [
+            "ts3fixes: separatesave: on"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -138,9 +138,11 @@ namespace Ts3Fixes
             return p;
         }
 
-        // The probe. kFree / kClip (k.Out, k.Len, k.Ring filled) / kWalled. Plans only.
-        static int UnProbe(Sim sim, UnCase k, bool safeFromNonSimTask)
+        // The probe. kFree / kClip (way, len, ring filled) / kWalled. Plans only, so no record of ours in this frame.
+        static int UnProbe(Sim sim, bool safeFromNonSimTask, out Route way, out float length, out float wide)
         {
+            way = null;
+            length = wide = 0f;
             Vector3 at = sim.Position;
             if (UnRing(sim, true, at, at, UnstuckCore.kAwayMin, UnstuckCore.kAwayMax, false, false).PlanResult.Succeeded()) return UnstuckCore.kFree;
             foreach (float ring in UnstuckCore.kRings)
@@ -153,7 +155,7 @@ namespace Ts3Fixes
                 bool routable = q.IsPointRoutable(end);
                 bool open = routable && UnRing(sim, false, end, end, UnstuckCore.kAwayMin, UnstuckCore.kAwayMax, false, false).PlanResult.Succeeded();
                 if (UnstuckCore.Verdict(false, true, len, routable, open) != UnstuckCore.kClip) continue;
-                k.Out = q; k.Len = len; k.Ring = ring;
+                way = q; length = len; wide = ring;
                 return UnstuckCore.kClip;
             }
             return UnstuckCore.kWalled;
@@ -161,11 +163,54 @@ namespace Ts3Fixes
 
         // A failed plan the other rules leave to the game. Null = the game's answer. Otherwise the plan through the
         // objects to walk first. Reads, counts and plans; moves nothing.
+        // Frozen caller (RouteStuck_v035) takes the case itself.
         static UnCase UnBegin(Sim sim, Route r)
         {
-            if (sim == null || sim.HasBeenDestroyed || sim.SimDescription == null) return null;
+            return UnTake(UnBeginKey(sim, r));
+        }
+
+        static UnCase UnTake(long t)
+        {
+            UnCase k = SaveHold.Get<UnCase>(t);
+            SaveHold.Drop(t);
+            return k;
+        }
+
+        static Route UnWay(long t)
+        {
+            UnCase k = SaveHold.Get<UnCase>(t);
+            return k != null ? k.Out : null;
+        }
+
+        // The case behind a token (0 = the game's answer). The probe sleeps: strings and game values only in this frame.
+        static long UnBeginKey(Sim sim, Route r)
+        {
+            string head;
+            Vector3 from;
+            if (!UnLook(sim, r, out head, out from)) return 0;
+            Route way;
+            float len, ring;
+            int v = UnProbe(sim, r.ExecutionFromNonSimTaskIsSafe, out way, out len, out ring);
+            if (v == UnstuckCore.kFree) { PatchCounters()[kUnFree]++; UnLine(head + ": kept, it can walk " + UnstuckCore.kAwayMin.ToString("0") + " m away"); return 0; }
+            if (v == UnstuckCore.kWalled) { PatchCounters()[kUnWalled]++; UnLine(head + ": kept, no way out through objects either (walled in)"); return 0; }
+            return UnHold(head, from, way, len, ring);
+        }
+
+        static long UnHold(string head, Vector3 from, Route way, float len, float ring)
+        {
+            UnCase k = new UnCase();
+            k.From = from; k.Head = head; k.Out = way; k.Len = len; k.Ring = ring;
+            return SaveHold.Put(k);
+        }
+
+        // The signal, up to the probe. Never sleeps.
+        static bool UnLook(Sim sim, Route r, out string head, out Vector3 from)
+        {
+            head = null;
+            from = default(Vector3);
+            if (sim == null || sim.HasBeenDestroyed || sim.SimDescription == null) return false;
             RoutePlanResult pr = r.PlanResult;
-            if (!UnstuckCore.PlanKind((int)pr.mType)) return null;
+            if (!UnstuckCore.PlanKind((int)pr.mType)) return false;
             int[] c = PatchCounters();
             c[kUnFails]++;
             long now = SimClock.CurrentTicks;
@@ -175,43 +220,58 @@ namespace Ts3Fixes
             { rec.Spot = at; rec.First = now; rec.Fails = 0; rec.Game = false; }
             rec.Fails++;
             rec.Last = now;
-            if (!UnstuckCore.Due(rec.Fails, now - rec.First, SimClock.ConvertToTicks(UnstuckCore.kGraceMinutes, TimeUnit.Minutes), rec.Game)) return null;
+            if (!UnstuckCore.Due(rec.Fails, now - rec.First, SimClock.ConvertToTicks(UnstuckCore.kGraceMinutes, TimeUnit.Minutes), rec.Game)) return false;
             long last;
-            if (sUnCool.TryGetValue(sim.ObjectId.Value, out last) && BlockedUseCore.Cooling(now, last, SimClock.ConvertToTicks(UnstuckCore.kCooldownMinutes, TimeUnit.Minutes))) return null;
+            if (sUnCool.TryGetValue(sim.ObjectId.Value, out last) && BlockedUseCore.Cooling(now, last, SimClock.ConvertToTicks(UnstuckCore.kCooldownMinutes, TimeUnit.Minutes))) return false;
 
             // the signal: looked at once, then the count starts again
-            string head = BuWho(sim) + " " + sim.FullName + " at " + BuAt(at) + " (" + rec.Fails + " failed plans" + (rec.Game ? ", the game's stuck check found no way" : "") + ", last " + pr.mType + ")";
+            head = BuWho(sim) + " " + sim.FullName + " at " + BuAt(at) + " (" + rec.Fails + " failed plans" + (rec.Game ? ", the game's stuck check found no way" : "") + ", last " + pr.mType + ")";
             sUnRecs.Remove(sim.ObjectId.Value);
             if (sUnCool.Count >= kUnMaxRecs) sUnCool.Clear();
             sUnCool[sim.ObjectId.Value] = now;
             c[kUnDue]++;
-            if (!UnSimOk(sim)) { c[kUnStill]++; return null; }
+            if (!UnSimOk(sim)) { c[kUnStill]++; return false; }
             int d = BlockedUseCore.Decide(true, false, ShortcutOn("unstuck"), false);  // docs/1024: a real walk, every Sim (unstuckhh unused)
-            if (d == BlockedUseCore.kWould) { c[kUnWould]++; return null; }
-            if (d == BlockedUseCore.kExempt) { c[kUnExempt]++; return null; }
-            UnCase k = new UnCase();
-            k.From = at; k.Head = head;
-            int v = UnProbe(sim, k, r.ExecutionFromNonSimTaskIsSafe);
-            if (v == UnstuckCore.kFree) { c[kUnFree]++; UnLine(head + ": kept, it can walk " + UnstuckCore.kAwayMin.ToString("0") + " m away"); return null; }
-            if (v == UnstuckCore.kWalled) { c[kUnWalled]++; UnLine(head + ": kept, no way out through objects either (walled in)"); return null; }
-            return k;
+            if (d == BlockedUseCore.kWould) { c[kUnWould]++; return false; }
+            if (d == BlockedUseCore.kExempt) { c[kUnExempt]++; return false; }
+            from = at;
+            return true;
         }
 
         // After the walk through the objects. True: r has a new plan that succeeded (the caller walks it).
+        // Frozen caller (RouteStuck_v035) passes the case itself.
         static bool UnAfter(Sim sim, Route r, UnCase k, bool walked)
         {
+            return UnAfterKey(sim, r, SaveHold.Put(k), walked);
+        }
+
+        // Read and freed at once: the replan sleeps, this frame keeps the line's text and numbers only.
+        static bool UnRead(long t, out string head, out float len, out float ring)
+        {
+            UnCase k = UnTake(t);
+            head = k != null ? k.Head : null;
+            len = k != null ? k.Len : 0f;
+            ring = k != null ? k.Ring : 0f;
+            return k != null;
+        }
+
+        static bool UnAfterKey(Sim sim, Route r, long h, bool walked)
+        {
+            string head;
+            float len, ring;
+            if (!UnRead(h, out head, out len, out ring)) return false;  // gone (a load): the game's answer
             int[] c = PatchCounters();
             if (sim.HasBeenDestroyed) return false;
             if (!walked)
             {
                 c[kUnStopped]++;
-                UnLine(k.Head + ": the walk out was stopped at " + BuAt(sim.Position));
+                UnLine(head + ": the walk out was stopped at " + BuAt(sim.Position));
                 return false;
             }
             c[kUnClipped]++;
             bool again = !sim.HasExitReason() && r.Plan().Succeeded();
             if (again) c[kUnReplanned]++;
-            UnLine(k.Head + ": walked out through objects, " + k.Len.ToString("0.0") + " m to " + BuAt(sim.Position) + " (ring " + k.Ring.ToString("0.00") + " m)"
+            UnLine(head + ": walked out through objects, " + len.ToString("0.0") + " m to " + BuAt(sim.Position) + " (ring " + ring.ToString("0.00") + " m)"
                 + (again ? ", its route planned again: ok" : ", its route still has no plan"));
             return again;
         }
@@ -284,12 +344,13 @@ namespace Ts3Fixes
                 if (seen >= 13) break;
                 seen++;
                 if (!UnSimOk(s)) { still++; continue; }
-                UnCase k = new UnCase();
-                int v = UnProbe(s, k, false);
+                Route way;
+                float len, ring;
+                int v = UnProbe(s, false, out way, out len, out ring);
                 if (v == UnstuckCore.kFree) { free++; continue; }
                 if (v == UnstuckCore.kClip) boxed++; else walled++;
-                if (b.Length < 700) b.Append(" " + s.FullName + " at " + BuAt(s.Position) + ": " + (v == UnstuckCore.kClip ? "boxed in, a way out through objects of " + k.Len.ToString("0.0") + " m to "
-                    + BuAt(k.Out.PlanResult.mDestination) : "no way out, through objects neither") + ";");
+                if (b.Length < 700) b.Append(" " + s.FullName + " at " + BuAt(s.Position) + ": " + (v == UnstuckCore.kClip ? "boxed in, a way out through objects of " + len.ToString("0.0") + " m to "
+                    + BuAt(way.PlanResult.mDestination) : "no way out, through objects neither") + ";");
             }
             return b.Append(" Sims and pets on the lot " + sims.Count + ", looked at " + seen + ": free " + free + ", boxed in with a way out " + boxed + ", walled in " + walled
                 + ", sitting, lying, swimming, riding or carried " + still).ToString();

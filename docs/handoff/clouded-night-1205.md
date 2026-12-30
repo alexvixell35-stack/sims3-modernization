@@ -34,7 +34,7 @@ Each branch has `docs/handoff/<name>.md` with its next steps; docs/370 §55–§
 integ → special → timestatue / ids → maptag → holdersr2. Also census-1205c, createdetect-ip-r1, gape3-r1, recloud-rc1k (FAILed, see above) and recskip. Read them with `node tools/harness/verdict.ts` / the ts3-run-verdict skill.
 
 ## To arm after the handoff (in this order; append with `--after` to the last chain)
-1. ARMED 12-05 13:10 as night1205-rc1k-r1. `recloud-rc1k-1204-r1`: `TS3_NIGHT=1 node tools/harness/chain.ts start night1205-rc1k-r1 --after night1205-holdersr2 C:/Users/<user>/IdeaProjects/sims-3-modernization/.claude/worktrees/recloud-plantdef-1205:tools/harness/queues/recloud-rc1k-1204-r1.json`. Caveat: the job had 6 script errors that didn't fail it, and the same NRE (`Plant.StartVFX`) fires before the repair. Check the script-error filter first.
+1. ARMED 12-05 13:10 as night1205-rc1k-r1. `recloud-rc1k-1204-r1`: `TS3_NIGHT=1 node tools/harness/chain.ts start night1205-rc1k-r1 --after night1205-holdersr2 C:/Users/rodne/IdeaProjects/sims-3-modernization/.claude/worktrees/recloud-plantdef-1205:tools/harness/queues/recloud-rc1k-1204-r1.json`. Caveat: the job had 6 script errors that didn't fail it, and the same NRE (`Plant.StartVFX`) fires before the repair. Check the script-error filter first.
 2. ARMED 12-05 13:10 as night1205-maptag-b (after rc1k-r1). `clouded-maptag-1205b`.
 3. `clouded-rhhh-1205` (rh-household worktree). First add the missing steps: leave job, car menu, fake-sick visit, ProSports, save/reload.
 4. born-script: run `build.cmd` in a gap with no game job (native selftest), register `native.` + `ts3fixes.clouded-bornscript-1205`, write `clouded-bornscript-1205.json` (SS + MF + SV), dry-run, arm.

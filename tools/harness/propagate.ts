@@ -1,7 +1,7 @@
 // Fix propagation (docs/377): every queued test line gets every triage fix, by script; an agent only for a merge conflict.
 //   node tools/harness/propagate.ts add <branch> --kind game|harness|setup --scope <all|token[,token]> [--commit <c>] [--base <c>] [--note <text>]
 //        one row in docs/data/fix-ledger.jsonl (main checkout); triage agents call this instead of hand-propagating
-//   node tools/harness/propagate.ts run [--dry-run] [--line <queue-spec|name>] [--no-agent] [--session <url>]
+//   node tools/harness/propagate.ts run [--dry-run] [--line <queue-spec|name>] [--no-agent]
 //        every waiting queue of a live chain (never a running one, never the main checkout): merge each in-scope ledger fix that
 //        is not an ancestor yet, rebuild what the merges touched (native / ts3fixes / ts3agent), register set <line>-p<n> in that
 //        worktree's builds.json, repin.ts <set> --queues <line>, queue.ts --dry-run, commit, push to remote dev
@@ -9,7 +9,7 @@
 //   node tools/harness/propagate.ts status        line x fix table: merged / pending / conflict / blocked / - (out of scope)
 //   node tools/harness/propagate.ts unblock <line> <commit>
 //   node tools/harness/propagate.ts --self-test
-// Base: a row's `base` (add: merge-base with master, or --base) = where the fix was cut. A line that contains it gets a merge; any other line
+// Base: a row's `base` (add: fixStart, or --base; refused when it cannot tell) = where the fix was cut. A line that contains it gets a merge; any other line
 // gets only base..commit cherry-picked (-x), so a fix cut from master never drags master into a lane. A conflict aborts only that fix; fixes merged
 // before it are still built, repinned and committed. A queue whose jobs all carry a pinReason is repinned by text (repin.ts skips it).
 // Scope: a fix applies to a line when scope is "all" or a token is part of the queue name or the worktree's branch.
@@ -17,18 +17,19 @@
 // Conflicts: tools/agent-merge.cjs first, then builds.json (union by name), docs/index.md + *.jsonl (keep both), the
 // TS3NATIVE_VERSION define (ours; the rebuild sets it again). Still conflicted: merge --abort, ticket probe-out/propagate/<line>-<fix>.md,
 // one headless `claude -p --model sonnet` (PROPAGATE_AGENT_CMD=<script.js> replaces it: node <script> <worktree> <commit> <ticket>),
-// skipped above PROPAGATE_USAGE_MAX % (default 90) of ~/.claude/usage-latest.json. Two failures on one line x fix = blocked
+// skipped above PROPAGATE_USAGE_MAX % (default usageCap(90)) of ~/.claude/usage-latest.json. Two failures on one line x fix = blocked
 // (status, chain status line); the queue keeps its pin. chain.ts runs `run --line <spec>` before each waiting queue (TS3_PROPAGATE=0: off).
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { QUEUE_DIR, readOwners } from './hold.ts';
-import { readUsageFile } from '../usage-latest.ts';
+import { readUsageFile, usageCap } from '../usage-latest.ts';
 import { makeSig, type FailSig } from './skip-fixed.ts';
-import { dryRunWhy, launchFlags } from './repin.ts';
+import { dryRunWhy, launchFlags, setOf } from './repin.ts';
 import { asiVersion, loadDb, packageTuning, saveDb, sha256, tuningMap, tuningXmlOf, type Build } from '../builds.ts';
+import { cleanGitEnv } from '../git-env.ts';
 
 const HERE = import.meta.dirname, ROOT = resolve(HERE, '..', '..');
 const MAIN_ROOT = (() => { try { return dirname(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 15000 }).trim()); } catch { return ROOT; } })();
@@ -36,12 +37,12 @@ const LEDGER = process.env.PROPAGATE_LEDGER ?? join(MAIN_ROOT, 'docs', 'data', '
 const PDIR = join(dirname(QUEUE_DIR), 'propagate');
 const stamp = () => new Date().toISOString().slice(0, 19);
 
-export type Fix = { at: string; branch: string; commit: string; kind: 'game' | 'harness' | 'setup'; scope: string; note?: string; base?: string; fixed?: FailSig[] };
+export type Fix = { at: string; branch: string; commit: string; kind: 'game' | 'harness' | 'setup'; scope: string; note?: string; dead?: boolean; base?: string; fixed?: FailSig[] };
 export type Line = { key: string; name: string; cwd: string; queue: string; spec: string; chain: string };
 export type LineState = { lastGood?: string; set?: string; building?: boolean; fails: Record<string, number>; blocked: Record<string, string>; last?: string };
 export type PState = { lines: Record<string, LineState> };
 export type Needs = { native: boolean; ini: boolean; fixes: boolean; agent: boolean };
-export type Opts = { pdir: string; dryRun?: boolean; noAgent?: boolean; session?: string; log: (m: string) => void;
+export type Opts = { pdir: string; dryRun?: boolean; noAgent?: boolean; log: (m: string) => void;
   build?: (l: Line, needs: Needs, pins: Record<string, string[]>) => { set: string; built: string[] } | undefined; repin?: (l: Line, set: string) => void; push?: (l: Line, branch: string) => string };
 
 const git = (cwd: string, ...a: string[]) => execFileSync('git', a, { cwd, encoding: 'utf8', windowsHide: true, timeout: 300000, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -53,14 +54,24 @@ const abortOp = (cwd: string) => { if (existsSync(join(gitDir(cwd), 'CHERRY_PICK
 const conflicted = (cwd: string) => git(cwd, 'diff', '--name-only', '--diff-filter=U').split('\n').filter(Boolean);
 const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch (e: any) { return e.code === 'EPERM'; } };
 const short = (c: string) => c.slice(0, 9);
-const trailers = (session?: string) => ['Assisted with AI', ...(session ? [/^Session:/.test(session) ? session : `Session: ${session}`] : [])].join('\n');
+const trailers = () => 'Assisted with AI';   // no tool trailers in commit messages (Rodney 2026-12-16)
 
 export const readLedger = (f = LEDGER): Fix[] => existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(l => l.trim()).map(l => JSON.parse(l)) : [];
 // mutant: ["a release line takes every fix", "branch.startsWith('release/') ? s === branch : ", ""]
-export const inScope = (fix: Fix, l: { name: string }, branch = '') => fix.scope.split(',').map(s => s.trim()).filter(Boolean).some(s => branch.startsWith('release/') ? s === branch : s === 'all' || l.name.includes(s) || branch.includes(s));
+// scope grammar: "all" or comma tokens [A-Za-z0-9._/-]+; text after a ";" is a comment ("all; tools and hooks only" = all, it used to match nothing)
+// hand-written triage rows have no scope (many no commit either): no tokens = in no line's scope, so never merged
+export const scopeTokens = (scope = '') => scope.split(';')[0].split(',').map(s => s.trim()).filter(Boolean);
+export const scopeError = (scope: string): string => { const t = scopeTokens(scope); return !t.length ? 'scope is empty' : t.every(x => /^[A-Za-z0-9._\/-]+$/.test(x)) ? '' : `scope "${scope}": tokens must be "all" or [A-Za-z0-9._/-]+ separated by commas (free text goes after a ";")`; };
+export const isSha = (c: string) => /^[0-9a-f]{7,40}$/i.test(c);
+// ledger rows whose commit is not a sha (the old "pending"): they can never propagate; test-audit.ts warns while one is older than `hours`; `dead: true` rows are skipped
+export const pendingRows = (fixes: Fix[], now = Date.now(), hours = 2) => fixes.filter(f => !f.dead && !isSha(f.commit) && now - Date.parse(f.at) > hours * 3600e3);
+export const inScope = (fix: Fix, l: { name: string }, branch = '') => scopeTokens(fix.scope).map(s => s.trim()).filter(Boolean).some(s => branch.startsWith('release/') ? s === branch : s === 'all' || l.name.includes(s) || branch.includes(s));
 const loadState = (pdir: string): PState => { try { return JSON.parse(readFileSync(join(pdir, 'state.json'), 'utf8')); } catch { return { lines: {} }; } };
 const saveState = (pdir: string, s: PState) => { mkdirSync(pdir, { recursive: true }); writeFileSync(join(pdir, 'state.json'), JSON.stringify(s, null, 1)); };
 const lineState = (s: PState, key: string) => (s.lines[key] ??= { fails: {}, blocked: {} });
+
+// a line's queue is relative to its worktree (git paths, join): a chain spec may give it as a full path
+const relQueue = (cwd: string, queue: string) => relative(cwd, resolve(cwd, queue)).replace(/\\/g, '/');
 
 // waiting queues of live chains; a line sharing a worktree with a running queue, or living in the main checkout, is never touched
 export function listLines(queueDir: string, mainRoot: string, isAlive = alive, owners = readOwners(queueDir)): { lines: Line[]; skipped: string[]; running: Set<string> } {
@@ -71,10 +82,10 @@ export function listLines(queueDir: string, mainRoot: string, isAlive = alive, o
   for (const [pid, owner] of owners) if (isAlive(pid)) running.add(resolve(owner).toLowerCase()); // queue.ts outside any chain too
   for (const s of states) for (const q of s.queues) {
     if (q.status !== 'wait') continue;
-    const cwd = resolve(q.cwd), name = basename(q.queue).replace(/\.json$/i, ''), key = `${cwd}|${q.queue}`;
+    const cwd = resolve(q.cwd), queue = relQueue(cwd, q.queue), name = basename(queue).replace(/\.json$/i, ''), key = `${cwd}|${queue}`;
     if (cwd.toLowerCase() === resolve(mainRoot).toLowerCase()) { skipped.push(`${name}: runs from the main checkout (propagate by hand)`); continue; }
     if (running.has(cwd.toLowerCase())) { skipped.push(`${name}: a queue runs in ${cwd} now`); continue; }
-    lines.set(key, { key, name, cwd, queue: q.queue, spec: q.spec, chain: s.name });
+    lines.set(key, { key, name, cwd, queue, spec: q.spec, chain: s.name });
   }
   return { lines: [...lines.values()], skipped, running };
 }
@@ -83,7 +94,7 @@ export function listLines(queueDir: string, mainRoot: string, isAlive = alive, o
 export function standaloneLine(spec: string, mainRoot: string, running: Set<string>): Line | string {
   const m = /^(.+):([^:]+\.json)$/i.exec(spec);
   if (!m) return 'not a <worktree>:<queue.json> spec';
-  const cwd = resolve(m[1]), queue = m[2], name = basename(queue).replace(/\.json$/i, '');
+  const cwd = resolve(m[1]), queue = relQueue(cwd, m[2]), name = basename(queue).replace(/\.json$/i, '');
   if (cwd.toLowerCase() === resolve(mainRoot).toLowerCase()) return `${name}: runs from the main checkout (propagate by hand)`;
   if (running.has(cwd.toLowerCase())) return `${name}: a queue runs in ${cwd} now`;
   if (!existsSync(join(cwd, queue))) return `${name}: no ${queue} in ${cwd}`;
@@ -140,6 +151,26 @@ export function fixBase(fix: Fix, cwd: string): string | undefined {
   for (const m of ['master', 'main']) { const r = tryGit(cwd, 'merge-base', fix.commit, m); if (r.ok && r.out) return r.out === fix.commit ? undefined : r.out; }
   return undefined;
 }
+// add: where the fix really starts. merge-base with master alone drags a stacked lane's parent files into the fix (false SKIPPED-FIXED).
+// Nearest of: the branch's creation point (reflog), merge-base with master (rebased lane), an earlier row of the same branch.
+// A reflog that shows the branch moved after creation (reset, rebase, fast-forward), or created from its own remote branch, is refused.
+export function fixStart(cwd: string, branch: string, commit: string, rows: Fix[]): string {
+  const no = (why: string): never => { throw new Error(`cannot tell where the fix on ${branch} starts: ${why}; pass --base <commit before the fix's first own commit>`); };
+  const before = (x: string, y: string) => tryGit(cwd, 'merge-base', '--is-ancestor', x, y).ok;
+  const log = tryGit(cwd, 'reflog', 'show', '--format=%H %gs', `refs/heads/${branch}`), lines = log.ok ? log.out.split('\n') : [], [, born, from] = lines.at(-1)?.match(/^(\w+) branch: Created from (.*)$/) ?? [];
+  if (!born) no('no reflog entry for the creation of a local branch of that name');
+  if (from!.replace(/^refs\/remotes\//, '').replace(/^[^/]+\//, '') === branch) no(`it was created from ${from}, so the fix may start before that`);
+  const moved = lines.map(l => l.slice(l.indexOf(' ') + 1)).find(s => !s.startsWith('commit') && /^(reset:|rebase\b|pull\b.* \(finish\): |branch: Reset to )|: fast-forward$/i.test(s));
+  if (moved) no(`the branch moved after its creation (${moved})`);
+  if (born === commit || !before(born!, commit)) no(`it was created at ${short(born!)}, which is not an earlier commit of ${short(commit)}`);
+  let base = born!;
+  const m = ['master', 'main'].map(x => tryGit(cwd, 'merge-base', commit, x)).find(r => r.ok && r.out)?.out;
+  for (const c of [m, ...rows.filter(f => !f.dead && f.branch === branch && isSha(f.commit)).map(f => f.commit)])
+    if (c && c !== commit && before(c, commit) && before(base, c)) base = git(cwd, 'rev-parse', c);
+  const merges = tryGit(cwd, 'rev-list', '--merges', `${base}..${commit}`);
+  if (!merges.ok || merges.out) no(`merge commit(s) after ${short(base)} bring in other work`);
+  return base;
+}
 // 'merge' | 'pick' + the commits still to apply (oldest first; already-applied patches are filtered by patch-id)
 export function planFix(cwd: string, fix: Fix): { mode: 'merge' } | { mode: 'pick'; commits: string[] } {
   const base = fixBase(fix, cwd);
@@ -161,7 +192,7 @@ const applied = (cwd: string, fix: Fix) => isAncestor(cwd, fix.commit) || (() =>
 
 // one headless agent resolves the merge; true when the fix is in HEAD and no merge is left open
 function runAgent(l: Line, fix: Fix, ticket: string, o: Opts, picks?: string[]): boolean {
-  const max = Number(process.env.PROPAGATE_USAGE_MAX ?? 90), pct = usagePct();
+  const max = Number(process.env.PROPAGATE_USAGE_MAX ?? usageCap(90)), pct = usagePct();
   if (pct !== undefined && pct >= max) { o.log(`agent skipped: usage ${Math.round(pct)}% >= ${max}% (ticket only)`); return false; }
   const prompt = `Resolve one git merge in the worktree ${l.cwd} (test line ${l.name}). Run: ${picks ? `git cherry-pick -x ${picks.join(' ')}  (only the fix's own commits, NOT a merge: the line lacks the fix's base)` : `git merge --no-edit ${fix.commit}`}  (fix ${fix.branch}: ${fix.note ?? ''}). ` +
     `Conflict ticket: ${ticket}. Keep both behaviours: the line's own changes and the fix. First run node tools/agent-merge.cjs, then resolve what is left by hand. ` +
@@ -201,6 +232,30 @@ export const versionSlug = (name: string, n: number) => { const s = `${name}p${n
 // the asi row of a set: lane agents register it as ts3native.asi.<set> or, in some lines' builds.json, as native.<set> / asi.<set>
 export const findAsiRow = (db: Build[], set: string) => db.find(b => b.kind === 'asi' && [`ts3native.asi.${set}`, `native.${set}`, `asi.${set}`].includes(b.name));
 
+// lineage of a rebuilt component = that of the row it replaces; a replaced row without one: the nearest row of the same kind and edition on the
+// first-parent history of its commit (a merged-in master never counts as nearer). Not found or two answers = throw: a guessed lineage makes
+// rule 7 (audit/pins.ts) call other queues superseded. builds.ts lineageFor is no source here: it goes by set name, not by component.
+// mutant: ["ancestor of the other edition taken", " && ea(b) === isEa", ""]
+const PIN_KIND = { asi: 'asi', iniBase: 'ini', fixesPackage: 'ts3fixes', agentPackage: 'ts3agent' } as const;
+type LBuild = Build & { lineage?: string; commit?: string };
+export function replacedLineage(db: LBuild[], key: keyof typeof PIN_KIND, pins: Record<string, string[]>, history: (commit: string) => string[]): string {
+  const kind = PIN_KIND[key], ea = (b: { name: string; lineage?: string }) => /-ea(169)?\b/.test(`${b.name} ${b.lineage ?? ''}`);
+  const rowOf = (pin: string, k: string) => { const name = basename(pin), set = setOf(name); return k === 'asi' && set ? findAsiRow(db, set) as LBuild | undefined : db.find(b => b.kind === k && (b.name === name || b.name === set)); };
+  // a -p<n> name does not say its edition, the other pins of the queue do
+  const isEa = Object.entries(PIN_KIND).some(([p, k]) => (pins[p] ?? []).some(v => ea({ name: v }) || ea(rowOf(v, k) ?? { name: '' })));
+  const found = (pins[key] ?? []).flatMap(pin => {
+    const old = rowOf(pin, kind);
+    if (old?.lineage) return [old.lineage];
+    const line = old?.commit ? history(old.commit) : [];
+    const near = db.filter(b => b.kind === kind && b.lineage && b.commit && ea(b) === isEa).map(b => ({ lin: b.lineage!, at: line.findIndex(c => c.startsWith(b.commit!)) })).filter(x => x.at >= 0);
+    const at = Math.min(...near.map(x => x.at)), lins = near.filter(x => x.at === at).map(x => x.lin);
+    return lins.length ? lins : [''];
+  });
+  const lins = [...new Set(found)];
+  if (lins.length !== 1 || !lins[0]) throw new Error(`no lineage for the new ${kind} row (${(pins[key] ?? []).map(p => basename(p)).join(', ') || 'no pin'}: ${lins.filter(Boolean).join(' or ') || 'none on the replaced row or an ancestor'}): builds.ts register <replaced set> --lineage <l> --no-repin, then run again`);
+  return lins[0];
+}
+
 // build what the merges touched into set <line>-p<n>, register it in the worktree's builds.json; throws on any failure
 function buildSet(l: Line, needs: Needs, pins: Record<string, string[]>, log: (m: string) => void): { set: string; built: string[] } | undefined {
   if (!needs.native && !needs.ini && !needs.fixes && !needs.agent) return undefined;
@@ -210,6 +265,9 @@ function buildSet(l: Line, needs: Needs, pins: Record<string, string[]>, log: (m
   if (!existsSync(join(gc, 'assemblies')) && (needs.fixes || needs.agent) || !existsSync(gc)) throw new Error(`game-copy not reachable in ${l.cwd} after queue.ts heal`);
   let n = 1; while (db.some(b => b.name.endsWith(`.${l.name}-p${n}`)) || ['ts3native.asi', 'ts3fixes.package'].some(k => existsSync(join(gc, `${k}.${l.name}-p${n}`)))) n++;
   const set = `${l.name}-p${n}`, out = join(l.cwd, 'build', 'propagate', set), commit = git(l.cwd, 'rev-parse', '--short=9', 'HEAD'), created = stamp();
+  const lin = (k: keyof typeof PIN_KIND) => ({ lineage: replacedLineage(db, k, pins, c => { const r = tryGit(l.cwd, 'rev-list', '--first-parent', c); return r.ok ? r.out.split('\n') : []; }) });
+  // before any build: a missing lineage costs no build and leaves no file
+  const lins = { asi: lin('asi'), ini: needs.ini ? lin('iniBase') : {}, fixes: needs.fixes ? lin('fixesPackage') : {}, agent: needs.agent ? lin('agentPackage') : {} };
   mkdirSync(out, { recursive: true });
   const one = (k: string) => { const v = pins[k] ?? []; if (v.length !== 1) throw new Error(`${k}: ${v.length} different pins in the queue (${v.join(', ')}): repin by hand`); return v[0]; };
   const run = (what: string, cmd: string, args: string[], min = 20) => { const r = spawnSync(cmd, args, { cwd: l.cwd, encoding: 'utf8', windowsHide: true, timeout: min * 60000, env: { ...process.env, TS3_BUILD_DIR: out }, maxBuffer: 64 << 20 });
@@ -223,16 +281,16 @@ function buildSet(l: Line, needs: Needs, pins: Record<string, string[]>, log: (m
     const buf = readFileSync(join(out, 'ts3native.asi'));
     if (asiVersion(buf) !== ver) throw new Error(`built asi reads version ${asiVersion(buf)}, expected ${ver}`);
     copyFileSync(join(out, 'ts3native.asi'), join(gc, `ts3native.asi.${set}`));
-    db.push({ name: `ts3native.asi.${set}`, kind: 'asi', sha256: sha256(buf), version: ver, commit, created, note: `propagate.ts: ${l.name} at ${commit}` }); built.push(`asi ${ver}`);
+    db.push({ name: `ts3native.asi.${set}`, kind: 'asi', sha256: sha256(buf), version: ver, commit, created, note: `propagate.ts: ${l.name} at ${commit}`, ...lins.asi }); built.push(`asi ${ver}`);
   } else { // a set needs its asi entry (repin.ts): the current one under the new name
     const old = basename(one('asi')).replace(/^ts3native\.asi\./, ''), e = findAsiRow(db, old);
     if (!e || !existsSync(join(gc, `ts3native.asi.${old}`))) throw new Error(`asi ${old}: not in builds.json or not in game-copy`);
     copyFileSync(join(gc, `ts3native.asi.${old}`), join(gc, `ts3native.asi.${set}`));
-    db.push({ ...e, name: `ts3native.asi.${set}`, created, note: `propagate.ts: same file as ts3native.asi.${old} (native unchanged)` } as Build);
+    db.push({ ...e, name: `ts3native.asi.${set}`, created, note: `propagate.ts: same file as ts3native.asi.${old} (native unchanged)`, ...lins.asi } as Build);
   }
   if (needs.ini) {
     const f = join(l.cwd, 'native', 'ts3native', 'ts3native.ini'); copyFileSync(f, join(gc, `ts3native.ini.${set}`));
-    db.push({ name: `ts3native.ini.${set}`, kind: 'ini', sha256: sha256(readFileSync(f)), created, note: `propagate.ts: ${l.name} at ${commit}` }); built.push('ini');
+    db.push({ name: `ts3native.ini.${set}`, kind: 'ini', sha256: sha256(readFileSync(f)), created, note: `propagate.ts: ${l.name} at ${commit}`, ...lins.ini }); built.push('ini');
   }
   if (needs.fixes) { // the old package's tunings are carried over as --on k=value where the new defaults differ
     const old = packageTuning(readFileSync(join(gc, basename(one('fixesPackage'))))).tuning, defs = tuningMap(tuningXmlOf(readFileSync(join(l.cwd, 'tools', 'setup', 'build-fixes.ts'), 'utf8')));
@@ -245,12 +303,12 @@ function buildSet(l: Line, needs: Needs, pins: Record<string, string[]>, log: (m
     const buf = readFileSync(join(out, pkg)), t = packageTuning(buf), diff = Object.keys(old).filter(k => k in t.tuning && t.tuning[k] !== old[k]);
     if (diff.length) throw new Error(`ts3fixes tuning not carried over: ${diff.join(', ')}`);
     copyFileSync(join(out, pkg), join(gc, `ts3fixes.package.${set}`));
-    db.push({ name: `ts3fixes.package.${set}`, kind: 'ts3fixes', sha256: sha256(buf), tuningDigest: t.digest, commit, created, note: `propagate.ts: ${l.name} at ${commit}${on.length ? ` --on ${on.join(',')}` : ''}`, tuning: t.tuning }); built.push(`ts3fixes${on.length ? ` (+${on.length} tunings kept)` : ''}`);
+    db.push({ name: `ts3fixes.package.${set}`, kind: 'ts3fixes', sha256: sha256(buf), tuningDigest: t.digest, commit, created, note: `propagate.ts: ${l.name} at ${commit}${on.length ? ` --on ${on.join(',')}` : ''}`, tuning: t.tuning, ...lins.fixes }); built.push(`ts3fixes${on.length ? ` (+${on.length} tunings kept)` : ''}`);
   }
   if (needs.agent) {
     run('build-agent.ts', process.execPath, ['tools/harness/build-agent.ts']);
     const f = join(out, 'ts3agent.package'); copyFileSync(f, join(gc, `ts3agent.package.${set}`));
-    db.push({ name: `ts3agent.package.${set}`, kind: 'ts3agent', sha256: sha256(readFileSync(f)), commit, created, note: `propagate.ts: ${l.name} at ${commit}` }); built.push('ts3agent');
+    db.push({ name: `ts3agent.package.${set}`, kind: 'ts3agent', sha256: sha256(readFileSync(f)), commit, created, note: `propagate.ts: ${l.name} at ${commit}`, ...lins.agent }); built.push('ts3agent');
   }
   saveDb(db, dbPath);
   return { set, built };
@@ -289,6 +347,13 @@ const OWN_EDITS = (l: Line) => ['native/ts3native/ts3native.cpp', 'docs/data/bui
 // one line: merges, then build + repin + commit + push; never leaves a merge open or pins to a half-built set
 export function propagateLine(l: Line, fixes: Fix[], st: LineState, o: Opts): string {
   const branch = tryGit(l.cwd, 'rev-parse', '--abbrev-ref', 'HEAD').out;
+  // a gated queue starts only on the set its gate stamp covers (gate-stamp.ts): merging or rebuilding here would get it refused, so nothing is touched.
+  // The words must not match chain.ts STALE_PROP / verdict.ts STALE_RE, so no branch names, only ids.
+  const q = JSON.parse(readFileSync(join(l.cwd, l.queue), 'utf8'));
+  if (typeof q.gateBranch === 'string' && !(typeof q.gateWaived === 'string' && q.gateWaived.trim())) {
+    const left = fixes.filter(f => inScope(f, l, branch) && isSha(f.commit) && !applied(l.cwd, f)).map(f => short(f.commit));
+    return `${l.name}: gated queue, left as is; ${left.length ? `fixes not taken: ${left.join(', ')}` : 'no fix to take'}`;
+  }
   if (merging(l.cwd)) return `${l.name}: skip: a merge is already in progress in ${l.cwd}`;
   let dirty = git(l.cwd, 'status', '--porcelain', '--untracked-files=no').split('\n').filter(Boolean).map(s => s.slice(3));
   if (st.building && dirty.length && dirty.every(f => OWN_EDITS(l).includes(f))) { git(l.cwd, 'checkout', '--', ...dirty); dirty = []; o.log(`${l.name}: restored edits of an interrupted build`); }
@@ -299,13 +364,14 @@ export function propagateLine(l: Line, fixes: Fix[], st: LineState, o: Opts): st
   for (const fix of mine) {
     const id = short(fix.commit);
     if (st.blocked[fix.commit]) { notes.push(`blocked ${id}`); continue; }
+    if (!isSha(fix.commit)) { notes.push(`NOTE pending ledger row ${fix.branch} has no sha, it never propagates (propagate.ts fix-pending)`); continue; }
     if (!tryGit(l.cwd, 'cat-file', '-e', `${fix.commit}^{commit}`).ok) { notes.push(`missing ${id}`); continue; }
     if (isAncestor(l.cwd, fix.commit)) continue;
     const plan = planFix(l.cwd, fix);
     if (plan.mode === 'pick' && !plan.commits.length) continue;
     if (o.dryRun) { notes.push(`would ${plan.mode === 'pick' ? `cherry-pick ${plan.commits.length} commit(s) of` : 'merge'} ${id} (${fix.branch})`); continue; }
     const pre = git(l.cwd, 'rev-parse', 'HEAD');
-    const msg = [`🔀 propagate ${fix.branch} (${id}) into ${l.name}`, `fix-ledger: ${fix.kind}, scope ${fix.scope}${fix.note ? `: ${fix.note}` : ''}. Merged by tools/harness/propagate.ts.`, trailers(o.session)];
+    const msg = [`🔀 propagate ${fix.branch} (${id}) into ${l.name}`, `fix-ledger: ${fix.kind}, scope ${fix.scope}${fix.note ? `: ${fix.note}` : ''}. Merged by tools/harness/propagate.ts.`, trailers()];
     let ok: boolean;
     if (plan.mode === 'pick') ok = pickAll(l.cwd, plan.commits, o.log);
     else { ok = tryGit(l.cwd, 'merge', '--no-edit', ...msg.flatMap(m => ['-m', m]), fix.commit).ok;
@@ -335,7 +401,7 @@ export function propagateLine(l: Line, fixes: Fix[], st: LineState, o: Opts): st
     if (b) {
       (o.repin ?? repinLine)(l, b.set);
       git(l.cwd, 'add', '--', ...OWN_EDITS(l).filter(f => existsSync(join(l.cwd, f))));
-      git(l.cwd, 'commit', '-m', `🔧 propagate: ${l.name} set ${b.set} (${b.built.join(', ') || 'repin'})`, '-m', `Rebuilt after merging ${merged.join(', ') || 'earlier merges'}; registered in builds.json, repinned by repin.ts, queue.ts --dry-run OK.`, '-m', trailers(o.session));
+      git(l.cwd, 'commit', '-m', `🔧 propagate: ${l.name} set ${b.set} (${b.built.join(', ') || 'repin'})`, '-m', `Rebuilt after merging ${merged.join(', ') || 'earlier merges'}; registered in builds.json, repinned by repin.ts, queue.ts --dry-run OK.`, '-m', trailers());
       st.set = b.set; built = `; set ${b.set} (${b.built.join(', ') || 'asi alias'})`;
     }
     st.building = false; st.lastGood = git(l.cwd, 'rev-parse', 'HEAD');
@@ -364,9 +430,13 @@ const arg = (a: string[], k: string) => { const i = a.indexOf(k); return i >= 0 
 function main(argv: string[]) {
   const [cmd, ...a] = argv;
   if (cmd === 'add') {
+    const repo = process.env.PROPAGATE_REPO ?? MAIN_ROOT; // PROPAGATE_REPO: self-test repo
     const branch = a[0], kind = arg(a, '--kind'), scope = arg(a, '--scope');
     if (!branch || branch.startsWith('--') || !['game', 'harness', 'setup'].includes(kind ?? '') || !scope) { console.error('usage: propagate.ts add <branch> --kind game|harness|setup --scope <all|token[,token]> [--commit <c>] [--base <c>] [--note <text>]'); process.exit(2); }
-    const commit = git(MAIN_ROOT, 'rev-parse', '--verify', `${arg(a, '--commit') ?? branch}^{commit}`);
+    const want = arg(a, '--commit') ?? branch, se = scopeError(scope);
+    if (/^pending$/i.test(want)) { console.error('add: "pending" is refused; the row takes the real commit (default: the branch tip)'); process.exit(2); }
+    if (se) { console.error(`add: ${se}`); process.exit(2); }
+    const commit = git(repo, 'rev-parse', '--verify', `${want}^{commit}`);
     let sig: FailSig | undefined; const q = arg(a, '--queue'), jb = arg(a, '--job'), fl = arg(a, '--fail');
     if (q || jb || fl) { if (!q || !jb || !fl) { console.error('--queue, --job and --fail go together'); process.exit(2); }
       try { sig = makeSig(resolve(q), jb, fl, a.includes('--any-world')); } catch (e) { console.error(`--fail: ${(e as Error).message}`); process.exit(2); } }
@@ -374,14 +444,24 @@ function main(argv: string[]) {
     if (old) { if (sig && !(old.fixed ?? []).some(s => JSON.stringify(s) === JSON.stringify(sig))) { old.fixed = [...(old.fixed ?? []), sig];
         writeFileSync(LEDGER, readLedger().map(f => JSON.stringify(f.commit === commit ? old : f)).join('\n') + '\n'); console.log(`fix-ledger: ${short(commit)} signature added (${sig.job} ${sig.world})`); return; }
       console.log(`already in the ledger: ${short(commit)}`); return; }
-    const base = arg(a, '--base') ? git(MAIN_ROOT, 'rev-parse', '--verify', `${arg(a, '--base')}^{commit}`) : fixBase({ commit } as Fix, MAIN_ROOT);
-    const row: Fix = { at: stamp(), branch, commit, kind: kind as Fix['kind'], scope, ...(base ? { base } : {}), ...(arg(a, '--note') ? { note: arg(a, '--note') } : {}), ...(sig ? { fixed: [sig] } : {}) };
-    appendFileSync(LEDGER, JSON.stringify(row) + '\n'); console.log(`fix-ledger: ${branch} ${short(commit)} ${kind} scope ${scope}${sig ? ` fixed ${sig.job} ${sig.world}` : ''}`); return;
+    let base: string;
+    try { base = arg(a, '--base') ? git(repo, 'rev-parse', '--verify', `${arg(a, '--base')}^{commit}`) : fixStart(repo, branch, commit, readLedger()); }
+    catch (e) { console.error(`add: ${(e as Error).message}`); process.exit(2); }
+    const row: Fix = { at: stamp(), branch, commit, kind: kind as Fix['kind'], scope, base, ...(arg(a, '--note') ? { note: arg(a, '--note') } : {}), ...(sig ? { fixed: [sig] } : {}) };
+    appendFileSync(LEDGER, JSON.stringify(row) + '\n'); console.log(`fix-ledger: ${branch} ${short(commit)} ${kind} scope ${scope}${sig ? ` fixed ${sig.job} ${sig.world}` : ''}`);
+    if (kind === 'harness') console.log('note: a chain that runs from the main checkout gets this harness fix only through a merge to master (propagate.ts never touches the main checkout)');
+    return;
   }
+  if (cmd === 'fix-pending') { // rewrite rows with a non-sha commit to the branch tip (local or dev remote); rows whose branch is gone are listed
+    const rows = readLedger(), left: string[] = []; let n = 0;
+    const out = rows.map(f => { if (f.dead || !f.scope || isSha(f.commit)) return f; const r = ['', 'dev/'].map(p => tryGit(MAIN_ROOT, 'rev-parse', '--verify', `${p}${f.branch}^{commit}`)).find(x => x.ok);
+      if (!r) { left.push(f.branch); return f; } n++; console.log(`  ${f.branch} -> ${r.out.slice(0, 10)} ${tryGit(MAIN_ROOT, 'log', '-1', '--format=%s', r.out).out}`); return { ...f, commit: r.out }; });
+    if (n && !a.includes('--dry-run')) writeFileSync(LEDGER, out.map(f => JSON.stringify(f)).join('\n') + '\n');
+    console.log(`fix-pending: ${n} row(s) resolved${a.includes('--dry-run') ? ' (dry run)' : ''}; unresolved (branch gone): ${left.join(', ') || 'none'}`); return; }
   if (cmd === 'unblock') { const s = loadState(PDIR), k = Object.keys(s.lines).find(x => x.endsWith(`${a[0]}.json`) || basename(x.split('|')[1] ?? '', '.json') === a[0]);
     if (!k) { console.error(`no line ${a[0]} in ${PDIR}/state.json`); process.exit(2); }
     const ls = s.lines[k]; for (const c of Object.keys(ls.blocked)) if (c.startsWith(a[1] ?? '')) { delete ls.blocked[c]; delete ls.fails[c]; console.log(`unblocked ${short(c)}`); } saveState(PDIR, s); return; }
-  const fixes = readLedger(), { lines, skipped, running } = listLines(QUEUE_DIR, MAIN_ROOT);
+  const fixes = readLedger().filter(f => f.commit), { lines, skipped, running } = listLines(QUEUE_DIR, MAIN_ROOT);   // a row without a commit has nothing to merge
   if (cmd === 'status') {
     const s = loadState(PDIR), rows = lines.map(l => { const st = s.lines[l.key], br = tryGit(l.cwd, 'rev-parse', '--abbrev-ref', 'HEAD').out;
       return [l.name, ...fixes.map(f => !inScope(f, l, br) ? '-' : st?.blocked[f.commit] ? 'blocked' : applied(l.cwd, f) ? 'merged' : st?.fails[f.commit] ? 'conflict' : 'pending')]; });
@@ -389,7 +469,7 @@ function main(argv: string[]) {
     for (const r of [head, ...rows]) console.log(r.map((c, i) => c.padEnd(w[i])).join('  '));
     fixes.forEach(f => console.log(`${short(f.commit)} ${f.branch} (${f.kind}, ${f.scope})`)); skipped.forEach(x => console.log(`skipped: ${x}`)); return;
   }
-  if (cmd !== 'run') { console.error('usage: propagate.ts add | run [--dry-run] [--line <spec|name>] [--no-agent] [--session <url>] | status | unblock <line> <commit> | --self-test'); process.exit(2); }
+  if (cmd !== 'run') { console.error('usage: propagate.ts add | fix-pending [--dry-run] | run [--dry-run] [--line <spec|name>] [--no-agent] [--session <url>] | status | unblock <line> <commit> | --self-test'); process.exit(2); }
   const want = arg(a, '--line'), dryRun = a.includes('--dry-run');
   const pick = lines.filter(l => !want || l.spec === want || l.name === want || l.name === basename(want).replace(/\.json$/i, ''));
   const alone = want && !pick.length ? standaloneLine(want, MAIN_ROOT, running) : null; // a stopped / not armed chain's line
@@ -400,7 +480,7 @@ function main(argv: string[]) {
     const s = loadState(PDIR);
     for (const l of pick) {
       let r: string;
-      try { r = propagateLine(l, fixes, lineState(s, l.key), { pdir: PDIR, dryRun, noAgent: a.includes('--no-agent'), session: arg(a, '--session') ?? process.env.PROPAGATE_SESSION, log }); }
+      try { r = propagateLine(l, fixes, lineState(s, l.key), { pdir: PDIR, dryRun, noAgent: a.includes('--no-agent'), log }); }
       catch (e) { r = `${l.name}: WARNING propagate error, queue runs on its existing pin: ${(e as Error).message}`; if (merging(l.cwd)) tryGit(l.cwd, 'merge', '--abort'); }
       lineState(s, l.key).last = `${stamp()} ${r}`; if (!dryRun) saveState(PDIR, s);
       console.log(`RESULT ${r}`);
@@ -410,14 +490,35 @@ function main(argv: string[]) {
 }
 
 function selfTest() {
+  cleanGitEnv();
   // pure helpers
   assert.equal(resolveHunks('a\n<<<<<<< HEAD\n#define TS3NATIVE_VERSION "1-x"\n=======\n#define TS3NATIVE_VERSION "1-y"\n// was "1-x"\n>>>>>>> f\nb', versionPick), 'a\n#define TS3NATIVE_VERSION "1-x"\nb');
   assert.equal(resolveHunks('<<<<<<< HEAD\nx\n||||||| base\no\n=======\ny\nx\n>>>>>>> f\n', unionPick), 'x\ny\n', 'diff3 base dropped, union keeps order');
   assert.equal(resolveHunks('<<<<<<< HEAD\nint a;\n=======\nint b;\n>>>>>>> f', versionPick), null);
   assert.ok(inScope({ scope: 'clouded' } as Fix, { name: 'clouded-integ-1205b' }) && inScope({ scope: 'all' } as Fix, { name: 'x' }) && !inScope({ scope: 'clouded' } as Fix, { name: 'world-census' }) && inScope({ scope: 'x,npchome' } as Fix, { name: 'q' }, 'bugfix/clouded-npchome-row'));
+  // free-text scope: the part after ";" is a comment; a real ledger row had "all; tools and hooks only, no Sim code" and matched nothing
+  assert.ok(inScope({ scope: 'all; tools and hooks only, no Sim code' } as Fix, { name: 'x' }), 'all; comment = all');
+  assert.ok(!inScope({ scope: 'clouded; not walls' } as Fix, { name: 'walls' }), 'comment tokens never match');
+  assert.deepEqual(scopeTokens(' a , b ;c'), ['a', 'b']);
+  assert.ok(!inScope({ commit: 'abcdef1' } as Fix, { name: 'x' }, 'release/v035'), 'a row without scope is in no line');
+  assert.equal(scopeError('all; x y z'), ''); assert.equal(scopeError('a,b/c.d'), ''); assert.match(scopeError(''), /empty/); assert.match(scopeError('tools and hooks only'), /tokens must be/); assert.match(scopeError('all, ,'), /^$/);
+  assert.ok(isSha('abc1234') && isSha('a'.repeat(40)) && !isSha('pending') && !isSha('abc12') && !isSha(''));
+  { const now = Date.parse('2026-12-21T12:00:00'), row = (commit: string, at: string) => ({ at, branch: 'b', commit } as Fix);
+    assert.equal(pendingRows([row('pending', '2026-12-21T09:00:00'), row('abc1234', '2026-12-01T00:00:00'), row('pending', '2026-12-21T11:00:00')], now).length, 1, 'pending older than 2 h only'); }
   for (const [scope, want] of [['all', false], ['v035', false], ['release', false], ['all,release/v035', true]] as const) assert.equal(inScope({ scope } as Fix, { name: 'release-verify-v035' }, 'release/v035'), want, `release line, scope ${scope}`);
   { const row = (name: string, kind = 'asi') => ({ name, kind, sha256: '0', created: 'x' }) as unknown as Build, d = [row('ts3native.ini.s', 'ini'), row('native.s'), row('ts3native.asi.t')];
     assert.equal(findAsiRow(d, 's')?.name, 'native.s', 'short-named asi row found'); assert.equal(findAsiRow(d, 't')?.name, 'ts3native.asi.t'); assert.equal(findAsiRow(d, 'u'), undefined); }
+  { // lineage per component of a -p<n> set
+    const row = (name: string, kind: string, lineage?: string, commit?: string) => ({ name, kind, sha256: '0', created: 'x', lineage, commit }) as unknown as LBuild, P = 'game-copy/ts3fixes.package.', asi = ['game-copy/ts3native.asi.n-ea169'];
+    const d = [row('ts3native.asi.n-ea169', 'asi', 'integration-ea', 'c1'), row('ts3fixes.package.has-ea169', 'ts3fixes', 'lane-ea169', 'c3'), row('ts3fixes.package.steam', 'ts3fixes', 'lane', 'c4'), row('ts3agent.package.a-ea169', 'ts3agent', 'agent-ea169', 'c4'),
+      row('ts3fixes.package.far-ea169', 'ts3fixes', 'old-ea169', 'c1'), row('bare-ea169', 'ts3fixes', undefined, 'c5'), row('ts3fixes.package.line-p1', 'ts3fixes', undefined, 'c5'), row('ts3fixes.package.orphan-ea169', 'ts3fixes', undefined, 'zz')];
+    const lin = (set: string) => replacedLineage(d, 'fixesPackage', { asi, fixesPackage: [P + set] }, c => c === 'c5' ? ['c5', 'c4', 'c3', 'c2', 'c1'] : []);
+    assert.equal(lin('has-ea169'), 'lane-ea169', 'the replaced row, not the native row of the set');
+    assert.equal(replacedLineage(d, 'asi', { asi, fixesPackage: [P + 'has-ea169'] }, () => []), 'integration-ea', 'native keeps its own');
+    assert.equal(lin('bare-ea169'), 'lane-ea169', 'nearest ancestor of the same kind and edition; short row name found');
+    assert.equal(lin('line-p1'), 'lane-ea169', 'edition of a -p<n> row read from the native pin');
+    assert.throws(() => lin('orphan-ea169'), /no lineage for the new ts3fixes row \(ts3fixes\.package\.orphan-ea169/); assert.throws(() => lin('unregistered-ea169'), /no lineage/);
+    d.push(row('ts3fixes.package.tie-ea169', 'ts3fixes', 'other-ea169', 'c3')); assert.throws(() => lin('bare-ea169'), /lane-ea169 or other-ea169/, 'a tie is no answer'); }
   assert.equal(versionSlug('clouded-integ-1205b', 2), 'cloudedinteg1205bp2'); assert.equal(versionSlug('1205-x', 1), 'p1205xp1');
   assert.match(`ts3native 0.36.311-${versionSlug('clouded-integ-1205b', 2)} %04d`, /ts3native (\d+\.\d+\.\d+[a-z]?(?:-[a-z][a-z0-9]*)?) %04d/, 'slug passes builds.ts asiVersion');
   const pins = queuePins(JSON.stringify({ agentPackage: 'game-copy/ts3agent.package.a', jobs: [{ asi: 'game-copy/ts3native.asi.s', fixesPackage: 'game-copy/ts3fixes.package.f' }, { asi: 'game-copy/ts3native.asi.old', pinReason: 'baseline' }] }));
@@ -452,7 +553,7 @@ function selfTest() {
     lineDryRun(l, [['--only', 'a'], ['--only', 'b']], a => { asked.push(a.slice(2).join(' ')); return { status: 0, stdout: '', stderr: '' }; });
     assert.deepEqual(asked, ['--dry-run --only a', '--dry-run --only b']);
     assert.throws(() => lineDryRun(l, [['--only', 'a']], () => ({ status: 1, stdout: 'plan\n', stderr: 'Error: bad key\n  at f\n  at g\n  at h\n  at i\n' })), /^Error: queue\.ts --dry-run --only a: exit 1 \| Error: bad key \| at f \| at g \| at h \| at i$/);
-    const o: Opts = { pdir, log: m => logs.push(m), session: 'https://example.invalid/s', build: (_l, n) => { builds.push(n); return n.native ? { set: `line-p${builds.length}`, built: ['asi'] } : undefined; },
+    const o: Opts = { pdir, log: m => logs.push(m), build: (_l, n) => { builds.push(n); return n.native ? { set: `line-p${builds.length}`, built: ['asi'] } : undefined; },
       repin: (x, set) => w(x.cwd, x.queue, JSON.stringify({ jobs: [{ asi: `game-copy/ts3native.asi.${set}` }] })), push: () => 'pushed (stub)' };
     const st: LineState = { fails: {}, blocked: {} };
     // clean merge -> build of what it touched -> repin commit
@@ -460,7 +561,7 @@ function selfTest() {
     assert.match(r, /merged \w{9}; set line-p1 \(asi\); pushed/, r); assert.equal(builds[0].native, true);
     assert.ok(isAncestor(wt, f1.commit) && !isAncestor(wt, fOut.commit), 'out-of-scope fix not merged');
     assert.match(readFileSync(join(wt, 'q/line.json'), 'utf8'), /line-p1/); assert.equal(st.lastGood, g(wt, 'rev-parse', 'HEAD'));
-    assert.match(g(wt, 'log', '-1', '--format=%B'), /Assisted with AI\nSession: https:\/\/example\.invalid\/s\s*$/, 'trailers last');
+    assert.match(g(wt, 'log', '-1', '--format=%B'), /Assisted with AI\s*$/, 'trailers last');
     // ancestor skip: nothing merged, no build
     r = propagateLine(l, [f1], st, o); assert.match(r, /up to date/); assert.equal(builds.length, 1);
     // known conflicts: builds.json union by name, index.md keep both
@@ -497,6 +598,33 @@ function selfTest() {
     assert.ok(existsSync(join(wt, 'f7.txt')) && !existsSync(join(wt, 'm.txt')) && !isAncestor(wt, M), 'only the fix commits, not master');
     assert.match(g(wt, 'log', '-1', '--format=%B', '--', 'f7.txt'), /cherry picked from commit/);
     assert.match(propagateLine(l, [f7], st, o), /up to date/, 'applied by patch: not picked twice');
+    // stacked lanes: the fix starts where its branch was cut from the parent lane, not at master
+    g(repo, 'branch', 'parent', 'HEAD'); g(repo, 'checkout', '-q', 'parent'); w(repo, 'parent.txt', 'p\n'); g(repo, 'add', '-A'); g(repo, 'commit', '-qm', 'parent lane');
+    g(repo, 'checkout', '-qb', 'child'); w(repo, 'child.txt', 'c\n'); g(repo, 'add', '-A'); g(repo, 'commit', '-qm', 'child fix');
+    const child = g(repo, 'rev-parse', 'HEAD'), start = fixStart(repo, 'child', child, []);
+    assert.equal(g(repo, 'diff', '--name-only', `${start}..${child}`), 'child.txt', 'only its own files');
+    w(repo, 'child2.txt', 'd\n'); g(repo, 'add', '-A'); g(repo, 'commit', '-qm', 'second fix');
+    assert.equal(fixStart(repo, 'child', g(repo, 'rev-parse', 'HEAD'), [{ branch: 'child', commit: child } as Fix]), child, 'a later fix starts after the earlier row');
+    g(repo, 'branch', 'late', 'HEAD');
+    assert.throws(() => fixStart(repo, 'late', g(repo, 'rev-parse', 'late'), []), /pass --base/, 'branch made on the finished fix: refuse');
+    assert.throws(() => fixStart(repo, 'dev/gone', child, []), /pass --base/, 'no local branch: refuse');
+    // CLI add without --base: the row gets fixStart's base (not the merge-base with master); a refusal writes nothing
+    { const led = join(d, 'ledger-add.jsonl'); writeFileSync(led, '');
+      const add = (b: string) => spawnSync(process.execPath, [import.meta.filename, 'add', b, '--kind', 'harness', '--scope', 'all'], { encoding: 'utf8', windowsHide: true, env: { ...process.env, PROPAGATE_LEDGER: led, PROPAGATE_REPO: repo } });
+      let c = add('child'); assert.equal(c.status, 0, c.stderr); assert.equal(JSON.parse(readFileSync(led, 'utf8').trim()).base, g(repo, 'rev-parse', 'parent'), 'row.base = creation point');
+      writeFileSync(led, ''); c = add('late'); assert.equal(c.status, 2); assert.match(c.stderr, /pass --base/); assert.equal(readFileSync(led, 'utf8'), '', 'refused add writes nothing'); }
+    // the creation point is not where the fix starts: refused
+    { const step = (f: string) => { w(repo, f, f); g(repo, 'add', '-A'); g(repo, 'commit', '-qm', f); return g(repo, 'rev-parse', 'HEAD'); };
+      const refused = (b: string, why: string) => assert.throws(() => fixStart(repo, b, g(repo, 'rev-parse', b), []), /pass --base/, why);
+      g(repo, 'checkout', '-q', 'parent'); g(repo, 'checkout', '-qb', 'seed'); step('pushed1.txt'); g(repo, 'update-ref', 'refs/remotes/dev/pushed', 'HEAD');
+      g(repo, 'checkout', '-qb', 'pushed', 'dev/pushed'); step('pushed2.txt'); refused('pushed', 'checked out from its own remote branch');
+      for (const b of ['reset', 'rebased', 'ffed', 'pulled']) g(repo, 'branch', b, 'parent');
+      g(repo, 'checkout', '-q', 'parent'); step('parent2.txt');
+      g(repo, 'checkout', '-q', 'reset'); g(repo, 'reset', '-q', '--hard', 'parent'); step('r.txt'); refused('reset', 'reset onto the moved parent');
+      g(repo, 'checkout', '-q', 'rebased'); step('b.txt'); g(repo, 'rebase', '-q', 'parent'); refused('rebased', 'rebased onto the moved parent');
+      g(repo, 'checkout', '-q', 'ffed'); g(repo, 'merge', '-q', '--ff-only', 'parent'); step('m.txt'); refused('ffed', 'fast-forward merge of the parent');
+      g(repo, 'checkout', '-q', 'pulled'); step('u.txt'); g(repo, 'pull', '-q', '--rebase', '.', 'parent'); refused('pulled', 'pull --rebase onto the moved parent'); }
+    g(repo, 'checkout', '-q', 'master');
     // a line that has the base gets a real merge
     const f7b = { ...f7, commit: f7.commit, base: g(wt, 'rev-parse', 'HEAD~0') }; assert.deepEqual(planFix(wt, f7b), { mode: 'merge' });
     // partial progress: clean fix, then a cherry-pick conflict: the clean one is still built, repinned, committed; the conflict is only aborted
@@ -510,8 +638,31 @@ function selfTest() {
     assert.deepEqual(queuePins(allPinned), { asi: ['game-copy/ts3native.asi.old'], fixesPackage: ['game-copy/ts3fixes.package.old'] });
     assert.deepEqual(queuePins(JSON.stringify({ jobs: [{ asi: 'a' }, { asi: 'b', pinReason: 'x' }] })), { asi: ['a'] }, 'baseline arms still ignored beside live jobs');
     assert.deepEqual(queuePins(JSON.stringify({ agentPackage: 'g', jobs: [{ fixesPackage: 'f', pinReason: 'x' }] })), { agentPackage: ['g'], fixesPackage: ['f'] }, 'top-level agentPackage does not hide all-pinReason job pins');
+    // a pending ledger row never propagates and says so loudly (it used to log "missing")
+    r = propagateLine(l, [{ at: 'x', branch: 'bugfix/p', commit: 'pending', kind: 'harness', scope: 'all; tools only' }], st, o); assert.match(r, /NOTE pending ledger row bugfix\/p has no sha/, r); assert.ok(!/BLOCKED|WARNING|conflict|missing/.test(r), 'a pending note must not match STALE_PROP / STALE_RE');
+    // CLI on a temp ledger: add refuses pending, a free-text scope and a missing branch; fix-pending resolves a row to the branch tip
+    { const led = join(d, 'ledger.jsonl'), cli = (...x: string[]) => spawnSync(process.execPath, [import.meta.filename, ...x], { encoding: 'utf8', windowsHide: true, env: { ...process.env, PROPAGATE_LEDGER: led } });
+      writeFileSync(led, '');
+      let c = cli('add', 'master', '--kind', 'harness', '--scope', 'all', '--commit', 'pending'); assert.equal(c.status, 2); assert.match(c.stderr, /"pending" is refused/);
+      c = cli('add', 'master', '--kind', 'harness', '--scope', 'tools and hooks only'); assert.equal(c.status, 2); assert.match(c.stderr, /tokens must be/);
+      assert.equal(readFileSync(led, 'utf8'), '', 'refused adds write nothing');
+      c = cli('add', 'master', '--kind', 'harness', '--scope', 'all; tools only', '--base', 'master~1'); assert.equal(c.status, 0, c.stderr); assert.match(c.stdout, /main checkout gets this harness fix only through a merge/);
+      assert.ok(isSha(JSON.parse(readFileSync(led, 'utf8').trim()).commit), 'row carries a real sha');
+      writeFileSync(led, JSON.stringify({ at: '2026-12-01T00:00:00', branch: 'master', commit: 'pending', kind: 'harness', scope: 'all' }) + '\n' + JSON.stringify({ at: 'x', branch: 'bugfix/no-such-branch-zz', commit: 'pending', kind: 'harness', scope: 'all' }) + '\n');
+      c = cli('fix-pending', '--dry-run'); assert.match(c.stdout, /1 row\(s\) resolved \(dry run\); unresolved \(branch gone\): bugfix\/no-such-branch-zz/, c.stdout + c.stderr); assert.match(readFileSync(led, 'utf8'), /"pending"/, 'dry run writes nothing');
+      c = cli('fix-pending'); const rows = readFileSync(led, 'utf8').trim().split('\n').map(x => JSON.parse(x)); assert.ok(isSha(rows[0].commit) && rows[1].commit === 'pending', c.stdout + c.stderr); }
     // dirty worktree is left alone
     w(wt, 'other.txt', 'dirty\n'); assert.match(propagateLine(l, [f1], st, o), /skip: uncommitted/); g(wt, 'checkout', '--', 'other.txt');
+    // gated queue: nothing merged, built or repinned, one line names it and the fixes; a waived gate propagates as before
+    { const f11 = fix('f11', { 'native/ts3native/d.cpp': 'int d;\n' }), n = builds.length;
+      const gate = (extra: object) => { w(wt, 'q/line.json', JSON.stringify({ ...JSON.parse(readFileSync(join(wt, 'q/line.json'), 'utf8')), ...extra })); g(wt, 'commit', '-qam', 'gate'); };
+      gate({ gateBranch: 'bugfix/missing-conflict-1208' }); // words of STALE_PROP / STALE_RE in the branch name must not reach the line
+      const at = g(wt, 'rev-parse', 'HEAD'), pin = readFileSync(join(wt, 'q/line.json'), 'utf8'), rows = readFileSync(join(wt, 'docs/data/builds.json'), 'utf8'), lg2 = st.lastGood;
+      r = propagateLine(l, [f1, f11], st, o); assert.equal(r, `line: gated queue, left as is; fixes not taken: ${short(f11.commit)}`); assert.doesNotMatch(r, /BLOCKED|WARNING|conflict|missing/);
+      assert.equal(g(wt, 'rev-parse', 'HEAD'), at); assert.equal(readFileSync(join(wt, 'q/line.json'), 'utf8'), pin); assert.equal(readFileSync(join(wt, 'docs/data/builds.json'), 'utf8'), rows);
+      assert.ok(builds.length === n && st.lastGood === lg2 && g(wt, 'status', '--porcelain', '--untracked-files=no') === '');
+      gate({ gateWaived: 'test-only change' });
+      r = propagateLine(l, [f11], st, o); assert.match(r, /merged \w{9}; set line-p\d+ \(asi\)/, r); assert.ok(existsSync(join(wt, 'native/ts3native/d.cpp'))); }
     // lines: waiting queues of live chains only; a worktree with a running queue and the main checkout are skipped
     const qd = join(d, 'queue'); mkdirSync(qd);
     const ch = (n: string, pid: number, qs: [string, string][], extra = {}) => writeFileSync(join(qd, `chain-${n}.json`), JSON.stringify({ name: n, pid, queues: qs.map(([cwd, s]) => ({ spec: `${cwd}:q/${n}.json`, cwd, queue: `q/${n}-${s}.json`, status: s })), ...extra }));
@@ -519,6 +670,8 @@ function selfTest() {
     const ls = listLines(qd, main, pid => pid !== 4);
     assert.deepEqual(ls.lines.map(x => x.name), ['b-wait']); assert.equal(ls.skipped.length, 2, ls.skipped.join(' | '));
     assert.ok(ls.skipped.some(x => /a queue runs in/.test(x)) && ls.skipped.some(x => /main checkout/.test(x)));
+    ch('f', 6, [[join(d, 'F'), 'wait']]); { const p = join(qd, 'chain-f.json'), s = JSON.parse(readFileSync(p, 'utf8')); s.queues[0].queue = join(d, 'F', 'q', 'f.json'); writeFileSync(p, JSON.stringify(s)); }
+    assert.equal(listLines(qd, main, pid => pid === 6).lines[0].queue, 'q/f.json', 'full queue path: relative, not joined twice onto the worktree');
     // --line of a stopped / never-armed chain: taken by spec; refused while a queue.ts (chain or owner registry) runs there
     mkdirSync(join(d, 'S', 'q'), { recursive: true }); writeFileSync(join(d, 'S', 'q', 's.json'), '{}');
     const sl = standaloneLine(`${join(d, 'S')}:q/s.json`, main, listLines(qd, main, pid => pid !== 4, new Map()).running);

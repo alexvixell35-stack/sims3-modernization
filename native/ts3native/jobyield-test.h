@@ -14,7 +14,7 @@ static bool JyArmed(DWORD h) {
 static bool JyClear() { return !g_rfbHandle && !g_scSyncH && !g_ufH && !g_kdScopeH; }
 static void JyJob() {  // a 60 ms job of route kH1 runs
     assert(Start(kH1));
-    while (g_async.state != A_RUNNING) Sleep(0);
+    WAIT_CLAIMED(kH1);
 }
 static void JyJobEnd(u8* out) {
     WaitReady(kH1);
@@ -26,7 +26,7 @@ static void TestJobYield() {
     static_assert(offsetof(Ts3nCounters, jyMode) == 0x45CC && offsetof(Ts3nCounters, jyBusy) == 0x45D4 &&
                       offsetof(Ts3nCounters, swN) == 0x45D8 && offsetof(Ts3nCounters, swUs) == 0x45F0 &&
                       offsetof(Ts3nCounters, swMaxUs) == 0x4608 && offsetof(Ts3nCounters, swYieldable) == 0x460C &&
-                      offsetof(Ts3nCounters, swLines) == 0x4624 && sizeof(Ts3nCounters) == 6902 * 4,
+                      offsetof(Ts3nCounters, swLines) == 0x4624 && sizeof(Ts3nCounters) == 6981 * 4,
                   "counters v109 layout after v108 (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     assert(k.version == 912);
@@ -37,7 +37,7 @@ static void TestJobYield() {
     // 1. switch off: never busy, nothing counted (C# plans as before and waits natively)
     g_icSleepMs = 60;
     assert(Start(kH1));
-    while (g_async.state != A_RUNNING) Sleep(0);
+    WAIT_CLAIMED(kH1);
     assert(g_async.lock && GetOptionHook(0, 8, kWouldHi, 1) == 1);  // watchdoglockskip: the job holds +0x918 (60 ms job)
     assert(JyAsk() == 0 && k.jyAsks == 0);
     // 2. on: busy while the job runs, only at the task's root interpreter state; the step-aside loop ends with the job
@@ -63,7 +63,7 @@ static void TestJobYield() {
     FakeTask(kNested, 7);  // a native->managed call during the task may not yield: not busy, the plan waits as before
     assert(JyAsk() == 0 && k.jyBusy == 1);
     FakeTask(kRoot, 7);
-    while (JyAsk()) Sleep(1);
+    WAIT_WHILE(JyAsk(), 1);
     assert(g_async.state != A_RUNNING && k.jyBusy >= 2);
     WaitReady(kH1);
     assert(IcPlanHook(out, kH1) == out && k.swN[SW_COLLECT] == 0);  // READY first: the collect never waits
@@ -72,10 +72,10 @@ static void TestJobYield() {
 
     // 3. waits by site: a plan of the running route before READY waits at collect; CANCEL while it runs waits at drop
     assert(Start(kH1));
-    while (g_async.state != A_RUNNING) Sleep(0);
+    WAIT_CLAIMED(kH1);
     assert(IcPlanHook(out, kH1) == out && k.swN[SW_COLLECT] == 1 && k.swYieldable[SW_COLLECT] == 1 && k.swUs[SW_COLLECT] > 0);
     assert(Start(kH1));
-    while (g_async.state != A_RUNNING) Sleep(0);
+    WAIT_CLAIMED(kH1);
     FakeTask(kNested, 7);  // CANCEL from a nested call: counted, not yieldable
     Cancel(kH1);
     FakeTask(kRoot, 7);
@@ -93,7 +93,7 @@ static void TestJobYield() {
     k.cowMode = 1;
     const LONG cut0 = k.kdCutUnk + k.kdCutSeen + k.kdCutNpc + k.kdCutUnseen + k.budgetCapped;
     assert(Start(kH1));
-    while (g_async.state != A_RUNNING) Sleep(0);
+    WAIT_CLAIMED(kH1);
     const DWORD cowSeq = g_asyncSeq;
     WaitAsyncDone(SW_DISC);
     assert(g_async.state != A_RUNNING && k.cowAsks == 0 && k.cowCut == 0 && g_cowReq == 0 && g_cowDecided == (LONG)cowSeq && k.swN[SW_DISC] == 1);
@@ -115,7 +115,7 @@ static void TestJobYield() {
         assert(JyAskH(kH2, 0) == 1 && JyClear() && g_jyParkedN == 1);
         g_kdScopeH = 0x25000077, g_kdScope = 3, g_rfbHandle = 0x25000077, g_rfbWhy = RFB_NOSTART;
         assert(JyAskH(kH2, 0) == 1 && g_kdScopeH == 0x25000077 && g_jyParkedN == 1);  // still asleep: another route's slot is not touched
-        while (JyAskH(kH2, 0)) Sleep(1);
+        WAIT_WHILE(JyAskH(kH2, 0), 1);
         assert(JyArmed(kH2) && g_jyBackN == 1 && JypLive(g_jyPark) == 0);
         assert(JyAskH(kH2, 0) == 0 && JyArmed(kH2) && g_jyBackN == 1);  // nothing comes back twice
         JyJobEnd(out);
@@ -163,7 +163,7 @@ static void TestJobYield() {
         g_icSleepMs = 300;
         g_jyOwnAsks = g_jyOwnDone = g_jyOwnDrainDue = 0;
         assert(Start(kH1) && Start(kH2));
-        while (!(JobFor(kH1)->state == J_DONE && g_async.state == A_RUNNING && g_async.handle == kH2)) Sleep(1);
+        WAIT_WHILE(!(JobFor(kH1)->state == J_DONE && g_async.state == A_RUNNING && g_async.handle == kH2), 1);
         const LONG busy0 = k.jyBusy;
         assert(JyAskH(kH1, 3) == 0 && g_jyOwnDone == 1 && k.jyBusy == busy0);
         assert(JyAskH(kH2, 3) == 1 && g_jyOwnDone == 1 && k.jyBusy == busy0 + 1);

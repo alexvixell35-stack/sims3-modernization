@@ -31,6 +31,8 @@ namespace Ts3Fixes
 
         // scope of the Sim holding a job: household, selected Sim or unknown scope = household (equal to vanilla)
         public const int kUnseen = 0, kInstantiated = 1, kHousehold = 2;
+        // player = IsPlayerDesc (household, selected or unknown scope); created = the description has a live Sim
+        public static int Scope(bool player, bool created) { return player ? kHousehold : created ? kInstantiated : kUnseen; }
         public const double kCommuteLeadMinutes = 180;   // carpool leaves work start - 1 h - travel [verified]; 3 h covers travel + page-in
 
         // does this held occupation need its rabbit-hole lot in now?

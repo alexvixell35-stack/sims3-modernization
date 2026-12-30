@@ -336,7 +336,7 @@ export function classify(rows: Row[], srcs: Src[], listed: Set<string>, env: Env
   return out.sort((a, b) => order.indexOf(a.verdict) - order.indexOf(b.verdict) || (a.evidence === 'strong' ? 0 : 1) - (b.evidence === 'strong' ? 0 : 1) || a.file.localeCompare(b.file) || a.cls.localeCompare(b.cls));
 }
 
-function git(args: string[]): string { return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }); }
+function git(args: string[]): string { return execFileSync('git', args, { windowsHide: true, cwd: ROOT, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }); }
 
 export function tuningEnv(fixesCs: string, relXml: string, relInst: string, headXml: string, headInst: string): Env {
   const switchOf = new Map<string, string>();

@@ -54,6 +54,30 @@ static void TestHeapCall() {
     HcdAlive(1);  // what the timer runs 3 s later: this thread still runs, no crash report
     HCT(g_hctN == 3 && HctPre(g_hctLines[2], "  heapcall #1: handled, continued (process alive 0 ms later, no crash report; thread ") &&
         strstr(g_hctLines[2], " still runs)"));
+    {   // an EA "xcpt *.txt" written since the fault: fatal, never "handled"; an older one (fault time in the future) does not count
+        wchar_t d[MAX_PATH], f[MAX_PATH], keep[MAX_PATH];
+        GetTempPathW(MAX_PATH, d);
+        wcscat_s(d, L"hcd-xcpt-test");
+        CreateDirectoryW(d, NULL);
+        swprintf_s(f, L"%s\\xcpt a.txt", d);
+        const HANDLE fh = CreateFileW(f, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+        HCT(fh != INVALID_HANDLE_VALUE);
+        CloseHandle(fh);
+        wcscpy_s(keep, g_crUser);
+        wcscpy_s(g_crUser, d);
+        g_hctN = 2;
+        HcdAlive(1);
+        HCT(g_hctN == 3 && HctPre(g_hctLines[2], "  heapcall #1: fatal (process died / crash report)"));
+        FILETIME fut = g_hcdFt[0][0];
+        g_hcdFt[0][0].dwHighDateTime += 1;  // ~7 minutes ahead is far more than the file's age: it predates the "fault"
+        g_hctN = 2;
+        HcdAlive(1);
+        HCT(g_hctN == 3 && strstr(g_hctLines[2], "handled, continued"));
+        g_hcdFt[0][0] = fut;
+        wcscpy_s(g_crUser, keep);
+        DeleteFileW(f);
+        RemoveDirectoryW(d);
+    }
     g_hctN = 2;
     sects[1] = 0x100;  // eip heap+0x182 past the section: no tag
     g_hcdN = 0;

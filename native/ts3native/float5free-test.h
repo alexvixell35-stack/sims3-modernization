@@ -66,7 +66,7 @@ static void TestFloat5Free() {
     // the crash's frame: EA_Free 0x4E3F84, ptr, 0x727E5C, ptr, ebx, edi, esi = deque = SACS Walker + 0x2C
     DWORD* walker = (DWORD*)(mem + 0x600);
     walker[0] = kF5fWalkerVt;
-    const DWORD ra[7] = {0x004E3F84, 0x40A00000, kF5fRet727, 0x40A00000, 0, 0, (DWORD)(uintptr_t)walker + 0x2C};
+    const DWORD ra[7] = {TS3A(0x004E3F84), 0x40A00000, kF5fRet727, 0x40A00000, 0, 0, (DWORD)(uintptr_t)walker + 0x2C};
     assert(F5fFreeCheck(heap, 0x40A00000, ra) && g_f5fBad == bad0 + 4);  // logs the Walker
 
     // deque: pointer array (8 slots) with begin slot 1, end slot 2 -> two subarrays

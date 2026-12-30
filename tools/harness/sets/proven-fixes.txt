@@ -307,6 +307,10 @@ reachmemofirehh
 # containergiveback (docs/2185), built 2026-12-22 from code: improvement beyond EA, default ON (a clear improvement), so not listed; not yet run in game (forced repro containergiveback-force built).
 # stairwaitendhh (docs/612 §2, household twin of stairwaitend), built 2026-12-16, not yet run in game (household repro stairwaitendhh-landing pending):
 #   stairwaitendhh
+# seasonsdeadsim (docs/519 sec. 6), off as in v0.3.6 (fold 9c463c8982): a code read only, no game run proves it:
+#   seasonsdeadsim
+# cloudedtokenprune (docs/370 §242), memory only, not yet run in game:
+#   cloudedtokenprune
 # outfitidxsync + outfitidxsynchh (docs/2110), built 2026-12-19, not yet run in game:
 # docs/967 sibhits (post/sibhits-1204), default off, built from code, not yet run in game (exempt from forced repro, see fix-repro-check):
 # docs/686 §46 fridgeshare + fridgesharehh (Dalexlol #768) are ON by default since the 2026-11-28 import (8-Sim A/B and 12-min storm: 0 errors, 0 snaps, 0 clips; gain not proven; Rodney 2026-11-28); household and selected Sims are never unseen (no off-screen instant grab); the log line stays off:
@@ -321,16 +325,18 @@ reachmemofirehh
 #   iafailmemo deadrefexact deadrefdelta deadrefslimuse deadrefperlot deadrefdescrev
 # measurement / diagnostics / test aids:
 #   autunseencmp boatgetoutdiag bookhanddiag deadsimcount routesrc swapinvokediag wildflowerprobe deadrefexactverify deadrefdeltaverify linestalelog
-#   simresetalarmprobe
+#   simresetalarmprobe cloudedvisitorcount
 # test-only, registry says test (vehicle leak tests, age-up swap, dead-Sim hollowing, joyride costume):
 #   ageupswap deadsimhollow vehfrankentaxi vehgetinleak vehparkreserve vehprotestcar vehseatdestroy
 # leak / save-data fixes, opt-in until measured (changes save data or not proven in game):
 #   casuihandlers deadrefguards firepitchair preferredservice
-#   savecleanupaggressive seasonsdeadsim showstagethrowables simrefsdeadsim
+#   savecleanupaggressive showstagethrowables simrefsdeadsim
 # gameplay fixes not proven yet: opt-in until verified, or built with no recorded in-game off/on verdict:
 #   simresetalarms
 #   wwagonexit burglarreact copbreakleave timetravelleave
 #   firegreet
+# HOLLOW, unproven (clouding fold 2026-12-21, no in-game verdict): unloaddesimhomewake
+#   unloaddesimhomewake
 # docs/891 (v0.3.5 import: petidlerearm and petidleversion moved to default ON, off/on repros PASS on the contributor machine; petreactionclips changes pet reaction rows, no off/on verdict, stays off):
 #   petreactionclips
 # measurement / diagnostics (docs/891 section 7, log only, off):
@@ -422,8 +428,7 @@ reachmemofirehh
 #   casoccultlog castintreset
 # docs/699 stalelevel (player log 1210c), default off, NOT RUN in game (no repro reaches a pinned level); hudselectkeep (forced repro hudselectkeep-check) moved to default ON in v0.3.5; stalelevellog is log only:
 #   stalelevel stalelevelhh stalelevellog
-# Dalexlol PR 2026-11-20 (docs/202 §3.10), default off: unseenhouseboatview, a scope-rule change never run in game (unseenfbghost, unseenfbnosync, safespotplanyield are ON by default, natural play only, no off/on verdict):
-#   unseenhouseboatview
+# Dalexlol PR 2026-11-20 (docs/202 §3.10): unseenhouseboatview moved to default ON in 1208t (1ea993c1f4), so no longer listed (unseenfbghost, unseenfbnosync, safespotplanyield are ON by default too)
 # Dalexlol PRs #503 / #490 (import 2026-11-20), default off by choice (gohomeshell: apartment arrivals, test with LotLevelPastEnd; spawnoffworld: Rodney call):
 #   gohomeshell spawnoffworld
 # docs/674 (route worker carve-out 2026-11-20), default off, ran in game on the combo branch only (s163-s166 compare runs):
@@ -448,7 +453,11 @@ reachmemofirehh
 # perf: viewer push ride set from hooks (docs/335 LC-4, 2026-11-23) and its diagnostic shadow, default off, NOT RUN:
 #   viewerridehooks viewerridehookshadow
 # far features (docs/358, 2026-11-26), default off, NOT RUN: FarHold parked-lot hook, FarLight pulse skip, their shadows and the pulse probe:
-#   farhold farholdshadow farobj farobjlight farobjshadow farobjpulseprobe
+#   unloaddesimfarblock farholdshadow farobj farobjlight farobjshadow farobjpulseprobe
+# far objects FO-4, FO-5, FO-7, FO-11 (docs/358 §9-§18, far stack 2026-12-06), default off, run in the far-stack queues, not a gameplay fix:
+#   farobjlot farobjlotshadow farobjapply farobjfire
+# far-stack step 3 oracle FO-6 (docs/385 §9, fold 1208z), default off, a diagnostic run in the far-stack queues, not a gameplay fix:
+#   fo6oracle
 # elevator waits (docs/686 33-34): elevskip and elevparked are ON by default since the 2026-11-27 Dalexlol #742 import; the household variants stay opt-in:
 #   elevskiphh
 # elevator / pool, default off, NOT RUN or not proven (docs/686 33-35): household-unseen opt-in, trip log, pool ladder sharing (no pool wait came up in his run):
@@ -480,17 +489,14 @@ reachmemofirehh
 # docs/686 §44 familybath + familybathhh (Dalexlol #773) are ON by default since the 2026-11-28 import (storm A/B s703: 8 Sims, 25 min, 0 errors, 0 snaps; Rodney 2026-11-28); changes an EA privacy rule for household members, never past a player lock; the log line stays off:
 #   familybathlog
 # docs/370 P1 cloudedcensus (2026-12-04): clouded-load must-load census at world load, logs only, NOT RUN:
-#   cloudedcensus
 # docs/370 P2 cloudedborn (2026-12-04): born-paged mark and fill, needs ts3native [Clouded] Born=1, NOT RUN (queue clouded-p2-1204):
-#   cloudedborn
 # docs/370 §36 cloudedrecloud (2026-12-05): re-cloud on demand RC1b, harness ops only, needs the ts3native re-cloud calls, NOT RUN (queue recloud-rc1-1204):
-#   cloudedrecloud
+# docs/370 §78.2 cloudedrecloudunits (2026-12-05): houseboat unit re-cloud (houseboat lot + port lot as one unit), needs cloudedrecloud and the ts3native PagedExt unit word, NOT RUN (queue recloud-hb-unit-1205):
 # docs/370 §42 unloaddesim (2026-12-05): Sim-blocked unload stub, de-instantiates non-household Sims, NOT RUN (queue clouded-desim-gapf-1205, not armed):
-#   unloaddesim
+# docs/385 unloaddesimfar (2026-12-07): far-Sim takes non-household Sims before an unload (FX-1 v2), needs farsimt4 (RX-9 unsigned), NOT RUN (queue clouded-desimfar-1207, not armed):
 # docs/370 §54 cloudedcatchup (2026-12-05): page-in replays a born lot's own alarms (plants, food spoil, ageing), NOT RUN (queue clouded-catchup-1205, not armed):
-#   cloudedcatchup
 # docs/370 sec. 49 cloudedcreatedetect (2026-12-05): diagnostic detector for clouded lots, needs cloudedborn, NOT RUN (queue clouded-createdetect-1205):
-#   cloudedcreatedetect
+# docs/370 10.1 cloudedsaveload (2026-12-04): save-load deferred bind, needs ts3native [Clouded] SaveLoad=1 + cloudedborn, NOT RUN (queue clouded-p2-saveload-1204):
 # post/sib-1205 (docs/982): stale per-Sim list entries left by a reset or a failed Run (EA bugs), built from code, not yet run in game:
 # post/oldsib-1205 (docs/986): siblings of older proven fixes (walk-style leaks, discarded alarm handle, Dispose without base), built from code, not yet run in game:
 #   gnomegrabwalk snoopleak oldsibhh disposebase2
@@ -550,6 +556,8 @@ reachmemofirehh
 #   npcstallendlog
 # turnrealwalk (docs/950 §2, #895) proven by forced-state repro s1351/s1352 (off/on), moved to default ON in v0.3.5; no natural in-game case yet:
 # basementgreet (docs/748, #1017) proven in game s2532, moved to default ON in v0.3.5; basementgreethh (household, not run) stays off:
+# 2026-12-10 (Rodney): all clouding switches moved to default ON (cloudedcensus cloudedborn cloudedrecloud cloudedrecloudunits unloaddesim unloaddesimfar cloudedcatchup cloudedcreatedetect cloudedsaveload), so no longer listed.
+# 2026-12-31: cloudedcensus is off again (diagnostic lines only, 12-13 rule); the clouded-census-1204 queues set it on in their package variant.
 # houseboatnodest (docs/2006, fix/houseboatnodest-1212), default off, log only, built from code 2026-12-12, not yet run in game: routing-state dump for Sims whose plans all end with no destination:
 #   houseboatnodest
 # contributor PR #897 balloondepth (docs/970 §6): built from code + log evidence, not yet run in game (forced repro balloondepth-depth-limit queued):
@@ -608,6 +616,21 @@ reachmemofirehh
 #   wishlifetimeload
 # preplancbgreet (#1039): moved to default ON in the v0.3.5 RC (forced repros ungreeted-frontdoor s2870 and ungreeted-celebrity: off enters, on stays outside), so no longer listed
 # readyowndone (#1040): default ON in v0.3.5, in-game proof PASS on EA 1.69 (docs/664 §8), so no longer listed
+# world liveness (docs/1002, ledger §829-§830), default off, built from code, not yet run in game (queues world-liveness-correct / -s4 / -abba); livecensus is a read-only test diagnostic:
+#   livecensus
+# direct Sim save (docs/1004), default off, built from code, judged by queue direct-sim-save-1211 (repros directsim-*):
+#   directsimsave directsimitems
+# NRaas compat shims (docs/386 L2-L4), default off, no-op without the NRaas mod, not yet run in game:
+#   overwatchshim storyprogressionshim
+# set integration-1212d, default off, not yet proven in game: the stub return and homes kept (docs/416 §6, queues desim-return-1212 and integration-1212d-recloud-auto):
+#   clouddesimkeep
+# set integration-1212d, default off, not yet proven in game: far-Sim rebuild, search, buffs, occults, event crowds (queues far-smoke-1212, event-crowds-1212, liveness-visible-1212):
+#   farsimoccult
+# the household, selected-Sim and unknown-scope exemption of owresethidden (OverwatchNotice.cs, review 2026-12-03), off:
+#   owresethiddenhhx
+# candidate cand-1212e-ea-1213, default off, built from code, not yet run in game: dead references of removed NPC bodies, the body a running situation names, far residents of homes that are out (docs/handoff/desim-dead-refs-fix-1213.md, far-liveness-f2-1213.md):
+# default off, a test arm of the fold night queue (kPlayWaitGuard):
+#   playwaitguard
 # ---- v0.3.6: default-off switches, reasons from s3-release-notes-0.3.6 (v036-off-prs*.md, v036-final-switches.md, v036-switches-*.md); "no reason recorded" = the notes list the switch OFF without a reason ----
 # PR #1089 (docs/2025), all its switches off: forcedtraitroom removes the conflicting traits plus one visible trait before adding the forced one (saved data); mermaidhydrophobichh: a household Sim that becomes a mermaid would permanently lose Hydrophobic, which the player may have chosen (decision needed, saved data):
 #   forcedtraitroom forcedtraitroomhh mermaidhydrophobichh
@@ -640,19 +663,23 @@ reachmemofirehh
 #   ufogemweights ufogemweightshh horsethoughtballoon horsethoughtballoonhh evilfirelaugh evilfirelaughhh dancetargetexit dancetargetexithh
 #   interviewanims interviewanimshh mournguard mournguardhh heartbrokentravel heartbrokentravelhh saaallgroups saaallgroupshh
 #   akttfix akttfixhh juicedromance juicedromancehh frankentopicbot frankentopicbothh ltwcashcount bsltwguard
-#   bsltwguardhh ltwretest ltwretesthh ltwrecurse ltwcountnull ltwcareerhighest ltwcareerhighesthh resurrectmarryable
-#   resurrectmarryablehh twingenderdraw twingenderdrawhh lifefruitextend lifefruitextendhh supervampelder supervampelderhh petaginground
+#   bsltwguardhh ltwretest ltwretesthh ltwrecurse ltwcountnull ltwcareerhighest ltwcareerhighesthh
+#   twingenderdraw twingenderdrawhh supervampelder supervampelderhh petaginground
 #   petagingroundhh lifespantext reportsalarmkeep reportsalarmkeephh xplossbuffs xplossbuffshh overmaxgoal overmaxgoalhh
 #   embezzleclamp embezzleclamphh horsethrowrider horsemountltr horsemountltrhh horsesleepspot horsesleepspothh shoostrayroute
 #   shoostrayroutehh littledoggreet littledoggreethh littledoggrowl littledoggrowlhh litterboxnausea litterboxnauseahh feedtreatskittish
-#   feedtreatskittishhh lazyracing lazyracinghh insideoutsidespam insideoutsidespamhh traitinheritweight traitinheritweighthh traitrandomweight
+#   feedtreatskittishhh insideoutsidespam insideoutsidespamhh traitinheritweight traitinheritweighthh traitrandomweight
 #   traitrollconflicts traitrollconflictshh hydrophobicpetpuddle hydrophobicpetpuddlehh vegretchtest vegretchtesthh putawaydestroy putawaydestroyhh
-#   zombieflagswap zombieflagswaphh werewolfvoice werewolfvoicehh mermaidtimer mermaidtimerhh zombiegohomehh inlawmarriedonly
+#   mermaidtimer mermaidtimerhh zombiegohomehh inlawmarriedonly
 #   inlawmarriedonlyhh newbornparentltr newbornparentltrhh paparazzizeroweight paparazzizeroweighthh boardingmovein boardingmoveinhh automovelotpick
 #   movefinish socialruleties socialruletieshh socialdesiretarget socialdesiretargethh traitlearnempty traitlearnemptyhh mausoleumghostguard
 #   consignskillcurve consignskillcurvehh studybuffbonus studybuffbonushh geniusiqboost geniusiqboosthh basementgreethh
 # v0.3.6 final candidate, snap-out household twins cut OFF (STATUS 12-21 release rule, docs/1024): not proven for the household, back to default off
 #   blockedusehh reachusehh reachuse2hh
+# 2026-12-25, not proven: farview farscene farwalk farviewcars farscenelease farscenegroup farsceneact farscenepacks farsceneyard farschoolbus are default ON
+# by 10aa36bc4f (Rodney 12-24: all clouding and far-Sim switches are ON for the preview), so no longer listed; none has run in game, so none is in the set.
+# recreatelostsim (DesimSave.cs DsRecreate: a failed repair builds the Sim again), default off, NOT RUN in game:
+#   recreatelostsim
 # owprobespawn (docs/2075, fix/owprobespawn-1212), default off, built from code 2026-12-12, not yet run in game: spawn-spot probes EA plans with the selected Sim hidden from NRaas Overwatch:
 #   owprobespawn
 # jazzparamremap (docs/2211), built 2026-12-19, not yet run in game:
@@ -669,3 +696,7 @@ reachmemofirehh
 # agingscan / startdup / activeactornull (docs/746), default off, built 2026-12-09 from code, NOT RUN in game:
 #   agingscan
 # townmatch, townjobs (docs/12385), built 2026-12-23: default ON (better choice for NPCs), so not listed.
+# quitsimreset (docs/12389), default ON since 2026-12-30 (EA: 0 of 10 quits froze with it, chain139 PASS; Steam NOT RUN), so not listed.
+# cloudedvisit (VisitWant.cs), built 2026-12-30, not run in game: default ON, so not listed.
+# cloudedrecloudstampshadow / cloudedrecloudstampdecide (CloudedIdentity.cs CiLate), re-cloud byte stamp, default off:
+#   cloudedrecloudstampshadow cloudedrecloudstampdecide

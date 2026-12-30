@@ -14,12 +14,14 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { QUEUE_DIR } from './hold.ts';
 import { loadDb, type Build } from '../builds.ts';
 import { fixBase, needsOf, queuePins, readLedger, type Fix } from './propagate.ts';
+import { cleanGitEnv } from '../git-env.ts';
 
 export type FailSig = { job: string; world: string; cmd?: string; args?: unknown; mustMatch?: string; logRe?: string };
 export type Tri = 'yes' | 'no' | 'unknown';
 export type Decision = { action: 'skip' | 'known' | 'run'; why: string; fix?: Fix; sig?: FailSig; notes: string[] };
 
 const FAIL_STEP_RE = /repro step (\w+) answer does not match \/(.*?)\/: /, LOG_RE = /events not fired: log \/(.*?)\/ \d+ lines \(want/;
+// mutant: ["step FAIL text not parsed", "if (m) return { cmd: m[1], mustMatch: m[2] };", "if (false) return { cmd: m[1], mustMatch: m[2] };"]
 export function parseFail(text: string): { cmd: string; mustMatch: string } | { logRe: string } | null {
   const m = FAIL_STEP_RE.exec(text); if (m) return { cmd: m[1], mustMatch: m[2] };
   const l = LOG_RE.exec(text); return l ? { logRe: l[1] } : null;
@@ -35,6 +37,7 @@ export const loadRepros = (root: string): any[] => { const f = join(root, 'tools
 const jsonEq = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 // the record for `propagate.ts add --queue --job --fail`; throws when the FAIL text names no step of the job's repro
+// mutant: ["any-world flag ignored", "world: anyWorld ? '*' : worldOf(r) ?? '*', cmd", "world: worldOf(r) ?? '*', cmd"]
 export function makeSig(queueFile: string, jobId: string, fail: string, anyWorld: boolean): FailSig {
   const q = JSON.parse(readFileSync(queueFile, 'utf8')), job = (q.jobs ?? []).find((j: any) => j.id === jobId);
   if (!job) throw new Error(`no job ${jobId} in ${queueFile}`);
@@ -53,6 +56,7 @@ export function makeSig(queueFile: string, jobId: string, fail: string, anyWorld
 // ---------------------------------------------------------------- is the fix in a rev
 const git = (cwd: string, ...a: string[]) => spawnSync('git', a, { cwd, encoding: 'utf8', windowsHide: true, timeout: 60000 });
 const has = (cwd: string, c: string) => git(cwd, 'cat-file', '-e', `${c}^{commit}`).status === 0;
+// mutant: ["cherry-picked fix not seen", "'--right-only', '--cherry-pick', ", "'--right-only', "]
 export function containsFix(cwd: string, rev: string, fix: Pick<Fix, 'commit' | 'base'>): Tri {
   if (!has(cwd, rev) || !has(cwd, fix.commit)) return 'unknown';
   if (git(cwd, 'merge-base', '--is-ancestor', fix.commit, rev).status === 0) return 'yes';
@@ -61,7 +65,11 @@ export function containsFix(cwd: string, rev: string, fix: Pick<Fix, 'commit' | 
   return r.status !== 0 ? 'unknown' : r.stdout.trim() ? 'no' : 'yes';
 }
 const PIN_OF: Record<string, string> = { native: 'asi', ini: 'iniBase', fixes: 'fixesPackage', agent: 'agentPackage' };
+// mutant: ["a part without the fix ignored", "parts.some(p => p.tri === 'no') ? 'no'", "false ? 'no'"]
+// mutant: ["pin without a commit trusted", "tri: b?.commit ? containsFix(cwd, b.commit, fix) : 'unknown'", "tri: b?.commit ? containsFix(cwd, b.commit, fix) : 'no'"]
 export function fixInJob(cwd: string, job: any, top: any, fix: Fix, db: Build[]): { tri: Tri; why: string } {
+  // 12-23 route-dest rerun1: a harness row's base is merge-base with master, on an unmerged line the whole line; every pinned build then "lacked" the fix
+  if (fix.kind === 'harness') fix = { ...fix, base: `${fix.commit}^` };
   const base = fixBase(fix, cwd); if (!base || !has(cwd, fix.commit)) return { tri: 'unknown', why: 'fix commit or base not in this repo' };
   const d = git(cwd, 'diff', '--name-only', base, fix.commit); if (d.status !== 0) return { tri: 'unknown', why: 'git diff failed' };
   const changed = d.stdout.split('\n').map(s => s.trim()).filter(Boolean), pins = queuePins(JSON.stringify({ ...(top?.agentPackage ? { agentPackage: top.agentPackage } : {}), jobs: [job] }));
@@ -77,6 +85,11 @@ export function fixInJob(cwd: string, job: any, top: any, fix: Fix, db: Build[])
 }
 
 // ---------------------------------------------------------------- match
+// mutant: ["other args match", "if (!jsonEq(st.args, sig.args)) { other = 'other args'; continue; }", "if (false) { other = 'other args'; continue; }"]
+// mutant: ["other world matches", "if (sig.world !== '*' && worldOf(r) !== sig.world) { other =", "if (false) { other ="]
+// mutant: ["soft step skipped", "const soft = !!(st.soft || st.optional);", "const soft = false;"]
+// mutant: ["unknown build skipped", "if (f.tri !== 'no') {", "if (f.tri === 'yes') {"]
+// mutant: ["log key of another world skipped", "if (sig.world === '*' || rs.some(r => worldOf(r) === sig.world)) hit = 'hard';", "if (true) hit = 'hard';"]
 export function decideJob(job: any, ctx: { repros: any[]; fixes: Fix[]; inJob: (fix: Fix) => { tri: Tri; why: string } }): Decision {
   const notes: string[] = [], rs = reproIdsOf(job).map(id => ctx.repros.find(r => r.id === id)).filter(Boolean);
   let best: Decision | undefined; const rank = { skip: 2, known: 1, run: 0 };
@@ -102,6 +115,7 @@ export function decideJob(job: any, ctx: { repros: any[]; fixes: Fix[]; inJob: (
 
 // ---------------------------------------------------------------- live chain + deferred list
 const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch (e: any) { return e.code === 'EPERM'; } };
+// mutant: ["dead chain counted live", "if (!s || s.ended || s.stopped || !isAlive(s.pid)) continue;", "if (!s || s.ended || s.stopped) continue;"]
 export function liveChainOf(queueDir: string, file: string, isAlive = alive): string | undefined {
   if (!existsSync(queueDir)) return undefined;
   const want = resolve(file).toLowerCase();
@@ -115,6 +129,7 @@ export function liveChainOf(queueDir: string, file: string, isAlive = alive): st
 export type Deferred = { chain: string; jobs: { at: string; cwd: string; queue: string; job: string; fix: { branch: string; commit: string }; sig: FailSig; why: string }[] };
 const deferredFile = (dir: string, chain: string) => join(dir, `${chain}-deferred.json`);
 export const readDeferred = (dir: string, chain: string): Deferred => { try { return JSON.parse(readFileSync(deferredFile(dir, chain), 'utf8')); } catch { return { chain, jobs: [] }; } };
+// mutant: ["deferred job listed twice", "d.jobs = d.jobs.filter(j => !(j.cwd === e.cwd && j.queue === e.queue && j.job === e.job)); ", ""]
 export function addDeferred(dir: string, chain: string, e: Deferred['jobs'][number]) {
   const d = readDeferred(dir, chain); d.jobs = d.jobs.filter(j => !(j.cwd === e.cwd && j.queue === e.queue && j.job === e.job)); d.jobs.push(e);
   mkdirSync(dir, { recursive: true }); writeFileSync(deferredFile(dir, chain), JSON.stringify(d, null, 1));
@@ -126,6 +141,7 @@ export function deferredSpecs(d: Deferred, mainRoot: string): string[] {
 }
 
 // ---------------------------------------------------------------- the gate queue.ts calls
+// mutant: ["skip outside a live chain", "if (!chain) { log(", "if (false) { log("]
 export function skipFixedGate(file: string, top: any, job: any, cwd: string, log: (m: string) => void, o: { queueDir?: string; ledger?: Fix[]; inJob?: (fix: Fix) => { tri: Tri; why: string } } = {}): { skip?: string; known?: string } | null {
   if (process.env.TS3_SKIP_FIXED === '0') return null;
   const fixes = (o.ledger ?? readLedger()).filter(f => f.fixed?.length); if (!fixes.length) return null;
@@ -154,6 +170,7 @@ function main(a: string[]) {
 }
 
 function selfTest() {
+  cleanGitEnv();
   // real lines (chain-clouded-1207r1f, 12-08)
   const careers = 'FAIL: repro step reflect_call answer does not match /cloudedborn: careers equal [1-9][0-9]* differs 0 missing 0 jobs [1-9][0-9]* held 0/: cloudedborn: careers equal 0 differs 0 missing 67 jobs 0 held 0 regen 88 picks 0 first 0xF87500F61A44F070 Beau Merrick missing';
   const rhhh = 'FAIL: repro step reflect_call answer does not match /cloudedborn: rhhh parked [1-9]\\d* rhout [1-9]\\d* readers ok /: cloudedborn: rhhh parked 0 rhout 0 readers FAIL  guards 0 demand 0 on True';
@@ -177,6 +194,8 @@ function selfTest() {
   const careersBp = fix({ job: 'bp-clouded-proxy', world: 'Bridgeport.world', ...(parseFail(careers) as any), args: { path: 'P', args: ['careers'] } });
   assert.equal(dec(job('bp-clouded-rhhh', 'rhhh-bp'), careersBp).action, 'skip', 'careers record skips the same world');
   assert.equal(dec(job('sv-clouded-rhhh', 'rhhh-sv'), careersBp).action, 'run'); assert.match(dec(job('sv-clouded-rhhh', 'rhhh-sv'), careersBp).notes[0], /other world/);
+  const argsBp = fix({ ...careersBp.fixed![0], args: { path: 'P', args: ['other'] } }), da = dec(job('bp-clouded-rhhh', 'rhhh-bp'), argsBp);
+  assert.equal(da.action, 'run', 'same step, other args: runs'); assert.match(da.notes[0] ?? '', /other args/);
   assert.equal(dec(job('bp-clouded-rhhh', 'rhhh-bp'), careersBp, 'yes').action, 'run', 'fix in the build: runs'); assert.equal(dec(job('bp-clouded-rhhh', 'rhhh-bp'), careersBp, 'unknown').action, 'run', 'unknown: runs');
   const rhhhSv = fix({ job: 'sv-clouded-rhhh', world: 'SunLitTides.world', ...(parseFail(rhhh) as any), args: { path: 'P', args: ['rhhh'] } });
   assert.equal(dec(job('bp-clouded-rhhh', 'rhhh-bp'), rhhhSv).action, 'run'); assert.equal(dec(job('sv-clouded-proxy', 'proxy-sv'), rhhhSv).notes.length, 0, 'no rhhh step: no match');
@@ -204,6 +223,10 @@ function selfTest() {
     const jb = { id: 'j', fixesPackage: 'game-copy/ts3fixes.package.s' }, F = { ...fx, at: 'x', branch: 'fix', kind: 'game', scope: 'all' } as Fix;
     assert.equal(fixInJob(d, jb, {}, F, [row('ts3fixes.package.s', base)]).tri, 'no'); assert.equal(fixInJob(d, jb, {}, F, [row('ts3fixes.package.s', picked)]).tri, 'yes');
     assert.equal(fixInJob(d, jb, {}, F, [row('ts3fixes.package.s')]).tri, 'unknown'); assert.equal(fixInJob(d, jb, {}, F, []).tri, 'unknown');
+    g(d, 'checkout', '-q', 'fix'); w('tools/q.json', '{}\n'); g(d, 'add', '-A'); g(d, 'commit', '-qm', 'repro fix');
+    const H = { ...F, kind: 'harness', commit: g(d, 'rev-parse', 'HEAD') } as Fix;
+    assert.equal(fixInJob(d, jb, {}, H, [row('ts3fixes.package.s', base)]).tri, 'yes', 'harness fix on an unmerged line: pinned builds do not decide');
+    g(d, 'checkout', '-q', 'master'); assert.equal(fixInJob(d, jb, {}, H, []).tri, 'no', 'worktree without the harness fix');
     // deferred round trip + liveChainOf + gate
     const qd = join(d, 'qd'); mkdirSync(qd); const qf = join(d, 'tools', 'harness', 'queues', 'q.json'); w('tools/harness/queues/q.json', '{}');
     writeFileSync(join(qd, 'chain-c1.json'), JSON.stringify({ name: 'c1', pid: 4242, queues: [{ status: 'run', cwd: d, queue: 'tools/harness/queues/q.json' }, { status: 'wait', cwd: d, queue: 'other.json' }] }));

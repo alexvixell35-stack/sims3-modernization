@@ -143,6 +143,8 @@ reflect_find_types,ReflectHandlers,Any,none (read),harness,,handler,none
 place_sim,ReproHandlers,Live,none: teleport (testingcheats / MasterController),cheat,,handler,live
 setup_sims,ReproHandlers,Live,"none: repro Sim setup (AGENTS.md): queues cancelled, teleport to the spot (teleport false: no move), motives maxed, moodlets cleared; skips only the waiting, the Sims then do the real actions",natural,,handler,live
 sim_go_home,ReproHandlers,Live,Go Home (active Sim) / autonomous for townies,natural,,handler,live
+npc_home_recloud,ReproHandlers,Live,none (harness: re-clouds the home of an NPC; docs/405 §5 native-defer repro),harness,,handler,none
+weather_stone_dup,ReproHandlers,Live,"none (harness: second, third and home-lot WeatherStone; phase made notes one in sStoneMade for the kCloudedStoneCleanup destroy proof)",harness,,handler,none
 sim_strand,ReproHandlers,Live,none: stands a Sim on an unroutable spot,stress,,handler,live
 sim_where,ReproHandlers,Any,none (read; fails when the Sim left the sim_strand spot),harness,,handler,none
 strand_many,HitchReproHandlers,Live,none,stress,,handler,live
@@ -163,6 +165,8 @@ stuck_check_fire,RouteFreezeHandlers,Live,none (fires the stuck check now),stres
 crowd_unreachable,RouteFreezeHandlers,Live,none,stress,,handler,live
 crowd_sea_lot,RouteFreezeHandlers,Live,none,stress,,handler,live
 list_households,SimHandlers,Any,none (read),harness,,handler,none
+damage_households,HhDamageHandlers,Live,"none: damages household data (shared, duplicate, null member; household without Proxy; empty household), played household included",stress,"save Baseline-SV or Repro-hhcleanup-keep-* only; played household of 2+, 4 other households with Sims",handler,live
+count_sim,HhDamageHandlers,Live,"none (read: lists, descriptions and Sim objects of one Sim)",harness,,handler,live
 list_sims,SimHandlers,Any,none (read),harness,,handler,none
 sim_details,SimHandlers,Any,none (read),harness,,handler,none
 set_active_sim,SimHandlers,Live,clicking a household portrait,natural,Sim is in the active household,handler + R-HH-4,live
@@ -186,6 +190,7 @@ start_fire,StoryHandlers,Live,none: fires come from cooking at low skill / firep
 pregnancy_advance,StoryHandlers,Live,Try for Baby then 72 sim hours (to=pregnant is the conception; labor / birth jump timers = cheat),cheat,woman YA/Adult; partner YA+; household room (R-LIFE-3),handler + R-LIFE-3,live
 set_aging,StoryHandlers,Live,Options > Game Options (aging on/off and lifespan),natural,,handler + R-LIFE-1,live
 world_census,StoryHandlers,Live,none (read),harness,,handler,live
+live_census,LiveCensusHandlers,Live,none (read-only sample of the NPCs a player can see around a point or lot),harness,,handler,live
 story_day_state,StoryHandlers,Live,none (read),harness,,handler,live
 go_to_work,StoryHandlers,Live,Go To Work / the carpool,natural,work or school day and hour (ShouldBeAtWork),handler + R-DAY-1,live
 sim_fix_need,StoryHandlers,Live,clicking the matching object (or autonomy),natural,,handler,live
@@ -217,6 +222,7 @@ picker_lot,StartPathHandlers,Map,family picker: click an empty lot on the map (p
 picker_confirm,StartPathHandlers,Map,purchase dialog: furnish choice + Purchase,natural,purchase dialog open,handler + PlayFlowConfirmPurchaseLot,none
 picker_nav,StartPathHandlers,Map,family picker: Play arrow (or Cancel),natural,family picker up,handler + PlayFlowController.IFlow.OnNavigation,none
 et_move_lot,StartPathHandlers,Live;EditTown,Edit Town: Move lot tool > pick a lot > pick an empty plot > Accept,natural,Edit Town (action enter from live mode); a built residential lot without household and a free plot it fits,handler + EditTownMoveRotateTool,none
+et_switch,StartPathHandlers,EditTown,Edit Town: click a household home > Switch to (EA confirm dialogs follow),natural,in Edit Town; a household with a home lot,handler + EditTownInfoPanel::SwitchToClick,none
 posture_chain_check,HitchReproHandlers,Any,none (read: Sims whose posture chain loops; issue #89),harness,,handler,none
 camera_to_tagged,ContentHandlers,Live,none (test setup: camera onto a tagged Sim or point; a player moves the camera by hand),stress,,handler,live
 fenced_place,RouteFreezeHandlers,Live,none (test setup: places Sims on a fenced spot),stress,,handler,live
@@ -338,6 +344,7 @@ friendvisitdecline_force,ForceFriendVisitDeclineHandlers,Live,"none (forced repr
 pregleaverefill_force,ForcePregLeaveRefillHandlers,Live,"none (forced repro, test set-up): off: visibly pregnant working woman (not the active household), 1 paid day off left; off: EA's Pregnancy.Continue (the re-instantiation call; on: visibly pregnant working woman (not the active household), 1 paid day off left",stress,,handler,live
 bartender_force,ForceBartenderCountHandlers,Live,"none (forced repro, test set-up): a real bartender hire on the home lot (EA's MakeServiceRequest, then EA's service pass until a bartender is on the job; EA's BartenderService.NeedsAssignment(home lot), lot not requested, extra-bartender counts stale for that call",stress,,handler,live
 resortworkermotive_force,ForceResortWorkerMotiveHandlers,Live,"none (forced repro, test set-up): an NPC, EA's Working.Init; EA's Working.CleanUp",stress,,handler,live
+resort_guest,ResortGuestHandlers,Live,"setup: one NPC not on the resort lot checked in with a VIP room through EA calls (never moved); read/snap/same: reads",stress,"NPC teen+, not selectable, not household or unknown scope",handler,live
 boatskireboard_force,ForceBoatSkiReboardHandlers,Live,"none (forced repro, test set-up): NPC A boards a fresh speedboat as driver (EA's Board Boat), NPC B on the shore; polls until A is seated as driver; EA's Boat.BecomeDriver(B) with B not aboard: the call BoardBoat.Run makes after a failed re-board",stress,,handler,live
 buffloadlisten_force,ForceBuffLoadListenHandlers,Live,"none (forced repro, test set-up): an NPC gets Imminent Romance and Imminent Nemesis (EA's AddElement); both listeners are taken out of the tracker, the fields keep them (the state after a load; EA's BuffManager.OnLoadFixup for that Sim (the load-time call",stress,,handler,live
 lifeguardrelist_force,ForceLifeguardRelistHandlers,Live,"none (forced repro, test set-up): detached BeachSurvey on a lot with valid Sims; EA's PanicAttack.Cleanup, then EA's GetLifeguardEventCandidates with every valid Sim listed; the same calls",stress,,handler,live
@@ -457,6 +464,8 @@ bgt_forced,BuffGridForcedHandlers,Live,"none: toggles Inspired on the selected S
 bad_tattoo,OutfitStressHandlers,Live,MagicMirror bad tattoo (one Sim at a time),stress,townies only: active household skipped; outfit churn at a rate no player produces (issue #40 leak stress),handler,live
 bad_makeover,OutfitStressHandlers,Live,MagicMirror bad makeover (one Sim at a time),stress,townies only: active household skipped; outfit churn at a rate no player produces (issue #40 leak stress),handler,live
 pet_adopt,PetHandlers,Live,none for townies (EA adoption path forced on a townie household),cheat,townies only: active household skipped (issue #40 leak stress; not run in game yet); active: true adopts one pet into the active household for repros (petrelax-force; a player adopts by phone or computer),handler,live
+pet_break,PetHandlers,Live,none (empties the outfit maps of the pet this run adopted and destroys its body; docs/handoff/lostsim-recreate-1222.md),cheat,"only the pet pet_adopt put into the active household, Repro-PetBreak saves",handler,live
+pet_state,PetHandlers,Live,none (read),harness,,handler,live
 pet_give_away,PetHandlers,Live,none for townies (EA give-away path forced on a townie household),cheat,townies only: active household skipped (issue #40 leak stress; not run in game yet),handler,live
 spawn_horse,PetHandlers,Live,none for townies (a townie household gets an adult horse: EA adoption pool or MakeRandomPet),cheat,townies only: active household never gets the horse; needs EP5 (docs/267 F3; not run in game yet),handler,live
 social,SocialRoundHandlers,Live,none: EA social queued by name on two townies (forced Fight! included),cheat,townies only: active household skipped (issue #40 leak stress),handler,live
@@ -464,6 +473,7 @@ social_round,SocialRoundHandlers,Live,none: a round of EA socials between townie
 make_celebrity,StoryHandlers,Live,none for townies (EA force-set-level cheat path; level 0 removes the status),cheat,townies only: active household skipped (issue #40 leak stress),handler,live
 throw_party,StoryHandlers,Live,none: a townie throws a house party with townie guests,cheat,townies only: active household skipped (issue #40 leak stress),handler,live
 move_household,StoryHandlers,Live,Edit Town move of a townie household to a free furnished house,cheat,townies only: active household skipped (issue #40 leak stress),handler,live
+vacate_home,StoryHandlers,Live,none: EA story progression MoveInWithPartner on demand (an NPC household moves in with its partners; its home turns vacant),cheat,townies only: active household / selectable Sims / unknown scope refused (docs/401),handler,live
 move_active_household,MoveHouseholdHandlers,Live,"Move Household dialog (phone / city hall): the whole active household to another lot, as the dialog's model calls do (docs/2022)",natural,"active household with a home lot; target lot free or an apartment; no move already queued",handler,live
 move_active_household_status,MoveHouseholdHandlers,Any,none (read: the last move_active_household and the household's lots and moving flags),harness,move_active_household first,handler,none
 story_days,StoryHandlers,Live,none: EA story progression days on demand (mode and actions per day set),cheat,refused while the active household accepts roommates (issue #40 leak stress),handler,live
@@ -542,12 +552,31 @@ opp_accept,LotsSpecialHandlers,Live,accepting an adventure / opportunity offered
 opp_state,LotsSpecialHandlers,Any,none (read: the last opp_accept phase and id),harness,,handler,none
 scuba_dive,LotsSpecialHandlers,Live,Go Here to a dive lot then Scuba Dive Here on the buoy,natural,EP Island Paradise; active household Sim; a dive lot with a scuba buoy (docs/370 §59.6),handler + R-HH-4,live
 scuba_state,LotsSpecialHandlers,Any,none (read: Sim on a dive lot; scuba interaction seen),harness,,handler,none
+season_settings,HarnessHandlers,Live,Options > Seasons: enable or disable seasons and set their lengths (the same EA options path),cheat,needs Seasons (EP8); never SaveOptions; refuses to disable the last enabled season,handler + docs/408,live
 start_room_fire,StoryHandlers,Live,"none: fires come from cooking at low skill / fireplaces / candles / lightning (a whole room at once is a test setup; docs/629)",cheat,home lot,handler,live
 ungreeted_go_in,UngreetedReproHandlers,Live,"none: picks an adult NPC not greeted on the active home, stands it outdoors on that lot, sets locked home doors to Anybody (restore puts the locks back) and orders it into a household Sim's room (test set-up, docs/185 §5.2)",cheat,"an active household with a home lot; instantiates an adult of another household when none is instantiated (new game)",handler,live
 social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the way EA socials do (CreateObjectOutOfWorld, RegisterParticipants, AddToWorld); clear destroys objects near the place (test set-up, docs/761 §4; moveobjects cheat)",cheat,,handler,live
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
+busk_probe,BuskEggHandlers,Live,a non-household NPC plays a tip-capable instrument (queues its tip interaction; test-only; docs/375 sec. 6),harness,,handler,live
+egg_state,BuskEggHandlers,Live,none (read: dragon egg hatch fields; docs/375 sec. 6),harness,,handler,live
+desim_save,DesimSaveHandlers,Live,"none: NPCs faded out the way clouding does (ts3fixes-eligible only, never household / selected / unknown scope), then a timed Repro-* save in the same slice (docs/1004)",cheat,in a world; no save running; Repro-* names only,handler,none
+npc_records,NpcRecordsHandlers,Any,none (read: one row per resident of a household with a home lot; npc-ledger.ts save/load read-back),harness,,handler,none
+npc_items,NpcRecordsHandlers,Any,none (read: NPC items per household by type; docs/1004),harness,,handler,none
+stackguard_repro,StackGuardReproHandlers,Any,none (TEST-ONLY: native->managed MethodInfo.Invoke recursion on the sim thread until [Interp] StackGuardKB refuses; docs/873 §9),stress,forced C stack exhaustion for the [Interp] StackGuardKB repro only; guard off = native crash,handler,none
+tomb_door_lock,DoorHandlers,Live,none: test-only force of EA's tomb-door lock effect (each tomb-room door to Nobody and back to its own lock; docs/370 §217.7),harness,a community lot id (refuses household / selected-Sim / unknown-scope lots),handler,none
+belong_items,BelongingsHandlers,Any,none (read),harness,,handler,none
+belong_seed,BelongingsHandlers,Live,none: items put into the inventories of a household's Sims (a harvestable / fish / gem / potion / book / phone each),cheat,in a world; live mode,handler,live
+belong_home,BelongingsHandlers,Live,none: the household's Sims are placed on the home lot and reset (testing the belongings of NPCs that go home),cheat,in a world; live mode,handler,live
+belong_opp,BelongingsHandlers,Live,none: an opportunity of the active household is started for an NPC the test picks,cheat,in a world; live mode,handler,live
+belong_opp_state,BelongingsHandlers,Any,none (read),harness,,handler,none
+save_result,ControlHandlers,Any,none (read: state of the last save request),harness,,handler,none
+slot_take,SlotTakeHandlers,Live,none (test only: another re-cloud job takes the shared job slot),stress,,handler,live
+meteor_lot,MeteorLotHandlers,Live,"none: EA random meteor draw narrowed to one safe loaded lot plus born decoys (docs/1036; refuses household, active, owned lots and any household/selected/unknown Sim within 40 m)",stress,"EP11 installed, one safe loaded non-household lot and a born decoy lot",handler,live
+situation_clear,SituationClearHandlers,Live,"none: ends the visits on a lot (Situation.Exit) that keep it from clouding; refuses household, selected and unknown-scope Sims, the active lot and NPC parties; poll is read only",harness,a visit on an NPC home,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+sim_census,ContentHandlers,Live,"none (read: description ids of all households and Sim objects; reports ids marked earlier that are gone, duplicate ids, members with no body)",harness,,handler,none
+recskip_gate,RecSkipGateHandlers,Live,"test drive of one RecordSkip player-path gate on a paged-out community lot: buy/build mode entry, bulldoze, venue purchase and move-in called directly (join and pair call the gate itself; no player equivalent)",stress,"RecordSkip test build, a community lot with no household and no player Sim and records out; unsaved test games only (venue buys for the active household, move-in creates an empty household)",handler,none
 leftoversoonest_force,ForceLeftoverSoonestHandlers,Live,"none: four finished group meals made with Recipe.CreateFinishedFood put in the home fridge with set spoilage alarms, then EA's autonomous Eat Leftovers instance created (never queued) and its pick read (test set-up, docs/2186); undo removes the meals",cheat,,handler,live
 dishnoiseactor_force,ForceDishNoiseActorHandlers,Live,"none: gives the active Sim EA's Turbo Sleep buff (or the Heavy Sleeper trait) for the test (undo takes it off), runs EA's DebugForceRunDishwasher on the nearest dishwasher with that Sim and ends the cycle at once with EA's DishwasherFinishedCallback (test set-up, no player action)",harness,,handler,live
 cookperf_force,ForceCookPerfHandlers,Live,"none: calls EA's Food.CanMake or the Clean Up test 20 times on the active Sim (read only); for cleanupwasher it makes one single serving next to the Sim (destroyed in undo) (test set-up, no player action)",harness,,handler,live

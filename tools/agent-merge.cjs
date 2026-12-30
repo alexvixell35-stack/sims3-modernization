@@ -44,7 +44,7 @@ function mergeLines(f,a,b){
 const LEDGER='docs/51-inference-ledger.md',ren=new Map();
 const head=l=>(l.match(/^## (\d+)\./)||[])[1];
 // § numbers other agents reserved (tools/registry.ts reserve ledger; machine file in the main checkout): renumbering skips them
-function reservedLedger(){try{const c=path.resolve(execFileSync('git',['rev-parse','--git-common-dir'],{encoding:'utf8'}).trim()),main=path.basename(c)==='.git'?path.dirname(c):process.cwd();
+function reservedLedger(){try{const c=path.resolve(execFileSync('git',['rev-parse','--git-common-dir'],{ windowsHide: true, encoding:'utf8'}).trim()),main=path.basename(c)==='.git'?path.dirname(c):process.cwd();
   return new Set(JSON.parse(fs.readFileSync(path.join(main,'docs','data','registry-reservations.json'),'utf8')).reservations.filter(r=>r.kind==='ledger').map(r=>r.from))}catch{return new Set()}}
 const fixRefs=l=>l.replace(/\b(ledger|docs\/51) §(\d+)/g,(m,w,n)=>ren.has(+n)?`${w} §${ren.get(+n)}`:m);
 function ledger(a,b,L,m,e){
@@ -56,7 +56,7 @@ function ledger(a,b,L,m,e){
 }
 
 function main(){
-  const git=(...a)=>execFileSync('git',a,{encoding:'utf8'}).trim();
+  const git=(...a)=>execFileSync('git',a,{ windowsHide: true, encoding:'utf8'}).trim();
   const conflicted=()=>git('diff','--name-only','--diff-filter=U').split('\n').filter(Boolean);
   const files=conflicted(),touched=new Set();
   res('PLAN.md',(a,b)=>a.map(la=>{const lb=b.find(x=>id(x)===id(la));return lb&&/\*\*done\*\*/.test(lb)&&!/\*\*done\*\*/.test(la)?lb:la}).concat(b.filter(x=>!a.some(y=>id(y)===id(x)))));
@@ -66,14 +66,14 @@ function main(){
   for(const f of files){if(f==='PLAN.md'||f===csv)continue;if(res(f,f===LEDGER?ledger:(a,b)=>mergeLines(f,a,b)))touched.add(f)}
   if(ren.size){ // incoming branch's own lines only: lines in MERGE_HEAD's copy that HEAD's copy lacks
     console.log('ledger renumbered (incoming):',[...ren].map(([x,y])=>`§${x} -> §${y}`).join(', '));
-    const show=(r,f)=>{try{return new Set(execFileSync('git',['show',`${r}:${f}`],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).split(/\r?\n/))}catch{return new Set()}};
+    const show=(r,f)=>{try{return new Set(execFileSync('git',['show',`${r}:${f}`],{ windowsHide: true, encoding:'utf8',stdio:['ignore','pipe','ignore']}).split(/\r?\n/))}catch{return new Set()}};
     const base=git('merge-base','HEAD','MERGE_HEAD');
     for(const f of git('diff','--name-only',base,'MERGE_HEAD').split('\n').filter(Boolean)){
       if(!fs.existsSync(f))continue;const t=fs.readFileSync(f,'utf8'),eol=t.includes('\r\n')?'\r\n':'\n',th=show('MERGE_HEAD',f),ou=show('HEAD',f);
       const L=t.split(/\r?\n/).map(l=>th.has(l)&&!ou.has(l)?fixRefs(l):l);const u=L.join(eol);if(u!==t){fs.writeFileSync(f,u);touched.add(f);console.log(f,'ledger refs fixed')}}
   }
   for(const f of touched){
-    if(/registry\.md$/.test(f)&&!/^<<<<<<< /m.test(fs.readFileSync(f,'utf8')))process.stdout.write(execFileSync(process.execPath,[path.join(__dirname,'registry.ts'),'fix-next',f],{encoding:'utf8'}));
+    if(/registry\.md$/.test(f)&&!/^<<<<<<< /m.test(fs.readFileSync(f,'utf8')))process.stdout.write(execFileSync(process.execPath,[path.join(__dirname,'registry.ts'),'fix-next',f],{ windowsHide: true, encoding:'utf8'}));
     if(!/^(<<<<<<<|>>>>>>>) /m.test(fs.readFileSync(f,'utf8')))git('add','--',f);
   }
   const left=conflicted();console.log(left.length?'STILL CONFLICTED: '+left.join(' '):'clean');
@@ -82,10 +82,11 @@ function main(){
 }
 
 function selfCheck(){
+  for(const k of ['GIT_DIR','GIT_WORK_TREE','GIT_INDEX_FILE','GIT_COMMON_DIR','GIT_OBJECT_DIRECTORY','GIT_PREFIX'])delete process.env[k]; // tools/git-env.ts (cjs: inline)
   let bad=0;const ok=(c,m)=>{console.log(c?'ok  ':'FAIL',m);if(!c)bad++};
   for(const style of ['merge','diff3']){
     const d=fs.mkdtempSync(path.join(os.tmpdir(),'agent-merge-check-'));
-    const g=(...a)=>execFileSync('git',['-c','user.name=t','-c','user.email=t@example.invalid','-c','merge.conflictStyle='+style,'-c','core.autocrlf=false',...a],{cwd:d,encoding:'utf8',stdio:['ignore','pipe','pipe']});
+    const g=(...a)=>execFileSync('git',['-c','user.name=t','-c','user.email=t@example.invalid','-c','merge.conflictStyle='+style,'-c','core.autocrlf=false',...a],{ windowsHide: true, cwd:d,encoding:'utf8',stdio:['ignore','pipe','pipe']});
     const w=(f,t)=>{fs.mkdirSync(path.dirname(path.join(d,f)),{recursive:true});fs.writeFileSync(path.join(d,f),t)};
     const r=f=>fs.readFileSync(path.join(d,f),'utf8');
     const PH='mods/ts3agent/src/plugin/Handlers/PatchHandlers.cs';
@@ -112,7 +113,7 @@ function selfCheck(){
     try{g('merge','-q','theirs');}catch{}
     // a third agent holds §318 (registry.ts reserve ledger, untracked machine file): the renumbering skips it
     w('docs/data/registry-reservations.json',JSON.stringify({reservations:[{id:'ledger-318',kind:'ledger',from:318,to:318,by:'x',what:'y'}]}));
-    const out=execFileSync(process.execPath,[__filename],{cwd:d,encoding:'utf8'});
+    const out=execFileSync(process.execPath,[__filename],{ windowsHide: true, cwd:d,encoding:'utf8'});
     const p=r(PH),R=r('docs/registry.md'),l=r(LEDGER);
     ok(p.includes('new int[280]')&&r('mods/ts3fixes/src/Fixes.cs').includes('new int[280]')&&!r('mods/ts3fixes/src/Fixes.cs').includes('<<<'),`${style}: counters array size -> max (280)`);
     ok(p.includes('{ "gohome", "visit", "jobyield", "overwatchstuckslice", "seasonmarkercache", "safespotyield" }'),`${style}: switch-name list union in order`);
@@ -127,15 +128,15 @@ function selfCheck(){
     ok(r('other.txt').includes('<<<<<<<')&&/STILL CONFLICTED: other\.txt$/m.test(out.trim()),`${style}: unknown conflict left alone, only it still conflicted`);
     fs.rmSync(d,{recursive:true,force:true});
   }
-  { const d=fs.mkdtempSync(path.join(os.tmpdir(),'agent-merge-finish-'));const g=(...a)=>execFileSync('git',['-c','user.name=t','-c','user.email=t@example.invalid',...a],{cwd:d,encoding:'utf8',stdio:['ignore','pipe','pipe']});
+  { const d=fs.mkdtempSync(path.join(os.tmpdir(),'agent-merge-finish-'));const g=(...a)=>execFileSync('git',['-c','user.name=t','-c','user.email=t@example.invalid',...a],{ windowsHide: true, cwd:d,encoding:'utf8',stdio:['ignore','pipe','pipe']});
     g('init','-q','-b','master');fs.writeFileSync(path.join(d,'a'),'a');g('add','-A');g('commit','-qm','a');g('checkout','-qb','side');fs.writeFileSync(path.join(d,'b'),'b');g('add','-A');g('commit','-qm','b');g('checkout','-q','master');
     const r=require('child_process').spawnSync(process.execPath,[__filename,'finish','side'],{cwd:d,encoding:'utf8'});
     ok(r.status===1&&/side is not merged into HEAD/.test(r.stderr),'finish refuses a branch not merged into HEAD');fs.rmSync(d,{recursive:true,force:true});
     // F4: with a dev remote, an unpushed branch is refused; pushed (or no dev remote) is not
-    { const d2=fs.mkdtempSync(path.join(os.tmpdir(),'agent-merge-push-'));const h=(...a)=>execFileSync('git',['-c','user.name=t','-c','user.email=t@example.invalid',...a],{cwd:d2,encoding:'utf8',stdio:['ignore','pipe','pipe']});
+    { const d2=fs.mkdtempSync(path.join(os.tmpdir(),'agent-merge-push-'));const h=(...a)=>execFileSync('git',['-c','user.name=t','-c','user.email=t@example.invalid',...a],{ windowsHide: true, cwd:d2,encoding:'utf8',stdio:['ignore','pipe','pipe']});
       try{h('init','-q','-b','master');fs.writeFileSync(path.join(d2,'a'),'a');h('add','-A');h('commit','-qm','a');h('branch','side');
         ok(unpushed('side',d2)==='','no dev remote: no push check');
-        const bare=fs.mkdtempSync(path.join(os.tmpdir(),'agent-merge-dev-'));execFileSync('git',['init','-q','--bare',bare]);h('remote','add','dev',bare);
+        const bare=fs.mkdtempSync(path.join(os.tmpdir(),'agent-merge-dev-'));execFileSync('git',['init','-q','--bare',bare], { windowsHide: true });h('remote','add','dev',bare);
         ok(/side is not pushed to dev \(not on dev/.test(unpushed('side',d2)),'unpushed branch refused');
         h('push','-q','dev','side');h('fetch','-q','dev');ok(unpushed('side',d2)==='','pushed branch passes');
         fs.writeFileSync(path.join(d2,'b'),'b');h('add','-A');h('commit','-qm','b');h('branch','-f','side','HEAD');
@@ -149,7 +150,7 @@ function selfCheck(){
 // one disk must not hold the only copy of a day of folds. No dev remote (a contributor clone): no check. Returns the refusal or ''.
 // mutant: ["finish ignores unpushed", "if(tip!==local)return", "if(false)return"]
 function unpushed(b,cwd){
-  const g=(...a)=>execFileSync('git',a,{cwd,encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:120000}).trim();
+  const g=(...a)=>execFileSync('git',a,{ windowsHide: true, cwd,encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:120000}).trim();
   if(!g('remote').split(/\s+/).includes('dev'))return '';
   const local=g('rev-parse',b);let tip='',how='fetched ref';
   try{if(process.env.PERSONAL_GITHUB_TOKEN){tip=g('-c','credential.helper=','-c','credential.helper=!f(){ echo username=x-access-token; echo "password=$PERSONAL_GITHUB_TOKEN"; }; f','ls-remote','dev','refs/heads/'+b).split(/\s/)[0];how='ls-remote'}else throw 0}
@@ -159,10 +160,10 @@ function unpushed(b,cwd){
 }
 // finish: merged + committed, then the branch's worktree goes (cleanup.ts: clean, pushed/merged, not used by a chain, junction-safe)
 function finish(b,cwd=process.cwd()){
-  const g=(...a)=>execFileSync('git',a,{cwd,encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:300000}).trim();
+  const g=(...a)=>execFileSync('git',a,{ windowsHide: true, cwd,encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:300000}).trim();
   if(!b){console.error('usage: node tools/agent-merge.cjs finish <branch>');return 2}
   if(fs.existsSync(path.join(g('rev-parse','--absolute-git-dir'),'MERGE_HEAD'))){console.error('finish: a merge is in progress: commit it first');return 1}
-  try{execFileSync('git',['merge-base','--is-ancestor',b,'HEAD'],{cwd,stdio:'ignore',timeout:300000})}catch{console.error(`finish: ${b} is not merged into HEAD (${g('rev-parse','--abbrev-ref','HEAD')})`);return 1}
+  try{execFileSync('git',['merge-base','--is-ancestor',b,'HEAD'],{ windowsHide: true, cwd,stdio:'ignore',timeout:300000})}catch{console.error(`finish: ${b} is not merged into HEAD (${g('rev-parse','--abbrev-ref','HEAD')})`);return 1}
   const up=unpushed(b,cwd);if(up){console.error(up);return 1}
   const r=require('child_process').spawnSync(process.execPath,[path.join(__dirname,'harness','cleanup.ts'),'worktrees','--apply','--branch',b,'--target',g('rev-parse','HEAD')],{cwd,stdio:'inherit',timeout:1800000});
   if(r.status!==0){console.error(`finish: worktree cleanup for ${b} failed (exit ${r.status ?? r.signal}): see the keep/REFUSED line above; fix it, then rerun finish`);return 1}

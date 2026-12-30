@@ -12,5 +12,5 @@ mkdirSync(out, { recursive: true });
 const exe = join(out, 'autshadowlocal-test.exe');
 const src = join(ROOT, 'mods', 'ts3fixes', 'src');
 execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`,
-  join(import.meta.dirname, 'AutShadowLocalTest.cs'), join(src, 'AutShadowLocalCore.cs'), join(src, 'AutShadowCore.cs'), join(src, 'UnseenFallbackCore.cs'), join(src, 'NoStartCore.cs')], { stdio: 'inherit' });
-execFileSync(exe, [], { stdio: 'inherit' });
+  join(import.meta.dirname, 'AutShadowLocalTest.cs'), join(src, 'AutShadowLocalCore.cs'), join(src, 'AutShadowCore.cs'), join(src, 'UnseenFallbackCore.cs'), join(src, 'NoStartCore.cs')], { windowsHide: true, stdio: 'inherit' });
+execFileSync(exe, [], { windowsHide: true, stdio: 'inherit' });

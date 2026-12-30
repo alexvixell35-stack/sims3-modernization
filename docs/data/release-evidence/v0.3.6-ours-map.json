@@ -1,0 +1,1439 @@
+[
+ {
+  "queue": "srm3-rc5-1220",
+  "job": "v036-smoke-rc5-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "f976232868",
+  "source": "c3b4b3e957:tools/harness/queues/srm3-rc5-1220.json; repro v036-smoke; pin ts3fixes.package.v036rc5-steam167 (docs/data/builds.json)",
+  "note": "natural-play smoke on release defaults: hooks complete, errors 0, shipped switches, save+reload, buff grid matches selected Sim; no per-fix counter"
+ },
+ {
+  "queue": "srm3-rc5-1220",
+  "job": "bp-savematrix-v036rc5-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "f976232868",
+  "source": "c3b4b3e957:tools/harness/queues/srm3-rc5-1220.json; repro matrix; pin ts3fixes.package.v036rc5-steam167 (docs/data/builds.json)",
+  "note": "full save matrix in release mode (save-path soak); no listed switch asserted"
+ },
+ {
+  "queue": "srm3-rc5-1220",
+  "job": "srm3-sf-rc5-steam",
+  "switches": [
+   "save-stack-savehold"
+  ],
+  "level": "asserted",
+  "buildSha": "f976232868",
+  "source": "c3b4b3e957:tools/harness/queues/srm3-rc5-1220.json; repro srm3-savefail-fix; pin ts3fixes.package.v036rc5-steam167 (docs/data/builds.json)",
+  "note": "non-switch item in manual-items.json; 30 saves, 30 savefail lines, savefail_ours must be 0 (session 5)"
+ },
+ {
+  "queue": "srm3-rc5c-1220",
+  "job": "v036-smoke-rc5-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "0e0ae8587e",
+  "source": "c3b4b3e957:tools/harness/queues/srm3-rc5c-1220.json; repro v036-smoke; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "natural-play smoke on release defaults: hooks complete, errors 0, shipped switches, save+reload, buff grid matches selected Sim; no per-fix counter"
+ },
+ {
+  "queue": "srm3-rc5c-1220",
+  "job": "bp-savematrix-v036rc5-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "0e0ae8587e",
+  "source": "c3b4b3e957:tools/harness/queues/srm3-rc5c-1220.json; repro matrix; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "full save matrix in release mode (save-path soak); no listed switch asserted"
+ },
+ {
+  "queue": "srm3-rc5c-1220",
+  "job": "srm3-sf-rc5-steam",
+  "switches": [
+   "save-stack-savehold"
+  ],
+  "level": "asserted",
+  "buildSha": "0e0ae8587e",
+  "source": "c3b4b3e957:tools/harness/queues/srm3-rc5c-1220.json; repro srm3-savefail-fix; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "non-switch item in manual-items.json; 30 saves, 30 savefail lines, savefail_ours must be 0 (session 5)"
+ },
+ {
+  "queue": "srm3-rc5d-1220-ea",
+  "job": "v036-smoke-rc5-ea",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "0e0ae8587e",
+  "source": "c3b4b3e957:tools/harness/queues/srm3-rc5d-1220-ea.json; repro v036-smoke; pin ts3fixes.package.v036rc5d-ea169 (docs/data/builds.json)",
+  "note": "natural-play smoke on release defaults: hooks complete, errors 0, shipped switches, save+reload, buff grid matches selected Sim; no per-fix counter"
+ },
+ {
+  "queue": "srm3-rc5d-1220-ea",
+  "job": "bp-savematrix-v036rc5-ea",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "0e0ae8587e",
+  "source": "c3b4b3e957:tools/harness/queues/srm3-rc5d-1220-ea.json; repro matrix; pin ts3fixes.package.v036rc5d-ea169 (docs/data/builds.json)",
+  "note": "full save matrix in release mode (save-path soak); no listed switch asserted"
+ },
+ {
+  "queue": "srm3-rc5d-1220-ea",
+  "job": "srm3-sf-rc5-ea",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "0e0ae8587e",
+  "source": "c3b4b3e957:tools/harness/queues/srm3-rc5d-1220-ea.json; repro srm3-savefail-fix; pin ts3fixes.package.v036rc5d-ea169 (docs/data/builds.json)",
+  "note": "30 saves, savefail task lines/counters (srm3-scan.ts); save-path fix, not a --list switch"
+ },
+ {
+  "queue": "srm3-rc5d-1220",
+  "job": "v036-smoke-rc5-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "0e0ae8587e",
+  "source": "c3b4b3e957:tools/harness/queues/srm3-rc5d-1220.json; repro v036-smoke; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "natural-play smoke on release defaults: hooks complete, errors 0, shipped switches, save+reload, buff grid matches selected Sim; no per-fix counter"
+ },
+ {
+  "queue": "srm3-rc5d-1220",
+  "job": "bp-savematrix-v036rc5-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "0e0ae8587e",
+  "source": "c3b4b3e957:tools/harness/queues/srm3-rc5d-1220.json; repro matrix; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "full save matrix in release mode (save-path soak); no listed switch asserted"
+ },
+ {
+  "queue": "srm3-rc5d-1220",
+  "job": "srm3-sf-rc5-steam",
+  "switches": [
+   "save-stack-savehold"
+  ],
+  "level": "asserted",
+  "buildSha": "0e0ae8587e",
+  "source": "c3b4b3e957:tools/harness/queues/srm3-rc5d-1220.json; repro srm3-savefail-fix; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "non-switch item in manual-items.json; 30 saves, 30 savefail lines, savefail_ours must be 0 (session 5)"
+ },
+ {
+  "queue": "v036-ea-buffgrid-rounds-1220",
+  "job": "v036-smoke-ea",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "a09d8d394",
+  "source": "c3b4b3e957:tools/harness/queues/v036-ea-buffgrid-rounds-1220.json; repro v036-smoke; pin ts3fixes.package.buffgrid-rounds-1220-ea169-late (docs/data/builds.json)",
+  "note": "natural-play smoke on release defaults: hooks complete, errors 0, shipped switches, save+reload, buff grid matches selected Sim; no per-fix counter"
+ },
+ {
+  "queue": "v036-ea-buffgrid-rounds-1220",
+  "job": "buffgridtick-late-ea",
+  "switches": [
+   "kBuffGridTick"
+  ],
+  "level": "asserted",
+  "buildSha": "a09d8d394",
+  "source": "c3b4b3e957:tools/harness/queues/v036-ea-buffgrid-rounds-1220.json; repro ui-buffgridtick-late; pin ts3fixes.package.buffgrid-rounds-1220-ea169-late (docs/data/builds.json)",
+  "note": "late changes report failed +0, grid matches (docs/1040 rounds rule); id from manual item pr1178-buffgrid, not --list"
+ },
+ {
+  "queue": "v036-ea-privacyshoo-shower-1220",
+  "job": "v036-hh-privacyshoo-ea",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-ea-privacyshoo-shower-1220.json; repro privacyshoo-household-force; pin ts3fixes.package.v036rc4b-ea169 (docs/data/builds.json)",
+  "note": "off/on arm lines \"privacyshoo: ... (household)\" with \"ended by us\" 0/1; kPrivacyShoo(Hh) not in --list (default off), no listed id claimed"
+ },
+ {
+  "queue": "v036-ea-privacyshoo-shower-1220",
+  "job": "v036-showerpeeplan-ea",
+  "switches": [
+   "kShowerPeePlan",
+   "kShowerPeePlanHh"
+  ],
+  "level": "asserted",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-ea-privacyshoo-shower-1220.json; repro showerpeeplan-fill; pin ts3fixes.package.v036rc4b-ea169 (docs/data/builds.json)",
+  "note": "repro stepsMustMatch \"showerpee: bladders filled in a shower >=1\" and log line \"ts3fixes: showerpeeplan: ... (household) ... fills the bladder too\""
+ },
+ {
+  "queue": "v036-ea-v036rc3-0306",
+  "job": "v036-smoke-ea",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-ea-v036rc3-0306.json; repro v036-smoke; pin ts3fixes.package.v036rc3-ea169 (docs/data/builds.json)",
+  "note": "natural-play smoke on release defaults: hooks complete, errors 0, shipped switches, save+reload, buff grid matches selected Sim; no per-fix counter"
+ },
+ {
+  "queue": "v036-ea-v036rc3-0306",
+  "job": "v036-hh-stairlanding-ea",
+  "switches": [
+   "kStairWaitEndHhMinutes",
+   "kStairWaitEndHhPassMinutes"
+  ],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-ea-v036rc3-0306.json; repro stairwaitendhh-landing; pin ts3fixes.package.v036rc3-ea169 (docs/data/builds.json)",
+  "note": "repro stairwaitendhh-landing, real stair jam, off arm then on arm: on arm 9549 >= 1 = the walk-through fired; StairDup82.cs reads both values only there. The switch itself, kStairWaitEndHh, ships False (session 5)"
+ },
+ {
+  "queue": "v036-ea-v036rc3-0306",
+  "job": "v036-hh-privacyshoo-ea",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-ea-v036rc3-0306.json; repro privacyshoo-household-force; pin ts3fixes.package.v036rc3-ea169 (docs/data/builds.json)",
+  "note": "off/on arm lines \"privacyshoo: ... (household)\" with \"ended by us\" 0/1; kPrivacyShoo(Hh) not in --list (default off), no listed id claimed"
+ },
+ {
+  "queue": "v036-ea-v036rc3-0306",
+  "job": "v036-showerpeeplan-ea",
+  "switches": [
+   "kShowerPeePlan",
+   "kShowerPeePlanHh"
+  ],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-ea-v036rc3-0306.json; repro showerpeeplan-fill; pin ts3fixes.package.v036rc3-ea169 (docs/data/builds.json)",
+  "note": "repro stepsMustMatch \"showerpee: bladders filled in a shower >=1\" and log line \"ts3fixes: showerpeeplan: ... (household) ... fills the bladder too\""
+ },
+ {
+  "queue": "v036-ea-v036rc4-1219",
+  "job": "v036-smoke-ea",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "ad691ce5bd",
+  "source": "c3b4b3e957:tools/harness/queues/v036-ea-v036rc4-1219.json; repro v035-final3-smoke; pin ts3fixes.package.v036rc4-ea169 (docs/data/builds.json)",
+  "note": "natural-play smoke on release defaults (ServiceFix, BuffFix): hooks, errors 0, save+reload; no per-fix counter"
+ },
+ {
+  "queue": "v036-ea-v036rc4b-1219",
+  "job": "v036-smoke-ea",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-ea-v036rc4b-1219.json; repro v036-smoke; pin ts3fixes.package.v036rc4b-ea169 (docs/data/builds.json)",
+  "note": "natural-play smoke on release defaults: hooks complete, errors 0, shipped switches, save+reload, buff grid matches selected Sim; no per-fix counter"
+ },
+ {
+  "queue": "v036-ea-v036rc4b-1219",
+  "job": "v036-hh-stairlanding-ea",
+  "switches": [
+   "kStairWaitEndHhMinutes",
+   "kStairWaitEndHhPassMinutes"
+  ],
+  "level": "asserted",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-ea-v036rc4b-1219.json; repro stairwaitendhh-landing; pin ts3fixes.package.v036rc4b-ea169 (docs/data/builds.json)",
+  "note": "repro stairwaitendhh-landing, real stair jam, off arm then on arm: on arm 9549 >= 1 = the walk-through fired; StairDup82.cs reads both values only there. The switch itself, kStairWaitEndHh, ships False (session 5)"
+ },
+ {
+  "queue": "v036-ea-v036rc4b-1219",
+  "job": "v036-hh-privacyshoo-ea",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-ea-v036rc4b-1219.json; repro privacyshoo-household-force; pin ts3fixes.package.v036rc4b-ea169 (docs/data/builds.json)",
+  "note": "off/on arm lines \"privacyshoo: ... (household)\" with \"ended by us\" 0/1; kPrivacyShoo(Hh) not in --list (default off), no listed id claimed"
+ },
+ {
+  "queue": "v036-ea-v036rc4b-1219",
+  "job": "v036-showerpeeplan-ea",
+  "switches": [
+   "kShowerPeePlan",
+   "kShowerPeePlanHh"
+  ],
+  "level": "asserted",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-ea-v036rc4b-1219.json; repro showerpeeplan-fill; pin ts3fixes.package.v036rc4b-ea169 (docs/data/builds.json)",
+  "note": "repro stepsMustMatch \"showerpee: bladders filled in a shower >=1\" and log line \"ts3fixes: showerpeeplan: ... (household) ... fills the bladder too\""
+ },
+ {
+  "queue": "v036-ea-v036rc4b-rest-1220",
+  "job": "v036-hh-stairlanding-ea",
+  "switches": [
+   "kStairWaitEndHhMinutes",
+   "kStairWaitEndHhPassMinutes"
+  ],
+  "level": "asserted",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-ea-v036rc4b-rest-1220.json; repro stairwaitendhh-landing; pin ts3fixes.package.v036rc4b-ea169 (docs/data/builds.json)",
+  "note": "repro stairwaitendhh-landing, real stair jam, off arm then on arm: on arm 9549 >= 1 = the walk-through fired; StairDup82.cs reads both values only there. The switch itself, kStairWaitEndHh, ships False (session 5)"
+ },
+ {
+  "queue": "v036-ea-v036rc4b-rest-1220",
+  "job": "v036-hh-privacyshoo-ea",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-ea-v036rc4b-rest-1220.json; repro privacyshoo-household-force; pin ts3fixes.package.v036rc4b-ea169 (docs/data/builds.json)",
+  "note": "off/on arm lines \"privacyshoo: ... (household)\" with \"ended by us\" 0/1; kPrivacyShoo(Hh) not in --list (default off), no listed id claimed"
+ },
+ {
+  "queue": "v036-ea-v036rc4b-rest-1220",
+  "job": "v036-showerpeeplan-ea",
+  "switches": [
+   "kShowerPeePlan",
+   "kShowerPeePlanHh"
+  ],
+  "level": "asserted",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-ea-v036rc4b-rest-1220.json; repro showerpeeplan-fill; pin ts3fixes.package.v036rc4b-ea169 (docs/data/builds.json)",
+  "note": "repro stepsMustMatch \"showerpee: bladders filled in a shower >=1\" and log line \"ts3fixes: showerpeeplan: ... (household) ... fills the bladder too\""
+ },
+ {
+  "queue": "v036-ea-v036rc4b-smoke-1220",
+  "job": "v036-smoke-ea",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-ea-v036rc4b-smoke-1220.json; repro v036-smoke; pin ts3fixes.package.v036rc4b-ea169 (docs/data/builds.json)",
+  "note": "natural-play smoke on release defaults: hooks complete, errors 0, shipped switches, save+reload, buff grid matches selected Sim; no per-fix counter"
+ },
+ {
+  "queue": "v036-ea-v036rc4b-smoke-rerun-1220",
+  "job": "v036-smoke-ea",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-ea-v036rc4b-smoke-rerun-1220.json; repro v036-smoke; pin ts3fixes.package.v036rc4b-ea169 (docs/data/builds.json)",
+  "note": "natural-play smoke on release defaults: hooks complete, errors 0, shipped switches, save+reload, buff grid matches selected Sim; no per-fix counter"
+ },
+ {
+  "queue": "v036-fireclip-rerun1-1220",
+  "job": "v036-fireclip-arms-steam",
+  "switches": [
+   "kFireClipHh"
+  ],
+  "level": "asserted",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-fireclip-rerun1-1220.json; repro fire-clip-arms; pin ts3fixes.package.v036rc4b-steam167 (docs/data/builds.json)",
+  "note": "repro on/off arms: counters cases, clip walks, react plans repaired, errors 0 (expect text of the repro); household Sims"
+ },
+ {
+  "queue": "v036-fireclip-rounds-1220-ea",
+  "job": "v036-fireclip-rounds-1",
+  "switches": [
+   "kFireClipHh"
+  ],
+  "level": "ran-on",
+  "buildSha": "0e0ae8587e",
+  "source": "c3b4b3e957:tools/harness/queues/v036-fireclip-rounds-1220-ea.json; repro fire-clip-rounds; pin ts3fixes.package.v036rc5d-ea169 (docs/data/builds.json)",
+  "note": "job PASS only says all rounds ran; the effect verdict is fire-round-report.ts (docs/1055), no recorded result found (session 5). repro toggles fireclip+firecliphh off/on (ABBA, 10 rounds each) with a per-Sim fire watch; verdict by fire-round-report.ts (docs/1055); kFireClip not in --list"
+ },
+ {
+  "queue": "v036-fireclip-rounds-1220-ea",
+  "job": "v036-fireclip-rounds-2",
+  "switches": [
+   "kFireClipHh"
+  ],
+  "level": "ran-on",
+  "buildSha": "0e0ae8587e",
+  "source": "c3b4b3e957:tools/harness/queues/v036-fireclip-rounds-1220-ea.json; repro fire-clip-rounds-2; pin ts3fixes.package.v036rc5d-ea169 (docs/data/builds.json)",
+  "note": "job PASS only says all rounds ran; the effect verdict is fire-round-report.ts (docs/1055), no recorded result found (session 5). job 2 of the same proof; off/on arms"
+ },
+ {
+  "queue": "v036-fireclip-rounds-1220",
+  "job": "v036-fireclip-rounds-1",
+  "switches": [
+   "kFireClipHh"
+  ],
+  "level": "ran-on",
+  "buildSha": "0e0ae8587e",
+  "source": "c3b4b3e957:tools/harness/queues/v036-fireclip-rounds-1220.json; repro fire-clip-rounds; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "job PASS only says all rounds ran; the effect verdict is fire-round-report.ts (docs/1055), no recorded result found (session 5). repro toggles fireclip+firecliphh off/on (ABBA, 10 rounds each) with a per-Sim fire watch; verdict by fire-round-report.ts (docs/1055); kFireClip not in --list"
+ },
+ {
+  "queue": "v036-fireclip-rounds-1220",
+  "job": "v036-fireclip-rounds-2",
+  "switches": [
+   "kFireClipHh"
+  ],
+  "level": "ran-on",
+  "buildSha": "0e0ae8587e",
+  "source": "c3b4b3e957:tools/harness/queues/v036-fireclip-rounds-1220.json; repro fire-clip-rounds-2; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "job PASS only says all rounds ran; the effect verdict is fire-round-report.ts (docs/1055), no recorded result found (session 5). job 2 of the same proof; off/on arms"
+ },
+ {
+  "queue": "v036-riskfixes-1220",
+  "job": "v036-fireclip-arms-steam",
+  "switches": [
+   "kFireClipHh"
+  ],
+  "level": "asserted",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-riskfixes-1220.json; repro fire-clip-arms; pin ts3fixes.package.v036rc4b-steam167 (docs/data/builds.json)",
+  "note": "repro on/off arms: counters cases, clip walks, react plans repaired, errors 0 (expect text of the repro); household Sims"
+ },
+ {
+  "queue": "v036-steam-v036rc3-0306",
+  "job": "v036-smoke-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-0306.json; repro v036-smoke; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "natural-play smoke on release defaults: hooks complete, errors 0, shipped switches, save+reload, buff grid matches selected Sim; no per-fix counter"
+ },
+ {
+  "queue": "v036-steam-v036rc3-0306",
+  "job": "v036-hh-stairlanding-steam",
+  "switches": [
+   "kStairWaitEndHhMinutes",
+   "kStairWaitEndHhPassMinutes"
+  ],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-0306.json; repro stairwaitendhh-landing; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "repro stairwaitendhh-landing, real stair jam, off arm then on arm: on arm 9549 >= 1 = the walk-through fired; StairDup82.cs reads both values only there. The switch itself, kStairWaitEndHh, ships False (session 5)"
+ },
+ {
+  "queue": "v036-steam-v036rc3-0306",
+  "job": "v036-npcstall-venue-steam",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-0306.json; repro npcloopexit-venue; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "off/on counters npcloopexit_let_through 0/>0; kNpcLoopExit not in --list, no listed id claimed"
+ },
+ {
+  "queue": "v036-steam-v036rc3-0306",
+  "job": "srm3-make-fix-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-0306.json; repro save-removal-timers-make-fix; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "makes the save for the save-removal-timers-day repros"
+ },
+ {
+  "queue": "v036-steam-v036rc3-0306",
+  "job": "srm3-day-fix-removed-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": null,
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-0306.json; repro save-removal-timers-day; pin none (docs/data/builds.json)",
+  "note": "vanilla/no-mod control arm (asi none); save-removal timers (docs/1016) plants/alarms checks; code fix, not a --list switch"
+ },
+ {
+  "queue": "v036-steam-v036rc3-0306",
+  "job": "v036-showerpeeplan-steam",
+  "switches": [
+   "kShowerPeePlan",
+   "kShowerPeePlanHh"
+  ],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-0306.json; repro showerpeeplan-fill; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "repro stepsMustMatch \"showerpee: bladders filled in a shower >=1\" and log line \"ts3fixes: showerpeeplan: ... (household) ... fills the bladder too\""
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun1-1219",
+  "job": "v036-npcstall-venue-steam",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun1-1219.json; repro npcloopexit-venue; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "off/on counters npcloopexit_let_through 0/>0; kNpcLoopExit not in --list, no listed id claimed"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun1-1219",
+  "job": "srm3-make-fix-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun1-1219.json; repro save-removal-timers-make-fix; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "makes the save for the save-removal-timers-day repros"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun1-1219",
+  "job": "srm3-day-fix-removed-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": null,
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun1-1219.json; repro save-removal-timers-day; pin none (docs/data/builds.json)",
+  "note": "vanilla/no-mod control arm (asi none); save-removal timers (docs/1016) plants/alarms checks; code fix, not a --list switch"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun1-1219",
+  "job": "v036-showerpeeplan-steam",
+  "switches": [
+   "kShowerPeePlan",
+   "kShowerPeePlanHh"
+  ],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun1-1219.json; repro showerpeeplan-fill; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "repro stepsMustMatch \"showerpee: bladders filled in a shower >=1\" and log line \"ts3fixes: showerpeeplan: ... (household) ... fills the bladder too\""
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun1-1219",
+  "job": "v036-hh-stairlanding-steam",
+  "switches": [
+   "kStairWaitEndHhMinutes",
+   "kStairWaitEndHhPassMinutes"
+  ],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun1-1219.json; repro stairwaitendhh-landing; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "repro stairwaitendhh-landing, real stair jam, off arm then on arm: on arm 9549 >= 1 = the walk-through fired; StairDup82.cs reads both values only there. The switch itself, kStairWaitEndHh, ships False (session 5)"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun2-1219",
+  "job": "v036-npcstall-venue-steam",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun2-1219.json; repro npcloopexit-venue; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "off/on counters npcloopexit_let_through 0/>0; kNpcLoopExit not in --list, no listed id claimed"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun2-1219",
+  "job": "srm3-make-fix-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun2-1219.json; repro save-removal-timers-make-fix; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "makes the save for the save-removal-timers-day repros"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun2-1219",
+  "job": "srm3-day-fix-removed-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": null,
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun2-1219.json; repro save-removal-timers-day; pin none (docs/data/builds.json)",
+  "note": "vanilla/no-mod control arm (asi none); save-removal timers (docs/1016) plants/alarms checks; code fix, not a --list switch"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun2-1219",
+  "job": "v036-showerpeeplan-steam",
+  "switches": [
+   "kShowerPeePlan",
+   "kShowerPeePlanHh"
+  ],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun2-1219.json; repro showerpeeplan-fill; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "repro stepsMustMatch \"showerpee: bladders filled in a shower >=1\" and log line \"ts3fixes: showerpeeplan: ... (household) ... fills the bladder too\""
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun2-1219",
+  "job": "v036-hh-stairlanding-steam",
+  "switches": [
+   "kStairWaitEndHhMinutes",
+   "kStairWaitEndHhPassMinutes"
+  ],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun2-1219.json; repro stairwaitendhh-landing; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "repro stairwaitendhh-landing, real stair jam, off arm then on arm: on arm 9549 >= 1 = the walk-through fired; StairDup82.cs reads both values only there. The switch itself, kStairWaitEndHh, ships False (session 5)"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun3-1219",
+  "job": "v036-npcstall-venue-steam",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun3-1219.json; repro npcloopexit-venue; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "off/on counters npcloopexit_let_through 0/>0; kNpcLoopExit not in --list, no listed id claimed"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun4-1219",
+  "job": "srm3-day-fix-removed-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": null,
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun4-1219.json; repro save-removal-timers-day; pin none (docs/data/builds.json)",
+  "note": "vanilla/no-mod control arm (asi none); save-removal timers (docs/1016) plants/alarms checks; code fix, not a --list switch"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun4-1219",
+  "job": "srm3-day-van-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": null,
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun4-1219.json; repro save-removal-timers-day; pin none (docs/data/builds.json)",
+  "note": "vanilla/no-mod control arm (asi none); save-removal timers (docs/1016) plants/alarms checks; code fix, not a --list switch"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun4-1219",
+  "job": "v036-showerpeeplan-steam",
+  "switches": [
+   "kShowerPeePlan",
+   "kShowerPeePlanHh"
+  ],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun4-1219.json; repro showerpeeplan-fill; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "repro stepsMustMatch \"showerpee: bladders filled in a shower >=1\" and log line \"ts3fixes: showerpeeplan: ... (household) ... fills the bladder too\""
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun4-1219",
+  "job": "v036-hh-stairlanding-steam",
+  "switches": [
+   "kStairWaitEndHhMinutes",
+   "kStairWaitEndHhPassMinutes"
+  ],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun4-1219.json; repro stairwaitendhh-landing; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "repro stairwaitendhh-landing, real stair jam, off arm then on arm: on arm 9549 >= 1 = the walk-through fired; StairDup82.cs reads both values only there. The switch itself, kStairWaitEndHh, ships False (session 5)"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun5-srm3-1219",
+  "job": "srm3-day-fix-removed-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": null,
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun5-srm3-1219.json; repro save-removal-timers-day; pin none (docs/data/builds.json)",
+  "note": "vanilla/no-mod control arm (asi none); save-removal timers (docs/1016) plants/alarms checks; code fix, not a --list switch"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun5-srm3-1219",
+  "job": "srm3-day-van-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": null,
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun5-srm3-1219.json; repro save-removal-timers-day; pin none (docs/data/builds.json)",
+  "note": "vanilla/no-mod control arm (asi none); save-removal timers (docs/1016) plants/alarms checks; code fix, not a --list switch"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun5sh-shower-1219",
+  "job": "v036-showerpeeplan-steam",
+  "switches": [
+   "kShowerPeePlan",
+   "kShowerPeePlanHh"
+  ],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun5sh-shower-1219.json; repro showerpeeplan-fill; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "repro stepsMustMatch \"showerpee: bladders filled in a shower >=1\" and log line \"ts3fixes: showerpeeplan: ... (household) ... fills the bladder too\""
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun5sh-shower-1219",
+  "job": "v036-showerpeeplan-off-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun5sh-shower-1219.json; repro showerpeeplan-off; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "switch-off arm: shows the repro separates the arms, proves nothing about the fix (session 5)"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun5sh-stair-1219",
+  "job": "v036-hh-stairhold-steam",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun5sh-stair-1219.json; repro stairwaitendhh-hold; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "hold_stair_wait armed false/true and counters 9549/9551; same remark as stairwaitendhh-landing, no listed id claimed"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun6-srm3-1219",
+  "job": "srm3-day-fix-removed-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": null,
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun6-srm3-1219.json; repro save-removal-timers-day; pin none (docs/data/builds.json)",
+  "note": "vanilla/no-mod control arm (asi none); save-removal timers (docs/1016) plants/alarms checks; code fix, not a --list switch"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun6-srm3-1219",
+  "job": "srm3-day-van-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": null,
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun6-srm3-1219.json; repro save-removal-timers-day; pin none (docs/data/builds.json)",
+  "note": "vanilla/no-mod control arm (asi none); save-removal timers (docs/1016) plants/alarms checks; code fix, not a --list switch"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun6sh-1219",
+  "job": "v036-showerpeeplan-steam",
+  "switches": [
+   "kShowerPeePlan",
+   "kShowerPeePlanHh"
+  ],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun6sh-1219.json; repro showerpeeplan-fill; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "repro stepsMustMatch \"showerpee: bladders filled in a shower >=1\" and log line \"ts3fixes: showerpeeplan: ... (household) ... fills the bladder too\""
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun6sh-1219",
+  "job": "v036-showerpeeplan-off-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun6sh-1219.json; repro showerpeeplan-off; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "switch-off arm: shows the repro separates the arms, proves nothing about the fix (session 5)"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun6sh-1219",
+  "job": "v036-hh-stairhold-steam",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun6sh-1219.json; repro stairwaitendhh-hold; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "hold_stair_wait armed false/true and counters 9549/9551; same remark as stairwaitendhh-landing, no listed id claimed"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun7sh-1219",
+  "job": "v036-showerpeeplan-steam",
+  "switches": [
+   "kShowerPeePlan",
+   "kShowerPeePlanHh"
+  ],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun7sh-1219.json; repro showerpeeplan-fill; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "repro stepsMustMatch \"showerpee: bladders filled in a shower >=1\" and log line \"ts3fixes: showerpeeplan: ... (household) ... fills the bladder too\""
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun7sh-1219",
+  "job": "v036-showerpeeplan-off-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun7sh-1219.json; repro showerpeeplan-off; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "switch-off arm: shows the repro separates the arms, proves nothing about the fix (session 5)"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun7sh-1219",
+  "job": "v036-hh-stairhold-steam",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun7sh-1219.json; repro stairwaitendhh-hold; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "hold_stair_wait armed false/true and counters 9549/9551; same remark as stairwaitendhh-landing, no listed id claimed"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun7sh-1219",
+  "job": "v036-smoke-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun7sh-1219.json; repro v036-smoke; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "natural-play smoke on release defaults: hooks complete, errors 0, shipped switches, save+reload, buff grid matches selected Sim; no per-fix counter"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun7sh-1219",
+  "job": "v036-hh-stairlanding-steam",
+  "switches": [
+   "kStairWaitEndHhMinutes",
+   "kStairWaitEndHhPassMinutes"
+  ],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun7sh-1219.json; repro stairwaitendhh-landing; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "repro stairwaitendhh-landing, real stair jam, off arm then on arm: on arm 9549 >= 1 = the walk-through fired; StairDup82.cs reads both values only there. The switch itself, kStairWaitEndHh, ships False (session 5)"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun7sh-1219",
+  "job": "v036-npcstall-venue-steam",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun7sh-1219.json; repro npcloopexit-venue; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "off/on counters npcloopexit_let_through 0/>0; kNpcLoopExit not in --list, no listed id claimed"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun8hold-1219",
+  "job": "v036-hh-stairhold-steam",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun8hold-1219.json; repro stairwaitendhh-hold; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "hold_stair_wait armed false/true and counters 9549/9551; same remark as stairwaitendhh-landing, no listed id claimed"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun8hold-1219",
+  "job": "v036-showerpeeplan-off-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun8hold-1219.json; repro showerpeeplan-off; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "switch-off arm: shows the repro separates the arms, proves nothing about the fix (session 5)"
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun8sh-shower-1219",
+  "job": "v036-showerpeeplan-steam",
+  "switches": [
+   "kShowerPeePlan",
+   "kShowerPeePlanHh"
+  ],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun8sh-shower-1219.json; repro showerpeeplan-fill; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "repro stepsMustMatch \"showerpee: bladders filled in a shower >=1\" and log line \"ts3fixes: showerpeeplan: ... (household) ... fills the bladder too\""
+ },
+ {
+  "queue": "v036-steam-v036rc3-rerun9-npcstall-1219",
+  "job": "v036-npcstall-venue-steam",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "a77688de25",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc3-rerun9-npcstall-1219.json; repro npcloopexit-venue; pin ts3fixes.package.v036rc3-steam167 (docs/data/builds.json)",
+  "note": "off/on counters npcloopexit_let_through 0/>0; kNpcLoopExit not in --list, no listed id claimed"
+ },
+ {
+  "queue": "v036-steam-v036rc4-1219",
+  "job": "v036-smoke-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "ad691ce5bd",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc4-1219.json; repro v035-final3-smoke; pin ts3fixes.package.v036rc4-steam167 (docs/data/builds.json)",
+  "note": "natural-play smoke on release defaults (ServiceFix, BuffFix): hooks, errors 0, save+reload; no per-fix counter"
+ },
+ {
+  "queue": "v036-steam-v036rc4-1219",
+  "job": "v036-npcstall-venue-steam",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "ad691ce5bd",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc4-1219.json; repro npcloopexit-venue; pin ts3fixes.package.v036rc4-steam167 (docs/data/builds.json)",
+  "note": "off/on counters npcloopexit_let_through 0/>0; kNpcLoopExit not in --list, no listed id claimed"
+ },
+ {
+  "queue": "v036-steam-v036rc4b-1219",
+  "job": "v036-smoke-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc4b-1219.json; repro v035-final3-smoke; pin ts3fixes.package.v036rc4b-steam167 (docs/data/builds.json)",
+  "note": "natural-play smoke on release defaults (ServiceFix, BuffFix): hooks, errors 0, save+reload; no per-fix counter"
+ },
+ {
+  "queue": "v036-steam-v036rc4b-1219",
+  "job": "bgf-smoke",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc4b-1219.json; repro ui-buffgridtick-forced-smoke; pin ts3fixes.package.v036rc4b-steam167 (docs/data/builds.json)",
+  "note": "smoke only (command found, two Sims, grid exists)"
+ },
+ {
+  "queue": "v036-steam-v036rc4b-1219",
+  "job": "bgf-forced",
+  "switches": [
+   "kBuffGridTick"
+  ],
+  "level": "asserted",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc4b-1219.json; repro ui-buffgridtick-forced-new; pin ts3fixes.package.v036rc4b-steam167 (docs/data/builds.json)",
+  "note": "forced A then B in one call: new rule keeps the panel (docs/1040); id from manual item pr1178-buffgrid"
+ },
+ {
+  "queue": "v036-steam-v036rc4b-1219",
+  "job": "bgf-forced",
+  "switches": [
+   "kBuffGridTick"
+  ],
+  "level": "asserted",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc4b-1219.json; repro ui-buffgridtick-forced-old; pin ts3fixes.package.v036rc4b-steam167 (docs/data/builds.json)",
+  "note": "control arm: old rule must show the bug (True = HOLLOW); id from manual item pr1178-buffgrid"
+ },
+ {
+  "queue": "v036-steam-v036rc4b-1219",
+  "job": "v036-showerpeeplan-steam",
+  "switches": [
+   "kShowerPeePlan",
+   "kShowerPeePlanHh"
+  ],
+  "level": "asserted",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc4b-1219.json; repro showerpeeplan-fill; pin ts3fixes.package.v036rc4b-steam167 (docs/data/builds.json)",
+  "note": "repro stepsMustMatch \"showerpee: bladders filled in a shower >=1\" and log line \"ts3fixes: showerpeeplan: ... (household) ... fills the bladder too\""
+ },
+ {
+  "queue": "v036-steam-v036rc4b-1219",
+  "job": "v036-showerpeeplan-off-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc4b-1219.json; repro showerpeeplan-off; pin ts3fixes.package.v036rc4b-steam167 (docs/data/builds.json)",
+  "note": "switch-off arm: shows the repro separates the arms, proves nothing about the fix (session 5)"
+ },
+ {
+  "queue": "v036-steam-v036rc4b-1219",
+  "job": "v036-hh-stairhold-steam",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc4b-1219.json; repro stairwaitendhh-hold; pin ts3fixes.package.v036rc4b-steam167 (docs/data/builds.json)",
+  "note": "hold_stair_wait armed false/true and counters 9549/9551; same remark as stairwaitendhh-landing, no listed id claimed"
+ },
+ {
+  "queue": "v036-steam-v036rc4b-1219",
+  "job": "v036-hh-stairlanding-steam",
+  "switches": [
+   "kStairWaitEndHhMinutes",
+   "kStairWaitEndHhPassMinutes"
+  ],
+  "level": "asserted",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc4b-1219.json; repro stairwaitendhh-landing; pin ts3fixes.package.v036rc4b-steam167 (docs/data/builds.json)",
+  "note": "repro stairwaitendhh-landing, real stair jam, off arm then on arm: on arm 9549 >= 1 = the walk-through fired; StairDup82.cs reads both values only there. The switch itself, kStairWaitEndHh, ships False (session 5)"
+ },
+ {
+  "queue": "v036-steam-v036rc4b-1219",
+  "job": "v036-npcstall-venue-steam",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc4b-1219.json; repro npcloopexit-venue; pin ts3fixes.package.v036rc4b-steam167 (docs/data/builds.json)",
+  "note": "off/on counters npcloopexit_let_through 0/>0; kNpcLoopExit not in --list, no listed id claimed"
+ },
+ {
+  "queue": "v036-steam-v036rc4b-rerun1-1220",
+  "job": "v036-smoke-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc4b-rerun1-1220.json; repro v035-final3-smoke; pin ts3fixes.package.v036rc4b-steam167 (docs/data/builds.json)",
+  "note": "natural-play smoke on release defaults (ServiceFix, BuffFix): hooks, errors 0, save+reload; no per-fix counter"
+ },
+ {
+  "queue": "v036-steam-v036rc4b-rerun1-1220",
+  "job": "v036-npcstall-venue-steam",
+  "switches": [
+   "kNpcLoopExit"
+  ],
+  "level": "asserted",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc4b-rerun1-1220.json; repro npcloopexit-venue; pin ts3fixes.package.v036rc4b-steam167 (docs/data/builds.json)",
+  "note": "coordinator: venue job asserts kNpcLoopExit and kNpcStallEnd, code unchanged to c3b4b3e957 (staleness computed by the tool); off/on counters npcloopexit_let_through 0/>0"
+ },
+ {
+  "queue": "v036-steam-v036rc4b-rerun1-1220",
+  "job": "v036-npcstall-venue-steam",
+  "switches": [
+   "kNpcStallEnd"
+  ],
+  "level": "ran-on",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036-steam-v036rc4b-rerun1-1220.json; repro npcloopexit-venue; pin ts3fixes.package.v036rc4b-steam167 (docs/data/builds.json)",
+  "note": "only read back as on; the pass rule asserts npcloopexit_let_through (session 5)"
+ },
+ {
+  "queue": "v036rc4-savematrix-1220",
+  "job": "bp-savematrix-v036rc4b-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036rc4-savematrix-1220.json; repro matrix; pin ts3fixes.package.v036rc4b-steam167 (docs/data/builds.json)",
+  "note": "full save matrix in release mode (save-path soak); no listed switch asserted"
+ },
+ {
+  "queue": "v036rc4-savematrix-1220",
+  "job": "sv-savematrix-v036rc4b-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036rc4-savematrix-1220.json; repro matrix; pin ts3fixes.package.v036rc4b-steam167 (docs/data/builds.json)",
+  "note": "full save matrix in release mode (save-path soak); no listed switch asserted"
+ },
+ {
+  "queue": "v036rc4-savematrix-1220",
+  "job": "ip-savematrix-v036rc4b-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "06be150f13",
+  "source": "c3b4b3e957:tools/harness/queues/v036rc4-savematrix-1220.json; repro matrix; pin ts3fixes.package.v036rc4b-steam167 (docs/data/builds.json)",
+  "note": "full save matrix in release mode (save-path soak); no listed switch asserted"
+ },
+ {
+  "queue": "v036-ea-privacyshoo-shower-rc5d-1220",
+  "job": "v036-hh-privacyshoo-ea",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "0e0ae8587e",
+  "source": "bugfix/privacyshoo-rc5d-pin-1220:tools/harness/queues/v036-ea-privacyshoo-shower-rc5d-1220.json; repro privacyshoo-household-force; pin ts3fixes.package.v036rc5d-ea169 (docs/data/builds.json)",
+  "note": "off/on arm lines \"privacyshoo: ... (household)\" with \"ended by us\" 0/1; kPrivacyShoo(Hh) not in --list (default off), no listed id claimed"
+ },
+ {
+  "queue": "v036-ea-privacyshoo-shower-rc5d-1220",
+  "job": "v036-showerpeeplan-ea",
+  "switches": [
+   "kShowerPeePlan",
+   "kShowerPeePlanHh"
+  ],
+  "level": "asserted",
+  "buildSha": "0e0ae8587e",
+  "source": "bugfix/privacyshoo-rc5d-pin-1220:tools/harness/queues/v036-ea-privacyshoo-shower-rc5d-1220.json; repro showerpeeplan-fill; pin ts3fixes.package.v036rc5d-ea169 (docs/data/builds.json)",
+  "note": "repro stepsMustMatch \"showerpee: bladders filled in a shower >=1\" and log line \"ts3fixes: showerpeeplan: ... (household) ... fills the bladder too\""
+ },
+ {
+  "queue": "savefade-fire-pen-exit-1220",
+  "job": "pen-d1-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "0e0ae8587e",
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/savefade-fire-pen-exit-1220.json; repro sfg-pen-exit-drag; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "diagnostic repro (fix: none), no assertion"
+ },
+ {
+  "queue": "savefade-fire-pen-exit-1220",
+  "job": "pen-d2-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "0e0ae8587e",
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/savefade-fire-pen-exit-1220.json; repro sfg-pen-exit-drag; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "diagnostic repro (fix: none), no assertion"
+ },
+ {
+  "queue": "savefade-fire-pen-exit-1220",
+  "job": "pen-c1-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "0e0ae8587e",
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/savefade-fire-pen-exit-1220.json; repro sfg-pen-exit-ctl; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "diagnostic control (fix: none)"
+ },
+ {
+  "queue": "savefade-fire-pen-exit-1220",
+  "job": "pen-g1-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "0e0ae8587e",
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/savefade-fire-pen-exit-1220.json; repro sfg-pen-exit-drag; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "diagnostic repro (fix: none), no assertion"
+ },
+ {
+  "queue": "savefade-fire-pen-exit-1220",
+  "job": "pen-n1-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": null,
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/savefade-fire-pen-exit-1220.json; repro sfg-pen-exit-drag; pin none (docs/data/builds.json)",
+  "note": "vanilla/no-mod control arm (asi none); diagnostic repro (fix: none), no assertion"
+ },
+ {
+  "queue": "savefade-fire-pen-exit-1220",
+  "job": "pen-d3-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "0e0ae8587e",
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/savefade-fire-pen-exit-1220.json; repro sfg-pen-exit-drag; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "diagnostic repro (fix: none), no assertion"
+ },
+ {
+  "queue": "savefade-fire-pen-exit-1220",
+  "job": "pen-g2-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "0e0ae8587e",
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/savefade-fire-pen-exit-1220.json; repro sfg-pen-exit-drag; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "diagnostic repro (fix: none), no assertion"
+ },
+ {
+  "queue": "savefade-fire-pen-exit-1220",
+  "job": "pen-c2-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "0e0ae8587e",
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/savefade-fire-pen-exit-1220.json; repro sfg-pen-exit-ctl; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "diagnostic control (fix: none)"
+ },
+ {
+  "queue": "savefade-fire-pen-smoke-1220",
+  "job": "sfg-fire-pen-setup-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "0e0ae8587e",
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/savefade-fire-pen-smoke-1220.json; repro sfg-fire-pen-setup; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "setup-only smoke of the fire pen, no behaviour under test"
+ },
+ {
+  "queue": "savefade-fire-pen-smoke3-1220",
+  "job": "sfg-fire-pen-setup-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "0e0ae8587e",
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/savefade-fire-pen-smoke3-1220.json; repro sfg-fire-pen-setup; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "setup-only smoke of the fire pen, no behaviour under test"
+ },
+ {
+  "queue": "savefade-fire-rerun-1220",
+  "job": "sfg-fire-snap-save-steam-rc5d",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "0e0ae8587e",
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/savefade-fire-rerun-1220.json; repro sfg-fire-snap-save; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "save-fade gap F2/G3 (FrSteps/FrSnap hold); savefail_ours counters, before/after arms; code fix, not a --list switch"
+ },
+ {
+  "queue": "savefade-fire-rerun-1220",
+  "job": "sfg-fire-snap-save-steam",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "29f5ab69c0",
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/savefade-fire-rerun-1220.json; repro sfg-fire-snap-save; pin ts3fixes.package.v036rc5c-steam167 (docs/data/builds.json)",
+  "note": "BEFORE arm (expectFail): its PASS proves the bug, not the fix; never link (session 5)"
+ },
+ {
+  "queue": "savefade-fire-rerun3-1220",
+  "job": "sfg-fire-snap-save-steam-rc5d",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "0e0ae8587e",
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/savefade-fire-rerun3-1220.json; repro sfg-fire-snap-save; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "save-fade gap F2/G3 (FrSteps/FrSnap hold); savefail_ours counters, before/after arms; code fix, not a --list switch"
+ },
+ {
+  "queue": "savefade-fire-rerun3-1220",
+  "job": "sfg-fire-snap-save-steam",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "29f5ab69c0",
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/savefade-fire-rerun3-1220.json; repro sfg-fire-snap-save; pin ts3fixes.package.v036rc5c-steam167 (docs/data/builds.json)",
+  "note": "BEFORE arm (expectFail): its PASS proves the bug, not the fix; never link (session 5)"
+ },
+ {
+  "queue": "savefade-fire-rerun4-1220",
+  "job": "sfg-fire-snap-save-steam-rc5d",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "0e0ae8587e",
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/savefade-fire-rerun4-1220.json; repro sfg-fire-snap-save; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "save-fade gap F2/G3 (FrSteps/FrSnap hold); savefail_ours counters, before/after arms; code fix, not a --list switch"
+ },
+ {
+  "queue": "savefade-fire-rerun4-1220",
+  "job": "sfg-fire-snap-save-steam",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "29f5ab69c0",
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/savefade-fire-rerun4-1220.json; repro sfg-fire-snap-save; pin ts3fixes.package.v036rc5c-steam167 (docs/data/builds.json)",
+  "note": "BEFORE arm (expectFail): its PASS proves the bug, not the fix; never link (session 5)"
+ },
+ {
+  "queue": "savefade-fire-smoke-1220",
+  "job": "sfg-fire-snap-save-steam-rc5d",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "0e0ae8587e",
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/savefade-fire-smoke-1220.json; repro sfg-fire-snap-save; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "save-fade gap F2/G3 (FrSteps/FrSnap hold); savefail_ours counters, before/after arms; code fix, not a --list switch"
+ },
+ {
+  "queue": "savefade-proof-rc5d-1220",
+  "job": "sfg-bu-snap-save-steam-rc5d",
+  "switches": [
+   "save-stack-savehold"
+  ],
+  "level": "asserted",
+  "buildSha": "0e0ae8587e",
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/savefade-proof-rc5d-1220.json; repro sfg-bu-snap-save; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "non-switch item in manual-items.json; AFTER arm: save during the BuApproach snap, savefail_ours must be 0 (session 5)"
+ },
+ {
+  "queue": "savefade-proof-rc5d-1220",
+  "job": "sfg-fire-snap-save-steam-rc5d",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "0e0ae8587e",
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/savefade-proof-rc5d-1220.json; repro sfg-fire-snap-save; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "save-fade gap F2/G3 (FrSteps/FrSnap hold); savefail_ours counters, before/after arms; code fix, not a --list switch"
+ },
+ {
+  "queue": "savefade-proof-rc5d-1220",
+  "job": "sfg-bu-snap-save-steam",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "29f5ab69c0",
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/savefade-proof-rc5d-1220.json; repro sfg-bu-snap-save; pin ts3fixes.package.v036rc5c-steam167 (docs/data/builds.json)",
+  "note": "BEFORE arm (expectFail): its PASS proves the bug, not the fix; never link (session 5)"
+ },
+ {
+  "queue": "savefade-proof-rc5d-1220",
+  "job": "sfg-fire-snap-save-steam",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "29f5ab69c0",
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/savefade-proof-rc5d-1220.json; repro sfg-fire-snap-save; pin ts3fixes.package.v036rc5c-steam167 (docs/data/builds.json)",
+  "note": "BEFORE arm (expectFail): its PASS proves the bug, not the fix; never link (session 5)"
+ },
+ {
+  "queue": "v036-save-fade-gaps-1220",
+  "job": "sfg-bu-snap-save-steam-rc5d",
+  "switches": [
+   "save-stack-savehold"
+  ],
+  "level": "asserted",
+  "buildSha": "0e0ae8587e",
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/v036-save-fade-gaps-1220.json; repro sfg-bu-snap-save; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "non-switch item in manual-items.json; AFTER arm: save during the BuApproach snap, savefail_ours must be 0 (session 5)"
+ },
+ {
+  "queue": "v036-save-fade-gaps-1220",
+  "job": "sfg-fire-snap-save-steam-rc5d",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "0e0ae8587e",
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/v036-save-fade-gaps-1220.json; repro sfg-fire-snap-save; pin ts3fixes.package.v036rc5d-steam167 (docs/data/builds.json)",
+  "note": "save-fade gap F2/G3 (FrSteps/FrSnap hold); savefail_ours counters, before/after arms; code fix, not a --list switch"
+ },
+ {
+  "queue": "v036-save-fade-gaps-1220",
+  "job": "sfg-bu-snap-save-steam",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "29f5ab69c0",
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/v036-save-fade-gaps-1220.json; repro sfg-bu-snap-save; pin ts3fixes.package.v036rc5c-steam167 (docs/data/builds.json)",
+  "note": "BEFORE arm (expectFail): its PASS proves the bug, not the fix; never link (session 5)"
+ },
+ {
+  "queue": "v036-save-fade-gaps-1220",
+  "job": "sfg-fire-snap-save-steam",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "29f5ab69c0",
+  "source": "bugfix/fire-pen-ticks-1220:tools/harness/queues/v036-save-fade-gaps-1220.json; repro sfg-fire-snap-save; pin ts3fixes.package.v036rc5c-steam167 (docs/data/builds.json)",
+  "note": "BEFORE arm (expectFail): its PASS proves the bug, not the fix; never link (session 5)"
+ },
+ {
+  "queue": "v036-ea-rc1-0306",
+  "job": "v036-smoke-ea",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "a58c273ca2",
+  "source": "worktree copy (rc1/rc2 queue file):tools/harness/queues/v036-ea-rc1-0306.json; repro v035-final3-smoke; pin ts3fixes.package.v036rc1-ea169 (docs/data/builds.json)",
+  "note": "natural-play smoke on release defaults (ServiceFix, BuffFix): hooks, errors 0, save+reload; no per-fix counter"
+ },
+ {
+  "queue": "v036-ea-rc1-0306",
+  "job": "v036-hh-stairlanding-ea",
+  "switches": [
+   "kStairWaitEndHhMinutes",
+   "kStairWaitEndHhPassMinutes"
+  ],
+  "level": "asserted",
+  "buildSha": "a58c273ca2",
+  "source": "worktree copy (rc1/rc2 queue file):tools/harness/queues/v036-ea-rc1-0306.json; repro stairwaitendhh-landing; pin ts3fixes.package.v036rc1-ea169 (docs/data/builds.json)",
+  "note": "repro stairwaitendhh-landing, real stair jam, off arm then on arm: on arm 9549 >= 1 = the walk-through fired; StairDup82.cs reads both values only there. The switch itself, kStairWaitEndHh, ships False (session 5)"
+ },
+ {
+  "queue": "v036-ea-rc1-0306",
+  "job": "v036-hh-privacyshoo-ea",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "a58c273ca2",
+  "source": "worktree copy (rc1/rc2 queue file):tools/harness/queues/v036-ea-rc1-0306.json; repro privacyshoo-household-force; pin ts3fixes.package.v036rc1-ea169 (docs/data/builds.json)",
+  "note": "off/on arm lines \"privacyshoo: ... (household)\" with \"ended by us\" 0/1; kPrivacyShoo(Hh) not in --list (default off), no listed id claimed"
+ },
+ {
+  "queue": "v036-ea-v036rc2-0306",
+  "job": "v036-smoke-ea",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "ea43014937",
+  "source": "worktree copy (rc1/rc2 queue file):tools/harness/queues/v036-ea-v036rc2-0306.json; repro v035-final3-smoke; pin ts3fixes.package.v036rc2-ea169 (docs/data/builds.json)",
+  "note": "natural-play smoke on release defaults (ServiceFix, BuffFix): hooks, errors 0, save+reload; no per-fix counter"
+ },
+ {
+  "queue": "v036-ea-v036rc2-0306",
+  "job": "v036-hh-stairlanding-ea",
+  "switches": [
+   "kStairWaitEndHhMinutes",
+   "kStairWaitEndHhPassMinutes"
+  ],
+  "level": "asserted",
+  "buildSha": "ea43014937",
+  "source": "worktree copy (rc1/rc2 queue file):tools/harness/queues/v036-ea-v036rc2-0306.json; repro stairwaitendhh-landing; pin ts3fixes.package.v036rc2-ea169 (docs/data/builds.json)",
+  "note": "repro stairwaitendhh-landing, real stair jam, off arm then on arm: on arm 9549 >= 1 = the walk-through fired; StairDup82.cs reads both values only there. The switch itself, kStairWaitEndHh, ships False (session 5)"
+ },
+ {
+  "queue": "v036-ea-v036rc2-0306",
+  "job": "v036-hh-privacyshoo-ea",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "ea43014937",
+  "source": "worktree copy (rc1/rc2 queue file):tools/harness/queues/v036-ea-v036rc2-0306.json; repro privacyshoo-household-force; pin ts3fixes.package.v036rc2-ea169 (docs/data/builds.json)",
+  "note": "off/on arm lines \"privacyshoo: ... (household)\" with \"ended by us\" 0/1; kPrivacyShoo(Hh) not in --list (default off), no listed id claimed"
+ },
+ {
+  "queue": "v036-steam-rc1-0306",
+  "job": "v036-smoke-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "a58c273ca2",
+  "source": "worktree copy (rc1/rc2 queue file):tools/harness/queues/v036-steam-rc1-0306.json; repro v035-final3-smoke; pin ts3fixes.package.v036rc1-steam167 (docs/data/builds.json)",
+  "note": "natural-play smoke on release defaults (ServiceFix, BuffFix): hooks, errors 0, save+reload; no per-fix counter"
+ },
+ {
+  "queue": "v036-steam-rc1-0306",
+  "job": "v036-hh-stairlanding-steam",
+  "switches": [
+   "kStairWaitEndHhMinutes",
+   "kStairWaitEndHhPassMinutes"
+  ],
+  "level": "asserted",
+  "buildSha": "a58c273ca2",
+  "source": "worktree copy (rc1/rc2 queue file):tools/harness/queues/v036-steam-rc1-0306.json; repro stairwaitendhh-landing; pin ts3fixes.package.v036rc1-steam167 (docs/data/builds.json)",
+  "note": "repro stairwaitendhh-landing, real stair jam, off arm then on arm: on arm 9549 >= 1 = the walk-through fired; StairDup82.cs reads both values only there. The switch itself, kStairWaitEndHh, ships False (session 5)"
+ },
+ {
+  "queue": "v036-steam-rc1-0306",
+  "job": "v036-npcstall-venue-steam",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "a58c273ca2",
+  "source": "worktree copy (rc1/rc2 queue file):tools/harness/queues/v036-steam-rc1-0306.json; repro npcloopexit-venue; pin ts3fixes.package.v036rc1-steam167 (docs/data/builds.json)",
+  "note": "off/on counters npcloopexit_let_through 0/>0; kNpcLoopExit not in --list, no listed id claimed"
+ },
+ {
+  "queue": "v036-steam-rc1-0306",
+  "job": "srm3-make-fix-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "a58c273ca2",
+  "source": "worktree copy (rc1/rc2 queue file):tools/harness/queues/v036-steam-rc1-0306.json; repro save-removal-timers-make-fix; pin ts3fixes.package.v036rc1-steam167 (docs/data/builds.json)",
+  "note": "makes the save for the save-removal-timers-day repros"
+ },
+ {
+  "queue": "v036-steam-rc1-0306",
+  "job": "srm3-day-fix-removed-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": null,
+  "source": "worktree copy (rc1/rc2 queue file):tools/harness/queues/v036-steam-rc1-0306.json; repro save-removal-timers-day; pin none (docs/data/builds.json)",
+  "note": "vanilla/no-mod control arm (asi none); save-removal timers (docs/1016) plants/alarms checks; code fix, not a --list switch"
+ },
+ {
+  "queue": "v036-steam-v036rc2-0306",
+  "job": "v036-smoke-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "ea43014937",
+  "source": "worktree copy (rc1/rc2 queue file):tools/harness/queues/v036-steam-v036rc2-0306.json; repro v035-final3-smoke; pin ts3fixes.package.v036rc2-steam167 (docs/data/builds.json)",
+  "note": "natural-play smoke on release defaults (ServiceFix, BuffFix): hooks, errors 0, save+reload; no per-fix counter"
+ },
+ {
+  "queue": "v036-steam-v036rc2-0306",
+  "job": "v036-hh-stairlanding-steam",
+  "switches": [
+   "kStairWaitEndHhMinutes",
+   "kStairWaitEndHhPassMinutes"
+  ],
+  "level": "asserted",
+  "buildSha": "ea43014937",
+  "source": "worktree copy (rc1/rc2 queue file):tools/harness/queues/v036-steam-v036rc2-0306.json; repro stairwaitendhh-landing; pin ts3fixes.package.v036rc2-steam167 (docs/data/builds.json)",
+  "note": "repro stairwaitendhh-landing, real stair jam, off arm then on arm: on arm 9549 >= 1 = the walk-through fired; StairDup82.cs reads both values only there. The switch itself, kStairWaitEndHh, ships False (session 5)"
+ },
+ {
+  "queue": "v036-steam-v036rc2-0306",
+  "job": "v036-npcstall-venue-steam",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "ea43014937",
+  "source": "worktree copy (rc1/rc2 queue file):tools/harness/queues/v036-steam-v036rc2-0306.json; repro npcloopexit-venue; pin ts3fixes.package.v036rc2-steam167 (docs/data/builds.json)",
+  "note": "off/on counters npcloopexit_let_through 0/>0; kNpcLoopExit not in --list, no listed id claimed"
+ },
+ {
+  "queue": "v036-steam-v036rc2-0306",
+  "job": "srm3-make-fix-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "ea43014937",
+  "source": "worktree copy (rc1/rc2 queue file):tools/harness/queues/v036-steam-v036rc2-0306.json; repro save-removal-timers-make-fix; pin ts3fixes.package.v036rc2-steam167 (docs/data/builds.json)",
+  "note": "makes the save for the save-removal-timers-day repros"
+ },
+ {
+  "queue": "v036-steam-v036rc2-0306",
+  "job": "srm3-day-fix-removed-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": null,
+  "source": "worktree copy (rc1/rc2 queue file):tools/harness/queues/v036-steam-v036rc2-0306.json; repro save-removal-timers-day; pin none (docs/data/builds.json)",
+  "note": "vanilla/no-mod control arm (asi none); save-removal timers (docs/1016) plants/alarms checks; code fix, not a --list switch"
+ },
+ {
+  "queue": "v036-steam-v036final2-1221",
+  "job": "v036-smoke-rc5-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "f5739722bf",
+  "source": "coordinator report 2026-12-21 (chain v036-steam-v036final2-1221; queue tools/harness/queues/v036-steam-v036-steam-v036final2-1221.json on merge/v036-candidate-1220; pin ts3fixes.package.v036final2-1221-steam167)",
+  "note": "natural-play smoke on release defaults: hooks complete, errors 0, shipped switches, save+reload; no per-fix counter"
+ },
+ {
+  "queue": "v036-steam-v036final2-1221",
+  "job": "v036-showerpeeplan-steam",
+  "switches": [
+   "kShowerPeePlan",
+   "kShowerPeePlanHh"
+  ],
+  "level": "asserted",
+  "buildSha": "f5739722bf",
+  "source": "coordinator report 2026-12-21 (chain v036-steam-v036final2-1221; queue tools/harness/queues/v036-steam-v036-steam-v036final2-1221.json on merge/v036-candidate-1220; pin ts3fixes.package.v036final2-1221-steam167)",
+  "note": "repro stepsMustMatch \"showerpee: bladders filled in a shower >=1\" and log line \"ts3fixes: showerpeeplan: ... (household) ... fills the bladder too\""
+ },
+ {
+  "queue": "v036-steam-v036final2-1221",
+  "job": "v036-showerpeeplan-off-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "f5739722bf",
+  "source": "coordinator report 2026-12-21 (chain v036-steam-v036final2-1221; queue tools/harness/queues/v036-steam-v036-steam-v036final2-1221.json on merge/v036-candidate-1220; pin ts3fixes.package.v036final2-1221-steam167)",
+  "note": "switch-off arm: shows the repro separates the arms, proves nothing about the fix"
+ },
+ {
+  "queue": "v036-steam-v036final2-1221",
+  "job": "v036-hh-stairhold-steam",
+  "switches": [],
+  "level": "asserted",
+  "buildSha": "f5739722bf",
+  "source": "coordinator report 2026-12-21 (chain v036-steam-v036final2-1221; queue tools/harness/queues/v036-steam-v036-steam-v036final2-1221.json on merge/v036-candidate-1220; pin ts3fixes.package.v036final2-1221-steam167)",
+  "note": "hold_stair_wait armed false/true and counters 9549/9551; no listed id claimed"
+ },
+ {
+  "queue": "v036-steam-v036final2-1221",
+  "job": "v036-npcstall-venue-steam",
+  "switches": [
+   "kNpcStallEnd"
+  ],
+  "level": "ran-on",
+  "buildSha": "f5739722bf",
+  "source": "coordinator report 2026-12-21 (chain v036-steam-v036final2-1221; queue tools/harness/queues/v036-steam-v036-steam-v036final2-1221.json on merge/v036-candidate-1220; pin ts3fixes.package.v036final2-1221-steam167)",
+  "note": "only read back as on; not tested (Rodney 2026-12-21)"
+ },
+ {
+  "queue": "v036-steam-v036final3-1221",
+  "job": "v036-smoke-rc5-steam",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "09baaeb69c",
+  "source": "coordinator report 2026-12-21 (chain v036-steam-v036final3-1221; queue tools/harness/queues/v036-steam-v036-steam-v036final3-1221.json on merge/v036-candidate-1220; pin ts3fixes.package.v036final3-1221-steam167)",
+  "note": "natural-play smoke on release defaults: hooks complete, errors 0, shipped switches, save+reload; no per-fix counter"
+ },
+ {
+  "queue": "v036-steam-v036final3-1221",
+  "job": "bgf-forced",
+  "switches": [
+   "kBuffGridTick"
+  ],
+  "level": "asserted",
+  "buildSha": "09baaeb69c",
+  "source": "coordinator report 2026-12-21 (chain v036-steam-v036final3-1221; queue tools/harness/queues/v036-steam-v036-steam-v036final3-1221.json on merge/v036-candidate-1220; pin ts3fixes.package.v036final3-1221-steam167)",
+  "note": "ui-buffgridtick-forced-new and -old both PASS (old rule must show the bug)"
+ },
+ {
+  "queue": "v036-ea-v036final3-1221",
+  "job": "v036-smoke-ea",
+  "switches": [],
+  "level": "ran-on",
+  "buildSha": "09baaeb69c",
+  "source": "PR #3 of sims3-modernization-dev, comments 7898096839 and 7898283441 (Lenovo, pin ts3fixes.package.v036final3-1221-ea169; queue identical to the committed one except a gateWaived key)",
+  "note": "natural-play smoke on release defaults: hooks complete, errors 0, shipped switches, save+reload; no per-fix counter"
+ },
+ {
+  "queue": "v036-ea-v036final3-1221",
+  "job": "v036-showerpeeplan-ea",
+  "switches": [
+   "kShowerPeePlan",
+   "kShowerPeePlanHh"
+  ],
+  "level": "asserted",
+  "buildSha": "09baaeb69c",
+  "source": "PR #3 of sims3-modernization-dev, comments 7898096839 and 7898283441 (Lenovo, pin ts3fixes.package.v036final3-1221-ea169; queue identical to the committed one except a gateWaived key)",
+  "note": "repro stepsMustMatch \"showerpee: bladders filled in a shower >=1\" and log line \"ts3fixes: showerpeeplan: ... (household) ... fills the bladder too\""
+ }
+]

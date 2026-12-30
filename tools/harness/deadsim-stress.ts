@@ -10,7 +10,7 @@
 // and after each: agent `patches` (switches, counters, applied lines), [934-936] household-kept counters (reflect_get on
 // Ts3Fixes.Fixes.sCountersCache), /memory (commit, free, largest free block), SimDescriptions in the world (list_sims world),
 // the active household (id, members) -> probe-out/deadsim/<tag>.jsonl and one 'deadsim: trip N ...' console line.
-// FAIL (exit 1): a switch not as --expect (the 8 under test) or not off (seasonsdeadsim, casuihandlers, simrefsdeadsim),
+// FAIL (exit 1): a switch not as --expect (the 8 under test) or not off (casuihandlers, simrefsdeadsim),
 // a pass that threw or says 'differs ... off' / 'not loaded, off', a trip that failed, the active household id or member
 // count changed, a [934-936] counter unreadable on the ON arm; ON arm: REQUIRED counters still 0 at the end (Dalexlol's
 // al355/al358 hit them every run); OFF arm: any counter of the 11 passes above 0. The live-SimDescription heap census of
@@ -22,7 +22,8 @@ import { parseArgs } from 'node:util';
 import assert from 'node:assert/strict';
 
 export const UNDER_TEST = ['errortrapsims', 'errortraplookup', 'errortrapctl', 'celebritydeadsim', 'ghostreactdeadsim', 'dreamnodedeadsim', 'overwatchdeadsim', 'outfitwaitsaved'];
-export const STAY_OFF = ['seasonsdeadsim', 'casuihandlers', 'simrefsdeadsim'];
+// mutant: ["a switch that must stay off may be on","if (p[n] !== false) f.push","if (false) f.push"]
+export const STAY_OFF = ['casuihandlers', 'simrefsdeadsim'];
 // > 0 in every one of Dalexlol's stress runs (PR #324: al355, al358); ghost / overwatch / dream-node were "up to", outfitwaitsaved al359 only: reported
 export const REQUIRED = ['errortrapsims_dropped', 'errortraplookup_dropped', 'errortrapctl_dropped', 'celebritydeadsim_unregistered'];
 export const COUNTERS = [...REQUIRED, 'errortrapsims_left', 'ghostreactdeadsim_removed', 'dreamnodedeadsim_removed', 'overwatchdeadsim_removed', 'outfitwaitsaved_destroyed',

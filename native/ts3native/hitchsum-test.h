@@ -13,16 +13,16 @@ static void TestStallWatchDeep() {
     g_ssExe = 0x400000, g_ssExeSize = 0x00E5A000;
     DWORD off = 0;
     bool approx = true;
-    assert(!strcmp(SsNameOf(0x004E16F5, &off, &approx), "Lock_Acquire") && off == 5 && !approx);
+    assert(!strcmp(SsNameOf(TS3A(0x004E16F0) + 5, &off, &approx), "Lock_Acquire") && off == 5 && approx == TS3A_PICK(false, true, true));
     assert(!strcmp(SsNameOf(SS_SIM_LO + 0x20, &off, &approx), "MonoScriptHost_Simulate") && off == 0x20);
     assert(!SsNameOf(0x00400010, &off, &approx) && !SsNameOf(0x20000000, &off, &approx));
     char fr[200];
     g_ssNames = 0;
-    SsFrameText(0x004E16F5, fr, sizeof(fr));
+    SsFrameText(TS3A(0x004E16F0) + 5, fr, sizeof(fr));
     assert(!strchr(fr, '['));
     g_ssNames = 1;
-    SsFrameText(0x004E16F5, fr, sizeof(fr));
-    assert(strstr(fr, "[Lock_Acquire+0x5]") && !strchr(fr, ' '));
+    SsFrameText(TS3A(0x004E16F0) + 5, fr, sizeof(fr));
+    assert(strstr(fr, TS3A_PICK("[Lock_Acquire+0x5]", "[~Lock_Acquire+0x5]", "[~Lock_Acquire+0x5]")) && !strchr(fr, ' '));
 
     // 2. the scan: unique return addresses in stack order with counts, stack pointers skipped, the frame-pointer chain marked,
     //    the first Simulate hit by its index among all hits
@@ -47,11 +47,11 @@ static void TestStallWatchDeep() {
 
     // 3. the text: counts, marks, names; the innermost 3/4 and the outermost 1/4 past Frames; "more frames" lines when full
     SsScan(stk, 64, esp, esp + 4 * 8, SwdIsRet, &c);
-    c.eip = 0x004E16F5, c.words = 64 * 256;
+    c.eip = TS3A(0x004E16F0) + 5, c.words = 64 * 256;
     char line[1400];
     g_ssMoreN = 0;
     SsText("sim", 7, c, line, sizeof(line));
-    assert(strstr(line, "deep 64 KB, 5 hits, 4 unique, Simulate hit #5: eip ") && strstr(line, "[Lock_Acquire+0x5], stack scan (4): 0x00500010*2 0x00500020 0x00500030^ ") &&
+    assert(strstr(line, "deep 64 KB, 5 hits, 4 unique, Simulate hit #5: eip ") && strstr(line, "[" TS3A_PICK("", "~", "~") "Lock_Acquire+0x5], stack scan (4): 0x00500010*2 0x00500020 0x00500030^ ") &&
            strstr(line, "[MonoScriptHost_Simulate+0x20]^") && g_ssMoreN == 0);
     g_ssFrames = 8;
     SsScan(big, 12, esp, 0, SwdIsRet, &c);
@@ -185,33 +185,33 @@ static void TestHitchSum() {
     QueryPerformanceCounter(&t0);
     HsJobEnd(0x1A2B3C4D, 77, 410000, 0, 1);
     assert(g_hsJe.endQ >= t0.QuadPart && g_hsJe.seq == 77);
-    HsLock(0x0085FE10, 999, t0.QuadPart, 4321, true);  // under 1 ms: not a wait
+    HsLock(TS3A(0x0085FE10), 999, t0.QuadPart, 4321, true);  // under 1 ms: not a wait
     assert(!z.lkWaits && !f.lockN);
-    HsLock(0x0085FE10, 312000, t0.QuadPart, 4321, true);
+    HsLock(TS3A(0x0085FE10), 312000, t0.QuadPart, 4321, true);
     assert(z.lkWaits == 1 && z.lkUs == 312000 && z.lkWorkerN == 1 && z.lkJobEndN == 1 && z.lkJob250N == 1 && z.lkJob250Us == 312000 && !z.lkOtherN &&
            !z.lkLines && !z.lkMainN);
-    assert(f.lockN == 1 && f.lockUs == 312000 && f.lockJob250Us == 312000 && f.lockMaxKey == 0x0085FE10 && f.lockMaxTid == 4321 && f.lockMaxRole == HO_WORKER);
-    HsLock(0x0062EF7A, 40000, g_hsJe.endQ + 1, 99, false);  // another holder, no job ended since
+    assert(f.lockN == 1 && f.lockUs == 312000 && f.lockJob250Us == 312000 && f.lockMaxKey == TS3A(0x0085FE10) && f.lockMaxTid == 4321 && f.lockMaxRole == HO_WORKER);
+    HsLock(TS3A(0x0062EF7A), 40000, g_hsJe.endQ + 1, 99, false);  // another holder, no job ended since
     assert(z.lkWaits == 2 && z.lkOtherN == 1 && z.lkOtherUs == 40000 && z.lkJobEndN == 1 && f.lockJob250Us == 312000 && f.lockMaxUs == 312000);
     g_hsJe.us = 100000;  // a short job: behind the worker, not the >= 250 ms case
     g_hsLockLogUs = 20000;
-    HsLock(0x0085FE10, 30000, t0.QuadPart, 0, false);  // nobody held it at the start, the job ended in the wait: the lent window
+    HsLock(TS3A(0x0085FE10), 30000, t0.QuadPart, 0, false);  // nobody held it at the start, the job ended in the wait: the lent window
     assert(z.lkWorkerN == 2 && z.lkJobEndN == 2 && z.lkJob250N == 1 && z.lkLines == 1);
-    HsLock(0x0085FE10, 19000, t0.QuadPart, 4321, true);  // under RouteLockMs: counted, no line
+    HsLock(TS3A(0x0085FE10), 19000, t0.QuadPart, 4321, true);  // under RouteLockMs: counted, no line
     assert(z.lkWaits == 4 && z.lkLines == 1);
     g_mainTid = me, simTid = me + 9, g_hsSimTid = me + 9;  // the main thread waits: counted, not in the sim frame
     const LONG fl = f.lockN;
-    HsLock(0x0085FE10, 25000, t0.QuadPart, 4321, false);
+    HsLock(TS3A(0x0085FE10), 25000, t0.QuadPart, 4321, false);
     assert(z.lkMainN == 1 && z.lkMainUs == 25000 && f.lockN == fl && z.lkLines == 2);
     g_mainTid = me + 1, simTid = me, g_hsSimTid = me;
     g_hsLockLogUs = 0;
     char b[640];
     const HsJobEndRec je = {1, 0x1A2B3C4D, 77, 410000, 0, 1};
-    HsLockText(b, sizeof(b), false, 312400, 0x0085FE10, true, 4321, HO_WORKER, true, je, "-", 9000);
-    assert(!strcmp(b, "route lock wait: sim waited 312 ms on +0x918 (key 0085FE10, job pump), held by route worker 4321; job route 1A2B3C4D seq 77 "
+    HsLockText(b, sizeof(b), false, 312400, TS3A(0x0085FE10), true, 4321, HO_WORKER, true, je, "-", 9000);
+    assert(!strcmp(b, "route lock wait: sim waited 312 ms on +0x918 (key " TS3A_PICK("0085FE10", "0085EAC0", "0085F4C0") ", job pump), held by route worker 4321; job route 1A2B3C4D seq 77 "
                       "foreign IC kind 0 ended in the wait after 410 ms (>= 250 ms: yes), at 9000 ms"));
-    HsLockText(b, sizeof(b), true, 50000, 0x0062EF7A, false, 0, HO_OTHER, false, je, "no job running", 9001);
-    assert(!strcmp(b, "route lock wait: main waited 50 ms on +0x918 (key 0062EF7A, plain), held by nobody at the start (lent window or a race); "
+    HsLockText(b, sizeof(b), true, 50000, TS3A(0x0062EF7A), false, 0, HO_OTHER, false, je, "no job running", 9001);
+    assert(!strcmp(b, "route lock wait: main waited 50 ms on +0x918 (key " TS3A_PICK("0062EF7A", "0063056A", "0062F79A") ", plain), held by nobody at the start (lent window or a race); "
                       "no job ended in the wait, now: no job running, at 9001 ms"));
     g_hsJe = jeSave;
 

@@ -53,44 +53,16 @@ namespace Ts3Fixes
             else AppliedLog().Add("fieldtripadult: FieldTripSituation.mTriggeredCarpoolHome not found, carpool part not patched");
         }
 
-        // ---- decisions (also used by the check) ----
-        // (b) a Sim EA's adult test let through that cannot chaperone: a pet / horse, or a service NPC on the job
-        internal static bool FtaUnfit(bool on, bool isHuman, bool performingService)
-        {
-            return on && (!isHuman || performingService);
-        }
-        // EA's FindRandomAdultTest plus (b), as a pure decision
-        internal static bool FtaAdultOk(bool on, bool isNpc, bool teenOrBelow, bool atWork, bool failedBefore, bool isHuman, bool performingService)
-        {
-            return isNpc && !teenOrBelow && !atWork && !failedBefore && !FtaUnfit(on, isHuman, performingService);
-        }
-        // EA's FindRandomEducatorTest
-        internal static bool FtaEducatorOk(bool isNpc, bool teenOrBelow, bool failedBefore, bool atWork, bool isEducator)
-        {
-            return isNpc && !teenOrBelow && !failedBefore && atWork && isEducator;
-        }
-        // (a) EA's search would spin forever: no educator and no adult can pass
-        internal static bool FtaNoChaperone(bool on, int educators, int adults)
-        {
-            return on && educators == 0 && adults == 0;
-        }
-
-        // (d) carpool home: 0 = EA's code, 1 = wait for a selected Sim (next tick), 2 = skip the bus (nobody to take home / no home)
-        internal static int FtaCarpool(bool on, bool hasSelected, bool selectedHasHome, bool selectableParticipantWithHome)
-        {
-            if (!on || (hasSelected && selectedHasHome)) return 0;
-            return !hasSelected && selectableParticipantWithHome ? 1 : 2;
-        }
-
+        // ---- decisions (also used by the check): FieldTripAdultCore.cs ----
         static bool FtaAdultOk(Sim s, List<Sim> failed)
         {
             return s != null && !s.HasBeenDestroyed && s.SimDescription != null
-                && FtaAdultOk(true, s.IsNPC, s.SimDescription.TeenOrBelow, s.IsAtWork, failed != null && failed.Contains(s), s.IsHuman, s.IsPerformingAService);
+                && FieldTripAdultCore.AdultOk(true, s.IsNPC, s.SimDescription.TeenOrBelow, s.IsAtWork, failed != null && failed.Contains(s), s.IsHuman, s.IsPerformingAService);
         }
         static bool FtaEducatorOk(Sim s, List<Sim> failed)
         {
             return s != null && s.SimDescription != null
-                && FtaEducatorOk(s.IsNPC, s.SimDescription.TeenOrBelow, failed != null && failed.Contains(s), s.IsAtWork, s.CareerManager != null && s.CareerManager.Occupation is Education);
+                && FieldTripAdultCore.EducatorOk(s.IsNPC, s.SimDescription.TeenOrBelow, failed != null && failed.Contains(s), s.IsAtWork, s.CareerManager != null && s.CareerManager.Occupation is Education);
         }
 
         public class FtaHook
@@ -99,7 +71,7 @@ namespace Ts3Fixes
             {
                 bool r = AdultTestOrig(sim);
                 if (!r || !ShortcutOn("fieldtripadult")) return r;  // fast path: EA said no, or switch off
-                if (!FtaUnfit(true, sim.IsHuman, sim.IsPerformingAService)) return true;
+                if (!FieldTripAdultCore.Unfit(true, sim.IsHuman, sim.IsPerformingAService)) return true;
                 PatchCounters()[2528]++;
                 return false;
             }
@@ -123,7 +95,7 @@ namespace Ts3Fixes
                         if (educators == 0)
                             foreach (Sim s in LotManager.Actors)
                                 if (FtaAdultOk(s, failed)) { adults++; break; }
-                        if (FtaNoChaperone(true, educators, adults))
+                        if (FieldTripAdultCore.NoChaperone(true, educators, adults))
                         {
                             PatchCounters()[2527]++;
                             trip.Exit();  // EA's own end when no adult was found
@@ -171,7 +143,7 @@ namespace Ts3Fixes
                             bool any = trip.Adult != null && trip.Adult.IsSelectable && trip.Adult.LotHome != null;
                             foreach (Sim s in trip.Students)
                                 if (s != null && s.IsSelectable && s.LotHome != null) any = true;
-                            int k = FtaCarpool(true, sel != null, sel != null && sel.LotHome != null, any);
+                            int k = FieldTripAdultCore.Carpool(true, sel != null, sel != null && sel.LotHome != null, any);
                             if (k != 0)
                             {
                                 PatchCounters()[2540]++;

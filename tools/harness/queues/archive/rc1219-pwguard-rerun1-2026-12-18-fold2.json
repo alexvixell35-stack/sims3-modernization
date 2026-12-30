@@ -1,0 +1,122 @@
+{
+  "gateWaived": "RC fold: lane branches were gated by the merger before the fold; the fold itself is gate-checked against dev/integration/clouding-1216-main (mutation and full-stamp waived by Rodney 12-17). A lane gateBranch has no stamp for the fold-built pins.",
+  "note": "RUN FIRST. Correctness only, NOT RUN. Build ts3fixes.rc1219-ss-vnrungate-1217 (asi/ini = clouding-1216-steam167, native unchanged). Needs a quiet BP 10 min? no: Play step only.",
+  "rewind": "off",
+  "stopQueueOnFail": false,
+  "independentJobs": true,
+  "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kPlayWaitGuard(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kA, kPlayWaitGuard, kZ",
+        "ts3fixes: settings on: kPlayWaitGuard"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kA, kPlayWaitGuardX, kZ",
+        "ts3fixes: settings off: kPlayWaitGuard"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedVenues(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedVenues",
+        "ts3fixes: settings on: kA, kCloudedVenues, kB"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedVenuesX",
+        "ts3fixes: settings on: kCloudedVenueRunGate"
+      ]
+    },
+    "^ts3fixes: play: wait ENDED by guard": {
+      "match": [
+        "ts3fixes: play: wait ENDED by guard after 121 s: lot 0x5DE50042E8863420"
+      ],
+      "noMatch": [
+        "ts3fixes: play: wait ended after 5321 ms, step Done"
+      ]
+    },
+    "^ts3fixes: play: wait ENDED by guard after [0-9]+ s: .*\\(forced repro\\)": {
+      "match": [
+        "ts3fixes: play: wait ENDED by guard after 12 s: lot 0x5DE50042E8863420, still for 5 s, pending ?, first pending ? (forced repro)"
+      ],
+      "noMatch": [
+        "ts3fixes: play: wait ENDED by guard after 130 s: lot 0x1, still for 61 s, pending ?, first pending ?"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "cloudedborn: lot 0x1 threw System.Exception"
+      ],
+      "noMatch": [
+        "cloudedborn: lot 0x1 born ok"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "ts3native: clouded: native fault at 0x1234"
+      ],
+      "noMatch": [
+        "ts3native: clouded: ok"
+      ]
+    },
+    "^ts3fixes: play: wait helper task removed, saving is free": {
+      "match": [
+        "ts3fixes: play: wait helper task removed, saving is free"
+      ],
+      "noMatch": [
+        "ts3fixes: play: wait helper task STILL THERE after its removal, playwaitguard is off for this session"
+      ]
+    },
+    "^ts3fixes: play: wait helper ended without an answer": {
+      "match": [
+        "ts3fixes: play: wait helper ended without an answer, EA's own wait runs"
+      ],
+      "noMatch": [
+        "ts3fixes: play: wait ended after 11203 ms, step AfterLot"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "ss-play-wait-stall-rerun1",
+      "needs": [
+        "cloudableLots"
+      ],
+      "note": "Rerun 1 after GetTask fix (bugfix/playwait-helper-gettask-1218): TEST ONLY forced repro (job B): the lot wait answer is withheld (kPlayWaitTestStall), kPlayWaitGuard ON in this variant package only; the guard must end the wait and the world must continue. Test limits 20 s / 10 s (kPlayWaitGuardMinMs/StillMs, only with kPlayWaitTestStall).",
+      "asi": "game-copy/ts3native.asi.rc1219-fold2-1218-steam167",
+      "iniBase": "game-copy/ts3native.ini.rc1219-fold2-1218-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.rc1219-fold2-1218-stall",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1
+      },
+      "run": {
+        "repro": "clouded-sweep-ss"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedVenues(, |$)": 1,
+        "^ts3fixes: play: wait ENDED by guard after [0-9]+ s: .*\\(forced repro\\)": 1,
+        "^ts3fixes: settings on: (.*, )?kPlayWaitGuard(, |$)": 1,
+        "^ts3fixes: play: wait helper task removed, saving is free": 1
+      },
+      "logForbid": {
+        "cloudedborn: .* threw": 0,
+        "clouded: native fault": 0,
+        "^ts3fixes: play: wait helper ended without an answer": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "sweepRewind": true
+    }
+  ]
+}

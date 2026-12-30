@@ -89,14 +89,43 @@ namespace Ts3Fixes
         }
 
         // ---- gotoworkstale ----
+        // the v0.3.4 rule, kept for the frozen PushHook_v034 body (docs/1021); the live hook asks CloudedRhHouseholdCore.WorkPush
         internal static bool GwSkip(bool on, bool stillOwnersJob, bool hasLocation, bool hasLevel)
         {
             return on && (!stillOwnersJob || !hasLocation || !hasLevel);
         }
 
+        // a school is CareerManager.School, never .Occupation: both are the owner's (a child without a school bus has only this push)
+        static int GwPush(Career c)
+        {
+            SimDescription d = c.OwnerDescription;
+            CareerManager cm = d == null ? null : d.CareerManager;
+            bool targets = ShortcutOn("householdtargets");
+            RhHeld h;
+            // a household career still held outside the manager goes back in, bound or parked, before it is judged
+            if (targets && cm != null && sRhHeld.TryGetValue(d, out h) && (h.Job == c || h.School == c) && !sRhHhParked.ContainsKey(d) && IsPlayerDesc(d))
+                RhHhUnlend(RhGate(d, CloudedRhGateCore.kEnLevel, false));
+            bool parked = targets && RhHhParkedOcc(c);
+            return CloudedRhHouseholdCore.WorkPush(ShortcutOn("gotoworkstale"), targets, GwOwners(c),
+                parked ? false : c.CareerLoc != null, c.CurLevel != null, parked, parked && RhHhWaitQueued(c));
+        }
+
         public class GoToWorkStaleHook
         {
             public void PushHook()
+            {
+                try
+                {
+                    Career c = (Career)(object)this;
+                    int p = Fixes.GwPush(c);  // qualified so tools/static/check-live-map.ts maps householdtargets to this hook (the frozen _v034 body names gotoworkstale)
+                    if (p == CloudedRhHouseholdCore.kPushStale) PatchCounters()[2672]++;
+                    if (p != CloudedRhHouseholdCore.kPush) return;
+                }
+                catch (Exception) { PatchCounters()[2673]++; }
+                PushOrig();
+            }
+            // v0.3.5 body of PushHook, kept for saves with a Sim asleep in it (SsRemap lands the frame here by IL checksum; docs/1021 §5)
+            public void PushHook_v035()
             {
                 try
                 {

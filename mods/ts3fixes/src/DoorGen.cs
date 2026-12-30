@@ -321,6 +321,16 @@ namespace Ts3Fixes
             public void UngreetOrig(Lot lot, ObjectGuid sim) { }
             public void AddHook(SimDescription d)
             {
+                FsnTouch(d, FarSimNraasCore.KAdd);
+                bool was = false;
+                if (sDoorGenOn && sNpDedupWork) { try { was = d != null && ((Household)(object)this).Contains(d); } catch (Exception) { was = false; } }
+                FsnTouch(d, FarSimNraasCore.KAdd);
+                AddOrig(d);
+                if (sDoorGenOn && (!sNpDedupWork || NpAddBump(was))) DoorGenBump(DoorShareCore.kSrcHousehold, 0);
+            }
+            // Released v0.3.7 body, kept for saved frames (docs/1021). Do not change.
+            public void AddHook_v037(SimDescription d)
+            {
                 bool was = false;
                 if (sDoorGenOn && sNpDedupWork) { try { was = d != null && ((Household)(object)this).Contains(d); } catch (Exception) { was = false; } }
                 AddOrig(d);
@@ -329,6 +339,9 @@ namespace Ts3Fixes
             public void AddOrig(SimDescription d) { }
             public void RemoveHook(SimDescription d) { RemoveOrig(d); DoorGenBump(DoorShareCore.kSrcHousehold, 0); }
             public void RemoveOrig(SimDescription d) { }
+            // RemoveHook's body under the game's name: a save keeps a sleeping hook as (hook class, game method), and SsRemap
+            // refuses this sum. Never installed; keep equal to RemoveHook (tools/selftest/oldframes).
+            public void Remove(SimDescription d) { RemoveOrig(d); DoorGenBump(DoorShareCore.kSrcHousehold, 0); }
         }
 
         public class DoorGenFireHook
@@ -387,7 +400,8 @@ namespace Ts3Fixes
                 Household h = d.Household;
                 DiagLine("doorgen: " + what + " " + d.FullName + " 0x" + s.ObjectId.Value.ToString("X16") + " household "
                     + (h == null ? "none" : h.IsPetHousehold ? "pet" : h.IsServiceNpcHousehold ? "service" : h.IsTouristHousehold ? "tourist" : h.IsActive ? "active" : "other")
-                    + ", stray " + d.IsStray + ", service " + (d.Service != null ? d.Service.ServiceType.ToString() : "none"));
+                    + ", stray " + d.IsStray + ", service " + (d.Service != null ? d.Service.ServiceType.ToString() : "none")
+                    + (h == null ? " by " + Callers() : ""));   // sv-clouded-proxy 1208k: who takes a Sim out of its household
             }
             catch (Exception) { }
         }

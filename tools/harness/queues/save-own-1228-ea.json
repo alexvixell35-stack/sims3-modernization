@@ -1,0 +1,175 @@
+{
+  "note": "docs/1070 save-own: our queued interactions stay out of saves. NOT RUN. Correctness. After the run, by hand, one per save folder under Documents/Electronic Arts/The Sims 3/Saves (no queue key runs a post-step; 0 none, 1 found, 2 cannot read): a) node tools/save-has-class.ts <Saves>/SvOwnQ-1228.sims3 RhHhWaitWork RhHhCarDef HsHelmHandOff => 0. d) same on SvOwnR-1228.sims3 => 1. control) same on SvOwnC-1228.sims3 => 1. Jobs a and control end N/A (void) when Work was not waiting behind the sleep just before and after the save. Jobs b, c, e write no save. b and c: the saved work trip is still queued and the Sim goes to work. A FAIL of save-own-d on running-left means not reproduced (the wait ended first), not a fix fault. HsHelmHandOff has no job (docs/1070).",
+  "gateBranch": "bugfix/save-own-interactions-1228",
+  "agentPackage": "game-copy/ts3agent.package.follow-up-fold-1224-ea169",
+  "rewind": "off",
+  "regexCases": {
+    "save-own: on": { "match": ["save-own: on"], "noMatch": ["save-own: off", "save-own: out=1 lot-out=0 running-left=0 kept=0"] },
+    "save-own: out=[1-9]\\d* lot-out=0 running-left=0 kept=0": {
+      "match": [
+        "save-own: out=1 lot-out=0 running-left=0 kept=0"
+      ],
+      "noMatch": [
+        "save-own: out=0 lot-out=1 running-left=0",
+        "save-own: out=1 lot-out=0 running-left=1 kept=0",
+        "save-own: out=1 lot-out=0 running-left=0 kept=1"
+      ]
+    },
+    "save-own: out=\\d+ lot-out=\\d+ running-left=[1-9]": {
+      "match": [
+        "save-own: out=0 lot-out=0 running-left=1"
+      ],
+      "noMatch": [
+        "save-own: out=1 lot-out=0 running-left=0"
+      ]
+    },
+    "save-own: out=": {
+      "match": [
+        "save-own: out=1 lot-out=0 running-left=0"
+      ],
+      "noMatch": [
+        "save-own: queue fields not found"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "save-own-a",
+      "note": "[est 12 min] fix: household waiting work trip, saved at normal speed",
+      "asi": "game-copy/ts3native.asi.follow-up-fold-1224-ea169",
+      "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224-ea169-eacrash",
+      "fixesPackage": "game-copy/ts3fixes.package.save-own3-1228-ea169",
+      "pinReason": "the registered sets of this A/B: fix and its base",
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-own-make-q"
+      },
+      "timeoutMin": 25,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "save-own: on": 1,
+        "save-own: out=[1-9]\\d* lot-out=0 running-left=0 kept=0": 1
+      }
+    },
+    {
+      "id": "save-own-b",
+      "note": "[est 6 min] fix: load SvOwnQ with the mod, the Sim goes to work",
+      "asi": "game-copy/ts3native.asi.follow-up-fold-1224-ea169",
+      "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224-ea169-eacrash",
+      "fixesPackage": "game-copy/ts3fixes.package.save-own3-1228-ea169",
+      "pinReason": "the registered sets of this A/B: fix and its base",
+      "save": "SvOwnQ-1228",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-own-load-trip"
+      },
+      "timeoutMin": 25,
+      "scriptErrorsMax": 0
+    },
+    {
+      "id": "save-own-c",
+      "note": "[est 6 min] load SvOwnQ without our mods, the Sim goes to work",
+      "asi": "none",
+      "ourMods": false,
+      "pinReason": "reload without our mods: no native build runs, a native fix cannot apply",
+      "save": "SvOwnQ-1228",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-own-load-trip"
+      },
+      "timeoutMin": 15,
+      "scriptErrorsMax": 0
+    },
+    {
+      "id": "save-own-d",
+      "note": "[est 12 min] fix: save while the wait starts (running-left)",
+      "asi": "game-copy/ts3native.asi.follow-up-fold-1224-ea169",
+      "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224-ea169-eacrash",
+      "fixesPackage": "game-copy/ts3fixes.package.save-own3-1228-ea169",
+      "pinReason": "the registered sets of this A/B: fix and its base",
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-own-make-r"
+      },
+      "timeoutMin": 25,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "save-own: on": 1,
+        "save-own: out=\\d+ lot-out=\\d+ running-left=[1-9]": 1
+      }
+    },
+    {
+      "id": "save-own-e",
+      "note": "[est 6 min] load SvOwnR without our mods, Sim not stuck",
+      "asi": "none",
+      "ourMods": false,
+      "pinReason": "reload without our mods: no native build runs, a native fix cannot apply",
+      "save": "SvOwnR-1228",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-own-load"
+      },
+      "timeoutMin": 15,
+      "scriptErrorsMax": 0
+    },
+    {
+      "id": "save-own-control",
+      "note": "[est 12 min] control: base package without SaveOwn, the class check must find our class",
+      "asi": "game-copy/ts3native.asi.follow-up-fold-1224-ea169",
+      "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224-ea169-eacrash",
+      "fixesPackage": "game-copy/ts3fixes.package.save-own-base2-1228-ea169",
+      "pinReason": "the registered sets of this A/B: fix and its base",
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-own-make-c"
+      },
+      "timeoutMin": 25,
+      "scriptErrorsMax": 0,
+      "logForbid": {
+        "save-own: out=": 0
+      }
+    },
+    {
+      "id": "save-own-matrix",
+      "note": "[est 12 min] save matrix in release mode with this branch's package (docs/1014 #25)",
+      "asi": "game-copy/ts3native.asi.follow-up-fold-1224-ea169",
+      "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224-ea169-eacrash",
+      "fixesPackage": "game-copy/ts3fixes.package.save-own3-1228-ea169",
+      "pinReason": "the fix package this branch registers",
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "run": {
+        "matrix": []
+      },
+      "saveMatrix": {
+        "fixes": "shipped"
+      },
+      "logRequire": { "save-own: on": 1 },
+      "timeoutMin": 90,
+      "scriptErrorsMax": 0
+    }
+  ]
+}

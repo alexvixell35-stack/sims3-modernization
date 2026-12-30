@@ -1,0 +1,202 @@
+address,existing,auto,evidence,detail,confidence,status
+0x004A8F70,DBPF_PackedFile_ctor,DatabasePackedFile::ctor,ctor,stores vtable 0x00FB2600 at this+0; vtable named in symbols.csv,inferred,open
+0x004AAF50,DBPF_IndexCompressed_ctor,PackedStream_IndexCompressed::ctor,alloc-tag-ctor,tag ResourceSystem/PackedStream/IndexCompressed,verified,same
+0x004AC9C0,CASPartSearch_Leaf,PackedStream_IndexCompressed::vf_07,vtable-slot,vtable 0x00FB2840 slot 7; tag ResourceSystem/PackedStream/IndexCompressed,verified,slot
+0x004AD020,DBPF_IndexCompressed_Load,PackedStream_IndexCompressed::vf_13,vtable-slot,vtable 0x00FB2840 slot 13; tag ResourceSystem/PackedStream/IndexCompressed,verified,same
+0x004AFDA0,ResourceMan_FindDatabase,ResourceMan::vf_17,vtable-slot,vtable 0x00FB2DA0 slot 17; vtable named in symbols.csv,inferred,same
+0x004AFDC0,ResourceMan_LockUnlock,ResourceMan::vf_20,vtable-slot,vtable 0x00FB2DA0 slot 20; vtable named in symbols.csv,inferred,same
+0x004AFF70,ResourceMan_IsDatabaseRegistered,ResourceMan::vf_14,vtable-slot,vtable 0x00FB2DA0 slot 14; vtable named in symbols.csv,inferred,same
+0x004AFFC0,ResourceMan_Manager_GetPackageSource,ResourceMan::vf_16,vtable-slot,vtable 0x00FB2DA0 slot 16; vtable named in symbols.csv,inferred,same
+0x004B0070,ResourceMan_Manager_FindCache,ResourceMan::vf_22,vtable-slot,vtable 0x00FB2DA0 slot 22; vtable named in symbols.csv,inferred,same
+0x004B00C0,ResourceMan_Manager_CacheResource,ResourceMan::vf_23,vtable-slot,vtable 0x00FB2DA0 slot 23; vtable named in symbols.csv,inferred,same
+0x004B05F0,ResourceMan_GetResourceEx,ResourceMan::vf_03,vtable-slot,vtable 0x00FB2DA0 slot 3; vtable named in symbols.csv,inferred,same
+0x004B0750,ResourceKey_Read,ResourceMan::vf_05,vtable-slot,vtable 0x00FB2DA0 slot 5; vtable named in symbols.csv,inferred,slot
+0x004B0810,ResourceMan_GetResource_slot,ResourceMan::vf_06,vtable-slot,vtable 0x00FB2DA0 slot 6; vtable named in symbols.csv,inferred,same
+0x004B0960,ResourceMan_NotifyDatabaseChanged,ResourceMan::vf_19,vtable-slot,vtable 0x00FB2DA0 slot 19; vtable named in symbols.csv,inferred,same
+0x004B0D10,ResourceMan_GetTypeIdByName,ResourceMan::vf_36,vtable-slot,vtable 0x00FB2DA0 slot 36; vtable named in symbols.csv,inferred,same
+0x004B10E0,ResourceMan_FindFactory,ResourceMan::vf_11,vtable-slot,vtable 0x00FB2DA0 slot 11; vtable named in symbols.csv,inferred,same
+0x004B1180,ResourceMan_GetFactoryList,ResourceMan::vf_12,vtable-slot,vtable 0x00FB2DA0 slot 12; vtable named in symbols.csv,inferred,same
+0x004B1380,ResourceMan_GetTypeName,ResourceMan::vf_37,vtable-slot,vtable 0x00FB2DA0 slot 37; vtable named in symbols.csv,inferred,same
+0x004B17E0,ResourceMan_GetDatabaseList,ResourceMan::vf_18,vtable-slot,vtable 0x00FB2DA0 slot 18; vtable named in symbols.csv,inferred,same
+0x004B18A0,ResourceMan_SetKeyName,ResourceMan::vf_33,vtable-slot,vtable 0x00FB2DA0 slot 33; vtable named in symbols.csv,inferred,same
+0x004B1AE0,ResourceMan_GetKeyList,ResourceMan::vf_08,vtable-slot,vtable 0x00FB2DA0 slot 8; vtable named in symbols.csv,inferred,same
+0x004B1CD0,ResourceMan_RemoveKeyName,ResourceMan::vf_35,vtable-slot,vtable 0x00FB2DA0 slot 35; vtable named in symbols.csv,inferred,same
+0x004B1D50,ResourceMan_RemoveTypeName,ResourceMan::vf_39,vtable-slot,vtable 0x00FB2DA0 slot 39; vtable named in symbols.csv,inferred,same
+0x004B2400,ResourceMan_GetKeyName,ResourceMan::vf_34,vtable-slot,vtable 0x00FB2DA0 slot 34; vtable named in symbols.csv,inferred,same
+0x004B24B0,ResourceMan_GetTypeNameString,ResourceMan::vf_38,vtable-slot,vtable 0x00FB2DA0 slot 38; vtable named in symbols.csv,inferred,same
+0x004B2770,ResourceMan_RegisterFactorySet,ResourceMan::vf_02,vtable-slot,vtable 0x00FB2DA0 slot 2; vtable named in symbols.csv,inferred,same
+0x004B29D0,ResourceMan_RegisterFactory,ResourceMan::vf_10,vtable-slot,vtable 0x00FB2DA0 slot 10; vtable named in symbols.csv,inferred,same
+0x004B2D00,ResourceMan_RegisterDatabase,ResourceMan::vf_13,vtable-slot,vtable 0x00FB2DA0 slot 13; vtable named in symbols.csv,inferred,same
+0x004B2EC0,ResourceMan_SetDatabasePriority,ResourceMan::vf_15,vtable-slot,vtable 0x00FB2DA0 slot 15; vtable named in symbols.csv,inferred,same
+0x004B33B0,ResourceMan_Manager_ctor,ResourceMan::ctor,ctor,stores vtable 0x00FB2DA0 at this+0; vtable named in symbols.csv,inferred,same
+0x004E3E40,ICoreAllocator_Alloc,ICoreAllocator_default::vf_02,vtable-slot,vtable 0x00FB8B38 slot 2; vtable named in symbols.csv,inferred,slot
+0x004E3E90,ICoreAllocator_AllocAligned,ICoreAllocator_default::vf_01,vtable-slot,vtable 0x00FB8B38 slot 1; vtable named in symbols.csv,inferred,slot
+0x004E5AA0,GeneralAllocator_ArenaCore_B,Audio_Allocator::ctor,alloc-tag-ctor,tag Audio/Allocator,inferred,same
+0x004EBFD0,RefPackCodec_ctor,RefPackCodec::ctor,ctor,stores vtable 0x00FB9018 at this+0; vtable named in symbols.csv,inferred,same
+0x004EC010,RefPack_DecompressWrapper,RefPackCodec::vf_02,vtable-slot,vtable 0x00FB9018 slot 2; vtable named in symbols.csv,inferred,same
+0x004EC080,RefPack_HeaderCheck,RefPackCodec::vf_03,vtable-slot,vtable 0x00FB9018 slot 3; vtable named in symbols.csv,inferred,same
+0x004EC200,RefPack_CompressSlot,RefPackCodec::vf_01,vtable-slot,vtable 0x00FB9018 slot 1; vtable named in symbols.csv,inferred,same
+0x004F35B0,Stopwatch_Init,StopwatchHost_CreateStopwatch::ctor,alloc-tag-ctor,tag Scripting/StopwatchHost/CreateStopwatch,inferred,same
+0x00505B70,Renderable2D_AddRef,Renderable2D::vf_00,vtable-slot,vtable 0x00FBA3DC slot 0; tag UI/UTFWin/Renderable2D,verified,same
+0x00506550,Renderable2D_ctor,Renderable2D::ctor,alloc-tag-ctor,tag UI/UTFWin/Renderable2D,verified,same
+0x00509890,Renderable2D_dtor,Renderable2D::dtor,dtor,stores vtable 0x00FBA3DC at this+0; tag UI/UTFWin/Renderable2D,verified,same
+0x00509900,Renderable2DPool_ctor,Renderable2DPool::ctor,alloc-tag-ctor,tag UI/UTFWin/Renderable2DPool,inferred,same
+0x00509C60,Renderable2D_Release,Renderable2D::vf_01,vtable-slot,vtable 0x00FBA3DC slot 1; tag UI/UTFWin/Renderable2D,verified,same
+0x00548F10,HitMaskFactory_ctor,HitMaskFactory::ctor,alloc-tag-ctor,tag UI/HitMaskFactory,verified,same
+0x0054BEA0,UTFWin_XmlDeserialize,LayoutFactory::sub20_vf_04,vtable-slot,vtable 0x0101C8F4 slot 4; tag UI/LayoutFactory,verified,slot
+0x00568E10,ClipController_Advance,Controller::vf_02,vtable-slot,vtable 0x00FC1B48 slot 2; 3 tags end alike: Animation/RandomClipController/ClipController ,inferred,same
+0x0056E4C0,ConformToRouteController_ctor,ConformToRouteController::ctor,ctor,stores vtable 0x00FC2068 at this+0; vtable named in symbols.csv,inferred,same
+0x0056E580,ConformToRouteController_dtor,ConformToRouteController::dtor,dtor,stores vtable 0x00FC2068 at this+0; vtable named in symbols.csv,inferred,same
+0x00588980,CanvasService_ctor,Services_Canvas::ctor,alloc-tag-ctor,tag Services/Canvas,verified,same
+0x00588A00,CanvasService_Update,Services_Canvas::vf_07,vtable-slot,vtable 0x00FCBD34 slot 7; tag Services/Canvas,verified,same
+0x00588B60,Canvas_InitDevice,GraphicSystem::vf_04,vtable-slot,vtable 0x00FCBD84 slot 4; tag Services/GraphicSystem,verified,slot
+0x00588C90,Canvas_Shutdown,GraphicSystem::vf_06,vtable-slot,vtable 0x00FCBD84 slot 6; tag Services/GraphicSystem,verified,slot
+0x00593D60,FrameDb_ctor,FrameDatabase_Service::ctor,alloc-tag-ctor,tag Services/FrameDatabase/Service,verified,open
+0x00598660,InputService_Update,Input_Service::vf_07,vtable-slot,vtable 0x00FD9690 slot 7; tag Services/Input/Service,verified,same
+0x005986C0,CanvasMsgHandler_OnRawMessage,Input_CanvasMessageHandler::vf_01,vtable-slot,vtable 0x00FD96C4 slot 1; tag Services/Input/CanvasMessageHandler,inferred,slot
+0x005987E0,InputService_ctor,Input_Service::ctor,alloc-tag-ctor,tag Services/Input/Service,verified,same
+0x00598FF0,InputService_Init,Input_Service::vf_04,vtable-slot,vtable 0x00FD9690 slot 4; tag Services/Input/Service,verified,same
+0x005990E0,InputService_Shutdown,Input_Service::vf_06,vtable-slot,vtable 0x00FD9690 slot 6; tag Services/Input/Service,verified,same
+0x00599170,JobManager_Init,JobManager::vf_01,vtable-slot,vtable 0x00FD97A4 slot 1; vtable named in symbols.csv,inferred,same
+0x005991D0,JobManager_BindThread,JobManager::vf_07,vtable-slot,vtable 0x00FD97A4 slot 7; vtable named in symbols.csv,inferred,same
+0x005992D0,JobManager_ReadTimeslices,JobManager::vf_04,vtable-slot,vtable 0x00FD9810 slot 4; tag Services/JobManager,verified,same
+0x005995D0,JobManager_Shutdown,JobManager::vf_02,vtable-slot,vtable 0x00FD97A4 slot 2; vtable named in symbols.csv,inferred,same
+0x00599620,JobManager_CreateJob,JobManager::vf_04,vtable-slot,vtable 0x00FD97A4 slot 4; vtable named in symbols.csv,inferred,same
+0x00599970,JobManagerService_ctor,JobManager::ctor,alloc-tag-ctor,tag Services/JobManager,verified,same
+0x00599A10,JobManagerService_Update,JobManager::vf_07,vtable-slot,vtable 0x00FD9810 slot 7; tag Services/JobManager,verified,same
+0x00599CF0,JobManager_JobThread,JobManager::vf_05,vtable-slot,vtable 0x00FD97A4 slot 5; vtable named in symbols.csv,inferred,same
+0x00599E00,JobManager_FindThreadByMask,JobManager::vf_08,vtable-slot,vtable 0x00FD97A4 slot 8; vtable named in symbols.csv,inferred,same
+0x0059A430,JobManager_RunJobs,JobManager::vf_09,vtable-slot,vtable 0x00FD97A4 slot 9; vtable named in symbols.csv,inferred,same
+0x0059A8B0,JobManager_DestroyJobThread,JobManager::vf_06,vtable-slot,vtable 0x00FD97A4 slot 6; vtable named in symbols.csv,inferred,same
+0x0059AFC0,LocStrSvc_ctor,LocalizedString_Service::ctor,alloc-tag-ctor,tag String/LocalizedString/Service,verified,open
+0x005F0E50,SimService_Update,SimService::vf_07,vtable-slot,vtable 0x00FE514C slot 7; vtable named in symbols.csv,inferred,same
+0x005F9A10,CAS_HSVToRGBOp_FillLUT,HSVToRGBOp::vf_05,vtable-slot,vtable 0x00FE6330 slot 5; tag CAS/TextureCompositorResource/HSVToRGBOp,verified,same
+0x00608510,TextureCompositorQueue,TextureCompositor::vf_04,vtable-slot,vtable 0x00FE6B08 slot 4; tag CAS/TextureCompositor,verified,same
+0x00608630,TextureCompositorQueue_Update,TextureCompositor::vf_07,vtable-slot,vtable 0x00FE6B08 slot 7; tag CAS/TextureCompositor,verified,same
+0x00611F40,FakeDevice_CreateVertexShader,D3DDeviceFakeW32::vf_91,vtable-slot,vtable 0x00FE7C10 slot 91; tag Services/D3DDeviceFakeW32,inferred,slot
+0x00611FA0,FakeDevice_CreatePixelShader,D3DDeviceFakeW32::vf_106,vtable-slot,vtable 0x00FE7C10 slot 106; tag Services/D3DDeviceFakeW32,inferred,slot
+0x0061BF60,AStarSearch_ctor,AStarSearch::ctor,ctor,stores vtable 0x00FEA5C0 at this+0; vtable named in symbols.csv,inferred,same
+0x0061E420,AStarSearch_dtor,AStarSearch::dtor,dtor,stores vtable 0x00FEA5C0 at this+0; vtable named in symbols.csv,inferred,same
+0x0061EB20,AStarSearch_deleting_dtor,AStarSearch::deleting_dtor,dtor,vtable 0x00FEA5C0 slot 0; vtable named in symbols.csv,inferred,same
+0x0061ECD0,InRoomHeuristic_Euclid,AStarHeuristicEuclid::vf_00,vtable-slot,vtable 0x00FEBF48 slot 0; vtable named in symbols.csv,inferred,slot
+0x0061ECF0,FootprintMapEntry_ctor,FootprintMapEntry::ctor,ctor,stores vtable 0x00FEAC7C at this+0; vtable named in symbols.csv,inferred,same
+0x0061ED10,FootprintMapEntry_DeletingDtor,FootprintMapEntry::deleting_dtor,dtor,vtable 0x00FEAC7C slot 0; vtable named in symbols.csv,inferred,same
+0x00624870,AStarHeuristic_Zero,AStarHeuristicZero::vf_00,vtable-slot,vtable 0x00FEBCC0 slot 0; vtable named in symbols.csv,inferred,same
+0x0064E5C0,RoutingSearchPath_ctor,Routing_Path::ctor,alloc-tag-ctor,tag Routing/Path,verified,same
+0x0064EEF0,Portal_ctor,Routing_Portal::ctor,alloc-tag-ctor,tag Routing/Portal,verified,same
+0x0064EF70,Portal_ctorAdd,Routing_Portal::ctor,alloc-tag-ctor,tag Routing/Portal,verified,same
+0x00664650,LotQuadTree_ctor,QuadTree::ctor,alloc-tag-ctor,tag Routing/QuadTree,verified,same
+0x00666350,LotQuadTree_dtor,QuadTree::dtor,dtor,stores vtable 0x00FED994 at this+0; tag Routing/QuadTree,verified,same
+0x0066DBE0,WaterPathGoal_ctor,WaterPathGoal::ctor,ctor,stores vtable 0x00FEF3A8 at this+0; vtable named in symbols.csv,inferred,same
+0x0066DC50,WaterRoute_NearStartOrGoal,WaterPathGoal::vf_01,vtable-slot,vtable 0x00FEF3A8 slot 1; vtable named in symbols.csv,inferred,slot
+0x0066DCB0,WaterPathGoal_BothNear,WaterPathGoal::vf_00,vtable-slot,vtable 0x00FEF3A8 slot 0; vtable named in symbols.csv,inferred,same
+0x0066F430,WaterPathGoal_Heuristic,WaterPathGoal::vf_02,vtable-slot,vtable 0x00FEF3A8 slot 2; vtable named in symbols.csv,inferred,same
+0x0067E650,KDTree_AllocArrays,KDTree::ctor,ctor,stores vtable 0x00FEFA5C at this+0; 2 tags end alike: Terrain/TerrainData/KDTree Terrain/K,inferred,same
+0x00681770,LooseQuadTree_ctor,LooseQuadTree::ctor,alloc-tag-ctor,tag Physics/Realm/LooseQuadTree,verified,same
+0x006822B0,Realm_ctor,Physics_Realm::ctor,alloc-tag-ctor,tag Physics/Realm,inferred,same
+0x00682C40,BoxShape_RayCast,BoxShape::vf_07,vtable-slot,vtable 0x00FEFBD4 slot 7; 2 tags end alike: Physics/BoxShape LotRenderer/WallGeometry/BoxS,inferred,same
+0x00691310,TextGlyphCache_ctor,TextGlyphCache::ctor,alloc-tag-ctor,tag UI/TextGlyphCache,verified,same
+0x006916F0,TextGlyphCache_CreateTexturePage,TextGlyphCache::vf_09,vtable-slot,vtable 0x00FF22D0 slot 9; tag UI/TextGlyphCache,verified,same
+0x006946A0,FrameDb_RegisterDeviceCallback,GammaBlitter::ctor,alloc-tag-ctor,tag Renderer/GammaBlitter,inferred,open
+0x006AFDC0,LightingSystem_Init,LightManager::ctor,alloc-tag-ctor,tag Renderer/LightManager,verified,open
+0x006E4530,Scene_ctor,Renderer_Scene::ctor,alloc-tag-ctor,tag Renderer/Scene,inferred,same
+0x006E7850,SceneLODScheduler_ctor,SceneLODScheduler::ctor,alloc-tag-ctor,tag Renderer/SceneLODScheduler,inferred,same
+0x006EF780,Renderer_RegisterDebugOptions,SceneManager::ctor,ctor,stores vtable 0x00FF91B8 at this+0; 3 tags end alike: Renderer/SceneMgrWindow/SceneManager,inferred,open
+0x006F1800,SceneManager_dtor,SceneManager::dtor,dtor,stores vtable 0x00FF91B8 at this+0; 3 tags end alike: Renderer/SceneMgrWindow/SceneManager,inferred,same
+0x00702B40,SceneObjMgr_dtor,SceneObjectManager::dtor,dtor,stores vtable 0x00FFA1F4 at this+0; tag Renderer/SceneObjectManager,verified,open
+0x00703510,SceneObjMgr_ctor,SceneObjectManager::ctor,alloc-tag-ctor,tag Renderer/SceneObjectManager,verified,open
+0x00703C90,SceneObjMgr_DeletingDtor,SceneObjectManager::deleting_dtor,dtor,vtable 0x00FFA1F4 slot 0; tag Renderer/SceneObjectManager,verified,open
+0x00703CB0,SceneObjMgr_HandleMessage,SceneObjectManager::vf_01,vtable-slot,vtable 0x00FFA1F4 slot 1; tag Renderer/SceneObjectManager,verified,slot
+0x00705380,SceneQuadtree_ctor,SceneQuadtree::ctor,alloc-tag-ctor,tag Renderer/Scene/SceneQuadtree,inferred,same
+0x00722B50,TextureFactory_Ctor,TextureFactory::ctor,alloc-tag-ctor,tag Renderer/TextureFactory,verified,same
+0x00722E00,TextureFactory_CreateResource,TextureFactory::vf_15,vtable-slot,vtable 0x00FFCBE0 slot 15; tag Renderer/TextureFactory,verified,same
+0x007274D0,AsyncLoader_Init,AsyncLoader::vf_01,vtable-slot,vtable 0x00FFD388 slot 1; vtable named in symbols.csv,inferred,same
+0x00728690,AsyncLoader_ctor,AsyncLoader::ctor,ctor,stores vtable 0x00FFD388 at this+0; vtable named in symbols.csv,inferred,same
+0x007324E0,ResourceCache_Find,ResourceCache::vf_06,vtable-slot,vtable 0x00FFDD94 slot 6; vtable named in symbols.csv,inferred,same
+0x00732910,ResourceCache_ctor,ResourceCache::ctor,ctor,stores vtable 0x00FFDD94 at this+0; vtable named in symbols.csv,inferred,same
+0x00732A00,ResourceCache_Add,ResourceCache::vf_07,vtable-slot,vtable 0x00FFDD94 slot 7; vtable named in symbols.csv,inferred,same
+0x00732B60,ResourceCache_Touch,ResourceCache::vf_10,vtable-slot,vtable 0x00FFDD94 slot 10; vtable named in symbols.csv,inferred,same
+0x0074B280,Route_OnObstacleIds,Routing_Route::vf_00,vtable-slot,vtable 0x010047CC slot 0; tag Routing/Route,verified,same
+0x0074EFE0,RouteDestPoint_TypeId,Destination::vf_00,vtable-slot,vtable 0x010041C8 slot 0; 3 tags end alike: Routing/Destination Routing/PointDestination R,inferred,slot
+0x0074F0E0,RouteDestSlotArray_TypeId,Destination::vf_00,vtable-slot,vtable 0x0100421C slot 0; 3 tags end alike: Routing/RoutingHost/SlotArrayDestination Routi,inferred,slot
+0x0074F3C0,RouteDestRadial_TypeId,Destination::vf_00,vtable-slot,vtable 0x0100423C slot 0; 3 tags end alike: Routing/RadialRangeDestination Routing/Destina,inferred,slot
+0x0074FB00,RouteDest_Lot_Generate,Destination::vf_04,vtable-slot,vtable 0x0100425C slot 4; 3 tags end alike: Routing/LotDestination Routing/Destination Rou,inferred,slot
+0x007521B0,Route_OnRouteEvent,Routing_Route::vf_02,vtable-slot,vtable 0x010047CC slot 2; tag Routing/Route,verified,same
+0x00759560,RouteDest_Point_Generate,Destination::vf_04,vtable-slot,vtable 0x010041C8 slot 4; 3 tags end alike: Routing/Destination Routing/PointDestination R,inferred,slot
+0x007596E0,RouteDest_SlotArray_Generate,Destination::vf_04,vtable-slot,vtable 0x0100421C slot 4; 3 tags end alike: Routing/RoutingHost/SlotArrayDestination Routi,inferred,slot
+0x0075BE60,RadialRangeDest_GenerateGoals,Destination::vf_04,vtable-slot,vtable 0x0100423C slot 4; 3 tags end alike: Routing/RadialRangeDestination Routing/Destina,inferred,slot
+0x0075D4B0,Route_ctor,Routing_Route::ctor,alloc-tag-ctor,tag Routing/Route,verified,same
+0x0076AC40,ScriptHostBase_ctor,ScriptHostBase::ctor,ctor,stores vtable 0x010078F0 at this+0; vtable named in symbols.csv,inferred,same
+0x0076B1B0,ScriptThreadService_ctor,Services_Script::ctor,alloc-tag-ctor,tag Services/Script,verified,same
+0x0076B610,ScriptThreadService_Init,Services_Script::vf_04,vtable-slot,vtable 0x01007BEC slot 4; tag Services/Script,verified,same
+0x00799760,VertexShader_ctor,VertexShader::ctor,alloc-tag-ctor,tag Shader/VertexShader,verified,same
+0x00799780,Shader_CreateVertexShader,VertexShader::vf_03,vtable-slot,vtable 0x01015830 slot 3; tag Shader/VertexShader,verified,same
+0x007997E0,PixelShader_ctor,PixelShader::ctor,alloc-tag-ctor,tag Shader/PixelShader,verified,same
+0x00799810,Shader_CreatePixelShader,PixelShader::vf_03,vtable-slot,vtable 0x01015848 slot 3; tag Shader/PixelShader,verified,same
+0x007A07A0,ShaderSystem_ctor,ShaderSystem::ctor,alloc-tag-ctor,tag Services/ShaderSystem,verified,same
+0x007A0810,ShaderSystem_Init,ShaderSystem::vf_04,vtable-slot,vtable 0x01015DF4 slot 4; tag Services/ShaderSystem,verified,same
+0x007DBBE0,UIResource_ReleaseD3D,UITexture::vf_05,vtable-slot,vtable 0x0101A9D8 slot 5; 2 tags end alike: VideoRecording/SceneCaptureUITexture UI/Thumbn,inferred,slot
+0x007DECF0,CollectionsManager_ctor,CollectionsManager::ctor,alloc-tag-ctor,tag UI/CollectionsManager,verified,same
+0x007E74B0,LayoutResource_Read,LayoutFactory::vf_15,vtable-slot,vtable 0x0101C990 slot 15; tag UI/LayoutFactory,verified,slot
+0x007E7610,UITextureResource_ReleaseD3D,UITextureResource::sub8_vf_05,vtable-slot,vtable 0x0101C794 slot 5; tag UI/UITextureResource,verified,same
+0x007E77E0,UITexture_Load,UITextureResource::vf_04,vtable-slot,vtable 0x0101C7AC slot 4; tag UI/UITextureResource,verified,same
+0x007E7AF0,LayoutResource_dtor,LayoutResource::deleting_dtor,dtor,vtable 0x0101C77C slot 2; tag UI/LayoutResource,inferred,same
+0x007E7B30,LayoutInstance_ctor,LayoutInstance::ctor,alloc-tag-ctor,tag UI/LayoutInstance,verified,same
+0x007E7ED0,LayoutFactory_Shutdown,LayoutFactory::vf_05,vtable-slot,vtable 0x0101C990 slot 5; tag UI/LayoutFactory,verified,same
+0x007E7F70,UITextureResource_ctor,UITextureResource::ctor,alloc-tag-ctor,tag UI/UITextureResource,verified,same
+0x007E85B0,LayoutFactory_ctor,LayoutFactory::ctor,alloc-tag-ctor,tag UI/LayoutFactory,verified,same
+0x007E86A0,LayoutResource_New,LayoutFactory::vf_13,vtable-slot,vtable 0x0101C990 slot 13; tag UI/LayoutFactory,verified,slot
+0x007E9370,LayoutFactory_Init,LayoutFactory::vf_04,vtable-slot,vtable 0x0101C990 slot 4; tag UI/LayoutFactory,verified,same
+0x007EAEA0,IC_GameUtils_AddOrConfigureLogReporter,mono_corlib_SetMinThreads,mono-corlib-table,SetMinThreads [575],verified,open
+0x007EB690,SceneWindowRenderable_dtor,Renderable::deleting_dtor,dtor,vtable 0x0101D100 slot 2; tag Renderer/SceneMgrWindow/Renderable,inferred,same
+0x007EB6D0,SceneWindow_Draw,Renderable::vf_03,vtable-slot,vtable 0x0101D100 slot 3; tag Renderer/SceneMgrWindow/Renderable,inferred,slot
+0x007F1350,TriggerService_ctor,TriggerService::ctor,alloc-tag-ctor,tag UI/TriggerService,verified,same
+0x007F14E0,UIService_ctor,Services_UI::ctor,alloc-tag-ctor,tag Services/UI,verified,same
+0x007F1530,UIService_SimUpdate,Services_UI::vf_08,vtable-slot,vtable 0x0101E758 slot 8; tag Services/UI,verified,same
+0x00805870,WalkerClipMonitor_OnEvent,ClipMonitor::vf_04,vtable-slot,vtable 0x01020348 slot 4; tag SACS/Walker/ClipMonitor,verified,same
+0x00807C20,Footprint_AgentCostScaleOpt,LotFloorFootprint::vf_01,vtable-slot,vtable 0x00FEBD10 slot 1; tag Routing/LotFloorFootprint,verified,same
+0x00807C90,LotFloorFootprint_ctor,LotFloorFootprint::ctor,alloc-tag-ctor,tag Routing/LotFloorFootprint,verified,same
+0x0080B1C0,BoxFootprint_ContainsRect,LotFootprint::vf_14,vtable-slot,vtable 0x00FEAE08 slot 14; tag Routing/LotFootprint,verified,slot
+0x0080B4F0,BoxFootprint_OverlapsRect,LotFootprint::vf_13,vtable-slot,vtable 0x00FEAE08 slot 13; tag Routing/LotFootprint,verified,slot
+0x0080B740,LotWallFootprint_ctor,LotWallFootprint::ctor,ctor,stores vtable 0x00FEBE38 at this+0; vtable named in symbols.csv,inferred,same
+0x0080CB40,DoorRouting_AddDoorPortals,ObjectFootprint::vf_64,vtable-slot,vtable 0x00FEB848 slot 64; tag Routing/ObjectFootprint,verified,slot
+0x0080F7D0,Footprint_AgentCostScaleOptC,PrivateFootprint::vf_01,vtable-slot,vtable 0x00FEBBC0 slot 1; tag Routing/PrivateFootprint,verified,same
+0x00819AE0,RoutingJob_dtor,RoutingJob::dtor,dtor,stores vtable 0x01021258 at this+0; vtable named in symbols.csv,inferred,same
+0x00819D50,RoutingJob_ctor,RoutingJob::ctor,ctor,stores vtable 0x01021258 at this+0; vtable named in symbols.csv,inferred,same
+0x0081B2A0,RoutingJob_Execute,RoutingJob::vf_01,vtable-slot,vtable 0x01021258 slot 1; vtable named in symbols.csv,inferred,same
+0x0081FA20,RoutingPathImp_CopyFrom,RoutingPathImp::ctor,alloc-tag-ctor,tag Routing/RoutingPathImp,inferred,same
+0x00853820,RouteFollow_Update38,AnimatedSimBody::vf_08,vtable-slot,vtable 0x01027294 slot 8; tag Locomotion/AnimatedSimBody,verified,slot
+0x008538B0,RouteFollow_Update,RouteFollowBehaviour::vf_03,vtable-slot,vtable 0x0102727C slot 3; vtable named in symbols.csv,inferred,same
+0x00930380,Swarm_EntryOwner_Reset,VisualEffect::sub4_vf_01,vtable-slot,vtable 0x01042528 slot 1; tag Swarm/VisualEffect,verified,slot
+0x00933FB0,ComponentsService_RegisterAll,ComponentsService::vf_04,vtable-slot,vtable 0x01042AF4 slot 4; vtable named in symbols.csv,inferred,same
+0x00935860,Object_Destruct,Object::dtor,dtor,stores vtable 0x01042CA8 at this+0; vtable named in symbols.csv,inferred,same
+0x00935DF0,Object_DeletingDtor,Object::deleting_dtor,dtor,vtable 0x01042CA8 slot 0; vtable named in symbols.csv,inferred,same
+0x009388D0,ObjectService_Init,Objects_Service::vf_04,vtable-slot,vtable 0x01042EBC slot 4; tag Objects/Service,verified,same
+0x00938900,ObjectService_Release,Objects_Service::vf_06,vtable-slot,vtable 0x01042EBC slot 6; tag Objects/Service,verified,same
+0x009391E0,ObjectService_dtor,Objects_Service::deleting_dtor,dtor,vtable 0x01042EBC slot 2; tag Objects/Service,verified,same
+0x00939800,ObjectService_Shutdown,Objects_Service::vf_05,vtable-slot,vtable 0x01042EBC slot 5; tag Objects/Service,verified,same
+0x0093A510,ObjectService_ctor,Objects_Service::ctor,alloc-tag-ctor,tag Objects/Service,verified,same
+0x00954750,LocomotionAgent_NotifyObstacles,LocomotionAgent::vf_24,vtable-slot,vtable 0x01044590 slot 24; vtable named in symbols.csv,inferred,same
+0x00954790,LocomotionAgent_NotifyGoalObstructed,LocomotionAgent::vf_25,vtable-slot,vtable 0x01044590 slot 25; vtable named in symbols.csv,inferred,same
+0x0096FD10,CameraCtl_ctor,CameraControllerHomeVideo::ctor,alloc-tag-ctor,tag Misc/Camera/CameraControllerHomeVideo,verified,open
+0x00970200,CameraCtl_UpdateTarget,CameraControllerHomeVideo::vf_07,vtable-slot,vtable 0x010459F8 slot 7; tag Misc/Camera/CameraControllerHomeVideo,verified,slot
+0x009742A0,CameraControllerMain_ResetAnchor,CameraControllerMain::vf_21,vtable-slot,vtable 0x01045CF8 slot 21; vtable named in symbols.csv,inferred,same
+0x00B38A90,ObjectDesigner_ThumbnailRequests,ObjectDesignerService::ctor,alloc-tag-ctor,tag Services/ObjectDesignerService,verified,same
+0x00B3A340,ObjectDesignerService_Slot14,ObjectDesignerService::vf_05,vtable-slot,vtable 0x0106BE6C slot 5; tag Services/ObjectDesignerService,verified,same
+0x00B3A960,ObjectDesignerService_Update,ObjectDesignerService::vf_07,vtable-slot,vtable 0x0106BE6C slot 7; tag Services/ObjectDesignerService,verified,same
+0x00B50B10,PartitionManager_ctor,Lot_PartitionManager::ctor,alloc-tag-ctor,tag Lot/PartitionManager,verified,same
+0x00C226E0,TerrainBlendMap_ctor,TerrainData_BlendMap::ctor,alloc-tag-ctor,tag Terrain/TerrainData/BlendMap,verified,same
+0x00C2CCD0,TerrainData_ctor,TerrainData::ctor,alloc-tag-ctor,tag World/TerrainData,verified,same
+0x00C7D8F0,Debug_ForceImposterGeneration,WorldRenderManager::dtor,dtor,stores vtable 0x0107A264 at this+0; tag World/WorldRenderManager,verified,open
+0x00C82330,WorldTerrain_ctor,WorldTerrain::ctor,alloc-tag-ctor,tag Terrain/WorldTerrain,verified,same
+0x00D4D6D0,ThumbnailManager_SimUpdate,ThumbnailManager::vf_08,vtable-slot,vtable 0x01088F2C slot 8; tag UI/ThumbnailManager,verified,same
+0x00D57D30,ThumbnailManager_ctor,ThumbnailManager::ctor,alloc-tag-ctor,tag UI/ThumbnailManager,verified,same
+0x00D61670,ThumbnailManager_Update,ThumbnailManager::vf_07,vtable-slot,vtable 0x01088F2C slot 7; tag UI/ThumbnailManager,verified,same
+0x00D7E560,MonoScriptHost_Init,MonoScriptHost::vf_04,vtable-slot,vtable 0x0108B690 slot 4; vtable named in symbols.csv,inferred,same
+0x00D81840,MonoScriptHost_Simulate,MonoScriptHost::vf_08,vtable-slot,vtable 0x0108B690 slot 8; vtable named in symbols.csv,inferred,same
+0x00E53370,Delegate_CreateDelegate_internal,mono_icall_System_Delegate_CreateDelegate_internal,mono-add-icall,System.Delegate::CreateDelegate_internal,verified,same
+0x00E786C0,icall_GC_InternalCollect,mono_corlib_InternalCollect,mono-corlib-table,InternalCollect [121],verified,same
+0x00E7A410,ves_icall_System_ValueType_InternalGetHashCode,mono_corlib_InternalGetHashCode,mono-corlib-table,InternalGetHashCode [604],verified,same
+0x00E7A590,ves_icall_System_ValueType_InternalEquals,mono_corlib_InternalEquals,mono-corlib-table,InternalEquals [603],verified,same
+0x00EC6370,LoadingScreen_Present_B,Gameplay::vf_01,vtable-slot,vtable 0x010F3F14 slot 1; tag Misc/LoadState/Gameplay,verified,slot
+0x00F7E8AC,purecall_thunk,j_purecall,import-thunk,_purecall,verified,same

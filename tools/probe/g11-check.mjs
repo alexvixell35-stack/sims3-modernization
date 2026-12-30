@@ -45,3 +45,14 @@ assert.equal(r.freeShare, Math.round((1 - 8 / 3000) * 1000) / 1000);
 assert.deepEqual(r.series.busyMs, [7, 1, 0]);
 assert.equal(r.movablePerPlan.max, 4);
 console.log('g11 self-check ok');
+
+// the mailbox scan fault note ("--- scanfault begin/end")
+const sf = src.slice(src.indexOf('// --- scanfault begin'), src.indexOf('// --- scanfault end'));
+const scanFaultNote = new Function(`${sf}; return scanFaultNote;`)();
+assert.equal(scanFaultNote([]), null);
+const f = { base: '0x10764000', size: 1048576, error: 'access violation accessing 0x10764000' };
+assert.equal(scanFaultNote([f]), 'mailbox scan failed on 1 range(s): 0x10764000 +1048576: access violation accessing 0x10764000');
+const many = scanFaultNote(Array(7).fill(f));
+assert.equal(many.split('; ').length, 5);
+assert.ok(many.endsWith(' (+2 more)'));
+console.log('scanfault self-check ok');

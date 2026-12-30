@@ -1,0 +1,185 @@
+{
+ "note": "J3 proof job (docs/handoff/proof-j3-1231.md). Not run. Repin before running: recloud proof lines are not in clfinal1231d.",
+ "gateBranch": "merge/clouding-final-1231",
+ "rewind": "off",
+ "rewindReason": "one job, new game",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/ts3agent.package.clfinal1231d-ea169",
+ "regexCases": {
+  "cloudedleftovers: FAILED": {
+   "match": [
+    "ts3fixes: cloudedleftovers: FAILED, the lot stays lot=0x6C11001CC6D05A30 returned=0 deleted=0 of 1"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedleftovers: done lot=0x6C11001CC6D05A30 returned=1 deleted=0 of 1"
+   ]
+  },
+  "the household's \\(Guitar\\)": {
+   "match": [
+    "ts3fixes: recloud refused lot=0x6C11001CC6D05A30: object 0123456789ABCDEF: the household's (Guitar)"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud refused lot=0x6C11001CC6D05A30: a household thing could not be sent home, the lot stays"
+   ]
+  },
+  "^ts3fixes: recloud-auto: distance camera set=[0-9]+ used=[4-9][0-9]{2} ": {
+   "match": [
+    "ts3fixes: recloud-auto: distance camera set=390 used=476 page-in ring=476"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud-auto: distance household set=370 used=370 page-in ring=300"
+   ]
+  },
+  "^ts3fixes: recloud-auto: lot=0x6C11001CBF267060 out ": {
+   "match": [
+    "ts3fixes: recloud-auto: lot=0x6C11001CBF267060 out home=0 n=1 hour=1 answer=x"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud-auto: lot=0x6C11001CBF267060 retry answer=x"
+   ]
+  },
+  "^ts3fixes: recloud in lot=0x6C11001CBF267060 .*state=equal": {
+   "match": [
+    "ts3fixes: recloud in lot=0x6C11001CBF267060 census=equal state=equal"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud in lot=0x6C11001CBF267060 census=equal state=differs"
+   ]
+  },
+  "cloudedleftovers: returned Guitar": {
+   "match": [
+    "ts3fixes: cloudedleftovers: returned Guitar"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedleftovers: done lot=0x6C11001CC6D05A30 returned=0 deleted=1 of 1"
+   ]
+  },
+  "^ts3fixes: recloud in lot=0x[0-9A-F]{16} .*(census|state)=differs": {
+   "match": [
+    "ts3fixes: recloud in lot=0x6C11001CC6D05A30 census=differs"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud in lot=0x6C11001CC6D05A30 census=equal state=equal"
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault at 0x1"
+   ],
+   "noMatch": [
+    "clouded: native ok"
+   ]
+  },
+  "cloudedborn: .* threw": {
+   "match": [
+    "ts3fixes: cloudedborn: fill threw X"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: status left 0"
+   ]
+  },
+  "recloud-auto: round threw": {
+   "match": [
+    "ts3fixes: recloud-auto: round threw X"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud-auto: start lot=0x1"
+   ]
+  },
+  "cloudedleftovers: threw": {
+   "match": [
+    "ts3fixes: cloudedleftovers: threw Exception"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedleftovers: returned Guitar"
+   ]
+  },
+  "^ts3fixes: settings on: (.*[ ,])?kCloudedRecloudAuto($|[ ,])": {
+   "match": [
+    "ts3fixes: settings on: kCloudedRecloudAuto, kOther"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedRecloudAutoX",
+    "ts3fixes: settings off: kCloudedRecloudAuto"
+   ]
+  },
+  "^ts3fixes: settings on: (.*[ ,])?kCloudedRecloudHomes($|[ ,])": {
+   "match": [
+    "ts3fixes: settings on: kCloudedRecloudHomes, kOther"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedRecloudHomesX",
+    "ts3fixes: settings off: kCloudedRecloudHomes"
+   ]
+  },
+  "^ts3fixes: settings on: (.*[ ,])?kCloudedRecloudState($|[ ,])": {
+   "match": [
+    "ts3fixes: settings on: kCloudedRecloudState, kOther"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedRecloudStateX",
+    "ts3fixes: settings off: kCloudedRecloudState"
+   ]
+  },
+  "^ts3fixes: settings on: (.*[ ,])?kCloudedLeftovers($|[ ,])": {
+   "match": [
+    "ts3fixes: settings on: kCloudedLeftovers, kOther"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedLeftoversX",
+    "ts3fixes: settings off: kCloudedLeftovers"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "sv-proof-j3-recloud",
+   "note": "CORRECTNESS (~35 min, not measured): lots cloud again by themselves after play, automatic re-cloud on as shipped.",
+   "asi": "game-copy/ts3native.asi.clfinal1231d-ea169",
+   "iniBase": "game-copy/ts3native.ini.clfinal1231d-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clfinal1231d-ea169",
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 90,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Far.Surface": 1
+   },
+   "agentPackage": "game-copy/ts3agent.package.clfinal1231d-ea169",
+   "releaseDefaults": true,
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "run": {
+    "repro": "proof-j3-recloud-sv"
+   },
+   "logRequire": {
+    "^ts3fixes: recloud-auto: distance camera set=[0-9]+ used=[4-9][0-9]{2} ": 1,
+    "^ts3fixes: recloud-auto: lot=0x6C11001CBF267060 out ": 2,
+    "^ts3fixes: recloud in lot=0x6C11001CBF267060 .*state=equal": 2,
+    "cloudedleftovers: returned Guitar": 1,
+    "^ts3fixes: settings on: (.*[ ,])?kCloudedRecloudAuto($|[ ,])": 1,
+    "^ts3fixes: settings on: (.*[ ,])?kCloudedRecloudHomes($|[ ,])": 1,
+    "^ts3fixes: settings on: (.*[ ,])?kCloudedRecloudState($|[ ,])": 1,
+    "^ts3fixes: settings on: (.*[ ,])?kCloudedLeftovers($|[ ,])": 1
+   },
+   "logForbid": {
+    "^ts3fixes: recloud in lot=0x[0-9A-F]{16} .*(census|state)=differs": 0,
+    "clouded: native fault": 0,
+    "cloudedborn: .* threw": 0,
+    "recloud-auto: round threw": 0,
+    "cloudedleftovers: threw": 0,
+    "cloudedleftovers: FAILED": 0,
+    "the household's \\(Guitar\\)": 0
+   },
+   "recloudAuto": true
+  }
+ ]
+}

@@ -24,7 +24,8 @@ namespace Ts3Fixes
     // elevator [verified, decompiled PortalComponent.AcquireLaneRouteAction.WaitInLine]
     //   A Sim at the doors asks the doors' line (12 long) for its turn, 15 sim-minutes; a refusal with "timed out" makes
     //   the caller run ElevatorDoorsPortalComponent.TryTeleportSkip (doors open, car free, same direction: the Sim fades
-    //   and is set into the car), as does a car with two riders. Fix, in the line's hook (LdsQueueHook.WaitHook):
+    //   and is set into the car), as does a car with two riders. Household, selected and unknown-scope Sims keep the game's
+    //   line and timeout, crowdporthh or not (docs/1024: the skip is a teleport). Fix, in the line's hook (LdsQueueHook.WaitHook):
     //     - crowd or long wait, and the skip's own conditions hold: the wait is answered "timed out" at once, so the
     //       game's caller runs its own skip;
     //     - else the Sim stands in the line with a short timeout, after which the game tries its skip itself.
@@ -34,7 +35,8 @@ namespace Ts3Fixes
     //   objshare's WaitForEnterSlot hook when rhshare does not already walk the Sim there: the Sim waits in our loop
     //   (kCrowdPortWait at most; a cancel, a free slot or a hand-over ends it), then fades, is set on the enter slot and
     //   fades in, as the game's elevator skip does. It takes no reservation; the game's own route (now zero long), door,
-    //   walk-in and bookkeeping follow unchanged. A holder out of scope keeps the game's wait.
+    //   walk-in and bookkeeping follow unchanged. A holder out of scope keeps the game's wait. Household, selected and
+    //   unknown-scope Sims are never set on the slot, crowdporthh or not (docs/1024: a teleport); they keep the game's wait.
     //
     // rabbit hole, coming out [verified, decompiled RabbitHole.AnimateExitRabbitHole]
     //   An NPC sleeps until kNpcExitFreq (15 sim-minutes) has passed since the last Sim left: one NPC per 15 minutes.
@@ -47,7 +49,8 @@ namespace Ts3Fixes
     //   actor) keep the game's line; a crowd there is counted as "other".
     //
     // Horses, riders, Sims carrying a child and toddlers keep the game's code everywhere. Household Sims are in scope
-    // only with crowdporthh (the experimental HouseholdToo flag does not lift this: these are teleports).
+    // only with crowdporthh, and never for the two teleports (elevator skip, enter slot); the experimental HouseholdToo
+    // flag does not lift this.
     // Counters 4550-4565. Check: CrowdPortCheck.
     public static partial class Fixes
     {
@@ -127,7 +130,13 @@ namespace Ts3Fixes
                 float waited = CpElevWaited(a, doors, out e), wait = Instantiator.kCrowdPortWait;
                 bool canSkip = doors.mIsOpen && !car.InUse && a.ExitReason == ExitReason.None
                     && (ep.IsElevatorEmpty() || ep.IsSimGoingUp(a) == ep.IsElevatorGoingUp());
-                int d = CrowdPortCore.Elevator(ShortcutOn("crowdport"), CpScope(a), plain, there, CpMin(), waited, wait, canSkip);
+                // docs/1024: kGo hands the Sim to the game's teleport skip and kWait / kKeep bring it sooner, so household, selected and
+                // unknown-scope Sims are out of scope here whatever crowdporthh says (kExempt, counted once a wait; the game's line and timeout)
+                // mutant: ["elevator exemption dropped", "Elevator(ShortcutOn(\"crowdport\"), !IsPlayerSim(a), plain,", "Elevator(ShortcutOn(\"crowdport\"), CpScope(a), plain,"]
+                // mutant: ["elevator exemption bypassed by crowdporthh", "Elevator(ShortcutOn(\"crowdport\"), !IsPlayerSim(a), plain,", "Elevator(ShortcutOn(\"crowdport\"), ShortcutOn(\"crowdporthh\") || !IsPlayerSim(a), plain,"]
+                // mutant: ["elevator exemption lifted by HouseholdToo", "Elevator(ShortcutOn(\"crowdport\"), !IsPlayerSim(a), plain,", "Elevator(ShortcutOn(\"crowdport\"), !HouseholdExempt(a), plain,"]
+                // mutant: ["elevator exemption always in scope", "Elevator(ShortcutOn(\"crowdport\"), !IsPlayerSim(a), plain,", "Elevator(ShortcutOn(\"crowdport\"), true, plain,"]
+                int d = CrowdPortCore.Elevator(ShortcutOn("crowdport"), !IsPlayerSim(a), plain, there, CpMin(), waited, wait, canSkip);
                 if (d == CrowdPortCore.kGo)
                 {
                     c[kCpElevator]++;
@@ -277,6 +286,14 @@ namespace Ts3Fixes
                 list.Remove(s.ObjectId);
             }
             OjsRhList(rh, slot);  // the caller's cleanup reads the slot's list
+            // docs/1024: CpRhTeleport is a teleport, so household, selected and unknown-scope Sims never reach it, whatever crowdporthh says
+            // mutant: ["rh teleport exemption dropped", "if (IsPlayerSim(s)) { PatchCounters()[kCpExempt]++; return ObjShareCore.kGotTurn; }", ""]
+            // mutant: ["rh teleport exemption never true", "if (IsPlayerSim(s)) { PatchCounters()[kCpExempt]++;", "if (false) { PatchCounters()[kCpExempt]++;"]
+            // mutant: ["rh teleport exemption bypassed by crowdporthh", "if (IsPlayerSim(s)) { PatchCounters()[kCpExempt]++;", "if (!ShortcutOn(\"crowdporthh\") && IsPlayerSim(s)) { PatchCounters()[kCpExempt]++;"]
+            // mutant: ["rh teleport exemption lifted by HouseholdToo", "if (IsPlayerSim(s)) { PatchCounters()[kCpExempt]++;", "if (HouseholdExempt(s)) { PatchCounters()[kCpExempt]++;"]
+            // mutant: ["rh teleport exemption not counted", "{ PatchCounters()[kCpExempt]++; return ObjShareCore.kGotTurn; }", "{ return ObjShareCore.kGotTurn; }"]
+            // mutant: ["rh teleport exemption shares the slot", "PatchCounters()[kCpExempt]++; return ObjShareCore.kGotTurn; }", "PatchCounters()[kCpExempt]++; return ObjShareCore.kShared; }"]
+            if (IsPlayerSim(s)) { PatchCounters()[kCpExempt]++; return ObjShareCore.kGotTurn; }
             if (!CpRhTeleport(rh, slot, s, there, OjsMinutes(w.Start))) return ObjShareCore.kGotTurn;
             return ObjShareCore.kShared;
         }
@@ -330,6 +347,9 @@ namespace Ts3Fixes
                 list.Remove(s.ObjectId);
             }
             OjsRhList(rh, slot);  // the caller's cleanup reads the slot's list
+            // docs/1024: same exemption as CpRhIn, on the token-wait path
+            // mutant: ["rh teleport exemption dropped (token wait)", "if (IsPlayerSim(s)) { PatchCounters()[kCpExempt]++; return ObjShareCore.kGotTurn; }  // token wait", ""]
+            if (IsPlayerSim(s)) { PatchCounters()[kCpExempt]++; return ObjShareCore.kGotTurn; }  // token wait
             if (!CpRhTeleport(rh, slot, s, there, OjsMinutes(start))) return ObjShareCore.kGotTurn;
             return ObjShareCore.kShared;
         }
@@ -394,6 +414,36 @@ namespace Ts3Fixes
         public abstract class CpExitHook : RabbitHole
         {
             public Slot ExitHook(Sim a, Slot slotToUse, Sim horse, SimRabbitHoleState state, bool skipWait)
+            {
+                RkExit(this, a);   // docs/1003 (its own switch, [Clouded] RabbitHoleCloud): a seen paged-out lot pages in before the walk-out
+                // off: the game's body alone, nothing asked
+                if (skipWait || sCpMissing.Length > 0 || !ShortcutOn("crowdport")) return ExitOrig(a, slotToUse, horse, state, skipWait);
+                int d = CrowdPortCore.kNone;
+                RabbitHole rh = null;
+                bool eaSkip = false;
+                try
+                {
+                    rh = RabbitHoleProxy;
+                    eaSkip = a == null || CanSimSkipExitWait(a);
+                    if (!eaSkip)
+                    {
+                        int[] c = PatchCounters();
+                        c[kCpOutWaits]++;
+                        bool plain = horse == null && state == SimRabbitHoleState.Standing && a.IsHuman;
+                        d = rh == null || RabbitHoleTuning == null ? CrowdPortCore.kNone : CrowdPortCore.RhOut(true, false, CpScope(a), plain);
+                        if (d == CrowdPortCore.kExempt) c[kCpExempt]++;
+                        else if (d == CrowdPortCore.kNone && !plain) c[kCpNotPlain]++;
+                    }
+                }
+                catch (ResetException) { throw; }
+                catch (Exception ex) { CpError(3, ex); d = CrowdPortCore.kNone; eaSkip = false; }
+                if (eaSkip) return ExitOrig(a, slotToUse, horse, state, true);  // the game's answer, asked once
+                if (d != CrowdPortCore.kGo) return ExitOrig(a, slotToUse, horse, state, false);
+                CpExitWait(this, rh, a);
+                return ExitOrig(a, slotToUse, horse, state, true);
+            }
+            // v0.3.5 body of ExitHook, kept for saves with a Sim asleep in it (SsRemap lands the frame here by IL checksum; docs/1021 §5)
+            public Slot ExitHook_v035(Sim a, Slot slotToUse, Sim horse, SimRabbitHoleState state, bool skipWait)
             {
                 // off: the game's body alone, nothing asked
                 if (skipWait || sCpMissing.Length > 0 || !ShortcutOn("crowdport")) return ExitOrig(a, slotToUse, horse, state, skipWait);

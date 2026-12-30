@@ -83,7 +83,7 @@ Stopped: bp-rewind-refuse-dxvk failed (stopQueueOnFail): child rewind-smoke exit
 
 | job | start | min | result | verdict | exit | commit / private / largest free MB (before -> after) | counters changed | note |
 |---|---|---|---|---|---|---|---|---|
-| bp-rewind-plan | 19:02 (03:02) | 1.1 | **CRASH** | PASS: repro events fired<br>PASS: 0 new script errors (max 0) | - | ? -> ? | - | timing: invalid (job FAIL: crash: xcpt <pc> 26-11-16 03.03.00.txt; noise medium); build: asi 38fd79aa84eb ts3native.asi.rewind-park2-1115 ts3native 0.36.261-lanes1; ts3fixes tuning abdce0a6fef1 ts3fixes.package.master-dalexlol-405c-1115/ts3fixes.package.master-dalexlol-405d-1115/ts3fixes.package.master-merge-1115 (expected game-copy/ts3fixes.package.master-merge-1115); noise: medium (other a |
+| bp-rewind-plan | 19:02 (03:02) | 1.1 | **CRASH** | PASS: repro events fired<br>PASS: 0 new script errors (max 0) | - | ? -> ? | - | timing: invalid (job FAIL: crash: xcpt LAPTOP-M15 26-11-16 03.03.00.txt; noise medium); build: asi 38fd79aa84eb ts3native.asi.rewind-park2-1115 ts3native 0.36.261-lanes1; ts3fixes tuning abdce0a6fef1 ts3fixes.package.master-dalexlol-405c-1115/ts3fixes.package.master-dalexlol-405d-1115/ts3fixes.package.master-merge-1115 (expected game-copy/ts3fixes.package.master-merge-1115); noise: medium (other a |
 
 Stopped: bp-rewind-plan failed (stopQueueOnFail): cycle.ts --save exit 1; probe server exited (0) for ~60 s (fail-fast guard).
 

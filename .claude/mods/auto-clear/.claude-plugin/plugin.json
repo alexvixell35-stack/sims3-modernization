@@ -1,1 +1,1 @@
-{"name":"auto-clear","version":"0.3.1","description":"At 140k context tokens by default, hard limit 180k: save a handoff, 60 s cancel window, /clear, then /handoff"}
+{"name":"auto-clear","version":"0.3.3","description":"At 140k context tokens: save a handoff, 60 s cancel window, /clear, then /handoff"}

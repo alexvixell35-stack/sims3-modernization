@@ -1,5 +1,5 @@
 {
   "name": "ts3-local",
   "owner": { "name": "local" },
-  "plugins": [{ "name": "auto-clear", "source": "./auto-clear", "description": "Automatic clear and handoff at 140k context tokens, hard limit 180k" }]
+  "plugins": [{ "name": "report-batch", "source": "./report-batch", "description": "Agent reports reach the main session in batches of 3 or after 120 s" }, { "name": "auto-clear", "source": "./auto-clear", "description": "Automatic clear and handoff at 140k context tokens, hard limit 180k" }]
 }

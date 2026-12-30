@@ -224,3 +224,24 @@ Pre-mortem of this branch: a Lenovo sweep repro with another tag is not split (a
 `-fold` already in it strips the suffix first; a refused repro id leaves the queue unwritten (repros are appended first, queue second, so a
 failed queue write leaves new repros behind: harmless, ids are unique). Static review: the J and split modules only read; `--apply` never
 opens an existing queue for writing (`wx`).
+
+## Wrong-edition asi check (2026-12-28, branch `bugfix/swrenew-null-1227`)
+
+A Steam 1.67 asi parked as `-ea169` passed the build check (name, sha and version all match) and the EA game skipped all of
+it (swrenew `snb-on` FAIL). `builds.ts add` and `queue.ts --dry-run` now call `eaEditionProblem`: a `-ea169` name (or, at
+the dry run, a queue with `edition: ea`) needs the `EA app 1.69.47` host string in the file, and a file with it needs one of
+the two. A file missing locally is not checked. Selftest: `builds.ts --self-check`.
+
+Found by a local survey of `game-copy`: 9 `ts3native.asi.*-ea169` files lack the string, among them `mononull-1227-ea169`
+(in builds.json, pinned by `mono-null-ip-1227-ea`) and `family-switch3-1227-ea169`. Their owners must rebuild; their dry
+runs now refuse.
+
+### Static review
+Read the diff: the string is `TS3A_HOST_NAME` of `ts3addr-ea169.h`; Steam (`Steam 1.67`) and retail (`retail 1.67`) builds do
+not carry it [verified: the Steam file and the rebuilt EA file]. `add` for inis, agents and apex files is unaffected. No
+shipped code, switch, teleport, fake or save path.
+
+### Pre-mortem
+- A later EA app version changes the host name: every add and EA dry run refuses until the string is updated (loud, safe).
+- A real run without a dry run does not check edition: the job fails on its `logRequire` line, as before.
+- A retail asi parked as `-ea169` is refused too (correct).

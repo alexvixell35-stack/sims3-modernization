@@ -82,7 +82,8 @@ namespace Ts3Fixes
         // (its Sim lives, so OnSeasonTransition keeps it). al331 at ~100 min: 577 such listeners on dead Sims, each pinning
         // that Sim object. The pass removes, with EA's EventTracker.RemoveListener (deferred by EA while the event is being
         // sent), the listeners whose Motives belongs to a gone Sim (errortrapsims' rule: destroyed, or not its description's Sim) [2073] or is no longer its live Sim's Motives [2074],
-        // and clears that Motives' field. The Sim's current Motives keeps its own listener.
+        // and clears that Motives' field. The Sim's current Motives keeps its own listener. A household, selected or unknown-scope Sim
+        // that still has its object keeps all of them. A held Sim's new body has a new Motives (Sim.OnStartup), which registers itself.
         static FieldInfo sEvtListeners, sMotSim, sMotSeasonL;
         static bool sSeasTried, sSeasThrew;
 
@@ -120,9 +121,9 @@ namespace Ts3Fixes
                         Sims3.Gameplay.Autonomy.Motives m = dl == null || dl.Delegate == null ? null : dl.Delegate.Target as Sims3.Gameplay.Autonomy.Motives;
                         if (m == null) continue;
                         Sim s = sMotSim.GetValue(m) as Sim;
-                        if (s == null || EtSimGone(s)) dead++;
-                        else if (s.Autonomy != null && s.Motives != m) stale++;
-                        else continue;
+                        bool gone = s == null || SimGone(s), other = !gone && EtSimGone(s);
+                        if (!DeadRefsCore.SeasonDrop(gone, !gone && IsPlayerDesc(s.SimDescription), other, !gone && s.Autonomy != null && s.Motives != m)) continue;
+                        if (gone || other) dead++; else stale++;
                         drop.Add(dl);
                         owners.Add(m);
                     }

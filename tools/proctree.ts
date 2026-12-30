@@ -1,5 +1,5 @@
 // Process-tree hygiene for test tooling (2026-12-12): a Windows child.kill() ends only that pid, its children survive and pile up
-// (orphaned workers, rewind-toy.exe). Use:  const c = track(spawn(...)); guardExit();  ... killTree(pid) for a timeout.
+// (orphaned workers, rewind-toy.exe). Use:  const c = track(spawn(..., { windowsHide: true })); guardExit();  ... killTree(pid) for a timeout.
 //   killTree(pid)       whole tree, synchronous (taskkill /T /F; Linux/macOS: the pid and its descendants from ps, SIGKILL)
 //   track(child)        remembered until it closes; guardExit() kills every tracked tree on process exit and on SIGINT/SIGTERM/SIGHUP/SIGBREAK
 //   killUnder(dir)      every process whose executable or command line is under dir (a temp build folder), nothing else
@@ -128,10 +128,10 @@ async function selfCheck() {
     mkdirSync(join(tmp, 'tools', 'harness'), { recursive: true });
     const gc = join(tmp, 'tools', 'harness', 'leak-gc.ts'), mid = join(tmp, 'tools', 'harness', 'leak-mid.ts'), par = join(tmp, 'par.ts');
     writeFileSync(gc, 'setInterval(() => {}, 1000);\n');   // grandchild: lives until killed
-    writeFileSync(mid, `import { spawn } from 'node:child_process';\nconst g = spawn(process.execPath, [${JSON.stringify(gc)}, '--self-check'], { stdio: 'ignore' });\nconsole.log('GC ' + g.pid);\nsetInterval(() => {}, 1000);\n`);
+    writeFileSync(mid, `import { spawn } from 'node:child_process';\nconst g = spawn(process.execPath, [${JSON.stringify(gc)}, '--self-check'], { stdio: 'ignore', windowsHide: true });\nconsole.log('GC ' + g.pid);\nsetInterval(() => {}, 1000);\n`);
     // parent: tracked child with a grandchild, then ends the way the argument says
     writeFileSync(par, `import { spawn } from 'node:child_process';\nimport { guardExit, killTree, track } from ${JSON.stringify(pathToFileURL(me).href)};\nguardExit();\n` +
-      `const c = track(spawn(process.execPath, [${JSON.stringify(mid)}, '--self-check'], { stdio: ['ignore', 'pipe', 'inherit'] }));\n` +
+      `const c = track(spawn(process.execPath, [${JSON.stringify(mid)}, '--self-check'], { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true }));\n` +
       `c.stdout.on('data', d => { const m = /GC (\\d+)/.exec(String(d)); if (!m) return; console.log('PIDS ' + c.pid + ' ' + m[1]);\n` +
       `  const how = process.argv[2]; if (how === 'exit') process.exit(0); if (how === 'signal') process.emit('SIGINT'); if (how === 'timeout') killTree(c.pid); });\nsetInterval(() => {}, 1000);\n`);
     const scenario = (how: string, mut = '') => new Promise<{ pids: number[]; parent: number }>((res, rej) => {

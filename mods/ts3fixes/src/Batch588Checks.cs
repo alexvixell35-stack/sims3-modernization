@@ -166,16 +166,16 @@ namespace Ts3Fixes
             return B582Line("sppensionprompt", on, "pension asked before the leave", fixedNow, "no job / school / other / no UI / bad request=" + controls, controls, sPpMissing, counters);
         }
 
-        // HhCleanupDupCheck run: a special or listed larger household is not folded into. Controls: off / normal.
+        // HhCleanupDupCheck run: a played or larger household keeps a shared Sim. Controls: off / normal.
         public static object HhCleanupDupCheck(string what)
         {
             string counters = B582Counters("hhcleanupdup", 2965, new[] { "cleanups run fixed", "shared-member loads (switch off)", "errors" }, sHdMissing);
             if (what == "result") return counters;
             if (what != "run") return "hhcleanupdup <run|result>";
             bool on = ShortcutOn("hhcleanupdup");
-            bool fixedNow = on && !HdMayFold(true, true, false) && !HdMayFold(true, false, true);
-            bool controls = HdMayFold(true, false, false) && HdMayFold(false, true, true);
-            return B582Line("hhcleanupdup", on, "special / listed household not folded into", fixedNow, "normal / off unchanged=" + controls, controls, sHdMissing, counters);
+            bool fixedNow = on && HhCleanupCore.Beats(true, false, 1, false, false, false, 4, true);
+            bool controls = HhCleanupCore.Beats(false, false, 4, false, false, false, 1, true) && !HhCleanupCore.Beats(false, true, 4, true, false, false, 1, false);
+            return B582Line("hhcleanupdup", on, "played household keeps a shared Sim", fixedNow, "size / special order=" + controls, controls, sHdMissing, counters);
         }
 
         // VirtualHomeShareCheck run: 10 lots at 0.5 draw from 0-5. Controls: off all; 1 lot; share 2 clamped.

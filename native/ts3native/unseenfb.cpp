@@ -302,6 +302,18 @@ static u8 UfSphereUnseen(const float* s) {
     }
     return 1;
 }
+// farview (ts3fixes FarView.cs, F1 of the far-Sim liveness design 2026-12-18): code 41 after 3-5 = the radius; answer 1 = the sphere
+// is inside the camera frustum (camera read, not wide), 0 = outside or unknown. The frustum alone, without the reach rule of code
+// 6: "in view", not "maybe seen". [not compiled]
+static u8 UfSphereInView(const float* s) {
+    UfCamFresh();
+    if (!g_unCam.ok || g_unCam.reach >= kUfWideReachM) return 0;
+    __declspec(align(16)) float sp[4] = {s[0], s[1], s[2], s[3]};
+    __try {
+        const void* fr = g_unFrustum();
+        return fr && g_unInFrustum(fr, NULL, sp) != 0 ? 1 : 0;
+    } __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
+}
 static u8 UfcListMsg(int code, DWORD lo);
 static u8 UfcC4LogMsg(DWORD lo);
 static u8 UfcFrozenMsg(DWORD lo);  // unseenfbc.cpp: code 27, docs/205 §2.3e pause gate
@@ -391,6 +403,13 @@ static u8 UfCamMsg(DWORD lo, DWORD hi) {
         return 1;
     }
     if (code >= 11 && code <= 13) return UfColourMsg(code);
+    if (code == 41) {  // farview: frustum only (UfSphereInView)
+        const bool all = g_ufQSet == 7;
+        g_ufQSet = 0;
+        if (!all || !(f >= 0.0f && f < 1000.0f)) return 0;
+        g_ufQ[3] = f;
+        return UfSphereInView(g_ufQ);
+    }
     if (code != 6) return 0;
     const bool all = g_ufQSet == 7;
     g_ufQSet = 0;

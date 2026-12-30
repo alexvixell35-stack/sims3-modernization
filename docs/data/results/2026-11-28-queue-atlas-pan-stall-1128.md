@@ -16,7 +16,7 @@ Stopped: pan-stitched-stall failed (stopQueueOnFail): FAIL: self check: ts3fixes
 |---|---|---|---|---|---|---|---|---|
 | pan-stitched-stall | 05:40 (13:40) | 0 | **FAIL** | FAIL: UNKNOWN: no ts3native.log copy, log rules not checked<br>FAIL: events not fired: log /^ts3native 0\.36\.307-m1126c / 0 lines (want >= 1)<br>PASS: 0 new script errors (max 0)<br>FAIL: UNKNOWN: no Bin/atlas.log, extraAsi log rules not checked (module not loaded?) | - | ? -> ? | - | timing: invalid (job FAIL: FAIL: UNKNOWN: no ts3native.log copy, log rules not checked; FAIL: events not fired: log /^ts3native 0\.36\.307-m1126c /; noise unknown; heavy tool taskstall) [cut: full row in the jsonl] |
 
-Stopped: pan-stitched-stall failed (stopQueueOnFail): ENOENT: no such file or directory, copyfile 'C:\Users\<user>\IdeaProjects\sims-3-modernization\.claude\worktrees\atlas-pan-stall2-1128\game-copy\ts3agent.package.pan1128b' -> 'C:\Users\<user>\IdeaProjects\sims-3-modernization\.claude\worktrees\atlas-pan-stall2-1128\build\ts3agent.package'.
+Stopped: pan-stitched-stall failed (stopQueueOnFail): ENOENT: no such file or directory, copyfile 'C:\Users\rodne\IdeaProjects\sims-3-modernization\.claude\worktrees\atlas-pan-stall2-1128\game-copy\ts3agent.package.pan1128b' -> 'C:\Users\rodne\IdeaProjects\sims-3-modernization\.claude\worktrees\atlas-pan-stall2-1128\build\ts3agent.package'.
 
 ## 2026-11-28T05:40 UTC, build b5be9b66c, jobs pan-stitched-stall
 

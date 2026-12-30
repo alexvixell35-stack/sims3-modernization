@@ -28,7 +28,7 @@ export function resolveVars(keys: string[], env: Record<string, string | undefin
 function mainCheckout(): string | undefined {
   try {
     const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'],
-      { cwd: import.meta.dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+      { cwd: import.meta.dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }).trim();
     return dirname(common);
   } catch { return undefined; }
 }
@@ -58,7 +58,7 @@ if (process.argv.includes('--self-check')) {
     process.exit(2);
   }
   const child = spawn(process.execPath, [vals.REA_MJS, '--mcp'], {
-    stdio: 'inherit',
+    stdio: 'inherit', windowsHide: true,
     env: {
       ...process.env,
       ...vals,

@@ -147,3 +147,27 @@ Sims (BP n 108: 5.6 / 14.8 / 70.5, IP n 72: 4.5 / 32.8 / 53.8, SV n 95: 7.9 / 35
 - Third: the deferred **OnStartup** (script, 4-9 ms p50): stays on the sim thread (alarms, interactions, SimUpdate task), but
   the spacing rule above gives it its own frame.
 
+## 4. Native create split (ME-7 of docs/340, built 2026-12-04, NOT RUN)
+
+The `native` row above (create minus OnCreation / OnStartup) is one number; FS-12 prebuild and FS-18 build spacing need to
+know which part of it to warm or spread. ts3native `[CreateSplit] Enabled=1` (default 0, `createsplit.cpp`) splits it: each
+timed create is a window (UserDiag op 60 from instprobe), five call sites on the script create path time the native parts,
+instprobe names the managed ones, and every tick of the window goes to exactly one part (exclusive time).
+
+| part | where | what |
+|---|---|---|
+| host | `Simulator.CreateObject` (managed push) minus the parts below | IC thunk `0x76D0E0`, override Hashtable conversion (outfit / CAS overrides), handle lookup |
+| resolve | host call sites `0xD7BADB` (`0x937F60`, OBJK key) / `0xD7BB0A` (`0xC6F170`, catalog key) minus the parts below | key / catalog / spec resolve, object resource reads, ReserveId, mask, AddObject |
+| alloc | `0x93A21C` -> `Object_Allocate 0x9361D0` | engine object block + component constructors |
+| compinit | `0x93A23F` -> `Object_InitComponents 0x9358E0` minus ctor | model, rig, footprint, slot init; event-0 handlers |
+| ctor | `0x94F58B` -> `ScriptComponent_CreateScriptObject 0x94F1C0` | managed proxy, `ScriptProxy.CreateLogic` (class lookup + constructor) |
+| place | `GlobalFunctions.GetInitializedScriptObject` (managed push) | proxy lookup + `SetPosition` |
+| other | row minus the parts above (signed) | `CreateObjectWithOverrides`' own managed code, the probe's channel calls |
+
+Sites [verified disassembly, Steam 1.67]; EA 1.69 and retail rows are 0 (unresolved), so the section SKIPs there. The parts
+sum to the row exactly (`CsSplit`, asserted by the native selftest `TestCreateSplit`); `other < 0` is flagged `over` (the
+native clock saw more than the managed row). Output: one `createsplit #<n> native <ms> = host .. resolve .. alloc .. compinit
+.. ctor .. place .. other .. (excl .., other by native clock ..) sum <ms> ok` line per create (the instprobe `inst #` line ends
+`createsplit #<n>`), and a `createsplit: summary` line with the means on `InstProbeSummary`. Not split further: compinit
+(model vs rig vs footprint are per-component vtable calls, no rel32 site). Queue `tools/harness/queues/me7-create-split-1204.json`
+(smoke + BP / IP / SV), build set `game-copy/me7-1204/`.

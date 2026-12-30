@@ -1,5 +1,21 @@
 using System;
 
+// mutant: ["mover on the lot teleported","hasLot && !onLot","hasLot"]
+// mutant: ["teleport out of a rabbit hole"," && !inRabbitHole",""]
+// mutant: ["dying Sim teleported"," && !dying",""]
+// mutant: ["second teleport queued"," && !teleportQueued",""]
+// mutant: ["fading Sim teleported"," && !fading",""]
+// mutant: ["near limit below 5 m","Math.Max(tuned, kMinNearMeters)","tuned"]
+// mutant: ["mover at the near limit not arrived","distanceToLot <= nearLimit","distanceToLot < nearLimit"]
+// mutant: ["PlaceSimHelper fade not EA's"," || declaringType == \"PlaceSimHelper\"",""]
+// mutant: ["watchdog arrival without a mover","if (!arrivalLeaf || !hasMover) return 0;","if (!arrivalLeaf) return 0;"]
+// mutant: ["lot move ends offscreen","toNpcLot && !hasLot ? 2 : 1","toNpcLot ? 2 : 1"]
+// mutant: ["watchdog limit below EA's longest walk","Math.Max(tuned, kEaLongestWalkMinutes + kWaveMarginMinutes)","tuned"]
+// mutant: ["watchdog limit without the wave stage","kEaLongestWalkMinutes + kWaveMarginMinutes)","kEaLongestWalkMinutes)"]
+// mutant: ["Exit in progress finished at once","!listed || exitSeenBefore ? 2 : 0","2"]
+// mutant: ["move at the limit ended","aliveMinutes > limitMinutes","aliveMinutes >= limitMinutes"]
+// mutant: ["moving flag kept by the move itself","isMovingSituation && !isSelf && !exited","isMovingSituation && !exited"]
+// mutant: ["guard exits an exited move","return !returned && !exited;","return !returned;"]
 namespace Ts3Fixes
 {
     // Game-independent rules of the household-move hang fixes (MoveHang.cs, docs/2048). The household gate is

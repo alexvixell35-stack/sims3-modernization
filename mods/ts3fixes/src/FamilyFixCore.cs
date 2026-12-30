@@ -1,5 +1,20 @@
 using System;
 
+// mutant: ["household Sim changed without the hh switch","return on && (hhOn || !player)","return on"]
+// mutant: ["hh switch alone acts","return on && (hhOn","return (on || hhOn) && (hhOn"]
+// mutant: ["marriage base swapped when the funds equal EA's base"," && familyFunds != eaBase",""]
+// mutant: ["tourist family moved with real funds","marriage && !foreign && !npcHousehold","marriage && !npcHousehold"]
+// mutant: ["NPC service household moved with real funds","marriage && !foreign && !npcHousehold","marriage && !foreign"]
+// mutant: ["share not capped by the member count","Math.Min(perPerson, 1f / (float)members)","perPerson"]
+// mutant: ["transfer not capped at max","t = Math.Min(t, max);",";"]
+// mutant: ["minimum transfer ignored","Math.Max(t, Math.Min(min, funds))","t"]
+// mutant: ["source funds go negative","Math.Max(baseFunds - transfer, 0)","baseFunds - transfer"]
+// mutant: ["funds probe passes a one-sided move","newTarget - targetFunds == funds - newSource","newTarget >= targetFunds"]
+// mutant: ["in-law through an unmarried partner","(spouseLink && married)","spouseLink"]
+// mutant: ["relationship state lowered","return current < target;","return current != target;"]
+// mutant: ["twins raise the mother once","? babies : 0","? 1 : 0"]
+// mutant: ["zero-weight paparazzo leaves its lot","if (hasCurrentLot) return kPapStay;","if (false) return kPapStay;"]
+// mutant: ["paparazzo with no community lot gets none","communityLots > 0 ? kPapCommunity : kPapEa","kPapCommunity"]
 namespace Ts3Fixes
 {
     // Game-independent rules of the family-tie, moving-money and paparazzi fixes (FamilyFix.cs, docs/2030).

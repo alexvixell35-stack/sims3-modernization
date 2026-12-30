@@ -101,9 +101,26 @@ function selfCheck() {
   blocked('git status; TS3_SELFTEST_FULL=1 node tools/harness/run-mutants.ts tools/x.ts');
   allowed('node tools/selftest-all.ts --full', {}, 'Read');
   allowed(undefined as unknown as string);
+  { // the hook as Claude Code runs it: only the hook's own environment (CI, or TS3_ROLE exactly 'helper') opens the gate; a command's inline env does not
+    const run = (cmd: string, env: Record<string, string>) => { const { CI: _c, TS3_ROLE: _r, ...base } = process.env;
+      const out = execFileSync(process.execPath, [import.meta.filename], { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: cmd }, cwd: import.meta.dirname }), env: { ...base, ...env }, encoding: 'utf8', windowsHide: true });
+      return /"permissionDecision":"deny"/.test(out); };
+    const full = 'TS3_SELFTEST_FULL=1 node tools/selftest-all.ts --full', mut = 'TS3_SELFTEST_FULL=1 node tools/harness/gate-check.ts --run-mutants-missing --branch feature/x';
+    assert.ok(run(full, {}) && run(mut, {}), 'hook: no CI, no role: --full and mutants denied');
+    assert.ok(!run(full, { TS3_ROLE: 'helper' }) && !run(mut, { TS3_ROLE: 'helper' }), 'hook: TS3_ROLE=helper in the hook env: allowed');
+    assert.ok(!run(full, { CI: 'true' }), 'hook: CI in the hook env: allowed');
+    for (const v of ['Helper', 'helper ', 'merger', '1', 'x']) assert.ok(run(full, { TS3_ROLE: v }), `hook: TS3_ROLE=${JSON.stringify(v)} is not the helper role`);
+    assert.ok(run(`TS3_ROLE=helper ${full}`, {}) && run(`export TS3_ROLE=helper; ${mut}`, {}), 'hook: TS3_ROLE=helper written in the command is no gate');
+    assert.ok(run('timeout 60 node tools/selftest-all.ts --full', { TS3_ROLE: 'helper' }), 'hook: the timeout wrapper stays blocked for the helper');
+  }
   console.log('selftest-scope-guard self-check ok');
 }
 
+// mutant: ["any TS3_ROLE value opens the guard", "process.env.TS3_ROLE === 'helper'", "!!process.env.TS3_ROLE"]
+// mutant: ["helper role for everyone", "process.env.TS3_ROLE === 'helper'", "true"]
+// mutant: ["inline TS3_ROLE=helper in the command opens the guard", "process.env.TS3_ROLE === 'helper'", "/TS3_ROLE=helper/.test(cmd)"]
+// mutant: ["helper role ignored", "process.env.TS3_ROLE === 'helper'", "false"]
+// mutant: ["CI ignored", "ci: !!process.env.CI ||", "ci:"]
 if (process.argv.includes('--self-check')) selfCheck();
 else if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
   try {
@@ -112,7 +129,7 @@ else if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.fil
     // the branch is only looked up when a gated command shows up (a git call per Bash command would be waste)
     let branch: string | undefined;
     if (cmd && /--full|run-mutants/.test(cmd)) { try { branch = execFileSync('git', ['-C', input.cwd ?? process.cwd(), 'rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { /* unknown branch = not allowed */ } }
-    const reason = decide(input.tool_name, cmd, { agentType: input.agent_type, branch, ci: !!process.env.CI });
+    const reason = decide(input.tool_name, cmd, { agentType: input.agent_type, branch, ci: !!process.env.CI || process.env.TS3_ROLE === 'helper' });   // Duet's poller launcher sets TS3_ROLE=helper (docs/1043)
     if (reason) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }));
   } catch (e) {
     process.stderr.write(`selftest-scope-guard: hook error, allowing: ${(e as Error).message}\n`);

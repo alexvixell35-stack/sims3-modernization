@@ -7,6 +7,8 @@
 //        share a tree for review: same checks, then push the one branch; no PR, no merge, no sync marker, never the default branch or an
 //        existing branch. --strip-extra: a second strip list for this publish only (same format as tools/public-strip.json);
 //        --readme-notice: text put as a quote at the top of README.md in the published tree only
+//        --append <tip sha>: add the new tree as a child commit of an existing branch whose public tip is exactly <tip sha> (history
+//        kept, plain fast-forward push, never a force push); a missing branch or another tip refuses
 //   node tools/publish-public.ts release v0.1.6 --native-version 0.36.40 --prev-ini <prev ts3native.ini> --prev-package <prev ts3fixes.package> --message-file <f> [--yes]
 //        sync, then (with --yes) tag the merge commit, watch the tag's build.yml run, download the draft's ts3native zip and
 //        verify it (asi version string, ini sha256 = the tested ini, enabled sections), check and attach the ts3fixes
@@ -29,6 +31,7 @@
 // network write (push, PR, merge, tag, upload, publish). --yes performs them. gh reads GH_TOKEN from the environment
 // (personal account: GH_TOKEN="$PERSONAL_GITHUB_TOKEN"); the script never prints it.
 import { execFileSync } from 'node:child_process';
+import { childEnv as ghChildEnv } from './harness/gh-dev.ts';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, copyFileSync, realpathSync } from 'node:fs';
 import { basename, join, resolve, relative, win32 } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -39,6 +42,7 @@ import { unzip, zip } from './mts-zip.ts';
 import { FEATURES, status } from './release-features.ts';
 import { check as checkReleaseDefaults, parseIni, parseTuning, pinnedTuningOff } from './release-defaults-check.ts';
 import { defaultBranch } from './default-branch.ts';
+import { cleanGitEnv } from './git-env.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 // built from pieces so this file survives its own scrub
@@ -47,7 +51,9 @@ const ROOT = resolve(import.meta.dirname, '..');
 // mutant: ["kept name matches as a prefix", "Public|Default|someone)(?:[^\\w~.-]|$))", "Public|Default|someone))"]
 // mutant: ["branch-only opens a PR", "if (o.branchOnly) { log(", "if (false) { log("]
 // mutant: ["branch-only takes the default branch", "if (o.branchOnly) refuseBranch(", "if (false) refuseBranch("]
-// mutant: ["branch-only takes an existing branch", "if (taken) throw", "if (false) throw"]
+// mutant: ["branch-only takes an existing branch", "else if (taken) throw", "else if (false) throw"]
+// mutant: ["append to a moved tip", "if (!taken.startsWith(o.appendTip)) throw", "if (false) throw"]
+// mutant: ["append starts a new history", "o.appendTip ? ['FETCH_HEAD'] : []", "[]"]
 // mutant: ["removeNew deletes public files too", "rx.test(f) && !pub.has(f)", "rx.test(f)"]
 // mutant: ["extra strip list ignored", "for (const l of [base, ...(extra ? [extra] : [])])", "for (const l of [base])"]
 // mutant: ["stale match rule accepted", "if (!changed.length) throw", "if (false) throw"]
@@ -76,6 +82,15 @@ const ROOT = resolve(import.meta.dirname, '..');
 // mutant: ["release job: missing job accepted","if (at === -1) throw","if (at === -2) throw"]
 // mutant: ["release job: empty job accepted","if (!out.length) throw","if (false) throw"]
 // mutant: ["release job: no TAG","TAG: tag, GH_TOKEN","GH_TOKEN"]
+// mutant: ["rcBase: plain -vNNN kept", "(v\\d+(rc\\d[0-9a-z]*)?|", "(v\\d+rc\\d[0-9a-z]*|"]
+// mutant: ["rcBase: -vNNN takes a letter", "(v\\d+(rc\\d[0-9a-z]*)?|", "(v\\d+[a-z]?(rc\\d[0-9a-z]*)?|"]
+// mutant: ["rcBase: bare -v stripped", "(v\\d+(rc\\d[0-9a-z]*)?|", "(v\\d*(rc\\d[0-9a-z]*)?|"]
+// mutant: ["rcBase: bare -rc stripped", "|(rc|m)\\d[0-9a-z]*)$/", "|(rc|m)\\d*[0-9a-z]*)$/"]
+// mutant: ["rcBase: not anchored at the end", "[0-9a-z]*)$/, '')", "[0-9a-z]*)/, '')"]
+// mutant: ["asiVersions: cut at the -", "[a-z]?(?:-[0-9a-z]+)?)(?![0-9a-z.-])/g)", "[a-z]?)\\b/g)"]
+// mutant: ["asiVersions: suffix not bounded", "(?:-[0-9a-z]+)?)(?![0-9a-z.-])/g)", "(?:-[0-9a-z]+)?)/g)"]
+// mutant: ["asiVersions: suffix takes a dot", "(?:-[0-9a-z]+)?)(?![0-9a-z.-])/g)", "(?:-[0-9a-z.]+)?)(?![0-9a-z.-])/g)"]
+// mutant: ["verifyZip: base of the tag not accepted", "new Set([nativeVersion, rcBase(nativeVersion)])", "new Set([nativeVersion])"]
 // mutant: ["release job: without -e","'--norc', '-e', '-c'","'--norc', '-c'"]
 // mutant: ["release job: ini not in the artifact place","copyFileSync(join(clone, 'native/ts3native/ts3native.ini'), join(clone, 'ts3native/ts3native.ini'));",""]
 // mutant: ["release job: red step passes","throw new Error(`public CI release job fails","if (0) throw new Error(`public CI release job fails"]
@@ -328,17 +343,22 @@ export function enabledSections(ini: string): string[] {
   return on;
 }
 
-// 0.36.295-rc1119b -> 0.36.295, 0.36.350-v035rc1 -> 0.36.350; other versions unchanged
-// RC builds carry -rc<date>, the release RC -v<NNN>rc<N> (0.36.350-v035rc1) or the master build tag -m<date> (0.36.305-m1124d); CI builds the tag as the base version
-export const rcBase = (v: string) => v.replace(/-(v\d+rc|rc|m)\d[0-9a-z]*$/, '');
+// 0.36.295-rc1119b -> 0.36.295, 0.36.350-v035rc1 -> 0.36.350, 0.36.374-v037 -> 0.36.374; other versions unchanged
+// RC builds carry -rc<date>, the release RC -v<NNN>rc<N> (0.36.350-v035rc1), the release build -v<NNN> (0.36.374-v037) or the master
+// build tag -m<date> (0.36.305-m1124d); CI builds the tag as the base version
+export const rcBase = (v: string) => v.replace(/-(v\d+(rc\d[0-9a-z]*)?|(rc|m)\d[0-9a-z]*)$/, '');
+
+// every 'ts3native <version>' in an asi, the whole version with its suffix ('ts3native 0.36.374-v037 2026-...'). It was cut at
+// the '-', so any other build of the same number passed verifyZip (0.36.374-rc1119b for 0.36.374-v037).
+export const asiVersions = (asi: string) => [...asi.matchAll(/ts3native (\d+\.\d+\.\d+[a-z]?(?:-[0-9a-z]+)?)(?![0-9a-z.-])/g)].map(m => m[1]);
 
 // the draft's ts3native-<tag>.zip: asi version, ini = tested ini; returns the enabled sections
 export function verifyZip(z: Buffer, nativeVersion: string, testedIni: Buffer): string[] {
   const files = unzip(z);
   const asi = files.get('ts3native.asi'), ini = files.get('ts3native.ini');
   if (!asi || !ini) throw new Error(`zip holds ${[...files.keys()].join(', ')}, want ts3native.asi + ts3native.ini`);
-  const versions = new Set([...asi.toString('latin1').matchAll(/ts3native (\d+\.\d+\.\d+[a-z]?)\b/g)].map(m => m[1]));
-  // an RC asi's version string ends at '-' for this regex, and CI builds the RC's tag as the base version: accept both
+  // the tested build itself, or the base version CI builds for the tag
+  const versions = new Set(asiVersions(asi.toString('latin1')));
   const want = new Set([nativeVersion, rcBase(nativeVersion)]);
   if (versions.size !== 1 || !want.has([...versions][0])) throw new Error(`asi version ${[...versions].join(', ') || 'none'}, want ts3native ${nativeVersion}`);
   // CI zips a CRLF ini, the tested one is LF; the game reads it via GetPrivateProfile, so compare without CRs
@@ -371,14 +391,14 @@ export function pickTagRun(runs: TagRun[], sha: string, pushedAtMs: number): num
 
 type Opts = { yes: boolean; repo: string; remote: string; src: string; ref: string; branch: string; message: string;
   authorName: string; authorEmail: string; tag?: string; nativeVersion?: string; ini: string; pkg: string; prevIni?: string; prevPkg?: string; quiet?: boolean; noMerge?: boolean; tmpRoot?: string;
-  branchOnly?: boolean; stripExtra?: Strip; stripMarker?: string; acceptLowStrip?: boolean; readmeNotice?: string; gh?: (args: string[]) => string };  // gh: self-check stub
+  branchOnly?: boolean; stripExtra?: Strip; stripMarker?: string; acceptLowStrip?: boolean; readmeNotice?: string; appendTip?: string; gh?: (args: string[]) => string };  // gh: self-check stub
 
 // Every child gets a timeout and no prompts (a credential helper waiting for input hung the queue-end sync 3x on 2026-11-09).
 // Network git/gh: 120 s, local git/tar: 30 s, node check scripts: 600 s. Auth for git over https comes from the env token as an
 // http extraheader passed through GIT_CONFIG_* (never on a command line, never logged); without a token the gh credential helper stays.
-const token = () => process.env.GH_TOKEN || process.env.PERSONAL_GITHUB_TOKEN || '';
+const token = () => ghChildEnv(process.env).GH_TOKEN || ''; // personal token only (never the PostNord GITHUB_TOKEN)
 export function childEnv(base: NodeJS.ProcessEnv, tok: string): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { ...base, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never', GH_PROMPT_DISABLED: '1' };
+  const env: NodeJS.ProcessEnv = { ...ghChildEnv(base), GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never', GH_PROMPT_DISABLED: '1' };
   if (tok) {
     env.GH_TOKEN = tok;
     Object.assign(env, { GIT_CONFIG_COUNT: '2', GIT_CONFIG_KEY_0: 'credential.helper', GIT_CONFIG_VALUE_0: '',
@@ -405,7 +425,9 @@ function run(cmd: string, args: string[], cwd?: string, input?: Buffer | string,
       const what = `${cmd === 'git' ? 'git ' + (args.find(x => /^[a-z]+$/.test(x) && !['core', 'credential'].includes(x)) ?? '') : cmd}`.trim();
       throw new Error(`${what} timed out after ${timeout / 1000} s; public sync skipped, run it by hand: node tools/publish-public.ts sync --yes --message-file <file> (check gh auth status / GH_TOKEN)`);
     }
-    if (cmd === process.execPath && e?.stdout) e.message += `\n${String(e.stdout).split(/\r?\n/).filter(l => /FAIL|Error|UNLISTED|VIOLATION|NOT RUN/.test(l)).slice(-15).join('\n')}`; // names the failed check
+    // the child's own output says why (stderr is printed by the CLI) (a bare "Command failed" hid a stripped-tree selftest FAIL, 2026-12-16)
+    const tail = `${e?.stdout ?? ''}`.trim().split(/\r?\n/).filter(Boolean).slice(-15).join('\n');
+    if (tail && e instanceof Error) e.message += `\n--- last output lines ---\n${tail}`;
     throw e;
   }
 }
@@ -428,6 +450,7 @@ export function publish(o: Opts): { clone: string; commit: string } {
   try { const r = publishIn(o, tmp); keep = !o.yes; return r; } finally { if (!keep) rmSync(tmp, { recursive: true, force: true }); }
 }
 function publishIn(o: Opts, tmp: string): { clone: string; commit: string } {
+  cleanGitEnv();
   const log = (s: string) => { if (!o.quiet) console.log(s); };
   const gh = o.gh ?? ((args: string[]) => run('gh', args));
   if (o.branchOnly && o.tag) throw new Error('--branch-only is for sync only');
@@ -463,10 +486,18 @@ function publishIn(o: Opts, tmp: string): { clone: string; commit: string } {
   step(`clone ${o.remote} -> ${clone}`);
   run('git', ['clone', '-q', '--depth', '1', '--filter=blob:none', '--no-checkout', '-c', 'core.autocrlf=false', ...(token() ? [] : ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential']), o.remote, clone]);
   if (o.branchOnly) refuseBranch(o.branch, git(clone, 'rev-parse', '--abbrev-ref', 'origin/HEAD').replace(/^origin\//, ''));
-  if (o.branchOnly) { const taken = git(clone, 'ls-remote', '--heads', 'origin', `refs/heads/${o.branch}`); if (taken) throw new Error(`--branch-only: ${o.branch} already exists on the remote`); }
+  if (o.appendTip && !o.branchOnly) throw new Error('--append is for --branch-only');
+  if (o.branchOnly) {
+    const taken = git(clone, 'ls-remote', '--heads', 'origin', `refs/heads/${o.branch}`);
+    if (o.appendTip) {
+      if (!taken) throw new Error(`--append: ${o.branch} is not on the remote`);
+      if (!taken.startsWith(o.appendTip)) throw new Error(`--append: ${o.branch} is at ${taken.slice(0, 10)}, not ${o.appendTip}`);
+      git(clone, 'fetch', '-q', '--depth', '1', 'origin', `refs/heads/${o.branch}`);
+    } else if (taken) throw new Error(`--branch-only: ${o.branch} already exists on the remote`);
+  }
   step(`branch ${o.branch}`);
   const publicPaths = git(clone, '-c', 'core.quotePath=false', 'ls-tree', '-r', '--name-only', 'HEAD').split('\n');
-  git(clone, 'switch', '-q', '-c', o.branch);
+  git(clone, 'switch', '-q', '-c', o.branch, ...(o.appendTip ? ['FETCH_HEAD'] : []));  // --append: child of the public tip
   step('empty the tree (git rm -rq . + clean)');
   if (git(clone, 'ls-files')) git(clone, 'rm', '-rq', '.');
   git(clone, 'clean', '-fdxq');
@@ -608,6 +639,7 @@ export function assetAs(file: string, name: string, dir: string): string {
 // --- self-check (offline) ---
 
 function selfCheck(): void {
+  cleanGitEnv();
   { // noreply-only authors
     assert.deepEqual(badCommitEmails(`${PUBLIC_AUTHOR.email}\n${PUBLIC_AUTHOR.email}\n`), []);
     assert.deepEqual(badCommitEmails('1+a@users.noreply.github.com\nme@example.com\r\nme@example.com'), ['me@example.com']);
@@ -761,8 +793,8 @@ function selfCheck(): void {
     assert.throws(() => ciJobScripts('jobs:\n  release:\n    steps: []\n', 'release'), /no run: step/, 'job without a step refused');
     // Windows: never the WSL launcher (System32 or the WindowsApps alias), even first on PATH; Git Bash from Program Files or PATH
     const has = (...ok: string[]) => (p: string) => ok.includes(p);
-    const wslFirst = 'C:\\WINDOWS\\system32;C:\\Users\\<user>\\AppData\\Local\\Microsoft\\WindowsApps;D:\\Git\\usr\\bin';
-    assert.equal(bashExe('win32', { PATH: wslFirst }, has('C:\\WINDOWS\\system32\\bash.exe', 'C:\\Users\\<user>\\AppData\\Local\\Microsoft\\WindowsApps\\bash.exe', 'D:\\Git\\usr\\bin\\bash.exe')), 'D:\\Git\\usr\\bin\\bash.exe', 'WSL bash.exe skipped');
+    const wslFirst = 'C:\\WINDOWS\\system32;C:\\Users\\user\\AppData\\Local\\Microsoft\\WindowsApps;D:\\Git\\usr\\bin';
+    assert.equal(bashExe('win32', { PATH: wslFirst }, has('C:\\WINDOWS\\system32\\bash.exe', 'C:\\Users\\user\\AppData\\Local\\Microsoft\\WindowsApps\\bash.exe', 'D:\\Git\\usr\\bin\\bash.exe')), 'D:\\Git\\usr\\bin\\bash.exe', 'WSL bash.exe skipped');
     assert.equal(bashExe('win32', { ProgramFiles: 'C:\\Program Files', PATH: wslFirst }, has('C:\\Program Files\\Git\\bin\\bash.exe', 'C:\\WINDOWS\\system32\\bash.exe')), 'C:\\Program Files\\Git\\bin\\bash.exe', 'Git Bash in Program Files first');
     assert.throws(() => bashExe('win32', { PATH: 'C:\\Windows\\System32' }, has('C:\\Windows\\System32\\bash.exe')), /no Git Bash/, 'only WSL bash: refused, not run');
     assert.equal(bashExe('linux', {}, () => false), 'bash', 'bash on PATH elsewhere');
@@ -805,7 +837,7 @@ function selfCheck(): void {
   assert.equal(rcBase('0.36.305-m1124d'), '0.36.305', 'master build tag stripped');
   assert.equal(rcBase('0.36.305-m'), '0.36.305-m', 'bare -m kept');
   // regexCases rcBase -vNNNrcN (docs/data/builds.json 0.36.350-v035rc1): match '0.36.350-v035rc1', '0.36.350-v035rc12', 'v0.3.5-v035rc1', 'v0.3.5-rc2', 'v0.2.13-rc1';
-  // non-match 'v0.3.5', '0.36.350-v035rc', '0.36.350-v035', 'v0.2.13-exp.20261118'
+  // non-match 'v0.3.5', '0.36.350-v035rc', '0.36.350-v', '0.36.350-v035b', 'v0.2.13-exp.20261118'
   assert.equal(rcBase('0.36.350-v035rc1'), '0.36.350', 'release RC suffix stripped (real builds.json version)');
   assert.equal(rcBase('0.36.350-v035rc12'), '0.36.350', 'two-digit release RC stripped');
   assert.equal(rcBase('v0.3.5'), 'v0.3.5', 'release tag kept');
@@ -813,14 +845,33 @@ function selfCheck(): void {
   assert.equal(rcBase('v0.3.5-rc2'), 'v0.3.5', 'plain rc stripped from a tag');
   assert.equal(rcBase('v0.2.13-rc1'), 'v0.2.13', 'real RC tag stripped');
   assert.equal(rcBase('0.36.350-v035rc'), '0.36.350-v035rc', 'bare -vNNNrc kept');
-  assert.equal(rcBase('0.36.350-v035'), '0.36.350-v035', '-vNNN without rc kept');
+  // regexCases rcBase -vNNN (release build, PR #3 8087976295): match '0.36.374-v037', 'v0.3.8-v038'; non-match '0.36.374-v', '0.36.374-v037b'
+  assert.equal(rcBase('0.36.374-v037'), '0.36.374', 'plain release suffix stripped');
+  assert.equal(rcBase('0.36.350-v035'), '0.36.350', 'another plain release suffix stripped');
+  assert.equal(rcBase('v0.3.8-v038'), 'v0.3.8', 'plain release suffix stripped from a tag');
+  assert.equal(rcBase('0.36.374-v'), '0.36.374-v', 'bare -v kept');
+  assert.equal(rcBase('0.36.374-v037b'), '0.36.374-v037b', '-vNNN with a letter kept');
+  assert.equal(rcBase('0.36.37a-v037'), '0.36.37a', 'hotfix letter stays in the base');
   assert.equal(rcBase('v0.2.13-exp.20261118'), 'v0.2.13-exp.20261118', 'experimental tag kept');
-  // real asi line 'ts3native 0.36.350-v035rc1 2026-12-12 13:21:55': the asi regex reads 0.36.350, so only the stripped base matches it
+  // regexCases asi version: match 'ts3native 0.36.350-v035rc1 2026-12-12 13:21:55' (reads 0.36.350-v035rc1), 'ts3native 0.36.37a\r\n',
+  // 'ts3native 0.36.376-thirdfold1223t PC check'; non-match 'ts3native crash report 1', 'ts3native %s mod cost report', 'ts3native 0.36.1.2', 'ts3native 0.36.374-v037.1'
+  const read = asiVersions;
+  assert.deepEqual(read('ts3native 0.36.350-v035rc1 2026-12-12 13:21:55'), ['0.36.350-v035rc1'], 'asi version read with its suffix');
+  assert.deepEqual(read('ts3native 0.36.37a\r\n'), ['0.36.37a'], 'asi hotfix version read');
+  assert.deepEqual(read('ts3native 0.36.376-thirdfold1223t PC check'), ['0.36.376-thirdfold1223t'], 'asi lane version read');
+  assert.deepEqual(read('ts3native crash report 1\0ts3native %s mod cost report\0ts3native 0.36.1.2 '), [], 'no version in other lines');
+  assert.deepEqual(read('ts3native 0.36.374-v037.1 '), [], 'a version with more after its suffix is no version');
   assert.deepEqual(verifyZip(z('0.36.350-v035rc1'), '0.36.350-v035rc1', ini), ['[GC]', '[RouteAsync]'], 'tested release RC asi ok');
   assert.throws(() => verifyZip(z('0.36.338-rc1211b'), '0.36.350-v035rc1', ini), /asi version 0.36.338/, 'older RC asi refused for a release RC');
   assert.deepEqual(verifyZip(z('0.36.295'), '0.36.295-rc1119b', ini), ['[GC]', '[RouteAsync]'], 'CI base build of an RC tag ok');
   assert.deepEqual(verifyZip(z('0.36.295-rc1119b'), '0.36.295-rc1119b', ini), ['[GC]', '[RouteAsync]'], 'tested RC asi ok');
   assert.throws(() => verifyZip(z('0.36.294'), '0.36.295-rc1119b', ini), /asi version 0.36.294/, 'other base refused for an RC');
+  assert.deepEqual(verifyZip(z('0.36.374-v037'), '0.36.374-v037', ini), ['[GC]', '[RouteAsync]'], 'tested release build asi ok');
+  assert.deepEqual(verifyZip(z('0.36.374'), '0.36.374-v037', ini), ['[GC]', '[RouteAsync]'], 'CI base build of a release tag ok');
+  assert.throws(() => verifyZip(z('0.36.373-v037'), '0.36.374-v037', ini), /asi version 0.36.373/, 'other number with -v037 refused');
+  assert.throws(() => verifyZip(z('0.36.37a'), '0.36.37-v037', ini), /asi version 0.36.37a/, 'hotfix asi is not the base of a release build');
+  assert.throws(() => verifyZip(z('0.36.374-rc1119b'), '0.36.374-v037', ini), /asi version 0.36.374-rc1119b/, 'another build of the same number refused');
+  assert.throws(() => verifyZip(z('0.36.374-v036'), '0.36.374-v037', ini), /asi version 0.36.374-v036/, 'other release suffix refused');
   assert.deepEqual(verifyZip(z('0.36.40', Buffer.from(ini.toString('latin1').replace(/\r?\n/g, '\r\n'), 'latin1')), '0.36.40', ini), ['[GC]', '[RouteAsync]'], 'CRLF ini accepted');
 
   const tunables = Object.values(FEATURES).flatMap(f => f.tuning ?? []);
@@ -887,6 +938,14 @@ function selfCheck(): void {
     assert.equal(run('git', ['--git-dir', bare, 'show', 'preview/t:README.md']), '> PREVIEW\n> second\n\n# T', 'notice on top of README.md');
     assert.equal(head(), before, '--branch-only leaves main alone'); assert.deepEqual(ghCalls, ['api'], '--branch-only opens no PR');
     assert.throws(() => publish(bo), /already exists on the remote/, '--branch-only never updates a branch');
+    { // --append: a child commit of the exact public tip, plain push; a wrong tip or a missing branch refuses
+      assert.throws(() => publish({ ...bo, appendTip: 'deadbeef' }), /is at .*, not deadbeef/, '--append refuses another tip');
+      assert.throws(() => publish({ ...bo, branch: 'preview/none', appendTip: br.commit }), /not on the remote/, '--append refuses a missing branch');
+      const ap = publish({ ...bo, appendTip: br.commit, readmeNotice: 'PREVIEW 2' });
+      assert.equal(run('git', ['--git-dir', bare, 'rev-parse', 'preview/t']), ap.commit, '--append moved the branch');
+      assert.equal(run('git', ['--git-dir', bare, 'rev-parse', 'preview/t^']), br.commit, '--append commit is a child of the old tip');
+      assert.equal(head(), before, '--append leaves main alone');
+    }
     assert.throws(() => publish({ ...bo, branch: 'main' }), /not the default branch/, '--branch-only refuses main');
     assert.throws(() => refuseBranch('release/main', 'release/main'), /not the default branch/); refuseBranch('preview/x-1', 'main');
     // strip guards (2026-12-13)
@@ -953,7 +1012,7 @@ if (import.meta.filename === resolve(process.argv[1] ?? '')) {
     yes: { type: 'boolean' }, 'dry-run': { type: 'boolean' }, 'self-check': { type: 'boolean' },
     repo: { type: 'string', default: 'rodneypantonial/sims3-modernization' }, remote: { type: 'string' }, ref: { type: 'string', default: 'master' },
     branch: { type: 'string' }, message: { type: 'string' }, 'message-file': { type: 'string' },
-    'if-behind': { type: 'boolean' }, 'no-merge': { type: 'boolean' }, 'branch-only': { type: 'boolean' }, 'strip-extra': { type: 'string' }, 'accept-low-strip': { type: 'boolean' }, 'readme-notice': { type: 'string' }, 'min-gap-min': { type: 'string', default: '60' },
+    'if-behind': { type: 'boolean' }, 'no-merge': { type: 'boolean' }, 'branch-only': { type: 'boolean' }, 'strip-extra': { type: 'string' }, 'accept-low-strip': { type: 'boolean' }, 'readme-notice': { type: 'string' }, append: { type: 'string' }, 'min-gap-min': { type: 'string', default: '60' },
     'author-name': { type: 'string' }, 'author-email': { type: 'string' }, 'native-version': { type: 'string' },
     'prev-ini': { type: 'string' }, 'prev-package': { type: 'string' },
     ini: { type: 'string', default: join(ROOT, 'native/ts3native/out/ts3native.ini') }, package: { type: 'string', default: join(ROOT, 'build/ts3fixes.package') },
@@ -964,6 +1023,7 @@ if (import.meta.filename === resolve(process.argv[1] ?? '')) {
       if (a.yes && a['dry-run']) throw new Error('--yes and --dry-run together');
       if (a['if-behind'] && p[0] !== 'sync') throw new Error('--if-behind is for sync only');
       if (a['no-merge'] && (p[0] !== 'sync' || a['if-behind'])) throw new Error('--no-merge is for a manual sync only');
+      if (a.append && !a['branch-only']) throw new Error('--append needs --branch-only');
       if (a['branch-only'] && (p[0] !== 'sync' || a['if-behind'] || a['no-merge'] || !a.branch)) throw new Error('--branch-only is for a manual sync and needs --branch <name>');
       const synced = a['if-behind'] || a.yes ? run('git', ['rev-parse', (a.ref ?? defaultBranch(ROOT))], ROOT) : ''; // read before the sync starts: a later commit is not marked synced
       if (a['if-behind']) {
@@ -984,7 +1044,7 @@ if (import.meta.filename === resolve(process.argv[1] ?? '')) {
       const r = publish({ yes: !!a.yes, repo: a.repo!, remote: a.remote ?? `https://github.com/${a.repo}.git`, src: ROOT, ref: (a.ref ?? defaultBranch(ROOT)),
         branch: a.branch ?? (tag ? `release/${tag}` : `sync/${new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-')}`), message, authorName, authorEmail,
         tag, nativeVersion: a['native-version'], ini: a.ini!, pkg: a.package!, prevIni: a['prev-ini'], prevPkg: a['prev-package'], noMerge: !!a['no-merge'],
-        branchOnly: !!a['branch-only'], stripExtra, acceptLowStrip: !!a['accept-low-strip'], readmeNotice: a['readme-notice'] ? readFileSync(a['readme-notice'], 'utf8') : undefined });
+        branchOnly: !!a['branch-only'], stripExtra, acceptLowStrip: !!a['accept-low-strip'], readmeNotice: a['readme-notice'] ? readFileSync(a['readme-notice'], 'utf8') : undefined, appendTip: a.append });
       console.log(a.yes ? 'done' : `dry run done; the clone stays for review: ${r.clone}`);
       if (a.yes) {
         rmSync(resolve(r.clone, '..'), { recursive: true, force: true });

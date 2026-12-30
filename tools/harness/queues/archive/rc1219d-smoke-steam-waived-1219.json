@@ -1,0 +1,57 @@
+{
+  "note": "rc1219d load/save smoke (steam): Baseline-BP-Spring, 2 min play, save, load again; proves the rebuilt ts3fixes (rc1219d-fold-1219-steam167) loads and saves. Correctness only.",
+  "stopQueueOnFail": true,
+  "agentPackage": "game-copy/ts3agent.package.rc1219d-fold-1219-steam167",
+  "gateBranch": "merge/rc1219d-prep-1219",
+  "gateWaived": "Rodney 2026-12-19 ~11:15 PHT: \"mutation records can come later, we waive it, we continue testing here and just test what mutation found for later\"; covers mutation records and the full-selftest stamp only (incremental 189 PASS, 0 FAIL); build comes from merge/rc1219d-prep-1219 @bc42f52eb7",
+  "edition": "steam",
+  "rewind": "off",
+  "regexCases": {
+    "^ts3native 0\\.36\\.370-rc1219n ": {
+      "match": [
+        "ts3native 0.36.370-rc1219n 2026-12-18 21:20:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.369-rc1219m 2026-12-18 15:20:00"
+      ]
+    },
+    "^FAIL\\b": {
+      "match": [
+        "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+        "FAIL uaf check: ring (err 8)"
+      ],
+      "noMatch": [
+        "OK   cas trim realm shape sites: 5 call sites",
+        "FAILED to open x",
+        "SKIP uaf check: EA heap Free not as expected"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "rc1219d-smoke-steam",
+      "note": "[est 11 min] [natural play, no cheats] Load Baseline-BP-Spring, hooks and shipped switches read back, 2 min fast play, save, load again, read back again. Pass: every step, 0 script errors, 0 FAIL lines, native version and package hash read back.",
+      "asi": "game-copy/ts3native.asi.rc1219d-fold-1219-steam167",
+      "iniBase": "game-copy/ts3native.ini.rc1219d-fold-1219-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.rc1219d-fold-1219-steam167",
+      "pinReason": "rc1219d: ts3fixes rebuilt with npcstallend household 12 h; asi/ini/agent bytes = rc1219c",
+      "releaseDefaults": true,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "v035-final3-smoke"
+      },
+      "timeoutMin": 15,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0\\.36\\.370-rc1219n ": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    }
+  ]
+}

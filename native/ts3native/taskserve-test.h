@@ -20,7 +20,7 @@ static HANDLE TsPost() {
     g_tsPosterDone = 0;
     g_tsPosterResult = 0;
     HANDLE h = CreateThread(NULL, 0, TsPoster, NULL, 0, NULL);
-    while (!g_invPosted) Sleep(0);
+    WAIT_WHILE(!g_invPosted, 0);
     return h;
 }
 static void TsRun() { TsRunTaskHook(g_fakeHost, NULL, (void*)0x1234, 1, 0); }

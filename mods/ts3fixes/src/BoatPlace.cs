@@ -68,6 +68,9 @@ namespace Ts3Fixes
         }
 
         // the point Vehicle.PlaceAt gets: pos, or the nearest startable cell for a townie boat on lot water
+        // FloatBits stays out of BplSpot's frame: BtSpot below it can sleep.
+        static uint BplBits(float f) { FloatBits b = default(FloatBits); b.F = f; return b.U; }
+
         static Vector3 BplSpot(Boat boat, Vector3 pos, Sim sim)
         {
             if (boat == null) return pos;
@@ -81,11 +84,8 @@ namespace Ts3Fixes
                 Lot lot = LotManager.GetLotAtPoint(pos);
                 if (lot == null || lot.IsWorldLot || lot.IsHouseboatLot()) return pos;
                 bool log = sBplLogged < kBplMaxLog;
-                FloatBits b = default(FloatBits);
-                b.F = pos.x;
-                if (!BplAsk(1, b.U)) return pos;  // ts3native without the channel
-                b.F = pos.z;
-                BplAsk(2, b.U);
+                if (!BplAsk(1, BplBits(pos.x))) return pos;  // ts3native without the channel
+                BplAsk(2, BplBits(pos.z));
                 BplAsk(3, (log ? 1u : 0u) | (uint)(boat.ObjectId.Value & 0xFFFFFFUL) << 8);  // answer unused: a start cell without a body counts too
                 if (!BplAsk(4, 0)) return pos;
                 bool same = BplAsk(4, 1);

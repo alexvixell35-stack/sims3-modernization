@@ -1,0 +1,172 @@
+{
+  "note": "Rerun of the identical FAIL (06b981ed OBJS off vs on): control,identical three times; a FAIL keeps the saves and takes a closing off save. Same build. NOT RUN.",
+  "agentPackage": "game-copy/ts3agent.package.thirdfold1223t-steam167",
+  "edition": "steam",
+  "rewind": "off",
+  "gateBranch": "merge/third-fold-1223",
+  "regexCases": {
+    "^ts3native 0[.]36[.]376-thirdfold1223t ": {
+      "match": [
+        "ts3native 0.36.376-thirdfold1223t 2026-12-23 12:00:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.376-thirdfold1223s 2026-12-23 11:38:00"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kRepairLostSim(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kSeatClash, kRepairLostSim, kA"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kSeatClash"
+      ]
+    },
+    "^FAIL\\b": {
+      "match": [
+        "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+        "FAIL uaf check: ring (err 8)"
+      ],
+      "noMatch": [
+        "OK   cas trim realm shape sites: 5 call sites",
+        "FAILED to open x",
+        "SKIP uaf check: EA heap Free not as expected"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "clouded: fault in": {
+      "match": [
+        "clouded: fault in teardown (0x00AB5130)"
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "[/]Users[/][^<]": {
+      "match": [
+        "path C:/Users/user/x",
+        "path C:/Users/user/Documents"
+      ],
+      "noMatch": [
+        "no path here",
+        "path <user>/Documents"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "bp-savematrix-identical-1",
+      "note": "[est 7 min] control + identical, release mode, Baseline-BP-Spring. Read the \"identical evidence\" line on a FAIL.",
+      "asi": "game-copy/ts3native.asi.thirdfold1223t-steam167",
+      "iniBase": "game-copy/ts3native.ini.thirdfold1223t-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.thirdfold1223t-steam167",
+      "pinReason": "final third fold build thirdfold1223t-steam167",
+      "releaseDefaults": true,
+      "agentArm": "sim_gone_load",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "matrix": [
+          "--cases",
+          "control,identical"
+        ]
+      },
+      "saveMatrix": {
+        "fixes": "shipped"
+      },
+      "timeoutMin": 40,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0[.]36[.]376-thirdfold1223t ": 1,
+        "^ts3fixes: settings on: (.*, )?kRepairLostSim(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "[/]Users[/][^<]": 0
+      }
+    },
+    {
+      "id": "bp-savematrix-identical-2",
+      "note": "[est 7 min] control + identical, release mode, Baseline-BP-Spring. Read the \"identical evidence\" line on a FAIL.",
+      "asi": "game-copy/ts3native.asi.thirdfold1223t-steam167",
+      "iniBase": "game-copy/ts3native.ini.thirdfold1223t-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.thirdfold1223t-steam167",
+      "pinReason": "final third fold build thirdfold1223t-steam167",
+      "releaseDefaults": true,
+      "agentArm": "sim_gone_load",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "matrix": [
+          "--cases",
+          "control,identical"
+        ]
+      },
+      "saveMatrix": {
+        "fixes": "shipped"
+      },
+      "timeoutMin": 40,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0[.]36[.]376-thirdfold1223t ": 1,
+        "^ts3fixes: settings on: (.*, )?kRepairLostSim(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "[/]Users[/][^<]": 0
+      }
+    },
+    {
+      "id": "bp-savematrix-identical-3",
+      "note": "[est 7 min] control + identical, release mode, Baseline-BP-Spring. Read the \"identical evidence\" line on a FAIL.",
+      "asi": "game-copy/ts3native.asi.thirdfold1223t-steam167",
+      "iniBase": "game-copy/ts3native.ini.thirdfold1223t-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.thirdfold1223t-steam167",
+      "pinReason": "final third fold build thirdfold1223t-steam167",
+      "releaseDefaults": true,
+      "agentArm": "sim_gone_load",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "matrix": [
+          "--cases",
+          "control,identical"
+        ]
+      },
+      "saveMatrix": {
+        "fixes": "shipped"
+      },
+      "timeoutMin": 40,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0[.]36[.]376-thirdfold1223t ": 1,
+        "^ts3fixes: settings on: (.*, )?kRepairLostSim(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "[/]Users[/][^<]": 0
+      }
+    }
+  ]
+}

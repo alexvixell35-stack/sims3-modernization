@@ -29,6 +29,7 @@ import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { summarize } from './machine-load.ts';
 import { classify, jsonlRows } from './run-verdict.ts';
 import { GAME_EXE } from './game-exe.ts';
+import { argv, runsQueue } from './proc-role.ts';
 import { readUsageFile, usageLine } from '../usage-latest.ts';
 
 const ROOT = process.env.TS3_REPO ?? join(import.meta.dirname, '..', '..');
@@ -139,13 +140,13 @@ export function chainRuns(text: string, script: string | null, defs = DEFS) {
 // the newest files of that queue under probe-out/queue (how: 'path' | 'cwd' | 'inferred')
 export type Proc = { pid: number; cmd: string; cwd?: string };
 export type LiveQueue = { pid: number; name: string; file: string; root: string | null; defs: string; how: string };
-const argv = (cmd: string) => [...cmd.matchAll(/"([^"]*)"|(\S+)/g)].map(m => m[1] ?? m[2]);
 const rootOfPath = (p: string) => /^(.*)[\\/]tools[\\/]harness[\\/](?:queues[\\/][^\\/]+|queue\.ts)$/.exec(p)?.[1] ?? null;
 export function liveQueues(procs: Proc[], roots: string[]): LiveQueue[] {
   const out: LiveQueue[] = [];
   for (const p of procs) {
-    const a = argv(p.cmd), i = a.findIndex(x => /harness[\\/]queue\.ts$/.test(x));
-    if (i < 0 || a.includes('--dry-run') || a.includes('--self-check')) continue;
+    // mutant: ["queue.ts only named is counted", "if (!runsQueue(p.cmd)) continue;", "if (!/queue\\.ts/.test(p.cmd)) continue;"]
+    if (!runsQueue(p.cmd)) continue;
+    const a = argv(p.cmd), i = a.findIndex(x => /(^|[\\/])queue\.ts$/i.test(x));
     const file = a.slice(i + 1).find(x => /\.json$/i.test(x)); if (!file) continue;
     const name = basename(file).replace(/\.json$/i, '');
     let root: string | null = null, how = 'path';
@@ -166,13 +167,13 @@ function processList(): Proc[] {
   try {
     if (process.platform === 'win32') {
       const j = execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command',
-        `Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match 'harness[\\/]queue\.ts' } | Select-Object ProcessId,CommandLine | ConvertTo-Json -Compress`],
+        `Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match 'queue\.ts' } | Select-Object ProcessId,CommandLine | ConvertTo-Json -Compress`],
         { windowsHide: true, timeout: 20000 }).toString().trim();
       if (!j) return [];
       return [JSON.parse(j)].flat().map((r: { ProcessId: number; CommandLine: string }) => ({ pid: r.ProcessId, cmd: r.CommandLine ?? '' }));
     }
     return execFileSync('ps', ['-eo', 'pid=,args='], { windowsHide: true, timeout: 20000 }).toString().split('\n').flatMap(l => {
-      const m = /^\s*(\d+)\s+(.*)$/.exec(l); if (!m || !/harness[\\/]queue\.ts/.test(m[2])) return [];
+      const m = /^\s*(\d+)\s+(.*)$/.exec(l); if (!m || !/queue\.ts/.test(m[2])) return [];
       let cwd: string | undefined; try { cwd = readlinkSync(`/proc/${m[1]}/cwd`); } catch { /* not Linux: no cwd */ }
       return [{ pid: Number(m[1]), cmd: m[2], cwd }];
     });
@@ -284,7 +285,8 @@ function selfCheck() {
       { pid: 2, cmd: `"C:\\Program Files\\nodejs\\node.exe" ${join(wt, 'tools', 'harness', 'queue.ts')} tools/harness/queues/wt-q.json --reuse` },
       { pid: 3, cmd: 'node tools/harness/queue.ts tools/harness/queues/wt-q.json' },
       { pid: 4, cmd: 'node tools/harness/queue.ts probe-out/x.json', cwd: wt },
-      { pid: 5, cmd: 'node tools/harness/queue.ts tools/harness/queues/wt-q.json --dry-run' }, { pid: 6, cmd: 'node other.ts' }], roots);
+      { pid: 5, cmd: 'node tools/harness/queue.ts tools/harness/queues/wt-q.json --dry-run' }, { pid: 6, cmd: 'node other.ts' },
+      { pid: 7, cmd: 'node tools/harness/gate-check.ts --run-mutants tools/harness/queue.ts --check x.json' }], roots);
     assert.deepEqual(lq.map(q => [q.pid, q.name, q.root, q.how]), [[1, 'wt-q', wt, 'path'], [2, 'wt-q', wt, 'path'], [3, 'wt-q', wt, 'inferred'], [4, 'x', wt, 'cwd']]);
     assert.equal(lq[2].defs, wd);
     // --all: runs of the date in every root (rows file or job logs), none from other dates

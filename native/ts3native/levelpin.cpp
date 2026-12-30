@@ -34,7 +34,7 @@ static LpRefreshFn g_lpRefresh = (LpRefreshFn)(uintptr_t)TS3A(0x00C8AD90);
 static const u8 kLpRefreshPro[12] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0, 0x83, 0xEC, 0x1C, 0x56, 0x8B, 0xF1};
 static const DWORD LP_PINNED = 0x80;
 
-static bool g_lpIcOk, g_lpCodeOk;
+static bool g_lpIcOk, g_lpCodeOk, g_lpOn;  // g_lpOn: the sim pump slot took LpPump (icguard.inl)
 static LONG g_lpCalls, g_lpUnpinned, g_lpChanged, g_lpNotPinned, g_lpNotNow, g_lpNone;
 
 static int __cdecl LpIcRefresh(DWORD lo, DWORD hi) {
@@ -75,6 +75,7 @@ static bool ApplyLevelPin(const wchar_t* ini) {
         return false;
     }
     const bool ok = SimPumpAdd(LpPump, "levelpin: LevelPinNative.Refresh registration");
+    g_lpOn = ok;
     Log("%s levelpin: LevelPinNative.Refresh %s (inert until ts3fixes levelpin calls it; docs/699)",
         ok ? "OK  " : "FAIL", ok ? "registered at the first sim pump" : "not registered (no sim pump slot)");
     return ok;

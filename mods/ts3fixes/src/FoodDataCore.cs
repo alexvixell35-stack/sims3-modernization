@@ -1,5 +1,18 @@
 using System.Collections.Generic;
 
+// mutant: ["another mod's value overwritten","Equals(now, bad) ? kFix : kSkip","kFix"]
+// mutant: ["fixed value fixed again","if (Equals(now, want)) return kDone;","if (false) return kDone;"]
+// mutant: ["twin given for a known key","string.IsNullOrEmpty(key) || known.Contains(key)","string.IsNullOrEmpty(key)"]
+// mutant: ["plural twin missed","return known.Contains(key + \"s\") ? key + \"s\" : null;","return null;"]
+// mutant: ["bar food with a group serving dropped","!single && !group","!single"]
+// mutant: ["unbuyable item counts as cheapest","a == b || a < 0","a == b"]
+// mutant: ["fish skipped in a general slot","!edible && !fish && !named","!edible && !named"]
+// mutant: ["named item skipped in a general slot","!edible && !fish && !named","!edible && !fish"]
+// mutant: ["general slots before specific ones","general[s] != (pass == 1)","general[s] != (pass == 0)"]
+// mutant: ["inedible item used in a general slot"," || (fixd && general[s] && skipGeneral[i])",""]
+// mutant: ["first match instead of the cheapest","if (Cheaper(price[i], price[best])) best = i;",";"]
+// mutant: ["one item fills two slots","used[best] = true; ",""]
+// mutant: ["pregnant Sim gets adult-only food","(teenOrBelow || pregnant)","teenOrBelow"]
 namespace Ts3Fixes
 {
     // Game-independent rules of the food data and leftovers fixes (FoodData.cs, docs/2049). Self-check: tools/selftest/fooddata.

@@ -8,7 +8,7 @@ Tool: `tools/harness/queue.ts` (docs/TESTING.md). Times UTC (PHT in brackets). R
 |---|---|---|---|---|---|---|---|---|
 | atlas-cawstitched-render4-wn2-1128 | 04:27 (12:27) | 0 | **FAIL** | FAIL: UNKNOWN: no ts3native.log copy, log rules not checked<br>FAIL: events not fired: log /^ts3native 0\.36\.306-m1126b / 0 lines (want >= 1); log /^OK   ea fix: PortalFlagRefs / 0 lines (want >= 1)<br>PASS: 0 new script errors (max 0)<br>FAIL: UNKNOWN: no Bin/atlas.log, extraAsi log rules not checked (module not loaded?) | - | ? -> ? | - | timing: invalid (job FAIL: FAIL: UNKNOWN: no ts3native.log copy, log rules not checked; FAIL: events not fired: log /^ts3native 0\.36\.306-m1126b /; noise unknown; correctness-only tool ProbeSnap.CallSites); [est 8 min] render check: camera shots over and beyond 2048 m. [est 35 min] [est 20 min] Atlas 4096 m RC world (G-008) with its 461 whole lots (Atlas docs/063 §12): source lot ids, buildings [cut: full row in the jsonl] |
 
-Stopped: atlas-cawstitched-render4-wn2-1128 failed (stopQueueOnFail): ENOENT: no such file or directory, copyfile 'C:\Users\<user>\IdeaProjects\sims-3-modernization\.claude\worktrees\verify-wn2-1128\game-copy\ts3agent.package.lot-target-1128i' -> 'C:\Users\<user>\IdeaProjects\sims-3-modernization\.claude\worktrees\verify-wn2-1128\build\ts3agent.package'.
+Stopped: atlas-cawstitched-render4-wn2-1128 failed (stopQueueOnFail): ENOENT: no such file or directory, copyfile 'C:\Users\rodne\IdeaProjects\sims-3-modernization\.claude\worktrees\verify-wn2-1128\game-copy\ts3agent.package.lot-target-1128i' -> 'C:\Users\rodne\IdeaProjects\sims-3-modernization\.claude\worktrees\verify-wn2-1128\build\ts3agent.package'.
 
 ## 2026-11-28T04:30 UTC, build 579e5d2aa, jobs atlas-cawstitched-render4-wn2-1128
 

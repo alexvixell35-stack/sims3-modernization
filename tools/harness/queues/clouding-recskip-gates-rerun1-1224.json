@@ -1,0 +1,251 @@
+{
+  "note": "Rerun: the record index and pick list left by an earlier job made game 1 a non-measuring load, so no list was written; they are cleared before launch. RecordSkip player-path gates live: join, lot-less build, build, buy, pair, venue, bulldoze, move-in (agent op recskip_gate). New game 1 writes the list, new game 2 skips, no save. Needs fixes .recskip-gates4-1224 or newer. HOLLOW if nothing was skipped or a gate did not fire. gateBranch removed: pins the gated set follow-up-fold-1224 (gate PASS 955fc05bdd)",
+  "agentPackage": "game-copy/ts3agent.package.follow-up-fold-1224",
+  "edition": "steam",
+  "rewind": "off",
+  "regexCases": {
+    "^FAIL\\b": {
+      "match": [
+        "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+        "FAIL uaf check: ring (err 8)"
+      ],
+      "noMatch": [
+        "OK   cas trim realm shape sites: 5 call sites",
+        "FAILED to open x",
+        "SKIP uaf check: EA heap Free not as expected"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "clouded: fault in": {
+      "match": [
+        "clouded: fault in teardown (0x00AB5130)"
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "cloudedborn: step threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0"
+      ]
+    },
+    "[/]Users[/][^<]": {
+      "match": [
+        "path C:/Users/user/x",
+        "path C:/Users/user/Documents"
+      ],
+      "noMatch": [
+        "no path here",
+        "path <user>/Documents"
+      ]
+    },
+    "recskip: tick threw": {
+      "match": [
+        "recskip: tick threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "recskip: player list lots=1 records=2 written=2"
+      ]
+    },
+    "clouded: recskip pick-written rows=[1-9][0-9]* lots=0 bytes=[1-9]": {
+      "match": [
+        "clouded: recskip pick-written rows=120 lots=0 bytes=8840"
+      ],
+      "noMatch": [
+        "clouded: recskip pick-written rows=0 lots=0 bytes=0"
+      ]
+    },
+    "recskip: player list lots=[1-9][0-9]* records=[1-9][0-9]* written=[1-9]": {
+      "match": [
+        "recskip: player list lots=3 records=120 written=120"
+      ],
+      "noMatch": [
+        "recskip: player list lots=0 records=0 written=0"
+      ]
+    },
+    "clouded: recskip world .* index rows [1-9][0-9]* pick [1-9]": {
+      "match": [
+        "clouded: recskip world Sunset Valley.world index rows 120 pick 40"
+      ],
+      "noMatch": [
+        "clouded: recskip world Sunset Valley.world index rows 0 (measuring) pick 0",
+        "clouded: recskip world Sunset Valley.world index rows 120 pick 0"
+      ]
+    },
+    "clouded: recskip open rows=[1-9][0-9]* .*skipped-bytes=\\d+": {
+      "match": [
+        "clouded: recskip open rows=120 measured=120 skipped=0 outstanding=0 mismatch=0 layer-ms=900 skipped-bytes=0"
+      ],
+      "noMatch": [
+        "clouded: recskip open rows=0 measured=0 skipped=0 outstanding=0 mismatch=0 layer-ms=0 skipped-bytes=0"
+      ]
+    },
+    "recskip: gate .* block": {
+      "match": [
+        "recskip: gate build lot=0x0000000000000000 out=5 block"
+      ],
+      "noMatch": [
+        "recskip: gate buy lot=0x00000000000000AB out=12 allow"
+      ]
+    },
+    "recskip: gates reported=1": {
+      "match": [
+        "recskip: gates reported=1"
+      ],
+      "noMatch": [
+        "recskip: gates reported=0"
+      ]
+    },
+    "recskip: gates NOT all patched": {
+      "match": [
+        "recskip: gates NOT all patched: no player list is written or used"
+      ],
+      "noMatch": [
+        "recskip: gate buy lot=0x1 out=1 allow"
+      ]
+    },
+    "clouded: recskip player-pagein-fail": {
+      "match": [
+        "clouded: recskip player-pagein-fail lot=0x1 rc=-7 left=2"
+      ],
+      "noMatch": [
+        "clouded: recskip pagein lot=0x1 io 0"
+      ]
+    },
+    "0\\.36\\.376-followfold1224b": {
+      "match": [
+        "ts3native 0.36.376-followfold1224b"
+      ],
+      "noMatch": [
+        "ts3native 0.36.376-thirdfold1223"
+      ]
+    },
+    "recskip: gatetest join lot=0x[0-9A-F]+ outbefore=[1-9]\\d* outafter=0 gate=allow joined=1 objs=\\S+ refreshed=1 ticked=1 paused=1 buildbuy=0 ringthrew=0": {
+      "match": [
+        "recskip: gatetest join lot=0x00000000000000AB outbefore=12 outafter=0 gate=allow joined=1 objs=3/15/15 refreshed=1 ticked=1 paused=1 buildbuy=0 ringthrew=0"
+      ],
+      "noMatch": [
+        "recskip: gatetest join none"
+      ]
+    },
+    "recskip: gatetest buildmode lot=0x0+ outbefore=0 outafter=0 gate=allow .* ringthrew=0": {
+      "match": [
+        "recskip: gatetest buildmode lot=0x0000000000000000 outbefore=0 outafter=0 gate=allow joined=0 objs=0/0/0 refreshed=0 ticked=0 paused=1 buildbuy=1 ringthrew=0"
+      ],
+      "noMatch": [
+        "recskip: gatetest buildmode none"
+      ]
+    },
+    "recskip: gatetest build lot=0x[0-9A-F]+ outbefore=[1-9]\\d* outafter=0 gate=allow .* refreshed=1 ticked=1 .* buildbuy=1 ringthrew=0": {
+      "match": [
+        "recskip: gatetest build lot=0x00000000000000AB outbefore=12 outafter=0 gate=allow joined=1 objs=3/15/15 refreshed=1 ticked=1 paused=1 buildbuy=1 ringthrew=0"
+      ],
+      "noMatch": [
+        "recskip: gatetest build none"
+      ]
+    },
+    "recskip: gatetest buy lot=0x[0-9A-F]+ outbefore=[1-9]\\d* outafter=0 gate=allow .* refreshed=1 ticked=1 .* buildbuy=1 ringthrew=0": {
+      "match": [
+        "recskip: gatetest buy lot=0x00000000000000AB outbefore=12 outafter=0 gate=allow joined=1 objs=3/15/15 refreshed=1 ticked=1 paused=1 buildbuy=1 ringthrew=0"
+      ],
+      "noMatch": [
+        "recskip: gatetest buy none"
+      ]
+    },
+    "recskip: gatetest pair lot=0x[0-9A-F]+ outbefore=[1-9]\\d* outafter=0 gate=allow .* ringthrew=0 waiting=1 second=allow": {
+      "match": [
+        "recskip: gatetest pair lot=0x00000000000000AB outbefore=12 outafter=0 gate=allow joined=1 objs=3/15/15 refreshed=1 ticked=1 paused=1 buildbuy=0 ringthrew=0 waiting=1 second=allow"
+      ],
+      "noMatch": [
+        "recskip: gatetest pair none"
+      ]
+    },
+    "recskip: gatetest venue lot=0x[0-9A-F]+ outbefore=[1-9]\\d* outafter=0 gate=allow .* ringthrew=0": {
+      "match": [
+        "recskip: gatetest venue lot=0x00000000000000AB outbefore=12 outafter=0 gate=allow joined=1 objs=3/15/15 refreshed=1 ticked=1 paused=1 buildbuy=0 ringthrew=0"
+      ],
+      "noMatch": [
+        "recskip: gatetest venue none"
+      ]
+    },
+    "recskip: gatetest bulldoze lot=0x[0-9A-F]+ outbefore=[1-9]\\d* outafter=0 gate=allow .* ringthrew=0": {
+      "match": [
+        "recskip: gatetest bulldoze lot=0x00000000000000AB outbefore=12 outafter=0 gate=allow joined=1 objs=3/15/15 refreshed=1 ticked=1 paused=1 buildbuy=0 ringthrew=0"
+      ],
+      "noMatch": [
+        "recskip: gatetest bulldoze none"
+      ]
+    },
+    "recskip: gatetest movein lot=0x[0-9A-F]+ outbefore=[1-9]\\d* outafter=0 gate=allow .* ringthrew=0": {
+      "match": [
+        "recskip: gatetest movein lot=0x00000000000000AB outbefore=12 outafter=0 gate=allow joined=1 objs=3/15/15 refreshed=1 ticked=1 paused=1 buildbuy=0 ringthrew=0"
+      ],
+      "noMatch": [
+        "recskip: gatetest movein none"
+      ]
+    }
+  },
+  "independentJobs": true,
+  "auditWaive": {
+    "wait-progress": "polls are bounded by maxS (<=330 s each); the stuck-poll guard needs a progress signal these catch-up / arrival steps do not print; a stall costs at most the step cap, then FAIL"
+  },
+  "jobs": [
+    {
+      "id": "recskip-gates-1224",
+      "note": "all player-path gates a test can drive",
+      "asi": "game-copy/ts3native.asi.follow-up-fold-1224",
+      "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224",
+      "fixesPackage": "game-copy/ts3fixes.package.follow-up-fold-1224",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 45,
+      "ini": {
+        "Clouded.RecordSkip": 1
+      },
+      "run": {
+        "repro": "clouded-recskip-gates"
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "recskip: tick threw": 0,
+        "[/]Users[/][^<]": 0,
+        "recskip: gate .* block": 0,
+        "recskip: gates NOT all patched": 0,
+        "clouded: recskip player-pagein-fail": 0
+      },
+      "logRequire": {
+        "clouded: recskip pick-written rows=[1-9][0-9]* lots=0 bytes=[1-9]": 1,
+        "recskip: player list lots=[1-9][0-9]* records=[1-9][0-9]* written=[1-9]": 1,
+        "clouded: recskip world .* index rows [1-9][0-9]* pick [1-9]": 1,
+        "clouded: recskip open rows=[1-9][0-9]* .*skipped-bytes=\\d+": 1,
+        "recskip: gates reported=1": 1,
+        "0\\.36\\.376-followfold1224b": 1
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded",
+        "ts3native/lw/clouded/skip",
+        "ts3native/lw/clouded/recskip"
+      ],
+      "rerunOf": "recskip-gates-1224"
+    }
+  ],
+  "repin": false
+}

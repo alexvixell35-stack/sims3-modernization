@@ -238,12 +238,63 @@ namespace Ts3Fixes
         }
 
         // Null = the game's behaviour. Reads, counts and plans the walk up; moves nothing.
+        // Frozen callers (RouteUse_v035 / _v034) and UseStart take the case itself; nothing of ours is in this frame while it plans.
         static BuCase BuBegin(Sim sim, Route r)
         {
+            long t = BuBeginKey(sim, r);
+            return BuTake(t);
+        }
+
+        static BuCase BuTake(long t)
+        {
+            BuCase k = SaveHold.Get<BuCase>(t);
+            SaveHold.Drop(t);
+            return k;
+        }
+
+        // The case behind a token (0 = none). The walk-up plan sleeps: this frame holds the token and game values only.
+        static long BuBeginKey(Sim sim, Route r)
+        {
+            GameObject obj;
+            bool walkUp;
+            long t = BuBeginCase(sim, r, out obj, out walkUp);
+            if (t == 0 || !walkUp) return t;
+            bool keep = false;
+            try
+            {
+                Route near = sim.CreateRoute();
+                near.DoRouteFail = false;
+                near.ExecutionFromNonSimTaskIsSafe = r.ExecutionFromNonSimTaskIsSafe;
+                near.SetOption(Route.RouteOption.DoLineOfSightCheckUserOverride, true);
+                near.PlanToPointRadialRange(obj, obj.PositionOnFloor, kBuNearMin, kBuNearMax, RouteDistancePreference.PreferNearestToRouteDestination,
+                    RouteOrientationPreference.TowardsObject, obj.LotCurrent.LotId, new int[] { obj.RoomId });
+                keep = BuBeginNear(sim, obj, t, near);
+                return keep ? t : 0;
+            }
+            finally { if (!keep) SaveHold.Drop(t); }
+        }
+
+        // After the walk-up plan. False: unreachable, or the case is gone (a load) = no case.
+        static bool BuBeginNear(Sim sim, GameObject obj, long t, Route near)
+        {
+            BuCase k = SaveHold.Get<BuCase>(t);
+            if (k == null) return false;
+            int[] c = PatchCounters();
+            if (!near.PlanResult.Succeeded()) { c[kBuUnreachable]++; BuCoolSet(sim, obj); return false; }
+            k.Near = near;
+            c[kBuNear]++;
+            return true;
+        }
+
+        // Everything before the walk-up plan. Never sleeps.
+        static long BuBeginCase(Sim sim, Route r, out GameObject obj, out bool walkUp)
+        {
+            obj = null;
+            walkUp = false;
             BuRec rec;
-            if (sim == null || sim.HasBeenDestroyed || sim.SimDescription == null || !sBuRecs.TryGetValue(r.Handle, out rec) || rec.N == 0) return null;
-            GameObject obj = r.DestObj as GameObject;
-            if (obj == null || !ReferenceEquals(obj, rec.D[rec.N - 1].mTargetObject)) return null;  // the list is of another plan of this route
+            if (sim == null || sim.HasBeenDestroyed || sim.SimDescription == null || !sBuRecs.TryGetValue(r.Handle, out rec) || rec.N == 0) return 0;
+            obj = r.DestObj as GameObject;
+            if (obj == null || !ReferenceEquals(obj, rec.D[rec.N - 1].mTargetObject)) return 0;  // the list is of another plan of this route
             int[] c = PatchCounters();
             c[kBuTries]++;
             RoutePlanResult pr = r.PlanResult;
@@ -255,32 +306,21 @@ namespace Ts3Fixes
             if (kind && d != BlockedUseCore.kGo && RuSlotCase(sim, obj)) d = BlockedUseCore.kGo;  // reachuse (ReachUse.cs, docs/686 §12): a chore at its target's own slots
             bool seat = kind && d != BlockedUseCore.kGo && SrSeatCase(sim, obj);  // seatreach (DoorSeat.cs, docs/686 §39): a seat's own slots
             if (seat) d = BlockedUseCore.kGo;
-            if (d == BlockedUseCore.kNone) { c[kBuNotKind]++; return null; }
-            if (d == BlockedUseCore.kWould) { c[kBuWould]++; return null; }
-            if (d == BlockedUseCore.kExempt) { c[kBuExempt]++; return null; }
+            if (d == BlockedUseCore.kNone) { c[kBuNotKind]++; return 0; }
+            if (d == BlockedUseCore.kWould) { c[kBuWould]++; return 0; }
+            if (d == BlockedUseCore.kExempt) { c[kBuExempt]++; return 0; }
             long last;
             if (sBuCool.TryGetValue(BuCoolKey(sim, obj), out last) && BlockedUseCore.Cooling(SimClock.CurrentTicks, last, SimClock.ConvertToTicks(kBuCooldownMinutes, TimeUnit.Minutes)))
-            { c[kBuCooling]++; return null; }
+            { c[kBuCooling]++; return 0; }
 
             BuCase k = new BuCase();
             k.Obj = obj; k.Rec = rec; k.Saved = pr; k.Seat = seat; k.Assist = assist;
             BuSlots s = BuReadSlots(sim, rec, false);
             float nearest = float.MaxValue;
             for (int i = 0; i < s.N; i++) if (s.Usable[i] && s.Dist[i] < nearest) nearest = s.Dist[i];
-            if (nearest == float.MaxValue) { c[kBuNoSlot]++; BuCoolSet(sim, obj); return null; }
-            if (BlockedUseCore.NeedNear(sim.LotCurrent == obj.LotCurrent, sim.Level == obj.Level, sim.RoomId == obj.RoomId, nearest, kBuNearMax))
-            {
-                Route near = sim.CreateRoute();
-                near.DoRouteFail = false;
-                near.ExecutionFromNonSimTaskIsSafe = r.ExecutionFromNonSimTaskIsSafe;
-                near.SetOption(Route.RouteOption.DoLineOfSightCheckUserOverride, true);
-                near.PlanToPointRadialRange(obj, obj.PositionOnFloor, kBuNearMin, kBuNearMax, RouteDistancePreference.PreferNearestToRouteDestination,
-                    RouteOrientationPreference.TowardsObject, obj.LotCurrent.LotId, new int[] { obj.RoomId });
-                if (!near.PlanResult.Succeeded()) { c[kBuUnreachable]++; BuCoolSet(sim, obj); return null; }
-                k.Near = near;
-                c[kBuNear]++;
-            }
-            return k;
+            if (nearest == float.MaxValue) { c[kBuNoSlot]++; BuCoolSet(sim, obj); return 0; }
+            walkUp = BlockedUseCore.NeedNear(sim.LotCurrent == obj.LotCurrent, sim.Level == obj.Level, sim.RoomId == obj.RoomId, nearest, kBuNearMax);
+            return SaveHold.Put(k);
         }
 
         static void BuRestoreOptions(Route r, BuCase k)
@@ -387,22 +427,56 @@ namespace Ts3Fixes
         static int BuApproachRest(Sim sim, Route r, long kt, out Vector3 snapPos, out Vector3 snapFwd, out bool snapSetFwd, out bool snapFade, out uint snapName, out uint snapTag)
         {
             snapPos = snapFwd = default(Vector3); snapSetFwd = snapFade = false; snapName = snapTag = 0;
-            BuCase k = SaveHold.Get<BuCase>(kt);
-            if (k == null) return BlockedUseCore.kKeep;
-            int[] c = PatchCounters();
-            GameObject obj = k.Obj;
-            bool here = sim.LotCurrent == obj.LotCurrent && sim.Level == obj.Level;
-            bool clipOk = false, simAtGoal = false;
-            float len = 0f;
-            RoutePlanResult pr = k.Saved;
-            if (sim.HasBeenDestroyed || sim.HasExitReason()) return BlockedUseCore.kKeep;  // cancelled or gone during a grace: the game's failure, no clip
-            bool noClip = k.Assist != null && !k.Assist.ClipWalk;  // reachplay's slots (crib, a jig): the goal repair only, a normal walk
+            bool here, noClip, optObjects, optOverride, optChecks;
+            RoutePlanResult saved;
+            if (!BuRestPre(sim, kt, out here, out noClip, out optObjects, out optOverride, out optChecks, out saved)) return BlockedUseCore.kKeep;
+            RoutePlanResult pr = default(RoutePlanResult);
             if (here)
             {
                 if (!noClip) r.SetOption(Route.RouteOption.PassThroughObjects, true);
                 r.SetOption(Route.RouteOption.UserOverrideSlotObstruction, true);
                 r.SetOption(Route.RouteOption.DoSlotObstructionChecksUserOverride, false);
-                pr = r.Plan();
+                pr = r.Plan();  // sleeps: no case of ours in this frame
+                if (SaveHold.Get<BuCase>(kt) == null)
+                {
+                    r.SetOption(Route.RouteOption.PassThroughObjects, optObjects);
+                    r.SetOption(Route.RouteOption.UserOverrideSlotObstruction, optOverride);
+                    r.SetOption(Route.RouteOption.DoSlotObstructionChecksUserOverride, optChecks);
+                    r.PlanResult = saved;  // else the game walks the through-objects plan with no remembered way out
+                    return BlockedUseCore.kKeep;
+                }
+            }
+            return BuRestPick(sim, r, kt, here, noClip, pr, out snapPos, out snapFwd, out snapSetFwd, out snapFade, out snapName, out snapTag);
+        }
+
+        // False: keep at once. Never sleeps.
+        static bool BuRestPre(Sim sim, long kt, out bool here, out bool noClip, out bool optObjects, out bool optOverride, out bool optChecks, out RoutePlanResult saved)
+        {
+            here = noClip = optObjects = optOverride = optChecks = false;
+            saved = default(RoutePlanResult);
+            BuCase k = SaveHold.Get<BuCase>(kt);
+            if (k == null) return false;
+            GameObject obj = k.Obj;
+            here = sim.LotCurrent == obj.LotCurrent && sim.Level == obj.Level;
+            if (sim.HasBeenDestroyed || sim.HasExitReason()) return false;  // cancelled or gone during a grace: the game's failure, no clip
+            noClip = k.Assist != null && !k.Assist.ClipWalk;  // reachplay's slots (crib, a jig): the goal repair only, a normal walk
+            optObjects = k.OptObjects; optOverride = k.OptOverride; optChecks = k.OptChecks;
+            saved = k.Saved;
+            return true;
+        }
+
+        // After the plan, never sleeps.
+        static int BuRestPick(Sim sim, Route r, long kt, bool here, bool noClip, RoutePlanResult pr, out Vector3 snapPos, out Vector3 snapFwd, out bool snapSetFwd, out bool snapFade, out uint snapName, out uint snapTag)
+        {
+            snapPos = snapFwd = default(Vector3); snapSetFwd = snapFade = false; snapName = snapTag = 0;
+            BuCase k = SaveHold.Get<BuCase>(kt);
+            int[] c = PatchCounters();
+            GameObject obj = k.Obj;
+            bool clipOk = false, simAtGoal = false;
+            float len = 0f;
+            if (!here) pr = k.Saved;
+            else
+            {
                 clipOk = pr.Succeeded();
                 if (clipOk)
                 {
@@ -464,6 +538,31 @@ namespace Ts3Fixes
             const int kStWalk = 7, kStWhs = 8;
 
             public bool RouteHook(Route r)
+            {
+                if (r == null) return RouteOrig(r);
+                if (r.PlanResult.mType != RoutePlanResultType.Succeeded) PrxPlanFailed(OwnerSim, r);  // petrelax (PetRelax.cs) may plan again
+                int s;
+                if (r.PlanResult.mType != RoutePlanResultType.Succeeded) s = RouteBlocked(r, false);
+                else
+                {
+                    // alibiwalk (AlibiWalk.cs, docs/691): an unseen NPC's long walk cut to its tail first, off by default. Called
+                    // here, not in a helper that runs the body: a helper frame under every walk hit the 63-frame interpreter
+                    // limit (docs/130 §11, v0.3.3 gate 2026-12-03).
+                    AlwBefore(OwnerSim, r);
+                    if (TgRouteStart(OwnerSim, r)) return false;   // docs/370 §136 far arm (unloaddesimfar): a route to a clouded lot, taken before the walk
+                    SpiRouteHook(OwnerSim, r);   // docs/384 P3: household route to a clouded / loading lot (kCloudedPageInEta, default off)
+                    if (RouteOrig(r)) return true;
+                    s = RouteEnded(r);
+                }
+                if (s == kStOrig) return RouteOrig(r);
+                if (s != kStQuiet) return s == kStYes;
+                bool show = r.DoRouteFail;  // viewlenient: the game's answer for a failed plan, its balloon switched off
+                r.DoRouteFail = false;
+                try { return RouteOrig(r); }
+                finally { r.DoRouteFail = show; }
+            }
+            // v0.3.5 body of RouteHook, kept for saves with a Sim asleep in it (SsRemap lands the frame here by IL checksum; docs/1021 §5)
+            public bool RouteHook_v035(Route r)
             {
                 if (r == null) return RouteOrig(r);
                 if (r.PlanResult.mType != RoutePlanResultType.Succeeded) PrxPlanFailed(OwnerSim, r);  // petrelax (PetRelax.cs) may plan again
@@ -681,11 +780,11 @@ namespace Ts3Fixes
                 h = 0;
                 walk = null;
                 // woohoosnap / pairsnap (WooHooSnap.cs, docs/686 §20): a WooHoo partner's or a paired social's failed plan
-                WhsCase w = null;
-                try { w = WhsBegin(sim, r, afterWalk); }
+                long wh = 0;
+                try { wh = WhsBegin(sim, r, afterWalk, out walk); }
                 catch (ResetException) { throw; }
                 catch (Exception e) { WhsError(false, 0, e); }
-                if (w != null) { walk = w.Near; h = SaveHold.Put(w); return kStWhs; }
+                if (wh != 0) { h = wh; return kStWhs; }
                 BuCase k = null;
                 try { k = BuBegin(sim, r); }
                 catch (ResetException) { throw; }
@@ -1138,22 +1237,16 @@ namespace Ts3Fixes
             {
                 h = 0;
                 walk = null;
-                UnCase k = null;
-                try { k = UnBegin(OwnerSim, r); }
+                try { h = UnBeginKey(OwnerSim, r); }
                 catch (ResetException) { throw; }
                 catch (Exception e) { UnError(0, e); }
-                if (k == null) return kStEa;
-                walk = k.Out;
-                h = SaveHold.Put(k);
-                return kStWalk;
+                walk = UnWay(h);
+                return walk == null ? kStEa : kStWalk;
             }
             int UnEnd(Route r, long h, bool walked)
             {
-                UnCase k = SaveHold.Get<UnCase>(h);
-                SaveHold.Drop(h);
-                if (k == null) return kStEa;
                 bool again = false;
-                try { again = UnAfter(OwnerSim, r, k, walked); }
+                try { again = UnAfterKey(OwnerSim, r, h, walked); }
                 catch (ResetException) { throw; }
                 catch (Exception e) { UnError(1, e); }
                 return again ? kStOrig : kStEa;
@@ -1193,8 +1286,44 @@ namespace Ts3Fixes
             sim = null; to = fwd = from = default(Vector3); setFwd = found = fade = snapIn = false; owner = 0;
             IScriptProxy f = route.Follower;
             sim = f != null ? f.Target as Sim : null;
+            Vector3 origin;
+            if (sim == null || !BuOutLook(sim, kind, r, out origin)) return false;
+            sBuBusy = true;
+            Route probe = sim.CreateRoute();
+            probe.DoRouteFail = false;
+            bool probeOk = BuValid(origin) && probe.PlanToPoint(origin).Succeeded();  // sleeps: no record of ours in this frame
+            if (!BuOutTake(sim, probeOk, out to, out owner, out snapIn)) return false;
+            fwd = sim.ForwardVector;
+            if (!BuValid(to) || !probe.IsPointRoutable(to))
+            {
+                Vector3 fp, ff;
+                if (Sims3.Gameplay.GlobalFunctions.FindGoodLocation(sim, new World.FindGoodLocationParams(BuValid(to) ? to : sim.Position), out fp, out ff)) { to = fp; fwd = ff; found = true; }
+            }
+            if (!BuValid(to)) return false;
+            from = sim.Position;
+            setFwd = found && BuValid(fwd);
+            fade = owner == 0 && HhSnapSeen(sim, to);
+            return true;
+        }
+
+        // The record after the probe plan. Never sleeps.
+        static bool BuOutTake(Sim sim, bool probeOk, out Vector3 to, out int owner, out bool snapIn)
+        {
+            to = default(Vector3); owner = 0; snapIn = false;
             BuExit x;
-            if (sim == null || !sBuExits.TryGetValue(sim.ObjectId.Value, out x)) return false;
+            if (!sBuExits.TryGetValue(sim.ObjectId.Value, out x)) return false;  // gone meanwhile (a load): as if nobody was remembered
+            sBuExits.Remove(sim.ObjectId.Value);
+            if (!BlockedUseCore.ExitSnap(false, true, probeOk)) { PatchCounters()[kBuWalkedOut]++; return false; }  // it can walk: the plan failed for its own reasons
+            to = x.Origin; owner = x.Owner; snapIn = x.Snap;
+            return true;
+        }
+
+        // The look before the way-out probe plan. Never sleeps.
+        static bool BuOutLook(Sim sim, int kind, RoutePlanResult r, out Vector3 origin)
+        {
+            origin = default(Vector3);
+            BuExit x;
+            if (!sBuExits.TryGetValue(sim.ObjectId.Value, out x)) return false;
             int[] c = PatchCounters();
             ulong id = sim.ObjectId.Value;
             Posture p = sim.Posture;
@@ -1205,24 +1334,7 @@ namespace Ts3Fixes
             if (look == BlockedUseCore.kExitWait) return false;
             if (look == BlockedUseCore.kExitGone || r.Succeeded()) { sBuExits.Remove(id); c[kBuWalkedOut]++; return false; }
             if (kind > 1) return false;  // a plan from a point the caller named says nothing about where the Sim stands
-            sBuBusy = true;
-            Route probe = sim.CreateRoute();
-            probe.DoRouteFail = false;
-            bool probeOk = BuValid(x.Origin) && probe.PlanToPoint(x.Origin).Succeeded();
-            sBuExits.Remove(id);
-            if (!BlockedUseCore.ExitSnap(false, true, probeOk)) { c[kBuWalkedOut]++; return false; }  // it can walk: the plan failed for its own reasons
-            to = x.Origin; fwd = sim.ForwardVector;
-            if (!BuValid(to) || !probe.IsPointRoutable(to))
-            {
-                Vector3 fp, ff;
-                if (Sims3.Gameplay.GlobalFunctions.FindGoodLocation(sim, new World.FindGoodLocationParams(BuValid(to) ? to : sim.Position), out fp, out ff)) { to = fp; fwd = ff; found = true; }
-            }
-            if (!BuValid(to)) return false;
-            from = sim.Position;
-            setFwd = found && BuValid(fwd);
-            owner = x.Owner;
-            fade = owner == 0 && HhSnapSeen(sim, to);
-            snapIn = x.Snap;
+            origin = x.Origin;
             return true;
         }
 

@@ -224,12 +224,47 @@ namespace Ts3Fixes
 
         // After the game's cycle handler. keep = its answer; failedBefore = the plan had failed when the cycle began.
         // failedBefore, keep and a plan that is still failed = the game left through the early return.
+        // SwfCycle's frame sleeps in path.Replan, so it holds only game types and primitives: a save stores the names of
+        // our types found there. SwfState is reached by key again after the wait.
+        const int kSwfKeep = 0, kSwfFalse = 1, kSwfProbe = 2, kSwfPushStep = 3, kSwfGiveUp = 4;
+
         static bool SwfCycle(object action, Sim sim, Route path, bool failedBefore, bool keep)
         {
             if (sim == null || path == null) return keep;
             int[] c = PatchCounters();
             try
             {
+                bool on, shl;
+                int n, pushes;
+                int step = SwfPlan(action, sim, path, failedBefore, keep, c, out on, out shl, out n, out pushes);
+                if (step == kSwfKeep) return keep;
+                if (step == kSwfFalse) return false;
+                if (step == kSwfGiveUp) { BtwGiveUp(sim); return false; }  // docs/953 (BathTwin.cs): walks on to a free twin
+                if (step == kSwfProbe)
+                {
+                    bool ok = false, noDest = false;
+                    path.SetOption(Route.RouteOption.BlockedByPeople, false);
+                    try
+                    {
+                        RoutePlanResult pass = path.Replan();
+                        ok = pass.Succeeded();
+                        noDest = pass.mType == RoutePlanResultType.FailedBecauseNoDestinationSpecified;
+                    }
+                    finally { if (!ok) path.SetOption(Route.RouteOption.BlockedByPeople, true); }  // the wait goes on as the game left it
+                    if (SwfProbed(action, sim, ok, noDest, on, shl, c)) return false;
+                }
+                SwfPushStep(action, sim, on, n, pushes, c);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { c[kSwfErrors]++; }
+            finally { for (int i = 0; i < kSwfMaxBlockers; i++) sSwfCand[i] = null; }
+            return keep;
+        }
+
+        static int SwfPlan(object action, Sim sim, Route path, bool failedBefore, bool keep, int[] c,
+            out bool on, out bool shl, out int n, out int pushes)
+        {
+                on = false; shl = false; n = 0; pushes = 0;
                 SwfState st = SwfStateOf(sim, action);
                 st.Cycles++;
                 RoutePlanResult res = path.PlanResult;
@@ -237,7 +272,7 @@ namespace Ts3Fixes
                 {
                     if (st.LockRun > 0 && res.Succeeded()) SwlCleared(st, c);  // the lock ended while the Sim waited
                     st.RunBlocked = 0; st.NamedN = 0; st.LockRun = 0;
-                    return keep;
+                    return kSwfKeep;
                 }
                 st.Blocked++; st.RunBlocked++;
                 c[kSwfBlockedCycles]++;
@@ -246,15 +281,15 @@ namespace Ts3Fixes
                 st.Plan = res.mType + " blocker " + res.mBlockerType;
 
                 bool fixOn = ShortcutOn("standwaitfix"), hhOn = true;  // docs/1024: wait resolution, no teleport, so every Sim (standwaitfixhh unused)
-                bool on = fixOn && SwfInScope(sim, hhOn);
+                on = fixOn && SwfInScope(sim, hhOn);
                 st.On = on;
                 if (fixOn && !on) { st.Exempt = true; c[kSwfExempt]++; }
 
                 if (res.mType != RoutePlanResultType.FailedBecauseDestinationPortalLocked) st.LockRun = 0;
                 else if (SwlCycle(st, sim, path, on && sim.HasExitReason(ExitReason.CancelExternal | ExitReason.MidRoutePushRequested), c))
-                    return false;  // not "elected to exit": the game's own end of a wait that ran out (route failed)
+                    return kSwfGiveUp;  // not "elected to exit": the game's own end of a wait that ran out (route failed)
 
-                int n = SwfBlockers(sim, path, res, hhOn || !fixOn);  // compare mode counts what both switches would do
+                n = SwfBlockers(sim, path, res, hhOn || !fixOn);  // compare mode counts what both switches would do
                 st.NamedN = n;
                 for (int i = 0; i < n && st.Who.Length < 160; i++)
                 {
@@ -276,18 +311,19 @@ namespace Ts3Fixes
 
                 if (d.Yield)
                 {
-                    if (!on) { if (st.WouldYield == 0) { st.WouldYield = st.Blocked; c[kSwfWouldYield]++; } return keep; }
+                    if (!on) { if (st.WouldYield == 0) { st.WouldYield = st.Blocked; c[kSwfWouldYield]++; } return kSwfKeep; }
                     // the game's own exit for a pushed or cancelled waiter, which its early return skipped
                     if (d.YieldTerminate) sSwfReturn.SetValue(action, RouteAction.ActionResult.Terminate);
                     ((RouteAction)action).AddFailureExplanation(RouteAction.FailureExplanation.CancelledByScript);
                     sSwfElected.SetValue(action, true);
                     st.Yielded = true; st.YieldCycle = st.Blocked;
                     c[kSwfYields]++;
-                    return false;
+                    return kSwfFalse;
                 }
 
+                pushes = d.Pushes;
                 // sharelanes (ShareLanes.cs, docs/686 §8), off by default: a portal the plan calls locked is tried without people at once
-                bool shl = d.PassAllowed && ShlPortalPass(sim, res, st.Blocked);
+                shl = d.PassAllowed && ShlPortalPass(sim, res, st.Blocked);
                 if (d.PassAllowed && (shl || StandWaitCore.PassDue(st.Blocked, ref st.NextPass, ref st.Delays, st.PushAcceptedLast)))
                 {
                     if (!on && !shl)
@@ -298,53 +334,49 @@ namespace Ts3Fixes
                     else
                     {
                         c[kSwfProbes]++; st.Probes++;
-                        bool ok = false, noDest = false;
-                        path.SetOption(Route.RouteOption.BlockedByPeople, false);
-                        try
-                        {
-                            RoutePlanResult pass = path.Replan();
-                            ok = pass.Succeeded();
-                            noDest = pass.mType == RoutePlanResultType.FailedBecauseNoDestinationSpecified;
-                        }
-                        finally { if (!ok) path.SetOption(Route.RouteOption.BlockedByPeople, true); }  // the wait goes on as the game left it
-                        if (ok)
-                        {
-                            // people were the only thing in the way: walk on as the game does after its timeout in a crowd
-                            sim.SimRoutingComponent.StartIgnoringObstacles(Instantiator.kStandWaitPassMinutes);
-                            sSwfReturn.SetValue(action, RouteAction.ActionResult.ContinueAndFollowPath);
-                            sSwfElected.SetValue(action, true);
-                            st.Passed = true; st.PassCycle = st.Blocked;
-                            c[shl && !on ? kShlPortalPass : kSwfPasses]++;
-                            return false;
-                        }
-                        if (shl) c[kShlPortalStillLocked]++;  // locked without people too: a real lock, the wait goes on
-                        if (on) StandWaitCore.PassFailed(st.Blocked, ref st.NextPass, Instantiator.kStandWaitPassEvery);
-                        // docs/686 §30 (StandWaitSocial.cs): a social's spot out of reach without people too ends the wait as the timeout does
-                        if (on && SwsPassFailed(st, sim, sim.HasExitReason(ExitReason.CancelExternal | ExitReason.MidRoutePushRequested), c)) return false;
-                        // docs/955 §2 (StandWaitNoDest.cs): no destination even without people, for any other interaction, ends it the same way
-                        if (on && SwnPassFailed(st, sim, noDest, sim.HasExitReason(ExitReason.CancelExternal | ExitReason.MidRoutePushRequested), c)) return false;
+                        return kSwfProbe;
                     }
                 }
+                return kSwfPushStep;
+        }
 
-                st.PushAcceptedLast = false;
-                if (d.Pushes > 0)
-                {
-                    if (!on) { if (st.WouldPush == 0) c[kSwfWouldPush]++; st.WouldPush += d.Pushes; return keep; }
-                    List<Sim> list = new List<Sim>(d.Pushes);
-                    for (int i = 0; i < n; i++) if (sSwfPush[i]) list.Add(sSwfCand[i]);
-                    c[kSwfPushCycles]++; c[kSwfPushed] += list.Count;
-                    st.PushCycles++; st.Pushed += list.Count; st.LastPushCycle = st.Blocked;
-                    sim.RoutingComponent.PushSims(list, false);  // the game's call in this handler: no wait for the pushed Sims
-                    foreach (Sim b in list)
-                        if (!b.HasBeenDestroyed && ((b.SimRoutingComponent != null && b.SimRoutingComponent.IsInvolvedInPush)
-                            || (b.InteractionQueue != null && b.InteractionQueue.HasInteractionOfType(SimRoutingComponent.BePushed.Singleton))))
-                            st.PushAcceptedLast = true;
-                }
+        // After the people-free plan of a probe. true = the cycle handler answers false.
+        static bool SwfProbed(object action, Sim sim, bool ok, bool noDest, bool on, bool shl, int[] c)
+        {
+            SwfState st = SwfStateOf(sim, action);
+            if (ok)
+            {
+                // people were the only thing in the way: walk on as the game does after its timeout in a crowd
+                sim.SimRoutingComponent.StartIgnoringObstacles(Instantiator.kStandWaitPassMinutes);
+                sSwfReturn.SetValue(action, RouteAction.ActionResult.ContinueAndFollowPath);
+                sSwfElected.SetValue(action, true);
+                st.Passed = true; st.PassCycle = st.Blocked;
+                c[shl && !on ? kShlPortalPass : kSwfPasses]++;
+                return true;
             }
-            catch (ResetException) { throw; }
-            catch (Exception) { c[kSwfErrors]++; }
-            finally { for (int i = 0; i < kSwfMaxBlockers; i++) sSwfCand[i] = null; }
-            return keep;
+            if (shl) c[kShlPortalStillLocked]++;  // locked without people too: a real lock, the wait goes on
+            if (on) StandWaitCore.PassFailed(st.Blocked, ref st.NextPass, Instantiator.kStandWaitPassEvery);
+            // docs/686 §30 (StandWaitSocial.cs): a social's spot out of reach without people too ends the wait as the timeout does
+            if (on && SwsPassFailed(st, sim, sim.HasExitReason(ExitReason.CancelExternal | ExitReason.MidRoutePushRequested), c)) return true;
+            // docs/955 §2 (StandWaitNoDest.cs): no destination even without people, for any other interaction, ends it the same way
+            return on && SwnPassFailed(st, sim, noDest, sim.HasExitReason(ExitReason.CancelExternal | ExitReason.MidRoutePushRequested), c);
+        }
+
+        static void SwfPushStep(object action, Sim sim, bool on, int n, int pushes, int[] c)
+        {
+            SwfState st = SwfStateOf(sim, action);
+            st.PushAcceptedLast = false;
+            if (pushes <= 0) return;
+            if (!on) { if (st.WouldPush == 0) c[kSwfWouldPush]++; st.WouldPush += pushes; return; }
+            List<Sim> list = new List<Sim>(pushes);
+            for (int i = 0; i < n; i++) if (sSwfPush[i]) list.Add(sSwfCand[i]);
+            c[kSwfPushCycles]++; c[kSwfPushed] += list.Count;
+            st.PushCycles++; st.Pushed += list.Count; st.LastPushCycle = st.Blocked;
+            sim.RoutingComponent.PushSims(list, false);  // the game's call in this handler: no wait for the pushed Sims
+            foreach (Sim b in list)
+                if (!b.HasBeenDestroyed && ((b.SimRoutingComponent != null && b.SimRoutingComponent.IsInvolvedInPush)
+                    || (b.InteractionQueue != null && b.InteractionQueue.HasInteractionOfType(SimRoutingComponent.BePushed.Singleton))))
+                    st.PushAcceptedLast = true;
         }
 
         // The Sim's running interaction; in a posture transition there is none, then the transition and what it is for.

@@ -50,9 +50,10 @@ namespace Ts3Agent
         {
             List<object> list = new List<object>();
             Household active = Household.ActiveHousehold;
+            string name = a.Str("name", null);  // only this household
             foreach (Household h in Household.sHouseholdList)
             {
-                if (h == null) continue;
+                if (h == null || (name != null && !string.Equals(h.Name, name, StringComparison.OrdinalIgnoreCase))) continue;
                 bool special = h.IsServiceNpcHousehold || h.IsPetHousehold || h.IsTouristHousehold
                                || h.IsAlienHousehold || h.IsMermaidHousehold || h.IsTravelHousehold;
                 if (special && !a.Bool("include_special", false)) continue;
@@ -62,8 +63,33 @@ namespace Ts3Agent
                 d["funds"] = h.FamilyFunds;
                 d["members"] = h.NumMembers;
                 d["active"] = h == active;
-                if (h.LotHome != null) d["home_lot"] = Util.LotName(h.LotHome);
+                if (h.LotHome != null)
+                {
+                    d["home_lot"] = Util.LotName(h.LotHome);
+                    d["home_id"] = Util.Id(h.LotHome.LotId);
+                    d["home_id_hex"] = "0x" + h.LotHome.LotId.ToString("X16");
+                }
                 else d["homeless"] = true;
+                // save-loss compare (tools/harness/household-diff.ts): who is in it, where they point, what kind it is
+                List<object> sims = new List<object>(), strays = new List<object>();
+                foreach (SimDescription sd in h.AllSimDescriptions)
+                {
+                    sims.Add(sd == null ? "null" : Util.Id(sd.SimDescriptionId));
+                    if (sd != null && sd.Household != h) strays.Add(Util.Id(sd.SimDescriptionId));
+                }
+                d["sims"] = sims;
+                d["strays"] = strays;
+                if (h.LotHome != null) d["home_lot_id"] = Util.Id(h.LotHome.LotId);
+                List<object> kinds = new List<object>();
+                if (h.IsServiceNpcHousehold) kinds.Add("service");
+                if (h.IsPetHousehold) kinds.Add("pet");
+                if (h.IsTouristHousehold) kinds.Add("tourist");
+                if (h.IsTravelHousehold) kinds.Add("travel");
+                if (h.IsAlienHousehold) kinds.Add("alien");
+                if (h.IsMermaidHousehold) kinds.Add("mermaid");
+                if (h.IsPreviousTravelerHousehold) kinds.Add("previous_traveller");
+                if (sims.Count == 0) kinds.Add("empty");
+                d["kinds"] = kinds;
                 list.Add(d);
             }
             return list;

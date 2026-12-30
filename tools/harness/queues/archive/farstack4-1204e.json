@@ -1,0 +1,1282 @@
+{
+  "note": "farstack4-1204e (2026-12-05): farstack4-1204d from farsim-fs10-push on, after the push line fix (321a09e1: Go Here when EA's GoHome test refuses a Sim on its home lot; a push EA did not queue fails by that name) and the FS-16 reserved-vehicle port (3e17a9ed); without farsim-fs10-level (passed in run d); everything else as farstack4-1204d. farstack4-1204d (2026-12-05): farstack4-1204c from farsim-fs10-level on, after the FS-10 / FS-16 check fix (c6609157: a contract line asks whether the park of the arm is over, not whether the Sim is parked now) and the farhold-sim-save check fix (b0ec7a72); without farsim-fs10-force and farsim-fs10-timer (passed in run c); everything else as farstack4-1204c. farstack4-1204c (2026-12-04): farstack4-1204 after the farsim-fs10-force fix (the line-8 fallback kept synchronous, FarSimPark.cs), without repros 1-5 of bp-farstack4-sims (passed in run 1) and the six log rules only farsurface-check meets; everything else as farstack4-1204. farstack4-1204 (2026-12-04, written + dry-run, NOT RUN): round 4 of the far stack, one build set game-copy/farstack4-1204/ (ts3native, ts3fixes, ts3agent from local/farstack4-1204). 4 jobs, est 177 min. Dropped for the 180-minute target (all listed in the jobs' notes or here): ip-farstack3-shadow (DT-1 shadow-long, a 36-min natural run over the 30-min rule) and both DT-2 replay-mode runs (each needs > 24 sim h, about 38-50 real min at ultra, to close its >= 6 hour lines: over the 30-min natural rule; run dt2-replaymode-1204 on its own); FS-7 gf2 / gf3 / gf5 and FS-8 due / retime / work / level / save (round-3 regressions, their paths run under FS-9..FS-16); FS-9/10 camera, contact, drift, own-clamp, dup-build, ageup-build, farsim-park-save and the fs10 chain re-runs; FO-7 apply-skip and FO-4 park-promote (covered by apply-save / apply-classes); FO-8 hhtoo (apply-classes again under HouseholdToo); FO-9 exposure (read-only tables); FO-10 zombie wake; FO-12 puddle wake; ME-7 IP and SV sessions.",
+  "rewind": "auto",
+  "stopQueueOnFail": true,
+  "agentPackage": "game-copy/farstack4-1204/ts3agent.package",
+  "regexCases": {
+    "^ts3native 0\\.36\\.311-m1203m ": {
+      "match": [
+        "ts3native 0.36.311-m1203m 2026-12-04 14:00:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.306-m1126b 2026-11-26 10:00:00"
+      ]
+    },
+    "^OK   far surface \\(docs/900\\): \\[Far\\] Surface=1, ts3native_far v1; ": {
+      "match": [
+        "OK   far surface (docs/900): [Far] Surface=1, ts3native_far v1; reads are 0 unless the ts3fixes mirror is current"
+      ],
+      "noMatch": [
+        "ts3fixes: far surface v1 on, models fs=2 fo=0"
+      ]
+    },
+    "^ts3fixes: far surface v1 on, models fs=2 fo=0$": {
+      "match": [
+        "ts3fixes: far surface v1 on, models fs=2 fo=0"
+      ],
+      "noMatch": [
+        "ts3fixes: far surface v2 on, models fs=2 fo=0",
+        "ts3fixes: far surface: quit callbacks=0"
+      ]
+    },
+    "^ts3fixes: far surface: check (all|mismatch): on 1, v 1 fs 2 fo 0, selected [Ss]elected, household (Household|Selected), gone id [Uu]nknown, npc ": {
+      "match": [
+        "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+        "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 7/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+        "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 3, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+        "ts3fixes: far surface: check mismatch: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home True, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+      ],
+      "noMatch": [
+        "ts3fixes: far surface: check all: on 0, v 0 fs 0 fo 0, selected Unknown, household Unknown, gone id Unknown, npc 0/8 Other, lots 142 not-household-or-unknown 0, home lot Unknown, object Unknown, generation 0, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+      ]
+    },
+    "^ts3fixes: far surface: check .*, npc (1/1|2/2|3/3|4/4|5/5|6/6|7/7|8/8) [Oo]ther, lots [1-9]\\d* not-household-or-unknown 0, home lot ": {
+      "match": [
+        "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+        "ts3fixes: far surface: check mismatch: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home True, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+      ],
+      "noMatch": [
+        "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 7/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+        "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 3, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+        "ts3fixes: far surface: check all: on 0, v 0 fs 0 fo 0, selected Unknown, household Unknown, gone id Unknown, npc 0/8 Other, lots 142 not-household-or-unknown 0, home lot Unknown, object Unknown, generation 0, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+        "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 0/0 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+        "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 3/4 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+      ]
+    },
+    "^ts3fixes: far surface: check .* not-household-or-unknown 0, home lot [Hh]ousehold, object [Hh]ousehold, generation [Ss]et, eval ": {
+      "match": [
+        "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+        "ts3fixes: far surface: check mismatch: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home True, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+        "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 7/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+        "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 0/0 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+        "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 3/4 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+      ],
+      "noMatch": [
+        "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 3, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+        "ts3fixes: far surface: check all: on 0, v 0 fs 0 fo 0, selected Unknown, household Unknown, gone id Unknown, npc 0/8 Other, lots 142 not-household-or-unknown 0, home lot Unknown, object Unknown, generation 0, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+      ]
+    },
+    "^ts3fixes: far surface: check .*, eval no inputs [Ff]alse, advance [Ff]alse, park home [Ff]alse, release [Ff]alse, parked [Ff]alse, held [Ff]alse, seed 0, save 0, miss [Ff]alse, trace 1, unregister [Ff]alse$": {
+      "match": [
+        "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+        "ts3fixes: far surface: check all: on 0, v 0 fs 0 fo 0, selected Unknown, household Unknown, gone id Unknown, npc 0/8 Other, lots 142 not-household-or-unknown 0, home lot Unknown, object Unknown, generation 0, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+        "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 7/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+      ],
+      "noMatch": [
+        "ts3fixes: far surface: check mismatch: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home True, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+      ]
+    },
+    "^ts3fixes: far surface: counts (all|mismatch): mirror generations [1-9]\\d* rows [1-9]\\d* drops \\d+ dead False; answered [1-9]\\d*, not available [1-9]\\d*, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches [01], errors 0$": {
+      "match": [
+        "ts3fixes: far surface: counts all: mirror generations 1 rows 160 drops 0 dead False; answered 170, not available 11, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 0, errors 0"
+      ],
+      "noMatch": [
+        "ts3fixes: far surface: counts all: mirror generations 0 rows 0 drops 0 dead True; answered 170, not available 11, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 0, errors 0",
+        "ts3fixes: far surface: counts mismatch: mirror generations 2 rows 320 drops 0 dead False; answered 340, not available 22, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 1, errors 2",
+        "ts3fixes: far surface: counts all: mirror generations 0 rows 0 drops 0 dead False; answered 0, not available 0, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 0, errors 0"
+      ]
+    },
+    "^ts3fixes: far surface: caller reports version mismatch, caller surface 0 fs 0 fo 0, ours 1 / 1 / 0$": {
+      "match": [
+        "ts3fixes: far surface: caller reports version mismatch, caller surface 0 fs 0 fo 0, ours 1 / 1 / 0"
+      ],
+      "noMatch": [
+        "ts3fixes: far surface v1 on, models fs=2 fo=0"
+      ]
+    },
+    "^ts3fixes: far surface: error ": {
+      "match": [
+        "ts3fixes: far surface: error NullReferenceException in ScopeOfSim"
+      ],
+      "noMatch": [
+        "ts3fixes: far surface: counts all: mirror generations 1 rows 160 drops 0 dead False; answered 170, not available 11, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 0, errors 0"
+      ]
+    },
+    "^ts3fixes: far surface: counts .*(park refused [1-9]|callbacks [1-9]|dropped [1-9]|wrong thread [1-9]|errors [1-9])": {
+      "match": [
+        "ts3fixes: far surface: counts mismatch: mirror generations 2 rows 320 drops 0 dead False; answered 340, not available 22, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 1, errors 2"
+      ],
+      "noMatch": [
+        "ts3fixes: far surface: counts all: mirror generations 1 rows 160 drops 0 dead False; answered 170, not available 11, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 0, errors 0",
+        "ts3fixes: far surface: counts all: mirror generations 0 rows 0 drops 0 dead False; answered 0, not available 0, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 0, errors 0"
+      ]
+    },
+    "^ts3fixes: far surface: check .* not-household-or-unknown [1-9]": {
+      "match": [
+        "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 3, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+      ],
+      "noMatch": [
+        "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+        "ts3fixes: far surface: check all: on 0, v 0 fs 0 fo 0, selected Unknown, household Unknown, gone id Unknown, npc 0/8 Other, lots 142 not-household-or-unknown 0, home lot Unknown, object Unknown, generation 0, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+      ]
+    },
+    "^ts3fixes: far surface: check .*(park home True|release True|parked True|held True)": {
+      "match": [
+        "ts3fixes: far surface: check mismatch: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home True, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+      ],
+      "noMatch": [
+        "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+        "ts3fixes: far surface: check all: on 0, v 0 fs 0 fo 0, selected Unknown, household Unknown, gone id Unknown, npc 0/8 Other, lots 142 not-household-or-unknown 0, home lot Unknown, object Unknown, generation 0, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+      ]
+    },
+    "^ts3fixes: far surface: quit callbacks=[1-9]": {
+      "match": [
+        "ts3fixes: far surface: quit callbacks=1"
+      ],
+      "noMatch": [
+        "ts3fixes: far surface: quit callbacks=0"
+      ]
+    },
+    "^FAIL( |$)": {
+      "match": [
+        "FAIL repro farsim-gf1-scope: step 6",
+        "FAIL repro farsim-park-save: step 6",
+        "FAIL repro farsim-dup-build: step 4",
+        "FAIL repro farsim-ageup-build: step 4",
+        "FAIL repro farsim-own-clamp: step 5"
+      ],
+      "noMatch": [
+        "farsimt3 park check: FAIL-safe line",
+        "OK   repro farsim-gf1-scope",
+        "OK   repro farsim-park-save",
+        "farsimoneinst: FAIL-safe line",
+        "OK   repro farsim-dup-build",
+        "OK   repro farsim-ageup-build",
+        "farsimt3 check: FAIL-safe line",
+        "OK   repro farsim-own-clamp"
+      ]
+    },
+    "^ts3fixes: farsidecar: flush before save, \\d+ lots left FarHold, still parked 0$": {
+      "match": [
+        "ts3fixes: farsidecar: flush before save, 4 lots left FarHold, still parked 0"
+      ],
+      "noMatch": [
+        "ts3fixes: farsidecar: flush before save, 4 lots left FarHold, still parked 1",
+        "ts3fixes: farsidecar: save, block of 12 lines, crc 5f0a91c3, refused 0, not written (no transport)"
+      ]
+    },
+    "^far: \\S+ \\S+: written, \\d+ lines, \\d+ bytes, \\d+ world blocks$": {
+      "match": [
+        "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
+      ],
+      "noMatch": [
+        "far: Baseline-BP-Spring.sims3 BridgePort: not written (write failed, old file deleted)"
+      ]
+    },
+    "^far: \\S+ \\S+: ok \\(\\d+ world blocks kept for the next write\\)$": {
+      "match": [
+        "far: Baseline-BP-Spring.sims3 BridgePort: ok (1 world blocks kept for the next write)"
+      ],
+      "noMatch": [
+        "far: Baseline-BP-Spring.sims3 BridgePort: stale (1 world blocks kept for the next write)",
+        "far: Baseline-BP-Spring.sims3 BridgePort: missing (0 world blocks kept for the next write)"
+      ]
+    },
+    "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": {
+      "match": [
+        "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on parked lot 0x5A1D3C0011223344, promoted",
+        "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on lot 0x5A1D3C0011223344, record dropped"
+      ],
+      "noMatch": [
+        "ts3fixes: farobj: counts; on True, light True, shadow False, probe False, hooks True, records 12 (high 14)",
+        "ts3fixes: farpark: counts; lot True, read True, parked 3 (high 5)"
+      ]
+    },
+    "^far: \\S+ \\S+: [btv]\\w+ \\(": {
+      "match": [
+        "far: Baseline-BP-Spring.sims3 BridgePort: bad (0 world blocks kept for the next write)",
+        "far: Baseline-BP-Spring.sims3 BridgePort: version (0 world blocks kept for the next write)",
+        "far: Baseline-BP-Spring.sims3 BridgePort: toobig (0 world blocks kept for the next write)"
+      ],
+      "noMatch": [
+        "far: Baseline-BP-Spring.sims3 BridgePort: ok (1 world blocks kept for the next write)",
+        "far: Baseline-BP-Spring.sims3 BridgePort: stale (1 world blocks kept for the next write)",
+        "far: Baseline-BP-Spring.sims3 BridgePort: missing (0 world blocks kept for the next write)",
+        "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
+      ]
+    },
+    "^far: \\S+ \\S+: not written ": {
+      "match": [
+        "far: Baseline-BP-Spring.sims3 BridgePort: not written (block refused or empty)"
+      ],
+      "noMatch": [
+        "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
+      ]
+    },
+    "^far: \\S+: put refused ": {
+      "match": [
+        "far: Baseline-BP-Spring.sims3: put refused (household id): {\"t\":\"E\",\"ticks\":\"1834100\",\"id\":\"77\""
+      ],
+      "noMatch": [
+        "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
+      ]
+    },
+    "^OK   inst probe \\(docs/325\\): \\[InstProbe\\] Enabled=1, ": {
+      "match": [
+        "OK   inst probe (docs/325): [InstProbe] Enabled=1, ts3fixes instprobe times each Sim instantiate / destroy by part from game start (instprobe: lines)"
+      ],
+      "noMatch": [
+        "OK   unseen bands (docs/322): edges 50,150,400,1000 m"
+      ]
+    },
+    "^ts3fixes: instprobe: on \\(docs/325\\), native \\[InstProbe\\] Enabled 1, ": {
+      "match": [
+        "ts3fixes: instprobe: on (docs/325), native [InstProbe] Enabled 1, switch instprobe False; measurement only, every hook calls EA unchanged"
+      ],
+      "noMatch": [
+        "ts3fixes: instprobe: on (docs/325), native [InstProbe] Enabled 0, switch instprobe True; measurement only, every hook calls EA unchanged"
+      ]
+    },
+    "^ts3fixes: instprobe: inst #\\d+ \\S+ scope (household|selected|npc|unknown) age \\S+ species \\S+ outfits \\d+ lot \\S+ path (pos|lot|offscreen)( nested)? t \\d+ total [\\d.]+ busy [\\d.]+ spot [\\d.]+ ageup [\\d.]+ create [\\d.]+ \\(native [\\d.]+ oncreation [\\d.]+ onstartup [\\d.]+\\) footprint [\\d.]+ initobj [\\d.]+ rest [\\d.]+ f0 [\\d.]+ f1 [\\d.]+ base [\\d.]+ yielded [01] ms": {
+      "match": [
+        "ts3fixes: instprobe: inst #12 visitor scope npc age YoungAdult species Human outfits 9 lot residential:1234 path pos t 5123456 total 41.20 busy 41.20 spot 0.00 ageup 0.00 create 30.10 (native 18.00 oncreation 7.10 onstartup 5.00) footprint 0.30 initobj 2.00 rest 8.80 f0 60.00 f1 18.00 base 16.70 yielded 0 ms",
+        "ts3fixes: instprobe: inst #3 load scope unknown age Adult species Human outfits 0 lot - path offscreen nested t 99 total 1.00 busy 1.00 spot 0.20 ageup 0.00 create 0.50 (native 0.30 oncreation 0.10 onstartup 0.10) footprint 0.10 initobj 0.00 rest 0.20 f0 1.00 f1 1.00 base 1.00 yielded 1 ms"
+      ],
+      "noMatch": [
+        "ts3fixes: instprobe: destroy steady scope npc age Adult species Human outfits 9 lot world:1 t 5 ms 2.10",
+        "ts3fixes: instprobe: inst #12 visitor scope npc age YoungAdult"
+      ]
+    },
+    "^ts3fixes: instprobe: destroy \\S+ scope ": {
+      "match": [
+        "ts3fixes: instprobe: destroy visitor scope npc age Adult species Human outfits 9 lot residential:12 t 5123 ms 2.10"
+      ],
+      "noMatch": [
+        "ts3fixes: instprobe: startuponly load scope household age Adult species Human outfits 9 lot residential:12 t 5 ms 1.00"
+      ]
+    },
+    "^ts3fixes: instprobe: summary end totals: events [1-9]\\d*, destroys [1-9]\\d*, startuponly \\d+, lines dropped \\d+, errors 0, ": {
+      "match": [
+        "ts3fixes: instprobe: summary end totals: events 37, destroys 10, startuponly 4, lines dropped 0, errors 0, samples dropped 0, native ini 1, switch False"
+      ],
+      "noMatch": [
+        "ts3fixes: instprobe: summary end totals: events 0, destroys 10, startuponly 4, lines dropped 0, errors 0, samples dropped 0, native ini 1, switch False",
+        "ts3fixes: instprobe: summary end totals: events 3, destroys 1, startuponly 0, lines dropped 0, errors 2, samples dropped 0, native ini 1, switch False"
+      ]
+    },
+    "^compat: Apex Radiance found at start \\(.*ApexStandDown=1": {
+      "match": [
+        "compat: Apex Radiance found at start (ApexRadiance.asi mutex), ApexRadiance.toml read, owned switches on: ObjectLookupIndex FastCacheCompression MemoryGuard ResourceLookupCache FileListCache FastMemory; ApexStandDown=1"
+      ],
+      "noMatch": [
+        "compat: Apex Radiance not loaded at start"
+      ]
+    },
+    "^diag: Bin add-ons: ApexRadiance\\.asi \\d+ KB v\\d+\\.\\d+\\.\\d+\\.\\d+, d3d9\\.dll 1\\d{3} KB ": {
+      "match": [
+        "diag: Bin add-ons: ApexRadiance.asi 16268 KB v4.0.13.0, d3d9.dll 1028 KB v10.0.17763.1 (DXVK), MonoPatcher.asi 38 KB, ts3native.asi 1602 KB"
+      ],
+      "noMatch": [
+        "diag: Bin add-ons: d3d9.dll 7672 KB v10.0.17763.1 (DXVK), MonoPatcher.asi 38 KB, ts3native.asi 1537 KB"
+      ]
+    },
+    "^ts3fixes: instprobe: summary \\S+ totals: .*errors [1-9]": {
+      "match": [
+        "ts3fixes: instprobe: summary 5min totals: events 3, destroys 1, startuponly 0, lines dropped 0, errors 2, samples dropped 0, native ini 1, switch False"
+      ],
+      "noMatch": [
+        "ts3fixes: instprobe: summary end totals: events 37, destroys 10, startuponly 4, lines dropped 0, errors 0, samples dropped 0, native ini 1, switch False"
+      ]
+    },
+    "^ts3fixes: instprobe lines capped": {
+      "match": [
+        "ts3fixes: instprobe lines capped at 8000"
+      ],
+      "noMatch": [
+        "ts3fixes: instprobe: summary end totals: events 37, destroys 10, startuponly 4, lines dropped 0, errors 0,"
+      ]
+    },
+    "^OK   create split \\(ME-7\\): \\[CreateSplit\\] Enabled=1, ": {
+      "match": [
+        "OK   create split (ME-7): [CreateSplit] Enabled=1, ts3fixes instprobe windows split the native row (createsplit # lines; needs [InstProbe] or instprobe)"
+      ],
+      "noMatch": [
+        "OK   create split (ME-7): 5 call sites",
+        "OK   inst probe (docs/325): [InstProbe] Enabled=1, ts3fixes instprobe times each Sim instantiate / destroy by part from game start (instprobe: lines)"
+      ]
+    },
+    "^createsplit #\\d+ native [\\d.]+ ms = host -?[\\d.]+ resolve -?[\\d.]+ alloc -?[\\d.]+ compinit -?[\\d.]+ ctor -?[\\d.]+ place -?[\\d.]+ other -?[\\d.]+ \\(excl [\\d.]+, other by native clock -?[\\d.]+\\) sum [\\d.]+ (ok|over)": {
+      "match": [
+        "createsplit #7 native 18.20 ms = host 1.10 resolve 3.20 alloc 0.40 compinit 9.00 ctor 2.50 place 0.30 other 1.70 (excl 0.00, other by native clock 1.65) sum 18.20 ok",
+        "createsplit #8 native 0.20 ms = host 0.10 resolve 0.05 alloc 0.01 compinit 0.09 ctor 0.00 place 0.00 other -0.05 (excl 0.00, other by native clock 0.01) sum 0.20 over"
+      ],
+      "noMatch": [
+        "createsplit #9 native 1.00 ms = host 0.10 resolve 0.05 alloc 0.01 compinit 0.09 ctor 0.00 place 0.00 other 0.75 (excl 0.00, other by native clock 0.70) sum 1.00 unbalanced",
+        "createsplit: summary windows 3 over 0 unbalanced 0 nested 0 lines dropped 0; mean ms native 10.00 = host 1.00"
+      ]
+    },
+    "^ts3fixes: instprobe: inst #\\d+ .* yielded [01] ms createsplit #\\d+": {
+      "match": [
+        "ts3fixes: instprobe: inst #12 visitor scope npc age YoungAdult species Human outfits 9 lot residential:1234 path pos t 5123456 total 41.20 busy 41.20 spot 0.00 ageup 0.00 create 30.10 (native 18.00 oncreation 7.10 onstartup 5.00) footprint 0.30 initobj 2.00 rest 8.80 f0 60.00 f1 18.00 base 16.70 yielded 0 ms createsplit #7"
+      ],
+      "noMatch": [
+        "ts3fixes: instprobe: inst #12 visitor scope npc age YoungAdult species Human outfits 9 lot residential:1234 path pos t 5123456 total 41.20 busy 41.20 spot 0.00 ageup 0.00 create 30.10 (native 18.00 oncreation 7.10 onstartup 5.00) footprint 0.30 initobj 2.00 rest 8.80 f0 60.00 f1 18.00 base 16.70 yielded 0 ms"
+      ]
+    },
+    "^createsplit: summary windows [1-9]\\d* over \\d+ unbalanced 0 nested \\d+ lines dropped \\d+; mean ms native ": {
+      "match": [
+        "createsplit: summary windows 37 over 1 unbalanced 0 nested 0 lines dropped 0; mean ms native 14.20 = host 1.00 resolve 2.00 alloc 0.50 compinit 8.00 ctor 1.50 place 0.20 other 1.00 (excl 0.00)"
+      ],
+      "noMatch": [
+        "createsplit: summary windows 0 over 0 unbalanced 0 nested 0 lines dropped 0; mean ms native 0.00 = host 0.00",
+        "createsplit: summary windows 5 over 0 unbalanced 2 nested 0 lines dropped 0; mean ms native 3.00 = host 0.10"
+      ]
+    },
+    "^createsplit #\\d+ .* (SUMFAIL|unbalanced)": {
+      "match": [
+        "createsplit #9 native 1.00 ms = host 0.10 resolve 0.05 alloc 0.01 compinit 0.09 ctor 0.00 place 0.00 other 0.75 (excl 0.00, other by native clock 0.70) sum 1.00 unbalanced",
+        "createsplit #9 native 1.00 ms = host 0.10 resolve 0.05 alloc 0.01 compinit 0.09 ctor 0.00 place 0.00 other 0.75 (excl 0.00, other by native clock 0.70) sum 1.10 SUMFAIL"
+      ],
+      "noMatch": [
+        "createsplit #7 native 18.20 ms = host 1.10 resolve 3.20 alloc 0.40 compinit 9.00 ctor 2.50 place 0.30 other 1.70 (excl 0.00, other by native clock 1.65) sum 18.20 ok"
+      ]
+    },
+    "^(SKIP|FAIL) create split": {
+      "match": [
+        "SKIP create split (ME-7): script create resolve, Object_Allocate, Object_InitComponents, script object create: call at 0x00D7BADB is not a call to 0x00937F60, nothing written",
+        "FAIL create split (ME-7): script create resolve, Object_Allocate, Object_InitComponents, script object create: VirtualProtect at 0x0093A21C (err 5)"
+      ],
+      "noMatch": [
+        "OK   create split (ME-7): script create resolve, Object_Allocate, Object_InitComponents, script object create: 5 call sites"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "bp-farstack4-sims",
+      "note": "[rerun e: repros 9-20 only; 1-5 passed in farstack4-1204, 6-7 (farsim-fs10-force, farsim-fs10-timer) in farstack4-1204c and 8 (farsim-fs10-level) in farstack4-1204d, and are not rerun] [est 67 min] One load, 20 windows: farsurface-check first (FX-1, before any far switch moves), then a thin FS-7 / FS-8 slice (gf1 scope, go-live checks, the T4 gate FS-16 builds on, the player hold), FS-9/10 go-live triggers (force, timer, level, push, travel, save round trip), FS-11 ring (sweep, place, FS-11's farsim-fs10-follow), FS-14 story, FS-12 prebuild and visit, FS-16 placeholder, level and save. Windows cut to the repro's steps + 1 min where the source queue gave more (never above the source). Every repro switches its own parts on in its steps and off in its cleanup.",
+      "asi": "game-copy/farstack4-1204/ts3native.asi",
+      "iniBase": "game-copy/farstack4-1204/ts3native.ini",
+      "fixesPackage": "game-copy/farstack4-1204/ts3fixes.package",
+      "pinReason": "local/farstack4-1204 = local/farstack3-1204 + FS-16 6c25e848 (with FS-9/10, FS-11/14, RX-5 seed) + FS-12 fd676bad + FO-8/9/10 597c6831 + FO-15 346c1a48 (with FO-12) + FO-11 dfcbdabb + DT-2 3ee4c890 + ME-7 d226f9a8 + VLGetInBoat yield fix 50009f60, merged --no-ff, never pushed; ts3native, ts3fixes and ts3agent all built from that merge into game-copy/farstack4-1204/.",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "timeoutMin": 120,
+      "ini": {
+        "UserDiag.Enabled": 1,
+        "MonoThread.Enabled": 1,
+        "Interp.Depth128": 1,
+        "Far.Surface": 1
+      },
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 3,
+          "noSamplers": true,
+          "noProf": true,
+          "fixesReport": "farSurf,farHold,ownerConflict,farobj,farHub",
+          "repros": [
+            {
+              "id": "farsim-fs10-push",
+              "minutes": 4
+            },
+            {
+              "id": "farsim-fs10-travel",
+              "minutes": 4
+            },
+            {
+              "id": "farsim-fs10-save-rt",
+              "minutes": 4
+            },
+            {
+              "id": "farsim-fs11-sweep",
+              "minutes": 7
+            },
+            {
+              "id": "farsim-fs11-place",
+              "minutes": 4
+            },
+            {
+              "id": "farsim-fs10-follow",
+              "minutes": 4
+            },
+            {
+              "id": "farsim-fs14-story",
+              "minutes": 4
+            },
+            {
+              "id": "farsim-fs12-prebuild",
+              "minutes": 4
+            },
+            {
+              "id": "farsim-fs12-visit",
+              "minutes": 4
+            },
+            {
+              "id": "farsim-fs16-placeholder",
+              "minutes": 5
+            },
+            {
+              "id": "farsim-fs16-level",
+              "minutes": 4
+            },
+            {
+              "id": "farsim-fs16-save",
+              "minutes": 5
+            }
+          ]
+        }
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.311-m1203m ": 1,
+        "^OK   far surface \\(docs/900\\): \\[Far\\] Surface=1, ts3native_far v1; ": 1,
+        "^ts3fixes: far surface v1 on, models fs=2 fo=0$": 1,
+        "^ts3native 0[.]36[.]311-m1203m ": 1
+      },
+      "logForbid": {
+        "^ts3fixes: far surface: error ": 0,
+        "^ts3fixes: far surface: counts .*(park refused [1-9]|callbacks [1-9]|dropped [1-9]|wrong thread [1-9]|errors [1-9])": 0,
+        "^ts3fixes: far surface: check .* not-household-or-unknown [1-9]": 0,
+        "^ts3fixes: far surface: check .*(park home True|release True|parked True|held True)": 0,
+        "^ts3fixes: far surface: quit callbacks=[1-9]": 0,
+        "^FAIL( |$)": 0,
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      },
+      "earlyGates": [
+        {
+          "afterSec": 120,
+          "counter": "fixes:farHoldErrors",
+          "op": "<=",
+          "value": 0,
+          "why": "farhold errors (must stay 0)"
+        },
+        {
+          "afterSec": 120,
+          "counter": "fixes:farSurfErrors",
+          "op": "<=",
+          "value": 0,
+          "why": "far call surface errors (must stay 0)"
+        }
+      ],
+      "regexCases": {
+        "^ts3native 0\\.36\\.311-m1203m ": {
+          "match": [
+            "ts3native 0.36.311-m1203m 2026-12-04 14:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.306-m1126b 2026-11-26 10:00:00"
+          ]
+        },
+        "^OK   far surface \\(docs/900\\): \\[Far\\] Surface=1, ts3native_far v1; ": {
+          "match": [
+            "OK   far surface (docs/900): [Far] Surface=1, ts3native_far v1; reads are 0 unless the ts3fixes mirror is current"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface v1 on, models fs=2 fo=0"
+          ]
+        },
+        "^ts3fixes: far surface v1 on, models fs=2 fo=0$": {
+          "match": [
+            "ts3fixes: far surface v1 on, models fs=2 fo=0"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface v2 on, models fs=2 fo=0",
+            "ts3fixes: far surface: quit callbacks=0"
+          ]
+        },
+        "^ts3native 0[.]36[.]311-m1203m ": {
+          "match": [
+            "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+          ]
+        },
+        "^ts3fixes: far surface: error ": {
+          "match": [
+            "ts3fixes: far surface: error NullReferenceException in ScopeOfSim"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface: counts all: mirror generations 1 rows 160 drops 0 dead False; answered 170, not available 11, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 0, errors 0"
+          ]
+        },
+        "^ts3fixes: far surface: counts .*(park refused [1-9]|callbacks [1-9]|dropped [1-9]|wrong thread [1-9]|errors [1-9])": {
+          "match": [
+            "ts3fixes: far surface: counts mismatch: mirror generations 2 rows 320 drops 0 dead False; answered 340, not available 22, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 1, errors 2"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface: counts all: mirror generations 1 rows 160 drops 0 dead False; answered 170, not available 11, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 0, errors 0",
+            "ts3fixes: far surface: counts all: mirror generations 0 rows 0 drops 0 dead False; answered 0, not available 0, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 0, errors 0"
+          ]
+        },
+        "^ts3fixes: far surface: check .* not-household-or-unknown [1-9]": {
+          "match": [
+            "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 3, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+            "ts3fixes: far surface: check all: on 0, v 0 fs 0 fo 0, selected Unknown, household Unknown, gone id Unknown, npc 0/8 Other, lots 142 not-household-or-unknown 0, home lot Unknown, object Unknown, generation 0, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+          ]
+        },
+        "^ts3fixes: far surface: check .*(park home True|release True|parked True|held True)": {
+          "match": [
+            "ts3fixes: far surface: check mismatch: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home True, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+            "ts3fixes: far surface: check all: on 0, v 0 fs 0 fo 0, selected Unknown, household Unknown, gone id Unknown, npc 0/8 Other, lots 142 not-household-or-unknown 0, home lot Unknown, object Unknown, generation 0, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+          ]
+        },
+        "^ts3fixes: far surface: quit callbacks=[1-9]": {
+          "match": [
+            "ts3fixes: far surface: quit callbacks=1"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface: quit callbacks=0"
+          ]
+        },
+        "^FAIL( |$)": {
+          "match": [
+            "FAIL repro farhold-sim-due: step 6"
+          ],
+          "noMatch": [
+            "farhold sim check: FAIL-safe line",
+            "OK   repro farhold-sim-due"
+          ]
+        },
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": {
+          "match": [
+            "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on parked lot 0x5A1D3C0011223344, promoted",
+            "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on lot 0x5A1D3C0011223344, record dropped"
+          ],
+          "noMatch": [
+            "ts3fixes: farobj: counts; on True, light True, shadow False, probe False, hooks True, records 12 (high 14)",
+            "ts3fixes: farpark: counts; lot True, read True, parked 3 (high 5)"
+          ]
+        }
+      },
+      "scriptErrorsReport": [
+        "===== WishVariety (status|wish log)"
+      ]
+    },
+    {
+      "id": "bp-farstack4-objects",
+      "note": "[est 68 min] One load on Bridgeport Spring (a downtown world: EP3 traffic, so FO-15's lot-less and roaming repros have cars), 17 windows: FO-7 order, the FO-4/5 save group (apply-save, park-save; [Far] Sidecar=1 as round 3), FO-8 park block, apply classes, household never, FO-10 door wake and own-thread block, FO-11 fire block / model / household, FO-12 clean-up wake, traffic, owned vehicles, FO-15 world lot never / lot-less / roaming. Each item keeps its source job's fixesRequire. Job fixesOn farobj, farobjlight, farobjlot, farobjapply, farhold (the FO-8 corrected set: the save repros reload inside their window and need the switches back after the load); farobjfire and the rest are switched by the repros' own steps. Windows cut to the repro's steps + 1 min.",
+      "asi": "game-copy/farstack4-1204/ts3native.asi",
+      "iniBase": "game-copy/farstack4-1204/ts3native.ini",
+      "fixesPackage": "game-copy/farstack4-1204/ts3fixes.package",
+      "pinReason": "local/farstack4-1204 = local/farstack3-1204 + FS-16 6c25e848 (with FS-9/10, FS-11/14, RX-5 seed) + FS-12 fd676bad + FO-8/9/10 597c6831 + FO-15 346c1a48 (with FO-12) + FO-11 dfcbdabb + DT-2 3ee4c890 + ME-7 d226f9a8 + VLGetInBoat yield fix 50009f60, merged --no-ff, never pushed; ts3native, ts3fixes and ts3agent all built from that merge into game-copy/farstack4-1204/.",
+      "releaseDefaults": true,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "timeoutMin": 100,
+      "ini": {
+        "Far.Sidecar": 1,
+        "UserDiag.Enabled": 1,
+        "Interp.Depth128": 1
+      },
+      "rewind": false,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 3,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farobjapply,farhold",
+          "fixesReport": "farobj,farFire,fireNear,farHold,farHub,farSidecar,ownerConflict",
+          "repros": [
+            {
+              "id": "farobj-apply-order",
+              "minutes": 3,
+              "fixesRequire": "farobjPark>=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjApplyLeft<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0"
+            },
+            {
+              "id": "farobj-apply-save",
+              "minutes": 4,
+              "fixesRequire": "farobjPark>=1,farobjFlushLots>=1,farobjSaveWhileParked<=0,farSidecarHouseholdRefused<=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjApplyLeft<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0"
+            },
+            {
+              "id": "farobj-park-save",
+              "minutes": 4,
+              "fixesRequire": "farobjPark>=1,farobjFlushLots>=1,farobjSaveWhileParked<=0,farSidecarBlocks>=1,farSidecarHouseholdRefused<=0,farHubLoads>=1,farHubQuits>=1,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjApplyLeft<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0"
+            },
+            {
+              "id": "farobj-park-block",
+              "minutes": 3,
+              "fixesRequire": "farobjSeeded>=1,farobjBlock>=1,farobjBlockByTrashPile>=1,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjApplyLeft<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0"
+            },
+            {
+              "id": "farobj-apply-classes",
+              "minutes": 8,
+              "fixesRequire": "farobjSeeded>=1,farobjSeedBad<=0,farobjApplyFood>=1,farobjApplyDish>=1,farobjApplyTrash>=1,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjApplyLeft<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0"
+            },
+            {
+              "id": "farobj-household-never",
+              "minutes": 4,
+              "fixesRequire": "farobjPark>=1,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjApplyLeft<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0"
+            },
+            {
+              "id": "farobj-door-wake",
+              "minutes": 3,
+              "fixesRequire": "farobjForced>=1,farobjForcedBad<=0,farobjDoorWake>=1,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0"
+            },
+            {
+              "id": "farobj-ownthread-block",
+              "minutes": 3,
+              "fixesRequire": "farobjBlockThread>=1,farobjParkedThread<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0"
+            },
+            {
+              "id": "farfire-block",
+              "minutes": 4,
+              "fixesRequire": "farFireSeeded>=1,farobjBlockByFire>=1,farFireBurns>=1,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjParkedHousehold<=0,fireNearHousehold<=0,farFireSeedBad<=0,farFireErrors<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0"
+            },
+            {
+              "id": "farfire-model-promote",
+              "minutes": 4,
+              "fixesRequire": "farFireSeeded>=1,farobjFireSkip>=1,farobjFireLeft>=1,farobjFireChecks>=1,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjParkedHousehold<=0,fireNearHousehold<=0,farFireSeedBad<=0,farFireErrors<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0"
+            },
+            {
+              "id": "farfire-household-never",
+              "minutes": 4,
+              "fixesRequire": "farobjPark>=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjParkedHousehold<=0,fireNearHousehold<=0,farFireSeedBad<=0,farFireErrors<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0"
+            },
+            {
+              "id": "farobj-season-cleanup-wake",
+              "minutes": 4,
+              "fixesRequire": "farobjPark>=1,farobjWakeCleanup>=1,farobjLate<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farobjTrafficErrors<=0,farobjVehHhParked<=0,farobjVehGone<=0,farobjTrafficAlarmParked<=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0"
+            },
+            {
+              "id": "farobj-traffic-parked",
+              "minutes": 4,
+              "fixesRequire": "farobjPark>=1,farobjLate<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farobjTrafficErrors<=0,farobjVehHhParked<=0,farobjVehGone<=0,farobjTrafficAlarmParked<=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0"
+            },
+            {
+              "id": "farobj-vehicle-owned",
+              "minutes": 4,
+              "fixesRequire": "farobjPark>=1,farobjLate<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farobjTrafficErrors<=0,farobjVehHhParked<=0,farobjVehGone<=0,farobjTrafficAlarmParked<=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0"
+            },
+            {
+              "id": "farobj-worldlot-never",
+              "minutes": 3,
+              "fixesRequire": "farobjPark>=1,farobjWlLate<=0,farobjWlWorldBad<=0,farobjWlErrors<=0,farobjLate<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farobjTrafficErrors<=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0,farobjWlCensus>=1"
+            },
+            {
+              "id": "farobj-worldlot-lotless",
+              "minutes": 4,
+              "fixesRequire": "farobjPark>=1,farobjWlLate<=0,farobjWlWorldBad<=0,farobjWlErrors<=0,farobjLate<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farobjTrafficErrors<=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0,farobjWlCensus>=2,farobjWlLotless>=1"
+            },
+            {
+              "id": "farobj-worldlot-roaming",
+              "minutes": 3,
+              "fixesRequire": "farobjPark>=1,farobjWlLate<=0,farobjWlWorldBad<=0,farobjWlErrors<=0,farobjLate<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farobjTrafficErrors<=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0,farobjWlRoamMoved>=1"
+            }
+          ]
+        }
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.311-m1203m ": 1,
+        "^ts3fixes: farsidecar: flush before save, \\d+ lots left FarHold, still parked 0$": 1,
+        "^far: \\S+ \\S+: written, \\d+ lines, \\d+ bytes, \\d+ world blocks$": 1,
+        "^far: \\S+ \\S+: ok \\(\\d+ world blocks kept for the next write\\)$": 1
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0,
+        "^far: \\S+ \\S+: [btv]\\w+ \\(": 0,
+        "^far: \\S+ \\S+: not written ": 0,
+        "^far: \\S+: put refused ": 0,
+        "^FAIL( |$)": 0
+      },
+      "earlyGates": [
+        {
+          "afterSec": 120,
+          "counter": "fixes:farHoldErrors",
+          "op": "<=",
+          "value": 0,
+          "why": "farhold errors (must stay 0)"
+        },
+        {
+          "afterSec": 120,
+          "counter": "fixes:farSurfErrors",
+          "op": "<=",
+          "value": 0,
+          "why": "far call surface errors (must stay 0)"
+        },
+        {
+          "afterSec": 120,
+          "counter": "fixes:farobjParkedHousehold",
+          "op": "<=",
+          "value": 0,
+          "why": "a household lot was parked (must stay 0)"
+        }
+      ],
+      "regexCases": {
+        "^ts3native 0\\.36\\.311-m1203m ": {
+          "match": [
+            "ts3native 0.36.311-m1203m 2026-12-04 14:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.306-m1126b 2026-11-26 10:00:00"
+          ]
+        },
+        "^ts3fixes: farsidecar: flush before save, \\d+ lots left FarHold, still parked 0$": {
+          "match": [
+            "ts3fixes: farsidecar: flush before save, 4 lots left FarHold, still parked 0"
+          ],
+          "noMatch": [
+            "ts3fixes: farsidecar: flush before save, 4 lots left FarHold, still parked 1",
+            "ts3fixes: farsidecar: save, block of 12 lines, crc 5f0a91c3, refused 0, not written (no transport)"
+          ]
+        },
+        "^far: \\S+ \\S+: written, \\d+ lines, \\d+ bytes, \\d+ world blocks$": {
+          "match": [
+            "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
+          ],
+          "noMatch": [
+            "far: Baseline-BP-Spring.sims3 BridgePort: not written (write failed, old file deleted)"
+          ]
+        },
+        "^far: \\S+ \\S+: ok \\(\\d+ world blocks kept for the next write\\)$": {
+          "match": [
+            "far: Baseline-BP-Spring.sims3 BridgePort: ok (1 world blocks kept for the next write)"
+          ],
+          "noMatch": [
+            "far: Baseline-BP-Spring.sims3 BridgePort: stale (1 world blocks kept for the next write)",
+            "far: Baseline-BP-Spring.sims3 BridgePort: missing (0 world blocks kept for the next write)"
+          ]
+        },
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": {
+          "match": [
+            "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on parked lot 0x5A1D3C0011223344, promoted",
+            "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on lot 0x5A1D3C0011223344, record dropped"
+          ],
+          "noMatch": [
+            "ts3fixes: farobj: counts; on True, light True, shadow False, probe False, hooks True, records 12 (high 14)",
+            "ts3fixes: farpark: counts; lot True, read True, parked 3 (high 5)"
+          ]
+        },
+        "^far: \\S+ \\S+: [btv]\\w+ \\(": {
+          "match": [
+            "far: Baseline-BP-Spring.sims3 BridgePort: bad (0 world blocks kept for the next write)",
+            "far: Baseline-BP-Spring.sims3 BridgePort: version (0 world blocks kept for the next write)",
+            "far: Baseline-BP-Spring.sims3 BridgePort: toobig (0 world blocks kept for the next write)"
+          ],
+          "noMatch": [
+            "far: Baseline-BP-Spring.sims3 BridgePort: ok (1 world blocks kept for the next write)",
+            "far: Baseline-BP-Spring.sims3 BridgePort: stale (1 world blocks kept for the next write)",
+            "far: Baseline-BP-Spring.sims3 BridgePort: missing (0 world blocks kept for the next write)",
+            "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
+          ]
+        },
+        "^far: \\S+ \\S+: not written ": {
+          "match": [
+            "far: Baseline-BP-Spring.sims3 BridgePort: not written (block refused or empty)"
+          ],
+          "noMatch": [
+            "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
+          ]
+        },
+        "^far: \\S+: put refused ": {
+          "match": [
+            "far: Baseline-BP-Spring.sims3: put refused (household id): {\"t\":\"E\",\"ticks\":\"1834100\",\"id\":\"77\""
+          ],
+          "noMatch": [
+            "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
+          ]
+        },
+        "^FAIL( |$)": {
+          "match": [
+            "FAIL repro farsim-gf1-scope: step 6",
+            "FAIL repro farsim-park-save: step 6",
+            "FAIL repro farsim-dup-build: step 4",
+            "FAIL repro farsim-ageup-build: step 4",
+            "FAIL repro farsim-own-clamp: step 5"
+          ],
+          "noMatch": [
+            "farsimt3 park check: FAIL-safe line",
+            "OK   repro farsim-gf1-scope",
+            "OK   repro farsim-park-save",
+            "farsimoneinst: FAIL-safe line",
+            "OK   repro farsim-dup-build",
+            "OK   repro farsim-ageup-build",
+            "farsimt3 check: FAIL-safe line",
+            "OK   repro farsim-own-clamp"
+          ]
+        }
+      },
+      "scriptErrorsReport": [
+        "===== WishVariety (status|wish log)"
+      ]
+    },
+    {
+      "id": "bp-farstack4-hhtoo",
+      "note": "[est 13 min] The only HouseholdToo=1 job: gf1 scope with household Sims allowed far, FS-9/10 household, FS-16 household (a household Sim is never a placeholder).",
+      "asi": "game-copy/farstack4-1204/ts3native.asi",
+      "iniBase": "game-copy/farstack4-1204/ts3native.ini",
+      "fixesPackage": "game-copy/farstack4-1204/ts3fixes.package",
+      "pinReason": "local/farstack4-1204 = local/farstack3-1204 + FS-16 6c25e848 (with FS-9/10, FS-11/14, RX-5 seed) + FS-12 fd676bad + FO-8/9/10 597c6831 + FO-15 346c1a48 (with FO-12) + FO-11 dfcbdabb + DT-2 3ee4c890 + ME-7 d226f9a8 + VLGetInBoat yield fix 50009f60, merged --no-ff, never pushed; ts3native, ts3fixes and ts3agent all built from that merge into game-copy/farstack4-1204/.",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "timeoutMin": 35,
+      "ini": {
+        "UserDiag.Enabled": 1,
+        "MonoThread.Enabled": 1,
+        "Interp.Depth128": 1,
+        "Far.Surface": 1,
+        "Experimental.HouseholdToo": 1
+      },
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 3,
+          "noSamplers": true,
+          "noProf": true,
+          "fixesReport": "farSurf,farHold,ownerConflict",
+          "repros": [
+            {
+              "id": "farsim-gf1-scope",
+              "minutes": 3
+            },
+            {
+              "id": "farsim-fs10-household",
+              "minutes": 4
+            },
+            {
+              "id": "farsim-fs16-household",
+              "minutes": 4
+            }
+          ]
+        }
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.311-m1203m ": 1,
+        "^OK   far surface \\(docs/900\\): \\[Far\\] Surface=1, ts3native_far v1; ": 1,
+        "^ts3fixes: far surface v1 on, models fs=2 fo=0$": 1,
+        "^ts3fixes: far surface: check (all|mismatch): on 1, v 1 fs 2 fo 0, selected [Ss]elected, household (Household|Selected), gone id [Uu]nknown, npc ": 2,
+        "^ts3fixes: far surface: check .*, npc (1/1|2/2|3/3|4/4|5/5|6/6|7/7|8/8) [Oo]ther, lots [1-9]\\d* not-household-or-unknown 0, home lot ": 2,
+        "^ts3fixes: far surface: check .* not-household-or-unknown 0, home lot [Hh]ousehold, object [Hh]ousehold, generation [Ss]et, eval ": 2,
+        "^ts3fixes: far surface: check .*, eval no inputs [Ff]alse, advance [Ff]alse, park home [Ff]alse, release [Ff]alse, parked [Ff]alse, held [Ff]alse, seed 0, save 0, miss [Ff]alse, trace 1, unregister [Ff]alse$": 2,
+        "^ts3fixes: far surface: counts (all|mismatch): mirror generations [1-9]\\d* rows [1-9]\\d* drops \\d+ dead False; answered [1-9]\\d*, not available [1-9]\\d*, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches [01], errors 0$": 2,
+        "^ts3fixes: far surface: caller reports version mismatch, caller surface 0 fs 0 fo 0, ours 1 / 1 / 0$": 1,
+        "^ts3native 0[.]36[.]311-m1203m ": 1
+      },
+      "logForbid": {
+        "^ts3fixes: far surface: error ": 0,
+        "^ts3fixes: far surface: counts .*(park refused [1-9]|callbacks [1-9]|dropped [1-9]|wrong thread [1-9]|errors [1-9])": 0,
+        "^ts3fixes: far surface: check .* not-household-or-unknown [1-9]": 0,
+        "^ts3fixes: far surface: check .*(park home True|release True|parked True|held True)": 0,
+        "^ts3fixes: far surface: quit callbacks=[1-9]": 0,
+        "^FAIL( |$)": 0
+      },
+      "earlyGates": [
+        {
+          "afterSec": 120,
+          "counter": "fixes:farHoldErrors",
+          "op": "<=",
+          "value": 0,
+          "why": "farhold errors (must stay 0)"
+        },
+        {
+          "afterSec": 120,
+          "counter": "fixes:farSurfErrors",
+          "op": "<=",
+          "value": 0,
+          "why": "far call surface errors (must stay 0)"
+        }
+      ],
+      "regexCases": {
+        "^ts3native 0\\.36\\.311-m1203m ": {
+          "match": [
+            "ts3native 0.36.311-m1203m 2026-12-04 14:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.306-m1126b 2026-11-26 10:00:00"
+          ]
+        },
+        "^OK   far surface \\(docs/900\\): \\[Far\\] Surface=1, ts3native_far v1; ": {
+          "match": [
+            "OK   far surface (docs/900): [Far] Surface=1, ts3native_far v1; reads are 0 unless the ts3fixes mirror is current"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface v1 on, models fs=2 fo=0"
+          ]
+        },
+        "^ts3fixes: far surface v1 on, models fs=2 fo=0$": {
+          "match": [
+            "ts3fixes: far surface v1 on, models fs=2 fo=0"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface v2 on, models fs=2 fo=0",
+            "ts3fixes: far surface: quit callbacks=0"
+          ]
+        },
+        "^ts3fixes: far surface: check (all|mismatch): on 1, v 1 fs 2 fo 0, selected [Ss]elected, household (Household|Selected), gone id [Uu]nknown, npc ": {
+          "match": [
+            "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+            "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 7/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+            "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 3, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+            "ts3fixes: far surface: check mismatch: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home True, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface: check all: on 0, v 0 fs 0 fo 0, selected Unknown, household Unknown, gone id Unknown, npc 0/8 Other, lots 142 not-household-or-unknown 0, home lot Unknown, object Unknown, generation 0, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+          ]
+        },
+        "^ts3fixes: far surface: check .*, npc (1/1|2/2|3/3|4/4|5/5|6/6|7/7|8/8) [Oo]ther, lots [1-9]\\d* not-household-or-unknown 0, home lot ": {
+          "match": [
+            "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+            "ts3fixes: far surface: check mismatch: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home True, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 7/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+            "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 3, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+            "ts3fixes: far surface: check all: on 0, v 0 fs 0 fo 0, selected Unknown, household Unknown, gone id Unknown, npc 0/8 Other, lots 142 not-household-or-unknown 0, home lot Unknown, object Unknown, generation 0, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+            "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 0/0 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+            "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 3/4 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+          ]
+        },
+        "^ts3fixes: far surface: check .* not-household-or-unknown 0, home lot [Hh]ousehold, object [Hh]ousehold, generation [Ss]et, eval ": {
+          "match": [
+            "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+            "ts3fixes: far surface: check mismatch: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home True, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+            "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 7/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+            "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 0/0 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+            "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 3/4 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 3, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+            "ts3fixes: far surface: check all: on 0, v 0 fs 0 fo 0, selected Unknown, household Unknown, gone id Unknown, npc 0/8 Other, lots 142 not-household-or-unknown 0, home lot Unknown, object Unknown, generation 0, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+          ]
+        },
+        "^ts3fixes: far surface: check .*, eval no inputs [Ff]alse, advance [Ff]alse, park home [Ff]alse, release [Ff]alse, parked [Ff]alse, held [Ff]alse, seed 0, save 0, miss [Ff]alse, trace 1, unregister [Ff]alse$": {
+          "match": [
+            "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+            "ts3fixes: far surface: check all: on 0, v 0 fs 0 fo 0, selected Unknown, household Unknown, gone id Unknown, npc 0/8 Other, lots 142 not-household-or-unknown 0, home lot Unknown, object Unknown, generation 0, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+            "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 7/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface: check mismatch: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home True, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+          ]
+        },
+        "^ts3fixes: far surface: counts (all|mismatch): mirror generations [1-9]\\d* rows [1-9]\\d* drops \\d+ dead False; answered [1-9]\\d*, not available [1-9]\\d*, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches [01], errors 0$": {
+          "match": [
+            "ts3fixes: far surface: counts all: mirror generations 1 rows 160 drops 0 dead False; answered 170, not available 11, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 0, errors 0"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface: counts all: mirror generations 0 rows 0 drops 0 dead True; answered 170, not available 11, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 0, errors 0",
+            "ts3fixes: far surface: counts mismatch: mirror generations 2 rows 320 drops 0 dead False; answered 340, not available 22, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 1, errors 2",
+            "ts3fixes: far surface: counts all: mirror generations 0 rows 0 drops 0 dead False; answered 0, not available 0, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 0, errors 0"
+          ]
+        },
+        "^ts3fixes: far surface: caller reports version mismatch, caller surface 0 fs 0 fo 0, ours 1 / 1 / 0$": {
+          "match": [
+            "ts3fixes: far surface: caller reports version mismatch, caller surface 0 fs 0 fo 0, ours 1 / 1 / 0"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface v1 on, models fs=2 fo=0"
+          ]
+        },
+        "^ts3native 0[.]36[.]311-m1203m ": {
+          "match": [
+            "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+          ]
+        },
+        "^ts3fixes: far surface: error ": {
+          "match": [
+            "ts3fixes: far surface: error NullReferenceException in ScopeOfSim"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface: counts all: mirror generations 1 rows 160 drops 0 dead False; answered 170, not available 11, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 0, errors 0"
+          ]
+        },
+        "^ts3fixes: far surface: counts .*(park refused [1-9]|callbacks [1-9]|dropped [1-9]|wrong thread [1-9]|errors [1-9])": {
+          "match": [
+            "ts3fixes: far surface: counts mismatch: mirror generations 2 rows 320 drops 0 dead False; answered 340, not available 22, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 1, errors 2"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface: counts all: mirror generations 1 rows 160 drops 0 dead False; answered 170, not available 11, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 0, errors 0",
+            "ts3fixes: far surface: counts all: mirror generations 0 rows 0 drops 0 dead False; answered 0, not available 0, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches 0, errors 0"
+          ]
+        },
+        "^ts3fixes: far surface: check .* not-household-or-unknown [1-9]": {
+          "match": [
+            "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 3, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+            "ts3fixes: far surface: check all: on 0, v 0 fs 0 fo 0, selected Unknown, household Unknown, gone id Unknown, npc 0/8 Other, lots 142 not-household-or-unknown 0, home lot Unknown, object Unknown, generation 0, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+          ]
+        },
+        "^ts3fixes: far surface: check .*(park home True|release True|parked True|held True)": {
+          "match": [
+            "ts3fixes: far surface: check mismatch: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home True, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface: check all: on 1, v 1 fs 2 fo 0, selected Selected, household Household, gone id Unknown, npc 8/8 Other, lots 142 not-household-or-unknown 0, home lot Household, object Household, generation set, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False",
+            "ts3fixes: far surface: check all: on 0, v 0 fs 0 fo 0, selected Unknown, household Unknown, gone id Unknown, npc 0/8 Other, lots 142 not-household-or-unknown 0, home lot Unknown, object Unknown, generation 0, eval no inputs False, advance False, park home False, release False, parked False, held False, seed 0, save 0, miss False, trace 1, unregister False"
+          ]
+        },
+        "^ts3fixes: far surface: quit callbacks=[1-9]": {
+          "match": [
+            "ts3fixes: far surface: quit callbacks=1"
+          ],
+          "noMatch": [
+            "ts3fixes: far surface: quit callbacks=0"
+          ]
+        },
+        "^FAIL( |$)": {
+          "match": [
+            "FAIL repro farhold-sim-due: step 6"
+          ],
+          "noMatch": [
+            "farhold sim check: FAIL-safe line",
+            "OK   repro farhold-sim-due"
+          ]
+        }
+      },
+      "scriptErrorsReport": [
+        "===== WishVariety (status|wish log)"
+      ]
+    },
+    {
+      "id": "bp-farstack4-me7",
+      "note": "[est 14 min] ME-7 create split on Bridgeport Spring: the smoke window, then one session window (the IP and SV sessions of me7-create-split-1204 are left out for time).",
+      "asi": "game-copy/farstack4-1204/ts3native.asi",
+      "iniBase": "game-copy/farstack4-1204/ts3native.ini",
+      "fixesPackage": "game-copy/farstack4-1204/ts3fixes.package",
+      "pinReason": "local/farstack4-1204 = local/farstack3-1204 + FS-16 6c25e848 (with FS-9/10, FS-11/14, RX-5 seed) + FS-12 fd676bad + FO-8/9/10 597c6831 + FO-15 346c1a48 (with FO-12) + FO-11 dfcbdabb + DT-2 3ee4c890 + ME-7 d226f9a8 + VLGetInBoat yield fix 50009f60, merged --no-ff, never pushed; ts3native, ts3fixes and ts3agent all built from that merge into game-copy/farstack4-1204/.",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "ini": {
+        "InstProbe.Enabled": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "CreateSplit.Enabled": 1,
+        "UserDiag.Enabled": 1,
+        "Interp.Depth128": 1
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.311-m1203m ": 1,
+        "^OK   inst probe \\(docs/325\\): \\[InstProbe\\] Enabled=1, ": 1,
+        "^ts3fixes: instprobe: on \\(docs/325\\), native \\[InstProbe\\] Enabled 1, ": 1,
+        "^ts3fixes: instprobe: inst #\\d+ \\S+ scope (household|selected|npc|unknown) age \\S+ species \\S+ outfits \\d+ lot \\S+ path (pos|lot|offscreen)( nested)? t \\d+ total [\\d.]+ busy [\\d.]+ spot [\\d.]+ ageup [\\d.]+ create [\\d.]+ \\(native [\\d.]+ oncreation [\\d.]+ onstartup [\\d.]+\\) footprint [\\d.]+ initobj [\\d.]+ rest [\\d.]+ f0 [\\d.]+ f1 [\\d.]+ base [\\d.]+ yielded [01] ms": 1,
+        "^ts3fixes: instprobe: destroy \\S+ scope ": 1,
+        "^ts3fixes: instprobe: summary end totals: events [1-9]\\d*, destroys [1-9]\\d*, startuponly \\d+, lines dropped \\d+, errors 0, ": 1,
+        "^compat: Apex Radiance found at start \\(.*ApexStandDown=1": 1,
+        "^diag: Bin add-ons: ApexRadiance\\.asi \\d+ KB v\\d+\\.\\d+\\.\\d+\\.\\d+, d3d9\\.dll 1\\d{3} KB ": 1,
+        "^OK   create split \\(ME-7\\): \\[CreateSplit\\] Enabled=1, ": 1,
+        "^createsplit #\\d+ native [\\d.]+ ms = host -?[\\d.]+ resolve -?[\\d.]+ alloc -?[\\d.]+ compinit -?[\\d.]+ ctor -?[\\d.]+ place -?[\\d.]+ other -?[\\d.]+ \\(excl [\\d.]+, other by native clock -?[\\d.]+\\) sum [\\d.]+ (ok|over)": 1,
+        "^ts3fixes: instprobe: inst #\\d+ .* yielded [01] ms createsplit #\\d+": 1,
+        "^createsplit: summary windows [1-9]\\d* over \\d+ unbalanced 0 nested \\d+ lines dropped \\d+; mean ms native ": 1
+      },
+      "logForbid": {
+        "^ts3fixes: instprobe: summary \\S+ totals: .*errors [1-9]": 0,
+        "^ts3fixes: instprobe lines capped": 0,
+        "^createsplit #\\d+ .* (SUMFAIL|unbalanced)": 0,
+        "^(SKIP|FAIL) create split": 0
+      },
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 35,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 3,
+          "noSamplers": true,
+          "repros": [
+            {
+              "id": "inst-probe-smoke",
+              "minutes": 3
+            },
+            {
+              "id": "inst-probe-session",
+              "minutes": 9
+            }
+          ]
+        }
+      },
+      "rewind": false,
+      "earlyGates": [
+        {
+          "afterSec": 120,
+          "counter": "fixes:farHoldErrors",
+          "op": "<=",
+          "value": 0,
+          "why": "farhold errors (must stay 0)"
+        },
+        {
+          "afterSec": 120,
+          "counter": "fixes:farSurfErrors",
+          "op": "<=",
+          "value": 0,
+          "why": "far call surface errors (must stay 0)"
+        }
+      ],
+      "regexCases": {
+        "^ts3native 0\\.36\\.311-m1203m ": {
+          "match": [
+            "ts3native 0.36.311-m1203m 2026-12-04 14:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.306-m1126b 2026-11-26 10:00:00"
+          ]
+        },
+        "^OK   inst probe \\(docs/325\\): \\[InstProbe\\] Enabled=1, ": {
+          "match": [
+            "OK   inst probe (docs/325): [InstProbe] Enabled=1, ts3fixes instprobe times each Sim instantiate / destroy by part from game start (instprobe: lines)"
+          ],
+          "noMatch": [
+            "OK   unseen bands (docs/322): edges 50,150,400,1000 m"
+          ]
+        },
+        "^ts3fixes: instprobe: on \\(docs/325\\), native \\[InstProbe\\] Enabled 1, ": {
+          "match": [
+            "ts3fixes: instprobe: on (docs/325), native [InstProbe] Enabled 1, switch instprobe False; measurement only, every hook calls EA unchanged"
+          ],
+          "noMatch": [
+            "ts3fixes: instprobe: on (docs/325), native [InstProbe] Enabled 0, switch instprobe True; measurement only, every hook calls EA unchanged"
+          ]
+        },
+        "^ts3fixes: instprobe: inst #\\d+ \\S+ scope (household|selected|npc|unknown) age \\S+ species \\S+ outfits \\d+ lot \\S+ path (pos|lot|offscreen)( nested)? t \\d+ total [\\d.]+ busy [\\d.]+ spot [\\d.]+ ageup [\\d.]+ create [\\d.]+ \\(native [\\d.]+ oncreation [\\d.]+ onstartup [\\d.]+\\) footprint [\\d.]+ initobj [\\d.]+ rest [\\d.]+ f0 [\\d.]+ f1 [\\d.]+ base [\\d.]+ yielded [01] ms": {
+          "match": [
+            "ts3fixes: instprobe: inst #12 visitor scope npc age YoungAdult species Human outfits 9 lot residential:1234 path pos t 5123456 total 41.20 busy 41.20 spot 0.00 ageup 0.00 create 30.10 (native 18.00 oncreation 7.10 onstartup 5.00) footprint 0.30 initobj 2.00 rest 8.80 f0 60.00 f1 18.00 base 16.70 yielded 0 ms",
+            "ts3fixes: instprobe: inst #3 load scope unknown age Adult species Human outfits 0 lot - path offscreen nested t 99 total 1.00 busy 1.00 spot 0.20 ageup 0.00 create 0.50 (native 0.30 oncreation 0.10 onstartup 0.10) footprint 0.10 initobj 0.00 rest 0.20 f0 1.00 f1 1.00 base 1.00 yielded 1 ms"
+          ],
+          "noMatch": [
+            "ts3fixes: instprobe: destroy steady scope npc age Adult species Human outfits 9 lot world:1 t 5 ms 2.10",
+            "ts3fixes: instprobe: inst #12 visitor scope npc age YoungAdult"
+          ]
+        },
+        "^ts3fixes: instprobe: destroy \\S+ scope ": {
+          "match": [
+            "ts3fixes: instprobe: destroy visitor scope npc age Adult species Human outfits 9 lot residential:12 t 5123 ms 2.10"
+          ],
+          "noMatch": [
+            "ts3fixes: instprobe: startuponly load scope household age Adult species Human outfits 9 lot residential:12 t 5 ms 1.00"
+          ]
+        },
+        "^ts3fixes: instprobe: summary end totals: events [1-9]\\d*, destroys [1-9]\\d*, startuponly \\d+, lines dropped \\d+, errors 0, ": {
+          "match": [
+            "ts3fixes: instprobe: summary end totals: events 37, destroys 10, startuponly 4, lines dropped 0, errors 0, samples dropped 0, native ini 1, switch False"
+          ],
+          "noMatch": [
+            "ts3fixes: instprobe: summary end totals: events 0, destroys 10, startuponly 4, lines dropped 0, errors 0, samples dropped 0, native ini 1, switch False",
+            "ts3fixes: instprobe: summary end totals: events 3, destroys 1, startuponly 0, lines dropped 0, errors 2, samples dropped 0, native ini 1, switch False"
+          ]
+        },
+        "^compat: Apex Radiance found at start \\(.*ApexStandDown=1": {
+          "match": [
+            "compat: Apex Radiance found at start (ApexRadiance.asi mutex), ApexRadiance.toml read, owned switches on: ObjectLookupIndex FastCacheCompression MemoryGuard ResourceLookupCache FileListCache FastMemory; ApexStandDown=1"
+          ],
+          "noMatch": [
+            "compat: Apex Radiance not loaded at start"
+          ]
+        },
+        "^diag: Bin add-ons: ApexRadiance\\.asi \\d+ KB v\\d+\\.\\d+\\.\\d+\\.\\d+, d3d9\\.dll 1\\d{3} KB ": {
+          "match": [
+            "diag: Bin add-ons: ApexRadiance.asi 16268 KB v4.0.13.0, d3d9.dll 1028 KB v10.0.17763.1 (DXVK), MonoPatcher.asi 38 KB, ts3native.asi 1602 KB"
+          ],
+          "noMatch": [
+            "diag: Bin add-ons: d3d9.dll 7672 KB v10.0.17763.1 (DXVK), MonoPatcher.asi 38 KB, ts3native.asi 1537 KB"
+          ]
+        },
+        "^OK   create split \\(ME-7\\): \\[CreateSplit\\] Enabled=1, ": {
+          "match": [
+            "OK   create split (ME-7): [CreateSplit] Enabled=1, ts3fixes instprobe windows split the native row (createsplit # lines; needs [InstProbe] or instprobe)"
+          ],
+          "noMatch": [
+            "OK   create split (ME-7): 5 call sites",
+            "OK   inst probe (docs/325): [InstProbe] Enabled=1, ts3fixes instprobe times each Sim instantiate / destroy by part from game start (instprobe: lines)"
+          ]
+        },
+        "^createsplit #\\d+ native [\\d.]+ ms = host -?[\\d.]+ resolve -?[\\d.]+ alloc -?[\\d.]+ compinit -?[\\d.]+ ctor -?[\\d.]+ place -?[\\d.]+ other -?[\\d.]+ \\(excl [\\d.]+, other by native clock -?[\\d.]+\\) sum [\\d.]+ (ok|over)": {
+          "match": [
+            "createsplit #7 native 18.20 ms = host 1.10 resolve 3.20 alloc 0.40 compinit 9.00 ctor 2.50 place 0.30 other 1.70 (excl 0.00, other by native clock 1.65) sum 18.20 ok",
+            "createsplit #8 native 0.20 ms = host 0.10 resolve 0.05 alloc 0.01 compinit 0.09 ctor 0.00 place 0.00 other -0.05 (excl 0.00, other by native clock 0.01) sum 0.20 over"
+          ],
+          "noMatch": [
+            "createsplit #9 native 1.00 ms = host 0.10 resolve 0.05 alloc 0.01 compinit 0.09 ctor 0.00 place 0.00 other 0.75 (excl 0.00, other by native clock 0.70) sum 1.00 unbalanced",
+            "createsplit: summary windows 3 over 0 unbalanced 0 nested 0 lines dropped 0; mean ms native 10.00 = host 1.00"
+          ]
+        },
+        "^ts3fixes: instprobe: inst #\\d+ .* yielded [01] ms createsplit #\\d+": {
+          "match": [
+            "ts3fixes: instprobe: inst #12 visitor scope npc age YoungAdult species Human outfits 9 lot residential:1234 path pos t 5123456 total 41.20 busy 41.20 spot 0.00 ageup 0.00 create 30.10 (native 18.00 oncreation 7.10 onstartup 5.00) footprint 0.30 initobj 2.00 rest 8.80 f0 60.00 f1 18.00 base 16.70 yielded 0 ms createsplit #7"
+          ],
+          "noMatch": [
+            "ts3fixes: instprobe: inst #12 visitor scope npc age YoungAdult species Human outfits 9 lot residential:1234 path pos t 5123456 total 41.20 busy 41.20 spot 0.00 ageup 0.00 create 30.10 (native 18.00 oncreation 7.10 onstartup 5.00) footprint 0.30 initobj 2.00 rest 8.80 f0 60.00 f1 18.00 base 16.70 yielded 0 ms"
+          ]
+        },
+        "^createsplit: summary windows [1-9]\\d* over \\d+ unbalanced 0 nested \\d+ lines dropped \\d+; mean ms native ": {
+          "match": [
+            "createsplit: summary windows 37 over 1 unbalanced 0 nested 0 lines dropped 0; mean ms native 14.20 = host 1.00 resolve 2.00 alloc 0.50 compinit 8.00 ctor 1.50 place 0.20 other 1.00 (excl 0.00)"
+          ],
+          "noMatch": [
+            "createsplit: summary windows 0 over 0 unbalanced 0 nested 0 lines dropped 0; mean ms native 0.00 = host 0.00",
+            "createsplit: summary windows 5 over 0 unbalanced 2 nested 0 lines dropped 0; mean ms native 3.00 = host 0.10"
+          ]
+        },
+        "^ts3fixes: instprobe: summary \\S+ totals: .*errors [1-9]": {
+          "match": [
+            "ts3fixes: instprobe: summary 5min totals: events 3, destroys 1, startuponly 0, lines dropped 0, errors 2, samples dropped 0, native ini 1, switch False"
+          ],
+          "noMatch": [
+            "ts3fixes: instprobe: summary end totals: events 37, destroys 10, startuponly 4, lines dropped 0, errors 0, samples dropped 0, native ini 1, switch False"
+          ]
+        },
+        "^ts3fixes: instprobe lines capped": {
+          "match": [
+            "ts3fixes: instprobe lines capped at 8000"
+          ],
+          "noMatch": [
+            "ts3fixes: instprobe: summary end totals: events 37, destroys 10, startuponly 4, lines dropped 0, errors 0,"
+          ]
+        },
+        "^createsplit #\\d+ .* (SUMFAIL|unbalanced)": {
+          "match": [
+            "createsplit #9 native 1.00 ms = host 0.10 resolve 0.05 alloc 0.01 compinit 0.09 ctor 0.00 place 0.00 other 0.75 (excl 0.00, other by native clock 0.70) sum 1.00 unbalanced",
+            "createsplit #9 native 1.00 ms = host 0.10 resolve 0.05 alloc 0.01 compinit 0.09 ctor 0.00 place 0.00 other 0.75 (excl 0.00, other by native clock 0.70) sum 1.10 SUMFAIL"
+          ],
+          "noMatch": [
+            "createsplit #7 native 18.20 ms = host 1.10 resolve 3.20 alloc 0.40 compinit 9.00 ctor 2.50 place 0.30 other 1.70 (excl 0.00, other by native clock 1.65) sum 18.20 ok"
+          ]
+        },
+        "^(SKIP|FAIL) create split": {
+          "match": [
+            "SKIP create split (ME-7): script create resolve, Object_Allocate, Object_InitComponents, script object create: call at 0x00D7BADB is not a call to 0x00937F60, nothing written",
+            "FAIL create split (ME-7): script create resolve, Object_Allocate, Object_InitComponents, script object create: VirtualProtect at 0x0093A21C (err 5)"
+          ],
+          "noMatch": [
+            "OK   create split (ME-7): script create resolve, Object_Allocate, Object_InitComponents, script object create: 5 call sites"
+          ]
+        }
+      },
+      "scriptErrorsReport": [
+        "===== WishVariety (status|wish log)"
+      ]
+    }
+  ]
+}

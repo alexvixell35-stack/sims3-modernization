@@ -9,6 +9,7 @@ Read first: `CLAUDE.md` (constraints and tooling), `PLAN.md` ("Resume here" and 
 - Windows 10/11, The Sims 3 Steam edition patched to 1.67. Expansions and stuff packs help (most findings are on Bridgeport, Sunset Valley and Isla Paradiso).
 - Node.js >= 22.18 (scripts run as `node script.ts`, no build step, no npm dependencies).
 - Python 3 with Frida 17 (`pip install frida frida-tools`) for the probe (`tools/probe/ts3probe.py`).
+- Claude Code users: install the claude-autoclear plugins, see `docs/CONTRIBUTING-AGENTS.md` ("Claude Code setup").
 - .NET Framework `csc.exe` (ships with Windows) for `tools/setup/build-fixes.ts` and `tools/harness/build-agent.ts`.
 - Visual Studio 2022 C++ build tools for `native/ts3native/build.cmd` (edit the `vcvars32.bat` path if your edition is not Professional).
 - Optional: Ghidra (`tools/ghidra/run-headless.sh`), x32dbg, REA.
@@ -32,6 +33,8 @@ Read first: `CLAUDE.md` (constraints and tooling), `PLAN.md` ("Resume here" and 
 
    Common gitmojis: ✨ feature · 🐛 fix · ♻️ refactor · ⚡️ performance · ✅ tests · 📝 docs · 🔧 config · 🔥 remove · 🥅 error handling · 🔊 logs. No tool-specific trailers (no `Co-Authored-By` lines for agents). Mention AI help in the PR body if you like.
 5. **Before opening a PR**, run `node tools/pr-preflight.ts` on the branch (or `--pr <n>` on an open one): doc numbers, docs/51 §, counter slots and versions, ts3native version strings and files that clash with `origin/main`, plus the checks (`docs/registry.md` "Checking a branch before the PR"). Rebase and renumber until it says `needs review: none`. Contributors take new numbers only from their ranges (`docs/registry.md` "Contributor ranges": docs 500-899 (Dalexlol / alexvixell35-stack: docs 900-999 then 2000-2999, add `--author alexvixell35-stack`), docs/51 §900-1499, counter slots 2000-3999, ts3native counters v900+): `node tools/registry.ts reserve --contributor <doc|ledger|fixes|native> ...` hands out the next free one.
+
+**Commit hooks.** `node tools/githooks/install.ts` installs `commit-msg`, `pre-commit` and `pre-push` shims in the git common dir (agents get them at session start). commit-msg: `<gitmoji> <summary>`, blank line, a body when the commit touches more than docs, last line exactly `Assisted with AI`, no tool trailers (Co-Authored-By naming Claude/Copilot, Claude-Session:, Generated with). pre-commit: no game files, `probe-out/` or packages, no personal paths or emails in added lines, new .ps1/.py/.sh need a "Windows-only:" or "why not TypeScript:" comment in the first lines; extra words to refuse (machine names, a first name) go one per line in a gitignored `private-words.txt` in the main checkout. pre-push: branch name `<prefix>/<kebab-summary>`, no push to the public repo except by `tools/publish-public.ts`, warnings from `pr-preflight`. The `commit-check` workflow runs the same message rules on every PR commit.
 6. **Open a PR** with the template filled in, title = commit summary. Draft PRs are fine for early feedback. Results go in the PR and, for anything measured, in a results file (below).
 
 ## What a good PR contains
@@ -45,9 +48,14 @@ Read first: `CLAUDE.md` (constraints and tooling), `PLAN.md` ("Resume here" and 
 - **The same save.** Use a save from the community recipe (docs/23 "Community baseline saves") or name exactly how you made yours (`new-save.ts` / `age-save.ts` arguments).
 - **Crash triage.** Any crash during your runs: `node tools/harness/crash-ledger.ts triage`, and paste the line for that crash plus the `xcpt` summary (exception code, address, module) and any NRaas ErrorTrap `ScriptError` summary. Say whether the crash maps to your change set. A crash you cannot explain blocks default-on.
 - **Claims labelled** `[verified]` (seen in the disassembly, decompile or a measurement, with the address or run tag), `[community]` (someone else reports it, with a link) or `[inferred]` (your reasoning, not checked yet). Agents tend to state inferences as facts; reviewers will ask.
-- **A repro and a counter** for every bug fix: the repro shows the bug with the switch off and gone with it on, and a counter (or another number in the log) shows the fix did its work. Put both results in the PR. A repro is a trigger action in the agent (`mods/ts3agent`) plus an entry in `tools/harness/repros.json`, run with `node tools/harness/repro.ts run <id>`. Do not wait for a bug to happen on its own.
+- **A repro result or harness counters** for every bug fix, one is enough: the repro shows the bug with the switch off and gone with it on, or a counter slot shows the fix did its work. Put the result in the PR. A repro is a trigger action in the agent (`mods/ts3agent`) plus an entry in `tools/harness/repros.json`, run with `node tools/harness/repro.ts run <id>`. Do not wait for a bug to happen on its own.
+- **Evidence comes with the PR.** Evidence and fixes come from the contributor. Each fix switch the PR adds or turns on by default has a row in the PR description: switch, errors 0, and either a repro result (repro or queue name, off BROKEN, on FIXED) or harness counters (slots, value with the switch off and with it on). One is enough; if you give both, both must pass. A FAIL, VOID or HOLLOW result, an empty row or a switch name alone is no proof, and neither is a counter that only shows that the code ran. `node tools/pr-evidence.ts <PR number>` (or `--body-file` / `--diff-file` before you open it) prints READY or what is missing; the `commit-check` workflow runs it too.
+  - Without evidence the switch stays OFF. We do not build, triage or rerun repros for it.
+  - Issues are noted in the PR or fixed on it, and you retest.
+  - With evidence we run our selftests only, no game run of our own, then merge with the switch on, in free time. Drafts wait until you mark them ready.
+  - A contributor fix that passes review goes into master but stays OFF in clouding tests. A fix without its own switch gets one before merge. An already proven fix needs new proof only after a big change.
 - **Docs and plan.** The relevant `docs/NN-*.md` section updated, and `PLAN.md` "Resume here" updated in the same PR.
-- **New behaviour off by default** (`[Section] Enabled=0`, a `[Tunable]` default false) with a runtime switch for A/B, until results from at least two machines show it helps and does not crash.
+- **New behaviour off by default** (`[Section] Enabled=0`, a `[Tunable]` default false) with a runtime switch for A/B, until results show it helps and does not crash: your evidence rows for a bug fix, at least two machines for a speed claim.
 
 ## Never commit
 
@@ -97,7 +105,7 @@ Keep the hardware line even if you think it does not matter: results from differ
 
 ## Code review expectations
 
-- Reviewers check: no EA or third-party code, claims labelled, numbers from the harness with the same save, switch default off (outside contributors; our own clouding switches default ON), counters registered, docs and plan updated, scripts portable (Windows, Ubuntu, macOS for anything that does not need the game; Windows-only tools say why in their header).
+- Reviewers check: no EA or third-party code, claims labelled, numbers from the harness with the same save, switch default off unless its evidence row is READY (outside contributors; our own clouding switches default ON), counters registered, docs and plan updated, scripts portable (Windows, Ubuntu, macOS for anything that does not need the game; Windows-only tools say why in their header).
 - Native patches: name the patch site and the bytes you expect there; refuse to patch (log and skip) when they differ. Keep the selftest passing (`build.cmd` runs it with `/W4 /WX`).
 - C# patches: one `[Tunable]` and one switch per fix, so `ag.mjs patches '{"<switch>":false}'` turns it off at runtime.
 - Harness tools: a `--self-check` (or `--dry-run`) mode for the logic that does not need the game.
@@ -133,7 +141,7 @@ The EA app edition (TS3.exe 1.69.47, PE timestamp `6707155C`, SizeOfImage `0xEB5
 
 Several agents (or people) can work at once if they do not share mutable state:
 
-- **Project hooks** (`.claude/settings.json`, shared by every agent and contributor): `.claude/hooks/log-read-guard.ts` refuses reading more than 50 lines of raw game logs by hand (rule in AGENTS.md; check with `node .claude/hooks/log-read-guard.ts --self-check`; opt out with an empty `.claude/log-guard-off`).
+- **Project hooks** (`.claude/settings.json`, shared by every agent and contributor): `.claude/hooks/log-read-guard.ts` refuses reading more than 50 lines of raw game logs by hand (rule in AGENTS.md; check with `node .claude/hooks/log-read-guard.ts --self-check`).
 - **One git worktree per agent** (`git worktree add ../ts3-42 -b feature/42-topic`, or your agent's worktree isolation). Never let two agents edit one checkout.
 - **Only one agent drives the game.** Game tests are serial: one probe server on 127.0.0.1:47891, one installed `Game\Bin`, one Mods folder. Other agents research, write code and docs meanwhile.
 - **Do not edit `mods/` or `tools/setup/` in the checkout that runs the game while `cycle.ts --restart` or an installer step can run**: the restart rebuilds and installs the mods from that source, so a half-edited file ends up in the game and the run measures the wrong build. `native/` is rebuilt only by `install-fixes.ts install --only native-patches`, and the installed `.asi` is locked while the game runs.

@@ -2,15 +2,15 @@
   "note": "Forced repro schoolbusskip-force (2026-12-22): schoolbusskip off then on (runtime switch, default on): lets the driver of a school bus ask whether a student should skip it; off = BROKEN (would 80036), on = FIXED (fixed 80037). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
-  "gateBranch": "merge/v037-final-1224",
+  "gateBranch": "merge/v037-into-master-1227",
   "jobs": [
     {
       "id": "force-schoolbusskip",
       "note": "[est 8 min] schoolbusskip off then on (runtime switch, default on): lets the driver of a school bus ask whether a student should skip it; off = BROKEN (would 80036), on = FIXED (fixed 80037). The off arm shows the fault as EA has it: one script error of the bus driver.",
-      "asi": "game-copy/ts3native.asi.v037rc3-1226-steam167",
-      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-steam167",
-      "fixesPackage": "game-copy/ts3fixes.package.v037rc3-1226-steam167",
-      "agentPackage": "game-copy/ts3agent.package.v037rc3-1226-steam167",
+      "asi": "game-copy/ts3native.asi.v037into-1227-steam167",
+      "iniBase": "game-copy/ts3native.ini.v037into-1227-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.v037into-1227-steam167",
+      "agentPackage": "game-copy/ts3agent.package.v037into-1227-steam167",
       "noiseCheck": false,
       "gameArgs": [
         "-disablestoryprogression"

@@ -20,6 +20,7 @@ wrap(Atomics, 'wait', 'Atomics.wait', a => !(Number(a[3]) <= 0));   // a blockin
 // A child built with a fresh `env` would drop NODE_OPTIONS and escape the trap: re-add the trap (and the hit file) to any explicit env of a spawn.
 import cp from 'node:child_process';
 import { syncBuiltinESMExports } from 'node:module';
+import { promisify } from 'node:util';
 const SELF = import.meta.url;
 const fixEnv = (args) => {
   for (const o of args) {
@@ -31,5 +32,10 @@ const fixEnv = (args) => {
   }
   return args;
 };
-for (const k of ['spawn', 'spawnSync', 'execFile', 'execFileSync', 'exec', 'execSync', 'fork']) { const f = cp[k]; cp[k] = function (...a) { return f.apply(this, fixEnv(a)); }; }
+// The wrapper keeps the wrapped function's own properties: hide-spawns.ts's preload (maybe loaded first) marks it with ts3Hidden, node with util.promisify.custom.
+for (const k of ['spawn', 'spawnSync', 'execFile', 'execFileSync', 'exec', 'execSync', 'fork']) {
+  const f = cp[k]; cp[k] = function (...a) { return f.apply(this, fixEnv(a)); };
+  const d = Object.getOwnPropertyDescriptors(f); delete d[promisify.custom]; Object.defineProperties(cp[k], d);
+  const p = f[promisify.custom]; if (p) Object.defineProperty(cp[k], promisify.custom, { value: (...a) => p(...fixEnv(a)) });
+}
 syncBuiltinESMExports();

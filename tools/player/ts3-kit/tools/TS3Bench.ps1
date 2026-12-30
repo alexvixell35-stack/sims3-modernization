@@ -22,6 +22,8 @@ param(
   [switch]$Launcher, [string]$ResultJson = '', [Alias('Arms')][ValidateSet('ab', 'on')][string]$ArmSet = 'ab'   # Apex launcher contract (docs/368)
 )
 $ErrorActionPreference = 'Stop'
+# Windows PowerShell 5.1 started from a PowerShell 7 window inherits PS7 module folders first and loses Get-FileHash etc: put its own modules first (this process only)
+if ($PSVersionTable.PSVersion.Major -le 5) { $env:PSModulePath = "$PSHOME\Modules;$env:PSModulePath" }
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $CopyName = 'TS3Kit-Bench'
 $AgentDest = 'TS3KitBench-ts3agent.package'

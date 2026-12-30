@@ -14,7 +14,7 @@ static void __cdecl RcTEnter(DWORD ret) {  // the query's acquire and rtsites.cp
     EnterCriticalSection(g_rcTLock);
     t_steerRet = ret;
     if (g_rcTCase != 6) g_rcTestRet = ret;
-    if (g_rcTCase == 10) t_stubKey = 0x00755990;  // the query runs under a call-site stub (IcStub)
+    if (g_rcTCase == 10) t_stubKey = TS3A(0x00755990);  // the query runs under a call-site stub (IcStub)
 }
 static void __cdecl RcTLeave() { t_steerRet = 0, t_stubKey = 0; }
 static __declspec(naked) void RcTQuery() {  // thiscall-like, 3 stack arguments (a, b, vector), ret 0xC
@@ -47,7 +47,7 @@ static void __cdecl RcTBody() {
         case 9: {  // a job claimed while the level is kept waits for the lock; the caller's collect drops it first
             u8 out[0x48];
             assert(Start(kH1));
-            while (JobFor(kH1)->state != J_RUNNING) Sleep(0);
+            WAIT_WHILE(JobFor(kH1)->state != J_RUNNING, 0);
             Sleep(20);
             assert(g_async.state != A_RUNNING && JobFor(kH1)->state == J_RUNNING);  // blocked on our level
             const DWORD t0 = GetTickCount();
@@ -91,7 +91,7 @@ static __declspec(noinline) void RcTRun(int which, int queries) {  // one frame 
 static void TestRcGuard() {
     static_assert(offsetof(Ts3nCounters, rcMode) == 0x44D4 && offsetof(Ts3nCounters, rcByFn) == 0x44E0 &&
                   offsetof(Ts3nCounters, rcPass) == 0x4510 && offsetof(Ts3nCounters, rcDropped) == 0x4530 &&
-                  offsetof(Ts3nCounters, rcWould) == 0x4544 && sizeof(Ts3nCounters) == 6902 * 4,
+                  offsetof(Ts3nCounters, rcWould) == 0x4544 && sizeof(Ts3nCounters) == 6981 * 4,
                   "counters v104 layout after v103 (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     memset((void*)&k.rcMode, 0, sizeof(Ts3nCounters) - offsetof(Ts3nCounters, rcMode));

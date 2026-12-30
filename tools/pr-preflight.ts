@@ -1,7 +1,8 @@
 // What a branch or PR clashes with on the base, before anyone reviews it (CONTRIBUTING.md "Before opening a PR"):
 // new docs/NNN numbers the base already has, docs/51 ledger sections, counter slots and versions (docs/registry.md and
 // docs/data/registry-reservations.json), ts3native version strings, files both sides changed (git merge-tree), index
-// lines in CLAUDE.md / PLAN.md that name a clashing doc, then check-docs-code and the changed scripts' self-checks.
+// lines in CLAUDE.md / PLAN.md that name a clashing doc, regexCases no run checks (changed repros.json / queues), then
+// check-docs-code and the changed scripts' self-checks.
 //   node tools/pr-preflight.ts [--base origin/main] [--pr <n>] [--repo <owner/name>] [--all] [--json] [--no-checks] [--no-prs] [--maintainer] [--author <login>]
 // Contributor ranges are checked by default (new doc / docs/51 § / ts3fixes slot / ts3native counters version outside them,
 // and a changed TS3NATIVE_VERSION, are problems); --maintainer turns that off. A new doc must sit in the author's own block when it has one
@@ -11,11 +12,14 @@
 // --pr <n> fetches the PR head (gh) from the base's remote; checks then run in a temporary worktree. --no-prs skips the
 // open-PR doc numbers (gh). Read-only on the repo: nothing is committed, and the temporary worktree is removed.
 import { execFileSync, spawnSync } from 'node:child_process';
+import { ghDev } from './harness/gh-dev.ts';
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { CONTRIB, FIX_HEAD, NAT_HEAD, contribFrom, docRanges, fixRow, inRanges, natRow, section } from './registry.ts';
+import { queueRegexGaps, reproRegexErrors } from './harness/fixes-require.ts';
+import { cleanGitEnv } from './git-env.ts';
 
 type Kind = 'range' | 'doc' | 'ledger' | 'registry' | 'version' | 'conflict' | 'index' | 'check' | 'note';
 export interface Finding { kind: Kind; problem: boolean; text: string; show?: boolean } // show: printed without --all too (report-only numbers)
@@ -35,12 +39,14 @@ export interface Input {
 
 const LEDGER = 'docs/51-inference-ledger.md', REGISTRY = 'docs/registry.md', RES = 'docs/data/registry-reservations.json';
 const NATIVE_CPP = 'native/ts3native/ts3native.cpp';
+const isQueue = (p: string) => /^tools\/harness\/queues\/[^/]+\.json$/.test(p);
+const isCaseFile = (p: string) => isQueue(p) || p === 'tools/harness/repros.json';
 const docNum = (p: string) => { const m = p.match(/^docs\/(\d+)-[^/]*\.md$/); return m ? +m[1] : null; };
 const ledgerHeads = (t: string | null) => new Map([...(t ?? '').matchAll(/^## (\d+)\.\s*(.*)$/gm)].map(m => [+m[1], m[2].trim()] as [number, string]));
 const nativeVersion = (t: string | null) => t?.match(/#define TS3NATIVE_VERSION "(\d+)\.(\d+)\.(\d+)"/)?.slice(1).map(Number) ?? null;
 const cmpVer = (a: number[], b: number[]) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
 const vstr = (v: number[]) => v.join('.');
-const reservations = (t: string | null): { id: string; kind: string; from: number; to: number; version?: number; what: string }[] => {
+const reservations = (t: string | null): { id: string; kind: string; from: number; to: number; version?: number; what: string; at?: string }[] => {
   try { return t ? JSON.parse(t).reservations ?? [] : []; } catch { return []; }
 };
 
@@ -53,6 +59,22 @@ export function registryRows(t: string | null) {
   return { fixes, native };
 }
 
+// mutant: ["doc on the base not a clash", "if (on || twice) {", "if (twice) {"]
+// mutant: ["open PR number given as free", "while (taken.has(next) || x.openClaims.has(next)) next++;", "while (taken.has(next)) next++;"]
+// mutant: ["index line not flagged", "bad('index',", "ok('index',"]
+// mutant: ["slot overlap missed", "a <= d && c <= b", "a < c && d < b"]
+// mutant: ["moved row still a clash", "&& !moved(k)), baseNat", "), baseNat"]
+// mutant: ["status edit is a claim", "mbR.fixes.has(line) || mbSlots.has(`${a}-${b}`)", "mbR.fixes.has(line)"]
+// mutant: ["native version clash missed", "baseNat.find(([, w]) => w === v)", "baseNat.find(([, w]) => w !== w)"]
+// mutant: ["version behind accepted", "if (bumped && cmpVer(vHead, vBase) <= 0 && !x.ranges)", "if (false)"]
+// mutant: ["behind-base rule on in contributor mode", "&& !x.ranges) bad('version'", "&& true) bad('version'"]
+// mutant: ["contributor doc range off", "if (!inRanges(n, dr)) { nd = contribFrom", "if (false) { nd = contribFrom"]
+// mutant: ["straddling slots in a block", "a >= x0 && b <= x1", "a >= x0 || b <= x1"]
+// mutant: ["author block ignored", "dr = docRanges(x.author)", "dr = docRanges(undefined)"]
+// mutant: ["conflicts not reported", "if (x.conflicts.length) bad('conflict'", "if (false) bad('conflict'"]
+// mutant: ["merge-tree exit read wrong", "mt.status === 1 ? mt.stdout", "mt.status === 0 ? mt.stdout"]
+// mutant: ["regexCases not checked", "bad('check', `regexCases: ${e}`)", "void e"]
+// mutant: ["remote of the base ignored", "return remotes.includes(remote) ? remote :", "return false ? remote :"]
 export function analyze(x: Input): Finding[] {
   const out: Finding[] = [], bad = (kind: Kind, text: string) => out.push({ kind, problem: true, text }), ok = (kind: Kind, text: string) => out.push({ kind, problem: false, text });
   // docs/NNN numbers
@@ -76,7 +98,9 @@ export function analyze(x: Input): Finding[] {
   // docs/51 ledger sections the branch adds
   const mbL = ledgerHeads(x.mb.read(LEDGER)), baseL = ledgerHeads(x.base.read(LEDGER)), headL = ledgerHeads(x.head.read(LEDGER));
   const baseRes = reservations(x.base.read(RES)), headRes = reservations(x.head.read(RES)), headIds = new Set(headRes.map(r => r.id));
-  const otherRes = baseRes.filter(r => !headIds.has(r.id));
+  const baseIds = new Set(baseRes.map(r => r.id));
+  // a reservation the branch moved: a new id with the same timestamp, text and block size (two reservations can share a timestamp)
+  const otherRes = baseRes.filter(r => !headIds.has(r.id) && !headRes.some(h => !baseIds.has(h.id) && h.kind === r.kind && h.at !== undefined && h.at === r.at && h.what === r.what && h.to - h.from === r.to - r.from));
   let nextL = Math.max(0, ...baseL.keys(), ...headL.keys(), ...baseRes.filter(r => r.kind === 'ledger').map(r => r.to)) + 1;
   for (const [n, title] of headL) {
     if (mbL.has(n)) continue;
@@ -87,7 +111,10 @@ export function analyze(x: Input): Finding[] {
   }
   // counter slots and versions: rows the branch adds against rows and reservations the base has and the branch does not
   const mbR = registryRows(x.mb.read(REGISTRY)), baseR = registryRows(x.base.read(REGISTRY)), headR = registryRows(x.head.read(REGISTRY));
-  const baseFix = [...baseR.fixes].filter(([k]) => !headR.fixes.has(k)), baseNat = [...baseR.native].filter(([k]) => !headR.native.has(k));
+  // a merge-base row the branch moved (same text, other numbers) is not the base's claim on the old slots
+  const shape = (l: string) => l.replace(/\d+/g, '#'), headShapes = new Set([...headR.fixes.keys()].map(shape));
+  const moved = (k: string) => mbR.fixes.has(k) && headShapes.has(shape(k));
+  const baseFix = [...baseR.fixes].filter(([k]) => !headR.fixes.has(k) && !moved(k)), baseNat = [...baseR.native].filter(([k]) => !headR.native.has(k));
   // a row whose slots or version the merge base already had is an edit of that row (status text), not a new claim
   const mbSlots = new Set([...mbR.fixes.values()].map(([a, b]) => `${a}-${b}`)), mbVers = new Set(mbR.native.values());
   const oldFix = (line: string, a: number, b: number) => mbR.fixes.has(line) || mbSlots.has(`${a}-${b}`);
@@ -146,15 +173,40 @@ export function analyze(x: Input): Finding[] {
   if (x.conflicts.length) bad('conflict', `rebase conflicts with ${x.baseName}: ${x.conflicts.join(', ')}`);
   const clean = x.bothChanged.filter(f => !x.conflicts.includes(f));
   if (clean.length) ok('conflict', `both sides changed, merges cleanly: ${clean.join(', ')}`);
+  // regexCases no run checks (fixes-require.ts), in repros.json and the queues the branch changes: old queues keep unused
+  // queue-level cases (docs/handoff/regexcases-gap-1204.md), so only changed ones are held to the rule
+  for (const p of x.headDiff.keys()) {
+    if (!isCaseFile(p)) continue;
+    const queue = isQueue(p);
+    let j: unknown;
+    try { j = JSON.parse(x.head.read(p) ?? ''); } catch { continue; } // deleted, or bad JSON: queue.ts and the self-checks say so
+    for (const e of queue ? queueRegexGaps(p.split('/').pop()!, j) : reproRegexErrors(j as any[])) bad('check', `regexCases: ${e}`);
+  }
   return out;
 }
 
 // --- git plumbing ---
-const run = (cmd: string, args: string[], cwd: string) => execFileSync(cmd, args, { windowsHide: true, cwd, encoding: 'utf8', maxBuffer: 256 << 20, stdio: ['ignore', 'pipe', 'pipe'] });
-function tree(cwd: string, ref: string): Tree {
-  const cache = new Map<string, string | null>();
+// 512 MiB: a diff against a base with another history is ~360 MB (spawnSync ENOBUFS); V8 strings end just above this
+const MAX_OUT = 1 << 29;
+const run = (cmd: string, args: string[], cwd: string) => execFileSync(cmd, args, { windowsHide: true, cwd, encoding: 'utf8', maxBuffer: MAX_OUT, stdio: ['ignore', 'pipe', 'pipe'] });
+// File texts at ref from one `git cat-file --batch` (null = missing): one `git show` per file is ~200 ms on Windows.
+export function batchRead(cwd: string, ref: string, paths: string[]): (string | null)[] {
+  if (!paths.length) return [];
+  const b = execFileSync('git', ['cat-file', '--batch'], { windowsHide: true, cwd, input: paths.map(p => `${ref}:${p}\n`).join(''), maxBuffer: MAX_OUT, stdio: ['pipe', 'pipe', 'pipe'] });
+  let at = 0;
+  return paths.map(() => {
+    const nl = b.indexOf(10, at), head = b.toString('utf8', at, nl);
+    at = nl + 1;
+    if (head.endsWith(' missing')) return null;
+    const [, type, size] = head.split(' '), text = type === 'blob' ? b.toString('utf8', at, at + +size) : null;
+    at += +size + 1;
+    return text;
+  });
+}
+function tree(cwd: string, ref: string, preload: string[] = []): Tree {
+  const texts = batchRead(cwd, ref, preload), cache = new Map(preload.map((p, i) => [p, texts[i]]));
   return {
-    read: p => { if (!cache.has(p)) { try { cache.set(p, run('git', ['show', `${ref}:${p}`], cwd)); } catch { cache.set(p, null); } } return cache.get(p)!; },
+    read: p => { if (!cache.has(p)) cache.set(p, batchRead(cwd, ref, [p])[0]); return cache.get(p)!; },
     docs: run('git', ['ls-tree', '--name-only', ref, 'docs/'], cwd).split('\n').filter(Boolean),
   };
 }
@@ -173,12 +225,14 @@ export function gather(cwd: string, baseRef: string, headRef: string, claims: Ma
   const headAdded = status.filter(s => s[0] === 'A' || s[0].startsWith('R')).map(s => s[s.length - 1]);
   const headFiles = new Set(status.map(s => s[s.length - 1]));
   const baseFiles = run('git', ['diff', '--name-only', mbRef, baseRef], cwd).split('\n').filter(Boolean);
-  const mt = spawnSync('git', ['merge-tree', '--write-tree', '--name-only', '--no-messages', baseRef, headRef], { windowsHide: true, cwd, encoding: 'utf8' });
+  const mt = spawnSync('git', ['merge-tree', '--write-tree', '--name-only', '--no-messages', baseRef, headRef], { windowsHide: true, cwd, encoding: 'utf8', maxBuffer: MAX_OUT });
   const conflicts = mt.status === 1 ? mt.stdout.split('\n').slice(1).filter(Boolean) : [];
   if (mt.status !== 0 && mt.status !== 1) throw new Error(`git merge-tree failed (needs git 2.38+): ${mt.stderr.trim()}`);
+  const headDiff = addedLines(run('git', ['diff', '-U0', mbRef, headRef], cwd));
+  const fixed = [LEDGER, RES, REGISTRY, NATIVE_CPP]; // what analyze() reads on every side; head also its changed queues
   return {
-    mb: tree(cwd, mbRef), base: tree(cwd, baseRef), head: tree(cwd, headRef), headAdded,
-    headDiff: addedLines(run('git', ['diff', '-U0', mbRef, headRef], cwd)),
+    mb: tree(cwd, mbRef, fixed), base: tree(cwd, baseRef, fixed), head: tree(cwd, headRef, [...fixed, ...[...headDiff.keys()].filter(isCaseFile)]), headAdded,
+    headDiff,
     conflicts, bothChanged: baseFiles.filter(f => headFiles.has(f)), openClaims: claims, baseName: baseRef,
   };
 }
@@ -186,12 +240,12 @@ export function gather(cwd: string, baseRef: string, headRef: string, claims: Ma
 // New doc numbers other open PRs add (gh): number -> PR numbers. null when gh is not there.
 // --author, else the PR's author (--pr), else the gh user; undefined without gh (shared contributor blocks then)
 function author(cwd: string, repo: string | undefined, pr: number | undefined): string | undefined {
-  try { return run('gh', pr ? ['pr', 'view', String(pr), '--json', 'author', '-q', '.author.login', ...(repo ? ['-R', repo] : [])] : ['api', 'user', '-q', '.login'], cwd).trim() || undefined; } catch { return undefined; }
+  try { return ghDev(pr ? ['pr', 'view', String(pr), '--json', 'author', '-q', '.author.login', ...(repo ? ['-R', repo] : [])] : ['api', 'user', '-q', '.login'], { cwd, stdio: ['ignore', 'pipe', 'pipe'] }).trim() || undefined; } catch { return undefined; }
 }
 
 function openClaims(cwd: string, repo: string | undefined, self: number | undefined, baseDocs: string[]) {
   try {
-    const prs = JSON.parse(run('gh', ['pr', 'list', '--state', 'open', '--limit', '200', '--json', 'number,files', ...(repo ? ['-R', repo] : [])], cwd));
+    const prs = JSON.parse(ghDev(['pr', 'list', '--state', 'open', '--limit', '200', '--json', 'number,files', ...(repo ? ['-R', repo] : [])], { cwd, maxBuffer: 256 << 20, stdio: ['ignore', 'pipe', 'pipe'] }));
     const m = new Map<number, number[]>();
     for (const p of prs) if (p.number !== self) for (const f of p.files ?? []) {
       const n = docNum(f.path);
@@ -211,10 +265,10 @@ function checks(dir: string, changed: string[]): Finding[] {
   const scripts = changed.filter(f => /^(tools|mods)\/.*\.(ts|mts|cts|js|mjs|cjs)$/.test(f));
   if (scripts.length) {
     const s = node(['tools/selftest-all.ts', ...scripts.flatMap(f => ['--only', f])]);
-    const fails = (s.stdout + s.stderr).split('\n').filter(l => /\b(FAIL|TIMEOUT|compile error|no self-check)\b/i.test(l));
+    const fails = (s.stdout + s.stderr).split('\n').filter(l => /\b(FAIL|TIMEOUT|UNLISTED|compile error|no self-check)\b/i.test(l) && !/^self-checks: \d+ PASS/.test(l));
     out.push({ kind: 'check', problem: s.status !== 0, text: `self-checks of ${scripts.length} changed script(s): ${s.status === 0 ? 'ok' : 'FAILED: ' + (fails.slice(0, 3).join(' | ') || (s.stdout + s.stderr).trim().split('\n').slice(-2).join(' | '))}` });
   }
-  const queues = changed.filter(f => /^tools\/harness\/queues\/[^/]+\.json$/.test(f));
+  const queues = changed.filter(isQueue);
   const ls = node(['tools/harness/log-sinks.ts', ...queues]), lsOut = (ls.stdout + ls.stderr).trim().split('\n');
   out.push({ kind: 'check', problem: ls.status !== 0, text: `log sinks of ${queues.length} changed queue(s): ${ls.status === 0 ? 'ok' : 'FAILED: ' + (lsOut.filter(l => l.startsWith('PROBLEM')).slice(0, 3).join(' | ') || lsOut.slice(-2).join(' | '))}` });
   const allQ = lsOut.filter(l => /all queues/.test(l)).pop();
@@ -237,6 +291,7 @@ function fetchSource(base: string, remotes: string[], repo = 'rodneypantonial/si
 }
 
 async function selfCheck() {
+  cleanGitEnv();
   let n = 0;
   const t = (c: unknown, m: string) => { console.assert(c, m); if (!c) process.exitCode = 1; n++; };
   t(fetchSource('origin/main', ['origin']) === 'origin', 'remote named by the base');
@@ -269,6 +324,10 @@ async function selfCheck() {
       [NATIVE_CPP]: '#define TS3NATIVE_VERSION "0.36.12"\n', 'shared.txt': 'one\nTHEIRS\nthree\n',
     });
     g('add', '-A'); g('commit', '-qm', 'base');
+    put({ 'b/u.txt': 'é✨\nno newline', 'b/e.txt': '' }); g('add', '-A'); g('commit', '-qm', 'batch');
+    t(JSON.stringify(batchRead(dir, 'HEAD', ['b/u.txt', 'b/none', 'b/e.txt', 'b', 'shared.txt'])) === JSON.stringify(['é✨\nno newline', null, '', null, 'one\nTHEIRS\nthree\n']), 'batch reader: multibyte, missing, empty, directory, order');
+    t(batchRead(dir, 'HEAD', []).length === 0 && batchRead(dir, 'nope', ['shared.txt'])[0] === null, 'batch reader: no paths, unknown ref');
+    g('reset', '-q', '--hard', 'HEAD~1');
     const x = gather(dir, 'main', 'branch', new Map([[52, [99]]]));
     const f = analyze(x), has = (k: Kind, s: string) => f.some(i => i.problem && i.kind === k && i.text.includes(s));
     t(has('doc', 'docs/12-mine.md: 12 is taken on main by docs/12-theirs.md; next free: 53'), 'doc 12 clash, next free past the base max (51) skips 52 (open PR)');
@@ -277,6 +336,16 @@ async function selfCheck() {
     t(has('ledger', '§3 "mine": main has §3 "theirs"; next free: §4'), 'ledger clash');
     t(has('registry', 'ts3fixes slots 4-5: main already uses them'), 'fixes slots');
     t(has('registry', 'ts3native counters v2: main already has it'), 'native version');
+    const rows = (...r: string[]) => ({ read: (p: string) => (p === REGISTRY ? reg(r, []) : null), docs: [] });
+    const lane = rows('| 8-9 | lane `fixes-8` | walks |'), mvd = analyze({ ...x, mb: lane, base: lane, head: rows('| 8-10 | far | takes |', '| 20-21 | lane `fixes-20` | walks |') });
+    t(!mvd.some(i => i.problem && i.kind === 'registry'), 'moved row frees its old slots');
+    // reservations: ledger 3 (the branch's new section) held on the base; `twin` shares its timestamp
+    const rv = (id: string, from: number, what: string, to = from) => ({ id, kind: 'ledger', from, to, what, at: 'T' }), three = rv('ledger-3', 3, 'three'), twin = rv('ledger-7', 7, 'seven');
+    const held = (b: object[], h: object[]) => { const w = (s: Side, r: object[]): Side => ({ ...s, read: p => (p === RES ? JSON.stringify({ reservations: r }) : p === LEDGER && s === x.base ? x.mb.read(p) : s.read(p)) });
+      return analyze({ ...x, base: w(x.base, b), head: w(x.head, h) }).some(i => i.problem && i.kind === 'ledger' && i.text.includes('§3: reserved on main by ledger-3')); };
+    t(held([three, twin], [twin]), 'reservation: a base reservation with the same timestamp is not the moved one');
+    t(!held([three, twin], [twin, rv('ledger-8', 8, 'three')]), 'reservation: moved to a new id frees the old number');
+    t(held([three], [rv('ledger-8', 8, 'other')]) && held([three], [rv('ledger-8', 8, 'three', 9)]), 'reservation: other text or block size is not a move');
     t(has('version', 'TS3NATIVE_VERSION 0.36.11: main is already at 0.36.12; use 0.36.13'), 'version bump behind');
     t(has('version', 'CLAUDE.md names ts3native 0.36.11'), 'version named in docs');
     t(has('conflict', 'shared.txt') && has('conflict', LEDGER), 'merge-tree conflicts');
@@ -308,9 +377,9 @@ async function selfCheck() {
     t(ar.some(i => i.problem && i.kind === 'range' && i.text.includes('docs/500-x.md: 500 is outside') && i.text.includes('next free: 900 (') && i.text.includes('--author alexvixell35-stack')), 'range: author alexvixell35-stack, doc 500 outside, next free 900');
     // no clash: the branch rebased on main
     g('checkout', '-qb', 'clean', 'main'); put({ 'docs/13-ok.md': '# ok\n' }); g('add', '-A'); g('commit', '-qm', 'ok');
-    const f2 = analyze(gather(dir, 'main', 'clean', new Map()));
+    const clean = gather(dir, 'main', 'clean', new Map()), f2 = analyze(clean);
     t(!f2.some(i => i.problem) && f2.some(i => i.text.startsWith('docs/13-ok.md: 13 is free')), 'clean branch has no problems');
-    const f4 = analyze(gather(dir, 'main', 'clean', new Map([[13, [77]]])));
+    const f4 = analyze({ ...clean, openClaims: new Map([[13, [77]]]) });
     t(f4.some(i => i.problem && i.text.includes('open PR #77 also adds docs/13')), 'open PR claim on the same number');
     // a status edit of rows main already has (same slots, same version) is not a claim, in or out of the ranges
     g('checkout', '-qb', 'edit', 'main');
@@ -319,8 +388,18 @@ async function selfCheck() {
     const fe = analyze({ ...gather(dir, 'main', 'edit', new Map()), ranges: true });
     t(!fe.some(i => i.problem && (i.kind === 'registry' || i.kind === 'range')), 'registry row status edit is not a new claim');
     // two new docs with one number in the same branch
-    const f3 = analyze({ ...gather(dir, 'main', 'clean', new Map()), headAdded: ['docs/13-x.md', 'docs/13-y.md'] });
+    const f3 = analyze({ ...clean, headAdded: ['docs/13-x.md', 'docs/13-y.md'] });
     t(f3.some(i => i.problem && i.text.includes("taken by this branch's docs/13-x.md")), 'same number twice in a branch');
+    // regexCases no run checks, in a changed queue and repros.json; an unchanged queue is not read
+    const ab = { match: ['a'], noMatch: ['b'] }, files: Record<string, string> = {
+      'tools/harness/queues/q.json': JSON.stringify({ regexCases: { a: ab, z: ab }, jobs: [{ id: 'j', logRequire: { a: 1 } }] }),
+      'tools/harness/repros.json': JSON.stringify([{ id: 'r', regexCases: { a: ab }, steps: [], cleanup: [{ cmd: 'c', mustMatch: 'a' }] }]),
+      'tools/harness/queues/old.json': JSON.stringify({ regexCases: { z: ab }, jobs: [] }),
+    };
+    const xr = clean;
+    const rc = analyze({ ...xr, headDiff: new Map(Object.keys(files).slice(0, 2).map(p => [p, ['x']])), head: { ...xr.head, read: p => files[p] ?? xr.head.read(p) } })
+      .filter(i => i.problem && i.kind === 'check').map(i => i.text);
+    t(rc.length === 2 && rc[0] === 'regexCases: q.json: queue regexCases /z/ is no log rule of any job' && rc[1].startsWith('regexCases: r: regexCases /a/ is no mustMatch'), 'regexCases gaps in changed queue / repros.json only');
   } finally { rmSync(dir, { recursive: true, force: true }); }
   console.log(`pr-preflight self-check: ${n} checks${process.exitCode ? ', FAILED' : ', ok'}`);
 }
@@ -344,7 +423,7 @@ if (process.argv[1]?.endsWith('pr-preflight.ts')) {
     label += ` (${run('git', ['rev-parse', '--short', headRef], cwd).trim()})`;
     const baseDocs = tree(cwd, v.base!).docs;
     const claims = v['no-prs'] ? null : openClaims(cwd, v.repo, self, baseDocs);
-    const x = { ...gather(cwd, v.base!, headRef, claims ?? new Map()), ranges: !v.maintainer, author: v.author ?? author(cwd, v.repo, self) };
+    const x = { ...gather(cwd, v.base!, headRef, claims ?? new Map()), ranges: !v.maintainer, author: v.author ?? (v.maintainer ? undefined : author(cwd, v.repo, self)) };
     const f = analyze(x);
     if (!v['no-prs'] && !claims) f.push({ kind: 'note', problem: false, text: 'open PRs not checked (gh not available or not logged in)' });
     if (!v.pr && run('git', ['status', '--porcelain'], cwd).trim()) f.push({ kind: 'note', problem: false, text: 'uncommitted changes are not part of this check' });

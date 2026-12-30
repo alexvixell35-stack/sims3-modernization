@@ -2,7 +2,7 @@
 name: ts3-static-re
 description: Static RE of TS3W.exe and the script DLLs with REA/Ghidra - addresses, callers, data flow, hook-site safety, ledger. Use for "is this address right", "who calls X", hook design checks.
 model: opus
-tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell, Monitor, TaskStop, ToolSearch, SendMessage, Agent, Skill, mcp__plugin_context-mode_context-mode__ctx_execute, mcp__plugin_context-mode_context-mode__ctx_batch_execute, mcp__plugin_context-mode_context-mode__ctx_execute_file, mcp__rea__*
+tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell, Monitor, TaskStop, ToolSearch, SendMessage, Agent, Skill, mcp__plugin_context-mode_context-mode__ctx_execute, mcp__plugin_context-mode_context-mode__ctx_batch_execute, mcp__plugin_context-mode_context-mode__ctx_batch, mcp__plugin_context-mode_context-mode__ctx_execute_file, mcp__rea__*
 mcpServers:
   - rea:
       type: stdio

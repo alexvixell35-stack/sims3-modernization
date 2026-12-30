@@ -594,8 +594,8 @@ namespace Ts3Fixes
                     sSohReady.SetValue(sOwHelper, true);
                     return "mReady set; " + OutfitWaitCheck("state");
                 case "stop":
-                    if (sOwWait != ObjectGuid.InvalidObjectGuid && Simulator.GetProxy(sOwWait) != null) Simulator.DestroyObject(sOwWait);
-                    if (sOwAbort != ObjectGuid.InvalidObjectGuid && Simulator.GetProxy(sOwAbort) != null) Simulator.DestroyObject(sOwAbort);
+                    if (sOwWait != ObjectGuid.InvalidObjectGuid && Simulator.GetTask(sOwWait) != null) Simulator.DestroyObject(sOwWait);
+                    if (sOwAbort != ObjectGuid.InvalidObjectGuid && Simulator.GetTask(sOwAbort) != null) Simulator.DestroyObject(sOwAbort);
                     sOwWait = sOwAbort = ObjectGuid.InvalidObjectGuid;
                     if (sOwHelper != null) sOwHelper.Abort(); // cancels a swap still pending (the replace check's second one too)
                     sOwHelper = null;

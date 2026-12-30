@@ -56,7 +56,7 @@ static void TestConnRoomsRO() {
                       offsetof(ConnRoomsRoCounters, cnFb) == 0x24 && offsetof(ConnRoomsRoCounters, cnShadowMismatch) == 0x50 &&
                       sizeof(ConnRoomsRoCounters) == 0x54,
                   "ts3native_connroomsro layout (docs/registry.md)");
-    assert(kCnSite.site == 0x00792A55 && kCnSite.target == 0x0063DCB0 && kCnSlotGap == 13);
+    assert(kCnSite.site == TS3A(0x00792A55) && kCnSite.target == TS3A(0x0063DCB0) && kCnSlotGap == 13);
     memset(&k, 0, sizeof(k));
     if (!g_qpf.QuadPart) QueryPerformanceFrequency(&g_qpf);
     // the room index: a positive room, room 0 by level, a negative room; only the low word of the room counts

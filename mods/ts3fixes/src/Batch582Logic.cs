@@ -132,27 +132,40 @@ namespace Ts3Fixes
 
         public class BPdHook
         {
+            // live-handle: sPdDoor (read in PdEndAsNobody, outside this class)
             public bool RunHook()
             {
                 try { return RunOrig(); }
                 catch (ArgumentException e)
                 {
-                    InteractionInstanceShim me = new InteractionInstanceShim(this);
-                    bool empty = e.Message == "The list is empty.";
-                    bool nobody = false;
-                    try { nobody = PdNobodyHome(sPdDoor.GetValue(this) as Door); } catch (Exception) { PatchCounters()[2813]++; }
-                    if (!empty || !nobody) throw;
-                    if (!ShortcutOn("prankditchempty")) { PatchCounters()[2812]++; throw; }
-                    if (!PdAbsorb(true, empty, nobody)) throw;
-                    PatchCounters()[2811]++;
-                    me.Exit();
+                    if (!PdEndAsNobody(this, e)) throw;
                     return true;
                 }
             }
             public bool RunOrig() { return false; } // receives Door.PrankDoorbellDitch.Run's original body
         }
 
-        // EA's "Exit" state of the prank's state machine, as the null-pick branch plays it.
+        // RunHook's catch body, out of its frame (no struct of ours in a sleeping frame). true = absorbed, false = rethrow.
+        static bool PdEndAsNobody(object run, ArgumentException e)
+        {
+            bool empty = e.Message == "The list is empty.";
+            bool nobody = false;
+            try { nobody = PdNobodyHome(sPdDoor.GetValue(run) as Door); } catch (Exception) { PatchCounters()[2813]++; }
+            if (!empty || !nobody) return false;
+            if (!ShortcutOn("prankditchempty")) { PatchCounters()[2812]++; return false; }
+            if (!PdAbsorb(true, empty, nobody)) return false;
+            PatchCounters()[2811]++;
+            // EA's "Exit" state of the prank's state machine, as the null-pick branch plays it
+            try
+            {
+                Sims3.Gameplay.Interactions.InteractionInstance me = run as Sims3.Gameplay.Interactions.InteractionInstance;
+                if (me != null) me.AnimateSim("Exit");
+            }
+            catch (Exception) { PatchCounters()[2813]++; }
+            return true;
+        }
+
+        // unused: kept declared so old saves that name it still load
         struct InteractionInstanceShim
         {
             readonly Sims3.Gameplay.Interactions.InteractionInstance mI;

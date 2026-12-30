@@ -8,7 +8,7 @@ Tool: `tools/harness/queue.ts` (docs/TESTING.md). Times UTC (PHT in brackets). R
 |---|---|---|---|---|---|---|---|---|
 | bp-cas-accept-save | 07:48 (15:48) | 0 | **FAIL** | PASS: 0 new script errors (max 0) | - | ? -> ? | - | timing: invalid (job FAIL: exit code ?; noise unknown); [est 10 min] CAS accept, save, reload, hair read-back.; ENOENT: no such file or directory [cut: full row in the jsonl] |
 
-Stopped: bp-cas-accept-save failed (stopQueueOnFail): ENOENT: no such file or directory, copyfile 'C:\Users\<user>\IdeaProjects\sims-3-modernization\.claude\worktrees\cas-accept-sv-1128\game-copy\ts3agent.package.lot-target-1128i' -> 'C:\Users\<user>\IdeaProjects\sims-3-modernization\.claude\worktrees\cas-accept-sv-1128\build\ts3agent.package'.
+Stopped: bp-cas-accept-save failed (stopQueueOnFail): ENOENT: no such file or directory, copyfile 'C:\Users\rodne\IdeaProjects\sims-3-modernization\.claude\worktrees\cas-accept-sv-1128\game-copy\ts3agent.package.lot-target-1128i' -> 'C:\Users\rodne\IdeaProjects\sims-3-modernization\.claude\worktrees\cas-accept-sv-1128\build\ts3agent.package'.
 
 ## 2026-11-28T07:48 UTC, build 94639b1c3, jobs bp-cas-accept-save
 

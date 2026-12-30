@@ -1,5 +1,5 @@
 {
-  "note": "stove-wall-player: the player-view repro: selected household Sim behind a wall, Go Here click and cook order, GIFs a frame a second at x1. Correctness only, no timing. Run with --no-smoke.",
+  "note": "stove-wall-player: the player-view repro (docs: ts3-repro-gif): selected household Sim behind a wall, Go Here click and cook order, GIFs a frame a second at x1. Correctness only, no timing. Run with --no-smoke.",
   "jobs": [
     {
       "id": "stove-wall-player",

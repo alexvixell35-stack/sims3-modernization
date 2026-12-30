@@ -270,6 +270,21 @@ namespace Ts3Fixes
         // Sims whose dishes went back to them (the wash they joined stopped first): their next WashDishes is EA's own.
         static readonly Dictionary<ulong, bool> sSnfRetry = new Dictionary<ulong, bool>();
 
+        // Helpers, so that SnfTryJoin's frame (it sleeps in the walk of SnfPutDown) never holds a SnfPend.
+        static int SnfJoined(Sink.WashDishes wi)
+        {
+            SnfPend p;
+            return sSnfPend.TryGetValue(wi, out p) ? p.Dishes : 0;
+        }
+
+        static int SnfAdd(Sink.WashDishes wi, Sim washer, GameObject top, int count)
+        {
+            SnfPend p;
+            if (!sSnfPend.TryGetValue(wi, out p)) { p = new SnfPend(); p.Washer = washer; sSnfPend[wi] = p; }
+            p.Tops.Add(top); p.Counts.Add(count); p.Dishes += count;
+            return p.Dishes;
+        }
+
         // Rules 2 and 3 for the Sim a at the start of its WashDishes at s, i.e. where EA's Sink.RouteToSink would put it into
         // Line.WaitForTurn: when it would wait there (SinkFreeCore.Join: the washer still at it when a arrives, Sims in EA's
         // line, a carrier ahead whose wash ends after a arrives, or facilityplan's FpBusy past a's arrival) its dishes go
@@ -302,8 +317,7 @@ namespace Ts3Fixes
             Sim to = merge ? carrier : washer;
             ServingContainer cs = merge ? to.GetObjectInRightHand() as ServingContainer : null;
             if (merge && (cs == null || cs.StackList == null)) return false;
-            SnfPend p;
-            int joined = sSnfPend.TryGetValue(wi, out p) ? p.Dishes : 0;
+            int joined = SnfJoined(wi);
             int dishes = held.StackList.Count, max = SnfMaxStack();
             int[] c = PatchCounters();
             string who = ShlWho(a);
@@ -338,7 +352,7 @@ namespace Ts3Fixes
             if (floor) c[kSnfFloor]++;
             if (seen) c[kSnfSeen]++;
             SnfHide(held);
-            int joinedNow = sSnfPend.TryGetValue(wi, out p) ? p.Dishes : 0;
+            int joinedNow = SnfJoined(wi);
             bool gone = to.CurrentInteraction != wi;
             if (gone || (merge && (cs.StackList == null || cs.StackList.Count + joinedNow + count > max)))
             {   // the wash a joined stopped (or the next one filled up) during the walk: a takes its dishes back with EA's
@@ -352,11 +366,10 @@ namespace Ts3Fixes
                     + (merge ? "merge" : "hand-in") + ": " + (back ? "picks the dishes up again (EA's cleanup)" : "dishes left by the sink"));
                 return true;
             }
-            if (p == null) { p = new SnfPend(); p.Washer = to; sSnfPend[wi] = p; }
-            p.Tops.Add(held); p.Counts.Add(count); p.Dishes += count;
+            int total = SnfAdd(wi, to, held, count);
             // the TimedStage exists from ConfigureInteraction on; ResetCompletionTime before its Start moves the start's end
             TimedStage ts = SnfStage(wi);
-            float extra = SinkFreeCore.ExtraMinutes(washLen, p.Dishes - count, count);
+            float extra = SinkFreeCore.ExtraMinutes(washLen, total - count, count);
             if (ts != null && sSnfTotal != null) ts.ResetCompletionTime((float)sSnfTotal.GetValue(ts) + extra);
             c[merge ? kSnfMerged : kSnfHanded] += count;
             SnfLine("sinkfree: " + a.FullName + " " + who + ": would wait (" + why + "), sets " + count + " dishes by " + s.GetType().Name

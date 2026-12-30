@@ -1,0 +1,32 @@
+{
+ "items": [
+  {
+   "release": "v0.3.6",
+   "id": "save-stack-savehold",
+   "title": "Save path: no class of ours stays on a sleeping stack frame (SaveHold tokens, docs/1016)",
+   "names": [
+    "SaveHold"
+   ],
+   "note": "General save path and the BuApproach snap only. The fire half (FrSteps/FrSnap) is the open proof fire-save-half."
+  },
+  {
+   "release": "v0.3.6",
+   "id": "hh-audit-1024",
+   "title": "Household-exemption audit docs/1024 + 12-17 household rule (97 hunks: 76 by blame of the audit commits, 21 more by code read, 5 of them new since c3b4b3e957)",
+   "names": [
+    "hh-audit-1024"
+   ],
+   "note": "One group entry, Rodney 2026-12-21: covered by the final Steam and EA runs and selftests, not tested one by one. Rodney named 75 hunks; blame finds 76, plus 16 hunks that remove or add a household exemption without an audit commit (hunk-map reason says by code read)."
+  },
+  {
+   "release": "v0.3.6",
+   "id": "icall-stub-infra",
+   "title": "Inert icall stubs (icguard.inl, EA app host fix): always-on native code, no switch",
+   "names": [
+    "icall-stub-infra"
+   ],
+   "note": "5 hunks: autshadow-run.cpp, unseen.cpp, ts3native.cpp ApplyIcGuard. Reviewed OK in Session 9 (no game state, no lock, no per-tick allocation, household untouched). Runs in every game start, so every smoke exercises it; no per-fix counter."
+  }
+ ],
+ "ignoreCommits": []
+}

@@ -1,0 +1,855 @@
+{
+ "about": "Unreviewed parse of forced1214 lines and natural-play tables in the public PRs (contributor reports on their own build, build commit unknown). Keys in parentheses and PR 1114 rows need a hand check. Not our tests.",
+ "switches": {
+  "socialdesiretarget": [
+   {
+    "pr": 1087,
+    "t": "natural",
+    "v": "PASS",
+    "q": "ball-1214l34..l62",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1087#issuecomment-7803490199",
+    "date": "2026-12-17"
+   }
+  ],
+  "socialruleties": [
+   {
+    "pr": 1087,
+    "t": "forced",
+    "v": "PASS",
+    "op": "socialruleties",
+    "q": "ball-1214l73b",
+    "rp": "forced-1219f",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1087#issuecomment-7874973347",
+    "date": "2026-12-19",
+    "helper": true
+   }
+  ],
+  "geniusiqboost": [
+   {
+    "pr": 1088,
+    "t": "forced",
+    "v": "PASS",
+    "op": "geniusiqboost",
+    "q": "ball-1214l64",
+    "rp": "forced-1217a",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1088#issuecomment-7802786238",
+    "date": "2026-12-17",
+    "helper": false
+   }
+  ],
+  "studybuffbonus": [
+   {
+    "pr": 1088,
+    "t": "forced",
+    "v": "N/A",
+    "op": "studybuffbonus",
+    "q": "ball-1214l64",
+    "rp": "forced-1217a",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1088#issuecomment-7802786238",
+    "date": "2026-12-17",
+    "helper": false
+   }
+  ],
+  "consignskillcurve": [
+   {
+    "pr": 1088,
+    "t": "forced",
+    "v": "PASS",
+    "op": "consignskillcurve",
+    "q": "ball-1214l65",
+    "rp": "forced-1217b",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1088#issuecomment-7803124595",
+    "date": "2026-12-17",
+    "helper": true
+   }
+  ],
+  "lunacychance": [
+   {
+    "pr": 1088,
+    "t": "forced",
+    "v": "PASS",
+    "op": "lunacychance",
+    "q": "ball-1214l65",
+    "rp": "forced-1217b",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1088#issuecomment-7803124595",
+    "date": "2026-12-17",
+    "helper": false
+   }
+  ],
+  "forcedtraitroom": [
+   {
+    "pr": 1089,
+    "t": "forced",
+    "v": "PASS",
+    "op": "forcedtraitroom",
+    "q": "ball-1214l73b",
+    "rp": "forced-1219f",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1089#issuecomment-7874972636",
+    "date": "2026-12-19",
+    "helper": true
+   }
+  ],
+  "hydrophobicwaterplay": [
+   {
+    "pr": 1089,
+    "t": "forced",
+    "v": "PASS",
+    "op": "hydrophobicwaterplay",
+    "q": "ball-1214l73b",
+    "rp": "forced-1219f",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1089#issuecomment-7874972636",
+    "date": "2026-12-19",
+    "helper": true
+   }
+  ],
+  "petbonushuman": [
+   {
+    "pr": 1101,
+    "t": "forced",
+    "v": "PASS",
+    "op": "petbonushuman",
+    "q": "ball-1214l65",
+    "rp": "forced-1217b",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1101#issuecomment-7803125495",
+    "date": "2026-12-17",
+    "helper": true
+   }
+  ],
+  "dislikeschildrenvisit": [
+   {
+    "pr": 1101,
+    "t": "forced",
+    "v": "PASS",
+    "op": "dislikeschildrenvisit",
+    "q": "ball-1214l65",
+    "rp": "forced-1217b",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1101#issuecomment-7803125495",
+    "date": "2026-12-17",
+    "helper": true
+   }
+  ],
+  "petbffactor": [
+   {
+    "pr": 1101,
+    "t": "forced",
+    "v": "PASS",
+    "op": "petbffactor",
+    "q": "ball-1214l66",
+    "rp": "forced-1217c",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1101#issuecomment-7803433564",
+    "date": "2026-12-17",
+    "helper": true
+   }
+  ],
+  "contextswitchfun": [
+   {
+    "pr": 1101,
+    "t": "natural",
+    "v": "PASS",
+    "q": "ball-1214l34..l62",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1101#issuecomment-7865903155",
+    "date": "2026-12-19"
+   }
+  ],
+  "stcdecayoffender": [
+   {
+    "pr": 1101,
+    "t": "natural",
+    "v": "PASS",
+    "q": "ball-1214l34..l62",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1101#issuecomment-7865903155",
+    "date": "2026-12-19"
+   }
+  ],
+  "ltrgainloss": [
+   {
+    "pr": 1101,
+    "t": "natural",
+    "v": "PASS",
+    "q": "ball-1214l34..l62",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1101#issuecomment-7865903155",
+    "date": "2026-12-19"
+   },
+   {
+    "pr": 1101,
+    "t": "forced",
+    "v": "PASS",
+    "op": "ltrgainloss",
+    "q": "ball-1214l68",
+    "rp": "forced-1217d",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1101#issuecomment-7867400828",
+    "date": "2026-12-19",
+    "helper": true
+   }
+  ],
+  "kissmakeupliking": [
+   {
+    "pr": 1101,
+    "t": "forced",
+    "v": "PASS",
+    "op": "kissmakeupliking",
+    "q": "ball-1214l68",
+    "rp": "forced-1217d",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1101#issuecomment-7867400828",
+    "date": "2026-12-19",
+    "helper": true
+   }
+  ],
+  "couchpotatojog": [
+   {
+    "pr": 1102,
+    "t": "forced",
+    "v": "N/A",
+    "op": "couchpotatojog",
+    "q": "ball-1214l64",
+    "rp": "forced-1217a",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1102#issuecomment-7802787163",
+    "date": "2026-12-17",
+    "helper": false
+   }
+  ],
+  "traitrandomweight": [
+   {
+    "pr": 1102,
+    "t": "natural",
+    "v": "PASS",
+    "q": "ball-1214l34..l62",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1102#issuecomment-7803490626",
+    "date": "2026-12-17"
+   }
+  ],
+  "traitrollconflicts": [
+   {
+    "pr": 1102,
+    "t": "natural",
+    "v": "PASS",
+    "q": "ball-1214l34..l62",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1102#issuecomment-7865903399",
+    "date": "2026-12-19"
+   }
+  ],
+  "traitinheritweight": [
+   {
+    "pr": 1102,
+    "t": "natural",
+    "v": "PASS",
+    "q": "ball-1214l67",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1102#issuecomment-7867285744",
+    "date": "2026-12-19"
+   }
+  ],
+  "lovestoswimscuba": [
+   {
+    "pr": 1102,
+    "t": "forced",
+    "v": "PASS",
+    "op": "lovestoswimscuba",
+    "q": "ball-1214l70",
+    "rp": "forced-1219e",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1102#issuecomment-7868060884",
+    "date": "2026-12-19",
+    "helper": false
+   }
+  ],
+  "hydrophobicpetpuddle": [
+   {
+    "pr": 1102,
+    "t": "forced",
+    "v": "PASS",
+    "op": "hydrophobicpetpuddle",
+    "q": "ball-1214l70",
+    "rp": "forced-1219e",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1102#issuecomment-7868060884",
+    "date": "2026-12-19",
+    "helper": true
+   }
+  ],
+  "consignfeedbackscale": [
+   {
+    "pr": 1103,
+    "t": "forced",
+    "v": "PASS",
+    "op": "consignfeedbackscale",
+    "q": "ball-1214l65",
+    "rp": "forced-1217b",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1103#issuecomment-7803125034",
+    "date": "2026-12-17",
+    "helper": true
+   }
+  ],
+  "ufogemweights": [
+   {
+    "pr": 1103,
+    "t": "forced",
+    "v": "PASS",
+    "op": "ufogemweights",
+    "q": "ball-1214l65",
+    "rp": "forced-1217b",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1103#issuecomment-7803125034",
+    "date": "2026-12-17",
+    "helper": true
+   }
+  ],
+  "evilfirelaugh": [
+   {
+    "pr": 1104,
+    "t": "forced",
+    "v": "N/A",
+    "op": "evilfirelaugh",
+    "q": "ball-1214l65",
+    "rp": "forced-1217b",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1104#issuecomment-7803125933",
+    "date": "2026-12-17",
+    "helper": false
+   }
+  ],
+  "interviewanims": [
+   {
+    "pr": 1104,
+    "t": "natural",
+    "v": "PASS",
+    "q": "ball-1214l34..l62",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1104#issuecomment-7865903629",
+    "date": "2026-12-19"
+   }
+  ],
+  "heartbrokentravel": [
+   {
+    "pr": 1104,
+    "t": "forced",
+    "v": "PASS",
+    "op": "heartbrokentravel",
+    "q": "ball-1214l70",
+    "rp": "forced-1219e",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1104#issuecomment-7868060517",
+    "date": "2026-12-19",
+    "helper": true
+   }
+  ],
+  "juicedromance": [
+   {
+    "pr": 1105,
+    "t": "forced",
+    "v": "PASS",
+    "op": "juicedromance",
+    "q": "ball-1214l64",
+    "rp": "forced-1217a",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1105#issuecomment-7802787684",
+    "date": "2026-12-17",
+    "helper": false
+   }
+  ],
+  "saaallgroups": [
+   {
+    "pr": 1105,
+    "t": "natural",
+    "v": "PASS",
+    "q": "ball-1214l34..l62",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1105#issuecomment-7865903855",
+    "date": "2026-12-19"
+   }
+  ],
+  "akttfix": [
+   {
+    "pr": 1105,
+    "t": "natural",
+    "v": "PASS",
+    "q": "ball-1214l34..l62",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1105#issuecomment-7865903855",
+    "date": "2026-12-19"
+   }
+  ],
+  "traitlearnempty": [
+   {
+    "pr": 1108,
+    "t": "natural",
+    "v": "PASS",
+    "q": "ball-1214l34..l62",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1108#issuecomment-7803491092",
+    "date": "2026-12-17"
+   }
+  ],
+  "newbornparentltr": [
+   {
+    "pr": 1109,
+    "t": "natural",
+    "v": "PASS",
+    "q": "ball-1214l67",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1109#issuecomment-7867285144",
+    "date": "2026-12-19"
+   }
+  ],
+  "inlawmarriedonly": [
+   {
+    "pr": 1109,
+    "t": "forced",
+    "v": "PASS",
+    "op": "inlawmarriedonly",
+    "q": "ball-1214l68",
+    "rp": "forced-1217d",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1109#issuecomment-7867401115",
+    "date": "2026-12-19",
+    "helper": true
+   }
+  ],
+  "marrymovefunds": [
+   {
+    "pr": 1109,
+    "t": "forced",
+    "v": "PASS",
+    "op": "marrymovefunds",
+    "q": "ball-1214l68",
+    "rp": "forced-1217d",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1109#issuecomment-7867401115",
+    "date": "2026-12-19",
+    "helper": true
+   }
+  ],
+  "paparazzizeroweight": [
+   {
+    "pr": 1109,
+    "t": "forced",
+    "v": "PASS",
+    "op": "paparazzizeroweight",
+    "q": "ball-1214l75",
+    "rp": "forced-1219g",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1109#issuecomment-7875103143",
+    "date": "2026-12-19",
+    "helper": true
+   }
+  ],
+  "vampcuretrait": [
+   {
+    "pr": 1110,
+    "t": "forced",
+    "v": "N/A",
+    "op": "vampcuretrait",
+    "q": "ball-1214l66",
+    "rp": "forced-1217c",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1110#issuecomment-7803434435",
+    "date": "2026-12-17",
+    "helper": false
+   }
+  ],
+  "curebite": [
+   {
+    "pr": 1110,
+    "t": "forced",
+    "v": "PASS",
+    "op": "curebite",
+    "q": "ball-1214l66",
+    "rp": "forced-1217c",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1110#issuecomment-7803434435",
+    "date": "2026-12-17",
+    "helper": true
+   }
+  ],
+  "mermaidtimer": [
+   {
+    "pr": 1110,
+    "t": "natural",
+    "v": "PASS",
+    "q": "ball-1214l34..l62",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1110#issuecomment-7803491566",
+    "date": "2026-12-17"
+   }
+  ],
+  "werewolfvoice": [
+   {
+    "pr": 1110,
+    "t": "natural",
+    "v": "PASS",
+    "q": "ball-1214l34..l62",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1110#issuecomment-7865904084",
+    "date": "2026-12-19"
+   }
+  ],
+  "zombieflagswap": [
+   {
+    "pr": 1110,
+    "t": "forced",
+    "v": "PASS",
+    "op": "zombieflagswap",
+    "q": "ball-1214l70",
+    "rp": "forced-1219e",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1110#issuecomment-7868062073",
+    "date": "2026-12-19",
+    "helper": true
+   }
+  ],
+  "resurrectmarryable": [
+   {
+    "pr": 1111,
+    "t": "forced",
+    "v": "PASS",
+    "op": "resurrectmarryable",
+    "q": "ball-1214l64",
+    "rp": "forced-1217a",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1111#issuecomment-7802785346",
+    "date": "2026-12-17",
+    "helper": false
+   }
+  ],
+  "lifefruitextend": [
+   {
+    "pr": 1111,
+    "t": "forced",
+    "v": "PASS",
+    "op": "lifefruitextend",
+    "q": "ball-1214l65",
+    "rp": "forced-1217b",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1111#issuecomment-7803126379",
+    "date": "2026-12-17",
+    "helper": true
+   }
+  ],
+  "lifespantext": [
+   {
+    "pr": 1111,
+    "t": "forced",
+    "v": "PASS",
+    "op": "lifespantext",
+    "q": "ball-1214l68",
+    "rp": "forced-1217d",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1111#issuecomment-7867401363",
+    "date": "2026-12-19",
+    "helper": true
+   }
+  ],
+  "twingenderdraw": [
+   {
+    "pr": 1111,
+    "t": "forced",
+    "v": "PASS",
+    "op": "twingenderdraw",
+    "q": "ball-1214l69",
+    "rp": "forced-1217d",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1111#issuecomment-7867739284",
+    "date": "2026-12-19",
+    "helper": true
+   }
+  ],
+  "tripregnancymerge": [
+   {
+    "pr": 1111,
+    "t": "forced",
+    "v": "PASS",
+    "op": "tripregnancymerge",
+    "q": "ball-1214l70",
+    "rp": "forced-1219e",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1111#issuecomment-7868061238",
+    "date": "2026-12-19",
+    "helper": true
+   }
+  ],
+  "supervampelder": [
+   {
+    "pr": 1111,
+    "t": "forced",
+    "v": "PASS",
+    "op": "supervampelder",
+    "q": "ball-1214l70",
+    "rp": "forced-1219e",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1111#issuecomment-7868061238",
+    "date": "2026-12-19",
+    "helper": true
+   }
+  ],
+  "xplossbuffs": [
+   {
+    "pr": 1112,
+    "t": "forced",
+    "v": "PASS",
+    "op": "xplossbuffs",
+    "q": "ball-1214l64",
+    "rp": "forced-1217a",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1112#issuecomment-7802785735",
+    "date": "2026-12-17",
+    "helper": false
+   }
+  ],
+  "embezzleclamp": [
+   {
+    "pr": 1112,
+    "t": "forced",
+    "v": "PASS",
+    "op": "embezzleclamp",
+    "q": "ball-1214l64",
+    "rp": "forced-1217a",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1112#issuecomment-7802785735",
+    "date": "2026-12-17",
+    "helper": false
+   }
+  ],
+  "careerclonefresh": [
+   {
+    "pr": 1112,
+    "t": "natural",
+    "v": "PASS",
+    "q": "ball-1214l34..l62",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1112#issuecomment-7803492019",
+    "date": "2026-12-17"
+   }
+  ],
+  "reportsalarmkeep": [
+   {
+    "pr": 1112,
+    "t": "natural",
+    "v": "PASS",
+    "q": "ball-1214l67",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1112#issuecomment-7867285441",
+    "date": "2026-12-19"
+   }
+  ],
+  "feedtreatskittish": [
+   {
+    "pr": 1113,
+    "t": "forced",
+    "v": "PASS",
+    "op": "feedtreatskittish",
+    "q": "ball-1214l66",
+    "rp": "forced-1217c",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1113#issuecomment-7803433086",
+    "date": "2026-12-17",
+    "helper": true
+   }
+  ],
+  "littledoggrowl": [
+   {
+    "pr": 1113,
+    "t": "forced",
+    "v": "PASS",
+    "op": "littledoggrowl",
+    "q": "ball-1214l66",
+    "rp": "forced-1217c",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1113#issuecomment-7803433086",
+    "date": "2026-12-17",
+    "helper": true
+   }
+  ],
+  "littledoggreet": [
+   {
+    "pr": 1113,
+    "t": "forced",
+    "v": "PASS",
+    "op": "littledoggreet",
+    "q": "ball-1214l73b",
+    "rp": "forced-1219f",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1113#issuecomment-7874972865",
+    "date": "2026-12-19",
+    "helper": true
+   }
+  ],
+  "recipeteach": [
+   {
+    "pr": 1114,
+    "t": "forced",
+    "v": "PASS",
+    "op": "recipeteach",
+    "q": "ball-1214l64",
+    "rp": "forced-1217a",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1114#issuecomment-7802786657",
+    "date": "2026-12-17",
+    "helper": false
+   }
+  ],
+  "partyguestdup": [
+   {
+    "pr": 1114,
+    "t": "natural",
+    "v": "PASS",
+    "q": "ball-1214l34..l62",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1114#issuecomment-7865904289",
+    "date": "2026-12-19"
+   }
+  ],
+  "firefightercharge1": [
+   {
+    "pr": 1115,
+    "t": "forced",
+    "v": "PASS",
+    "op": "firefightercharge1",
+    "q": "ball-1214l66",
+    "rp": "forced-1217c",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1115#issuecomment-7803434027",
+    "date": "2026-12-17",
+    "helper": true
+   }
+  ],
+  "butlerweeklyactive": [
+   {
+    "pr": 1115,
+    "t": "forced",
+    "v": "PASS",
+    "op": "butlerweeklyactive",
+    "q": "ball-1214l69",
+    "rp": "forced-1217d",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1115#issuecomment-7867739622",
+    "date": "2026-12-19",
+    "helper": true
+   }
+  ],
+  "giftodds": [
+   {
+    "pr": 1119,
+    "t": "forced",
+    "v": "PASS",
+    "op": "giftodds",
+    "q": "ball-1214l64",
+    "rp": "forced-1217a",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1119#issuecomment-7802788157",
+    "date": "2026-12-17",
+    "helper": false
+   }
+  ],
+  "neverspoil": [
+   {
+    "pr": 1124,
+    "t": "forced",
+    "v": "PASS",
+    "op": "neverspoil",
+    "q": "ball-1214l64",
+    "rp": "forced-1217a",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1124#issuecomment-7802788581",
+    "date": "2026-12-17",
+    "helper": false
+   }
+  ],
+  "icecreamveg": [
+   {
+    "pr": 1124,
+    "t": "forced",
+    "v": "PASS",
+    "op": "icecreamveg",
+    "q": "ball-1214l64",
+    "rp": "forced-1217a",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1124#issuecomment-7802788581",
+    "date": "2026-12-17",
+    "helper": false
+   }
+  ],
+  "venuecostfix": [
+   {
+    "pr": 1124,
+    "t": "forced",
+    "v": "PASS",
+    "op": "venuecostfix",
+    "q": "ball-1214l64",
+    "rp": "forced-1217a",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1124#issuecomment-7802788581",
+    "date": "2026-12-17",
+    "helper": false
+   }
+  ],
+  "banananectar": [
+   {
+    "pr": 1124,
+    "t": "forced",
+    "v": "PASS",
+    "op": "banananectar",
+    "q": "ball-1214l64",
+    "rp": "forced-1217a",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1124#issuecomment-7802788581",
+    "date": "2026-12-17",
+    "helper": false
+   }
+  ],
+  "tofuprep": [
+   {
+    "pr": 1124,
+    "t": "forced",
+    "v": "PASS",
+    "op": "tofuprep",
+    "q": "ball-1214l66",
+    "rp": "forced-1217c",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1124#issuecomment-7803434905",
+    "date": "2026-12-17",
+    "helper": true
+   }
+  ],
+  "barfoodflags": [
+   {
+    "pr": 1124,
+    "t": "forced",
+    "v": "PASS",
+    "op": "barfoodflags",
+    "q": "ball-1214l66",
+    "rp": "forced-1217c",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1124#issuecomment-7803434905",
+    "date": "2026-12-17",
+    "helper": true
+   }
+  ],
+  "adultonlytypo": [
+   {
+    "pr": 1124,
+    "t": "forced",
+    "v": "PASS",
+    "op": "adultonlytypo",
+    "q": "ball-1214l70",
+    "rp": "forced-1219e",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1124#issuecomment-7868060127",
+    "date": "2026-12-19",
+    "helper": true
+   }
+  ],
+  "(datenpcask)": [
+   {
+    "pr": 1126,
+    "t": "forced",
+    "v": "PASS",
+    "op": "datelead`",
+    "rp": "bp-forced-1214",
+    "url": null,
+    "date": "",
+    "helper": false
+   }
+  ],
+  "(groupmotiveraise)": [
+   {
+    "pr": 1126,
+    "t": "forced",
+    "v": "PASS",
+    "op": "groupfun`",
+    "rp": "bp-forced-1214",
+    "url": null,
+    "date": "",
+    "helper": false
+   }
+  ],
+  "(nemesispartner)": [
+   {
+    "pr": 1126,
+    "t": "forced",
+    "v": "PASS",
+    "op": "nemesis`",
+    "rp": "bp-forced-1214",
+    "url": null,
+    "date": "",
+    "helper": false
+   }
+  ],
+  "groupmotiveraise": [
+   {
+    "pr": 1126,
+    "t": "natural",
+    "v": "PASS",
+    "q": "ball-1214l34..l62",
+    "url": "https://github.com/rodneypantonial/sims3-modernization/pull/1126#issuecomment-7803492503",
+    "date": "2026-12-17"
+   }
+  ],
+  "(tripbillsmerge)": [
+   {
+    "pr": 1127,
+    "t": "forced",
+    "v": "PASS",
+    "op": "tripbills`",
+    "rp": "bp-forced-1214",
+    "url": null,
+    "date": "",
+    "helper": false
+   }
+  ]
+ }
+}

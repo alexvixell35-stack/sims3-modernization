@@ -1,0 +1,869 @@
+{
+  "note": "clouded-1207r2j copy (ts3fixes only, bugfix/preload-ring-gate-1208: sliced re-cloud drop absorb walks a per-lot index of live outside objects; sliced summary max-slice-ms is LOG ONLY (Rodney 12-08, no forbid; read it with node tools/harness/pagein-cost.ts <log folder>), docs/384 §4.1 r2j) of the clouded-1207r2i copy (ts3fixes only, bugfix/preload-ring-gate-1208: preload ring counts done with no clouded row left; sliced re-cloud drop drops one object per step, docs/384 §4.1) of the clouded-1207r2h copy (ts3fixes only, bugfix/recloud-fx-onlist-1208: docs/370 §121.3 owner effects moved onto the owner lot list at page-in, off-list = present census rule removed) of the clouded-1207r2g copy (ts3fixes only, feature/recloud-identity-1208: docs/370 §145 identity objdiff ported to the r2 line and extended to the re-cloud page-out/page-in, sliced re-cloud and houseboat-unit rows (§145.7); kCloudedBornIdentity on in the correctness arms (-sliced, main), off in -pc; asi / ini / agent stay clouded-1207r2e) of the clouded-1207r2f copy (ts3fixes only, bugfix/cpark-recloud-census-1208: recloud fx-why diag per lost-effect owner, docs/370 §121.1; asi / ini / agent stay clouded-1207r2e) of the clouded-1207r2e copy (bugfix/r2-p2-fiber-1208: docs/384 §15 create-fail lines, uncapped sliced lines, hhvisit-arm / pausecount / preload-ring repro fixes; before that bugfix/r2-sliced-reds-1208: SlicedPageIn with [MonoThread] Mode=1, fill skips a lot mid re-cloud slice, hhvisit2 fallback, pagein-cost-sv ring off for its cycles, CdForget merged) of clouded-sliced-pagein-p2gc-1207 (set clouded-1207r2e, ts3fixes clouded-1207r2f-sliced). docs/384 §14.2 P2 GC fix (feature/sliced-pagein-p2gc-1207, built, NOT RUN): correctness only, Apex + bridge, Sunset Valley. Build ts3native.asi.sliced-pagein-p2gc-1207 (0.36.315-gc1207, [Clouded] SlicedPageIn=1 per job) + ts3fixes.package.sliced-pagein-p2gc-1207 (P1 consumer, kCloudedSlicedPageIn + kCloudedPageInEta + kCloudedPageInCost on). Jobs: household visit (sliced path), GC stress, paused page-in, re-cloud slicing (recloud-in through P1). Household untouched: the household lot is never clouded; round trip differs 0, no household-born line; scriptErrorsMax 0. Switch read-back: native OK lines + settings on lines + version. NOT RUN.",
+  "rewind": "auto",
+  "stopQueueOnFail": false,
+  "regexCases": {
+    "sliced-pagein: done lot=0x[0-9A-F]{16} rc=(0|-21) slices=([2-9]|\\d{2,}) max-slice-us=[0-9]+ total-us=[0-9]+ objects=[0-9]+ hidden=[1-9][0-9]* restored=[1-9][0-9]* gc-main=[0-9]+ gc-fiber=[0-9]+ gc-stress=[0-9]+$": {
+      "match": [
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=0 slices=14 max-slice-us=8123 total-us=912345 objects=694 hidden=690 restored=690 gc-main=0 gc-fiber=3 gc-stress=0",
+        "sliced-pagein: done lot=0x37020057BB38CB80 rc=0 slices=2 max-slice-us=8123 total-us=912345 objects=694 hidden=690 restored=690 gc-main=2 gc-fiber=9 gc-stress=0",
+        "sliced-pagein: done lot=0x6C1100229223EE60 rc=-21 slices=2 max-slice-us=19819 total-us=25662 objects=5 hidden=5 restored=5 gc-main=0 gc-fiber=0 gc-stress=0"
+      ],
+      "noMatch": [
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=0 slices=1 max-slice-us=8123 total-us=912345 objects=694 hidden=690 restored=690 gc-main=0 gc-fiber=3 gc-stress=0",
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=0 slices=14 max-slice-us=8123 total-us=912345 objects=694 hidden=0 restored=0 gc-main=0 gc-fiber=3 gc-stress=0",
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=-99 slices=14 max-slice-us=8123 total-us=912345 objects=694 hidden=690 restored=690 gc-main=0 gc-fiber=3 gc-stress=0",
+        "sliced-pagein: done lot=0x6C1100229223EE60 rc=-99 slices=2 max-slice-us=19819 total-us=25662 objects=5 hidden=5 restored=5 gc-main=0 gc-fiber=0 gc-stress=0"
+      ]
+    },
+    "sliced-pagein: done lot=0x7D6F001A00D62480 rc=(0|-21) slices=([2-9]|\\d{2,}) max-slice-us=[0-9]+ total-us=[0-9]+ objects=[0-9]+ hidden=[1-9][0-9]* restored=[1-9][0-9]* gc-main=[0-9]+ gc-fiber=[0-9]+ gc-stress=[0-9]+$": {
+      "match": [
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=0 slices=14 max-slice-us=8123 total-us=912345 objects=694 hidden=690 restored=690 gc-main=0 gc-fiber=3 gc-stress=0",
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=-21 slices=9 max-slice-us=9500 total-us=624669 objects=694 hidden=694 restored=686 gc-main=0 gc-fiber=0 gc-stress=0"
+      ],
+      "noMatch": [
+        "sliced-pagein: done lot=0x37020057BB38CB80 rc=0 slices=14 max-slice-us=8123 total-us=912345 objects=694 hidden=690 restored=690 gc-main=0 gc-fiber=3 gc-stress=0",
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=0 slices=1 max-slice-us=8123 total-us=912345 objects=694 hidden=690 restored=690 gc-main=0 gc-fiber=3 gc-stress=0",
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=-99 slices=2 max-slice-us=19819 total-us=25662 objects=5 hidden=5 restored=5 gc-main=0 gc-fiber=0 gc-stress=0"
+      ]
+    },
+    "sliced-pagein: done lot=0x[0-9A-F]{16} rc=(0|-21) slices=([2-9]|\\d{2,}) max-slice-us=[0-9]+ total-us=[0-9]+ objects=[0-9]+ hidden=[1-9][0-9]* restored=[1-9][0-9]* gc-main=[1-9][0-9]* gc-fiber=[1-9][0-9]* gc-stress=[1-9][0-9]*$": {
+      "match": [
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=0 slices=14 max-slice-us=8123 total-us=912345 objects=694 hidden=690 restored=690 gc-main=12 gc-fiber=40 gc-stress=52",
+        "sliced-pagein: done lot=0x0908001FD5991D50 rc=-21 slices=16 max-slice-us=360961 total-us=5054538 objects=13 hidden=11 restored=11 gc-main=82 gc-fiber=68 gc-stress=148"
+      ],
+      "noMatch": [
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=0 slices=14 max-slice-us=8123 total-us=912345 objects=694 hidden=690 restored=690 gc-main=0 gc-fiber=40 gc-stress=52",
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=0 slices=14 max-slice-us=8123 total-us=912345 objects=694 hidden=690 restored=690 gc-main=12 gc-fiber=40 gc-stress=0",
+        "sliced-pagein: done lot=0x6C1100229223EE60 rc=-99 slices=2 max-slice-us=19819 total-us=25662 objects=5 hidden=5 restored=5 gc-main=82 gc-fiber=68 gc-stress=148"
+      ]
+    },
+    "^OK   clouded: sliced page-in GC root push \\[0x011949CC\\] 0x[0-9A-F]{8} -> ClSlGcPush \\(chained": {
+      "match": [
+        "OK   clouded: sliced page-in GC root push [0x011949CC] 0x00E4EF90 -> ClSlGcPush (chained; pushes the other stack while a body is in flight)"
+      ],
+      "noMatch": [
+        "SKIP clouded: sliced page-in GC root push"
+      ]
+    },
+    "^OK   clouded: sliced page-in SlicedPageIn=1 \\(create 0xC71067, progress 0xC7112C, destroy 0xC7122A patched and read back": {
+      "match": [
+        "OK   clouded: sliced page-in SlicedPageIn=1 (create 0xC71067, progress 0xC7112C, destroy 0xC7122A patched and read back; script context +8/+0xC"
+      ],
+      "noMatch": [
+        "SKIP clouded: sliced page-in SlicedPageIn=1: call sites not patched (create)"
+      ]
+    },
+    "^OK   clouded: sliced page-in SlicedGcStress=1 ": {
+      "match": [
+        "OK   clouded: sliced page-in SlicedGcStress=1 (GC_gcollect 0xE4A0B0 after each served create and once per slice on the fiber)"
+      ],
+      "noMatch": [
+        "OK   clouded: sliced page-in SlicedPageIn=1 (create"
+      ]
+    },
+    "^ts3fixes: sliced-pagein: status p2=1 ": {
+      "match": [
+        "ts3fixes: sliced-pagein: status p2=1 queue=0 flight=0 loading=0"
+      ],
+      "noMatch": [
+        "ts3fixes: sliced-pagein: status p2=0 queue=0 flight=0 loading=0"
+      ]
+    },
+    "^ts3native 0.36.315-c1207r2e ": {
+      "match": [
+        "ts3native 0.36.315-c1207r2e 2026-12-08 08:00:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.315-c1207r2d 2026-12-08 08:00:00",
+        "ts3native 0.36.314-sp1207 2026-12-08 01:02:03",
+        "ts3native 0.36.315-c1207r2 2026-12-07 08:00:00"
+      ]
+    },
+    "^ts3fixes: sliced-pagein: activated lot=0x[0-9A-F]{16} ticks=[0-9]+ max-tick-ms=[0-9.]+ hidden=[1-9][0-9]* restored=[0-9]+ total-ms=[0-9]+ path=sliced$": {
+      "match": [
+        "ts3fixes: sliced-pagein: activated lot=0x7D6F001A00D62480 ticks=40 max-tick-ms=9.4 hidden=694 restored=694 total-ms=1840 path=sliced"
+      ],
+      "noMatch": [
+        "ts3fixes: sliced-pagein: activated lot=0x7D6F001A00D62480 ticks=1 max-tick-ms=612.4 hidden=694 restored=694 total-ms=1840 path=single"
+      ]
+    },
+    "^ts3fixes: recloud in lot=0x7D6F001A00D62480 census=equal": {
+      "match": [
+        "ts3fixes: recloud in lot=0x7D6F001A00D62480 census=equal objects=726"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x7D6F001A00D62480 census=differs objects=726"
+      ]
+    },
+    "sliced-pagein: refused why=": {
+      "match": [
+        "sliced-pagein: refused why=no fiber lot=0x7D6F001A00D62480 (one-call page-in)"
+      ],
+      "noMatch": [
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=0 slices=3 begin"
+      ]
+    },
+    "sliced-pagein: fault lot=": {
+      "match": [
+        "sliced-pagein: fault lot=0x7D6F001A00D62480: fiber dropped"
+      ],
+      "noMatch": [
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=0 slices=3 begin"
+      ]
+    },
+    "sliced-pagein: flush refused": {
+      "match": [
+        "sliced-pagein: flush refused lot=0x7D6F001A00D62480 why=save"
+      ],
+      "noMatch": [
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=0 slices=3 begin"
+      ]
+    },
+    "sliced-pagein: lot vtable copy not installed": {
+      "match": [
+        "sliced-pagein: lot vtable copy not installed lot=0x7D6F001A00D62480"
+      ],
+      "noMatch": [
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=0 slices=3 begin"
+      ]
+    },
+    "^SKIP clouded: sliced page-in": {
+      "match": [
+        "SKIP clouded: sliced page-in SlicedPageIn=1: call sites not patched (create)"
+      ],
+      "noMatch": [
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=0 slices=3 begin"
+      ]
+    },
+    "sliced-pagein: done lot=0x[0-9A-F]{16} rc=-(?!21 )": {
+      "match": [
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=-99 slices=3 max-slice-us=1 total-us=1 objects=0 hidden=0 restored=0 gc-main=0 gc-fiber=0 gc-stress=0",
+        "sliced-pagein: done lot=0x6C1100229223EE60 rc=-20 slices=2 max-slice-us=1 total-us=1 objects=0 hidden=0 restored=0 gc-main=0 gc-fiber=0 gc-stress=0"
+      ],
+      "noMatch": [
+        "sliced-pagein: done lot=0x6C1100229223EE60 rc=-21 slices=2 max-slice-us=19819 total-us=25662 objects=5 hidden=5 restored=5 gc-main=0 gc-fiber=0 gc-stress=0",
+        "sliced-pagein: done lot=0xF57B0023FE0B9190 rc=0 slices=2 max-slice-us=3813 total-us=8400 objects=2 hidden=2 restored=2 gc-main=0 gc-fiber=0 gc-stress=0",
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=0 slices=3 begin"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedPageInCost(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedPageInCost, kCloudedSpawnGate"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedPageInCostX"
+      ]
+    },
+    "^ts3fixes: sliced-pagein: activated lot=0x[0-9A-F]{16} ticks=[0-9]+ max-tick-ms=[0-9.]+ hidden=[1-9][0-9]* restored=[0-9]+ total-ms=[0-9]+ path=(single|sliced)$": {
+      "match": [
+        "ts3fixes: sliced-pagein: activated lot=0x7D6F001A00D62480 ticks=1 max-tick-ms=612.4 hidden=694 restored=694 total-ms=1840 path=single"
+      ],
+      "noMatch": [
+        "ts3fixes: sliced-pagein: activated lot=0x7D6F001A00D62480 ticks=1 max-tick-ms=612.4 hidden=0 restored=0 total-ms=1840 path=single",
+        "ts3fixes: sliced-pagein: activated lot=0x7D6F001A00D62480 ticks=1 max-tick-ms=612.4 hidden=694 restored=694 total-ms=5020 path=ceiling"
+      ]
+    },
+    "^ts3fixes: sliced-pagein: hhvisit lot=0x[0-9A-F]{16} objects=[1-9][0-9]* dist=[0-9]+ queued=True ": {
+      "match": [
+        "ts3fixes: sliced-pagein: hhvisit lot=0x7D6F001A00D62480 objects=694 dist=212 queued=True state=1"
+      ],
+      "noMatch": [
+        "ts3fixes: sliced-pagein: hhvisit lot=0x7D6F001A00D62480 objects=694 dist=212 queued=False state=0"
+      ]
+    },
+    "^ts3fixes: clouded-sliced: paused-load lot=0x[0-9A-F]{16} ms=[0-9]+$": {
+      "match": [
+        "ts3fixes: clouded-sliced: paused-load lot=0x7D6F001A00D62480 ms=2310"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-sliced: reveal-at-unpause n=1",
+        "ts3fixes: clouded-sliced: paused-load lot=0x7D6F001A00D62480 ms="
+      ]
+    },
+    "^ts3fixes: clouded-sliced: reveal-at-unpause n=[1-9][0-9]*$": {
+      "match": [
+        "ts3fixes: clouded-sliced: reveal-at-unpause n=1",
+        "ts3fixes: clouded-sliced: reveal-at-unpause n=12"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-sliced: reveal-at-unpause n=0"
+      ]
+    },
+    "^ts3fixes: sliced-pagein: activated lot=0x[0-9A-F]{16} ticks=[0-9]+ max-tick-ms=[0-9.]+ hidden=[1-9][0-9]* restored=[1-9][0-9]* total-ms=[0-9]+ path=unpause$": {
+      "match": [
+        "ts3fixes: sliced-pagein: activated lot=0x7D6F001A00D62480 ticks=1 max-tick-ms=612.4 hidden=694 restored=694 total-ms=9100 path=unpause"
+      ],
+      "noMatch": [
+        "ts3fixes: sliced-pagein: activated lot=0x7D6F001A00D62480 ticks=1 max-tick-ms=612.4 hidden=694 restored=694 total-ms=1840 path=single",
+        "ts3fixes: sliced-pagein: activated lot=0x7D6F001A00D62480 ticks=1 max-tick-ms=612.4 hidden=694 restored=0 total-ms=9100 path=unpause"
+      ]
+    },
+    "^ts3fixes: sliced-pagein: pausewant lot=0x[0-9A-F]{16} objects=[1-9][0-9]* state=1$": {
+      "match": [
+        "ts3fixes: sliced-pagein: pausewant lot=0x7D6F001A00D62480 objects=694 state=1"
+      ],
+      "noMatch": [
+        "ts3fixes: sliced-pagein: pausewant lot=0x7D6F001A00D62480 objects=0 state=1",
+        "ts3fixes: sliced-pagein: pausewant REFUSED not a player pause"
+      ]
+    },
+    "^ts3fixes: sliced-pagein: hidden lot=0x[0-9A-F]{16} state=3 parked=1 objects=([1-9][0-9]*) still-hidden=\\1 paused=1$": {
+      "match": [
+        "ts3fixes: sliced-pagein: hidden lot=0x7D6F001A00D62480 state=3 parked=1 objects=694 still-hidden=694 paused=1"
+      ],
+      "noMatch": [
+        "ts3fixes: sliced-pagein: hidden lot=0x7D6F001A00D62480 state=3 parked=1 objects=694 still-hidden=69 paused=1",
+        "ts3fixes: sliced-pagein: hidden lot=0x7D6F001A00D62480 state=3 parked=0 objects=694 still-hidden=694 paused=1",
+        "ts3fixes: sliced-pagein: hidden lot=0x7D6F001A00D62480 state=3 parked=1 objects=0 still-hidden=0 paused=1"
+      ]
+    },
+    "^ts3fixes: sliced-pagein: hidden lot=0x[0-9A-F]{16} state=3 parked=1 objects=[0-9]+ still-hidden=[0-9]+ paused=0$": {
+      "match": [
+        "ts3fixes: sliced-pagein: hidden lot=0x7D6F001A00D62480 state=3 parked=1 objects=694 still-hidden=694 paused=0"
+      ],
+      "noMatch": [
+        "ts3fixes: sliced-pagein: hidden lot=0x7D6F001A00D62480 state=3 parked=1 objects=694 still-hidden=694 paused=1"
+      ]
+    },
+    "^ts3fixes: sliced-pagein: pausewant REFUSED": {
+      "match": [
+        "ts3fixes: sliced-pagein: pausewant REFUSED not a player pause"
+      ],
+      "noMatch": [
+        "ts3fixes: sliced-pagein: pausewant lot=0x7D6F001A00D62480 objects=694 state=1"
+      ]
+    },
+    "^OK   clouded: sliced page-in with \\[MonoThread\\] Mode=[1-9][0-9]*: ": {
+      "match": [
+        "OK   clouded: sliced page-in with [MonoThread] Mode=1: a worker's collection pushes the fiber whole and the sim thread's main stack"
+      ],
+      "noMatch": [
+        "SKIP clouded: sliced page-in SlicedPageIn=1 refused why=[MonoThread] Enabled=1 Mode=1 (a worker could collect while the sim thread runs on the fiber): one-call page-ins",
+        "OK   clouded: sliced page-in with [MonoThread] Mode=0: x"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedA, kCloudedBornIdentity, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBornIdentity"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBornIdentityX, kCloudedZ",
+        "ts3fixes: settings on: kCloudedBornUrns"
+      ]
+    },
+    "^ts3fixes: cloudedborn: fp lot=0x[0-9A-F]{16} at=recloud-out objects=[0-9]+ us=[0-9]+": {
+      "match": [
+        "ts3fixes: cloudedborn: fp lot=0x7D6F001A00D62480 at=recloud-out objects=412 us=3810 held=412"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: fp lot=0x7D6F001A00D62480 at=recloud-out objects=-1 us=3810 over held=0",
+        "ts3fixes: cloudedborn: fp lot=0x7D6F001A00D62480 at=pagein objects=412 us=3810"
+      ]
+    },
+    "^ts3fixes: cloudedborn: fp lot=0x[0-9A-F]{16} at=recloud-in objects=[0-9]+ us=[0-9]+ out-objects=[0-9]+ out-us=[0-9]+": {
+      "match": [
+        "ts3fixes: cloudedborn: fp lot=0x7D6F001A00D62480 at=recloud-in objects=397 us=3500 out-objects=412 out-us=3810"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: fp lot=0x7D6F001A00D62480 at=recloud-in objects=-1 us=3500 out-objects=412 out-us=3810",
+        "ts3fixes: cloudedborn: fp lot=0x7D6F001A00D62480 at=recloud-out objects=397 us=3500"
+      ]
+    },
+    "^ts3fixes: recloud fx-onlist lot=0x7D6F001A00D62480 moved=15$": {
+      "match": [
+        "ts3fixes: recloud fx-onlist lot=0x7D6F001A00D62480 moved=15"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud fx-onlist lot=0x7D6F001A00D62480 moved=14",
+        "ts3fixes: recloud fx-onlist lot=0x7D6F001A00D62480 moved=150",
+        "ts3fixes: cloudedborn: fx-onlist lot=0x7D6F001A00D62480 moved=15"
+      ]
+    },
+    "^ts3fixes: recloud in lot=0x[0-9A-F]{16} .*fx-offlist=[1-9]": {
+      "match": [
+        "ts3fixes: recloud in lot=0x7D6F001A00D62480 census=differs objects=711/726 same=1 kept=0/0 fx-offlist=15"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud in lot=0x7D6F001A00D62480 census=equal objects=726/726 same=1 kept=0/0",
+        "ts3fixes: recloud fx-restore lot=0x7D6F001A00D62480 lost=15 offlist=0 restored=0"
+      ]
+    },
+    "fx-onlist lot=0x[0-9A-F]{16} threw": {
+      "match": [
+        "ts3fixes: recloud fx-onlist lot=0x7D6F001A00D62480 threw NullReferenceException"
+      ],
+      "noMatch": [
+        "ts3fixes: recloud fx-onlist lot=0x7D6F001A00D62480 moved=15"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "p2gc-hhvisit-sv-1207",
+      "note": "docs/384 §14.2: P1 household visit with P2 native slicing + GC hook: native done rc=0 in 2+ slices, Model hidden and restored, activation path=sliced, household lot never clouded.",
+      "asi": "game-copy/ts3native.asi.clouded-1207r2e",
+      "iniBase": "game-copy/ts3native.ini.clouded-1207r2e",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-1207r2j-sliced",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 45,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SlicedPageIn": 1,
+        "Clouded.PageInCost": 1
+      },
+      "run": {
+        "repro": "clouded-sliced-hhvisit-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimStub(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHouseboats(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCreateDetect(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVenues(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedWorldTypes(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTimeStatue(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedOwnables(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedReaderProxy(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleHold(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedFutureReplays(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHorseJump(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawners(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedWeatherStone(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedShellRecord(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSmallReplays(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawnerCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedStableIds(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornScriptState(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornUrns(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedMapTags(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleDeferredQuery(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleLive(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleHousehold(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombs(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombKeys(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombTreasure(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedFestivals(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDiveSites(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBeaches(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCensus(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "^OK   clouded: id reserve .*: 3 call sites$": 1,
+        "^OK   clouded: born script state \\(KeepScriptState=1": 1,
+        "^OK   clouded: born helper creators deferred ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTimePortal(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudUnits(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRhAway(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedAlarmPark(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedGenericClass(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHouseholdPlan(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCeCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedMeteorSkip(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawnGate(, |$)": 1,
+        "^ts3native 0.36.315-c1207r2e ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSlicedPageIn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedPageInEta(, |$)": 1,
+        "^ts3fixes: sliced-pagein: hhvisit lot=0x[0-9A-F]{16} objects=[1-9][0-9]* dist=[0-9]+ queued=True ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedPageInCost(, |$)": 1,
+        "^ts3fixes: sliced-pagein: status p2=1 ": 1,
+        "^OK   clouded: sliced page-in SlicedPageIn=1 \\(create 0xC71067, progress 0xC7112C, destroy 0xC7122A patched and read back": 1,
+        "^OK   clouded: sliced page-in GC root push \\[0x011949CC\\] 0x[0-9A-F]{8} -> ClSlGcPush \\(chained": 1,
+        "sliced-pagein: done lot=0x[0-9A-F]{16} rc=(0|-21) slices=([2-9]|\\d{2,}) max-slice-us=[0-9]+ total-us=[0-9]+ objects=[0-9]+ hidden=[1-9][0-9]* restored=[1-9][0-9]* gc-main=[0-9]+ gc-fiber=[0-9]+ gc-stress=[0-9]+$": 1,
+        "^ts3fixes: sliced-pagein: activated lot=0x[0-9A-F]{16} ticks=[0-9]+ max-tick-ms=[0-9.]+ hidden=[1-9][0-9]* restored=[0-9]+ total-ms=[0-9]+ path=sliced$": 1,
+        "^OK   clouded: sliced page-in with \\[MonoThread\\] Mode=[1-9][0-9]*: ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: cloudedhooks: disagree ": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+        "cloudedborn: spawner \\S+ (threw|FAIL)": 0,
+        "cloudedborn: (ce-catchup|wildflower|meteor draw) .*threw": 0,
+        "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=differs": 0,
+        "^ts3fixes: recloud: FAIL slice": 0,
+        "^ts3fixes: recloud: drop lot=0x[0-9A-F]{16} FAIL": 0,
+        "sliced-pagein: activated .* path=hard-cap": 0,
+        "cloudedborn: step threw": 0,
+        "sliced-pagein: hh-ceiling": 0,
+        "sliced-pagein: refused why=": 0,
+        "sliced-pagein: fault lot=": 0,
+        "sliced-pagein: flush refused": 0,
+        "sliced-pagein: lot vtable copy not installed": 0,
+        "^SKIP clouded: sliced page-in": 0,
+        "sliced-pagein: done lot=0x[0-9A-F]{16} rc=-(?!21 )": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "agentPackage": "game-copy/ts3agent.package.clouded-1207r2e"
+    },
+    {
+      "id": "p2gc-gcstress-sv-1207",
+      "note": "docs/384 §14.2 GC stress: same visit with [Clouded] SlicedGcStress=1 (full GC after each served create and once per slice on the fiber): the hook pushes the dormant fiber and, from the fiber, the main stack; no fault, script errors 0, census equal.",
+      "asi": "game-copy/ts3native.asi.clouded-1207r2e",
+      "iniBase": "game-copy/ts3native.ini.clouded-1207r2e",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-1207r2j-sliced",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 45,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SlicedPageIn": 1,
+        "Clouded.PageInCost": 1,
+        "Clouded.SlicedGcStress": 1
+      },
+      "run": {
+        "repro": "clouded-sliced-hhvisit-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimStub(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHouseboats(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCreateDetect(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVenues(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedWorldTypes(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTimeStatue(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedOwnables(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedReaderProxy(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleHold(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedFutureReplays(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHorseJump(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawners(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedWeatherStone(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedShellRecord(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSmallReplays(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawnerCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedStableIds(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornScriptState(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornUrns(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedMapTags(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleDeferredQuery(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleLive(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleHousehold(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombs(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombKeys(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombTreasure(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedFestivals(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDiveSites(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBeaches(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCensus(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "^OK   clouded: id reserve .*: 3 call sites$": 1,
+        "^OK   clouded: born script state \\(KeepScriptState=1": 1,
+        "^OK   clouded: born helper creators deferred ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTimePortal(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudUnits(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRhAway(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedAlarmPark(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedGenericClass(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHouseholdPlan(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCeCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedMeteorSkip(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawnGate(, |$)": 1,
+        "^ts3native 0.36.315-c1207r2e ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSlicedPageIn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedPageInEta(, |$)": 1,
+        "^ts3fixes: sliced-pagein: hhvisit lot=0x[0-9A-F]{16} objects=[1-9][0-9]* dist=[0-9]+ queued=True ": 1,
+        "^ts3fixes: sliced-pagein: activated lot=0x[0-9A-F]{16} ticks=[0-9]+ max-tick-ms=[0-9.]+ hidden=[1-9][0-9]* restored=[0-9]+ total-ms=[0-9]+ path=(single|sliced)$": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedPageInCost(, |$)": 1,
+        "^ts3fixes: sliced-pagein: status p2=1 ": 1,
+        "^OK   clouded: sliced page-in SlicedPageIn=1 \\(create 0xC71067, progress 0xC7112C, destroy 0xC7122A patched and read back": 1,
+        "^OK   clouded: sliced page-in GC root push \\[0x011949CC\\] 0x[0-9A-F]{8} -> ClSlGcPush \\(chained": 1,
+        "^OK   clouded: sliced page-in SlicedGcStress=1 ": 1,
+        "sliced-pagein: done lot=0x[0-9A-F]{16} rc=(0|-21) slices=([2-9]|\\d{2,}) max-slice-us=[0-9]+ total-us=[0-9]+ objects=[0-9]+ hidden=[1-9][0-9]* restored=[1-9][0-9]* gc-main=[1-9][0-9]* gc-fiber=[1-9][0-9]* gc-stress=[1-9][0-9]*$": 1,
+        "^OK   clouded: sliced page-in with \\[MonoThread\\] Mode=[1-9][0-9]*: ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: cloudedhooks: disagree ": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+        "cloudedborn: spawner \\S+ (threw|FAIL)": 0,
+        "cloudedborn: (ce-catchup|wildflower|meteor draw) .*threw": 0,
+        "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=differs": 0,
+        "^ts3fixes: recloud: FAIL slice": 0,
+        "^ts3fixes: recloud: drop lot=0x[0-9A-F]{16} FAIL": 0,
+        "sliced-pagein: activated .* path=hard-cap": 0,
+        "cloudedborn: step threw": 0,
+        "sliced-pagein: hh-ceiling": 0,
+        "sliced-pagein: refused why=": 0,
+        "sliced-pagein: fault lot=": 0,
+        "sliced-pagein: flush refused": 0,
+        "sliced-pagein: lot vtable copy not installed": 0,
+        "^SKIP clouded: sliced page-in": 0,
+        "sliced-pagein: done lot=0x[0-9A-F]{16} rc=-(?!21 )": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "agentPackage": "game-copy/ts3agent.package.clouded-1207r2e"
+    },
+    {
+      "id": "p2gc-paused-sv-1207",
+      "note": "docs/384 §13.2 paused page-in with P2 native slicing + GC hook: loads in a player pause, parked hidden, revealed at unpause.",
+      "asi": "game-copy/ts3native.asi.clouded-1207r2e",
+      "iniBase": "game-copy/ts3native.ini.clouded-1207r2e",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-1207r2j-sliced",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 45,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SlicedPageIn": 1,
+        "Clouded.PageInCost": 1
+      },
+      "run": {
+        "repro": "clouded-sliced-paused-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimStub(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHouseboats(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCreateDetect(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVenues(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedWorldTypes(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTimeStatue(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedOwnables(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedReaderProxy(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleHold(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedFutureReplays(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHorseJump(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawners(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedWeatherStone(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedShellRecord(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSmallReplays(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawnerCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedStableIds(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornScriptState(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornUrns(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedMapTags(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleDeferredQuery(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleLive(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleHousehold(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombs(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombKeys(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombTreasure(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedFestivals(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDiveSites(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBeaches(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCensus(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "^OK   clouded: id reserve .*: 3 call sites$": 1,
+        "^OK   clouded: born script state \\(KeepScriptState=1": 1,
+        "^OK   clouded: born helper creators deferred ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTimePortal(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudUnits(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRhAway(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedAlarmPark(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedGenericClass(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHouseholdPlan(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCeCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedMeteorSkip(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawnGate(, |$)": 1,
+        "^ts3native 0.36.315-c1207r2e ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSlicedPageIn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedPageInEta(, |$)": 1,
+        "^ts3fixes: sliced-pagein: pausewant lot=0x[0-9A-F]{16} objects=[1-9][0-9]* state=1$": 1,
+        "^ts3fixes: clouded-sliced: paused-load lot=0x[0-9A-F]{16} ms=[0-9]+$": 1,
+        "^ts3fixes: sliced-pagein: hidden lot=0x[0-9A-F]{16} state=3 parked=1 objects=([1-9][0-9]*) still-hidden=\\1 paused=1$": 2,
+        "^ts3fixes: clouded-sliced: reveal-at-unpause n=[1-9][0-9]*$": 1,
+        "^ts3fixes: sliced-pagein: activated lot=0x[0-9A-F]{16} ticks=[0-9]+ max-tick-ms=[0-9.]+ hidden=[1-9][0-9]* restored=[1-9][0-9]* total-ms=[0-9]+ path=unpause$": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedPageInCost(, |$)": 1,
+        "^ts3fixes: sliced-pagein: status p2=1 ": 1,
+        "^OK   clouded: sliced page-in SlicedPageIn=1 \\(create 0xC71067, progress 0xC7112C, destroy 0xC7122A patched and read back": 1,
+        "^OK   clouded: sliced page-in GC root push \\[0x011949CC\\] 0x[0-9A-F]{8} -> ClSlGcPush \\(chained": 1,
+        "sliced-pagein: done lot=0x[0-9A-F]{16} rc=(0|-21) slices=([2-9]|\\d{2,}) max-slice-us=[0-9]+ total-us=[0-9]+ objects=[0-9]+ hidden=[1-9][0-9]* restored=[1-9][0-9]* gc-main=[0-9]+ gc-fiber=[0-9]+ gc-stress=[0-9]+$": 1,
+        "^OK   clouded: sliced page-in with \\[MonoThread\\] Mode=[1-9][0-9]*: ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: cloudedhooks: disagree ": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+        "cloudedborn: spawner \\S+ (threw|FAIL)": 0,
+        "cloudedborn: (ce-catchup|wildflower|meteor draw) .*threw": 0,
+        "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=differs": 0,
+        "^ts3fixes: recloud: FAIL slice": 0,
+        "^ts3fixes: recloud: drop lot=0x[0-9A-F]{16} FAIL": 0,
+        "sliced-pagein: activated .* path=hard-cap": 0,
+        "cloudedborn: step threw": 0,
+        "sliced-pagein: hh-ceiling": 0,
+        "^ts3fixes: sliced-pagein: pausewant REFUSED": 0,
+        "^ts3fixes: sliced-pagein: hidden lot=0x[0-9A-F]{16} state=3 parked=1 objects=[0-9]+ still-hidden=[0-9]+ paused=0$": 0,
+        "sliced-pagein: refused why=": 0,
+        "sliced-pagein: fault lot=": 0,
+        "sliced-pagein: flush refused": 0,
+        "sliced-pagein: lot vtable copy not installed": 0,
+        "^SKIP clouded: sliced page-in": 0,
+        "sliced-pagein: done lot=0x[0-9A-F]{16} rc=-(?!21 )": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "agentPackage": "game-copy/ts3agent.package.clouded-1207r2e"
+    },
+    {
+      "id": "p2gc-recloud-sv-1207",
+      "note": "docs/384 §14.2 re-cloud slicing: clouded-pagein-cost-sv (born fill of Central Park + 3 re-cloud / recloud-in cycles); recloud-in now goes through the P1 queue, so each re-cloud page-in is a sliced native load (3 done lines for the lot, rc 0 or -21: Central Park is refused at mark, no born page-in; docs/384 §15), census equal each time, round trip differs 0. r2h (docs/370 §121.3): Central Park owner effects moved onto the lot list (fx-onlist moved=15, cycle 1), census equal on 3 cycles with no off-list rule, fx-offlist absent.",
+      "asi": "game-copy/ts3native.asi.clouded-1207r2e",
+      "iniBase": "game-copy/ts3native.ini.clouded-1207r2e",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-1207r2j-sliced",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.ReserveIds": 1,
+        "Clouded.KeepScriptState": 1,
+        "UserDiag.LinesPerPrefix": 8000,
+        "Clouded.SlicedPageIn": 1,
+        "Clouded.PageInCost": 1
+      },
+      "run": {
+        "repro": "clouded-pagein-cost-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDesimStub(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHouseboats(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCreateDetect(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVenues(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedWorldTypes(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSaveComplete(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTimeStatue(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedOwnables(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedReaderProxy(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleHold(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedFutureReplays(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHorseJump(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawners(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedWeatherStone(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedShellRecord(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSmallReplays(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawnerCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedStableIds(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornScriptState(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornUrns(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedMapTags(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleDeferredQuery(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleLive(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRabbitHoleHousehold(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombs(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombKeys(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTombTreasure(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedFestivals(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedDiveSites(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBeaches(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCensus(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "^OK   clouded: id reserve .*: 3 call sites$": 1,
+        "^OK   clouded: born script state \\(KeepScriptState=1": 1,
+        "^OK   clouded: born helper creators deferred ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedTimePortal(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecloudUnits(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRhAway(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedAlarmPark(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedGenericClass(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedHouseholdPlan(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCeCatchUp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedMeteorSkip(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSpawnGate(, |$)": 1,
+        "^ts3native 0.36.315-c1207r2e ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSlicedPageIn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedPageInEta(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedPageInCost(, |$)": 1,
+        "^ts3fixes: sliced-pagein: status p2=1 ": 1,
+        "^OK   clouded: sliced page-in SlicedPageIn=1 \\(create 0xC71067, progress 0xC7112C, destroy 0xC7122A patched and read back": 1,
+        "^OK   clouded: sliced page-in GC root push \\[0x011949CC\\] 0x[0-9A-F]{8} -> ClSlGcPush \\(chained": 1,
+        "sliced-pagein: done lot=0x7D6F001A00D62480 rc=(0|-21) slices=([2-9]|\\d{2,}) max-slice-us=[0-9]+ total-us=[0-9]+ objects=[0-9]+ hidden=[1-9][0-9]* restored=[1-9][0-9]* gc-main=[0-9]+ gc-fiber=[0-9]+ gc-stress=[0-9]+$": 3,
+        "^ts3fixes: recloud in lot=0x7D6F001A00D62480 census=equal": 3,
+        "^OK   clouded: sliced page-in with \\[MonoThread\\] Mode=[1-9][0-9]*: ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": 1,
+        "^ts3fixes: cloudedborn: fp lot=0x[0-9A-F]{16} at=recloud-out objects=[0-9]+ us=[0-9]+": 1,
+        "^ts3fixes: cloudedborn: fp lot=0x[0-9A-F]{16} at=recloud-in objects=[0-9]+ us=[0-9]+ out-objects=[0-9]+ out-us=[0-9]+": 1,
+        "^ts3fixes: recloud fx-onlist lot=0x7D6F001A00D62480 moved=15$": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: differs lot=": 0,
+        "^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: kept-settle lot=0x[0-9A-F]{16} .* twins=[1-9]": 0,
+        "^ts3fixes: cloudedborn: arch-twins lot=0x[0-9A-F]{16} .* busy=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: cloudedhooks: disagree ": 0,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 0,
+        "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff ": 0,
+        "cloudedborn: spawner \\S+ (threw|FAIL)": 0,
+        "cloudedborn: (ce-catchup|wildflower|meteor draw) .*threw": 0,
+        "^ts3fixes: recloud in lot=0x[0-9A-F]{16} census=differs": 0,
+        "^ts3fixes: recloud: FAIL slice": 0,
+        "^ts3fixes: recloud: drop lot=0x[0-9A-F]{16} FAIL": 0,
+        "sliced-pagein: activated .* path=hard-cap": 0,
+        "cloudedborn: step threw": 0,
+        "sliced-pagein: hh-ceiling": 0,
+        "sliced-pagein: refused why=": 0,
+        "sliced-pagein: fault lot=": 0,
+        "sliced-pagein: flush refused": 0,
+        "sliced-pagein: lot vtable copy not installed": 0,
+        "^SKIP clouded: sliced page-in": 0,
+        "sliced-pagein: done lot=0x[0-9A-F]{16} rc=-(?!21 )": 0,
+        "^ts3fixes: recloud in lot=0x[0-9A-F]{16} .*fx-offlist=[1-9]": 0,
+        "fx-onlist lot=0x[0-9A-F]{16} threw": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ],
+      "agentPackage": "game-copy/ts3agent.package.clouded-1207r2e"
+    },
+    {
+      "id": "p2gc-bp10-1207",
+      "note": "BP 10 min regression (Baseline-BP-Spring, natural play, not a born game): the P2 GC build with SlicedPageIn=1 and the P1 consumer on loads and plays; no fault, scriptErrorsMax 0. No clouded lot here, so no sliced page-in is expected (switch read-back only).",
+      "asi": "game-copy/ts3native.asi.clouded-1207r2e",
+      "iniBase": "game-copy/ts3native.ini.clouded-1207r2e",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-1207r2j-sliced",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 30,
+      "ini": {
+        "Startup.DxDiagCache": 1,
+        "Clouded.SlicedPageIn": 1
+      },
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 10,
+          "noSamplers": true
+        }
+      },
+      "logRequire": {
+        "^ts3native 0.36.315-c1207r2e ": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedSlicedPageIn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedBornIdentity(, |$)": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "sliced-pagein: fault lot=": 0,
+        "sliced-pagein: refused why=": 0,
+        "[/]Users[/][^<]": 0
+      }
+    }
+  ]
+}

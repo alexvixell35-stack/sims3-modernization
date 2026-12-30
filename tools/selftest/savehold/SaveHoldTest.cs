@@ -128,9 +128,26 @@ static class T
         Ok(kicked == 2 && SaveHold.Count == 0, "kick: NpcLot, KickOut off and a lost token all skip the hand-over");
     }
 
+    // Past the warn count nothing held is lost (a lost record would leave a stand-in work location in place); one log line per doubling.
+    static void LimitTests()
+    {
+        int lines = 0; string last = null;
+        SaveHold.Log = s => { lines++; last = s; throw new InvalidOperationException(); };
+        int n = SaveHold.kWarn * 2 + 10, lost = 0;
+        long[] t = new long[n];
+        for (int i = 0; i < n; i++) t[i] = SaveHold.Put(new Rec { N = i });
+        for (int i = 0; i < n; i++) { Rec r = SaveHold.Get<Rec>(t[i]); if (r == null || r.N != i) lost++; }
+        Ok(lost == 0 && SaveHold.Count == n, "limit: no held record is dropped (lost " + lost + ")");
+        Ok(lines == 2 && last.Contains((SaveHold.kWarn * 2).ToString()), "limit: logged at the limit and at its double, a throwing log does no harm (" + lines + ")");
+        Ok(SaveHold.All<Rec>().Count == n && SaveHold.All<string>().Count == 0, "All gives every held record of one type");
+        for (int i = 0; i < n; i++) SaveHold.Drop(t[i]);
+        Ok(SaveHold.Count == 0, "limit: every record can be dropped");
+        SaveHold.Log = null;
+    }
+
     static int Main()
     {
-        PenTests(); KickTests();
+        PenTests(); KickTests(); LimitTests();
         Ok(SaveHold.Put(null) == 0 && SaveHold.Get<Rec>(0) == null, "null record gives token 0, Get(0) null");
         Ok(Run(new Rec { N = 7 }, () => 0, false) == 7 && SaveHold.Count == 0, "normal path returns the record and drops the token");
         Ok(Run(new Rec { N = 7 }, () => 0, true) == -1 && SaveHold.Count == 0, "token lost to a load: Get answers null, no throw, nothing left");

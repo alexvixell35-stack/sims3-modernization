@@ -252,6 +252,14 @@ const GAMEPLAY = new Set(['Sims3GameplaySystems', 'Sims3GameplayObjects', 'Sims3
 // --houseboats (lever 2, docs/370 §44, kCloudedHouseboats): a dock and its moored houseboat lot are one unit, so the Houseboat hull and
 // the Gangway are no pins and the houseboat-lot rule is lifted; a unit is born only whole (unitCap below)
 export const HB = { on: false };
+// Rodney 12-08: houseboats are parked for the next RC (kCloudedHouseboats stays off in the RC). Houseboat lots, port lots (kEP10_Port,
+// docked hull or empty) and the hull / gangway / mooring-post docks leave every count; they print as EXCLUDED, never as holders. --houseboats = opt-in.
+export const HB_EXCL = 'excluded: houseboat (next RC)';
+export const hbExcluded = (kind: string, venue: string): boolean => !HB.on && (kind === 'houseboat' || kind === 'dock' || venue === 'kEP10_Port');
+export function excludeHb(r: LotRow): LotRow {
+  return { ...r, born: 'no', reason: HB_EXCL, bornVenues: 'no', reasonVenues: HB_EXCL, uncovered: new Map(), excluded: true, ...(r.hookPins ? { bornHooks: 'no' as const, reasonHooks: HB_EXCL, disagree: [] } : {}), bornKeep: 'no', reasonKeep: HB_EXCL, kept: 0,
+    ...(r.bornProxy ? { bornProxy: 'no' as const, reasonProxy: HB_EXCL } : {}) };
+}
 // --ownables (kCloudedOwnables, docs/370 §50): Vehicle / BikeRack / Crib replayed at page-in; a vehicle on an occupied home stays a
 // pin ('resident vehicle': its household reads its LotHome from other lots). Owner-elsewhere and preferred vehicles need a live game.
 export const OWN = { on: false };
@@ -397,7 +405,7 @@ export function hooksOf(h: Hierarchy, cls: string): string[] {
 
 // ---- world --------------------------------------------------------------------------------------------------------
 export type LotRow = { behaviour?: string; behUnscanned?: number; world: string; lot: string; kind: string; venue: string; objects: number; born: 'yes' | 'no' | 'venue?'; reason: string; bornVenues: 'yes' | 'no'; reasonVenues: string; uncovered: Map<string, number>; classes?: string[];
-  bornHooks?: 'yes' | 'no' | 'venue?'; reasonHooks?: string; disagree?: string[]; hookPins?: string[]; classPins?: string[]; occupied?: string; hull?: boolean; hbLot?: boolean;
+  bornHooks?: 'yes' | 'no' | 'venue?'; reasonHooks?: string; disagree?: string[]; hookPins?: string[]; classPins?: string[]; occupied?: string; hull?: boolean; hbLot?: boolean; excluded?: boolean;
   bornKeep?: 'yes' | 'no' | 'venue?'; reasonKeep?: string; kept?: number; bornProxy?: 'yes' | 'no' | 'venue?'; reasonProxy?: string };
 // kCloudedKeepObjects (docs/370 §56): these pins load alone on a born lot (native per-object keep) instead of pinning it
 export const KEEP_PINS = new Set(['rabbit hole', 'role giver']);
@@ -450,7 +458,7 @@ export function scanWorld(file: string, product: Map<bigint, string>, h: Hierarc
         : occ && !desim ? 'household lives here' : hbLot && !HB.on ? 'houseboat lot' : future && !worldTypes ? 'future world' : future && lt.type === 0 && !lever3b ? 'future world: descendant home pick' : lt.type === 1 && PURCHASABLE.has(venue) && !(venues && venueRuleLifted(venue)) ? 'purchasable venue type'
         : !venues && lt.type === 1 && venue === 'kCommercialUndefined' ? 'untagged venue type' // §43.4; venues on: B3 stores the counted type (docs/370 §60), live equality checked at the mark
         : (venue === 'kEP9_Apartment' || has('TombRoomMarker')) && !aptLifted(kind) && !(SP.tombs && venue !== 'kEP9_Apartment' && kind !== 'apartment') ? 'tomb room or apartment shell' : pins.length ? 'pins: ' + pins.join(',')
-        : !cls.length ? 'no objects' : venues && venueRuleLifted(venue) ? '' : lt.type === 1 && lt.sub < 0 ? 'community: venue type not in this record version'
+        : !cls.length ? 'no objects' : venues && venueRuleLifted(venue) ? '' : lt.type === 1 && lt.sub < 0 ? (venues ? '' /* live-only: record v32 has no sub type; B3 + lever 1 decide in game (docs/415: live 12-09 26/28 marked, the 10 untagged equal=yes) */ : 'community: venue type not in this record version')
         : lt.type === 1 && !NOT_PURCHASABLE.has(venue) ? 'community: purchasable not known for ' + venue : '';
     };
     const reason = why(false), reasonVenues = why(true), bornOf = (r: string) => r === '' ? 'yes' as const : r.startsWith('community') ? 'venue?' as const : 'no' as const;
@@ -474,9 +482,10 @@ export function scanWorld(file: string, product: Map<bigint, string>, h: Hierarc
     const kpins = (hpins ?? pinsOf(false)).filter(p => !KEEP_PINS.has(p)), kept = cls.filter(c => KEEP_PINS.has(pinOf(h, c, wbKnown, spawnerQuiet) ?? '')).length;
     const uncovered = new Map<string, number>();
     if (born !== 'no') for (const c of cls) if (!covered(h, c, seen)) uncovered.set(c, (uncovered.get(c) ?? 0) + 1);
-    return { world: name, lot: '0x' + x.inst.toString(16).toUpperCase().padStart(16, '0'), kind, venue, objects: cls.length, classes: cls, born, reason, bornVenues, reasonVenues, uncovered, hull: has('Houseboat') && !hbLot, hbLot, classPins,
+    const row: LotRow = { world: name, lot: '0x' + x.inst.toString(16).toUpperCase().padStart(16, '0'), kind, venue, objects: cls.length, classes: cls, born, reason, bornVenues, reasonVenues, uncovered, hull: has('Houseboat') && !hbLot, hbLot, classPins,
       ...(hpins ? { bornHooks: bornOf(why(false, hpins)), reasonHooks: why(false, hpins), disagree, hookPins: hpins } : {}), bornKeep: bornOf(why(false, kpins)), reasonKeep: why(false, kpins), kept,
       ...(RP.on ? { bornProxy: bornOf(why(true, proxyPins([...new Set(pinsOf(true).concat(hpins ?? []))]))), reasonProxy: why(true, proxyPins([...new Set(pinsOf(true).concat(hpins ?? []))])) } : {}) };
+    return hbExcluded(kind, venue) ? excludeHb(row) : row;
   });
   return HB.on ? unitCap(rows) : rows;
 }
@@ -661,6 +670,11 @@ export function selfCheck() {
   const u = unitCap([row(true, false), row(true, false), row(true, false), row(false, true), row(false, true), row(false, false)]);
   assert.deepEqual(u.map(r => r.born), ['yes', 'yes', 'no', 'yes', 'yes', 'yes']);
   assert.equal(u[2].reason, 'unit partner refused');
+  { const base = { world: 'w', lot: 'l', kind: 'dock', venue: 'kEP10_Port', objects: 3, born: 'yes', reason: '', uncovered: new Map([['X', 1]]) } as LotRow;   // houseboat exclusion (Rodney 12-08)
+    for (const [k, v] of [['houseboat', ''], ['dock', ''], ['empty', 'kEP10_Port'], ['dock', 'kEP10_Port']]) assert.equal(hbExcluded(k, v), true);
+    for (const [k, v] of [['residential', ''], ['community', 'kBeach'], ['apartment', 'kEP9_Apartment'], ['empty', '']]) assert.equal(hbExcluded(k, v), false);
+    const e = excludeHb(base); assert.equal(e.excluded, true); assert.equal(e.born, 'no'); assert.equal(e.reason, HB_EXCL); assert.equal(e.uncovered.size, 0); assert.equal(e.bornKeep, 'no');
+    HB.on = true; assert.equal(hbExcluded('houseboat', 'kEP10_Port'), false); HB.on = false; }
   assert.equal(pinLifted('Gangway', false, false), false); HB.on = true;
   assert.equal(pinLifted('Gangway', false, false), true); assert.equal(pinLifted('Houseboat', false, false), true); HB.on = false;
   // §48: apartment pins drop only with --desim --apartments and only on apartment lots
@@ -776,15 +790,19 @@ if (import.meta.main) {
   { const by = new Map<string, number>(); for (const o of CC_OVERRIDES) { const k = `${o.file}: ${o.from} -> ${o.to}`; by.set(k, (by.get(k) ?? 0) + 1); } for (const [k, n] of by) console.log(`CC class ${k} x${n}`); }
   const tn: Tuning = { commercial: enumNames(decomp, 'CommercialLotSubType'), residential: enumNames(decomp, 'ResidentialLotSubType') };
   console.log(`classes ${h.byFull.size}, products ${product.size}, worlds ${files.length}, seen ${seen.size}, atlas ${atlas ? 'yes' : 'no'} (${Date.now() - t0} ms)`);
-  const rows: LotRow[] = [];
+  let rows: LotRow[] = [];
   const ht = hookTables(readFileSync(join(ROOT, 'mods/ts3fixes/src/CloudedCore.cs'), 'utf8'));
   const halves = new Map<string, Map<string, number>>();
   for (const f of files) { const sf = await scriptFacts(readFileSync(f), atlas, a['script-halves'] ? h : undefined); if (sf) halves.set(basename(f), sf.standalone); rows.push(...scanWorld(f, product, h, seen, sf, tn, ht, !!a['world-types'] || !!a.lever3b, !!a.lever3b, !!a.desim)); }
+  // houseboats parked for the next RC: out of every count, one EXCLUDED line per world, rows kept in the CSV (reason column)
+  const hbEx = rows.filter(r => r.excluded); rows = rows.filter(r => !r.excluded);
+  for (const w of [...new Set(hbEx.map(r => r.world))]) { const e = hbEx.filter(r => r.world === w);
+    console.log(`EXCLUDED ${w} | ${HB_EXCL} | lots ${e.length} (houseboat lots ${e.filter(r => r.hbLot).length}, port lots ${e.filter(r => r.venue === 'kEP10_Port').length}, docks with hull/gangway ${e.filter(r => r.kind === 'dock' || r.hull).length}) | objects ${e.reduce((s, r) => s + r.objects, 0)} | not a failure, not a holder`); }
   const beh = a.behaviour ? parseBehaviour(readFileSync(a.behaviour, 'utf8')) : null;
   if (beh) for (const r of rows) { const c = behaviourColumns(r.uncovered, beh); r.behaviour = c.buckets; r.behUnscanned = c.unscanned; }
   if (a.logs) calibrate(rows, a.logs.split(','), a['cal-out']);
   const esc = (s: string) => /[",]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  const csv = ['world,lot,kind,venue,objects,would_born,reason,would_born_hooks,reason_hooks,uncovered_classes,would_born_venues,reason_venues,hook_pins,class_pins,occupied,would_born_keep,reason_keep,kept_objects,would_born_proxy,reason_proxy' + (beh ? ',beh_buckets,beh_unscanned' : '')].concat(rows.map(r => [r.world, r.lot, r.kind, r.venue, r.objects, r.born, r.reason, r.bornHooks ?? '', r.reasonHooks ?? '',
+  const csv = ['world,lot,kind,venue,objects,would_born,reason,would_born_hooks,reason_hooks,uncovered_classes,would_born_venues,reason_venues,hook_pins,class_pins,occupied,would_born_keep,reason_keep,kept_objects,would_born_proxy,reason_proxy' + (beh ? ',beh_buckets,beh_unscanned' : '')].concat(rows.concat(hbEx).map(r => [r.world, r.lot, r.kind, r.venue, r.objects, r.born, r.reason, r.bornHooks ?? '', r.reasonHooks ?? '',
     [...r.uncovered].sort((x, y) => y[1] - x[1]).map(([c, n]) => `${c.split('.').pop()}x${n}`).join(';'), r.bornVenues, r.reasonVenues, (r.hookPins ?? []).join(';'), (r.classPins ?? []).join(';'), r.occupied ?? '', r.bornKeep ?? '', r.reasonKeep ?? '', r.kept ?? 0, r.bornProxy ?? '', r.reasonProxy ?? '', ...(beh ? [r.behaviour ?? '', r.behUnscanned ?? 0] : [])].map(v => esc(String(v))).join(','))).join('\n') + '\n';
   if (a.out) writeFileSync(a.out, csv);
   if (a['script-halves']) for (const [w, m] of halves) for (const l of scriptHalves(rows.filter(r => r.world === w), m)) console.log(`HALVES ${w} | ${l}`);

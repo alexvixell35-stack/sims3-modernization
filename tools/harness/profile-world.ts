@@ -83,19 +83,21 @@ import { checkRequire, checkRequireDelta, missingAtStart, mustMatchFail, mustMat
 import { checkHitchTasks, parseHitchTasks } from './hitch-tasks.ts';
 import { checkTag, parseRule } from './frame-lead.ts';
 import { fillStep, keepVars } from './walk-target.ts';
-import { HOLLOW, ignoredKeys, stepFailText, isSetup, showKeys, runLoop, runSteps, stopLine, untilUnlocked, withRule } from './repro-loop.ts';
+import { menuReload, HOLLOW, ignoredKeys, stepFailText, isSetup, showKeys, runLoop, runSteps, stopLine, untilUnlocked, withRule } from './repro-loop.ts';
 import { loadStory } from './story-fuzzer.ts';
 import { parseRows, summarize as fixedWorkSummary } from './fixedwork-report.ts';
 import { abFixesClash, counterSwitches, nativeExports, nativeModeFields, nativeNames, nativeValues } from './native-switches.ts';
 import { addArmColumns } from './arm-ms.ts';
 import { leadInCut, sliceFrames } from './session-reuse.ts';
 import { reproSave } from './repro-save.ts';
+import { missingSave, startSave } from './save-written.ts';
 import { fireWatch } from './fire-watch.ts';
 import { focusGame, giveFocusBack } from './focus-game.ts';
 import { mayBeStuck } from './stuck-rule.ts';
 import { captureHang, clockStep, devicePauseStep, hangDir, stuckRunning, watchGame } from './game-alive.ts';
 import { startMachineLoad, summarize } from './machine-load.ts';
 import { BIN, GAME_EXE } from './game-exe.ts';
+import { startRecorder } from './repro-gif.ts';
 import { report as camSweepReport, segmentsOf, table as camSweepTable, verdict as camSweepVerdict } from './camera-sweep-report.ts';
 import { homedir } from 'node:os';
 
@@ -544,6 +546,47 @@ const reproFail = async (why: string) => {
 const valueMarks = new Map<string, number>(); // value_mark / value_check windows (fixes-require.ts valueWindowStep)
 const nativeMarks = new Map<string, any>(); // native_mark / native_check windows (fixes-require.ts nativeWindowStep)
 const keptVars: Record<string, string> = {}; // step "keep" {name: path} -> a later step's {{name}} (walk-target.ts, as repro.ts)
+// Repro GIF windows (docs: ts3-repro-gif skill; Rodney 2026-11-07: record only the action, a frame a second, a plain label):
+//   gif_begin {name, label, everySec? = 1}   starts frames through the probe's screenshot command (no window focus)
+//   gif_label {name, label}                  changes the label of the following frames
+//   gif_end {name, status?: <agent cmd answering {text}>, tailS? = 5}   the status sentence joins the label for tailS more seconds, then the GIF is stitched
+// the GIF lands at <profile tag>-<name>.gif (probe-out/profile/); fail-soft like recordGif
+// public strip (tools/public-strip.json) removes this block up to its `};` only when reproSeq/reproStep follows it directly: declare nothing in between
+const gifWins = new Map<string, { rec: ReturnType<typeof startRecorder>; label: string }>();
+const gifCount = new Map<string, number>();  // one file per window: <tag>-<name>-<n>.gif
+// '{arm}' in a label: the loop arm of the step note ("... on #3": the player's switches, off: vanilla-like)
+const gifArm = (note: unknown) => { const m = /(?:^| )(on|off) #d+$/.exec(String(note ?? '')); return m ? (m[1] === 'on' ? 'player switches' : 'vanilla-like') : ''; };
+const gifStep = async (s: any): Promise<{ ok: boolean; result?: unknown; error?: string }> => {
+  const name = String(s.args?.name ?? 'repro');
+  if (s.cmd === 'gif_begin') {
+    if (gifWins.has(name)) return { ok: false, error: `gif window ${name} is already open` };
+    const camCmd = s.args?.camera ? String(s.args.camera) : '';  // a fixed camera: asserted again before every frame, so the game's follow-the-Sim camera never moves it
+    const rec = startRecorder({ dir: `${pre}-gif-${name}-frames`, cfg: { everySec: Number(s.args?.everySec ?? 1), label: '^LABEL:(.*)$' }, log: m => console.log(`${stamp()} gif ${name}: ${m}`), shot: async () => {
+      if (camCmd) await ag(camCmd, {}).catch(() => null);
+      const r = await get(`agent?${new URLSearchParams({ cmd: 'screenshot', args: JSON.stringify({ name }) })}`, 30000);
+      const f = r?.result?.file as string | undefined; // relative to the probe's checkout (a worktree run may use the main one)
+      return f ? { file: [join(ROOT, f), join(ROOT, '..', '..', '..', f)].find(existsSync) } : { err: r?.error ?? 'no reply' };
+    } });
+    const label = String(s.args?.label ?? name).replace('{arm}', gifArm(s.note));
+    rec.feed(`LABEL:${label}`);
+    gifWins.set(name, { rec, label });
+    return { ok: true, result: { gif: 'recording', name } };
+  }
+  const w = gifWins.get(name);
+  if (!w) return { ok: false, error: `no open gif window ${name}` };
+  if (s.cmd === 'gif_label') { w.label = String(s.args?.label ?? w.label).replace('{arm}', gifArm(s.note)); w.rec.feed(`LABEL:${w.label}`); return { ok: true, result: { label: w.label } }; }
+  let status = '';
+  if (s.args?.status) { const r = await ag(String(s.args.status), {}); status = String(r?.result?.text ?? r?.error ?? ''); }
+  if (status) w.rec.feed(`LABEL:${w.label} -> ${status}`);
+  await sleep(Number(s.args?.tailS ?? 5) * 1000);
+  gifWins.delete(name);
+  const n = (gifCount.get(name) ?? 0) + 1;
+  gifCount.set(name, n);
+  const out = `${pre}-${name}-${n}.gif`;
+  const line = await w.rec.finish(out);
+  console.log(`${stamp()} gif ${name}: ${line}`);
+  return { ok: true, result: { gif: out, status, line } };
+};
 let reproSeq = 0; // docs/51 §948: the step number in ts3native_reprostep ([Crash] HeapCall lines name it) and in repro.jsonl "seq"
 const reproStep = async (s: any) => {
   const seq = ++reproSeq;
@@ -552,8 +595,15 @@ const reproStep = async (s: any) => {
     : s.cmd === 'native_mark' || s.cmd === 'native_check' ? nativeWindowStep(s, () => get('native'), nativeMarks)
     : s.cmd === 'value_mark' || s.cmd === 'value_check' ? valueWindowStep(s, { log: () => readFileSync(NLOG, 'latin1'), ag }, valueMarks)
     : s.cmd === 'fire_watch' ? fireWatch(s.args, { ag, sleep, now: Date.now }) // docs/1055: one round's per-Sim watch (fire-watch.ts)
+    : s.cmd === 'gif_begin' || s.cmd === 'gif_label' || s.cmd === 'gif_end' ? gifStep(s)
     // spawn_sims builds N Sims in one sim-thread call: 3-6 s at count 10, 8.1 s under load (bp-hhtoo-off 2026-11-16), past the 8 s default
     : ag(s.cmd, s.args, s.timeoutS ? s.timeoutS * 1000 : s.cmd === 'spawn_sims' ? 30000 : undefined);
+  const gone = s.cmd === 'load_save' ? missingSave(s.args?.file) : '';
+  if (gone) await reproFail(`repro step load_save: ${gone}`);
+  const menu = await menuReload(ag, s.cmd, s.args, { sleep, now: Date.now, log: l => console.log(`${stamp()} ${l}`) });
+  if (menu.why) await reproFail(`repro step load_save: ${menu.why}`);
+  if (menu.args !== s.args) s = { ...s, args: menu.args };
+  const save = s.cmd === 'save_game' ? startSave({ ag, sleep }) : null;
   if (s.pausesClock !== undefined) pauseDeclared = !!s.pausesClock; // the step pauses the clock on purpose until a later step says false
   if (s.cmd === 'set_speed') pauseBySpeed = s.args?.speed === 'pause';
   let r = await call();
@@ -564,6 +614,13 @@ const reproStep = async (s: any) => {
   console.log(`${stamp()} repro ${values.repro} step ${s.cmd}${s.note ? ` [${s.note}]` : ''}${isSetup(s) ? ' (setup)' : ''}: ${JSON.stringify(s.show ? { ...r, result: showKeys(r.result, s.show) } : r).slice(0, s.cmd === 'async_log' ? 4000 : (s as any).max ?? (s.show ? 1200 : 200))}`);
   appendFileSync(`${pre}-repro.jsonl`, JSON.stringify({ t: stamp(), seq, cmd: s.cmd, args: s.args, note: s.note, r }) + '\n'); // full result: the log line is cut
   stepAnswers.push({ cmd: s.tally ?? s.cmd, r }); // "tally": count this step under its own name in stepsRequire (per-arm visits)
+  if (save) { // the disk decides on a save, also with "until" or "optional" (as repro.ts); runStep takes saveCheckMs off the step's wait
+    const v = await save.finish(r, { name: s.args?.name, expectRefused: s.expectRefused });
+    console.log(`${stamp()} ${v.line}`);
+    // mutant: ["failed save does not fail the step", "if (v.error) await reproFail(", "if (false) await reproFail("]
+    if (v.error) await reproFail(`save not written: ${v.error}`);
+    r = { ...r, ok: true, saveCheckMs: v.spentMs };
+  }
   // fail fast, as repro.ts: a failed setup step means the rest of the run measures nothing (2026-10-19 bp-ab-wildflowertask
   // ended PASS after wildflower_drain failed); "optional": true steps may fail. The queue closes the game after the job.
   if (!r.ok && !s.optional) await reproFail(stepFailText(s.cmd, r.error));

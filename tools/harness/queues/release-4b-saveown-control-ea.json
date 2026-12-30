@@ -1,0 +1,75 @@
+{
+ "note": "Only if save-own a, b or c is unclear: control.",
+ "gateBranch": "merge/clouding-final-1231",
+ "agentPackage": "game-copy/ts3agent.package.clouding-final-1229b-ea169",
+ "rewind": "off",
+ "regexCases": {
+  "save-own: on": {
+   "match": [
+    "save-own: on"
+   ],
+   "noMatch": [
+    "save-own: off",
+    "save-own: out=1 lot-out=0 running-left=0 kept=0"
+   ]
+  },
+  "save-own: out=[1-9]\\d* lot-out=0 running-left=0 kept=0": {
+   "match": [
+    "save-own: out=1 lot-out=0 running-left=0 kept=0"
+   ],
+   "noMatch": [
+    "save-own: out=0 lot-out=1 running-left=0",
+    "save-own: out=1 lot-out=0 running-left=1 kept=0",
+    "save-own: out=1 lot-out=0 running-left=0 kept=1"
+   ]
+  },
+  "save-own: out=\\d+ lot-out=\\d+ running-left=[1-9]": {
+   "match": [
+    "save-own: out=0 lot-out=0 running-left=1"
+   ],
+   "noMatch": [
+    "save-own: out=1 lot-out=0 running-left=0"
+   ]
+  },
+  "save-own: out=": {
+   "match": [
+    "save-own: out=1 lot-out=0 running-left=0"
+   ],
+   "noMatch": [
+    "save-own: queue fields not found"
+   ]
+  }
+ },
+ "iniDiffOk": {
+  "CrashReport.Enabled": "harness: crash record of a failed run, written only at a crash (docs/135), added by queue.ts"
+ },
+ "jobs": [
+  {
+   "id": "save-own-control",
+   "callSites": false,
+   "note": "[est 12 min] control: base package without SaveOwn, the class check must find our class",
+   "asi": "game-copy/ts3native.asi.clouding-final-1229-ea169",
+   "iniBase": "game-copy/ts3native.ini.release-queues-1230-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouding-final-1229b-ea169",
+   "pinReason": "placeholder pin: clouding-final-1229 EA builds; repin to the final build (docs/handoff/release-queues-1230.md)",
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "run": {
+    "repro": "save-own-make-c"
+   },
+   "timeoutMin": 25,
+   "scriptErrorsMax": 0,
+   "logForbid": {
+    "save-own: out=": 0
+   },
+   "releaseDefaults": true,
+   "ini": {
+    "Startup.DxDiagCache": 0
+   }
+  }
+ ],
+ "edition": "ea"
+}

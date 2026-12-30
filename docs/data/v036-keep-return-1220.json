@@ -1,8 +1,8 @@
 {
-  "about": "Dalexlol new switches v0.3.5 (3840738f7c) to candidate c3b4b3e957: final keep or return list by Rodney's rule of 2026-12-20 (no recorded off-bad and on-good result = RETURN = default OFF, code stays in; twin follows base; contributors provide the evidence). KEEP-REPRO results are contributor-reported (his runs and builds); the source of his forced repro is not in this repo, so we did not check it. 'was' = class before the recheck. UPDATE 2026-12-20 (Rodney): the 12 switches with restoredOn are back ON (class KEEP-REPRO, proof contributor-reported in the PRs: #1088 kLunacyChance, #1102 kLovesToSwimScuba, #1112 kCareerCloneFresh, #1124 the other nine); their household twins follow.",
+  "about": "Dalexlol new switches v0.3.5 (3840738f7c) to candidate c3b4b3e957: final keep or return list by Rodney's rule of 2026-12-20 (no recorded off-bad and on-good result = RETURN = default OFF, code stays in; twin follows base; contributors provide the evidence). KEEP-REPRO results are contributor-reported (his runs and builds); the source of his forced repro is not in this repo, so we did not check it. 'was' = class before the recheck. UPDATE 2026-12-20 (Rodney): the 12 switches with restoredOn are back ON (class KEEP-REPRO, proof contributor-reported in the PRs: #1088 kLunacyChance, #1102 kLovesToSwimScuba, #1112 kCareerCloneFresh, #1124 the other nine); their household twins follow. UPDATE 2026-12-22 (Rodney; after the v0.3.6 release, which ships them OFF): kLazyRacing (#1113), kZombieFlagSwap, kWerewolfVoice (#1110), kResurrectMarryable, kLifeFruitExtend (#1111) and their household twins are ON.",
   "counts": {
-    "KEEP-REPRO": 83,
-    "RETURN": 139,
+    "KEEP-REPRO": 93,
+    "RETURN": 129,
     "KEEP-OURS": 2,
     "KEEP-TUNING": 2
   },
@@ -584,22 +584,26 @@
       "pr": 1111,
       "base": null,
       "householdTwin": "kResurrectMarryableHh",
-      "class": "RETURN",
-      "basis": "forced off/on probe PASS but report does not say whether it ran the hook or only the helper",
-      "source": "https://github.com/rodneypantonial/sims3-modernization/pull/1111#issuecomment-7802785346",
+      "class": "KEEP-REPRO",
+      "basis": "contributor-reported forced repro, off BROKEN and on FIXED (PR #1111 description, \"In-game proof\" 2026-12-21, would/fixed 22840=1, 22841 0 -> 1, errors 0; not re-run by us); Rodney 2026-12-22: ON. Before: forced off/on probe PASS but report does not say whether it ran the hook or only the helper",
+      "source": "https://github.com/rodneypantonial/sims3-modernization/pull/1111",
       "v035": "new",
-      "was": "BORDERLINE"
+      "was": "BORDERLINE",
+      "was2": "RETURN",
+      "restoredOn": "2026-12-22"
     },
     {
       "switch": "kResurrectMarryableHh",
       "pr": 1111,
       "base": "kResurrectMarryable",
       "householdTwin": null,
-      "class": "RETURN",
-      "basis": "twin follows base kResurrectMarryable: forced off/on probe PASS but report does not say whether it ran the hook or only the helper",
-      "source": "https://github.com/rodneypantonial/sims3-modernization/pull/1111#issuecomment-7802785346",
+      "class": "KEEP-REPRO",
+      "basis": "twin follows base kResurrectMarryable, no household case in the proof. Base: contributor-reported forced repro, off BROKEN and on FIXED (PR #1111 description, \"In-game proof\" 2026-12-21, would/fixed 22840=1, 22841 0 -> 1, errors 0; not re-run by us); Rodney 2026-12-22: ON. Before: twin follows base kResurrectMarryable: forced off/on probe PASS but report does not say whether it ran the hook or only the helper",
+      "source": "https://github.com/rodneypantonial/sims3-modernization/pull/1111",
       "v035": "new",
-      "was": "BORDERLINE"
+      "was": "BORDERLINE",
+      "was2": "RETURN",
+      "restoredOn": "2026-12-22"
     },
     {
       "switch": "kTwinGenderDraw",
@@ -626,20 +630,24 @@
       "pr": 1111,
       "base": null,
       "householdTwin": "kLifeFruitExtendHh",
-      "class": "RETURN",
-      "basis": "forced probe calls only the decision step (path=helper); hook path not run",
-      "source": "https://github.com/rodneypantonial/sims3-modernization/pull/1111#issuecomment-7803126379",
-      "v035": "new"
+      "class": "KEEP-REPRO",
+      "basis": "contributor-reported forced repro, off BROKEN and on FIXED (PR #1111 description, \"In-game proof\" 2026-12-21, would/fixed 22849=1, 22850 0 -> 1, errors 0; not re-run by us); Rodney 2026-12-22: ON. Before: forced probe calls only the decision step (path=helper); hook path not run",
+      "source": "https://github.com/rodneypantonial/sims3-modernization/pull/1111",
+      "v035": "new",
+      "was2": "RETURN",
+      "restoredOn": "2026-12-22"
     },
     {
       "switch": "kLifeFruitExtendHh",
       "pr": 1111,
       "base": "kLifeFruitExtend",
       "householdTwin": null,
-      "class": "RETURN",
-      "basis": "twin follows base kLifeFruitExtend: forced probe calls only the decision step (path=helper); hook path not run",
-      "source": "https://github.com/rodneypantonial/sims3-modernization/pull/1111#issuecomment-7803126379",
-      "v035": "new"
+      "class": "KEEP-REPRO",
+      "basis": "twin follows base kLifeFruitExtend, no household case in the proof. Base: contributor-reported forced repro, off BROKEN and on FIXED (PR #1111 description, \"In-game proof\" 2026-12-21, would/fixed 22849=1, 22850 0 -> 1, errors 0; not re-run by us); Rodney 2026-12-22: ON. Before: twin follows base kLifeFruitExtend: forced probe calls only the decision step (path=helper); hook path not run",
+      "source": "https://github.com/rodneypantonial/sims3-modernization/pull/1111",
+      "v035": "new",
+      "was2": "RETURN",
+      "restoredOn": "2026-12-22"
     },
     {
       "switch": "kSuperVampElder",
@@ -956,20 +964,24 @@
       "pr": 1113,
       "base": null,
       "householdTwin": "kLazyRacingHh",
-      "class": "RETURN",
-      "basis": "no in-game result: listed ON in v0.3.5..c3b4b3e957; PR proof not read in this pass",
+      "class": "KEEP-REPRO",
+      "basis": "contributor-reported forced repro, off BROKEN and on FIXED (PR #1113 description, \"In-game proof\" 2026-12-21, would/fixed 22946=1, 22947 0 -> 1, errors 0; not re-run by us); Rodney 2026-12-22: ON. Before: no in-game result: listed ON in v0.3.5..c3b4b3e957; PR proof not read in this pass",
       "source": "https://github.com/rodneypantonial/sims3-modernization/pull/1113",
-      "v035": "new"
+      "v035": "new",
+      "was2": "RETURN",
+      "restoredOn": "2026-12-22"
     },
     {
       "switch": "kLazyRacingHh",
       "pr": 1113,
       "base": "kLazyRacing",
       "householdTwin": null,
-      "class": "RETURN",
-      "basis": "no in-game result: listed ON in v0.3.5..c3b4b3e957; PR proof not read in this pass",
+      "class": "KEEP-REPRO",
+      "basis": "twin follows base kLazyRacing, no household case in the proof. Base: contributor-reported forced repro, off BROKEN and on FIXED (PR #1113 description, \"In-game proof\" 2026-12-21, would/fixed 22946=1, 22947 0 -> 1, errors 0; not re-run by us); Rodney 2026-12-22: ON. Before: no in-game result: listed ON in v0.3.5..c3b4b3e957; PR proof not read in this pass",
       "source": "https://github.com/rodneypantonial/sims3-modernization/pull/1113",
-      "v035": "new"
+      "v035": "new",
+      "was2": "RETURN",
+      "restoredOn": "2026-12-22"
     },
     {
       "switch": "kKissBoothPay",
@@ -1538,42 +1550,50 @@
       "pr": 1110,
       "base": null,
       "householdTwin": "kZombieFlagSwapHh",
-      "class": "RETURN",
-      "basis": "forced probe calls only the decision step (path=helper); hook path not run",
-      "source": "https://github.com/rodneypantonial/sims3-modernization/pull/1110#issuecomment-7868062073",
-      "v035": "new"
+      "class": "KEEP-REPRO",
+      "basis": "contributor-reported forced repro, off BROKEN and on FIXED (PR #1110 description, \"In-game proof\" 2026-12-21, would/fixed 22808=1, 22809 0 -> 1, errors 0 (second batch); not re-run by us); Rodney 2026-12-22: ON. Before: forced probe calls only the decision step (path=helper); hook path not run",
+      "source": "https://github.com/rodneypantonial/sims3-modernization/pull/1110",
+      "v035": "new",
+      "was2": "RETURN",
+      "restoredOn": "2026-12-22"
     },
     {
       "switch": "kZombieFlagSwapHh",
       "pr": 1110,
       "base": "kZombieFlagSwap",
       "householdTwin": null,
-      "class": "RETURN",
-      "basis": "twin follows base kZombieFlagSwap: forced probe calls only the decision step (path=helper); hook path not run",
-      "source": "https://github.com/rodneypantonial/sims3-modernization/pull/1110#issuecomment-7868062073",
-      "v035": "new"
+      "class": "KEEP-REPRO",
+      "basis": "twin follows base kZombieFlagSwap, no household case in the proof. Base: contributor-reported forced repro, off BROKEN and on FIXED (PR #1110 description, \"In-game proof\" 2026-12-21, would/fixed 22808=1, 22809 0 -> 1, errors 0 (second batch); not re-run by us); Rodney 2026-12-22: ON. Before: twin follows base kZombieFlagSwap: forced probe calls only the decision step (path=helper); hook path not run",
+      "source": "https://github.com/rodneypantonial/sims3-modernization/pull/1110",
+      "v035": "new",
+      "was2": "RETURN",
+      "restoredOn": "2026-12-22"
     },
     {
       "switch": "kWerewolfVoice",
       "pr": 1110,
       "base": null,
       "householdTwin": "kWerewolfVoiceHh",
-      "class": "RETURN",
-      "basis": "counter rose in natural play soaks (27 soaks, errors=0): shows the fix acted, outcome not judged (weak)",
-      "source": "https://github.com/rodneypantonial/sims3-modernization/pull/1110#issuecomment-7865904084",
+      "class": "KEEP-REPRO",
+      "basis": "contributor-reported forced repro, off BROKEN and on FIXED (PR #1110 description, \"In-game proof\" 2026-12-21, would/fixed 22812=1, 22813 0 -> 1, errors 0; not re-run by us); Rodney 2026-12-22: ON. Before: counter rose in natural play soaks (27 soaks, errors=0): shows the fix acted, outcome not judged (weak)",
+      "source": "https://github.com/rodneypantonial/sims3-modernization/pull/1110",
       "v035": "new",
-      "was": "KEEP-COUNTER"
+      "was": "KEEP-COUNTER",
+      "was2": "RETURN",
+      "restoredOn": "2026-12-22"
     },
     {
       "switch": "kWerewolfVoiceHh",
       "pr": 1110,
       "base": "kWerewolfVoice",
       "householdTwin": null,
-      "class": "RETURN",
-      "basis": "twin follows base kWerewolfVoice: counter rose in natural play soaks (27 soaks, errors=0): shows the fix acted, outcome not judged (weak)",
-      "source": "https://github.com/rodneypantonial/sims3-modernization/pull/1110#issuecomment-7865904084",
+      "class": "KEEP-REPRO",
+      "basis": "twin follows base kWerewolfVoice, no household case in the proof. Base: contributor-reported forced repro, off BROKEN and on FIXED (PR #1110 description, \"In-game proof\" 2026-12-21, would/fixed 22812=1, 22813 0 -> 1, errors 0; not re-run by us); Rodney 2026-12-22: ON. Before: twin follows base kWerewolfVoice: counter rose in natural play soaks (27 soaks, errors=0): shows the fix acted, outcome not judged (weak)",
+      "source": "https://github.com/rodneypantonial/sims3-modernization/pull/1110",
       "v035": "new",
-      "was": "KEEP-COUNTER"
+      "was": "KEEP-COUNTER",
+      "was2": "RETURN",
+      "restoredOn": "2026-12-22"
     },
     {
       "switch": "kMermaidTimer",

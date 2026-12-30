@@ -197,23 +197,39 @@ namespace Ts3Fixes
             public void ParamOrig(StateMachineClient smc) { }  // receives BedSingleData.SetPartParameters's original body
         }
 
+        static long MbBeginHeld(Sim sim, Bed bed)
+        {
+            return SaveHold.Put(MbBegin(sim, bed));
+        }
+
+        // Record gone (a load between): nothing to end, as when no act was due.
+        static void MbEndHeld(long h, bool ok)
+        {
+            try
+            {
+                MbCase q = SaveHold.Get<MbCase>(h);
+                if (q != null) MbEnd(q, ok);
+            }
+            finally { SaveHold.Drop(h); }
+        }
+
         // `this` is the game's BedMakeBed. The game's run does all the walking and animating.
         public class MbRunHook
         {
             public bool RunHook()
             {
-                MbCase q = null;
+                long held = 0;  // SaveHold number: the frame sleeps across the whole Make Bed
                 Sim sim = null;
                 Bed bed = null;
                 try
                 {
                     InteractionInstance ia = (object)this as InteractionInstance;
                     if (ia != null) { sim = ia.InstanceActor as Sim; bed = ia.Target as Bed; }
-                    q = MbBegin(sim, bed);
+                    held = MbBeginHeld(sim, bed);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception e) { MbError(0, e); }
-                if (q == null)
+                if (held == 0)
                 {
                     bool made = RunOrig();
                     try
@@ -227,7 +243,7 @@ namespace Ts3Fixes
                 try { ok = RunOrig(); return ok; }
                 finally
                 {
-                    try { MbEnd(q, ok); }
+                    try { MbEndHeld(held, ok); }
                     catch (Exception e) { MbError(1, e); }
                 }
             }

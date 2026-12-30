@@ -10,8 +10,6 @@ const TICK_MS = 1000
 const QUIET_MS = 5000 // after a main turn, so a queued prompt or notification goes first
 const MAX_FAILS = 3
 const HARD_RETRY_MS = 60_000 // at the hard limit the context grows on, so the long pause does not hold there
-const STUCK_MS = 30_000 // a check or a kept message that takes longer goes into the history log
-const LOCK_MS = 10_000 // how long an answer of lock-state.ps1 holds
 const OF_USER = ['composer', 'bridge', 'slack-ping'] // sent again as the user's own words; everything else as a message of this mod
 
 type Job = { id: string; what: string; prompt?: string }
@@ -30,7 +28,7 @@ let shortTurn = '' // the turn of that request, also after a cancel
 let shortWrote: string | undefined // the handoff as that turn last wrote it
 let mainTurn = '' // the latest main turn
 let archive = '' // path of the full copy of firstSaved
-let limits = { tokens: 140_000, hard: 180_000, windowMs: 60_000, retryMs: 600_000, idleMin: 52, idleCtx: 70_000, draftMs: 60_000 }
+let limits = { tokens: 140_000, hard: 180_000, windowMs: 60_000, retryMs: 600_000, idleMin: 52, idleCtx: 70_000 }
 let isIdleRun = false // this attempt was started by the idle timer, not by the context limit
 let idleDoneAt = 0 // lastActivity of the idle period that was already acted on or skipped
 let isOn = false
@@ -46,14 +44,6 @@ let gaveUpAt = 0 // tokens at the last MAX_FAILS
 type Held = { kind: string; text: string; isSending?: boolean; isBoxed?: boolean }
 let held: Held[] = [] // kept out of the old conversation, not delivered yet
 let resendAt = 0
-let heldAt = 0 // since when a kept message waits with no attempt under way
-let tickAt = 0
-let holdNoted = '' // the last reason in the history log
-let box = { text: '', at: 0 } // the prompt box as last seen, and since when
-let lock = { isLocked: false, at: -LOCK_MS }
-let draft = '' // taken out of the prompt box for the clear, not back yet
-let draftFile = ''
-let hasToldDraft = false
 let writes: Promise<unknown> = Promise.resolve()
 let fails = 0
 let deadline = 0
@@ -61,7 +51,6 @@ let seq = 0 // goes up on everything that makes a saved handoff stale
 let seqAtSave = -1
 let seqAtAsk = -1
 let seqAtHold = -1 // after HOLD, ask again only once something happened
-let openQ = '' // the end of the last main answer that asks the user something, until they write again
 let isOwnPrompt = false
 let ownTurn = ''
 let askedAt = 0
@@ -166,15 +155,6 @@ export function withHeld(text: string, kept: readonly { kind: string; text: stri
   if (!kept.length) return base
   return `${base}\n## Arrived late\nThe auto-clear mod sends each of these as its own prompt right after /handoff. Act on one from here only if that did not happen.\n${kept.map(m => `\n### From ${m.kind}\n${m.text}\n`).join('')}`
 }
-/**
- * The last three paragraphs of an answer when they ask something outside code and quotes, else empty.
- * On 316 handoff requests of 12-21 to 12-26 this, kept until the next words of the user, saw 113 of 127 HOLDs and was wrong on 17 of 189 READYs.
- */
-export function askedUser(answer: string): string {
-  const text = answer.replace(/^(```|~~~)[\s\S]*?(?:^\1|$(?![\s\S]))/gm, '').replace(/`[^`\n]*`|"[^"\n]*"|“[^”\n]*”|^\s*>.*$/gm, '')
-  const tail = (t: string) => t.split(/\n\s*\n/).filter(p => p.trim()).slice(-3).join('\n\n')
-  return /\?(?=[\s*_)]|$)/.test(tail(text)) ? tail(answer).slice(-1500) : ''
-}
 /** The section "Open questions"; empty when it says none. */
 export function openQuestions(text: string): string {
   const body = section(text, 'Open questions')
@@ -189,6 +169,13 @@ function persist($: any, id = ''): Promise<void> {
   writes = run.catch(() => {})
   return run
 }
+/** For .claude/hooks/questions.ts: only what the user typed himself. A kept message sent again has the origin "plugin", so it never comes here. */
+async function noteTyped($: any, text: string) {
+  const file = `${await $.session.root()}/.claude/questions/typed-${await $.session.id()}.json`
+  let old: unknown = []
+  try { old = JSON.parse(await read($, file)) } catch { /* none yet */ }
+  await $.fs.write(file, JSON.stringify([...(Array.isArray(old) ? old : []), { at: Date.now(), text }].slice(-20)))
+}
 /** The prompt box holds this sent text: as typed, or as the chip of one long paste with the same number of lines. */
 export function isSameDraft(box: string, sent: string): boolean {
   const paste = /^<pasted_content[^>]*>\n([\s\S]*)\n<\/pasted_content[^>]*>$/.exec(sent.trim())?.[1]
@@ -202,49 +189,6 @@ async function unbox($: any) {
     m.isBoxed = false
     await $.prompt.fill({ text: '' })
   }
-}
-/** The half-typed prompt is saved to disk, then taken out of the box. False: something failed, the clear must not go on; what was taken comes back with restore(). */
-async function park($: any): Promise<boolean> {
-  try {
-    const { text, cursor } = await $.prompt.read()
-    if (!text.trim()) return true
-    if (draft || text !== box.text) return false // typed just now
-    const file = `${(await paths($)).record.replace(/[^/]*$/, '')}draft-${sessionId}.json`
-    if (!(await keep($, file, JSON.stringify({ text })))) return false
-    if ((await $.prompt.read()).text !== text) return false
-    const same = await $.prompt.fill({ text, cursor }) // proves that the box takes it back word for word
-    if (!same.isFilled || same.text !== text) return false
-    draftFile = file
-    hasToldDraft = false
-    draft = text
-    const out = await $.prompt.fill({ text: '' })
-    return out.isFilled && !out.text
-  } catch {
-    return false
-  }
-}
-/** Puts the draft back, before anything typed since; never sent. The file stays as a copy. A failed try is repeated by the next tick. */
-async function restore($: any) {
-  if (!draft) return
-  let why = ''
-  try {
-    const now = (await $.prompt.read()).text
-    if (!draft) return // the other caller was faster
-    const text = now === draft ? now : draft + now
-    const r = now === text ? { isFilled: true, text } : await $.prompt.fill({ text })
-    if (r.isFilled && r.text === text) {
-      const saved = draft
-      draft = ''
-      await $.fs.write(draftFile, JSON.stringify({ text: saved, isBack: true })).catch(() => {})
-      return
-    }
-    if (r.isFilled) draft = '' // it stands there in another form: a second try would double it
-    why = r.refusal ?? (r.isFilled ? 'the box changed the text' : 'the box did not take it')
-  } catch (err) {
-    why = String(err).slice(0, 120)
-  }
-  if (!hasToldDraft) tell($, `your half-typed prompt could not be put back (${why}).${draft && ' It is tried again.'} The text is in ${draftFile}`)
-  hasToldDraft = true
 }
 async function addHeld($: any) {
   const file = (await paths($)).live
@@ -295,9 +239,9 @@ async function advise($: any, agentId: string): Promise<string> {
   if (!cost || !isOn) return ''
   const n = (calls.get(agentId) ?? 0) + 1
   calls.set(agentId, n)
-  const a = ((await $.agent.list()) as { id: string; type: string; tokenCount: number; model?: string }[]).find(x => x.id === agentId)
+  const a = ((await $.agent.list()) as { id: string; type: string; tokenCount: number }[]).find(x => x.id === agentId)
   if (!a) return ''
-  const d = decide(a.tokenCount, a.type, n, cost.stats, cost.cfg, a.model)
+  const d = decide(a.tokenCount, a.type, n, cost.stats, cost.cfg)
   const last = told.get(agentId)
   if (d.level === 'none' || (d.level === 'advise' && last?.level === 'advise' && n - last.at < cost.cfg.remindEvery)) return ''
   told.set(agentId, { level: d.level, at: n })
@@ -408,7 +352,7 @@ function reset($: any, pauseMs: number, result?: Attempt['result'], why?: string
   retryAt = Date.now() + pauseMs
   hardRetryAt = Date.now() + Math.min(pauseMs, HARD_RETRY_MS)
   status($)
-  // Kept messages go with the next tick: the engine refuses a submit from a command.run hook, such as /auto-clear cancel.
+  release($)
 }
 function fail($: any, why: string) {
   fails++
@@ -447,27 +391,8 @@ async function hookState($: any, since = 0): Promise<string> {
 async function onHold($: any): Promise<string> {
   const state = (await $.session.info()).state
   if (state?.status === 'waiting') return `waiting for you (${state.waitingFor ?? 'a question'})`
-  const { text } = await $.prompt.read()
-  if (text !== box.text) box = { text, at: Date.now() }
-  if (!text.trim()) return ''
-  // The API gives and takes text only: what is behind the chip would be lost.
-  if (/\[(Pasted text|Image|\.\.\.Truncated text)[^\]]*#\d+/.test(text)) return 'there is a half-typed prompt with a paste or a picture'
-  if ((tokens >= limits.hard && Date.now() - box.at >= limits.draftMs) || (await isLocked($))) return '' // clear() carries it over
-  return 'there is a half-typed prompt'
-}
-/** Windows only, asked only when a draft blocks. Not known counts as unlocked. */
-async function isLocked($: any): Promise<boolean> {
-  if (Date.now() - lock.at < LOCK_MS && box.at <= lock.at) return lock.isLocked // typed since: ask again
-  const at = Date.now()
-  let isNow = false
-  try {
-    if ((await $.env.get('OS')) === 'Windows_NT') {
-      const r = await $.process.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', `${$.plugin.root}/lock-state.ps1`], { timeoutMs: 5000 })
-      isNow = r.exitCode === 0 && r.stdout.trim() === '0'
-    }
-  } catch { /* not known */ }
-  lock = { isLocked: isNow, at }
-  return isNow
+  if ((await $.prompt.read()).text.trim()) return 'there is a half-typed prompt'
+  return ''
 }
 /** Why a clear now could lose something; empty when it is safe. */
 async function unsafe($: any): Promise<string> {
@@ -480,7 +405,7 @@ async function unsafe($: any): Promise<string> {
   if (!jobs) return 'running loops and agents are not known'
   const p = await paths($)
   const gaps = lacks(await read($, p.live), marker, jobs)
-  if (held.length) {
+  if (isHard) {
     const text = await read($, p.live)
     if (held.some(m => !text.includes(m.text))) return 'a message that came in is not in the handoff'
   }
@@ -525,22 +450,9 @@ async function note($: any, text: string) {
     await $.fs.write(f, `${await read($, f)}${new Date().toISOString()} ${text}\n`)
   } catch { /* the UI log has it */ }
 }
-/** Above the hard limit nothing holds in silence: one line per change of reason. */
-function noteHold($: any, why: string) {
-  if (tokens < limits.hard || why === holdNoted) return
-  holdNoted = why
-  void note($, `over the hard limit, on hold at ${tokens} tokens: ${why}`)
-}
 async function ask($: any, isIdle = false) {
-  if (openQ && tokens < limits.hard) { // no turn spent on a HOLD; at the hard limit the handoff goes ahead and carries the question
-    retryAt = Date.now() + limits.retryMs
-    seqAtHold = seq
-    $.ui.toast('auto-clear: not cleared: a question to you looks open. Answer it first, or say "later".', { timeoutMs: 15_000 })
-    return void note($, `postponed before the handoff at ${tokens} tokens: a question to the user looks open`)
-  }
   const other = await hookState($)
   if (other) {
-    noteHold($, other)
     retryAt = hardRetryAt = Date.now() + 60_000
     if (!hasToldOwner) tell($, `context is at ${Math.round(tokens / 1000)}k, but this session cannot be cleared safely: ${other}.`)
     hasToldOwner = true
@@ -566,7 +478,6 @@ async function ask($: any, isIdle = false) {
   // prev is overwritten at the next clear: an oversized handoff also gets a copy of its own
   if (bytes(old) > liveCap) await keep($, `${p.memory}/handoff-live-archive-${stamp()}.md`, old)
   const copy = await keepStatus($)
-  const size = copy ? bytes(await read($, `${await $.session.root()}/${statusName}`).catch(() => '')) : 0
   isShortening = false
   archive = ''
   const isSame = (await $.session.id()) === sessionId
@@ -577,7 +488,6 @@ async function ask($: any, isIdle = false) {
   marker = `auto-clear ${sessionId} ${Math.random().toString(36).slice(2, 8)}`
   askedAt = Date.now()
   phase = 'asked'
-  holdNoted = ''
   deadline = askedAt + 60_000
   seqAtAsk = seq
   asked = jobs && new Set(jobs.map(j => j.id))
@@ -595,13 +505,13 @@ ${list}
 2. In ${p.index}, keep exactly one line that points to it, near the top: "- [Live handoff](handoff-live.md) — READ FIRST (newest)". Change no other line.
 ${copy === null ? `3. There is no ${statusName} to update.` : copy
     ? `3. ${sections.length
-      ? `Update ${statusName} in the repo root (Read it, then ${size >= 0.8 * statusCap ? 'replace the whole file with one Write, shorter than now: it is near the limit, where Edits are refused' : 'Edit or Write'}). It holds one current state block: replace that block, add no second one. ${sectionRule()} It is ${size} bytes now. At most ${statusCap} bytes.`
+      ? `Update ${statusName} in the repo root (Read it, then Edit or Write). It holds one current state block: replace that block, add no second one. ${sectionRule()} At most ${statusCap} bytes.`
       : `Update ${statusName} in the repo root briefly with Edit, never Write: correct outdated facts in place and leave every other line as it is.`} Its full old text is already kept in ${copy}.`
     : `3. Do not change ${statusName}: no copy of it could be saved.`}
 No secrets in any file. Then answer with the one word READY.
-${isHard
-    ? 'If you asked the user something and they have not answered yet, write that question word for word under "## Open questions", with its options: it is shown again after the clear. Still answer READY.' + (openQ && `\nThis looked unanswered; include it unless it was answered:\n${openQ}`)
-    : 'But if you asked the user something and they have not answered yet, do none of this and answer HOLD and the open question instead.'}`
+If you asked the user something and they have not answered yet, write that question word for word under "## Open questions", with its options, and also into the questions file of this terminal if the start note named one: it is shown again after the clear. Still answer READY.${isHard
+    ? ''
+    : '\nOnly if a step that cannot be undone is half done and this conversation must finish it: do none of this and answer HOLD and that step instead. An open question is no reason for HOLD.'}`
   $.prompt.submit({ text }).catch((err: unknown) => {
     if (phase === 'asked') fail($, `the handoff request was refused (${String(err).slice(0, 120)})`)
   })
@@ -671,12 +581,6 @@ async function settle($: any) {
 
 async function clear($: any) {
   phase = 'clearing'
-  const isParked = await park($)
-  if (!isParked || phase !== 'clearing') { // the second: cancelled meanwhile
-    await restore($)
-    if (phase === 'clearing') fail($, 'the half-typed prompt could not be saved and taken out of the box')
-    return
-  }
   isPending = true
   hasPassed = false
   refused = ''
@@ -691,7 +595,6 @@ async function clear($: any) {
     said = String(err).slice(0, 200)
   }
   isPending = false
-  await restore($)
   const isSame = (await $.session.id()) === oldSession
   if (isSame || !hasPassed) {
     if (phase !== 'clearing') return // cancelled, or the user's own /clear took over
@@ -721,13 +624,13 @@ async function clear($: any) {
     await persist($) // under the new session id first
     await persist($, oldSession)
     await addHeld($)
-    if (isHard) questions = openQuestions(await read($, p.live))
+    questions = openQuestions(await read($, p.live))
   } catch (err) {
     tell($, `the files after the clear could not be written (${String(err).slice(0, 120)}). Kept messages are still sent.`)
   }
   if (questions) $.ui.log(`auto-clear: still open from before the clear:\n${questions}`)
   isOwnPrompt = true
-  $.command.run({ command: 'handoff', args: `Automatic clear (${marker}). Read ${p.live} first: it is the newest handoff.${archive && ` It was shortened; the full first version: ${archive}.`} The old conversation: claude --resume ${oldSession}${questions && `\nAsk the user these open questions again at the end of your answer, word for word:\n${questions}`}` })
+  $.command.run({ command: 'handoff', args: `Automatic clear (${marker}). Read ${p.live} first: it is the newest handoff.${archive && ` It was shortened; the full first version: ${archive}.`} The old conversation: claude --resume ${oldSession}${questions && `\nAsk the user these open questions again at the end of your answer, word for word; one that is in the numbered batch of the start note only there, not twice:\n${questions}`}` })
     .catch((err: unknown) => lost($, String(err).slice(0, 120)))
 }
 function lost($: any, why: string, result: 'fail' | 'unknown' = 'fail') {
@@ -742,23 +645,16 @@ function lost($: any, why: string, result: 'fail' | 'unknown' = 'fail') {
 }
 
 async function tick($: any) {
-  if (isTicking) return void (Date.now() - tickAt >= STUCK_MS && noteHold($, 'a check has not returned'))
-  if (!isOn && phase === 'idle' && !held.length && !draft) return
+  if (isTicking || (!isOn && phase === 'idle' && !held.length)) return
   isTicking = true
-  tickAt = Date.now()
   try {
     const now = Date.now()
     await unbox($)
-    if (phase !== 'clearing') await restore($)
     if (phase === 'idle') {
       // While the user's /clear, /compact or /resume runs, the figures are still those of the old conversation.
       const isOver = tokens >= limits.hard
-      if (held.length) {
-        heldAt ||= now
-        if (now - heldAt >= STUCK_MS) noteHold($, 'a kept message is not delivered')
-        return void (now >= resendAt && !isMainTurn && release($))
-      }
-      resendAt = heldAt = 0
+      if (held.length) return void (now >= resendAt && !isMainTurn && release($))
+      resendAt = 0
       if (!isOver && tokens < limits.tokens && lastActivity && idleDoneAt !== lastActivity && !typed && !cur && isArmed && !isMainTurn && now >= retryAt) {
         const r = idleCheck(now - lastActivity, tokens, limits.idleMin, limits.idleCtx)
         if (r === 'late' || r === 'go') {
@@ -768,14 +664,9 @@ async function tick($: any) {
           if (!hold) return void (await ask($, true))
         }
       }
-      const block = typed ? `your /${typed} is running` : cur ? 'the last attempt is not settled' : !isArmed ? 'cancelled, given up or just cleared: waits for /auto-clear on or a smaller context' : isMainTurn ? 'a turn is running' : ''
-      if (block) noteHold($, block)
       if (typed || cur || !isArmed || tokens < limits.tokens || isMainTurn || now < (isOver ? hardRetryAt : retryAt) || (!isOver && seq === seqAtHold) || now - lastActivity < QUIET_MS) return
       const hold = await onHold($)
-      if (hold && isOver) {
-        noteHold($, hold)
-        status($, `auto-clear: over the hard limit, on hold, ${hold}`)
-      }
+      if (hold && isOver) status($, `auto-clear: over the hard limit, on hold, ${hold}`)
       if (!hold && !isMainTurn) await ask($)
     } else if (phase === 'asked') {
       if (now > deadline && !isMainTurn && !ownTurn) {
@@ -784,15 +675,14 @@ async function tick($: any) {
       }
     } else if (phase === 'verify') {
       await addLate($)
-      await addHeld($)
+      if (isHard) await addHeld($)
       const why = await unsafe($)
       const hold = why && (await onHold($))
       if (phase !== 'verify') return // cancelled meanwhile
       if (isHard && !why) return void clear($)
       if (isHard && hold) {
-        noteHold($, hold)
         status($, `auto-clear: on hold, ${hold}`)
-        if (now > deadline + limits.draftMs) reset($, limits.retryMs, 'postponed', hold)
+        if (now > deadline) reset($, limits.retryMs, 'postponed', hold)
       } else if (!why || hold) {
         phase = 'countdown'
         deadline = now + limits.windowMs
@@ -807,7 +697,6 @@ async function tick($: any) {
         return
       }
       if (now < deadline) return status($, `auto-clear in ${Math.ceil((deadline - now) / 1000)} s · Esc at the prompt cancels`)
-      await addHeld($)
       const why = await unsafe($)
       if (phase !== 'countdown') return
       if (why) fail($, why)
@@ -859,7 +748,6 @@ export const register: Register = on => {
       windowMs: Number(await $.env.get('AUTO_CLEAR_WINDOW_MS')) || limits.windowMs,
       idleMin: ((await $.env.get('AUTO_CLEAR_IDLE_MIN')) ?? '') === '' ? limits.idleMin : Math.max(0, Number(await $.env.get('AUTO_CLEAR_IDLE_MIN')) || 0), // 0 = off
       idleCtx: Number(await $.env.get('AUTO_CLEAR_IDLE_CTX')) || limits.idleCtx,
-      draftMs: Number(await $.env.get('AUTO_CLEAR_DRAFT_MS')) || limits.draftMs,
       retryMs: Number(await $.env.get('AUTO_CLEAR_RETRY_MS')) || limits.retryMs,
     }
     isOn = (await $.store.get('off')) !== true
@@ -879,14 +767,6 @@ export const register: Register = on => {
       if (left && !held.length) held = JSON.parse(left) // the first tick sends them
     } catch (err) {
       tell($, `kept messages could not be read (${String(err).slice(0, 120)}): see auto-clear/held-*.json.`)
-    }
-    try { // a draft that a reload or a crash kept out of the box; the first tick puts it back
-      const p = `${(await paths($)).record.replace(/[^/]*$/, '')}draft-${await $.session.id()}.json`
-      const left = await read($, p)
-      const saved = left ? JSON.parse(left) : null
-      if (saved?.text && !saved.isBack && !draft) [draft, draftFile] = [saved.text, p]
-    } catch (err) {
-      tell($, `a saved half-typed prompt could not be read (${String(err).slice(0, 120)}): see auto-clear/draft-*.json.`)
     }
     await $.command.register({ name: 'auto-clear', description: 'Automatic clear and handoff: on, off, cancel, status' })
     await $.command.register({ name: 'ac', description: 'Alias of /auto-clear: on, off, cancel, status' })
@@ -950,8 +830,10 @@ export const register: Register = on => {
         a.agentsBefore = last.tasks.map(t => ({ id: t.id, type: t.type }))
         await save($, (await paths($)).record, a) // no record, no clear: the catch below refuses it
       }
-      if (isHard) await addLate($)
-      await addHeld($)
+      if (isHard) {
+        await addLate($)
+        await addHeld($)
+      }
       refused = (a && last ? await unsafe($) : 'its record is missing') || (phase === 'clearing' ? '' : 'cancelled')
       if (refused) return { skip: `auto-clear: ${refused}` }
       hasPassed = true
@@ -966,7 +848,6 @@ export const register: Register = on => {
   on('session.end', ($, e, next) => {
     lost($, 'the session ended before /handoff did', 'unknown')
     tokens = 0
-    openQ = ''
     jobs = null
     last = null
     hasToldOwner = false
@@ -976,7 +857,6 @@ export const register: Register = on => {
   on('prompt.submit', async ($, e, next) => {
     // The extra request is sent from a hook of this mod and comes back through here: not foreign, and never kept.
     if (isShortening && e.origin.kind === 'plugin' && e.text.startsWith(marker)) return next(e)
-    if (OF_USER.includes(e.origin.kind) && !e.command) openQ = '' // whatever they say: a late HOLD still catches what is left open
     const a = cur
     if (a && e.origin.kind === 'scheduled-trigger') {
       a.firings++
@@ -984,8 +864,7 @@ export const register: Register = on => {
     }
     if (a && e.origin.kind === 'task-notification') for (const t of [...(last?.tasks ?? []), ...(a.agentsBefore ?? [])]) if (e.text.includes(t.id)) ended.add(t.id)
     // Not while another turn runs ahead of our request: that text belongs to it.
-    // Below the hard limit only reports of agents are kept: the user's own words still postpone.
-    const canHold = (isHard || e.origin.kind === 'task-notification') && (phase === 'verify' || phase === 'countdown' || phase === 'clearing' || (phase === 'asked' && (ownTurn || !isMainTurn)))
+    const canHold = isHard && (phase === 'verify' || phase === 'clearing' || (phase === 'asked' && (ownTurn || !isMainTurn)))
     if (canHold && !e.command && !e.attachments?.length) { // a command or a picture cannot be sent again unchanged
       const m: Held = { kind: e.origin.kind, text: e.text, isBoxed: e.origin.kind === 'composer' }
       held.push(m)
@@ -999,6 +878,7 @@ export const register: Register = on => {
       }
     }
     foreign($)
+    if (e.origin.kind === 'composer') await noteTyped($, e.text).catch(() => {}) // before next: the UserPromptSubmit hooks run in there
     return next(e)
   })
   on('prompt.edit', ($, e, next) => {
@@ -1084,7 +964,6 @@ export const register: Register = on => {
       isArmed = true
       fails = 0
     }
-    if (e.reason === 'answer' && (e.turnId !== ownTurn || phase === 'resuming')) openQ = askedUser(e.answer) || openQ // a later report does not answer it
     if (e.turnId !== ownTurn) return r
     ownTurn = ''
     if (phase === 'resuming') {
@@ -1098,18 +977,15 @@ export const register: Register = on => {
         }
       }
     } else if (phase === 'asked') {
-      const wasHard = isHard // the request then allowed no HOLD
-      isHard ||= tokens >= limits.hard // from the count of this turn
       if (e.reason === 'aborted') cancel($)
       else if (isShortening) await settle($)
       else if (e.reason !== 'answer') fail($, `the handoff turn ended with ${e.reason}`)
-      else if (!wasHard && /\bHOLD\b/.test(e.answer)) {
-        reset($, limits.retryMs, 'postponed', 'a question to the user is open')
+      else if (isHard && !/\bREADY\b/.test(e.answer)) fail($, 'the handoff turn did not answer READY')
+      else if (!isHard && /\bHOLD\b/.test(e.answer)) {
+        reset($, limits.retryMs, 'postponed', 'a step that cannot be undone is half done')
         seqAtHold = seq
-        if (seq === seqAtAsk) openQ = e.answer.slice(-1500) // not when a message came in: it may be the answer
-        tell($, 'not cleared: a question to you is still open. Answer it first.')
-      } else if (isHard && !/\bREADY\b/.test(e.answer)) fail($, 'the handoff turn did not answer READY')
-      else if (seq !== seqAtAsk) inUse($) // a message came into the handoff turn: it may not be in the file
+        tell($, `not cleared: a step that cannot be undone is half done. Will try again later. ${e.answer.replace(/\s+/g, ' ').slice(0, 200)}`)
+      } else if (seq !== seqAtAsk) inUse($) // a message came into the handoff turn: it may not be in the file
       else {
         const big = await tooBig($)
         if (phase !== 'asked' || (big && (await shorten($, big)))) return r

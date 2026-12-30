@@ -313,12 +313,53 @@ namespace Ts3Fixes
 
         // ---- wait: one check per sim-minute in a facility line --------------------------------------------------------
 
-        static bool FpWait(object queue, Sim sim, LswWait w)
+        // The wait is looked up here and again after the plan: the plan sleeps with game objects and primitives only.
+        static bool FpWait(object queue, Sim sim)
         {
-            if (w.Done || w.Target.HasBeenDestroyed || sim.HasExitReason()) return false;
+            GameObject best; InteractionInstance ni; ulong lotId; bool cross; string line;
+            int step = FpDecide(queue, sim, out best, out ni, out lotId, out cross, out line);
+            if (step != kFpStepPlan) return step == kFpStepBreak;
+            Route r = sim.CreateRoute();
+            r.DoRouteFail = false;
+            r.PlanToPointRadialRange(best, best.PositionOnFloor, 0f, 1.5f, RouteDistancePreference.PreferNearestToRouteDestination,
+                RouteOrientationPreference.TowardsObject, lotId, new int[] { best.RoomId });
+            return FpPlanned(queue, sim, r.PlanResult.Succeeded(), best, ni, cross, line);
+        }
+
+        const int kFpStepKeep = 0, kFpStepBreak = 1, kFpStepPlan = 2;
+
+        static LswWait FpWaitOf(object queue, Sim sim)
+        {
+            LswWait w;
+            return sim != null && sLswWaits.TryGetValue(sim, out w) && object.ReferenceEquals(w.Queue, queue) ? w : null;
+        }
+
+        static bool FpPlanned(object queue, Sim sim, bool planned, GameObject best, InteractionInstance ni, bool cross, string line)
+        {
+            LswWait w = FpWaitOf(queue, sim);
+            if (w == null) return false;
+            if (!planned) { FpBadAdd(w, best); return false; }  // left out from the next check on (before: the same failing plan every sim-minute)
+            sim.InteractionQueue.PushAsContinuation(ni, false);
+            ni.WasInUse = true;
+            sim.AddExitReason(ExitReason.FailedToStart);
+            FpLeft(sim, w);
+            int[] c = PatchCounters();
+            c[kFpSwitched]++;
+            FpSt(sim).Switched++;
+            if (cross) c[kFpCrossShower]++;
+            FpLine("facilityplan: switched: " + line);
+            return true;
+        }
+
+        // Never sleeps.
+        static int FpDecide(object queue, Sim sim, out GameObject target, out InteractionInstance replacement, out ulong lotId, out bool cross, out string line)
+        {
+            target = null; replacement = null; lotId = 0; cross = false; line = null;
+            LswWait w = FpWaitOf(queue, sim);
+            if (w == null || w.Done || w.Target.HasBeenDestroyed || sim.HasExitReason()) return kFpStepKeep;
             int kind = FpIaKind(w.Ia);
             if (kind < 0) kind = FpObjKind(w.Target);
-            if (kind < 0) return false;
+            if (kind < 0) return kFpStepKeep;
             int[] c = PatchCounters();
             c[kFpChecks]++;
             if (!w.FpSeen) { w.FpSeen = true; c[kFpWaits]++; }
@@ -329,7 +370,7 @@ namespace Ts3Fixes
             float acc, value;
             float mtu = FpNeed(sim, kind, out acc, out value);
             if (sFpUses.Count > 0) FpQuick(sim, w.Target, mtu, value, kind, "line");
-            if (!human) return false;
+            if (!human) return kFpStepKeep;
             // candidates: the other objects of the kind; for a toilet line also showers when showerpeeplan lets the
             // shower fill the bladder and the Sim's Hygiene is not near full
             GameObject best = null; float bestEta = FacilityPlanCore.kInfinite; bool bestFree = false, bestCross = false;
@@ -367,35 +408,23 @@ namespace Ts3Fixes
             {
                 case FacilityPlanCore.kWouldSwitch:
                     if (!w.FpWould) { w.FpWould = true; c[kFpWouldSwitch]++; FpLine("facilityplan: would switch: " + head + to); }
-                    return false;
+                    return kFpStepKeep;
                 case FacilityPlanCore.kWouldDefer:
                     if (!w.FpWould) { w.FpWould = true; c[kFpWouldDefer]++; FpLine("facilityplan: would do something else first: " + head); }
-                    return false;
+                    return kFpStepKeep;
                 case FacilityPlanCore.kExempt:
                     if (!w.FpWould) { w.FpWould = true; c[kFpExempt]++; }
-                    return false;
+                    return kFpStepKeep;
                 case FacilityPlanCore.kKeepEa:
                     if (!w.FpKept) { w.FpKept = true; c[kFpKeptEa]++; FpLine("facilityplan: kept, " + FacilityPlanCore.kWhyNames[why] + ": " + head); }
-                    return false;
+                    return kFpStepKeep;
                 case FacilityPlanCore.kSwitch:
                     {
                         InteractionDefinition def = bestCross ? Shower.TakeShower.Singleton : w.Ia.InteractionDefinition;
                         InteractionInstance ni = def.CreateInstance(best, sim, w.Ia.GetPriority(), w.Ia.Autonomous, w.Ia.CancellableByPlayer);
-                        if (ni == null || !ni.Test()) { FpBadAdd(w, best); return false; }
-                        Route r = sim.CreateRoute();
-                        r.DoRouteFail = false;
-                        r.PlanToPointRadialRange(best, best.PositionOnFloor, 0f, 1.5f, RouteDistancePreference.PreferNearestToRouteDestination,
-                            RouteOrientationPreference.TowardsObject, lot.LotId, new int[] { best.RoomId });
-                        if (!r.PlanResult.Succeeded()) { FpBadAdd(w, best); return false; }  // left out from the next check on (before: the same failing plan every sim-minute)
-                        sim.InteractionQueue.PushAsContinuation(ni, false);
-                        ni.WasInUse = true;
-                        sim.AddExitReason(ExitReason.FailedToStart);
-                        FpLeft(sim, w);
-                        c[kFpSwitched]++;
-                        FpSt(sim).Switched++;
-                        if (bestCross) c[kFpCrossShower]++;
-                        FpLine("facilityplan: switched: " + head + to);
-                        return true;
+                        if (ni == null || !ni.Test()) { FpBadAdd(w, best); return kFpStepKeep; }
+                        target = best; replacement = ni; lotId = lot.LotId; cross = bestCross; line = head + to;
+                        return kFpStepPlan;
                     }
                 case FacilityPlanCore.kDefer:
                     {
@@ -408,10 +437,10 @@ namespace Ts3Fixes
                         c[kFpDeferred]++;
                         FpSt(sim).Deferred++;
                         FpLine("facilityplan: something else first: " + head + "; back when it is predicted free");
-                        return true;
+                        return kFpStepBreak;
                     }
             }
-            return false;
+            return kFpStepKeep;
         }
 
         static void FpBadAdd(LswWait w, GameObject o)

@@ -1,0 +1,204 @@
+{
+  "note": "docs/handoff/resort-guests-1230.md 7a: VIP room guest survives a clouded resort. NOT RUN. Correctness. Minutes are estimates. A control FAIL means a resortguest FAIL proves nothing (EA loses it by itself). The resort is unowned, so it pays nothing: missed-day payments are not tested.",
+  "gateBranch": "bugfix/resort-guests-1230",
+  "agentPackage": "game-copy/ts3agent.package.resort-guests-1230-ea169",
+  "rewind": "off",
+  "regexCases": {
+    "resortguests: on=True ": {
+      "match": [
+        "ts3fixes: resortguests: on=True doors-kept 1"
+      ],
+      "noMatch": [
+        "ts3fixes: resortguests: on=False doors-kept 0"
+      ]
+    },
+    "cloudedresort: catch-up lot=0x[0-9A-F]{16} missed=([2-9]|[1-9][0-9])": {
+      "match": [
+        "ts3fixes: cloudedresort: catch-up lot=0x0000000000000001 missed=2 closed=False",
+        "ts3fixes: cloudedresort: catch-up lot=0x0000000000000001 missed=12 closed=False"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedresort: catch-up lot=0x0000000000000001 missed=1 closed=False",
+        "ts3fixes: cloudedresort: catch-up lot=0x0000000000000001 threw Exception"
+      ]
+    },
+    "^cloudedresort: on=True ": {
+      "match": [
+        "cloudedresort: on=True mark yes 1"
+      ],
+      "noMatch": [
+        "cloudedresort: on=False mark yes 1"
+      ]
+    },
+    "^(?!.*:gone,).*:VIPRoom:": {
+      "match": [
+        "lot=0x0000000000000001 guest=12 checkedin=yes days=7 vip=0 room=3 holder=12 doors=5:VIPRoom:12, rooms=1 closed=False"
+      ],
+      "noMatch": [
+        "lot=0x0000000000000001 guest=12 checkedin=yes days=7 vip=0 room=3 holder=12 doors=5:gone, rooms=1 closed=False"
+      ]
+    },
+    "^lot=0x[0-9A-F]{16} guest=[1-9][0-9]* checkedin=yes days=7 .*room=[1-9][0-9]* holder=[1-9][0-9]* doors=[0-9]+:VIPRoom:": {
+      "match": [
+        "lot=0x0000000000000001 guest=12 checkedin=yes days=7 vip=0 room=3 holder=12 doors=5:VIPRoom:12, rooms=1 closed=False"
+      ],
+      "noMatch": [
+        "lot=0x0000000000000001 guest=12 checkedin=yes days=7 vip=0 room=3 holder=12 doors=5:gone, rooms=1 closed=False"
+      ]
+    },
+    "checkedin=yes": {
+      "match": [
+        "lot=0x0000000000000001 guest=12 checkedin=yes days=7 vip=0 room=3 holder=12 doors=5:VIPRoom:12, rooms=1 closed=False"
+      ],
+      "noMatch": [
+        "guest=12 checkedin=no rooms=0"
+      ]
+    },
+    "^same=yes ": {
+      "match": [
+        "same=yes guest=12 checkedin=yes"
+      ],
+      "noMatch": [
+        "same=no was[a] now[b]"
+      ]
+    },
+    "^recloud: recloud out lot=0x[0-9A-F]{16} objects=[1-9]": {
+      "match": [
+        "recloud: recloud out lot=0x0000000000000001 objects=153 x"
+      ],
+      "noMatch": [
+        "recloud: recloud out lot=0x0000000000000001 objects=0 x"
+      ]
+    },
+    ":gone,": {
+      "match": [
+        "lot=0x0000000000000001 guest=12 checkedin=yes days=7 vip=0 room=3 holder=12 doors=5:gone, rooms=1 closed=False"
+      ],
+      "noMatch": [
+        "lot=0x0000000000000001 guest=12 checkedin=yes days=7 vip=0 room=3 holder=12 doors=5:VIPRoom:12, rooms=1 closed=False"
+      ]
+    },
+    "^same=yes guest=[1-9][0-9]* checkedin=yes days=7 ": {
+      "match": [
+        "same=yes guest=12 checkedin=yes days=7 vip=0"
+      ],
+      "noMatch": [
+        "same=yes guest=12 checkedin=no rooms=0"
+      ]
+    },
+    "^cloudedresort: on=True .* caught-up 1 fail 0 ": {
+      "match": [
+        "cloudedresort: on=True mark yes 1 kept 0 skipped 4 caught-up 1 fail 0 pending 2"
+      ],
+      "noMatch": [
+        "cloudedresort: on=True mark yes 1 kept 0 skipped 4 caught-up 0 fail 0 pending 3"
+      ]
+    },
+    "^(?!.*:gone,)": {
+      "match": [
+        "lot=0x0000000000000001 guest=12 checkedin=yes days=7 vip=0 room=3 holder=12 doors=5:VIPRoom:12, rooms=1 closed=False"
+      ],
+      "noMatch": [
+        "lot=0x0000000000000001 guest=12 checkedin=yes days=7 vip=0 room=3 holder=12 doors=5:gone, rooms=1 closed=False"
+      ]
+    },
+    "resortguests: kept door=0x": {
+      "match": [
+        "ts3fixes: resortguests: kept door=0x0000000000000001"
+      ],
+      "noMatch": [
+        "ts3fixes: resortguests: refresh skipped lot=0x0000000000000001 rooms=1"
+      ]
+    },
+    "save-barrier: refused": {
+      "match": [
+        "ts3fixes: save-barrier: refused, another save went over this one kind=1"
+      ],
+      "noMatch": [
+        "ts3fixes: save-barrier: native net fired"
+      ]
+    },
+    "save-guard: refused": {
+      "match": [
+        "ts3fixes: save-guard: refused, no full copy could be armed kind=1"
+      ],
+      "noMatch": [
+        "ts3fixes: save-guard: ok"
+      ]
+    },
+    "(resortguests|cloudedresort): .*threw": {
+      "match": [
+        "ts3fixes: resortguests: page-in lot=0x0000000000000001 threw NullReferenceException"
+      ],
+      "noMatch": [
+        "ts3fixes: resortguests: page-in lot=0x0000000000000001 doors 1"
+      ]
+    },
+    "born (manifest|mark)-fail": {
+      "match": [
+        "clouded: born mark-fail lots=3 x"
+      ],
+      "noMatch": [
+        "clouded: born mark-written lots=3 x"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "resortguest",
+      "note": "[est 16 min] cloud, days pass, page in, save, reload",
+      "asi": "game-copy/ts3native.asi.resort-guests-1230-ea169",
+      "iniBase": "game-copy/ts3native.ini.resort-guests-1230-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.resort-guests-1230-ea169",
+      "pinReason": "the resort-guests-1230 set (resort_guest op)",
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "resortguest-ip"
+      },
+      "timeoutMin": 39,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "resortguests: on=True ": 1,
+        "cloudedresort: catch-up lot=0x[0-9A-F]{16} missed=([2-9]|[1-9][0-9])": 1,
+        "resortguests: kept door=0x": 1
+      },
+      "logForbid": {
+        "save-barrier: refused": 0,
+        "save-guard: refused": 0,
+        "(resortguests|cloudedresort): .*threw": 0,
+        "born (manifest|mark)-fail": 0
+      }
+    },
+    {
+      "id": "resortguest-ctl",
+      "note": "[est 13 min] control: the same without clouding",
+      "asi": "game-copy/ts3native.asi.resort-guests-1230-ea169",
+      "iniBase": "game-copy/ts3native.ini.resort-guests-1230-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.resort-guests-1230-ea169",
+      "pinReason": "the resort-guests-1230 set (resort_guest op)",
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "resortguest-ctl-ip"
+      },
+      "timeoutMin": 34,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "resortguests: on=True ": 1
+      },
+      "logForbid": {
+        "save-barrier: refused": 0,
+        "save-guard: refused": 0,
+        "(resortguests|cloudedresort): .*threw": 0,
+        "born (manifest|mark)-fail": 0
+      }
+    }
+  ]
+}

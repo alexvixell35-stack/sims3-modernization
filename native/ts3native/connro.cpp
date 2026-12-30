@@ -232,9 +232,6 @@ static const u8 kCnArgs[] = {0x8B, 0x54, 0x24, 0x2C, 0x8D, 0x4C, 0x24, 0x0C, 0x5
 static void InstallConnRoomsRO(const wchar_t* ini) {
     ConnRoomsRoCounters& k = ts3native_connroomsro;
     if (!GetPrivateProfileIntW(L"ConnRoomsRO", L"Enabled", 0, ini)) { Log("connected rooms RO off (Enabled=0)"); return; }
-#ifdef TS3A_TABLE
-    if (ts3a_noaddr) { Log("SKIP connected rooms RO: no EA 1.69 address, docs/670"); return; }
-#endif
     if (!ts3native_counters.rgEnforce || !ts3native_counters.asyncReady || !g_rgTramp[11]) {
         Log("SKIP connected rooms RO: needs [RouteGate] Enforce=1 (gate stub 11) with the async path");
         return;

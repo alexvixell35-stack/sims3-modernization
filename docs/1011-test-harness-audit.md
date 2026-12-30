@@ -82,6 +82,12 @@ Sources: A = AGENTS.md "Rules"; M = session memory rule (name in brackets); D = 
 | 25 | Save-path changes run the full save matrix | M [save-change-test-matrix] | CODIFY | G: diff touches the save path (path list) and no queue with `saveMatrix` names the build = violation |
 | 26 | The pre-test backup runs first | CLAUDE.md | CODE | `queue.ts` and `apex-run.ts` call `backup-docs.ts` |
 | 27 | A job never overwrites the player baseline | M [player-setup-reset-1205] | CODE | `player-baseline.ts`, content stash and restore in `queue.ts` |
+| 97 | No `save: "menu"` repro under `run.profile` in a job that loads a save | A (grave-save-1231 audit) | CODE | `audit/lint-repro.ts`, violation at write / start |
+| 98 | No `run.profile` window that cuts an `until` / `waitUntil` step (`waitS`, on a `waitUntil` step `minS`) | A (grave-save-1231 audit) | CODE | `audit/lint-repro.ts`, violation at write / start; only fixed waits cut: proposal |
+| 99 | No `dialog_expect` over 900 s (the agent caps the window) | A (grave-save-1231 audit) | CODE | `audit/lint-repro.ts`, violation at write / start for a new or changed repro, else proposal |
+| 100 | No two jobs of one queue saving under one save name | A (grave-save-1231 audit) | CODE | `audit/lint-repro.ts`, violation at write / start |
+| 101 | No `log_match` gate that the answer `log_match: none` passes (step `mustMatch`, `until` on `log_match`, or neither); absence is said only with the literal `^log_match: none$`; report-only `soft: "ok"` steps are skipped; else queue `auditWaive` | proof-j6-1231 audit | CODE | `audit/lint-repro.ts` rule `log-match-none`, violation at write / start for a new or changed repro, proposal for an unchanged one |
+| 102 | A required counter pattern must not pass on a zero count (`name=[0-9]+` with no non-zero demand in the key, or a key ending at `name=`); `ms`, `version`, `id`, `lot`, `sim` are not counts; where zero is right: queue `auditWaive` | clouding-final-1231 | CODE | `audit/queue-lint.ts` rule `count-zero`, violation at write / start. A version read-back against the pinned asi is rule 3 (`stale-version`) and `regex-version`, not a new rule |
 
 ### 2.2 Anticipation: fold, trim, drop, budget
 
@@ -116,7 +122,7 @@ Sources: A = AGENTS.md "Rules"; M = session memory rule (name in brackets); D = 
 | 49 | Lane runs defer TIMING; folds, merges, releases and timing queues need the full set | A | CODE | stamp `timing: deferred`, `gate-check --full-timing` |
 | 50 | `--changed` and every subset run write a partial stamp, which no master merge accepts | incident | PENDING | `bugfix/gate-changed-partial-1212` |
 | 51 | One machine-wide lock for TIMING checks, FIFO | A | CODE | `selftest-lock.ts` |
-| 52 | After a failure, rerun the failed checks and what changed, not the full set | new | CODIFY | `selftest-all.ts --failed` reads the failed names of this worktree's last stamp and adds `--changed`; the stamp is partial, the one full run before handoff stays. 34 of 63 full runs failed on 12-12 |
+| 52 | After a failure, rerun the failed checks and what changed, not the full set | new | CODIFY | `selftest-all.ts --failed` reads the failed names of this worktree's last stamp and adds `--changed`; the stamp is partial, the one full run before handoff stays. A clean `--failed` rerun on the same commit that covers every failed/timed-out id of the tree stamp (full or incremental) rewrites that stamp green (`supersededBy`, 2026-12-21). 34 of 63 full runs failed on 12-12 |
 | 53 | A mutation record comes from a run of the mutants | A (gate 1), incident | CODIFY | `gate-check.ts --run-mutants <file>`: runs the file's `MUTANTS` list itself (edit, self-check, restore) and writes the record. Hand-entered `--killed N` records get `selfReported: true`, which fails `--full-timing` gates |
 | 54 | A mutation record belongs to the file's content | D 407 | CODE | record keyed by blob sha; a merged file needs a new record |
 | 55 | Changed docs carry a pre-mortem and a static review; code changes touch PLAN.md and the fix ledger | A | CODE | gate-check check 3 (presence only; quality is rule 87) |
@@ -177,7 +183,7 @@ Sources: A = AGENTS.md "Rules"; M = session memory rule (name in brackets); D = 
 | 95 | Which worlds answer a question for a feature that has no coverage map yet | M | Until rule 31's `covers` tags exist for it |
 | 96 | All static gaps are closed before the next game test | M [find-all-gaps-before-testing] | Open-ended |
 
-Counts: CODE 47 (9 of them with a CODIFY extension listed in the same row), PENDING 7, CODIFY 31, JUDGE 11. Total 96. With the
+Counts: CODE 51 (9 of them with a CODIFY extension listed in the same row), PENDING 7, CODIFY 31, JUDGE 11. Total 100. With the
 9 extensions, 40 checks are left to write; 7 more arrive by merging.
 
 ## 3. Design: one deterministic entry point
@@ -364,3 +370,44 @@ see the chain-start wiring refuse and pass on the real machine. Nothing else.
 - **Parallel game runs on one machine, or rewind snapshots kept on disk between game starts.** The first breaks timing and the
   chain lock; the second is not possible (a snapshot lives in the running process, `snapshot-worlds.ts` header).
 - **Natural-play world selection by hitch history (rule 42)** until natural A/Bs are run again.
+
+## Preflight: joined search on seed strings first (2026-12-28, `bugfix/preflight-joined-search-slow-1228`)
+
+`preflight.ts` `matchRule` first runs the joined search on the few build strings holding most of a rule's words (`seedFrags`); only a strict result ends there, everything else runs the full search. `regex-intersect.ts` walks a cost layer depth first and line NFAs are built once per string. Author's measurement (commit message): v037-ea-smoke-1228 preflight over 700 s before, about 140 s after; no verdict difference on its rules and three v036 queues.
+
+Pre-mortem: a seed result that is wrongly strict would let a dead log rule pass preflight (fewer pieces can only raise the cover, so this should not happen); a different walk order can reach the search budget on another input, giving `unsupported` where a verdict came before; the run time depends on which strings the seeds pick.
+
+Static review (diff read by the gate starter, 2026-12-28): the prefilter returns only `strict`, under the same cover limit as the full search and behind the same anchor test (`mayJoin`); `Unsupported` from the seed search falls through to the full search, other errors are thrown. The self-check compares verdicts with and without the prefilter. No game, save or build file is touched.
+
+## Chain-start audit reads the queue's worktree (2026-12-26)
+
+Problem. `chain.ts start` audited every queue against the main checkout. A `save_game` repro that existed only in a
+lane's `repros.json` gave a false `V input-exists` and refused the chain.
+
+Change (verified in the diff). A queue from another worktree carries `--repo=` in its audit spec. Only `input-exists`
+uses it, and only for `tools/harness/repros.json`; an unreadable file is a violation for that queue. Other rules and the
+saves stay on main. A chain audit that ends with anything but exit 0 (timeout, crash, violation) refuses to arm, and so do
+two different queue files with the same name.
+
+Pre-mortem (inferred).
+- Another rule needs lane data and still reads main: a false violation or a missed one on a lane queue.
+- A lane's `repros.json` claims a `save_game` that never happens: the chain arms and that job fails at run time.
+- The audit takes longer than its 300 s limit: the chain is refused with "did not finish".
+
+Static review. Read: the diff of `input-exists.ts`, `types.ts` and `chain.ts` against bfdb19e1a. Self-test cases for
+these paths are in the diff. Not run for this note: any self-check or self-test, mutants, a chain, the game.
+## 5. Dry-run crash guards (2026-12-26)
+
+**Problem.** One gate dry run (v037final4) died once and its error text was lost. The cause is **not proven**; a read of a
+file that a running game queue was changing (Saves, game Bin) is one candidate.
+
+**Change.** A failed dry run keeps its whole output. Dry-run reads of live files (Bin package, save hashes, saves listing)
+skip on ENOENT, EBUSY, EPERM and EACCES with a printed line (`tools/harness/live-read.ts`). The build+queues gate row names
+the skipped reads and stays PASS. Real runs are unchanged and still throw.
+
+**Pre-mortem.** A dry run passes although a file is really missing: the gate row now shows the read, and a real run still
+fails. The crash had another cause: the saved output shows it next time. A new unguarded read can still crash a dry run.
+
+**Static review.** Checked: the guarded call sites in `queue.ts`, the error codes, the gate row text; self-checks of
+`live-read.ts`, `gate-check.ts` and `queue.ts`. Not run: selftest-all, a gate, mutants, the game. No reproduction of the
+v037final4 crash.

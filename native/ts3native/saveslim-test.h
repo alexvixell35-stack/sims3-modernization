@@ -106,6 +106,14 @@ static bool StHas(const u8* pkg, DWORD type, u64 inst) {
 }
 
 static void TestSaveSlim() {
+    {  // a file that cannot be mapped is unknown, not "no package"
+        SlimJob j = {};
+        SlimFile f = {};
+        f.v.size = 200;
+        assert(SlimReadIndex(j, f) == -1);
+        f.v.size = 10;
+        assert(SlimReadIndex(j, f) == 0);
+    }
     QueryPerformanceFrequency(&g_qpf);
     g_slimWin = 0x10000;  // windows remap inside every file
     const u64 A = 0x1A0000000000A001ull, B = 0x1B0000000000B002ull, E = 0x1E0000000000E003ull, D = 0x1D0000000000D004ull,
@@ -141,7 +149,7 @@ static void TestSaveSlim() {
     memset(meta, 0x11, sizeof(meta));
     memcpy(meta + 11, &H, 8);  // H: only Meta.data's body names it
 
-    static_assert(offsetof(Ts3nCounters, slimFails) == 0x5AE4 && sizeof(Ts3nCounters) == 0x6BD8, "counters v160 layout (docs/registry.md)");
+    static_assert(offsetof(Ts3nCounters, slimFails) == 0x5AE4 && sizeof(Ts3nCounters) == 0x6D14, "counters v160 layout (docs/registry.md)");
     wchar_t root[MAX_PATH], dir[MAX_PATH], tmp[MAX_PATH], bak[MAX_PATH], pbak[MAX_PATH], pdb[MAX_PATH], pnhd[MAX_PATH], p[MAX_PATH];
     GetTempPathW(MAX_PATH, root);
     swprintf_s(root + wcslen(root), MAX_PATH - wcslen(root), L"ts3n-slim-%lu", GetCurrentProcessId());
@@ -205,6 +213,9 @@ static void TestSaveSlim() {
             free(was), free(now);
             continue;
         }
+        if (s.fail || SlimFailed(s) || s.ndb != 1 || s.files != 6 || GetFileAttributesW(tmp) != INVALID_FILE_ATTRIBUTES)
+            printf("DIAG slim case %d: fail %s, ndb %d, files %d, result %s, last err %lu, tmp %lX\n", c, s.fail ? s.fail : "-", s.ndb, s.files,
+                   s.ndb ? s.db[0].result : "-", g_svErr, GetFileAttributesW(tmp)), fflush(stdout);
         assert(!s.fail && !SlimFailed(s) && s.ndb == 1 && s.files == 6 && GetFileAttributesW(tmp) == INVALID_FILE_ATTRIBUTES);
         const bool drops = c == 0 || c == 2;
         assert(s.drops == (c == 0 || c == 2 || c == 3) && (s.unreadable != 0) == (c >= 4));

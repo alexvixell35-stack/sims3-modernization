@@ -1,0 +1,177 @@
+{
+ "note": "reload-world-1229 (WRITTEN, NOT RUN): EA, trip to France, home, save, reload. Job 1 reloads through the main menu (home world must open); job 2 keeps the in-world reload and passes only when the fault shows (holiday world opens). Job 3: Compaction on in its own ini, trip, save at home, main-menu reload. About 38 min. Correctness only. The opened world is in the travel_state reply, the opened .nhd in the ts3native.log copy (\"saveload source open\").",
+ "edition": "ea",
+ "agentPackage": "game-copy/ts3agent.package.clfinal1231d-ea169",
+ "gateBranch": "merge/clouding-final-1231",
+ "rewind": "off",
+ "rewindReason": "two jobs that each start from the baseline save",
+ "regexCases": {
+  "saveload source open Bridgeport_0x[0-9a-f]+\\.nhd \\(read, no world up\\)": {
+   "match": [
+    "clouded: saveload source open Bridgeport_0x0859db3c.nhd (read, no world up): the page-in source of this load's deferred lots"
+   ],
+   "noMatch": [
+    "clouded: saveload source open France_0x0859db3c.nhd (read, no world up): the page-in source of this load's deferred lots"
+   ]
+  },
+  "\"world_file\":\"[^\"]*France": {
+   "match": [
+    "{\"world_file\":\"France.world\",\"away\":false}"
+   ],
+   "noMatch": [
+    "{\"world_file\":\"Bridgeport.world\",\"away\":false}"
+   ]
+  },
+  "^(?=.*\"world_file\":\"[^\"]*Bridgeport)(?=.*\"away\":false)": {
+   "match": [
+    "{\"away\":false,\"world_file\":\"Bridgeport.world\"}",
+    "{\"world_file\":\"Bridgeport.world\",\"away\":false}"
+   ],
+   "noMatch": [
+    "{\"world_file\":\"China.world\",\"away\":false}",
+    "{\"world_file\":\"Bridgeport.world\",\"away\":true}"
+   ]
+  },
+  "^compaction: verdict COMPACT ": {
+   "match": [
+    "compaction: verdict COMPACT after save #1"
+   ],
+   "noMatch": [
+    "compaction: verdict no after save #2"
+   ]
+  },
+  "^compaction: begin #1 \\(main menu route\\)": {
+   "match": [
+    "compaction: begin #1 (main menu route), largest free before 500 MB"
+   ],
+   "noMatch": [
+    "compaction: begin #2 (main menu route), x"
+   ]
+  },
+  "^compaction: done #1 ": {
+   "match": [
+    "compaction: done #1 after 60 s"
+   ],
+   "noMatch": [
+    "compaction: done #2 after 60 s"
+   ]
+  },
+  "^ts3fixes: compaction: restored ": {
+   "match": [
+    "ts3fixes: compaction: restored 3 entries"
+   ],
+   "noMatch": [
+    "ts3fixes: compaction: restore failed"
+   ]
+  },
+  "^compaction: skipped or failed": {
+   "match": [
+    "compaction: skipped or failed (reload threw): off for this session"
+   ],
+   "noMatch": [
+    "compaction: done #1 after 60 s"
+   ]
+  },
+  "^compaction: begin #2 ": {
+   "match": [
+    "compaction: begin #2 (main menu route)"
+   ],
+   "noMatch": [
+    "compaction: begin #1 (main menu route)"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "bp-reload-world-1229",
+   "note": "[est 27 min] repro bp-reload-world-1229. Pass: exit 0, the three travel_state checks, born lots out before the save (else HOLLOW), all back after the reload with equal object counts, no script errors, .nhd open lines logged.",
+   "asi": "game-copy/ts3native.asi.clfinal1231d-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "callSites": false,
+   "save": "Baseline-BP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "run": {
+    "profile": {
+     "minutes": 8,
+     "seed": 12345,
+     "noSamplers": true,
+     "repro": "bp-reload-world-1229"
+    }
+   },
+   "timeoutMin": 40,
+   "logRequire": {
+    "saveload source open Bridgeport_0x[0-9a-f]+\\.nhd \\(read, no world up\\)": 2
+   },
+   "iniBase": "game-copy/ts3native.ini.clfinal1231d-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clfinal1231d-ea169"
+  },
+  {
+   "id": "bp-reload-world-inworld-1229",
+   "note": "[est 12 min] control: repro bp-reload-world-inworld-1229. PASS = the fault reproduces (in-world reload after a trip opens France). A Bridgeport answer = not reproduced, job 1 then proves nothing.",
+   "asi": "game-copy/ts3native.asi.clfinal1231d-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "callSites": false,
+   "save": "Baseline-BP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "run": {
+    "profile": {
+     "minutes": 8,
+     "seed": 12345,
+     "noSamplers": true,
+     "repro": "bp-reload-world-inworld-1229"
+    }
+   },
+   "timeoutMin": 25,
+   "iniBase": "game-copy/ts3native.ini.clfinal1231d-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clfinal1231d-ea169"
+  },
+  {
+   "id": "bp-reload-world-compaction-1229",
+   "note": "[est 14 min] repro bp-reload-world-compaction-1229, [Compaction] on in this job ini only. Pass: exit 0, begin/done/restored lines, home world after the reload. A menu that never appears fails the compaction_restored wait (600 s).",
+   "asi": "game-copy/ts3native.asi.clfinal1231d-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "callSites": false,
+   "save": "Baseline-BP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "ini": {
+    "UserDiag.Enabled": 1,
+    "SaveWrite.Enabled": 1,
+    "Compaction.Enabled": 1,
+    "Compaction.ThresholdMB": 4000,
+    "Compaction.MinMinutes": 0
+   },
+   "logRequire": {
+    "^compaction: verdict COMPACT ": 1,
+    "^compaction: begin #1 \\(main menu route\\)": 1,
+    "^compaction: done #1 ": 1,
+    "^ts3fixes: compaction: restored ": 1
+   },
+   "logForbid": {
+    "^compaction: skipped or failed": 0,
+    "^compaction: begin #2 ": 0
+   },
+   "run": {
+    "profile": {
+     "minutes": 8,
+     "seed": 12345,
+     "noSamplers": true,
+     "repro": "bp-reload-world-compaction-1229"
+    }
+   },
+   "timeoutMin": 35,
+   "iniBase": "game-copy/ts3native.ini.clfinal1231d-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clfinal1231d-ea169"
+  }
+ ]
+}

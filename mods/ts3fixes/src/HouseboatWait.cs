@@ -78,13 +78,6 @@ namespace Ts3Fixes
                 try { return WaitOrig(driver); }
                 finally { HbwEnd(SaveHold.Get<HbwWait>(w)); SaveHold.Drop(w); }
             }
-            // WaitHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
-            public bool WaitHook_v035(Sim driver)
-            {
-                HbwWait w = HbwBegin(this, driver);
-                try { return WaitOrig(driver); }
-                finally { HbwEnd(w); }
-            }
             public bool WaitOrig(Sim driver) { return true; }  // receives WaitForSafeToRoute's original body
         }
 

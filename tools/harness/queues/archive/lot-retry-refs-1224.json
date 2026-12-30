@@ -1,0 +1,162 @@
+{
+ "note": "NOT ARMED. Correctness only. Forced short first load (recloud-race) then retry with kCloudedRetryRefs, save, reload. HOLLOW when no short load or no retry happened. Built as lot-retry-refs-1224b. Not covered: repair failing during a travel save (decided not to build it, selftest only), a live sibling staying bound (selftest only). gateBranch removed: pins the gated set follow-up-fold-1224 (gate PASS 955fc05bdd)",
+ "rewind": "off",
+ "agentPackage": "game-copy/ts3agent.package.follow-up-fold-1224",
+ "regexCases": {
+  "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedBorn"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kOther"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedRecloud"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kOther"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedRetryRefs(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kCloudedRetryRefs"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kOther"
+   ]
+  },
+  "retry-refs: lot=0x6C11001CBF267060 short, table kept objects=[0-9]+": {
+   "match": [
+    "ts3fixes: retry-refs: lot=0x6C11001CBF267060 short, table kept objects=80 lots=1"
+   ],
+   "noMatch": [
+    "ts3fixes: retry-refs: lot=0x6C11001CBF267060 short, table freed"
+   ]
+  },
+  "retry-refs: lot=0x6C11001CBF267060 seeded objects=[1-9]": {
+   "match": [
+    "ts3fixes: retry-refs: lot=0x6C11001CBF267060 seeded objects=80 of 90"
+   ],
+   "noMatch": [
+    "ts3fixes: retry-refs: lot=0x6C11001CBF267060 seeded objects=0 of 90"
+   ]
+  },
+  "retry-refs: lot=0x6C11001CBF267060 whole, table freed": {
+   "match": [
+    "ts3fixes: retry-refs: lot=0x6C11001CBF267060 whole, table freed"
+   ],
+   "noMatch": [
+    "ts3fixes: retry-refs: lot=0x6C11001CBF267060 short, table freed"
+   ]
+  },
+  "recloud in lot=0x6C11001CBF267060 census=equal ": {
+   "match": [
+    "ts3fixes: recloud in lot=0x6C11001CBF267060 census=equal objects=82/82 "
+   ],
+   "noMatch": [
+    "ts3fixes: recloud in lot=0x6C11001CBF267060 census=differs "
+   ]
+  },
+  "recloud: FAIL page-in short lot=0x\\w+": {
+   "match": [
+    "ts3fixes: recloud: FAIL page-in short lot=0x6C11001CBF267060 found=0"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud: page-in ok"
+   ]
+  },
+  "retry-refs: lot=0x[0-9A-F]{16} (not repaired|end threw)": {
+   "match": [
+    "ts3fixes: retry-refs: lot=0x6C11001CBF267060 not repaired: an entry was disposed"
+   ],
+   "noMatch": [
+    "ts3fixes: retry-refs: lot=0x6C11001CBF267060 seeded objects=3 of 9"
+   ]
+  },
+  "recloud in lot=0x[0-9A-F]{16} .*Dangling=": {
+   "match": [
+    "ts3fixes: recloud in lot=0x6C11001CBF267060 census=equal objects=82/82 Dangling=2"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud in lot=0x6C11001CBF267060 census=equal objects=82/82 "
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "x clouded: native fault"
+   ],
+   "noMatch": [
+    "x fine"
+   ]
+  },
+  "clouded: fault in": {
+   "match": [
+    "x clouded: fault in"
+   ],
+   "noMatch": [
+    "x fine"
+   ]
+  },
+  "cloudedborn: .* threw": {
+   "match": [
+    "x cloudedborn: step threw"
+   ],
+   "noMatch": [
+    "x fine"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "retry-refs-sv",
+   "note": "[est 10 min] correctness",
+   "asi": "game-copy/ts3native.asi.follow-up-fold-1224",
+   "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224",
+   "fixesPackage": "game-copy/ts3fixes.package.follow-up-fold-1224",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 45,
+   "ini": {
+    "Clouded.Born": 1,
+    "Clouded.ReserveIds": 1,
+    "Clouded.KeepScriptState": 1,
+    "Clouded.BesideSkip": 1,
+    "Clouded.Verbose": 0,
+    "Startup.DxDiagCache": 1
+   },
+   "run": {
+    "repro": "clouded-retry-refs-sv"
+   },
+   "neverLogControl": {
+    "recloud: FAIL page-in short lot=0x\\w+": "the job forces this short load on purpose"
+   },
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedRetryRefs(, |$)": 1,
+    "retry-refs: lot=0x6C11001CBF267060 short, table kept objects=[0-9]+": 1,
+    "retry-refs: lot=0x6C11001CBF267060 seeded objects=[1-9]": 1,
+    "retry-refs: lot=0x6C11001CBF267060 whole, table freed": 1,
+    "recloud in lot=0x6C11001CBF267060 census=equal ": 1,
+    "recloud: FAIL page-in short lot=0x\\w+": 1
+   },
+   "logForbid": {
+    "retry-refs: lot=0x[0-9A-F]{16} (not repaired|end threw)": 0,
+    "recloud in lot=0x[0-9A-F]{16} .*Dangling=": 0,
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "cloudedborn: .* threw": 0
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ]
+  }
+ ]
+}

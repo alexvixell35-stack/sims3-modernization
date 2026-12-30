@@ -1,0 +1,59 @@
+# Handoff: RC lane C, rc1219-travel-saves (2026-12-17)
+
+Branch `bugfix/rc1219-travel-saves`, worktree `.claude/worktrees/rc1219-travel-saves`, base `dev/integration/clouding-1216-main` a13e7c886f (ts3native 0.36.368-cm1216).
+State: investigation only. No code changed, no counters reserved, no build, no queues yet. The first agent stopped at the context cap.
+
+## Where the evidence is
+- Chain `clouding-1215-steam` (build ef198c8075): jsonl and job logs under `.claude/worktrees/clouding-1215-steam/probe-out/queue/`.
+- Read them with `node tools/harness/log-lines.ts --dir .claude/worktrees/clouding-1215-steam/probe-out/queue --job <job> --match '<js regex, no (?i)>'` (capped at 30 calls an hour) or `node tools/harness/triage-diff.ts clouding-1215-steam --job <job>`.
+- `node tools/harness/verdict.ts clouding-1215-steam`: 8 FAIL, 1 MISMATCH, 2 PASS, 1 VOID.
+
+## Task 1, vacation travel never arrives (open, root cause not found yet)
+[verified, job logs]
+- `china-clouded-sweep-1215`: the first trip of a fresh load fails. The trip is queued at 03:21:05 (lead Nick Alto). ts3native.log shows `ThHooks.FinalBoardingCall` > `ThWait` > the hold task, then `travel-hold: hold travel left=1`, `desimsave ... kind=travel hold`, `save-barrier ... paged=1 kind=travel hold r=4294967294` (= kThDry, the expected dry-run result), `travel-hold: travel try=1 ok=1 left=0`, and `go travel tries=1 ms=1969`. After that nothing: the world never switches, and at 900 s the state is `away=false in_travel=false world=SunsetValley`.
+- `travelhome-sv-1215`: trip 1 to Egypt arrives in 59 s. After `main_menu` and the reload, trip 2 (01:55:45) never leaves, with the same symptom.
+- `travel-during-pageout-sv-1215`: the trip queued at 02:18:02 right after a recloud `quitstate`, same symptom.
+- So the hold says "go" and `BoardOrig` (EA's `TravelUtil.FinalBoardingCall`) runs, but the trip does not start.
+
+Next checks:
+1. Grep these logs after `go travel` for `SaveFreeze`/`freeze`, `save-guard`, `refused`, `TravelToVacationWorld`, `SaveTravel`, and any `kind=travel` line without `hold`. Hypothesis [inferred]: `SaveFreeze("travel")` or the save gate refuses EA's real travel save, or `BoardOrig` returns false so `SaveThaw` runs and EA cancels quietly.
+2. In `CloudedTravelHold.cs` `BoardHook`, check whether the hold, which runs `SbRunOnce` with `sCarryRedo`, leaves state behind (`sSgSave++`, `SaveGate`, the desimsave placeholders `held 4 made 4`) that makes EA's travel save refuse or no-op.
+3. Compare with the trip that worked (travelhome trip 1, 01:50). Does it also have `hold travel`? If it has no hold (ThWork false: nothing out), the bug is in the hold path.
+
+Second agent (2026-12-17), checks 1 and 3 done, root cause narrowed, no code yet (context cap):
+- [verified, decompiled] the 4-arg `TravelUtil.FinalBoardingCall` (TravelUtil.cs ~2574) only checks: `CheckForReasonsToFailTravel` per traveller + `Household == travelingHousehold`. The trip itself is `SitInCarToTriggerTravel.TriggerTravelToVacationWorld` (~line 947): true -> `ForceKillForeignVisitors/HolographicVisitors` -> `GameStates.TravelToVacationWorld` -> `OneShotFunctionTask(SwitchWorlds)` -> `LoadSaveManager.SaveTravel` (our `SaveTravelHook`, logs `kind=travel save`). False -> EA's `CantTravelTNS`, refund, `AddExitReason(CanceledByScript)`.
+- [verified, logs] working trip (travelhome l.4996-5055): `ui tasks ... ctor < GameStates.TravelToVacationWorld`, then `kind=travel save r=0`, world switches. That trip had no hold (ThWork false).
+- [verified, logs] failing trips (travelhome l.7649-7667, china l.4960ff): after `go travel` there is NO `TravelToVacationWorld` ctor and NO `kind=travel save`. So the save freeze/gate does NOT refuse EA's travel save: SwitchWorlds is never reached. Hypothesis 1 of check 1 is refuted.
+- Left [inferred]: (a) `BoardOrig` returned false = an EA reason. For travelhome trip 2 the likely one is the `WentToLocation` buff ("RecoveringFromVacation", added on the way home); the harness has a `clear_recovery` shortcut (mods/ts3agent/.../TravelHandlers.cs:81, tools/harness/save-matrix.ts:971, travel-trip.ts:166): check that the travelhome queue sets it for trip 2. (b) the Sim's interaction died during the hold's `Simulator.Sleep(0)` wait (CloudedTravelHold.cs:138; a Sim reset throws there, e.g. from a page-in in the barrier: china had `paged=1`, `sims=63>68`), so `BoardOrig` never ran. (c) `ForceKill*` threw. china is a first trip of a fresh load, so (a) is less likely there; (b) fits china best.
+- Next step (small, exact): in `BoardHook` log one line after the hold (`board after hold`) and the `BoardOrig` result; when false, the first EA reason per traveller (reflection as in TravelHandlers.cs:55). If the hold is the cause (b): run the hold BEFORE the trip interaction can be reset, or catch a reset in ThWait and re-queue the trip; decide from the log line. Then the queues `rc1219-C-china`, `-travelhome`, `-travelpageout` with a version read-back.
+
+PR #1155 (public, alexvixell35-stack / Dalexlol): it clears a stale `OptionsModel.mSaveInProgress` at world load after an NRaas Traveler async save; the symptom it fixes is `main_menu` refusing in the vacation world. Our failures differ: `save_in_progress` is false, and the harness travels through `SitInCarToTriggerTravel` directly, not Traveler. So it does not explain our 900 s timeout [inferred from the logs above]. It still looks like a valid separate fix: import it with credit as a second commit, after reviewing that `CbWorldLoaded` runs on every world load.
+
+## Tasks 2 to 5 (not started)
+- 2 `sv-mbx-guid`: the Steam run (sv-mbx-guid-1215) passed its steps and failed only on 2 never-allowed `lot-limit: queued-take-out lot=0x0 ... ms=~193000 limit-ms=60000 end=refused` lines, the same as in sv-mbx-npchome (AW33). The Lenovo EA rc=-24 "saved scripts are missing" run (12-14) is not read yet: get its log via dev PR #3.
+- 3 `sv-workday-resave-on` rc=-21, objects=3 vanilla=2: not read. travelhome also has a `cloudedborn: differs ... rc=-21 objects=18/26` row, so check the two together.
+- 4 `bp-vacation-saves-1215`: one ScriptError `ScriptError_LAPTOP-M15__12-15-2026__09-11-52__9D24D586.xml`, not read. `bp-savematrix-1215-steam`: one lot-limit line, likely the same queued-take-out on lot 0.
+- 5 Duet item 2 (`OwnWait.Sleep` returns without yielding while a save is pending): check `SleepQueue597b.cs` lines 253-263 (`while (!SyncOrig(...))`) and the OwnWait pending path statically. Fix: yield `Sleep(0)` on the pending path, or one early return per task per save.
+- npchome regex: the check wants `npc-digest marked homes [1-9]`, the log prints `npc-digest homes N equal N differs 0`. Fix the queue check and its regexCases. Find the queue file with `grep -rl "npc-digest marked homes" tools/harness/queues`.
+
+## Deliverables still to do
+Reserve counters through `tools/registry.ts` before building. Fixes go behind their existing switches (default ON). Then selftests and mutants, a builds.json entry `<kind>.rc1219-travel-saves-1217`, docs and the PLAN line in the same commit, and the queues `rc1219-C-{china,france,su,egypt}-travel`, `rc1219-C-mbx-guid` (EA), `rc1219-C-workday-resave` and `rc1219-C-bp-vacation-saves`, each with a version read-back regex, regexCases and an est. minutes line. Push to dev, no merge, no game runs.
+
+## Pass 2 (2026-12-17): travel diag build, cause narrowed, not settled
+[verified, decompiled TravelUtil + logs]
+- `FinalBoardingCall` (4-arg) fails only on `CheckForReasonsToFailTravel` per traveller or `Sim.Household != travelingHousehold`. A false return gives EA's CantTravelTNS, silent in our logs.
+- travelhome trip 2 is a fresh new game after `main_menu` (repros.json `clouded-travelhome-sv` steps 11-15): no WentToLocation buff carries over, and the repro sets no `clear_recovery`. So (a) "recovering from vacation" is unlikely there, and for china's first trip of a load.
+- All three failing trips ran the hold (`hold travel left=1`, `go travel`); the working trip 1 had no hold (ThWork false). No `STUCK`/`threw` line in china after `go travel` (so ThWaitTry returned true, no exception from the wait). The china ScriptError xml at trip time is an NRaas correction log, no exception. `desimsave: held 4 made 4`, then `resumed 0 of 4` right after `go`.
+- Still [inferred], one of: BoardOrig false because a traveller's `Household` or state differs after the hold's dry save (desim/page-in), or an exception after BoardOrig returns true (ForceKill*, GameStates.TravelToVacationWorld), or the interaction dying silently (precedent: pets in the party, TravelHandlers.cs:80). Not settled statically: diag build.
+Built (diag only, no behaviour change): `BoardHook` logs `travel-hold: board after hold sims=N [hh= cs= act= ia=<current interaction>]`, then `board ok ...` or `board refused reason=<EA text>|no EA reason: a traveller is not in the travelling household ...`, and `board threw <type>: <msg>` (rethrown). If neither `board ok` nor `refused` follows `board after hold`, the Sim's stack died inside BoardOrig/the wait (reset); read `ia=`.
+- Build `ts3fixes.package.rc1219-travel-saves-1217` (builds.json, base a13e7c886f + this diff). No new switch, no counter needed. Mutants: CloudedTravelHold.cs 26 killed, 0 survived (2 new). Selftest travelhold 17/17 + 22 shape checks.
+- Queues (correctness only, no timing, splittable with Lenovo): `rc1219-C-travelhome`, `rc1219-C-china`, `rc1219-C-travelpageout` (tools/harness/queues, gateBranch bugfix/rc1219-travel-saves, regexCases for the two new lines). Dry-run: no V on the new queues except `fix-missing` ledger fixes (gotoworkstale-school-1213, release/v035) that are not in this lane's base: needs fold/repin.
+- Next after the run: read the board lines; fix by cause (household mismatch after hold -> hold must not de-sim/replace the travelling household's Sims; exception after true -> guard it; interaction reset -> re-queue trip). Tasks 2-5 above still open.
+
+## Pass 3 (2026-12-17): static read of the hold's page-in path, cause (b) not found, no fix
+[verified, read in CloudedTravelHold.cs, CloudedSaveBarrier.cs SbRunOnce/SbPass, DesimSave.cs DsBeforeSave/DsHouseholdSave, CloudedBorn.cs CbSaveFlush]
+- The hold (ThWait -> OneShotFunctionTask ThTask -> ThHold -> ThAttempt -> SbRunOnce with a dry write) never resets a traveller Sim, never assigns a Household and never cancels an interaction: no `SetObjectToReset`, `Household =`, `Reset(`, interaction-queue cancel in the hold or the barrier. The traveller waits in `Simulator.Sleep(0)` frames only.
+- DsBeforeSave destroys fading NPC Sims only (`DsPlayer` skips household and unknown scope). `DsHouseholdSave` makes and resets only a switched-to member that has no Sim (never an existing traveller). CbSaveFlush/SbPass page in and replay lots, they act on lot objects, not on the travelling household.
+- Verdict cause (b) (hold resets/changes/kills the traveller): not found in code, [verified] for the paths above. Not excluded [inferred]: a lot page-in or the NPC makes (`held 4 made 4`) disturbing the traveller through EA code we do not call directly (e.g. Instantiate side effects on shared routing/sim-list), and the interaction dying inside BoardOrig or the wait. Only the diag build's `board after hold ... ia=` / `board ok|refused|threw` lines can settle it. No fix written (nothing to pin).
+- Run state: docs-only commit, no code changed. selftest-all (log C:/Users/user/AppData/Local/Temp/st-c1.log) reached ~545+ PASS, 0 FAIL, then waited for the machine-wide slow-selftest lock held by other lanes; not finished at handoff. gate-check not yet rerun: next agent runs it after the selftest finishes.
+- Queues `rc1219-C-travelhome`, `rc1219-C-china`, `rc1219-C-travelpageout` need fold + repin before running: `fix-missing` gotoworkstale-school-1213 and release/v035 are not in this lane's base. No game runs were made.

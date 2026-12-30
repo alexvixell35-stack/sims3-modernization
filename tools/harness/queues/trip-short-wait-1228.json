@@ -1,0 +1,140 @@
+{
+ "note": "NOT RUN, NOT PINNED (no asi, ini, packages or agent: pin the lane builds first). Needs EA 1.69. docs/1073.",
+ "repin": false,
+ "repinReason": "not run; belongs to the trip-short-wait lane, only merged here; that lane pins its build before a run.",
+ "stopQueueOnFail": false,
+ "gateBranch": "bugfix/trip-short-wait-1228",
+ "edition": "ea",
+ "rewind": "off",
+ "regexCases": {
+  "^save-guard: TEST MODE guard off page-ins refused$": {
+   "match": [
+    "save-guard: TEST MODE guard off page-ins refused"
+   ],
+   "noMatch": [
+    "save-guard: TEST MODE guard off"
+   ]
+  },
+  "page-in refused by the harness lot=0x0908001FDB5CDC40 ": {
+   "match": [
+    "save-guard: page-in refused by the harness lot=0x0908001FDB5CDC40 why=travel"
+   ],
+   "noMatch": [
+    "save-guard: page-in refused by the harness lot=0x1 why=travel"
+   ]
+  },
+  "^travel-hold: STUCK travel tries=": {
+   "match": [
+    "travel-hold: STUCK travel tries=2 ms=2400"
+   ],
+   "noMatch": [
+    "travel-hold: go travel tries=1 ms=1500"
+   ]
+  },
+  "travel-hold: STUCK ": {
+   "match": [
+    "travel-hold: STUCK travel tries=2 ms=2400"
+   ],
+   "noMatch": [
+    "travel-hold: go travel tries=1 ms=1500"
+   ]
+  },
+  "born pages-missing": {
+   "match": [
+    "clouded: born pages-missing x: y"
+   ],
+   "noMatch": [
+    "clouded: born manifest-read"
+   ]
+  },
+  "cloudedborn: pagein lot=0x0908001FDB5CDC40 .*census=(differs|none|refill)": {
+   "match": [
+    "cloudedborn: pagein lot=0x0908001FDB5CDC40 why=x rc=0 census=differs"
+   ],
+   "noMatch": [
+    "cloudedborn: pagein lot=0x0908001FDB5CDC40 why=x rc=0 census=equal"
+   ]
+  },
+  "cloudedborn: pagein lot=0x0908001FDB5CDC40 .*twins=[1-9]": {
+   "match": [
+    "cloudedborn: pagein lot=0x0908001FDB5CDC40 why=x rc=0 twins=2 worth=1"
+   ],
+   "noMatch": [
+    "cloudedborn: pagein lot=0x0908001FDB5CDC40 why=x rc=0 worth=1 census=equal"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "trip-wait-stuck",
+   "note": "Stuck lot: trip goes, lot whole after the return.",
+   "asi": "game-copy/ts3native.asi.clouding-final-1229-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 90,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 10000,
+    "Clouded.SaveLoad": 1
+   },
+   "run": {
+    "repro": "trip-wait-stuck-1228"
+   },
+   "logRequire": {
+    "^save-guard: TEST MODE guard off page-ins refused$": 1,
+    "page-in refused by the harness lot=0x0908001FDB5CDC40 ": 1,
+    "^travel-hold: STUCK travel tries=": 1
+   },
+   "logForbid": {
+    "born pages-missing": 0,
+    "cloudedborn: pagein lot=0x0908001FDB5CDC40 .*census=(differs|none|refill)": 0,
+    "cloudedborn: pagein lot=0x0908001FDB5CDC40 .*twins=[1-9]": 0
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ]
+  },
+  {
+   "id": "trip-wait-slow",
+   "note": "Slow but steady page-ins: all in the home save.",
+   "asi": "game-copy/ts3native.asi.clouding-final-1229-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 90,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 10000,
+    "Clouded.SaveLoad": 1
+   },
+   "run": {
+    "repro": "trip-wait-slow-1228"
+   },
+   "logRequire": {},
+   "logForbid": {
+    "travel-hold: STUCK ": 0,
+    "born pages-missing": 0,
+    "cloudedborn: pagein lot=0x0908001FDB5CDC40 .*census=(differs|none|refill)": 0,
+    "cloudedborn: pagein lot=0x0908001FDB5CDC40 .*twins=[1-9]": 0
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ]
+  }
+ ]
+}

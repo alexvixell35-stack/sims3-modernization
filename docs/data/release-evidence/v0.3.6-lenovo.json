@@ -1,0 +1,83 @@
+{
+ "about": "Lenovo verdicts on v0.3.6 candidates, EA 1.69, from PR #3 comments. Build sha not stated in the comments = null. VOID/FAIL/HOLLOW are not a pass.",
+ "rows": [
+  {
+   "queue": "savematrix-armwait-1220b",
+   "job": "bp-savematrix-v036rc5-ea-r1",
+   "kind": "PASS",
+   "fixes": [],
+   "build": null,
+   "source": "PR #3 of sims3-modernization-dev, comment 7884756750"
+  },
+  {
+   "queue": "srm3-rc5d-1220-ea.lenovo",
+   "job": "v036-smoke-rc5-ea",
+   "kind": "PASS",
+   "fixes": [],
+   "build": null,
+   "source": "PR #3 of sims3-modernization-dev, comment 7882715265"
+  },
+  {
+   "queue": "srm3-rc5d-1220-ea.lenovo",
+   "job": "bp-savematrix-v036rc5-ea",
+   "kind": "FAIL",
+   "fixes": [],
+   "build": null,
+   "source": "PR #3 of sims3-modernization-dev, comment 7882715265"
+  },
+  {
+   "queue": "srm3-rc5d-1220-ea.lenovo",
+   "job": "srm3-sf-rc5-ea",
+   "kind": "PASS",
+   "fixes": [],
+   "build": null,
+   "source": "PR #3 of sims3-modernization-dev, comment 7882715265"
+  },
+  {
+   "queue": "v036-ea-privacyshoo-shower-rc5d-1220",
+   "job": "v036-hh-privacyshoo-ea",
+   "kind": "FAIL",
+   "fixes": [],
+   "build": null,
+   "source": "PR #3 of sims3-modernization-dev, comment 7882715265"
+  },
+  {
+   "queue": "v036-ea-privacyshoo-shower-rc5d-1220",
+   "job": "v036-showerpeeplan-ea",
+   "kind": "PASS",
+   "fixes": [],
+   "build": null,
+   "source": "PR #3 of sims3-modernization-dev, comment 7882715265"
+  },
+  {
+   "queue": "pshoo-rerun3-ea-1220",
+   "job": "v036-hh-privacyshoo-ea",
+   "kind": "HOLLOW",
+   "fixes": [],
+   "build": null,
+   "source": "PR #3 of sims3-modernization-dev, comment 7884756750"
+  },
+  {
+   "queue": "v036-ea-v036final3-1221",
+   "job": "v036-smoke-ea",
+   "kind": "PASS",
+   "fixes": [
+    "v036-smoke-ea"
+   ],
+   "build": "09baaeb69c",
+   "scope": "full",
+   "source": "PR #3 of sims3-modernization-dev, comments 7898096839 and 7898283441 (Lenovo, pin ts3fixes.package.v036final3-1221-ea169; queue identical to the committed one except a gateWaived key)"
+  },
+  {
+   "queue": "v036-ea-v036final3-1221",
+   "job": "v036-showerpeeplan-ea",
+   "kind": "PASS",
+   "fixes": [
+    "v036-showerpeeplan-ea"
+   ],
+   "build": "09baaeb69c",
+   "scope": "full",
+   "source": "PR #3 of sims3-modernization-dev, comments 7898096839 and 7898283441 (Lenovo, pin ts3fixes.package.v036final3-1221-ea169; queue identical to the committed one except a gateWaived key)"
+  }
+ ]
+}

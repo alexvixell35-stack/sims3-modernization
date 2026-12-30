@@ -2,6 +2,7 @@
 // CloudedRabbitHoleLive.cs / CloudedProxy.cs (the game DLLs are not loadable here, so the choke points are pinned by text).
 //   node tools/selftest/rhlive/run.ts
 import { execFileSync, CSC } from '../csc-shim.ts';
+import { killed as kill, testPasses } from '../mutant.ts';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
@@ -32,10 +33,14 @@ for (const [what, re] of [
   ['re-cloud detach writes the owner id', /sRhOwner\.SetValue\(o, rh\.ObjectId\)/],
 ] as [string, RegExp][]) must(re.test(live), what);
 must(/ApplyCloudedRabbitHoleLive\(\);/.test(fixes), 'ApplyCloudedRabbitHoleLive called');
-must(/kCloudedRabbitHoleLive = false;/.test(inst), 'switch defaults off');
+must(/kCloudedRabbitHoleLive = true;/.test(inst), 'switch defaults on');
 // household / selected / unknown scope = household; a throw fails closed
-must(/if \(h == null \|\| h == Household\.ActiveHousehold\) return CloudedRhLiveCore\.kHousehold;/.test(live), 'household + unknown household scope');
-must(/s == Sim\.ActiveActor \? CloudedRhLiveCore\.kHousehold/.test(live), 'selected Sim = household');
+// RhScope = CloudedRhLiveCore.Scope(IsPlayerDesc(d), ...); the shared predicate (PlayerScopeCore, householdexempt) holds the rule
+const rhCore = readFileSync(join(SRC, 'CloudedRhLiveCore.cs'), 'utf8'), ps = readFileSync(join(SRC, 'PlayerSims.cs'), 'utf8'), psc = readFileSync(join(SRC, 'PlayerScopeCore.cs'), 'utf8');
+const scopeWired = /return CloudedRhLiveCore\.Scope\(IsPlayerDesc\(d\), /.test(live) && /public static int Scope\(bool player, bool created\) \{ return player \? kHousehold :/.test(rhCore);
+must(scopeWired && /if \(d == null\) return true;/.test(ps) && /return descNull \|\| householdNull \|\| activeNull \|\| sameHousehold \|\| simSelectedOrSelectable;/.test(psc)
+  && /PlayerScopeCore\.PlayerDesc\(false, h == null, act == null, h == act, /.test(ps), 'household + unknown household scope');
+must(scopeWired && /c != null && \(c == PlumbBob\.SelectedActor \|\| c\.IsSelectable\)\);/.test(ps), 'selected Sim = household');
 must(/catch \(Exception\) \{ return CloudedRhLiveCore\.kHousehold; \}/.test(live), 'scope throw = household');
 must(/catch \(Exception\) \{ return "rabbit hole"; \}/.test(live), 'must-load throw = page in (fail closed)');
 must(/if \(!RhLiveOn\(\)\) return "rabbit hole";/.test(live), 'switch off = old rule');
@@ -62,8 +67,10 @@ for (const [name, from, to] of mutants) {
   if (!core.includes(from)) { console.log('FAIL mutant anchor missing: ' + name); process.exit(1); }
   const mf = join(out, 'CloudedRhLiveCore.mutant.cs'), me = join(out, 'rhlive-mutant.exe');
   writeFileSync(mf, core.replace(from, to));
-  build(mf, me, 'ignore');
-  try { execFileSync(me, [], { stdio: 'ignore' }); console.log('FAIL mutant survived: ' + name); } catch { killed++; }
+  if (kill(name, () => {
+    build(mf, me, 'ignore');
+    return testPasses(me, name, 120_000);
+  })) killed++;
 }
 console.log(`rhlive: shape ${fails ? 'FAIL' : 'ok'}, mutations killed ${killed}/${mutants.length}`);
 if (fails || killed !== mutants.length) process.exit(1);

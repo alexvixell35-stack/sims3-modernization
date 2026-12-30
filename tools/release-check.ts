@@ -37,7 +37,7 @@ const INI_PATH = 'native/ts3native/ts3native.ini', TUNING_PATH = 'tools/setup/bu
 type Req = { nativeRequire?: string; fixesRequire?: string };
 export type Feature = Req & { what: string; on?: { ini?: Record<string, string>; tuning?: string[] }; native?: string[]; fixes?: string[]; values?: string[];
   paths: string[]; match?: string; repro?: { id: string; minutes?: number; noEnv?: boolean; save?: string; onEvents?: number; bundlePerArm?: number };
-  needsRepro?: string; task?: string; rare: string[]; rareWhy?: string; replaces?: string[]; replacesWhy?: string };
+  needsRepro?: string; task?: string; rare: string[]; gain?: unknown; deps?: string[]; rareWhy?: string; replaces?: string[]; replacesWhy?: string };
 export type FeatureMap = { releases: Record<string, string>; shared: string[]; groups: Record<string, string[]>; features: Record<string, Feature> };
 type Step = { cmd: string; args?: any; waitS?: number; note?: string; setup?: boolean; optional?: boolean; waitUntil?: unknown; minS?: number; maxS?: number };
 type Repro = { id: string; save?: string; bug?: string; fix?: string; note?: string; steps?: Step[]; loop?: { steps: Step[]; arms: string[]; until: any; maxMinutes?: number }; cleanup?: Step[] };
@@ -310,6 +310,10 @@ export function coverage(validate: Job[], jobs: Job[], want: Map<string, string[
 }
 
 // ---------------------------------------------------------------- main
+// mutant: ["base jobs drop fixesBuild","...(o.fixesBuild && { fixesBuild: o.fixesBuild }), save,","save,"]
+// mutant: ["fixesBuild set even when none given","...(o.fixesBuild && { fixesBuild: o.fixesBuild }), save,","fixesBuild: o.fixesBuild, save,"]
+// mutant: ["old jobs drop fixesBuild","releaseDefaults: true, ...(o.fixesBuild && { fixesBuild: o.fixesBuild }),","releaseDefaults: true,"]
+// mutant: ["CRLF not kept","const eol = text.includes('\\r\\n') ? '\\r\\n' : '\\n';","const eol = '\\n';"]
 function selfCheck() {
   { const J = (id: string, part: string, save: string, profile = true) => ({ id, part, save, run: profile ? { profile: {} } : { matrix: {} } } as any);
     const g = groupBySave([J('s', 'a smoke', 'X'), J('m', 'b save matrix', 'X', false), J('c1', 'c fix on', 'A'), J('c2', 'c fix on', 'B'), J('d1', 'd bundle A/B', 'A'), J('e1', 'e rare', 'B', false), J('f', 'f soak', 'A')]);

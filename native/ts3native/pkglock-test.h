@@ -162,7 +162,7 @@ static void TestPkgLock() {
     u8* o4 = PkNewObj();
     PkHold h4 = {o4, CreateEventW(NULL, TRUE, FALSE, NULL), CreateEventW(NULL, TRUE, FALSE, NULL)};
     HANDLE c4 = CreateThread(NULL, 0, PkCloseOnce, o4, 0, NULL);
-    while (g_pkWidenO != o4) Sleep(1);  // the close is waiting for a reader
+    WAIT_WHILE(g_pkWidenO != o4, 1);  // the close is waiting for a reader
     assert(PkBeginHook(o4 + 8, NULL) == 1 && g_pkReaderHold == 0);  // not a DL owner: no hold
     HANDLE r4 = CreateThread(NULL, 0, PkHoldDl, &h4, 0, NULL);
     assert(WaitForSingleObject(c4, 1000) == WAIT_OBJECT_0);  // ended long before the 2 s wait: it saw the reader
@@ -183,7 +183,7 @@ static void TestPkgLock() {
     g_pkMode = 0, g_pkDetect = 1, g_pkWidenMs = 300;
     u8* o3 = PkNewObj();
     HANDLE a = CreateThread(NULL, 0, PkCloseOnce, o3, 0, NULL);
-    while (!PkOwner(PkFl(o3))) Sleep(1);  // the close holds FL, sleeping in the widened window
+    WAIT_WHILE(!PkOwner(PkFl(o3)), 1);  // the close holds FL, sleeping in the widened window
     HANDLE b = CreateThread(NULL, 0, PkReaderOnce, o3, 0, NULL);
     assert(WaitForSingleObject(a, 2000) == WAIT_TIMEOUT);  // deadlocked (vanilla order), as expected
     g_pkWatchStallMs = 200;

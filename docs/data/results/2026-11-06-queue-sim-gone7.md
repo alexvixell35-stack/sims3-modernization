@@ -6,13 +6,13 @@ Tool: `tools/harness/queue.ts` (docs/TESTING.md). Times UTC (PHT in brackets). R
 
 | job | start | min | result | verdict | exit | commit / private / largest free MB (before -> after) | counters changed | note |
 |---|---|---|---|---|---|---|---|---|
-| sg7-pair-1 | 01:49 (09:49) | 1 | **CRASH** | PASS: 0 new script errors (max 0) | - | ? -> ? | - | timing: invalid (job FAIL: crash: xcpt <pc> 26-11-06 09.50.35.txt; noise high); build: asi 92b1341024f7 not in DB ts3native 0.36.168; ts3fixes tuning 10b027b92d63 rel025d-fixes/rel025d-ph-fixes/rel025e-fixes/ts3fixes.0.2.6 (expected game-copy/asi-v027/ts3fixes.package); noise: high (other apps 22.0% of game CPUs); others on game CPUs 22.0%; clock avg/min 4162/4162 MHz; v0.2.7 pair, full test |
+| sg7-pair-1 | 01:49 (09:49) | 1 | **CRASH** | PASS: 0 new script errors (max 0) | - | ? -> ? | - | timing: invalid (job FAIL: crash: xcpt LAPTOP-M15 26-11-06 09.50.35.txt; noise high); build: asi 92b1341024f7 not in DB ts3native 0.36.168; ts3fixes tuning 10b027b92d63 rel025d-fixes/rel025d-ph-fixes/rel025e-fixes/ts3fixes.0.2.6 (expected game-copy/asi-v027/ts3fixes.package); noise: high (other apps 22.0% of game CPUs); others on game CPUs 22.0%; clock avg/min 4162/4162 MHz; v0.2.7 pair, full test |
 
 ## 2026-11-06T01:52 UTC, build e14122a0, jobs sg7-pair-1
 
 | job | start | min | result | verdict | exit | commit / private / largest free MB (before -> after) | counters changed | note |
 |---|---|---|---|---|---|---|---|---|
-| sg7-pair-1 | 01:52 (09:52) | 1 | **CRASH** | PASS: 0 new script errors (max 0) | - | ? -> ? | - | timing: invalid (job FAIL: crash: xcpt <pc> 26-11-06 09.53.27.txt; noise high); build: asi 92b1341024f7 not in DB ts3native 0.36.168; ts3fixes tuning 10b027b92d63 rel025d-fixes/rel025d-ph-fixes/rel025e-fixes/ts3fixes.0.2.6 (expected game-copy/asi-v027/ts3fixes.package); noise: high (other apps 20.5% of game CPUs); others on game CPUs 20.5%; clock avg/min 4181/4181 MHz; v0.2.7 pair, full test |
+| sg7-pair-1 | 01:52 (09:52) | 1 | **CRASH** | PASS: 0 new script errors (max 0) | - | ? -> ? | - | timing: invalid (job FAIL: crash: xcpt LAPTOP-M15 26-11-06 09.53.27.txt; noise high); build: asi 92b1341024f7 not in DB ts3native 0.36.168; ts3fixes tuning 10b027b92d63 rel025d-fixes/rel025d-ph-fixes/rel025e-fixes/ts3fixes.0.2.6 (expected game-copy/asi-v027/ts3fixes.package); noise: high (other apps 20.5% of game CPUs); others on game CPUs 20.5%; clock avg/min 4181/4181 MHz; v0.2.7 pair, full test |
 
 Stopped: same job crashed twice.
 

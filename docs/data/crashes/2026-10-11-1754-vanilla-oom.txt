@@ -9,9 +9,9 @@ Commandline: C:\Program Files (x86)\Steam\steamapps\common\The Sims 3\Game\Bin\T
 
 
 [System info]
-Computer name: <pc>
-Computer DNS name: <pc>
-User name: <user>
+Computer name: LAPTOP-M15
+Computer DNS name: LAPTOP-M15
+User name: rodne
 EA_PLATFORM: Windows on X86
 OS name: Windows Vista
 OS version number: 6.2.9200
@@ -142,7 +142,7 @@ base 0x739b0000 size 0x00040000 entry 0x739bc760 "cfgmgr32.dll"                 
 base 0x72020000 size 0x00009000 entry 0x72023000 "msdmo.dll"                                      "C:\WINDOWS\SYSTEM32\msdmo.dll"
 base 0x01a50000 size 0x00267000 entry 0x01c6af6c "d3dx9_31.dll"                                   "C:\WINDOWS\SYSTEM32\d3dx9_31.dll"
 base 0x71ff0000 size 0x0000f000 entry 0x71ff85a0 "UMPDC.dll"                                      "C:\WINDOWS\SYSTEM32\UMPDC.dll"
-base 0x58710000 size 0x011a1000 entry 0x593111a0 "frida-agent.dll"                                "C:\Users\<user>\AppData\Local\Temp\frida-cb3b861cf7c0e9e27bf082cbc3042caf\x86\frida-agent.dll"
+base 0x58710000 size 0x011a1000 entry 0x593111a0 "frida-agent.dll"                                "C:\Users\rodne\AppData\Local\Temp\frida-cb3b861cf7c0e9e27bf082cbc3042caf\x86\frida-agent.dll"
 base 0x76f90000 size 0x00052000 entry 0x76faa480 "SHLWAPI.dll"                                    "C:\WINDOWS\System32\SHLWAPI.dll"
 base 0x77160000 size 0x0010f000 entry 0x771b5fe0 "CRYPT32.dll"                                    "C:\WINDOWS\System32\CRYPT32.dll"
 base 0x6fc80000 size 0x0010d000 entry 0x6fcd0bd0 "DNSAPI.dll"                                     "C:\WINDOWS\SYSTEM32\DNSAPI.dll"

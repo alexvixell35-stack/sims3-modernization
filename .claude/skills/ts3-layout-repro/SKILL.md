@@ -23,4 +23,4 @@ node tools/harness/layout-map.ts <map.txt>
 node tools/harness/layout-map.ts --self-check
 ```
 
-Smoke job, correctness only: `tools/harness/queues/layout-repro-smoke.json` (repro `layout-repro-smoke`). The report is in the `stove-wall: layout` lines of ts3native.log. Do not start the game or cycle.ts from this skill; a chain owns the game.
+Smoke job, correctness only, with GIF: `tools/harness/queues/layout-repro-smoke.json` (repro `layout-repro-smoke`). The report is in the `stove-wall: layout` lines of ts3native.log. Do not start the game or cycle.ts from this skill; a chain owns the game.

@@ -1,0 +1,117 @@
+{
+ "gateBranch": "duet/farsim-live-yard",
+ "note": "Lenovo (EA 1.69), correctness only, NOT RUN, [not compiled]. Far-Sim liveness F12 home-lot scenes (farsceneyard), home stops of the tour. Pins the rc1219 fold2 native pair and a ts3fixes package of branch duet/farsim-live-yard that is not built yet (register it as ts3fixes.package.farsim-live-yard-1218 first).",
+ "rewind": "off",
+ "rewindReason": "one tour, the two visits of a stop are the repeat",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/ts3agent.package.follow-up-fold-1224-ea169",
+ "regexCases": {
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1"
+   ]
+  },
+  "clouded: fault in": {
+   "match": [
+    "clouded: fault in teardown (0x00AB5130)"
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1"
+   ]
+  },
+  "cloudedborn: .* threw": {
+   "match": [
+    "cloudedborn: step threw NullReferenceException: x"
+   ],
+   "noMatch": [
+    "cloudedborn: status left 0"
+   ]
+  },
+  "\\(save refused: EA keeps the old file\\)": {
+   "match": [
+    "kind=save (save refused: EA keeps the old file)"
+   ],
+   "noMatch": [
+    "kind=travel (travel: not refused)"
+   ]
+  },
+  "has objects without their saved scripts": {
+   "match": [
+    "ts3fixes: save-guard: ERROR lot=0x6C11001B58EF05C0 has objects without their saved scripts (x): counts as out, saves are refused until the world is loaded again"
+   ],
+   "noMatch": [
+    "ts3fixes: save-guard: lot=0x6C11001B58EF05C0 kept paged"
+   ]
+  },
+  "saves are refused": {
+   "match": [
+    "save-guard: ERROR lot=0x00000000000000A1 has objects without their saved scripts (load-now did not bind its scripts): counts as out, saves are refused until the world is loaded again",
+    "save-guard: ERROR lot=0x00000000000000A1 loaded only in part rc=-21: its page is kept, the rest is tried again, saves are refused until it is in"
+   ],
+   "noMatch": [
+    "cloudedsaveload: load-now lots 4 failed 0 (list for another game or clock, or switch off)"
+   ]
+  },
+  "scripts are missing": {
+   "match": [
+    "clouded: ERROR saveload load-now lot=0x00000000000000A1 bound 0 of 0 save indexes, 3 objects: their saved scripts are missing, the lot counts as out"
+   ],
+   "noMatch": [
+    "clouded: saveload in lot=0x00000000000000A1 bound 3 of 3 save indexes"
+   ]
+  },
+  "^ts3fixes: farsceneyard check: WRONG": {
+   "match": [
+    "ts3fixes: farsceneyard check: WRONG: shown 0 recloud 0 retaken 0 sceneShownEarly 0 player 0 handseen 0 farsimLateOnScreen +0 (expect fixed)"
+   ],
+   "noMatch": [
+    "ts3fixes: farsceneyard check: as expected: shown 1 recloud 0 retaken 0 sceneShownEarly 0 player 0 handseen 0 farsimLateOnScreen +0 (expect fixed)"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "sv-farsceneyard-homes",
+   "asi": "game-copy/rc1219-fold2-1218-ea169/ts3native.asi",
+   "iniBase": "game-copy/rc1219-fold2-1218-ea169/ts3native.ini",
+   "fixesPackage": "game-copy/ts3fixes.package.follow-up-fold-1224-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "Clouded.KeepScriptState": 1,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Clouded.SaveLoad": 1,
+    "Far.Surface": 1
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "note": "[est 30 min, not measured, NOT RUN] Sunset Valley, Monday 10:00: off arm nothing cast; two NPC home lots from the street, each shows a resident cast in the yard; the second home is clouded again with its yard Sim on it and the Sim is taken back by the clouding path; a later visit to the first home shows a resident again. PASS: sceneShownEarly 0, player 0, handseen 0, farsimLateOnScreen unchanged. Hollow FAIL when no NPC home 260 m from household Sims has a resident to cast.",
+   "timeoutMin": 60,
+   "run": {
+    "repro": "farsceneyard-homes-sv"
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "cloudedborn: .* threw": 0,
+    "\\(save refused: EA keeps the old file\\)": 0,
+    "has objects without their saved scripts": 0,
+    "saves are refused": 0,
+    "scripts are missing": 0,
+    "^ts3fixes: farsceneyard check: WRONG": 0
+   }
+  }
+ ]
+}

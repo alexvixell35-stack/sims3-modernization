@@ -115,6 +115,8 @@ static class NpcStallEndTest
         // tuning bounds
         Check(NpcStallEndCore.Limit(0) == 3 && NpcStallEndCore.Limit(-1) == 3 && NpcStallEndCore.Limit(double.NaN) == 3 && NpcStallEndCore.Limit(5000) == 3, "bad tuning: 3 h");
         Check(NpcStallEndCore.Limit(0.2) == 1 && NpcStallEndCore.Limit(6) == 6, "tuning floor 1 h, else as set");
+        Check(NpcStallEndCore.Ordered(false, 0, 2, false), "unreadable priority counts as ordered");
+        Check(NpcStallEndCore.Decide(false, false, 6, 6, null, false, false, false) == Wait, "exactly at the mark: waits");
         Check(NpcStallEndCore.Decide(false, false, 5.9, 6, null, false, false, false) == Wait && NpcStallEndCore.Decide(false, false, 6.1, 6, null, false, false, false) == End, "custom 6 h mark");
         // progress
         Check(!NpcStallEndCore.Progress(true, 0.5f), "same head, within 1 m: no progress");

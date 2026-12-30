@@ -96,9 +96,9 @@ static void TestArenaTail() {
     memset(g_attPage, 0xCC, sizeof(g_attPage));
     for (const AtPatch& p : kAtPatches) memcpy(AttVa(p.at), p.old, p.len);
     g_attPage[0x1000 - 1] = 0;
-    AttVa(0x00D71AEA)[1] = 0xFD;  // one site differs: nothing written
-    assert(!AtApplyPad(AttVa) && AttVa(0x00D718CC)[2] == 0xFC);
-    AttVa(0x00D71AEA)[1] = 0xFC;
+    AttVa(TS3A(0x00D71AEA))[1] = 0xFD;  // one site differs: nothing written
+    assert(!AtApplyPad(AttVa) && AttVa(TS3A(0x00D718CC))[2] == 0xFC);
+    AttVa(TS3A(0x00D71AEA))[1] = 0xFC;
     assert(AtApplyPad(AttVa));
     for (const AtPatch& p : kAtPatches) assert(memcmp(AttVa(p.at), p.neu, p.len) == 0);
     assert(!AtApplyPad(AttVa));  // a second apply finds the new bytes: no double patch
@@ -148,8 +148,8 @@ static void TestArenaTail() {
     AttStore(&k2[0x7BC / 4 + 2], 0);  // end + 8: no longer watched (only end and end + 4)
     assert(g_atHits == hits0 + 2);
     // EA's next-chunk header writes (trap eip = one past the write) are filtered at end + 4 only
-    assert(AtHeaderWriter(0x00E563D3, 4) && AtHeaderWriter(0x00E54453, 4) && AtHeaderWriter(0x00D71A14, 4) && AtHeaderWriter(0x00D71BFF, 4));
-    assert(!AtHeaderWriter(0x00E563D3, 0) && !AtHeaderWriter(0x00D71A14, 0) && !AtHeaderWriter(0x00D71C00, 4) && !AtHeaderWriter(0x00E563D1, 4));
+    assert(AtHeaderWriter(TS3A(0x00E563D3), 4) && AtHeaderWriter(TS3A(0x00E54453), 4) && AtHeaderWriter(TS3A(0x00D719EA) + 0x2A, 4) && AtHeaderWriter(TS3A(0x00D71C00) - 1, 4));
+    assert(!AtHeaderWriter(TS3A(0x00E563D3), 0) && !AtHeaderWriter(TS3A(0x00D719EA) + 0x2A, 0) && !AtHeaderWriter(TS3A(0x00D71C00), 4) && !AtHeaderWriter(TS3A(0x00E563D3) - 2, 4));
     *(WORD*)(rm + 0x38) = 0x28;
     assert(AttCallBump(a2, (DWORD)(uintptr_t)rm) == 1 && g_atArms == arms0 + 1);  // same chunk: not re-armed
     AtArm(0);

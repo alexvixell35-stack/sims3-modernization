@@ -11,6 +11,8 @@ an EA bug and the fix keeps EA's own path). Code: `mods/ts3fixes/src/LifeStageFi
 self-check `tools/selftest/lifestagefix` (51 rows), repro `lifestagefix-check`, status op `LifeStageFixCheck`. No
 counters, nothing saved, no save format change: every write is to a field EA itself saves.
 
+Defaults since 2026-12-22: `resurrectmarryable`, `lifefruitextend` and their `hh` twins are ON, the other switches of this doc are OFF (returned 2026-12-20). They count in slots 9591-9609 (docs/registry.md). This replaces "all default on" and "No counters" above.
+
 Numbers are the shipped tuning (elder death chance per day 30 / 20 / 14 / 6 / 3 %, Sim days per aging year
 2 / 4 / 7 / 15 / 75, `kMinAgingDays` 2, life fruit +1 day).
 

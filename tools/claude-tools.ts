@@ -75,7 +75,7 @@ function main() {
   const [a, b] = process.argv.slice(2);
   if (process.argv.includes('--self-check')) return selfCheck();
   // main checkout (not a worktree): the parent of the shared .git directory
-  const root = resolve(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: import.meta.dirname, encoding: 'utf8' }).trim(), '..');
+  const root = resolve(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { windowsHide: true, cwd: import.meta.dirname, encoding: 'utf8' }).trim(), '..');
   const cfgPath = join(homedir(), '.claude.json');
   const savedPath = join(root, '.claude', 'local', 'rea-server.json');
   const cfg: Cfg = JSON.parse(readFileSync(cfgPath, 'utf8'));

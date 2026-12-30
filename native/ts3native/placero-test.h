@@ -20,18 +20,18 @@ static unsigned PtRnd() { return (g_ptRnd = g_ptRnd * 1664525u + 1013904223u) >>
 
 static void __fastcall Ctor(PtIter* it) {
     memset(it, 0, sizeof(*it));
-    it->vt = 0x669BE0;
+    it->vt = TS3A(0x669BE0);
 }
 static void __fastcall Root(PtIter* it, void*, const u8* q, DWORD parent, DWORD child, float size, DWORD x, DWORD y, DWORD level, DWORD z,
                             const u8* node, DWORD code) {
-    assert(it->vt == 0x669BE0 && !parent && !child && !x && !y && !z && !code);
+    assert(it->vt == TS3A(0x669BE0) && !parent && !child && !x && !y && !z && !code);
     g_rootLevel = (int)level;
     it->q = q, it->node = node, it->size = size, it->pos = 0, it->code = 0;
 }
 static DWORD __fastcall Term(const PtIter* it) { return it->node && (it->code & 0xFF) < 0x15 ? 0xAB00 : 0xAB01; }  // the game sets eax, callers read al
 static void __fastcall Child(PtIter* it, void*, DWORD idx, PtIter* out) {
     const Node* n = (const Node*)it->node;
-    assert(n && idx < 4 && out != it && out->vt == 0x669BE0);
+    assert(n && idx < 4 && out != it && out->vt == TS3A(0x669BE0));
     out->q = it->q, out->parent = it->node, out->node = (const u8*)n->ch[idx];
     out->size = it->size * 0.5f;
     out->pos = ((it->pos & 0xFFF) * 2 + (idx & 1)) | ((it->pos >> 16 & 0xFFF) * 2 + (idx >> 1)) << 16;
@@ -206,7 +206,7 @@ static void TestPlaceTestRO() {
                       offsetof(PlaceTestRoCounters, ptFb) == 0x28 && offsetof(PlaceTestRoCounters, ptShadowMismatch) == 0x4C &&
                       sizeof(PlaceTestRoCounters) == 0x58, "ts3native_placetestro layout (docs/registry.md)");
     static_assert(offsetof(Fp, svt) == 4, "the interface sits at footprint + 4");
-    assert(kPtSite.site == 0x00B462B7 && kPtSite.target == 0x00B41120);
+    assert(kPtSite.site == TS3A(0x00B462B7) && kPtSite.target == TS3A(0x00B41120));
     memset(&k, 0, sizeof(k));
     if (!g_qpf.QuadPart) QueryPerformanceFrequency(&g_qpf);
     const PtFn savedOrig = g_ptOrig;

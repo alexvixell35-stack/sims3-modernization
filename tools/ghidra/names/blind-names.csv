@@ -1,0 +1,41 @@
+address,name,type,comment,evidence,confidence
+0x005A9CB0,unnamed,function,posts message 0x535064E7 with an object and two values; meaning of the message unknown,,
+0x0073ABC0,Animation_StartProceduralMotion,function,"[verified: string] own body: ClipController, ProceduralMotionAccumulationController, TimeScaleController; three coordinates in two sets",string,low
+0x0073C170,Automation_Connect,function,"[verified: string] own body: Debug/Automation; opens sockets, waits in a loop, returns bool",string,low
+0x0073CEE0,Automation_SendMessage,function,[verified: structure] forwards object and string to a sender on the automation global,structure,low
+0x0073DD30,Camera_GetFollowedObjectId,function,"[verified: structure] active controller, two class hashes, returns a 64-bit id of its target",structure,low
+0x0073E160,unnamed,function,sets one byte on the active controller; the byte has no meaning here,,
+0x0073F3F0,CommandSystem_GetCommandDescription,function,[verified: string] own body: Scripting/Command/CommandList; looks a command up by name and returns a second string,string,low
+0x0073FF40,unnamed,function,one virtual call on an unknown object,,
+0x00740350,DebugDraw_DrawSphere,function,"[verified: string] callee: Renderer/LineSet/Vertices; point, one float, colour",string,low
+0x00740E80,unnamed,function,returns one byte of a global object,,
+0x00741820,unnamed,function,passes two strings to a global map,,
+0x007429F0,NativeWriter_CreatePersistWriter,function,[verified: string] own body: Debug/NativeWriter; callee: Services/PersistWriter; returns a new handle,string,high
+0x007437E0,Localization_HasLocalizedString,function,"[verified: string] callee: String/LocalizedStringService; string key in, plain value out",string,low
+0x00743E30,Object_GetPosition,function,"[verified: structure] handle of type 0x46, returns a three-float vector of its transform",structure,low
+0x00744940,NameGuidMap_GetGuidByName,function,"[verified: structure] hashes a string, looks it up, returns 64 bits",structure,low
+0x007452A0,unnamed,function,sets a flag byte and a model bit on an object component; flag unknown,,
+0x007472C0,OnlineFeatures_SetPageUrl,function,[verified: string] own body: Services/OnlineFeaturesHost/pageUrl and xrPortalServicesUrl; stores base plus page in a global,string,low
+0x00749630,unnamed,function,one virtual call on the script host,,
+0x00756B20,RoutePlanner_AddRadialRangeDestination,function,[verified: string] own body: Routing/RadialRangeDestination; fills it and adds it to the goal,string,high
+0x0075FFB0,RoutePlanner_AddSlotArrayDestination,function,[verified: string] own body: Routing/SlotArrayDestination; fills it from arrays and adds it to the goal,string,high
+0x00767010,EventQueue_PostEvent,function,[verified: string] callee: Scripting/EventQueue/Event; one or all listeners,string,low
+0x0076CC70,unnamed,function,one virtual call on an unknown object,,
+0x0076F4B0,Slots_GetSlotTransform,function,"[verified: structure] object id and slot hash, multiplies two matrices, returns one",structure,low
+0x00771250,SocialFeatures_SendWallPost,function,[verified: string] own body: SocialFeaturesHost; callee: SIGS/Crossroads/Wall/SendPost,string,high
+0x007749D0,StopwatchHost_CreateStopwatch,function,[verified: string] own body: Scripting/StopwatchHost/CreateStopwatch,string,high
+0x00775230,Stream_WriteInt64,function,"[verified: structure] handle of type 0x60, copies 8 bytes of the argument, virtual write, returns 0 or -3",structure,low
+0x00777260,unnamed,function,packs arguments for a component call; component unknown,,
+0x007778F0,unnamed,function,conditional setter on a global object,,
+0x0077D770,SceneWindow_GetPickArgs,function,"[verified: structure] window handle; fills id, type code, position and flags from the last hit",structure,low
+0x007840F0,VideoCapture_SetSettings,function,"[verified: structure] array of 8: clamped levels, one value, three booleans",structure,low
+0x007846E0,unnamed,function,array of 23 floats into a world member; meaning unknown,,
+0x00788E60,unnamed,function,bool about a lot tile; the test itself is unclear,,
+0x00794730,World_TestObjectPlacement,function,[verified: string] callee: World/Lot/tObjectPlacementTestContext; two objects and a transform,string,low
+0x00863EF0,Audio_PlaySoundAtPosition,function,"[verified: structure] name and three floats, creates an instance, sets position and room parameters",structure,low
+0x009969C0,unnamed,function,returns two 64-bit halves of a 16-byte value,,
+0x00C95D80,Catalog_GetProductModularObject,function,"[verified: string] own body: class hash 0xF3137204 is FNV32 of CTProductModularObject; resource key in, handle out",string,high
+0x00CE65C0,Catalog_GetObjectCategoryFlags,function,"[verified: structure] resource key to catalog object, returns two adjacent 32-bit fields",structure,low
+0x00CEB330,UserTool_CanDeleteObject,function,"[verified: string] own body: UserTool/CanDeleteObject, Delete:GenericNoSell",string,high
+0x00D82A20,MonoType_GetTypeFlags,function,[verified: structure] builds a bit mask from class fields,structure,low
+0x00EC1540,unnamed,function,reciprocal of a global float,,

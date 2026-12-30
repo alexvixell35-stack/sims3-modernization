@@ -15,7 +15,7 @@ const set = new Set(discoverSet(a));
 const body=(m:any)=>{ if(!m.rva||(m.flags&0x400)||(m.impl&0x1000)||(m.flags&0x2000)) return undefined; const b=a.buf,p0=rva(a,m.rva); return (b[p0]&3)===2?{b,start:p0+1,len:b[p0]>>2}:{b,start:p0+(b.readUInt16LE(p0)>>12)*4,len:b.readUInt32LE(p0+4)}; };
 const calls=(m:any)=>{ const d=body(m); const s=new Set<any>(); if(!d) return s; for(const x of decodeAll(d.b,d.start,d.len).ins){ if(![0x28,0x6f,0x73,0x29].includes(x.op)) continue; if((x.tok>>>24)===0x06) s.add(a.methods[(x.tok&0xffffff)-1]); } return s; };
 const clos=new Set<any>(); let fr=[...set];
-while(fr.length){const n:any[]=[]; for(const m of fr) for(const c of calls(m)) if(!set.has(c)&&!clos.has(c)&&!/Orig$/.test(c.name)){clos.add(c);n.push(c);} fr=n;}
+while(fr.length){const n:any[]=[]; for(const m of fr) for(const c of calls(m)) if(!set.has(c)&&!clos.has(c)&&!/Orig$|^O$/.test(c.name)){clos.add(c);n.push(c);} fr=n;}
 console.log('set',set.size,'closure-callees',clos.size);
 const strip=(t:string)=>{const i=t.lastIndexOf(')');return i>=0?t.slice(0,i+1):t;};
 const out:string[]=[];

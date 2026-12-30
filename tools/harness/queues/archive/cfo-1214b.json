@@ -1,0 +1,33 @@
+{
+  "name": "cfo-1214b",
+  "note": "farsim-occult-roundtrip rerun 2: waits on a situation/pending event (6/11) instead of re-arming, held wait 600 s",
+  "rewind": "off",
+  "agentPackage": "game-copy/cfo-1214b/ts3agent.package",
+  "jobs": [
+    {
+      "id": "bp-farsim-occult-roundtrip",
+      "note": "farsim-occult-roundtrip rerun 2: waits on a situation/pending event (6/11) instead of re-arming, held wait 600 s",
+      "asi": "game-copy/ts3native.asi.mytest31018a6",
+      "iniBase": "game-copy/ts3native.ini.mytest31018a6",
+      "fixesPackage": "game-copy/cfo-1214b/ts3fixes.package",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "shadowCheck": false,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "timeoutMin": 45,
+      "ini": {
+        "UserDiag.Enabled": 1,
+        "MonoThread.Enabled": 1,
+        "Interp.Depth128": 1,
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "farsim-occult-roundtrip"
+      }
+    }
+  ]
+}

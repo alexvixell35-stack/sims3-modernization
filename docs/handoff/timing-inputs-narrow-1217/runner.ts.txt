@@ -1,0 +1,21 @@
+// node runner.ts <root> <list.txt> <checks...|--from probe>
+import { spawnSync } from 'node:child_process';
+import { readFileSync, mkdirSync, writeFileSync, appendFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+const [root, listF, checksF] = process.argv.slice(2);
+const SP = process.env.SCRATCH!;   // scratch dir for traces
+const cmds = new Map<string, string[]>();
+for (const l of readFileSync(listF, 'utf8').split(/\r?\n/)) { const m = /^(\S+)\s+self-check: node (\S+)(.*)$/.exec(l); if (m) cmds.set(m[1], m[3].trim() ? m[3].trim().split(/\s+/) : []); }
+const checks = readFileSync(checksF, 'utf8').split(/\r?\n/).filter(Boolean);
+mkdirSync(join(SP, 'traces'), { recursive: true });
+const t0 = Date.now();
+for (const c of checks) {
+  const a = cmds.get(c); if (!a) { appendFileSync(join(SP, 'traces', '_status.txt'), `NOCMD ${c}\n`); continue; }
+  const out = join(SP, 'traces', c.replace(/[\/.]/g, '_') + '.txt'); rmSync(out, { force: true }); writeFileSync(out, '');
+  const s = Date.now();
+  const r = spawnSync(process.execPath, [join(root, c), ...a], { cwd: root, encoding: 'utf8', timeout: 600_000, maxBuffer: 256 << 20, windowsHide: true,
+    env: { ...process.env, NODE_OPTIONS: `--import ${pathToFileURL(join(SP, 'trace.mjs')).href}`, TRACE_OUT: out, TRACE_ROOT: root } });
+  appendFileSync(join(SP, 'traces', '_status.txt'), `${r.status === 0 ? 'PASS' : 'FAIL' + r.status + (r.signal ?? '')} ${c} ${((Date.now() - s) / 1000).toFixed(0)}s\n`);
+  console.log(new Date().toISOString().slice(11, 19), r.status, c, ((Date.now() - t0) / 60000).toFixed(1) + 'min');
+}

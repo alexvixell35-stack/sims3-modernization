@@ -1,3 +1,10 @@
+// mutant: ["seen or household driver not exempt","if (!heldUnseen || !npcOnly) return kExempt;","if (!npcOnly) return kExempt;"]
+// mutant: ["driver held by more than the boat not exempt","if (!heldUnseen || !npcOnly)","if (!heldUnseen)"]
+// mutant: ["boat without a driver judged","if (!driver) return kNoDriver;","if (false) return kNoDriver;"]
+// mutant: ["flag already off counted again","if (!doRouteFail) return kFlagOff;","if (false) return kFlagOff;"]
+// mutant: ["switch off still clears the flag","on ? kOff : kWould","kOff"]
+// mutant: ["succeeded plan judged","succeeded || !boat","!boat"]
+// mutant: ["non-boat follower judged","succeeded || !boat","succeeded"]
 namespace Ts3Fixes
 {
     // Game-independent rule of failreplanboat (FailReplanBoat.cs, docs/851 §8). Self-check: tools/selftest/failreplanboat.

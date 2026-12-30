@@ -35,6 +35,8 @@ param(
   [ValidateSet('', 'A', 'B')][string]$Arm = ''   # -Mode Play: this arm instead of the next one
 )
 $ErrorActionPreference = 'Stop'
+# Windows PowerShell 5.1 started from a PowerShell 7 window inherits PS7 module folders first and loses Get-FileHash etc: put its own modules first (this process only)
+if ($PSVersionTable.PSVersion.Major -le 5) { $env:PSModulePath = "$PSHOME\Modules;$env:PSModulePath" }
 $KitVersion = '1121.a1'  # a1: adaptive diag kit (docs/316): the diagnostic build installs payload\adaptdiag (known-issue library, expected install list, [AdaptDiag] merged into the diag ini), -Mode Report / option 6 (size first, masked zip with the adaptdiag files), benchmark flag in ts3native.adaptdiag-state.ini (docs/317); e7: ts3fixes with swapinvokediag (diag package on, docs/312) + PR #616, the install moves TS3 Turbo Engine (Turbo.asi + its config) into the backup; e6: exe section table, ts3native.launcher.log SKIP line when there is no ts3native.log; e5: EA 1.69 matched on the link timestamp (other image sizes), unknown builds install with a note; e4: payload\diag asi 0.36.247-elidiag4 (ModTime checked name reads, relaxed frame walk, docs/300 §8; e3 §7, e2 §6)
 # Kit target: the EA app 1.69 exe (Game\Bin\TS3.exe). Kit 1119.2 (retail) used 'retail 1.67' / TS3W.exe / ts3native-retail167.asi.
 $KitEdition = 'EA app 1.69'; $KitExe = 'TS3.exe'; $KitAsi = 'ts3native-ea169.asi'
@@ -1480,9 +1482,9 @@ function SelfTest {
   Check ((MergeToml "[patches.AdaptiveWait]`r`nenabled = true`r`n" (S3ppTune "[patches.AdaptiveWait]`nenabled = true`n")) -eq "[patches.AdaptiveWait]`r`nenabled = false`r`n") 'S3PP: a player''s AdaptiveWait = true is turned off'
   Check ((TextSha (Join-Path $payload 'S3SS-tunings.toml')) -eq $RcTomlSha) 'payload S3SS-tunings.toml matches its pin'
   Check ((MergeToml '' "[a.b]`nx = 1`n") -eq "[a.b]`r`nx = 1`r`n") 'merge into an empty file'
-  InitMask 'C:\Users\<user> Doe' 'Jane Doe' 'JANE-PC' 'S-1-5-21-1-2-3-1001'
-  Check ((Mask 'C:\Users\<user> Doe\Documents\x.ini on JANE-PC') -eq '%USERPROFILE%\Documents\x.ini on <pc>') 'mask: profile path and computer name'
-  Check ((Mask '"C:\\Users\\<user> Doe\\Documents"') -eq '"%USERPROFILE%\\Documents"') 'mask: JSON-escaped path'
+  InitMask 'C:\Users\Jane Doe' 'Jane Doe' 'JANE-PC' 'S-1-5-21-1-2-3-1001'
+  Check ((Mask 'C:\Users\Jane Doe\Documents\x.ini on JANE-PC') -eq '%USERPROFILE%\Documents\x.ini on <pc>') 'mask: profile path and computer name'
+  Check ((Mask '"C:\\Users\\Jane Doe\\Documents"') -eq '"%USERPROFILE%\\Documents"') 'mask: JSON-escaped path'
   Check ((Mask 'User: jane doe') -eq 'User: <user>') 'mask: bare user name, any case'
   Check ((Mask 'D:\Users\Bob\Documents\Electronic Arts') -eq 'D:\Users\<other-user>\Documents\Electronic Arts') 'mask: another profile'
   Check ((Mask 'C:\Users\Public\Documents and Janet') -eq 'C:\Users\Public\Documents and Janet') 'mask: leaves Public and longer words alone'
@@ -1547,6 +1549,7 @@ function SelfTest {
     Check ($r.Count -eq 1 -and $r[0].path -eq $main.path) 'user folder: Options.ini decides between game-named folders'
     $asi = Join-Path $fx 'v.asi'; [System.IO.File]::WriteAllBytes($asi, [System.Text.Encoding]::ASCII.GetBytes("x0.36.2`0ts3native 0.36.276-abdiag2`0release: 0.36.276-abdiag2`0"))
     Check ((AsiVersion $asi) -eq '0.36.276-abdiag2' -and (AsiVersion (Join-Path $fx 'none.asi')) -eq '?') 'asi version read-back'
+    Check ((Sha $asi).Length -eq 64) 'file hash readable'
   } finally { if (Test-Path -LiteralPath $fx) { Remove-Item -LiteralPath $fx -Recurse -Force } }
   if ($script:stFail) { Write-Host "SelfTest: $($script:stFail) FAIL" -ForegroundColor Red; exit 1 } else { Write-Host 'SelfTest: 0 FAIL' }
 }

@@ -1,3 +1,13 @@
+// mutant: ["household Sim changed without the hh switch","return on && (hhOn || !player)","return on"]
+// mutant: ["hh switch alone acts","return on && (hhOn","return (on || hhOn) && (hhOn"]
+// mutant: ["chance 1.0 not scaled","v > 0f && v <= 1f","v > 0f && v < 1f"]
+// mutant: ["negative chance scaled","v > 0f && v <= 1f","v > -1f && v <= 1f"]
+// mutant: ["percent 1 made a fraction","v > 1f && v <= 100f","v >= 1f && v <= 100f"]
+// mutant: ["percent above 100 made a fraction","v > 1f && v <= 100f","v > 1f"]
+// mutant: ["gem weights of another length usable"," || weights.Length != guids",""]
+// mutant: ["negative gem weight usable","if (!(weights[i] >= 0f)) return false;","if (!(weights[i] >= -1f)) return false;"]
+// mutant: ["all-zero gem weights usable","sum > 0f && !float.IsInfinity(sum)","sum >= 0f && !float.IsInfinity(sum)"]
+// mutant: ["infinite gem weight sum usable"," && !float.IsInfinity(sum)",""]
 namespace Ts3Fixes
 {
     // Game-independent rules of the chance-scale fixes (MathScan.cs, docs/2028). Self-check: tools/selftest/mathscan.
