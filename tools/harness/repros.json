@@ -316926,6 +316926,232 @@
     }
   },
   {
+    "id": "gardenrest-force",
+    "bug": "townspeople were sent to a garden that needed nothing again and again (docs/12614)",
+    "fix": "ts3fixes GardenRest.cs: gardenrest (default on), docs/12614",
+    "save": "Baseline-SV-Spring",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-30 from code, not yet run in game.",
+    "expect": "two townspeople at home with plants get EA's action; one garden is wet, the other dry. off: the one who found nothing to do may be sent again at once, BROKEN. on: only after a rest, while the one who watered may go, FIXED",
+    "switches": [
+      "gardenrest"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gardenrest": false
+        },
+        "mustMatch": "\"gardenrest\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GardenRestCheck",
+          "args": [
+            "order"
+          ]
+        },
+        "waitS": 1,
+        "note": "both are sent home to the garden"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15,
+        "note": "time passes"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "slow again"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GardenRestCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GardenRestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gardenrest": true
+        },
+        "mustMatch": "\"gardenrest\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GardenRestCheck",
+          "args": [
+            "order"
+          ]
+        },
+        "waitS": 1,
+        "note": "both are sent home to the garden"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15,
+        "note": "time passes"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "slow again"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GardenRestCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GardenRestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gardenrest": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "gardenrest force (switch off): both visits over true, with work 1; the one with nothing to do may be sent again at once true, the one who watered true; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "gardenrest force (switch on): both visits over true, with work 1; the one with nothing to do may be sent again at once false, the one who watered true; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gardenrest result (switch off): would 120964=1, done 120965=0, errors 120966=0"
+        ],
+        "noMatch": [
+          "gardenrest result (switch off): would 120964=0, done 120965=0, errors 120966=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "gardenrest force (switch on): both visits over true, with work 1; the one with nothing to do may be sent again at once false, the one who watered true; verdict: FIXED"
+        ],
+        "noMatch": [
+          "gardenrest force (switch on): both visits over true, with work 1; the one with nothing to do may be sent again at once false, the one who watered true; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "gardenrest result (switch on): would 120964=1, done 120965=1, errors 120966=0"
+        ],
+        "noMatch": [
+          "gardenrest result (switch on): would 120964=1, done 120965=1, errors 120966=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
