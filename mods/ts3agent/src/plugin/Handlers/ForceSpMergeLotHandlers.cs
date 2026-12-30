@@ -20,19 +20,19 @@ namespace Ts3Agent
     {
         static void RegisterForceSpMergeLot() { Dispatcher.Register("spmergelot_force", ForceSpMergeLot); }
 
-        static Household sMlA, sMlB;
-        static int[] sMlBase, sMlAfter;
-        static int sMlValid = -1, sMlN, sMlBeds;
-        const int kMlWould = 37640, kMlFixed = 37641, kMlErr = 37642;
+        static Household sMlcifA, sMlcifB;
+        static int[] sMlcifBase, sMlcifAfter;
+        static int sMlcifValid = -1, sMlcifN, sMlcifBeds;
+        const int kMlcifWould = 37640, kMlcifFixed = 37641, kMlcifErr = 37642;
 
-        static int[] MlCounters()
+        static int[] MlcifCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kMlErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= kMlcifErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
-        static bool MlPartnersA(Household a, Household b)
+        static bool MlcifPartnersA(Household a, Household b)
         {
             foreach (SimDescription x in a.SimDescriptions)
                 foreach (SimDescription y in b.SimDescriptions) if (x != null && y != null && x.Partner == y) return true;
@@ -45,30 +45,30 @@ namespace Ts3Agent
             string op = a.Str("op", "read");
             if (op == "setup")
             {
-                sMlA = sMlB = null; sMlValid = -1; sMlAfter = null;
+                sMlcifA = sMlcifB = null; sMlcifValid = -1; sMlcifAfter = null;
                 foreach (Household x in Household.sHouseholdList)
                 {
                     if (x == null || x.IsSpecialHousehold || x.IsActive || x.LotHome == null) continue;
                     foreach (Household y in Household.sHouseholdList)
                     {
-                        if (y == null || y == x || y.IsSpecialHousehold || y.IsActive || !x.CanMergeWithHousehold(y, true) || MlPartnersA(x, y)) continue;
+                        if (y == null || y == x || y.IsSpecialHousehold || y.IsActive || !x.CanMergeWithHousehold(y, true) || MlcifPartnersA(x, y)) continue;
                         int n = x.NumActorMembersCountingPregnancy + y.NumActorMembersCountingPregnancy;
                         if (x.LotHome.CanSupportPopulation(n)) continue;
-                        sMlA = x; sMlB = y; sMlN = n; break;
+                        sMlcifA = x; sMlcifB = y; sMlcifN = n; break;
                     }
-                    if (sMlA != null) break;
+                    if (sMlcifA != null) break;
                 }
-                if (sMlA == null) throw new McpException("spmergelot_force: no NPC household pair EA may merge into a home too small for both");
+                if (sMlcifA == null) throw new McpException("spmergelot_force: no NPC household pair EA may merge into a home too small for both");
                 Lot.LotMetrics m = default(Lot.LotMetrics);
-                sMlA.LotHome.GetLotMetrics(ref m);
-                sMlBeds = m.BedCount;
-                sMlBase = (int[])MlCounters().Clone();
+                sMlcifA.LotHome.GetLotMetrics(ref m);
+                sMlcifBeds = m.BedCount;
+                sMlcifBase = (int[])MlcifCounters().Clone();
                 Dictionary<string, object> r = Util.Obj();
-                r["kept"] = sMlA.Name; r["other"] = sMlB.Name; r["members"] = sMlN; r["bed_spots"] = sMlBeds;
+                r["kept"] = sMlcifA.Name; r["other"] = sMlcifB.Name; r["members"] = sMlcifN; r["bed_spots"] = sMlcifBeds;
                 return r;
             }
-            if (op == "undo") { bool had = sMlA != null; sMlA = sMlB = null; Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
-            if (sMlA == null || sMlBase == null) throw new McpException("spmergelot_force: run op setup first");
+            if (op == "undo") { bool had = sMlcifA != null; sMlcifA = sMlcifB = null; Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
+            if (sMlcifA == null || sMlcifBase == null) throw new McpException("spmergelot_force: run op setup first");
             if (op == "trigger")
             {
                 const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
@@ -80,24 +80,24 @@ namespace Ts3Agent
                 StoryActionFactory f = (StoryActionFactory)Activator.CreateInstance(ft, true);
                 StoryAction act = f.CreateAction(new StoryProgressionService.StoryActionCreationParams("Merge Households"), new ActionTuning("Merge Households", 1f, -1));
                 if (act == null) throw new McpException("spmergelot_force: EA's factory built no MergeHouseholds");
-                p.SetValue(act, sMlA.HouseholdId);
-                s.SetValue(act, sMlB.HouseholdId);
-                nh.SetValue(act, SimUtils.HouseholdCreationSpec.MakeFromHousehold(sMlA));
-                sMlBase = (int[])MlCounters().Clone();
-                sMlValid = act.IsValid() ? 1 : 0;
-                sMlAfter = (int[])MlCounters().Clone();
+                p.SetValue(act, sMlcifA.HouseholdId);
+                s.SetValue(act, sMlcifB.HouseholdId);
+                nh.SetValue(act, SimUtils.HouseholdCreationSpec.MakeFromHousehold(sMlcifA));
+                sMlcifBase = (int[])MlcifCounters().Clone();
+                sMlcifValid = act.IsValid() ? 1 : 0;
+                sMlcifAfter = (int[])MlcifCounters().Clone();
                 Dictionary<string, object> t2 = Util.Obj();
-                t2["valid"] = sMlValid == 1;
+                t2["valid"] = sMlcifValid == 1;
                 return t2;
             }
             if (op != "read") throw new McpException("spmergelot_force: op setup|trigger|read|undo");
-            if (sMlAfter == null) throw new McpException("spmergelot_force: run op trigger before read");
-            int would = sMlAfter[kMlWould] - sMlBase[kMlWould], fx = sMlAfter[kMlFixed] - sMlBase[kMlFixed], err = sMlAfter[kMlErr] - sMlBase[kMlErr];
+            if (sMlcifAfter == null) throw new McpException("spmergelot_force: run op trigger before read");
+            int would = sMlcifAfter[kMlcifWould] - sMlcifBase[kMlcifWould], fx = sMlcifAfter[kMlcifFixed] - sMlcifBase[kMlcifFixed], err = sMlcifAfter[kMlcifErr] - sMlcifBase[kMlcifErr];
             bool? on = ModOn("spmergelot");
-            string verdict = err > 0 ? "NOBUG" : sMlValid == 1 && would > 0 && fx == 0 ? "BROKEN" : sMlValid == 0 && fx > 0 && would == 0 ? "FIXED" : "NOBUG";
+            string verdict = err > 0 ? "NOBUG" : sMlcifValid == 1 && would > 0 && fx == 0 ? "BROKEN" : sMlcifValid == 0 && fx > 0 && would == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "spmergelot force (switch " + (on == true ? "on" : "off") + "): " + sMlA.Name + " + " + sMlB.Name + " (" + sMlN + " members, kept home "
-                + sMlBeds + " bed spots), IsValid = " + (sMlValid == 1) + "; would " + would + ", fixed " + fx + ", errors " + err + "; verdict: " + verdict;
+            res["line"] = "spmergelot force (switch " + (on == true ? "on" : "off") + "): " + sMlcifA.Name + " + " + sMlcifB.Name + " (" + sMlcifN + " members, kept home "
+                + sMlcifBeds + " bed spots), IsValid = " + (sMlcifValid == 1) + "; would " + would + ", fixed " + fx + ", errors " + err + "; verdict: " + verdict;
             res["would_37640"] = would; res["fixed_37641"] = fx; res["errors_37642"] = err;
             return res;
         }

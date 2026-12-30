@@ -25,11 +25,11 @@ namespace Ts3Fixes
     // [37642] errors (EA's answer). Check: SpMergeLotChecks.cs.
     public static partial class Fixes
     {
-        const int kMlWould = 37640, kMlFixed = 37641, kMlErrors = 37642;
-        static readonly Type sMlType = typeof(StoryAction).Assembly.GetType("Sims3.Gameplay.StoryProgression.MergeHouseholds");
-        static bool sMlSwapped;
+        const int kMlcifWould = 37640, kMlcifFixed = 37641, kMlcifErrors = 37642;
+        static readonly Type sMlcifType = typeof(StoryAction).Assembly.GetType("Sims3.Gameplay.StoryProgression.MergeHouseholds");
+        static bool sMlcifSwapped;
 
-        static bool MlSimler()
+        static bool MlcifSimler()
         {
             foreach (AssemblyName an in typeof(StoryAction).Assembly.GetReferencedAssemblies()) if (an.Name == "simler90Extras") return true;
             return false;
@@ -38,23 +38,23 @@ namespace Ts3Fixes
         static void ApplySpMergeLot()
         {
             if (!ShortcutOn("spmergelot")) return;
-            if (sMlType == null) { AppliedLog().Add("spmergelot: not found: MergeHouseholds"); return; }
-            if (MlSimler()) { AppliedLog().Add("spmergelot: simler90's core mod replaces MergeHouseholds; left as the mod has it"); return; }
-            Patch(sMlType, "IsValid", Type.EmptyTypes, typeof(MlHook), "ValidHook", "ValidOrig");
-            sMlSwapped = true;
+            if (sMlcifType == null) { AppliedLog().Add("spmergelot: not found: MergeHouseholds"); return; }
+            if (MlcifSimler()) { AppliedLog().Add("spmergelot: simler90's core mod replaces MergeHouseholds; left as the mod has it"); return; }
+            Patch(sMlcifType, "IsValid", Type.EmptyTypes, typeof(MlcifHook), "ValidHook", "ValidOrig");
+            sMlcifSwapped = true;
         }
 
-        static ulong MlId(object action, string field)
+        static ulong MlcifId(object action, string field)
         {
-            FieldInfo f = sMlType.GetField(field, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            FieldInfo f = sMlcifType.GetField(field, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
             return f == null ? 0 : (ulong)f.GetValue(action);
         }
 
         // Pure: refuse when the kept home exists, cannot hold everyone, and no partner pair is being joined.
-        internal static bool MlRefuse(bool hasLot, bool fits, bool partners) { return hasLot && !fits && !partners; }
+        internal static bool MlcifRefuse(bool hasLot, bool fits, bool partners) { return hasLot && !fits && !partners; }
 
         // EA's partner test (MergeHouseholds.Multiplier): a non-teen member of one household whose Partner is a non-teen of the other.
-        static bool MlPartners(Household a, Household b)
+        static bool MlcifPartners(Household a, Household b)
         {
             foreach (SimDescription x in a.SimDescriptions)
             {
@@ -65,18 +65,18 @@ namespace Ts3Fixes
         }
 
         // The decision for one action: true = EA's valid merge the fix refuses. out-params feed the check and the force step.
-        internal static bool MlJudge(object action, out Household kept, out Household other, out int members)
+        internal static bool MlcifJudge(object action, out Household kept, out Household other, out int members)
         {
-            kept = Household.Find(MlId(action, "mPrimaryHouseholdId"));
-            other = Household.Find(MlId(action, "mSecondaryHouseholdId"));
+            kept = Household.Find(MlcifId(action, "mPrimaryHouseholdId"));
+            other = Household.Find(MlcifId(action, "mSecondaryHouseholdId"));
             members = 0;
             if (kept == null || other == null) return false;
             members = kept.NumActorMembersCountingPregnancy + other.NumActorMembersCountingPregnancy;
             Lot home = kept.LotHome;
-            return MlRefuse(home != null, home != null && home.CanSupportPopulation(members), MlPartners(kept, other));
+            return MlcifRefuse(home != null, home != null && home.CanSupportPopulation(members), MlcifPartners(kept, other));
         }
 
-        public class MlHook
+        public class MlcifHook
         {
             public bool ValidHook()
             {
@@ -85,14 +85,14 @@ namespace Ts3Fixes
                 try
                 {
                     Household kept, other; int members;
-                    if (!MlJudge(this, out kept, out other, out members)) return true;
+                    if (!MlcifJudge(this, out kept, out other, out members)) return true;
                     int[] c = PatchCounters();
-                    if (!ShortcutOn("spmergelot")) { c[kMlWould]++; return true; } // switch flipped off after load: EA's answer
-                    c[kMlFixed]++;
+                    if (!ShortcutOn("spmergelot")) { c[kMlcifWould]++; return true; } // switch flipped off after load: EA's answer
+                    c[kMlcifFixed]++;
                     return false;
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kMlErrors]++; }
+                catch (Exception) { PatchCounters()[kMlcifErrors]++; }
                 return ea;
             }
             public bool ValidOrig() { return false; } // the original
