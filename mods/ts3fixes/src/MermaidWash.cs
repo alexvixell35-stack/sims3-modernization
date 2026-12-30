@@ -24,11 +24,11 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         const int kMwWash = 59000, kMwSea = 59003;
-        const BindingFlags kMwAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        const BindingFlags kMwaAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         const CommodityKind kMwWater = CommodityKind.MermaidDermalHydration;
-        static readonly Type sMwAio = typeof(AllInOneBathroom).GetNestedType("UseAllInOneBathroom", kMwAll);
-        static readonly FieldInfo sMwAioStage = sMwAio != null ? sMwAio.GetField("mCommodityStage", kMwAll) : null;
-        static readonly FieldInfo sMwAioMin = typeof(AllInOneBathroom).GetField("kUseToiletTime", kMwAll);
+        static readonly Type sMwAio = typeof(AllInOneBathroom).GetNestedType("UseAllInOneBathroom", kMwaAll);
+        static readonly FieldInfo sMwAioStage = sMwAio != null ? sMwAio.GetField("mCommodityStage", kMwaAll) : null;
+        static readonly FieldInfo sMwAioMin = typeof(AllInOneBathroom).GetField("kUseToiletTime", kMwaAll);
 
         static bool MwAct(string sw, int would)
         {
@@ -85,7 +85,7 @@ namespace Ts3Fixes
 
         static Type MwDef(Type interaction)
         {
-            Type def = interaction.GetNestedType("Definition", kMwAll);
+            Type def = interaction.GetNestedType("Definition", kMwaAll);
             if (def == null) AppliedLog().Add("mermaidwash: not found: " + interaction.Name + ".Definition");
             return def;
         }
