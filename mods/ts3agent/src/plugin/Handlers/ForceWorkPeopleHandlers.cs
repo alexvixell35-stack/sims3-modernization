@@ -18,54 +18,54 @@ namespace Ts3Agent
     // Never save afterwards.
     public static partial class Handlers
     {
-        delegate string FwpFn(int slot, out bool bug, out bool good);
+        delegate string FwpdfdFn(int slot, out bool bug, out bool good);
 
         static void RegisterForceWorkPeople()
         {
-            Dispatcher.Register("exbosstown_force", Gate(kLiveOnly, delegate (Args a) { return FwpRun("exbosstown", 120470, FwpBoss); }));
-            Dispatcher.Register("hangswitch_force", Gate(kLiveOnly, delegate (Args a) { return FwpRun("hangswitch", 120473, FwpHang); }));
+            Dispatcher.Register("exbosstown_force", Gate(kLiveOnly, delegate (Args a) { return FwpdfdRun("exbosstown", 120470, FwpdfdBoss); }));
+            Dispatcher.Register("hangswitch_force", Gate(kLiveOnly, delegate (Args a) { return FwpdfdRun("hangswitch", 120473, FwpdfdHang); }));
         }
 
-        static readonly List<Career> sFwpJobs = new List<Career>();  // jobs the command gave out, ended ones too
+        static readonly List<Career> sFwpdfdJobs = new List<Career>();  // jobs the command gave out, ended ones too
 
-        static int FwpCount(int slot) { return ((int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters"))[slot]; }
+        static int FwpdfdCount(int slot) { return ((int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters"))[slot]; }
 
-        static object FwpRun(string sw, int slot, FwpFn play)
+        static object FwpdfdRun(string sw, int slot, FwpdfdFn play)
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 120475) throw new McpException("setup: ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            FwpUndo();
-            int errors = FwpCount(slot + 2);
+            FwpdfdUndo();
+            int errors = FwpdfdCount(slot + 2);
             try
             {
                 bool bug, good;
                 string what = play(slot, out bug, out good);
-                errors = FwpCount(slot + 2) - errors;
+                errors = FwpdfdCount(slot + 2) - errors;
                 Dictionary<string, object> r = Util.Obj();
                 r["line"] = sw + " force (switch " + (ModOn(sw) == true ? "on" : "off") + "): " + what + "; control ok; errors " + errors
                     + "; verdict: " + (errors != 0 ? "NOBUG" : bug ? "BROKEN" : good ? "FIXED" : "NOBUG");
                 return r;
             }
-            finally { FwpUndo(); }
+            finally { FwpdfdUndo(); }
         }
 
-        static void FwpUndo()
+        static void FwpdfdUndo()
         {
-            foreach (Career job in sFwpJobs)
+            foreach (Career job in sFwpdfdJobs)
             {
                 SimDescription owner = job.OwnerDescription;
                 if (owner == null || owner.CareerManager == null) continue;
                 job.SetBoss(null);
                 foreach (SimDescription s in new List<SimDescription>(job.Coworkers)) job.RemoveCoworker(s);
                 if (owner.Occupation == job) job.LeaveJob(false, Career.LeaveJobReason.kDebug);
-                owner.CareerManager.QuitCareers.Remove(job.Guid);  // he never had this career before (FwpHire)
+                owner.CareerManager.QuitCareers.Remove(job.Guid);  // he never had this career before (FwpdfdHire)
             }
-            sFwpJobs.Clear();
+            sFwpdfdJobs.Clear();
         }
 
         // ---- people --------------------------------------------------------------------------------------------------------
 
-        static bool FwpAdult(Sim s)
+        static bool FwpdfdAdult(Sim s)
         {
             return s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.IsValidDescription && s.SimDescription.YoungAdultOrAdult && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
                 && s.Service == null && s.SimDescription.AssignedRole == null && s.Household != null && !s.Household.IsSpecialHousehold && s.CareerManager != null;
@@ -73,12 +73,12 @@ namespace Ts3Agent
 
         // An NPC with a workplace whom nobody has as boss or colleague yet. A boss is level 5 or higher: EA promotes a lower one.
         // If the town has none, an NPC without a job gets one; as boss he is then promoted by EA (Career.SetBoss).
-        static Sim FwpWorker(int level, Sim not)
+        static Sim FwpdfdWorker(int level, Sim not)
         {
             int workers = 0;
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
-                if (s == not || !FwpAdult(s)) continue;
+                if (s == not || !FwpdfdAdult(s)) continue;
                 Career job = s.CareerManager.OccupationAsCareer;
                 if (job == null || job is School || job.CareerLoc == null || job.CareerLoc.Owner == null || job.CurLevel == null) continue;
                 workers++;
@@ -90,18 +90,18 @@ namespace Ts3Agent
                 Career known = CareerManager.GetStaticCareer(name);
                 if (known == null) continue;
                 foreach (CareerLocation place in known.Locations)
-                    if (place.Owner != null) return FwpHire(place, name, true, why).OwnerDescription.CreatedSim;
+                    if (place.Owner != null) return FwpdfdHire(place, name, true, why).OwnerDescription.CreatedSim;
             }
             throw new McpException("setup: " + why + ", and the town has no office, hospital, restaurant or police station to give one a job");
         }
 
         // An NPC without a job and never in this career gets one at the place. free: nobody has him as boss or colleague.
-        static Career FwpHire(CareerLocation place, OccupationNames career, bool free, string why)
+        static Career FwpdfdHire(CareerLocation place, OccupationNames career, bool free, string why)
         {
             int adults = 0, seen = 0;
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
-                if (!FwpAdult(s)) continue;
+                if (!FwpdfdAdult(s)) continue;
                 adults++;
                 if (s.Occupation != null || s.CareerManager.QuitCareers.ContainsKey(career) || (free && (s.CareerManager.IsBoss || s.CareerManager.IsCoworker))) continue;
                 seen++;
@@ -109,58 +109,58 @@ namespace Ts3Agent
                 p.CharacterImportRequest = false;
                 bool got = s.AcquireOccupation(p);
                 Career job = s.OccupationAsCareer;
-                if (job != null) sFwpJobs.Add(job);
+                if (job != null) sFwpdfdJobs.Add(job);
                 if (got && job != null && job.Guid == career) return job;
             }
-            throw new McpException("setup: " + (why == null ? "" : why + "; ") + "no NPC took a job as " + career + " (adult NPCs in the world: " + adults + ", without a job and asked: " + seen + ", jobs given before: " + sFwpJobs.Count + ")");
+            throw new McpException("setup: " + (why == null ? "" : why + "; ") + "no NPC took a job as " + career + " (adult NPCs in the world: " + adults + ", without a job and asked: " + seen + ", jobs given before: " + sFwpdfdJobs.Count + ")");
         }
 
         // ---- exbosstown ----------------------------------------------------------------------------------------------------
 
-        static string FwpTies(Sim boss, Sim mate) { return "boss " + (boss.CareerManager.IsBoss ? "yes" : "no") + ", colleague " + (mate.CareerManager.IsCoworker ? "yes" : "no"); }
+        static string FwpdfdTies(Sim boss, Sim mate) { return "boss " + (boss.CareerManager.IsBoss ? "yes" : "no") + ", colleague " + (mate.CareerManager.IsCoworker ? "yes" : "no"); }
 
-        static void FwpWant(string when, string want, string ties, int would)
+        static void FwpdfdWant(string when, string want, string ties, int would)
         {
             if (ties != want || would != 0) throw new McpException("control failed: " + when + ": " + ties + " (wanted " + want + "), would " + would);
         }
 
-        static string FwpBoss(int slot, out bool bug, out bool good)
+        static string FwpdfdBoss(int slot, out bool bug, out bool good)
         {
-            Sim boss = FwpWorker(5, null), mate = FwpWorker(1, boss);
+            Sim boss = FwpdfdWorker(5, null), mate = FwpdfdWorker(1, boss);
             Career place = boss.CareerManager.OccupationAsCareer;
-            int would = FwpCount(slot);
+            int would = FwpdfdCount(slot);
             // classmates: a school is not the owner's Occupation, its colleagues count all the same
             School school = null;
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (school == null && s != null && s.IsHuman && !s.IsSelectable && s.CareerManager != null && s.SimDescription.IsValidDescription) school = s.CareerManager.School;
             if (school == null) throw new McpException("setup: no NPC goes to school");
             school.AddCoworker(mate.SimDescription);
-            string ties = FwpTies(boss, mate);
+            string ties = FwpdfdTies(boss, mate);
             school.RemoveCoworker(mate.SimDescription);
-            FwpWant("a classmate", "boss no, colleague yes", ties, FwpCount(slot) - would);
+            FwpdfdWant("a classmate", "boss no, colleague yes", ties, FwpdfdCount(slot) - would);
 
-            Career job = FwpHire(place.CareerLoc, place.Guid, false, null);
+            Career job = FwpdfdHire(place.CareerLoc, place.Guid, false, null);
             Sim worker = job.OwnerDescription.CreatedSim;
             job.SetBoss(boss.SimDescription);
             job.AddCoworker(mate.SimDescription);
             if (job.Boss != boss.SimDescription || !job.Coworkers.Contains(mate.SimDescription)) throw new McpException("setup: the new job did not take the boss or the colleague");
-            FwpWant("he works with them", "boss yes, colleague yes", FwpTies(boss, mate), FwpCount(slot) - would);
+            FwpdfdWant("he works with them", "boss yes, colleague yes", FwpdfdTies(boss, mate), FwpdfdCount(slot) - would);
 
             job.LeaveJob(false, Career.LeaveJobReason.kQuit);
             if (job.OwnerDescription.Occupation != null) throw new McpException("setup: he still has the job");
-            would = FwpCount(slot); int done = FwpCount(slot + 1);
-            string after = FwpTies(boss, mate);
-            would = FwpCount(slot) - would; done = FwpCount(slot + 1) - done;
+            would = FwpdfdCount(slot); int done = FwpdfdCount(slot + 1);
+            string after = FwpdfdTies(boss, mate);
+            would = FwpdfdCount(slot) - would; done = FwpdfdCount(slot + 1) - done;
 
             GreyedOutTooltipCallback tip = null;
             if (!SocialTest.TestBegForJobBack(worker, boss, null, false, ref tip))
                 throw new McpException("control failed: he cannot beg for the job back: old boss kept " + (job.Boss == boss.SimDescription) + ", careers he left " + worker.CareerManager.QuitCareers.Count);
-            Career other = FwpHire(place.CareerLoc, place.Guid, false, null);  // somebody else, who stays
+            Career other = FwpdfdHire(place.CareerLoc, place.Guid, false, null);  // somebody else, who stays
             if (other.OwnerDescription == job.OwnerDescription) throw new McpException("setup: the same Sim got the second job");
             other.SetBoss(boss.SimDescription);
             other.AddCoworker(mate.SimDescription);
-            int before = FwpCount(slot);
-            FwpWant("a second one works with them", "boss yes, colleague yes", FwpTies(boss, mate), FwpCount(slot) - before);
+            int before = FwpdfdCount(slot);
+            FwpdfdWant("a second one works with them", "boss yes, colleague yes", FwpdfdTies(boss, mate), FwpdfdCount(slot) - before);
 
             bug = after == "boss yes, colleague yes" && would == 2 && done == 0;
             good = after == "boss no, colleague no" && would == 2 && done == 2;
@@ -170,7 +170,7 @@ namespace Ts3Agent
         // ---- hangswitch ----------------------------------------------------------------------------------------------------
 
         // Four of EA's intervals in 32 steps; a change of partners sets the tone's time back to 0. No time passes for the liking.
-        static string FwpChanges(TimedTone tone, InteractionInstance work)
+        static string FwpdfdChanges(TimedTone tone, InteractionInstance work)
         {
             float every = (float)FtmqGet(null, tone.GetType(), "kNumMinutesBetweenSocializeSwitch");
             string at = "";
@@ -185,17 +185,17 @@ namespace Ts3Agent
             return at;
         }
 
-        static string FwpHang(int slot, out bool bug, out bool good)
+        static string FwpdfdHang(int slot, out bool bug, out bool good)
         {
-            Sim mate = FwpWorker(1, null);
+            Sim mate = FwpdfdWorker(1, null);
             Career place = mate.CareerManager.OccupationAsCareer;
-            Career job = FwpHire(place.CareerLoc, place.Guid, false, null);
+            Career job = FwpdfdHire(place.CareerLoc, place.Guid, false, null);
             job.AddCoworker(mate.SimDescription);
             Relationship.Get(job.OwnerDescription, mate.SimDescription, true).MakeAcquaintances();
-            int would = FwpCount(slot), done = FwpCount(slot + 1);
+            int would = FwpdfdCount(slot), done = FwpdfdCount(slot + 1);
             HangWithCoworkersTone chat = new HangWithCoworkersTone();
             chat.Career = job;
-            string mates = FwpChanges(chat, null);
+            string mates = FwpdfdChanges(chat, null);
 
             // the Private Eye with the police officers he knows
             Sim eye = job.OwnerDescription.CreatedSim;
@@ -212,11 +212,11 @@ namespace Ts3Agent
                 if (police != null) foreach (CareerLocation l in police.Locations) if (post == null && l.Owner is PoliceStation) post = l;
                 if (post == null) throw new McpException("setup: no police station in this town (police workplaces: " + (police == null ? 0 : police.Locations.Count) + ")");
                 station = (PoliceStation)post.Owner;
-                officer = FwpHire(post, OccupationNames.LawEnforcement, false, "no officer at the police station").OwnerDescription;
+                officer = FwpdfdHire(post, OccupationNames.LawEnforcement, false, "no officer at the police station").OwnerDescription;
             }
             Relationship.Get(eye.SimDescription, officer, true).MakeAcquaintances();
-            string cops = FwpChanges(new PrivateEyeHangWithCopsTone(), FtmqMake(typeof(PoliceStation.LowLevelPoliceWork), station, eye));
-            would = FwpCount(slot) - would; done = FwpCount(slot + 1) - done;
+            string cops = FwpdfdChanges(new PrivateEyeHangWithCopsTone(), FtmqMake(typeof(PoliceStation.LowLevelPoliceWork), station, eye));
+            would = FwpdfdCount(slot) - would; done = FwpdfdCount(slot + 1) - done;
             bug = mates == "1 3" && cops == "1 3" && would > 0 && done == 0;
             good = mates == "1 2 3 4" && cops == "1 2 3 4" && would == 6 && done == 6;
             return "partners change at intervals " + mates + " (colleagues), " + cops + " (police), would " + would + ", fixed " + done;
