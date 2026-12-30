@@ -46,3 +46,15 @@ Sunset Valley, simler90's core in the game, switch off then on in one load, no e
 | `emptyrest`: a Sim who finished something asks at once | yes | yes |
 
 Real: the town's own queue, its lists and our hooks on them. Simulated: the test sets which Sims just found nothing. Not measured yet: how much shorter the waits get in a whole town.
+
+## In a whole town (ar-aq2, 2026-12-30)
+
+In a whole town (all ready fixes together, Sunset Valley with about 80 Sims, 15 windows of one minute, switches turned off and on in turn), mean wait until a Sim gets to look for something to do:
+
+| | Off | On |
+|---|---|---|
+| Top speed, the Sim has just finished something | 22.1 sim-minutes (14 to 33 per window) | 2.4 (0.1 to 3.3) |
+| Top speed, the last search found nothing | 28.4 | 35.1 |
+| Normal speed, the Sim has just finished something | 2.4 | 0.5 |
+
+Sims who found nothing pay for it with a longer wait, as intended. The number of searches per second did not change. At top speed the searches found something to do 237 times per window with the switches on and 163 times with them off, but single windows range from 46 to 354, so that is no proof of more activity.
