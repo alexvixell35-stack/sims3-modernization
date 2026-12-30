@@ -20,10 +20,10 @@ namespace Ts3Agent
     // Lines: "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG", "<switch> control, switch off|on: ...; verdict: OK|WRONG".
     public static partial class Handlers
     {
-        const int kFtsHoney = 120582, kFtsBalloon = 120585;
-        const BindingFlags kFtsAll = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+        const int kFtsdgnHoney = 120582, kFtsdgnBalloon = 120585;
+        const BindingFlags kFtsdgnAll = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
 
-        delegate void FtsMake();  // BeekeepingBox.ProduceHoney
+        delegate void FtsdgnMake();  // BeekeepingBox.ProduceHoney
 
         static void RegisterForceTableSlips()
         {
@@ -34,22 +34,22 @@ namespace Ts3Agent
         static object ForceHoneyquality(Args a)
         {
             RequireLive();
-            return FtsRun(a, "honeyquality", "HoneyqualityCheck", kFtsHoney);
+            return FtsdgnRun(a, "honeyquality", "HoneyqualityCheck", kFtsdgnHoney);
         }
 
         static object ForceBalloonnames(Args a)
         {
             RequireLive();
-            return FtsRun(a, "balloonnames", "BalloonnamesCheck", kFtsBalloon);
+            return FtsdgnRun(a, "balloonnames", "BalloonnamesCheck", kFtsdgnBalloon);
         }
 
-        static object FtsRun(Args a, string sw, string check, int slot)
+        static object FtsdgnRun(Args a, string sw, string check, int slot)
         {
             RequireLive();
             string op = a.Str("op", "run");
             if (op != "run" && op != "control") throw new McpException("op: run | control");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kFtsBalloon + 2) throw new McpException("setup: ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= kFtsdgnBalloon + 2) throw new McpException("setup: ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             MethodInfo m = null;
             foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
             {
@@ -61,7 +61,7 @@ namespace Ts3Agent
             int would = c[slot], fix = c[slot + 1], err = c[slot + 2];
             m.Invoke(null, new object[] { "apply" });  // the switch was set a moment ago; the tables follow it only at start and at a world load
             if (control) { would = c[slot]; fix = c[slot + 1]; }
-            string what = slot == kFtsHoney ? FtsHoney(control, out bug, out right) : FtsBalloon(control, out bug, out right);
+            string what = slot == kFtsdgnHoney ? FtsdgnHoney(control, out bug, out right) : FtsdgnBalloon(control, out bug, out right);
             would = c[slot] - would; fix = c[slot + 1] - fix; err = c[slot + 2] - err;
             bool on = ModOn(sw) == true;
             string tail = what + "; would " + would + ", fixed " + fix + ", errors " + err + "; verdict: ";
@@ -73,35 +73,35 @@ namespace Ts3Agent
         }
 
         // ---- honeyquality ----
-        static string FtsHoney(bool control, out bool bug, out bool right)
+        static string FtsdgnHoney(bool control, out bool bug, out bool right)
         {
             if (control)
             {
-                Quality top = FtsJar(99f);
+                Quality top = FtsdgnJar(99f);
                 bug = false; right = top == Quality.Perfect;
                 return "bees 99 happy: " + top;
             }
-            Quality high = FtsJar(92f), low = FtsJar(30f);
+            Quality high = FtsdgnJar(92f), low = FtsdgnJar(30f);
             bug = high == Quality.Excellent && low == Quality.Foul;
             right = high == Quality.Outstanding && low == Quality.Bad;
             return "bees 92 happy: " + high + ", 30 happy: " + low;
         }
 
-        static Quality FtsJar(float happy)
+        static Quality FtsdgnJar(float happy)
         {
             BeekeepingBox box = new BeekeepingBox();  // never placed, never given to the world
-            FieldInfo level = typeof(BeekeepingBox).GetField("mHappinessLevel", kFtsAll), store = typeof(BeekeepingBox).GetField("mStoredHoneyInfo", kFtsAll);
-            MethodInfo make = typeof(BeekeepingBox).GetMethod("ProduceHoney", kFtsAll, null, Type.EmptyTypes, null);
+            FieldInfo level = typeof(BeekeepingBox).GetField("mHappinessLevel", kFtsdgnAll), store = typeof(BeekeepingBox).GetField("mStoredHoneyInfo", kFtsdgnAll);
+            MethodInfo make = typeof(BeekeepingBox).GetMethod("ProduceHoney", kFtsdgnAll, null, Type.EmptyTypes, null);
             if (level == null || store == null || make == null) throw new McpException("setup: BeekeepingBox members not found");
             level.SetValue(box, happy);
-            ((FtsMake)Delegate.CreateDelegate(typeof(FtsMake), box, make))();  // bind-ok: typed delegate; beehivealarm hooks this method and runs EA's body inside
+            ((FtsdgnMake)Delegate.CreateDelegate(typeof(FtsdgnMake), box, make))();  // bind-ok: typed delegate; beehivealarm hooks this method and runs EA's body inside
             IList jars = store.GetValue(box) as IList;
             if (jars == null || jars.Count != 1) throw new McpException("setup: no jar made");
             return (Quality)jars[0].GetType().GetField("Quality").GetValue(jars[0]);
         }
 
         // ---- balloonnames ----
-        static string FtsBalloon(bool control, out bool bug, out bool right)
+        static string FtsdgnBalloon(bool control, out bool bug, out bool right)
         {
             Sim sim = null;
             foreach (Sim s in new List<Sim>(LotManager.Actors))
