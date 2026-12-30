@@ -6,22 +6,35 @@ using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Objects.Entertainment;
+using Sims3.Gameplay.Objects.Miscellaneous;
 using Sims3.SimIFace;
 
 namespace Ts3Agent
 {
-    // strangerindoors_force (repro strangerindoors-force, docs/2282): a karaoke machine in a room of the played home (or of a
+    // strangerindoors_force (repro strangerindoors-force, docs/2282): a karaoke machine and a snack bowl in a room of the played home (or of a
     // neighbour, when the played one is closed), and a Sim of the town whom nobody
     // let in. Asked is EA's own score of "Sing Alone" for his free will: indoors as a stranger, indoors as a greeted guest, and in the garden.
     //   {op:"make"} puts the machine in a room, {op:"room"} asks there and moves it outdoors, {op:"garden"} asks there and gives the verdict.
     public static partial class Handlers
     {
         static KaraokeMachine sSgiBox;
+        static SnackBowl sSgiBowl;
         static Sim sSgiWho;
         static Lot sSgiHome;
-        static float sSgiStranger, sSgiGuest;
+        static float sSgiStranger, sSgiGuest, sSgiEater, sSgiGuestEater;
 
         static void RegisterForceStrangerIndoors() { Dispatcher.Register("strangerindoors_force", ForceStrangerIndoors); }
+
+        static float SgiSnack(Sim who)
+        {
+            foreach (InteractionObjectPair p in sSgiBowl.Interactions)
+                if (p.InteractionDefinition.GetType().FullName.Contains("+HaveSomeSnack+"))
+                {
+                    who.Motives.SetValue(CommodityKind.Hunger, -60f);
+                    return who.Autonomy.CalculateScore(p);
+                }
+            throw new McpException("the bowl has no Have Some");
+        }
 
         static float SgiAsk(Sim who)
         {
@@ -67,6 +80,11 @@ namespace Ts3Agent
                 if (sSgiBox == null) throw new McpException("no karaoke machine (Showtime is not installed)");
                 sSgiBox.SetPosition(spot.Position);
                 sSgiBox.AddToWorld();
+                if (sSgiBowl != null && !sSgiBowl.HasBeenDestroyed) sSgiBowl.Destroy();
+                sSgiBowl = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld("BowlSnack", ProductVersion.EP6, "Sims3.Gameplay.Objects.Miscellaneous.SnackBowl", new SnackBowlInitParameters(SnackBowlType.Chips)) as SnackBowl;
+                if (sSgiBowl == null) throw new McpException("no snack bowl (Showtime is not installed)");
+                sSgiBowl.SetPosition(spot.Position);
+                sSgiBowl.AddToWorld();
                 r["line"] = "karaoke machine next to " + spot.GetType().Name + " in room " + spot.RoomId + (sSgiHome == Household.ActiveHousehold.LotHome ? " of the played home" : " of a neighbour's home") + ", asked is " + sSgiWho.FullName;
                 return r;
             }
@@ -75,11 +93,13 @@ namespace Ts3Agent
             {
                 if (sSgiBox.IsOutside || sSgiBox.LotCurrent != sSgiHome) throw new McpException("the machine is not in a room yet");
                 sSgiStranger = SgiAsk(sSgiWho);
+                sSgiEater = SgiSnack(sSgiWho);
                 sSgiWho.GreetSimOnLot(sSgiHome);
-                try { sSgiGuest = SgiAsk(sSgiWho); }
+                try { sSgiGuest = SgiAsk(sSgiWho); sSgiGuestEater = SgiSnack(sSgiWho); }
                 finally { sSgiWho.Household.RemoveGreetedLotForHousehold(sSgiHome, sSgiWho.ObjectId); }
                 sSgiBox.SetPosition(sSgiHome.FindMailbox().Position);
-                r["line"] = "indoors: stranger " + sSgiStranger.ToString("0.00") + ", greeted guest " + sSgiGuest.ToString("0.00");
+                sSgiBowl.Destroy();
+                r["line"] = "indoors: stranger " + sSgiStranger.ToString("0.00") + ", greeted guest " + sSgiGuest.ToString("0.00") + "; snack bowl: " + sSgiEater.ToString("0.00") + " and " + sSgiGuestEater.ToString("0.00");
                 return r;
             }
             if (!sSgiBox.IsOutside) throw new McpException("the machine is not outdoors yet");
@@ -88,7 +108,8 @@ namespace Ts3Agent
             sSgiBox = null;
             bool on = ModOn("strangerindoors") == true;
             r["line"] = "strangerindoors force (switch " + (on ? "on" : "off") + "): stranger indoors " + sSgiStranger.ToString("0.00") + ", guest indoors " + sSgiGuest.ToString("0.00")
-                + ", stranger in the garden " + garden.ToString("0.00") + "; verdict: " + (sSgiGuest <= 0f || garden <= 0f ? "WRONG ANSWER" : sSgiStranger > 0f ? "BROKEN" : "FIXED");
+                + ", stranger in the garden " + garden.ToString("0.00") + ", snack bowl indoors " + sSgiEater.ToString("0.00") + " and " + sSgiGuestEater.ToString("0.00")
+                + "; verdict: " + (sSgiGuest <= 0f || garden <= 0f || sSgiGuestEater <= 0f ? "WRONG ANSWER" : sSgiStranger > 0f && sSgiEater > 0f ? "BROKEN" : sSgiStranger <= 0f && sSgiEater <= 0f ? "FIXED" : "WRONG ANSWER");
             return r;
         }
     }

@@ -10,17 +10,20 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // strangerindoors (docs/2282): Sims whom nobody let in walk into a private home to sing karaoke, bowl or play at the arcade table, and chat with
-    // the family once they are inside.
-    // EA's rows of these actions carry the finer rules (outdoors, on public lots, or greeted) and AllowOnAllLots as well. Autonomy.CheckAvailabilityOnLot
+    // strangerindoors (docs/2282): Sims whom nobody let in walk into a private home to sing karaoke, bowl, eat from the snack bowl, cook on the grill or
+    // rock in the chair, and chat with the family once they are inside.
+    // EA's rows of these actions carry the finer rules (greeted Sims, public lots, some outdoors) and AllowOnAllLots as well. Autonomy.CheckAvailabilityOnLot
     // tests that flag first, so the finer rules never count. A passer-by takes the nearest home he knows within 100 m as his own surroundings
     // (FindClosestLotForLocalAutonomy), and a Sim who stands indoors on a lot may use everything there.
     // The rows get a scoring function, which EA asks for free will only: a stranger scores 0 for such an object in a private home. No method is hooked,
     // a player's order never comes here, and other rows cost nothing.
     public static partial class Fixes
     {
-        const ushort kSgiRow = 0x04 | 0x10 | 0x40;  // Availability.FlagField: outdoors for strangers, greeted Sims, all lots (internal in EA's assembly)
-        const float kSgiFun = 10f;                  // pastimes only: work, care and repair keep EA's rule
+        const ushort kSgiRow = 0x10 | 0x40;  // Availability.FlagField: greeted Sims, all lots (internal in EA's assembly)
+        const float kSgiGain = 10f;
+        // Care, help and roles keep EA's rule. Phones and computers too: a stranger seldom wants them, and every Sim scores them all day.
+        static readonly string[] sSgiKeep = { "BabyMonitor", "ChangingTable", "Playpen", "Walker", "Fire", "Stove", "Urnstone", "VelvetRopes", "RoutineMachine",
+            "BotChargingStation", "Phone", "Computer", "HoloComputer", "Homework" };
         static readonly int kSl_strangerindoors = SwSlot("strangerindoors");
         static readonly ScoringFunctionDelegate sSgiScore = SgiScore;
         static readonly Dictionary<InteractionTuning, ScoringFunctionDelegate> sSgiOld = new Dictionary<InteractionTuning, ScoringFunctionDelegate>();
@@ -45,13 +48,13 @@ namespace Ts3Fixes
                 {
                     if (t == null || t.Availability == null || t.mTradeoff == null || t.FullObjectName == null) continue;
                     if (!t.FullObjectName.StartsWith("Sims3.Gameplay.Objects.", StringComparison.Ordinal) && !t.FullObjectName.StartsWith("Sims3.Store.Objects.", StringComparison.Ordinal)) continue;
-                    if (t.ScoringFunction == sSgiScore || t.ScoringFunctionOnlyAppliesToSpecificCommodity != CommodityKind.None || !SgiPastime(t)) continue;
-                    if ((Convert.ToUInt16(flags.GetValue(t.Availability)) & kSgiRow) != kSgiRow) continue;
+                    if (t.ScoringFunction == sSgiScore || t.ScoringFunctionOnlyAppliesToSpecificCommodity != CommodityKind.None) continue;
+                    if ((Convert.ToUInt16(flags.GetValue(t.Availability)) & kSgiRow) != kSgiRow || !SgiPastime(t)) continue;
                     if (t.ScoringFunction != null) sSgiOld[t] = t.ScoringFunction;
                     t.ScoringFunction = sSgiScore;
                     rows++;
                 }
-                if (rows > 0) DiagLine("strangerindoors: " + rows + " pastimes in private homes are for guests only");
+                if (rows > 0) DiagLine("strangerindoors: " + rows + " actions in private homes are for guests only");
             }
             catch (ResetException) { throw; }
             catch (Exception e) { DiagLine("strangerindoors: " + e.GetType().Name + " " + e.Message); }
@@ -59,7 +62,15 @@ namespace Ts3Fixes
 
         static bool SgiPastime(InteractionTuning t)
         {
-            foreach (CommodityChange c in t.mTradeoff.mOutputs) if (c.Commodity == CommodityKind.Fun && c.ConstantChange >= kSgiFun) return true;
+            string name = t.FullObjectName.Substring(t.FullObjectName.LastIndexOf('.') + 1);
+            foreach (string keep in sSgiKeep) if (name.StartsWith(keep, StringComparison.Ordinal)) return false;
+            foreach (CommodityChange c in t.mTradeoff.mOutputs)
+            {
+                if (c.ConstantChange < kSgiGain) continue;
+                if (c.Commodity == CommodityKind.Fun || c.Commodity == CommodityKind.Hunger || c.Commodity == CommodityKind.Energy || c.Commodity == CommodityKind.Sleeping) return true;
+                string kind = c.Commodity.ToString();
+                if (kind.StartsWith("Trait", StringComparison.Ordinal) || kind.StartsWith("Skill", StringComparison.Ordinal)) return true;
+            }
             return false;
         }
 
