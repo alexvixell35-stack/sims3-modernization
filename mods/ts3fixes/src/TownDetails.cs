@@ -29,12 +29,12 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         const int kTdVault = 120588, kTdPhoto = 120591, kTdConvict = 120594;
-        const BindingFlags kTdAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static readonly Type sTdLesson = typeof(VaultOfAntiquity).GetNestedType("TakeHistoryLesson", kTdAll);
-        static readonly FieldInfo sTdEvery = sTdLesson == null ? null : sTdLesson.GetField("kTimeBetweenEvents", kTdAll);
-        static readonly FieldInfo sTdLast = sTdLesson == null ? null : sTdLesson.GetField("mTimeThatLastEventTriggered", kTdAll);
-        static readonly Type sTdEscape = typeof(DrillHole).GetNestedType("EscapeFromDrillHole", kTdAll);
-        static readonly FieldInfo sTdEscapeDef = sTdEscape == null ? null : sTdEscape.GetField("Singleton", kTdAll);
+        const BindingFlags kTwdAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static readonly Type sTdLesson = typeof(VaultOfAntiquity).GetNestedType("TakeHistoryLesson", kTwdAll);
+        static readonly FieldInfo sTdEvery = sTdLesson == null ? null : sTdLesson.GetField("kTimeBetweenEvents", kTwdAll);
+        static readonly FieldInfo sTdLast = sTdLesson == null ? null : sTdLesson.GetField("mTimeThatLastEventTriggered", kTwdAll);
+        static readonly Type sTdEscape = typeof(DrillHole).GetNestedType("EscapeFromDrillHole", kTwdAll);
+        static readonly FieldInfo sTdEscapeDef = sTdEscape == null ? null : sTdEscape.GetField("Singleton", kTwdAll);
 
         static void ApplyTownDetails()
         {
