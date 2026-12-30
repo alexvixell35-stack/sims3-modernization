@@ -31,17 +31,17 @@ namespace Ts3Fixes
     {
         const int kTstWeight = 120107, kTstWedding = 120110, kTstRoommate = 120113;
         const int kTstDraws = 20;  // ours: draws at most, with EA's
-        const BindingFlags kTstAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        const BindingFlags kTnsAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly Type sTstFitType = typeof(StoryAction).Assembly.GetType("Sims3.Gameplay.StoryProgression.ChangeFitness");
         static readonly FieldInfo sTstFitSim = TstField(sTstFitType, "mSimDescriptionId"), sTstFitNew = TstField(sTstFitType, "mNewSim"), sTstFitMax = TstField(sTstFitType, "kMaxBodyShapeChange");
         static readonly FieldInfo sTstRelA = TstField(typeof(ChangeRelationship), "mSimIdA"), sTstRelB = TstField(typeof(ChangeRelationship), "mSimIdB");
         static bool sTstTeens;  // only while ChangeRelationship.Execute runs for a couple with a teen
 
-        static FieldInfo TstField(Type t, string name) { return t == null ? null : t.GetField(name, kTstAll); }
+        static FieldInfo TstField(Type t, string name) { return t == null ? null : t.GetField(name, kTnsAll); }
 
         static void ApplyTownStory()
         {
-            Type factory = sTstFitType == null ? null : sTstFitType.GetNestedType("Factory", kTstAll);
+            Type factory = sTstFitType == null ? null : sTstFitType.GetNestedType("Factory", kTnsAll);
             if (factory == null || sTstFitSim == null || sTstFitNew == null || sTstFitMax == null) AppliedLog().Add("storyweight: ChangeFitness members not found");
             else Patch(factory, "CreateAction", null, typeof(TstFitHook), "MakeHook", "MakeOrig");
 
