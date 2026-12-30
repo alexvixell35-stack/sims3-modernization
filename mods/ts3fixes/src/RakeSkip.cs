@@ -32,7 +32,7 @@ namespace Ts3Fixes
     // Counters 8646-8651: other tile taken / no other tile / would / exempt / remembered / errors.
     public static partial class Fixes
     {
-        const int kRkOther = 8646, kRkNone = 8647, kRkWould = 8648, kRkExempt = 8649, kRkRemembered = 8650, kRkErrors = 8651;
+        const int kRkOther = 8646, kRkNone = 8647, kRskWould = 8648, kRkExempt = 8649, kRkRemembered = 8650, kRkErrors = 8651;
         static readonly TendSkipCore sRk = new TendSkipCore();
         static FieldInfo sRkLotId, sRkLoc;
         static bool sRkPatched;
@@ -114,7 +114,7 @@ namespace Ts3Fixes
                     if (ea == LotLocation.Invalid || !sRk.Skip(id, scope, RkKey(lotId, ea))) return AutoOrig();
                     int[] c = PatchCounters();
                     int d = TendSkipCore.Decide(ShortcutOn("rakeskip"), ShortcutOn("rakeskiphh"), IsPlayerSim(sim));
-                    if (d == TendSkipCore.kWould) { c[kRkWould]++; return AutoOrig(); }
+                    if (d == TendSkipCore.kWould) { c[kRskWould]++; return AutoOrig(); }
                     if (d == TendSkipCore.kExempt) { c[kRkExempt]++; return AutoOrig(); }
                     LotLocation other = RkNearest(id, scope, lotId, from);
                     string head = BuWho(sim) + " " + sim.FullName + ": leaf tile " + ea.mX + "," + ea.mZ + " failed this hour";
@@ -145,7 +145,7 @@ namespace Ts3Fixes
             if (what == "result")
             {
                 // one log line: fixed = another leaf tile taken; none = ended as EA's run with no tile
-                string line = "rakeskip result (switch " + (ShortcutOn("rakeskip") ? "on" : "off") + "): would " + kRkWould + "=" + c[kRkWould]
+                string line = "rakeskip result (switch " + (ShortcutOn("rakeskip") ? "on" : "off") + "): would " + kRskWould + "=" + c[kRskWould]
                     + ", fixed " + kRkOther + "=" + c[kRkOther] + ", errors " + kRkErrors + "=" + c[kRkErrors] + ", none " + kRkNone + "=" + c[kRkNone]
                     + ", exempt " + kRkExempt + "=" + c[kRkExempt] + ", remembered " + kRkRemembered + "=" + c[kRkRemembered]
                     + "; patched=" + sRkPatched + " hh=" + (ShortcutOn("rakeskiphh") ? "on" : "off");
