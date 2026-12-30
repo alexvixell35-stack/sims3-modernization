@@ -330409,6 +330409,178 @@
     }
   },
   {
+    "id": "occtasklistenhh-force",
+    "bug": "a job loses the note of its task listener when a Sim without a job finishes a task, keeps listening, and adds a second one at the next change of the played household: tasks count twice (docs/990 5d)",
+    "fix": "ts3fixes ListenerOwners.cs: occtasklistenhh (default on), docs/990",
+    "save": "Baseline-SV-Spring",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-30 from code, not run yet.",
+    "expect": "one job, one listener; then a Sim without a job mops. off: 2 listeners, BROKEN. on: 1, FIXED.",
+    "switches": [
+      "occtasklistenhh"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occtasklistenhh": false
+        },
+        "mustMatch": "\"occtasklistenhh\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccTaskListenCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccTaskListenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "occtasklistenhh": true
+        },
+        "mustMatch": "\"occtasklistenhh\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccTaskListenCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OccTaskListenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "occtasklistenhh": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "occtasklistenhh force (switch off): listeners for finished tasks of one job 1, after a Sim without a job has mopped and the household was played again 2; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "occtasklistenhh force (switch on): listeners for finished tasks of one job 1, after a Sim without a job has mopped and the household was played again 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "occtasklistenhh result (switch off): would 26124=1, done 5853=0, errors 5854=0"
+        ],
+        "noMatch": [
+          "occtasklistenhh result (switch off): would 26124=0, done 5853=0, errors 5854=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "occtasklistenhh force (switch on): listeners for finished tasks of one job 1, after a Sim without a job has mopped and the household was played again 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "occtasklistenhh force (switch on): listeners for finished tasks of one job 1, after a Sim without a job has mopped and the household was played again 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "occtasklistenhh result (switch on): would 26124=1, done 5853=1, errors 5854=0"
+        ],
+        "noMatch": [
+          "occtasklistenhh result (switch on): would 26124=1, done 5853=1, errors 5854=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "trampolineleak-force",
     "bug": "Trampoline+Play.Run adds TrampolineSkill_SkillLevelUpEvent to the Sim's Trampoline skill and never removes it: every finished play stays on the skill (docs/990 §5a)",
     "fix": "ts3fixes TrampolineLeak.cs: trampolineleak, docs/990 §5a",
