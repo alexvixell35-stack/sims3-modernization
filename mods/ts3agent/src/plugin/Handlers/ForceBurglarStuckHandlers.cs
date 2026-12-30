@@ -27,15 +27,15 @@ namespace Ts3Agent
             Dispatcher.Register("burglarstuck_force", ForceBurglarStuck);
         }
 
-        static readonly int[] sFbsSlots = { 14270, 13260, 13263 };  // would, fixed, errors
-        static Sim sFbsBurglar, sFbsCop;
-        static PoliceSituation sFbsPolice;
-        static bool sFbsEnded;
-        static int[] sFbsBase;
+        static readonly int[] sFbsbyiSlots = { 14270, 13260, 13263 };  // would, fixed, errors
+        static Sim sFbsbyiBurglar, sFbsbyiCop;
+        static PoliceSituation sFbsbyiPolice;
+        static bool sFbsbyiEnded;
+        static int[] sFbsbyiBase;
 
-        static int[] FbsCounters() { return AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[]; }
+        static int[] FbsbyiCounters() { return AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[]; }
 
-        static bool FbsNpc(Sim s, Sim not)
+        static bool FbsbyiNpc(Sim s, Sim not)
         {
             return s != null && s != not && !s.HasBeenDestroyed && s.SimDescription != null && s.SimDescription.YoungAdultOrAbove
                 && s.SimDescription.IsHuman && !s.IsSelectable && s != PlumbBob.SelectedActor && s.Household != null
@@ -60,8 +60,8 @@ namespace Ts3Agent
                 Sim burglar = null, cop = null;
                 foreach (Sim s in LotManager.Actors)
                 {
-                    if (burglar == null && FbsNpc(s, null)) burglar = s;
-                    else if (cop == null && FbsNpc(s, burglar)) cop = s;
+                    if (burglar == null && FbsbyiNpc(s, null)) burglar = s;
+                    else if (cop == null && FbsbyiNpc(s, burglar)) cop = s;
                     if (burglar != null && cop != null) break;
                 }
                 if (burglar == null || cop == null) throw new McpException("burglarstuck_force: need two free NPC adults in the world");
@@ -74,41 +74,41 @@ namespace Ts3Agent
                     throw new McpException("burglarstuck_force: EA did not put " + burglar.FullName + " in BurglarSituation.WaitToBeApprehended");
                 PoliceSituation p = new PoliceSituation(Police.Instance, lot, cop, 0, true, false, null, ObjectGuid.InvalidObjectGuid);
                 fBurglar.SetValue(p, burglar);
-                sFbsBurglar = burglar; sFbsCop = cop; sFbsPolice = p; sFbsEnded = false;
-                int[] c = FbsCounters();
-                sFbsBase = new int[sFbsSlots.Length];
-                for (int i = 0; i < sFbsSlots.Length; i++) sFbsBase[i] = c != null && c.Length > sFbsSlots[i] ? c[sFbsSlots[i]] : 0;
+                sFbsbyiBurglar = burglar; sFbsbyiCop = cop; sFbsbyiPolice = p; sFbsbyiEnded = false;
+                int[] c = FbsbyiCounters();
+                sFbsbyiBase = new int[sFbsbyiSlots.Length];
+                for (int i = 0; i < sFbsbyiSlots.Length; i++) sFbsbyiBase[i] = c != null && c.Length > sFbsbyiSlots[i] ? c[sFbsbyiSlots[i]] : 0;
                 r["line"] = "burglarstuck force setup: burglar " + burglar.FullName + " arrested (WaitToBeApprehended) on " + lot.Name + ", cop " + cop.FullName;
                 return r;
             }
-            if (sFbsPolice == null) throw new McpException("burglarstuck_force: run op setup first");
+            if (sFbsbyiPolice == null) throw new McpException("burglarstuck_force: run op setup first");
             if (op == "trigger")
             {
-                sFbsPolice.Exit();
-                sFbsEnded = true;
-                r["line"] = "burglarstuck force trigger: police situation of " + sFbsCop.FullName + " ended (exited " + sFbsPolice.SituationExited + ")";
+                sFbsbyiPolice.Exit();
+                sFbsbyiEnded = true;
+                r["line"] = "burglarstuck force trigger: police situation of " + sFbsbyiCop.FullName + " ended (exited " + sFbsbyiPolice.SituationExited + ")";
                 return r;
             }
-            if (!sFbsEnded) throw new McpException("burglarstuck_force: run op trigger first");
+            if (!sFbsbyiEnded) throw new McpException("burglarstuck_force: run op trigger first");
             bool? on = ModOn("burglarstuck");
-            BurglarSituation bs = ServiceSituation.FindServiceSituationInvolving(sFbsBurglar) as BurglarSituation;
+            BurglarSituation bs = ServiceSituation.FindServiceSituationInvolving(sFbsbyiBurglar) as BurglarSituation;
             string state = bs == null ? "none" : bs.Child == null ? "no state" : bs.Child.GetType().Name;
             string verdict = bs != null && bs.Child is BurglarSituation.WaitToBeApprehended ? "BROKEN"
                 : bs != null && bs.Child is BurglarSituation.LeaveUnsuccessful ? "FIXED" : "NOBUG";
-            int[] cc = FbsCounters();
+            int[] cc = FbsbyiCounters();
             // gone altogether: EA's leave is over already; it counts only when the fix started it and nothing threw
-            if (bs == null && on == true && cc != null && cc.Length > sFbsSlots[2] && cc[sFbsSlots[1]] > sFbsBase[1] && cc[sFbsSlots[2]] == sFbsBase[2]) verdict = "FIXED";
+            if (bs == null && on == true && cc != null && cc.Length > sFbsbyiSlots[2] && cc[sFbsbyiSlots[1]] > sFbsbyiBase[1] && cc[sFbsbyiSlots[2]] == sFbsbyiBase[2]) verdict = "FIXED";
             string[] names = { "would", "fixed", "errors" };
             string deltas = "";
-            for (int i = 0; i < sFbsSlots.Length; i++)
+            for (int i = 0; i < sFbsbyiSlots.Length; i++)
             {
-                int d = (cc != null && cc.Length > sFbsSlots[i] ? cc[sFbsSlots[i]] : 0) - sFbsBase[i];
+                int d = (cc != null && cc.Length > sFbsbyiSlots[i] ? cc[sFbsbyiSlots[i]] : 0) - sFbsbyiBase[i];
                 r[names[i] + "_delta"] = d;
-                deltas += (i > 0 ? ", " : "") + names[i] + " " + sFbsSlots[i] + " +" + d;
+                deltas += (i > 0 ? ", " : "") + names[i] + " " + sFbsbyiSlots[i] + " +" + d;
             }
             r["line"] = "burglarstuck force (switch " + (on == true ? "on" : "off") + "): police ended without Leave, burglar state " + state + "; " + deltas + "; verdict: " + verdict;
             if (bs != null && verdict == "BROKEN") bs.Exit();  // free the NPC (EA's Exit; the stuck state has no other way out)
-            sFbsPolice = null;
+            sFbsbyiPolice = null;
             return r;
         }
     }
