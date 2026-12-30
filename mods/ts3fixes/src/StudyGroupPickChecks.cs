@@ -11,8 +11,8 @@ namespace Ts3Fixes
             string arm = "(switch " + (ShortcutOn("studygrouppick") ? "on" : "off") + ")";
             if (what == "result")
             {
-                string line = "studygrouppick result " + arm + ": would " + kSgpWould + "=" + c[kSgpWould] + ", fixed " + (kSgpWould + 1) + "=" + c[kSgpWould + 1]
-                    + ", errors " + (kSgpWould + 2) + "=" + c[kSgpWould + 2];
+                string line = "studygrouppick result " + arm + ": would " + kStgpWould + "=" + c[kStgpWould] + ", fixed " + (kStgpWould + 1) + "=" + c[kStgpWould + 1]
+                    + ", errors " + (kStgpWould + 2) + "=" + c[kStgpWould + 2];
                 DiagLine(line);
                 return line;
             }

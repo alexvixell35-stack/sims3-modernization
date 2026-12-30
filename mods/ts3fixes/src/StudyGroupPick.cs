@@ -16,7 +16,7 @@ namespace Ts3Fixes
     // [120523] would (switch off), [120524] fixed (lists with a Sim taken out), [120525] errors
     public static partial class Fixes
     {
-        const int kSgpWould = 120523;
+        const int kStgpWould = 120523;
         static readonly Type sSgpPick = typeof(Sim).GetNestedType("CreateStudyGroup", BindingFlags.Public | BindingFlags.NonPublic);
         static readonly FieldInfo sSgpMax = sSgpPick == null ? null : sSgpPick.GetField("sNumberOfSimsForGroupStudy", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
         static int sSgpEa = -1, sSgpSet = -1;  // the window's maximum as the game has it / as we left it
@@ -56,11 +56,11 @@ namespace Ts3Fixes
                 List<Sim> free = new List<Sim>(all.Count);
                 foreach (Sim s in all) if (!s.IsInGroupingSituation() && s.CanBeSocializedWith) free.Add(s);
                 if (free.Count == all.Count) return all;
-                PatchCounters()[on ? kSgpWould + 1 : kSgpWould]++;
+                PatchCounters()[on ? kStgpWould + 1 : kStgpWould]++;
                 return on ? free : all;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kSgpWould + 2]++; return all; }
+            catch (Exception) { PatchCounters()[kStgpWould + 2]++; return all; }
         }
 
         public class SgpHook
