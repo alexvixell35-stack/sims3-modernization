@@ -25,13 +25,13 @@ namespace Ts3Agent
     // The line: "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG".
     public static partial class Handlers
     {
-        const BindingFlags kSffAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        const int kSffBus = 120517, kSffStale = 120520;
-        static readonly FieldInfo sSffLot = typeof(GameObject).GetField("mLotCurrent", kSffAll), sSffExit = typeof(Sim).GetField("mExitReason", kSffAll),
-            sSffHeard = typeof(Sim).GetField("OnExitReasonsAdded", kSffAll), sSffQueue = typeof(InteractionQueue).GetField("mInteractionList", kSffAll),
-            sSffActive = typeof(InteractionQueue).GetField("mIsHeadInteractionActive", kSffAll),
-            sSffClub = typeof(GoToSchoolInRabbitHole).GetField("mParticipatedInAfterschoolActivity", kSffAll);
-        delegate List<Sim> SffPickFn(Lot startLot, Lot destLot, bool bCheckCurrentLot, CASAgeGenderFlags age);
+        const BindingFlags kSffdfpAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        const int kSffdfpBus = 120517, kSffdfpStale = 120520;
+        static readonly FieldInfo sSffdfpLot = typeof(GameObject).GetField("mLotCurrent", kSffdfpAll), sSffdfpExit = typeof(Sim).GetField("mExitReason", kSffdfpAll),
+            sSffdfpHeard = typeof(Sim).GetField("OnExitReasonsAdded", kSffdfpAll), sSffdfpQueue = typeof(InteractionQueue).GetField("mInteractionList", kSffdfpAll),
+            sSffdfpActive = typeof(InteractionQueue).GetField("mIsHeadInteractionActive", kSffdfpAll),
+            sSffdfpClub = typeof(GoToSchoolInRabbitHole).GetField("mParticipatedInAfterschoolActivity", kSffdfpAll);
+        delegate List<Sim> SffdfpPickFn(Lot startLot, Lot destLot, bool bCheckCurrentLot, CASAgeGenderFlags age);
 
         static void RegisterForceSchoolFriend()
         {
@@ -42,16 +42,16 @@ namespace Ts3Agent
         static object FriendBusWaitForce(Args a)
         {
             RequireLive();
-            return SffRun("friendbuswait", kSffBus);
+            return SffdfpRun("friendbuswait", kSffdfpBus);
         }
 
         static object FriendVisitStaleForce(Args a)
         {
             RequireLive();
-            return SffRun("friendvisitstale", kSffStale);
+            return SffdfpRun("friendvisitstale", kSffdfpStale);
         }
 
-        class SffPair
+        class SffdfpPair
         {
             public Sim Pupil, Friend;
             public Lot Lot;  // where both of them "are"
@@ -62,8 +62,8 @@ namespace Ts3Agent
             // Two new scratch schools, no pair, no clubs.
             public void Schools(bool detention)
             {
-                A = SffSchool(Pupil);
-                B = SffSchool(Friend);
+                A = SffdfpSchool(Pupil);
+                B = SffdfpSchool(Friend);
                 A.CurentDetentionStatus = detention ? School.DetentionStatus.HasDetention : School.DetentionStatus.NoDetention;
                 Counted.Remove(Pupil.SimDescription.SimDescriptionId);
                 Counted.Remove(Friend.SimDescription.SimDescriptionId);
@@ -72,7 +72,7 @@ namespace Ts3Agent
             // EA's list of riders for the bus home
             public List<Sim> Riders()
             {
-                SffPickFn f = (SffPickFn)Delegate.CreateDelegate(typeof(SffPickFn), A, typeof(School).GetMethod("PickUpYoungsters", kSffAll));  // bind-ok: protected, swapped by the fix; MethodInfo.Invoke on it throws TargetException
+                SffdfpPickFn f = (SffdfpPickFn)Delegate.CreateDelegate(typeof(SffdfpPickFn), A, typeof(School).GetMethod("PickUpYoungsters", kSffdfpAll));  // bind-ok: protected, swapped by the fix; MethodInfo.Invoke on it throws TargetException
                 return f(Lot, Pupil.LotHome, true, Pupil.SimDescription.Age);
             }
 
@@ -85,7 +85,7 @@ namespace Ts3Agent
             }
         }
 
-        static School SffSchool(Sim s)
+        static School SffdfpSchool(Sim s)
         {
             School c = FcpBlank<SchoolHigh>();
             c.OwnerDescription = s.SimDescription;
@@ -94,24 +94,24 @@ namespace Ts3Agent
             return c;
         }
 
-        static Dictionary<ulong, int> SffNotes(string field)
+        static Dictionary<ulong, int> SffdfpNotes(string field)
         {
-            FieldInfo f = TwfType(null, "Ts3Fixes.Fixes").GetField(field, kSffAll);
+            FieldInfo f = TwfType(null, "Ts3Fixes.Fixes").GetField(field, kSffdfpAll);
             if (f == null) throw new McpException("setup: Ts3Fixes.Fixes." + field + " not found (older ts3fixes package)");
             return (Dictionary<ulong, int>)f.GetValue(null);
         }
 
-        static bool SffFits(Sim s) { return s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.SimDescription.ChildOrAbove && s.CareerManager != null && s.InteractionQueue != null; }
+        static bool SffdfpFits(Sim s) { return s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.SimDescription.ChildOrAbove && s.CareerManager != null && s.InteractionQueue != null; }
 
         // Somebody EA's calls treat as an ordinary guest, and whose relationship can be put back exactly: none yet, or already met.
-        static Sim SffFriend(Sim pupil, Lot home)
+        static Sim SffdfpFriend(Sim pupil, Lot home)
         {
             foreach (Household h in Household.sHouseholdList)
             {
                 if (h == null || h == pupil.Household || h.IsSpecialHousehold || h.LotHome == null || h.LotHome == home) continue;
                 foreach (Sim s in h.Sims)
                 {
-                    if (!SffFits(s) || s.SimDescription.IsGhost || s.Service != null || s.IsPerformingAService || s.IsGreetedOnLot(home) || VisitSituation.FindVisitSituationInvolvingGuest(s) != null
+                    if (!SffdfpFits(s) || s.SimDescription.IsGhost || s.Service != null || s.IsPerformingAService || s.IsGreetedOnLot(home) || VisitSituation.FindVisitSituationInvolvingGuest(s) != null
                         || s.GetSituationOfType<GroupingSituation>() != null || FieldTripSituation.GetFieldTripSituation(s) != null || (s.Occupation != null && s.Occupation.CurrentJob != null)) continue;
                     Relationship r = Relationship.Get(pupil, s, false);
                     if (r == null || (r.LTR.CurrentLTR != LongTermRelationshipTypes.Stranger && r.LTR.HasInteractionBit(LongTermRelationship.InteractionBits.HasMet))) return s;
@@ -120,42 +120,42 @@ namespace Ts3Agent
             return null;
         }
 
-        static void SffForget(SimDescription a, SimDescription b)
+        static void SffdfpForget(SimDescription a, SimDescription b)
         {
             Dictionary<SimDescription, Relationship> l;
             if (Relationship.sAllRelationships.TryGetValue(a, out l)) l.Remove(b);
         }
 
-        static void SffNote(Dictionary<ulong, int> notes, ulong id, bool had, int day)
+        static void SffdfpNote(Dictionary<ulong, int> notes, ulong id, bool had, int day)
         {
             if (had) notes[id] = day;
             else notes.Remove(id);
         }
 
-        static object SffRun(string name, int slot)
+        static object SffdfpRun(string name, int slot)
         {
-            if (sSffLot == null || sSffExit == null || sSffHeard == null || sSffQueue == null || sSffClub == null) throw new McpException(name + "_force: a field of EA's classes was not found");
+            if (sSffdfpLot == null || sSffdfpExit == null || sSffdfpHeard == null || sSffdfpQueue == null || sSffdfpClub == null) throw new McpException(name + "_force: a field of EA's classes was not found");
             Household own = Household.ActiveHousehold;
             Lot home = own != null ? own.LotHome : null;
             if (home == null) throw new McpException(name + "_force: no played household with a home");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kSffStale + 2) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            SffPair p = new SffPair();
+            if (c == null || c.Length <= kSffdfpStale + 2) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            SffdfpPair p = new SffdfpPair();
             foreach (Sim s in own.Sims)
-                if (p.Pupil == null && SffFits(s) && FieldTripSituation.GetFieldTripSituation(s) == null && !s.BuffManager.HasElement(BuffNames.Grounded) && s.Inventory != null && s.Inventory.Find<IOwnableVehicle>() == null) p.Pupil = s;
+                if (p.Pupil == null && SffdfpFits(s) && FieldTripSituation.GetFieldTripSituation(s) == null && !s.BuffManager.HasElement(BuffNames.Grounded) && s.Inventory != null && s.Inventory.Find<IOwnableVehicle>() == null) p.Pupil = s;
             if (p.Pupil == null) throw new McpException(name + "_force: nobody of the household fits (human child or older, not grounded, no car of his own)");
-            p.Friend = SffFriend(p.Pupil, home);
+            p.Friend = SffdfpFriend(p.Pupil, home);
             if (p.Friend == null) throw new McpException(name + "_force: no Sim of another household in the world fits");
             // The bus test needs a lot without any other Sim of the household, the visit test the home.
-            p.Lot = slot == kSffStale ? home : p.Friend.LotHome;
+            p.Lot = slot == kSffdfpStale ? home : p.Friend.LotHome;
             foreach (Sim s in own.Sims)
-                if (slot == kSffBus && s != p.Pupil && s.LotCurrent == p.Lot) throw new McpException(name + "_force: another Sim of the household is at the friend's home");
-            p.Paired = SffNotes("sSfPaired");
-            p.Counted = SffNotes("sSfCounted");
+                if (slot == kSffdfpBus && s != p.Pupil && s.LotCurrent == p.Lot) throw new McpException(name + "_force: another Sim of the household is at the friend's home");
+            p.Paired = SffdfpNotes("sSfPaired");
+            p.Counted = SffdfpNotes("sSfCounted");
             p.Rel = Relationship.Get(p.Pupil, p.Friend, false);
             DateAndTime talked = p.Rel != null ? p.Rel.WhenLastTalked : SimClock.CurrentTime();
             School schoolA = p.Pupil.School, schoolB = p.Friend.School;
-            object lotA = sSffLot.GetValue(p.Pupil), lotB = sSffLot.GetValue(p.Friend);
+            object lotA = sSffdfpLot.GetValue(p.Pupil), lotB = sSffdfpLot.GetValue(p.Friend);
             ulong idA = p.Pupil.SimDescription.SimDescriptionId, idB = p.Friend.SimDescription.SimDescriptionId;
             int pairedA, pairedB, countedA, countedB;
             bool hadPA = p.Paired.TryGetValue(idA, out pairedA), hadPB = p.Paired.TryGetValue(idB, out pairedB);
@@ -165,25 +165,25 @@ namespace Ts3Agent
             string text;
             try
             {
-                sSffLot.SetValue(p.Pupil, p.Lot);
-                sSffLot.SetValue(p.Friend, p.Lot);
-                text = slot == kSffBus ? SffBusRun(p, out bug, out right) : SffStaleRun(p, out bug, out right);
+                sSffdfpLot.SetValue(p.Pupil, p.Lot);
+                sSffdfpLot.SetValue(p.Friend, p.Lot);
+                text = slot == kSffdfpBus ? SffdfpBusRun(p, out bug, out right) : SffdfpStaleRun(p, out bug, out right);
             }
             finally
             {
                 p.Pupil.CareerManager.School = schoolA;
                 p.Friend.CareerManager.School = schoolB;
-                sSffLot.SetValue(p.Pupil, lotA);
-                sSffLot.SetValue(p.Friend, lotB);
-                SffNote(p.Paired, idA, hadPA, pairedA);
-                SffNote(p.Paired, idB, hadPB, pairedB);
-                SffNote(p.Counted, idA, hadCA, countedA);
-                SffNote(p.Counted, idB, hadCB, countedB);
+                sSffdfpLot.SetValue(p.Pupil, lotA);
+                sSffdfpLot.SetValue(p.Friend, lotB);
+                SffdfpNote(p.Paired, idA, hadPA, pairedA);
+                SffdfpNote(p.Paired, idB, hadPB, pairedB);
+                SffdfpNote(p.Counted, idA, hadCA, countedA);
+                SffdfpNote(p.Counted, idB, hadCB, countedB);
                 if (p.Rel != null) p.Rel.WhenLastTalked = talked;
                 else
                 {
-                    SffForget(p.Pupil.SimDescription, p.Friend.SimDescription);
-                    SffForget(p.Friend.SimDescription, p.Pupil.SimDescription);
+                    SffdfpForget(p.Pupil.SimDescription, p.Friend.SimDescription);
+                    SffdfpForget(p.Friend.SimDescription, p.Pupil.SimDescription);
                 }
             }
             w = c[slot] - w; f = c[slot + 1] - f; x = c[slot + 2] - x;
@@ -196,7 +196,7 @@ namespace Ts3Agent
         }
 
         // (a) a pupil in detention: does he get a friend, is he on the bus's list; (b) a friend who is in the club when the bus asks.
-        static string SffBusRun(SffPair p, out bool bug, out bool right)
+        static string SffdfpBusRun(SffdfpPair p, out bool bug, out bool right)
         {
             // (a)
             p.Schools(true);
@@ -214,17 +214,17 @@ namespace Ts3Agent
             bool waits = p.Riders().Contains(p.Pupil);
 
             // (b)
-            object queue = sSffQueue.GetValue(p.Friend.InteractionQueue), active = sSffActive.GetValue(p.Friend.InteractionQueue), exit = sSffExit.GetValue(p.Friend), heard = sSffHeard.GetValue(p.Friend);
+            object queue = sSffdfpQueue.GetValue(p.Friend.InteractionQueue), active = sSffdfpActive.GetValue(p.Friend.InteractionQueue), exit = sSffdfpExit.GetValue(p.Friend), heard = sSffdfpHeard.GetValue(p.Friend);
             bool home, visit, listed;
             try
             {
                 GoToSchoolInRabbitHole day = FcpBlank<GoToSchoolInRabbitHole>();
-                sSffClub.SetValue(day, true);
+                sSffdfpClub.SetValue(day, true);
                 // EA's current interaction is the head of the queue's own list
-                sSffQueue.SetValue(p.Friend.InteractionQueue, new List<InteractionInstance>(new InteractionInstance[] { day }));
-                sSffActive.SetValue(p.Friend.InteractionQueue, true);
-                sSffHeard.SetValue(p.Friend, null);  // what the friend really does now must not hear of it
-                sSffExit.SetValue(p.Friend, ExitReason.None);
+                sSffdfpQueue.SetValue(p.Friend.InteractionQueue, new List<InteractionInstance>(new InteractionInstance[] { day }));
+                sSffdfpActive.SetValue(p.Friend.InteractionQueue, true);
+                sSffdfpHeard.SetValue(p.Friend, null);  // what the friend really does now must not hear of it
+                sSffdfpExit.SetValue(p.Friend, ExitReason.None);
                 p.Schools(false);
                 p.A.SimToBringOver = p.Friend;
                 p.B.SimToVisit = p.Pupil;
@@ -238,10 +238,10 @@ namespace Ts3Agent
             }
             finally
             {
-                sSffQueue.SetValue(p.Friend.InteractionQueue, queue);
-                sSffActive.SetValue(p.Friend.InteractionQueue, active);
-                sSffExit.SetValue(p.Friend, exit);
-                sSffHeard.SetValue(p.Friend, heard);
+                sSffdfpQueue.SetValue(p.Friend.InteractionQueue, queue);
+                sSffdfpActive.SetValue(p.Friend.InteractionQueue, active);
+                sSffdfpExit.SetValue(p.Friend, exit);
+                sSffdfpHeard.SetValue(p.Friend, heard);
             }
             bug = listed && friend && waits && !home && !visit;
             right = listed && !friend && !waits && home && visit;
@@ -249,7 +249,7 @@ namespace Ts3Agent
         }
 
         // Yesterday's pair, and the friend comes to the lot again.
-        static string SffStaleRun(SffPair p, out bool bug, out bool right)
+        static string SffdfpStaleRun(SffdfpPair p, out bool bug, out bool right)
         {
             p.Schools(false);
             p.A.SimToBringOver = p.Friend;
