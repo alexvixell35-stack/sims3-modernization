@@ -290,6 +290,12 @@ namespace Ts3Fixes
 
             public static void ExitArmHook()
             {
+                ExitArmHook_v037();
+                ShvBuildVisit(ShortcutOn("secondhomevalue"));  // SecondHomeValue.cs (docs/12659); read here, so that check-live-map counts this hook for the switch; does not yield, so the armed unlock stays the exit's own
+            }
+
+            public static void ExitArmHook_v037()
+            {
                 ExitArmOrig();
                 sBbExitArmed = true;
                 sBbExitTask = Simulator.CurrentTask;

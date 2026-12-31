@@ -316926,6 +316926,386 @@
     }
   },
   {
+    "id": "secondhomevalue-force",
+    "bug": "a second home sells for the price of the day it was bought (docs/12659)",
+    "fix": "ts3fixes SecondHomeValue.cs: secondhomevalue (default on, EA bug fix), docs/12659",
+    "save": "any world",
+    "note": "A selected Sim and an empty house for sale in the home town. The numbers depend on the house. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A second home gets a stereo, then the end of a build visit and the fix-up after a load run; the stereo is taken away and the house is sold. off: the old price each time, BROKEN. on: the new worth, and at the sale the worth without the stereo, FIXED.",
+    "switches": [
+      "secondhomevalue"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondhomevalue": false
+        },
+        "mustMatch": "\"secondhomevalue\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondHomeValueCheck",
+          "args": [
+            "buy"
+          ]
+        },
+        "mustMatch": "stereo there: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondHomeValueCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondHomeValueCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondhomevalue": true
+        },
+        "mustMatch": "\"secondhomevalue\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondHomeValueCheck",
+          "args": [
+            "buy"
+          ]
+        },
+        "mustMatch": "stereo there: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondHomeValueCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondHomeValueCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "secondhomevalue": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "secondhomevalue force (switch off): bought for 20000, worth 20179 now; value after a build visit 20000, after a load 20000; without the stereo 20050: moving away counts 20000, sold for 20000; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "secondhomevalue force (switch on): bought for 20000, worth 20179 now; value after a build visit 20179, after a load 20179; without the stereo 20050: moving away counts 20050, sold for 20050; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "secondhomevalue result (switch off): would 121400=1, done 121401=0, errors 121402=0"
+        ],
+        "noMatch": [
+          "secondhomevalue result (switch off): would 121400=0, done 121401=0, errors 121402=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "secondhomevalue force (switch on): bought for 20000, worth 20179 now; value after a build visit 20179, after a load 20179; without the stereo 20050: moving away counts 20050, sold for 20050; verdict: FIXED"
+        ],
+        "noMatch": [
+          "secondhomevalue force (switch on): bought for 20000, worth 20179 now; value after a build visit 20179, after a load 20179; without the stereo 20050: moving away counts 20050, sold for 20050; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "secondhomevalue result (switch on): would 121400=0, done 121401=1, errors 121402=0"
+        ],
+        "noMatch": [
+          "secondhomevalue result (switch on): would 121400=0, done 121401=1, errors 121402=2",
+          "secondhomevalue result (switch on): would 121400=0, done 121401=0, errors 121402=0"
+        ]
+      },
+      "stereo there: True": {
+        "match": [
+          "secondhomevalue buy (switch off): stereo there: True"
+        ],
+        "noMatch": [
+          "secondhomevalue buy (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "resortpayout-force",
+    "bug": "a resort in another world ends the weekly payout (docs/12659)",
+    "fix": "ts3fixes ResortPayout.cs: resortpayout (default on, EA bug fix), docs/12659",
+    "save": "any world",
+    "note": "A town with a venue that can be bought. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The Monday payout runs for a venue alone and for a venue behind a resort whose lot is missing. off: the second gets nothing, BROKEN. on: both get the weekly income, FIXED.",
+    "switches": [
+      "resortpayout"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortpayout": false
+        },
+        "mustMatch": "\"resortpayout\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortPayoutCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortPayoutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortpayout": true
+        },
+        "mustMatch": "\"resortpayout\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortPayoutCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortPayoutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortpayout": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "resortpayout force (switch off): weekly income 1000: paid 1000 with the venue alone, 0 behind a resort in another world; ended by NullReferenceException; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "resortpayout force (switch on): weekly income 1000: paid 1000 with the venue alone, 1000 behind a resort in another world; ended by nothing; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortpayout result (switch off): would 121404=1, done 121405=0, errors 121406=0"
+        ],
+        "noMatch": [
+          "resortpayout result (switch off): would 121404=0, done 121405=0, errors 121406=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "resortpayout force (switch on): weekly income 1000: paid 1000 with the venue alone, 1000 behind a resort in another world; ended by nothing; verdict: FIXED"
+        ],
+        "noMatch": [
+          "resortpayout force (switch on): weekly income 1000: paid 1000 with the venue alone, 1000 behind a resort in another world; ended by nothing; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "resortpayout result (switch on): would 121404=0, done 121405=1, errors 121406=0"
+        ],
+        "noMatch": [
+          "resortpayout result (switch on): would 121404=0, done 121405=1, errors 121406=2",
+          "resortpayout result (switch on): would 121404=0, done 121405=0, errors 121406=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

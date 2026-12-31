@@ -764,6 +764,7 @@ RxDanceHook.ExitHook,MusicalInstrument,RemoveEnjoyingMusicCallback,Reactions.cs,
 RxInterviewHook.LoopHook,Sim.Interview,LoopDel,Reactions.cs,LoopOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"
 RxMournHook.ReactHook,Urnstone,UrnstoneHeartBrokenReaction,Reactions.cs,ReactOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"
 RxHbTravelHook.AddHook,BuffHeartBroken,OnAddition,Reactions.cs,AddOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"
+RpoHook.LevelHook,PropertyData.Venue,get_VenueLevel,ResortPayout.cs,LevelOrig,no,no path to a yield in 1 overload(s),ResortPayout,keep
 SnOneHook.WriteHook,one,Write,SaveNames.cs,WriteOrig,no,"read by hand in the IL: the save serializer, no sleep below it",swapdelegates: names in saves,keep
 SnManyHook.WriteHook,many,Write,SaveNames.cs,WriteOrig,no,"read by hand in the IL: the save serializer, no sleep below it",swapdelegates: names in saves,keep
 SnOneHook.PrecreateHook,one,Precreate,SaveNames.cs,PrecreateOrig,no,"read by hand in the IL: the save serializer, no sleep below it",swapdelegates: names in saves,keep
@@ -778,6 +779,10 @@ SfxBallHook.HitHook,SnowWaterFight.SnowWaterFightThrow,DetermineHitChance,Season
 SfxIoHook.IoHook,HealthManager,OnSimInsideOutside,SeasonFix1214.cs,IoOrig,?,not recomputed (no call graph here),SeasonFix1214,"keep, stub remap (SavedStacks.cs)"
 SfxVacHook.BringHook,VaccinationSessionSituation,BringRandomSimsToSession,SeasonFix1214.cs,BringOrig,?,not recomputed (no call graph here),SeasonFix1214,"keep, stub remap (SavedStacks.cs)"
 SfxVacRouteHook.RouteHook,Lot,RouteRandomNPCSimsHere,SeasonFix1214.cs,RouteOrig,?,not recomputed (no call graph here),SeasonFix1214,"keep, stub remap (SavedStacks.cs)"
+ShvHook.FixupHook,RealEstateManager,FixupRealEstate,SecondHomeValue.cs,FixupOrig,yes,RealEstateManager::FixupRealEstate > Kraken::Destroy > .. 2 .. > StateMachineClient::RequestState,SecondHomeValue,"keep, stub remap (SavedStacks.cs)"
+ShvSaleHook.SellHook,RealEstateManager,SellProperty,SecondHomeValue.cs,SellOrig,yes,RealEstateManager::SellProperty > PropertyData+VacationHome::Sell > .. 5 .. > StateMachineClient::RequestState,SecondHomeValue,"keep, stub remap (SavedStacks.cs)"
+ShvMoveHook.WorthHook,MovingWorldsModel,GetRealEstateWorth,SecondHomeValue.cs,WorthOrig,no,no path to a yield in 1 overload(s),"Moving to another town: the window with the family's worth, then the packing, which pays for all properties.",keep
+ShvPackHook.PackHook,Bin,ExportHousehold,SecondHomeValue.cs,PackOrig,yes,Bin::ExportHousehold > Bin::ExportHousehold > Simulator::Sleep,SecondHomeValue,"keep, stub remap (SavedStacks.cs)"
 SvfLectureHook.InitHook,PoliceSituation.LectureSim,Init,ServiceFix.cs,InitOrig,?,not recomputed (no call graph here),ServiceFix,"keep, stub remap (SavedStacks.cs)"
 SvfMaidHook.NeedsHook,Maid,NeedsAssignment,ServiceFix.cs,NeedsOrig,?,not recomputed (no call graph here),ServiceFix,"keep, stub remap (SavedStacks.cs)"
 SvfQuitHook.InitHook,MaidSituation.QuitCauseOfBonehilda,Init,ServiceFix.cs,InitOrig,?,not recomputed (no call graph here),ServiceFix,"keep, stub remap (SavedStacks.cs)"
