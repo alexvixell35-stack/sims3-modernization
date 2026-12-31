@@ -37,6 +37,8 @@ namespace Ts3Fixes
         delegate void PplVoid();
         delegate void BheLoop(StateMachineClient smc, InteractionInstance.LoopData ld);
         static readonly List<Sim> sTrtSims = new List<Sim>();
+        static GameObject sJpdStage;
+        static Lot sJpdStageLot;
         static readonly List<GameObject> sTrtMade = new List<GameObject>();
         static Sim sJpdHost;
         static Sim[] sJpdBuyers;
@@ -78,6 +80,8 @@ namespace Ts3Fixes
         {
             int n = 0, bad = 0;
             sJpdStop = true;
+            if (sJpdStage != null && !sJpdStage.HasBeenDestroyed) typeof(GameObject).GetField("mLotCurrent", kInstAll).SetValue(sJpdStage, sJpdStageLot);
+            sJpdStage = null;
             if (sJpdBuyers != null && sJpdBuyers[0] != null && !sJpdBuyers[0].HasBeenDestroyed)
                 try { JpdRelease(sJpdBuyers[0]); sJpdBuyers[0].BuffManager.RemoveElement(BuffNames.Juiced); } catch (ResetException) { throw; } catch (Exception) { bad++; }
             sJpdBuyers = null;
@@ -97,12 +101,15 @@ namespace Ts3Fixes
             sJpdHost = TrtNpc(me);
             sJpdBuyers = new Sim[] { me, TrtNpc(me), TrtNpc(me) };
             sJpdBar = TrtBuy("bar", typeof(Bar), me.LotHome) as Bar;
-            GameObject stage = TrtBuy("stage", typeof(ShowStage), null);
+            GameObject stage = null;
+            foreach (ShowStage s in Sims3.Gameplay.Queries.GetObjects<ShowStage>()) stage = s;  // bought by the step before, or one of the town
             sJpdTray = sJpdHost == null ? null : Sims3.Gameplay.GlobalFunctions.CreateObject("barTray", sJpdHost.Position, sJpdHost.Level, Vector3.UnitZ) as BarTray;
             if (sJpdHost == null || sJpdBuyers[1] == null || sJpdBuyers[2] == null || sJpdBar == null || stage == null || sJpdTray == null)
                 return "proprietor " + (sJpdHost != null) + ", customers " + (sJpdBuyers[1] != null && sJpdBuyers[2] != null) + ", bar " + (sJpdBar != null) + ", stage " + (stage != null) + ", tray " + (sJpdTray != null) + "; verdict: SETUP";
             sTrtMade.Add(sJpdTray);
-            typeof(GameObject).GetField("mLotCurrent", kInstAll).SetValue(stage, me.LotHome);  // the stage only says on which lot the customers must be
+            sJpdStage = stage;
+            sJpdStageLot = stage.LotCurrent;
+            typeof(GameObject).GetField("mLotCurrent", kInstAll).SetValue(stage, me.LotHome);  // the stage only says on which lot the customers must be; put back by clean
             Proprietor role = new Proprietor();
             typeof(Role).GetField("mSim", kInstAll).SetValue(role, sJpdHost.SimDescription);
             typeof(Role).GetField("mRoleGivingObject", kInstAll).SetValue(role, stage);
@@ -210,7 +217,11 @@ namespace Ts3Fixes
         {
             Sim me = TrtNpc(near), loser = TrtNpc(near);
             if (me == null || loser == null || sBheCount == null) return "no test Sims; verdict: SETUP";
-            if (!me.TraitManager.HasElement(TraitNames.Daredevil)) me.TraitManager.AddHiddenElement(TraitNames.Daredevil);
+            me.TraitManager.RemoveAllElements();  // a full or unfitting list refuses the trait without a word
+            me.TraitManager.AddElement(TraitNames.Daredevil);
+            if (!me.TraitManager.HasElement(TraitNames.Daredevil)) return "the test Sim did not get the trait; verdict: SETUP";
+            me.BuffManager.AddElement(BuffNames.AdrenalineRush, Origin.FromWinningHoldBreathContest);
+            if (!me.BuffManager.HasElement(BuffNames.AdrenalineRush)) return "the test Sim cannot get the moodlet; verdict: SETUP";
             StateMachineClient smc = StateMachineClient.Acquire(me.ObjectId, "PoolSocial", AnimationPriority.kAPDefault, false);
             if (smc == null || loser.Posture is SwimmingInPool) return "no pool animation; verdict: SETUP";
             try
