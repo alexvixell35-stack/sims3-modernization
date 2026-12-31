@@ -316926,6 +316926,205 @@
     }
   },
   {
+    "id": "venueaskonce-force",
+    "bug": "every venue walks the played household again in one search (docs/12651)",
+    "fix": "ts3fixes VenueAskOnce.cs: venueaskonce (default on, EA bug fix), docs/12651",
+    "save": "any world",
+    "note": "A town with other households, game not paused. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "All venues are asked with the game's code and with the set, also after a member or the household changes. off: the game walks each time, BROKEN. on: one set for a search and no different answer, FIXED.",
+    "switches": [
+      "venueaskonce"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venueaskonce": false
+        },
+        "mustMatch": "\"venueaskonce\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueAskOnceCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueAskOnceCheck",
+          "args": [
+            "time"
+          ]
+        },
+        "mustMatch": "venues, ns a question: game",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueAskOnceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venueaskonce": true
+        },
+        "mustMatch": "\"venueaskonce\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueAskOnceCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueAskOnceCheck",
+          "args": [
+            "time"
+          ]
+        },
+        "mustMatch": "venues, ns a question: game",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueAskOnceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "venueaskonce": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "venueaskonce force (switch off): 94 venues; now 94 asked, 3 yes, 0 different; from the set 0, sets for one search 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "venueaskonce force (switch on): 94 venues; now 94 asked, 3 yes, 0 different; from the set 376, sets for one search 1, errors 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "venueaskonce result (switch off): would 121260=1, done 121261=0, errors 121262=0"
+        ],
+        "noMatch": [
+          "venueaskonce result (switch off): would 121260=0, done 121261=0, errors 121262=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "venueaskonce force (switch on): 94 venues; now 94 asked, 3 yes, 0 different; from the set 376, sets for one search 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "venueaskonce force (switch on): 94 venues; now 94 asked, 3 yes, 0 different; from the set 376, sets for one search 1, errors 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "venueaskonce result (switch on): would 121260=0, done 121261=1, errors 121262=0"
+        ],
+        "noMatch": [
+          "venueaskonce result (switch on): would 121260=0, done 121261=1, errors 121262=2",
+          "venueaskonce result (switch on): would 121260=0, done 121261=0, errors 121262=0"
+        ]
+      },
+      "venues, ns a question: game": {
+        "match": [
+          "venueaskonce time (switch off): venues, ns a question: game"
+        ],
+        "noMatch": [
+          "venueaskonce time (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
