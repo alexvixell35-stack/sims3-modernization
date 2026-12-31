@@ -1,6 +1,6 @@
 # 12623. Arrival spots are remembered per kind of visitor (2026-12-31)
 
-Status: first part proven in game 2026-12-31 (forced run solo-2325b); it did not cure the natural case. Second part (section "What the first version missed") built, NOT RUN. Source `mods/ts3fixes/src/SpotWho.cs`, check in `SpotWhoChecks.cs`. No tuning file changes, nothing new in a save, no game method hooked.
+Status: both parts proven in game 2026-12-31 (forced runs solo-2325b and solo-2325e); the natural case is gone in a 48-minute run (ar-rs4). Source `mods/ts3fixes/src/SpotWho.cs`, check in `SpotWhoChecks.cs`. No tuning file changes, nothing new in a save, no game method hooked.
 This is a bug of this project, not of the game. Mutation run: skipped.
 
 | Switch | Default | Counters (would / kept apart / errors) |
@@ -54,3 +54,22 @@ Sunset Valley, simler90's core in the game, switch off then on in one load, erro
 The two arms ended at different houses: the check walks through the homes in order and skips a house where the visitor gets no arrival spot at all, most likely that happened at the first house with the switch on (the visitor would then walk there, as in the game without the shortcut). Nobody was moved in this check. A whole trip with a real arrival was not played through.
 
 A first version of the check (solo-2325a) looked inside houses and found no such spot in 48 tries: from inside a house a visitor may walk out. Only balconies and terraces trap one.
+
+## Second part: result (2026-12-31)
+
+Forced run solo-2325e, Sunset Valley, simler90's core in the game, switch off then on in one load, errors 0. Lots looked at 5, spots asked 50.
+
+| | Off | On |
+|---|---|---|
+| Arrival spot of an uninvited visitor, with a terrace offered | the terrace, 3 m above the ground | 10 m away, on the ground |
+| He can leave it | no | yes |
+
+Natural runs, Isla Paradiso, 48 minutes each, all fixes on; visitors seen standing on the locked terrace (level 4) of the same home:
+
+| Run | `spotwho` | Seen there |
+|---|---|---|
+| ar-rs1 | not in the build | 4 |
+| ar-rs3 | first part only | 9 |
+| ar-rs4 | both parts | 0 |
+
+One run per row and towns differ from run to run, so the size of the difference is not exact.
