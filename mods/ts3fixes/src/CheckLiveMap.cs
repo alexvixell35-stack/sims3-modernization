@@ -438,6 +438,7 @@ namespace Ts3Fixes
                 case "fundsnochange": return EpLive(typeof(FncHook), 1);
                 case "funexittest": return EpJoin(EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxFunHook), 3)), EpLive(typeof(AfxPickHook), 1));
                 case "funexittesthh": return EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxPickHook), 1));
+                case "gallerygo": return EpJoin(EpLive(typeof(GgoGymHook), 1), EpLive(typeof(GgoLibraryHook), 1));
                 case "genealogycycle": return EpLive(typeof(GgHook), 4, "sGgAnc", sGgAnc, null);
                 case "geniebanish": return EpLive(typeof(GbHook), 0);
                 case "ghostageupgrave": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(GlAgeUpHook), 0, "sGlStandardExit", sGlStandardExit, 2), EpLive(typeof(GlChessHook), 0)), EpLive(typeof(GlGenieHook), 0)), EpLive(typeof(GlReaperRunHook), 0)), EpLive(typeof(GlSpawnHook), 0));
@@ -461,6 +462,7 @@ namespace Ts3Fixes
                 case "gigwaitleave": return EpJoin(EpLive(typeof(GwSingerHook), 0), EpLive(typeof(GwStylistHook), 0));
                 case "gm6trace": return EpJoin(EpLive(typeof(AutB14Hook), 0), EpLive(typeof(AutChooseHook), 0));
                 case "goalhhexempt": return EpLive(typeof(RouteBackoffHook), 4);
+                case "goboroom": return EpLive(typeof(GbrHook), 1, "sGbrDelay", sGbrDelay, typeof(float), "sGbrOwn", sGbrOwn, null);
                 case "gohereboatlist": return EpLive(typeof(B12GbHook), 2, "sGbBoat", sGbBoat, null, "sGbTrain", sGbTrain, null);
                 case "goodbyepure": return EpLive(typeof(BGbHook), 1);
                 case "gossippets": return EpLive(typeof(GopHook), 1);
@@ -595,6 +597,7 @@ namespace Ts3Fixes
                 case "lifeguardrelist": return EpJoin(EpJoin(EpLive(typeof(LgrCandHook), 1, "sLgrPushed", sLgrPushed, null), EpLive(typeof(LgrInjuryHook), 1)), EpLive(typeof(LgrPanicHook), 1));
                 case "lifeguardsurvey": return EpLive(typeof(BLgHook), 1, "sLgAlarm", sLgAlarm, null, "sLgRemove", sLgRemove, 0);
                 case "lifespantext": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
+                case "lightcancel": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LcaBubbleHook), 1), EpLive(typeof(LcaClubHook), 1)), EpLive(typeof(LcaColorHook), 1)), EpLive(typeof(LcaGlobeHook), 1)), EpLive(typeof(LcaLevelHook), 1)), EpLive(typeof(LcaPlantHook), 1)), EpLive(typeof(LcaShowHook), 1)), EpLive(typeof(LcaStageHook), 1));
                 case "lightcustom": return EpLive(typeof(B12LcHook), 2);
                 case "lightningweights": return EpLive(typeof(B13LwHook), 1, "sLwWeights", sLwWeights, null, "sLwWeights", sLwWeights, "static");
                 case "linewaitlog": return EpJoin(EpJoin(EpLive(typeof(LdsQueueHook), 1), EpLive(typeof(ShlAcquireHook), 0)), EpLive(typeof(ShlLaneHook), 1));
