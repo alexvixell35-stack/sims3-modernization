@@ -23,9 +23,12 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x004A8380, 0x004A86A0},
     {0x004A850F, 0x004A882F},
     {0x004AA1B0, 0x004AA490},
+    {0x004AAFF0, 0x00000000},
+    {0x004AD020, 0x00000000},
     {0x004AFFC0, 0x004B0110},
     {0x004B009E, 0x004B01EE},
     {0x004B1AE0, 0x004B1CB0},
+    {0x004B2770, 0x00000000},
     {0x004B2D00, 0x004B2ED0},
     {0x004B2E78, 0x004B3048},
     {0x004B2E7E, 0x004B304E},
@@ -246,6 +249,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00624F70, 0x009EE710},
     {0x006250A0, 0x006258C0},
     {0x00625140, 0x00625960},
+    {0x006258F0, 0x00000000},
     {0x00626210, 0x006269D0},
     {0x00626220, 0x006269E0},
     {0x00626270, 0x00626A30},
@@ -515,7 +519,10 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x007294F0, 0x00729460},
     {0x00729E80, 0x00729DF0},
     {0x0072DB80, 0x0072DB00},
+    {0x0072DB9F, 0x00000000},
     {0x0072DBD0, 0x0072DB50},
+    {0x0072DC00, 0x00000000},
+    {0x0072DC60, 0x00000000},
     {0x00731D00, 0x00731C10},
     {0x00731D40, 0x00731C50},
     {0x007324E0, 0x007323F0},
@@ -1466,6 +1473,8 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00F98A58, 0x0103FD88},
     {0x00F9A5AC, 0x00F9B5B4},
     {0x00FB24F8, 0x00FB3508},
+    {0x00FB2840, 0x00000000},
+    {0x00FB2CD0, 0x00000000},
     {0x00FB2DA0, 0x00FB3DB0},
     {0x00FB901C, 0x00FBA05C},
     {0x00FBA5CC, 0x00FBB624},
@@ -1939,4 +1948,4 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x004DAED1 no-retail-1.67-address native/ts3native/dirwatch.cpp
 // unresolved: 0x004DAF06 no-retail-1.67-address native/ts3native/dirwatch.cpp
 // unresolved: 0x004DAF22 no-retail-1.67-address native/ts3native/dirwatch.cpp
-constexpr int ts3addr_count = 1776;
+constexpr int ts3addr_count = 1785;
