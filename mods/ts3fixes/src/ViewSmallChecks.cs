@@ -88,8 +88,8 @@ namespace Ts3Fixes
             s.SetForward(fwd);
             foreach (GameObject o in made) if (!o.HasBeenDestroyed) o.Destroy();
             if (tried[0] < 1 || tried[1] < 1 || tried[2] < 1) { sVwsLine = "too few things to look at (" + tried[0] + ", " + tried[1] + ", " + tried[2] + ", stones laid " + made.Count + "); verdict: SETUP"; return; }
-            bool none = ok[0] == 0 && ok[1] == 0, most = ok[0] * 2 > tried[0] && ok[1] * 2 > tried[1], statue = ok[2] > 0;
-            sVwsLine = "a place to look at wildflowers from " + (ok[1] * 2 > tried[1]) + ", at stones and gems " + (ok[0] * 2 > tried[0]) + ", at a statue or fountain " + statue
+            bool none = ok[0] * 2 < tried[0] && ok[1] * 2 < tried[1], most = ok[0] * 2 > tried[0] && ok[1] * 2 > tried[1], statue = ok[2] > 0;
+            sVwsLine = "a place to look at wildflowers from: " + ok[1] + " of " + tried[1] + ", at stones and gems: " + ok[0] + " of " + tried[0] + ", at statues and fountains: " + ok[2] + " of " + tried[2]
                 + "; verdict: " + (!statue || none == most ? "WRONG" : none ? "BROKEN" : "FIXED");
         }
 
