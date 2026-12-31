@@ -1,0 +1,46 @@
+using System;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Careers;
+using Sims3.SimIFace;
+
+namespace Ts3Fixes
+{
+    // worktriptime (docs/12625), ON by default (our own bug). No tuning change, no game method hooked.
+    // EA remembers how long the last five trips to work took and sends the Sim off that much before the shift (Career.AverageTimeToReachWork,
+    // Occupation.CreateGoToWorkHandle). A townie out of view is put at the door by our shortcuts, so EA stored about 0 hours each time, and after
+    // five shifts he was sent off when the shift began. Seen by the player, he then comes late by the whole trip.
+    // Career.UpdateHistoryOfTimeTakeToReachWork stores only the first time of a shift. So the shortcut stores a time that fits the distance before EA
+    // stores its own. Saves heal within five shifts.
+    public static partial class Fixes
+    {
+        const int kWttWould = 121060;  // trips that will be stored as no time (off) / stored with a time that fits (on) / errors
+        const float kWttMaxHours = 1.5f;  // EA lets a Sim start up to 2 hours early
+
+        static void ApplyWorkTripTime()
+        {
+            AppliedLog().Add("worktriptime: a trip to work out of view counts with the time it would take (docs/12625)");
+        }
+
+        internal static float WttHours(float metres)
+        {
+            float h = UfPreCore.TravelMinutes(metres, true) / 60f;
+            return h > kWttMaxHours ? kWttMaxHours : h;
+        }
+
+        // called right before a Sim is put at the building
+        static void WttNote(Sim a, Vector3 goal)
+        {
+            try
+            {
+                if (a == null || !(a.CurrentInteraction is WorkInRabbitHole)) return;
+                Career job = a.OccupationAsCareer;
+                if (job == null) return;
+                if (!ShortcutOn("worktriptime")) { PatchCounters()[kWttWould]++; return; }
+                job.UpdateHistoryOfTimeTakeToReachWork(WttHours((goal - a.Position).Length()));
+                PatchCounters()[kWttWould + 1]++;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kWttWould + 2]++; }
+        }
+    }
+}

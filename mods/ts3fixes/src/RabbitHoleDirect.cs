@@ -54,6 +54,7 @@ namespace Ts3Fixes
                 int gate = RabbitHoleDirectCore.DirectGate(DoorSeen(proxy, pos), NoOpBefore(beforeEntering));
                 if (gate == RabbitHoleDirectCore.kRhdRefuse) { c[1447]++; return kRhdPass; }
                 bool fade = gate == RabbitHoleDirectCore.kRhdFade, ok = false;
+                WttNote(a, pos);  // worktriptime (docs/12625)
                 PlaceSim(a, pos, fwd, "rabbithole direct obj " + proxy.ObjectId.Value);
                 try
                 {
