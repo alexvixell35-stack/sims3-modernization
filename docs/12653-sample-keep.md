@@ -31,7 +31,7 @@ Fix: the key is written as 0, which the import reads as "no collector".
 
 - `dnasamplekeep-force`: a donor whose record says another world, exported and imported with the game's code, then the game's validity pass some seconds later.
 - `samplecollector-force`: a sample with and without a collector, exported and imported.
-Both work in one world; a real trip is still to be tested.
+Both work in one world; the real trip is below.
 
 ## Result (2026-12-31, run solo-2356b)
 
@@ -44,4 +44,15 @@ Forced tests in game, Sunset Valley, simler90's core installed, each switch off 
 
 In both cases a sample of a donor who is here works as before, and a sample of somebody the game has no record of is still lost.
 
-Not tested: a real trip. The test calls the game's export, import and world start check itself. The first run (solo-2356a) stopped because the test looked for the sample in the step it was made in.
+The forced test calls the game's export, import and world start check itself. The first run (solo-2356a) stopped because the test looked for the sample in the step it was made in.
+
+## A real trip (2026-12-31, run tl-trip1)
+
+Sunset Valley to France for two days and home again, with everything the game saves and loads on the way. Test build with this branch and three others (docs/12649, 12652, 12658) together, simler90's core installed. Switches on only; the off case is in the forced run above.
+
+| Sample in the pocket | Before | In France | At home |
+|---|---|---|---|
+| DNA of a townsperson who stays at home | there | there and valid | there and valid, its donor is back |
+| Fish sample found by a townsperson who stays at home | there | there, without its collector | there |
+
+Counters: 1 DNA sample kept at an import and 2 at the check of a world start, 1 sample written without its collector, 0 errors.
