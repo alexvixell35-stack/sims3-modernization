@@ -31,6 +31,10 @@ namespace Ts3Fixes
         static readonly Dictionary<Type, List<Type>> sSdOwners = new Dictionary<Type, List<Type>>();
         static readonly Dictionary<Type, List<IntPtr>> sSdOwn = new Dictionary<Type, List<IntPtr>>();
         static readonly Dictionary<Type, string> sSdState = new Dictionary<Type, string>();  // hook -> "mapped Owner" / reason
+        // docs/576 §1b: kept up to date per class. Counting all classes again at every swap (and once per class at world load) was
+        // quadratic: 7 s at startup and 11 s after a world load with 5,168 swaps.
+        static readonly Dictionary<Type, int> sSdExtra = new Dictionary<Type, int>();  // hook -> methods besides its pairs, as last counted
+        static int sSdMapped, sSdLeft;
 
         // Patch calls this for every swap that went in: owner = the target's class before the swap.
         static readonly List<KeyValuePair<Type, MethodInfo>> sSdTargets = new List<KeyValuePair<Type, MethodInfo>>();  // (hook, target)
@@ -48,6 +52,7 @@ namespace Ts3Fixes
                 if (!sSdOwn.TryGetValue(hook, out own)) { own = new List<IntPtr>(); sSdOwn[hook] = own; }
                 if (replacement != null) own.Add(replacement.MethodHandle.Value);
                 if (stub != null) own.Add(stub.MethodHandle.Value);
+                sSdExtra.Remove(hook);  // its pairs changed: count again
                 SdSync(hook);
             }
             catch (Exception) { PatchCounters()[2688]++; }
@@ -71,17 +76,26 @@ namespace Ts3Fixes
         static void SdSync(Type hook)
         {
             List<Type> owners = sSdOwners[hook];
-            int extra = SdExtra(hook, sSdOwn[hook]);
+            int extra;
+            if (!sSdExtra.TryGetValue(hook, out extra)) { extra = SdExtra(hook, sSdOwn[hook]); sSdExtra[hook] = extra; }
             bool on = ShortcutOn("swapdelegates");
             bool map = on && SdEligible(owners.Count, extra);
             // self = no remap (Simulator.TypeFoundHandler returns false when the name is unchanged)
             ScriptCore.ScriptProxy.SetLogicReplacement(hook.FullName, map ? owners[0].FullName : hook.FullName);
-            sSdState[hook] = map ? "mapped " + owners[0].FullName
+            string before;
+            if (sSdState.TryGetValue(hook, out before)) SdCount(before, -1);
+            string now = map ? "mapped " + owners[0].FullName
                 : !on ? "off" : owners.Count != 1 ? "left alone: " + owners.Count + " owners" : "left alone: " + extra + " other methods";
-            int mapped = 0, left = 0;
-            foreach (KeyValuePair<Type, string> kv in sSdState) { if (kv.Value.StartsWith("mapped")) mapped++; else if (kv.Value.StartsWith("left")) left++; }
+            sSdState[hook] = now;
+            SdCount(now, 1);
             int[] c = PatchCounters();
-            c[2687] = mapped; c[2688] = left;
+            c[2687] = sSdMapped; c[2688] = sSdLeft;
+        }
+
+        // "mapped ..." and "left alone: ..." are counted, "off" is not.
+        static void SdCount(string state, int n)
+        {
+            if (state[0] == 'm') sSdMapped += n; else if (state[0] == 'l') sSdLeft += n;
         }
 
         // World load (Instantiator): the tuning is read by now; re-apply the table so a tuning change takes effect for the

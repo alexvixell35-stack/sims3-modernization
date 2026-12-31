@@ -100,6 +100,13 @@
 
 **Not covered.** A player who uninstalls our package keeps saves that name hook classes. Avoiding that needs a write-side change, which would be the formatter `Write` methods. That is parked.
 
+### §1b Load time (2026-12-31)
+
+`SdSync` ran at every swap and once per hook class at every world load, and each time counted the "mapped" and "left alone" classes of the whole table again with a
+culture-aware `StartsWith`. Its cost grew with the square of the number of swaps [measured, Bridgeport, diagnostic build with 5,168 swaps]: 6.9 s at startup and 11.5 s
+after the world load. Now the two counts are kept up to date per class, and the count of a class's other methods is kept until its swaps change. The table, the
+counters [2687] / [2688] and the switch are the same. Mutation run: skipped.
+
 ## §2 resetinusefree: items stay "in use" after a Sim reset
 
 **Scan.** `inuse_scan.py` covered the 53 `Inventory.SetInUse` call sites. For each site it found the enclosing class and method, and whether the class clears the mark in `Cleanup` or a finally path. 22 classes clear it in `Cleanup` and are safe. The rest clear it only on the success path, or never:
