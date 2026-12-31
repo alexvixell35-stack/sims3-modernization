@@ -500446,7 +500446,7 @@
       {
         "cmd": "buy_object",
         "args": {
-          "name": "guitar",
+          "type": "Guitar",
           "near": "lot:7787005354166349920",
           "free": true,
           "must_place": true,
@@ -501363,7 +501363,7 @@
       {
         "cmd": "buy_object",
         "args": {
-          "name": "guitar",
+          "type": "Guitar",
           "near": "lot:7787005354166349920",
           "free": true,
           "must_place": true,
@@ -505382,7 +505382,7 @@
       {
         "cmd": "buy_object",
         "args": {
-          "name": "guitar",
+          "type": "Guitar",
           "near": "lot:7787005354166349920",
           "free": true,
           "must_place": true,
@@ -505874,37 +505874,30 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.RcIsOut",
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
-            "7787005354166349920"
+            "recloud-instate:0x6C11001CBF267060"
           ]
         },
         "until": {
           "cmd": "reflect_call",
           "args": {
-            "path": "Ts3Fixes.Fixes.RcIsOut",
+            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
             "args": [
-              "7787005354166349920"
+              "recloud-instate:0x6C11001CBF267060"
             ]
           },
           "all": [
             {
               "path": "",
-              "matches": "^false$"
+              "matches": "instate lot=0x6C11001CBF267060 clouded=0 "
             }
           ],
           "everyS": 5,
           "maxS": 240,
-          "progress": {
-            "cmd": "native_log",
-            "args": {
-              "match": "^ts3fixes: recloud"
-            },
-            "maxS": 150
-          },
-          "hollow": "the lot never came back in"
+          "hollow": "the lot's content never came back in"
         },
-        "note": "repaired in the background from the older page: the lot comes in on its own"
+        "note": "repaired in the background from the older page: the content is in. RcIsOut stays true here, only the held check clears it"
       },
       {
         "cmd": "reflect_call",
@@ -505932,7 +505925,7 @@
           "maxS": 30,
           "hollow": "no frozen check waits: the save would not fall between repair and check"
         },
-        "note": "the lot is in (RcIsOut false above) and a check still waits"
+        "note": "the lot is in (clouded=0 above) and a check still waits"
       },
       {
         "cmd": "save_game",
@@ -506248,6 +506241,14 @@
         "noMatch": [
           "recloud: instate lot=0x6C11001CBF267060 check=none checks=1 frozen-checks=1 backoff-s=0",
           "recloud: instate lot=0x6C11001CBF267060 check=passes=1 replayed=0 held=0 parked=0 wbd-left=0 checks=1 frozen-checks=0 backoff-s=0"
+        ]
+      },
+      "instate lot=0x6C11001CBF267060 clouded=0 ": {
+        "match": [
+          "recloud: instate lot=0x6C11001CBF267060 clouded=0 sliced=1 queued=0 flight=0 queue=0 loading=0 check=passes=0 replayed=0 held=0 parked=0 wbd-left=0 checks=1 frozen-checks=1 backoff-s=0 fails=0 settle=none"
+        ],
+        "noMatch": [
+          "recloud: instate lot=0x6C11001CBF267060 clouded=1 sliced=1 queued=0 flight=0 queue=0 loading=0 check=none checks=0 frozen-checks=0 backoff-s=0 fails=0 settle=none"
         ]
       }
     }
@@ -540194,7 +540195,7 @@
       {
         "cmd": "buy_object",
         "args": {
-          "name": "guitar",
+          "type": "Guitar",
           "near": "lot:7787005354166349920",
           "free": true,
           "must_place": true,
