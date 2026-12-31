@@ -310,6 +310,14 @@ namespace Ts3Fixes
             sSbTask = Simulator.AddObject(new LoopTask(SbWork));
         }
 
+        // EA refuses a save while a modal window is open. The "Saving..." window of the save before this one closes after its write, and
+        // a refused try was taken for a failed save: the game went to a second file and the player read "Your save did not work"
+        static bool SbWindow()
+        {
+            try { return Sims3.UI.UIManager.GetModalWindow() != null || Sims3.UI.ScreenGrabController.InProgress; }
+            catch (Exception) { return false; }
+        }
+
         static void SbWork()
         {
             SbReq r;
@@ -319,7 +327,8 @@ namespace Ts3Fixes
                 sSbNow = r;
                 // before SaveName changes: the running save and the other waiters still read it
                 int last = System.Environment.TickCount, waited = 0; ulong by = sSbBy.Value;
-                while ((SbBusy() || SbLent()) && !SbTurn("save", ref last, ref waited, ref by)) Simulator.Sleep(0);
+                // mutant: ["a queued save starts under the first save's window", "(SbBusy() || SbLent() || SbWindow())", "(SbBusy() || SbLent())"]
+                while ((SbBusy() || SbLent() || SbWindow()) && !SbTurn("save", ref last, ref waited, ref by)) Simulator.Sleep(0);
                 if (sSbNow != r) return;
                 if (!sSbList.Contains(r)) continue;   // asked again meanwhile
                 sSbToldLate = sSbRelisted = 0;

@@ -249,6 +249,8 @@ class ResetException : Exception { }
 delegate uint W();
 namespace Sims3 { namespace UI {
   public interface IOptionsModel { string SaveName { get; set; } bool SaveGame(bool a, bool b, bool c); }
+  public static class UIManager { public static object Modal; public static object GetModalWindow() { return Modal; } }
+  public static class ScreenGrabController { public static bool InProgress; }
   public class Responder { public static Responder Instance = new Responder(); public IOptionsModel OptionsModel; } } }
 struct ObjectGuid { public int N; public ulong Value; public static ObjectGuid InvalidObjectGuid; }
 namespace Sims3 { namespace Gameplay { public delegate void Function(); } }
@@ -366,6 +368,9 @@ static partial class Fixes {
     s.SaveName = "mine.sims3"; busy = true; s.All.Clear(); SbQueueLater("a.sims3", false, true); Simulator.Run(); ok &= string.Join(",", s.All.ToArray()) == "new.sims3"; s.All.Clear(); Simulator.Q.Clear(); said.Clear();
     s.SaveName = "mine.sims3"; busy = true; s.Fails = 1; SbQueueLater("a.sims3", false, false); Simulator.Run(); ok &= string.Join(",", s.All.ToArray()) == "a.sims3,new.sims3" && !said.Contains(kSbLaterLost) && !Owed(); s.All.Clear(); Simulator.Q.Clear(); said.Clear();
     s.SaveName = "mine.sims3"; busy = true; s.Fails = 1; CloudedSaveGuardCore.sTold = true; s.During = delegate { SbBusyTell("save", "a.sims3", false, true); }; SbQueueLater("a.sims3", false, false); Simulator.Run(); CloudedSaveGuardCore.sTold = false; ok &= string.Join(",", s.All.ToArray()) == "a.sims3,new.sims3"; s.All.Clear(); Simulator.Q.Clear(); said.Clear();
+    // the "Saving..." window of the save before is still open (EA refuses under it): the queued save waits for it, one write under its own name
+    s.SaveName = "mine.sims3"; busy = false; Sims3.UI.UIManager.Modal = s; Simulator.OnSleep = delegate { Sims3.UI.UIManager.Modal = null; }; s.During = delegate { ok &= Sims3.UI.UIManager.Modal == null; };
+    SbQueueLater("a.sims3", false, false); Simulator.Run(); ok &= string.Join(",", s.All.ToArray()) == "a.sims3" && !Owed(); Sims3.UI.UIManager.Modal = null; Simulator.OnSleep = null; s.All.Clear(); Simulator.Q.Clear(); said.Clear();
     // the worker's claim is dropped under its write (a waiter's ceiling) and the late write lists the game again under a new name: SbWork
     // tries it no second time, the listed one is written once
     s.SaveName = "mine.sims3"; busy = true; s.Fails = 1; s.During = delegate { SbDrop(); SbTellLate(); }; SbQueueLater("a.sims3", false, false); Simulator.Run();
@@ -578,7 +583,7 @@ const laterMut: [string, string][] = [['SbSet(m, want);\n', '\n'], ['SbBack(m, b
   ['&& unchecked(now - sSbHeldAt) < kSbHeldMs', ''], ['SbPending() && ', ''], ['SgNotice(kSbQuitHeld); ', ''], ['SbNoteWrite(r.Name);', '']];
 for (const [from, to] of [['if (name != null) SbSet(m, name);', ''], ['m.SaveGame(true,', 'm.SaveGame(false,'], ['forceSaveAs ? null : ', ''], ['null, saveAs)', 'null, false)'], ['&& !SbLent() ||', '||'],
   ['sSbList.RemoveAll(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase));', ''], ['r.Name, name, StringComparison.OrdinalIgnoreCase', 'r.Name, name, StringComparison.Ordinal'], ['!x.Owed || !SbSaveOff()', '!SbSaveOff()'], ['!x.Owed || !SbSaveOff() &&', '!x.Owed ||'],
-  ['while ((SbBusy() || SbLent()) && !SbTurn("save", ref last, ref waited, ref by)) Simulator.Sleep(0);', ''], ['if (sSbNow != r) return;\n', '\n'], ['if (sSbNow != r) return;   //', '//'], ['if (!sSbList.Contains(r)) continue;', ''], ['&& sSbList.Contains(r) && sSbRelisted', '&& sSbRelisted'], ['r.NewName ? SbRetry(r) : ', ''], ['&& sSbRelisted != Simulator.CurrentTask.Value) ok', ') ok'], ['SbQueueLater(SbAsked(), false, true)', 'false'],
+  ['while ((SbBusy() || SbLent() || SbWindow()) && !SbTurn("save", ref last, ref waited, ref by)) Simulator.Sleep(0);', ''], ['SbLent() || SbWindow())', 'SbLent())'], ['if (sSbNow != r) return;\n', '\n'], ['if (sSbNow != r) return;   //', '//'], ['if (!sSbList.Contains(r)) continue;', ''], ['&& sSbList.Contains(r) && sSbRelisted', '&& sSbRelisted'], ['r.NewName ? SbRetry(r) : ', ''], ['&& sSbRelisted != Simulator.CurrentTask.Value) ok', ') ok'], ['SbQueueLater(SbAsked(), false, true)', 'false'],
   ['if (!sSbList.Remove(r) || ok || ', 'sSbList.Remove(r); if (ok || '], ['bool mine = SbClaim();   // SbWork', 'bool mine = false;   // SbWork'], ['if (name != null && !SbLate()) m.SaveName = now; SbRelease(mine);', 'if (name != null && !SbLate()) m.SaveName = now;'], ['sSbNow ?? (', '(false ? null : '],
   ['sSbList.Remove(r);\n', '\n'], ['&& !sSbOwnLoad && !SbPending())', '&& !sSbOwnLoad)'], ['SgNotice(kSbLaterLost); SbDropAll();', 'SgNotice(kSbLaterLost);']]) laterMut.push([from, to]);
 laterMut.push(['sSbTask = Simulator.AddObject', 'Simulator.AddObject']);
