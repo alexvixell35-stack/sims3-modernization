@@ -37,8 +37,6 @@ namespace Ts3Fixes
         delegate void PplVoid();
         delegate void BheLoop(StateMachineClient smc, InteractionInstance.LoopData ld);
         static readonly List<Sim> sTrtSims = new List<Sim>();
-        static GameObject sJpdStage;
-        static Lot sJpdStageLot;
         static readonly List<GameObject> sTrtMade = new List<GameObject>();
         static Sim sJpdHost;
         static Sim[] sJpdBuyers;
@@ -80,8 +78,6 @@ namespace Ts3Fixes
         {
             int n = 0, bad = 0;
             sJpdStop = true;
-            if (sJpdStage != null && !sJpdStage.HasBeenDestroyed) typeof(GameObject).GetField("mLotCurrent", kInstAll).SetValue(sJpdStage, sJpdStageLot);
-            sJpdStage = null;
             if (sJpdBuyers != null && sJpdBuyers[0] != null && !sJpdBuyers[0].HasBeenDestroyed)
                 try { JpdRelease(sJpdBuyers[0]); sJpdBuyers[0].BuffManager.RemoveElement(BuffNames.Juiced); } catch (ResetException) { throw; } catch (Exception) { bad++; }
             sJpdBuyers = null;
@@ -101,15 +97,14 @@ namespace Ts3Fixes
             sJpdHost = TrtNpc(me);
             sJpdBuyers = new Sim[] { me, TrtNpc(me), TrtNpc(me) };
             sJpdBar = TrtBuy("bar", typeof(Bar), me.LotHome) as Bar;
-            GameObject stage = null;
-            foreach (ShowStage s in Sims3.Gameplay.Queries.GetObjects<ShowStage>()) stage = s;  // bought by the step before, or one of the town
+            // The catalogue has no stage for us: EA's stage class on the bar's model. It is never put in the world.
+            GameObject stage = sJpdBar == null ? null : Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld(sJpdBar.GetResourceKey(), typeof(ShowStageSmall).FullName, null) as ShowStage;
+            if (stage != null) sTrtMade.Add(stage);
             sJpdTray = sJpdHost == null ? null : Sims3.Gameplay.GlobalFunctions.CreateObject("barTray", sJpdHost.Position, sJpdHost.Level, Vector3.UnitZ) as BarTray;
             if (sJpdHost == null || sJpdBuyers[1] == null || sJpdBuyers[2] == null || sJpdBar == null || stage == null || sJpdTray == null)
                 return "proprietor " + (sJpdHost != null) + ", customers " + (sJpdBuyers[1] != null && sJpdBuyers[2] != null) + ", bar " + (sJpdBar != null) + ", stage " + (stage != null) + ", tray " + (sJpdTray != null) + "; verdict: SETUP";
             sTrtMade.Add(sJpdTray);
-            sJpdStage = stage;
-            sJpdStageLot = stage.LotCurrent;
-            typeof(GameObject).GetField("mLotCurrent", kInstAll).SetValue(stage, me.LotHome);  // the stage only says on which lot the customers must be; put back by clean
+            typeof(GameObject).GetField("mLotCurrent", kInstAll).SetValue(stage, me.LotHome);  // the stage only says on which lot the customers must be
             Proprietor role = new Proprietor();
             typeof(Role).GetField("mSim", kInstAll).SetValue(role, sJpdHost.SimDescription);
             typeof(Role).GetField("mRoleGivingObject", kInstAll).SetValue(role, stage);

@@ -316972,21 +316972,6 @@
         "note": "a selected Sim; a fresh town has none"
       },
       {
-        "cmd": "buy_object",
-        "args": {
-          "type": "ShowStage",
-          "name": "stage",
-          "max_tries": 20000,
-          "free": true,
-          "near": "@far",
-          "must_place": true
-        },
-        "waitS": 5,
-        "timeoutS": 120,
-        "setup": true,
-        "note": "a stage on a far community lot; the proprietor's role needs one"
-      },
-      {
         "cmd": "patches",
         "args": {
           "juicepaid": false
