@@ -31,7 +31,7 @@ Left out: the pedestal that keeps its in-use look when the sale of a Plumbot fal
 
 ## Test
 
-- `askmajor-force`: the game's own menu test and the talk it makes, for a Sim with the topic During University but no degree, a student, a graduate, and a student whose major is known.
+- `askmajor-force`: the game's own menu test and the talk it makes, for a Sim with the topic During University but no degree, a student, a graduate, and a student whose major is known. simler90's core mod has the right rule already; with it the game's own rule is worked out in the check and only our part answers. The line says so, and it is a simulated proof.
 - `cardtrickskill-force`: a hired magician does the card trick with the game's own order, and the level is read from the running animation. For a magician of the career the trick is not played: the level it gives its animation is read, without the skill and with magic skill 10.
 - `onebottle-force`: a Sim walks to a high chair with the game's own Give Bottle. While he walks another bottle is put on the chair, as the order of another Sim does. A grown Sim stands in for the toddler, so that nobody drinks in between.
 - `traintrychoice-force`: the game's own end of the WooHoo social for two couples. Two stations that exist only for that moment stand in for those of Oasis Landing, so no trip is made. Read is the choice in the first couple's order.

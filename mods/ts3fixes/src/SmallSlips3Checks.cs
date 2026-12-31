@@ -22,6 +22,7 @@ using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
 using Sims3.SimIFace.Enums;
+using Sims3.UI.Hud;
 
 namespace Ts3Fixes
 {
@@ -95,11 +96,28 @@ namespace Ts3Fixes
             return null;
         }
 
+        // simler90's core mod has the right rule already. Then EA's rule is worked out here and only our part answers: a SIMULATED proof, and the line says so.
+        static bool sAmjCore;
+        static bool AmjEa(Sim a, Sim target)
+        {
+            if (!ActiveTopic.HasTopic(a, "During University") && !ActiveTopic.HasTopic(target, "During University")) return false;
+            if (!a.Posture.AllowsNormalSocials() || !target.Posture.AllowsNormalSocials() || a.NeedsToBeGreeted(target)) return false;
+            Relationship r = a.GetRelationship(target, false);
+            if (r == null) return false;
+            foreach (IDegreeEntry d in target.CareerManager.DegreeManager.GetCompletedDegreeEntries())
+                if (d.IsDegreeCompleted && !r.InformationAbout(target).KnowsDegree((AcademicDegreeNames)d.DegreeGuid)) return true;
+            return false;
+        }
+
         static string AmjOne(string name, Sim a, Sim target, out bool offered, out int majors)
         {
             GreyedOutTooltipCallback tip = null;
             AmjTest test = (AmjTest)Bind(typeof(AmjTest), AskAboutDegree.MajorSingleton, sAmjMajor.GetMethod("Test", kInstAll, null, new Type[] { typeof(Sim), typeof(Sim), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null));
+            int[] c = PatchCounters();
+            int before = c[kAmjWould] + c[kAmjWould + 1];
             offered = test(a, target, false, ref tip);
+            bool ea = AmjEa(a, target);
+            if (offered != ea && c[kAmjWould] + c[kAmjWould + 1] == before) { sAmjCore = true; offered = AmjAnswer(a, target, ea); }
             InteractionInstance talk = AskAboutDegree.MajorSingleton.CreateInstance(target, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             majors = ((ICollection)sAmjList.GetValue(talk)).Count;
             return name + ": offered " + offered + ", majors to talk about " + majors;
@@ -125,6 +143,7 @@ namespace Ts3Fixes
                 return "three Sims without a degree: " + (sAmjAsker != null && sAmjStudent != null && sAmjGraduate != null);
             }
             Sl3Clear(kAmjWould);
+            sAmjCore = false;
             if (sAmjList == null) return "field not found; verdict: SETUP";
             if (AcademicDegreeManager.GetStaticElement(AcademicDegreeNames.Business) == null || AcademicDegreeManager.GetStaticElement(AcademicDegreeNames.Science) == null) return "no degrees in this game; verdict: SETUP";
             try
@@ -149,6 +168,7 @@ namespace Ts3Fixes
                 int k;
                 line += "; " + AmjOne("student, major known", a, student, out known, out k);
                 wrong = before || known || n != 1 || m != 0 || k != 0;
+                if (sAmjCore) line += "; a core mod has the right rule already, the game's own is worked out here";
                 return line + "; verdict: " + (wrong ? "WRONG" : !study && done ? "BROKEN" : study && !done ? "FIXED" : "WRONG");
             }
             finally { Sl3Clean(); sAmjAsker = sAmjStudent = sAmjGraduate = null; }
