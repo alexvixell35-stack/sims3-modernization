@@ -16,7 +16,7 @@ using Sims3.SimIFace;
 namespace Ts3Agent
 {
     // carpoolreload_force (docs/2287): the school bus of the active household over a save and a load. Keeps no state: everything is looked up again.
-    //   {op: "setup"}   selects a household with a pupil and a street, and puts the pupils at home with nothing to do
+    //   {op: "setup"}   puts the pupils of the active household at home with nothing to do
     //   {op: "look"}    ride: 0 no bus, 1 on its way, 2 waits at the lot, 3 pupils in it
     //   {op: "verdict"} an hour after the drop-off time: does every pupil go to school, or is there already?
     //   {op: "visit"}   after school: a pupil goes to a friend's home by one-shot bus, as in School.FriendsAfterSchool (dialog and dice left out)
@@ -105,16 +105,7 @@ namespace Ts3Agent
             if (op.StartsWith("visit") || op.StartsWith("trip")) return CrlOneShot(op);
             if (op == "setup")
             {
-                if (CrlPupils().Count == 0)
-                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                    {
-                        if (!CrlPupil(s) || s.Household == null || s.Household.IsSpecialHousehold || !s.LotHome.HasValidStreetParking()) continue;
-                        Sim grown = null;
-                        foreach (Sim o in s.Household.Sims) if (o.IsHuman && o.SimDescription.YoungAdultOrAbove) grown = o;
-                        if (grown == null) continue;
-                        PlumbBob.ForceSelectActor(grown);
-                        break;
-                    }
+                if (CrlPupils().Count == 0) throw new Exception("no pupil in the household: play a family with one first (switch_household)");
                 foreach (Sim s in CrlPupils())
                 {
                     s.InteractionQueue.CancelAllInteractions();

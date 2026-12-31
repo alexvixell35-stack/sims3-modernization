@@ -330031,6 +330031,14 @@
         "waitS": 2
       },
       {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Pala"
+        },
+        "waitS": 30,
+        "note": "a family with a schoolchild, on a lot a bus can reach"
+      },
+      {
         "cmd": "clock_hour",
         "args": {
           "hour": 5
@@ -330591,6 +330599,14 @@
           "dialogs": true
         },
         "waitS": 2
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Pala"
+        },
+        "waitS": 30,
+        "note": "a family with a schoolchild, on a lot a bus can reach"
       },
       {
         "cmd": "carpoolreload_force",
