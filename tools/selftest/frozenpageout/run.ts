@@ -204,7 +204,7 @@ function pins(s: Record<string, string>, xml: string): string[] {
   need(!/^using Sims3/m.test(core), 'the core has no game types');
   // ---- docs/399 sec. 10.2 gap fixes ----
   // O1-a: the household pre-decide runs after the first census and before the Global hold and the reset step
-  const pd = rc.indexOf('try { pre = RcPreDecide(lot, vector); if (pre == null && !sRcKeepWant.ContainsKey(id) && !sHsKeepPort.ContainsKey(id)) pre = OhRefusal(lot, vector, null, ohSeen); }'), gh = rc.indexOf('FpoGlobalHold(vector); yield return true;'), rsI = rc.indexOf('IEnumerator<bool> rs = FpoResetIter(lot, vector, rw, rn);'), cen = rc.indexOf('List<string> before = RcCensus(id, vector);');
+  const pd = rc.indexOf('try { pre = RcPreDecide(lot, vector); if (pre == null && !sRcKeepWant.ContainsKey(id) && !StRcKeepLot(lot) && !sHsKeepPort.ContainsKey(id)) pre = OhRefusal(lot, vector, null, ohSeen); }'), gh = rc.indexOf('FpoGlobalHold(vector); yield return true;'), rsI = rc.indexOf('IEnumerator<bool> rs = FpoResetIter(lot, vector, rw, rn);'), cen = rc.indexOf('List<string> before = RcCensus(id, vector);');
   need(cen > 0 && pd > cen && gh > pd && rsI > pd, 'O1-a: pre-decide between the census and the Global hold / reset');
   need(/if \(pre != null\)\s*\{[^}]*ans\[0\] = "recloud: " \+ rp; yield break;/.test(rc), 'O1-a: a pre-decide refusal ends the op');
   need(/catch \(Exception x\) \{ pre = "check threw[^}]*unknown scope/.test(rc), 'O1-a: a throw refuses (unknown scope)');
