@@ -107,6 +107,7 @@
  "UnseenRootMotion": ["unseenanim.cpp", "unseenrm.cpp"],
  "UnseenTable": ["unseentable.cpp"],
  "LevelPin": ["levelpin.cpp"],
+ "DxtBands": ["dxtbands.cpp"],
  "RefPackFast": ["rpfast.cpp"],
  "UiWarm": ["uiwarm.cpp"],
  "SceneFind": ["scenefind.cpp"],

@@ -24,7 +24,8 @@ static void TestApex() {
     g_apexModules[0] = mods0, g_apexModules[1] = mods1;
 
     // 2. config: defaults (lot group off), explicit false/true, CRLF, other tables, a longer name with the same prefix
-    const int defs = AXF_OBJECT_INDEX | AXF_FAST_CACHE | AXF_MEMORY_GUARD | AXF_RES_LOOKUP | AXF_FILE_LIST | AXF_FAST_MEMORY;
+    const int defs = AXF_OBJECT_INDEX | AXF_FAST_CACHE | AXF_MEMORY_GUARD | AXF_RES_LOOKUP | AXF_FILE_LIST | AXF_FAST_MEMORY |
+                     AXF_FAST_TEXTURE;
     assert(ApexSwitchesOn(NULL) == defs && ApexSwitchesOn("") == defs);
     assert(ApexSwitchesOn("[patches.FastCacheCompression]\r\nenabled = false\r\n[patches.LotObjectThrottle]\r\nenabled=true\r\n") ==
            ((defs & ~AXF_FAST_CACHE) | AXF_LOT));
