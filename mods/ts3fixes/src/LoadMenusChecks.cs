@@ -155,17 +155,16 @@ namespace Ts3Fixes
                 if (m == null) return "the Sim did not get the job; verdict: SETUP";
             }
             sLmStage = "house call";
-            // The finished call of the arm before is still in EA's list, one job a lot: take it out, and let EA look for a lot again.
-            System.Collections.IDictionary list = typeof(Occupation).GetField("mJobs", kInstAll).GetValue(m) as System.Collections.IDictionary;
-            List<object> old = new List<object>();
-            if (list != null) foreach (System.Collections.DictionaryEntry e in list) { Job j = e.Value as Job; if (j != null && j.Id == JobId.HouseCall) old.Add(e.Key); }
-            foreach (object k in old) list.Remove(k);
-            typeof(Medical).GetField("mHouseCallLot", kInstAll).SetValue(m, null);
-            typeof(Medical).GetField("mHouseCallSim", kInstAll).SetValue(m, null);
+            // EA gives no second house call on the same day: the arm "off" leaves its call open and "on" goes on with it.
             bool made = false;
-            for (int i = 0; i < 20 && !made; i++) made = m.InitiateHouseCall();  // EA picks a lot at random
-            MedicalJob call = null;
-            if (m.Jobs != null) foreach (Job j in m.Jobs) if (j.Id == JobId.HouseCall && (!j.HasBeenSetup || (j.PendingTasks != null && j.PendingTasks.Contains(TaskId.HouseCall)))) call = j as MedicalJob;
+            MedicalJob call = LmCall(m);
+            if (call == null)
+            {
+                for (int i = 0; i < 20 && !made; i++) made = m.InitiateHouseCall();  // EA picks a lot at random
+                call = LmCall(m);
+            }
+            else if (call.HasBeenSetup && call.TargetSim != null)
+                foreach (Sim s in new Sim[] { call.TargetSim, me }) if (LmCount(s, Medical.GiveFollowUpExamInteraction.Singleton) == 0) s.AddInteraction(Medical.GiveFollowUpExamInteraction.Singleton);  // as SetupTasks did
             if (call == null) return "no house call (made " + made + "); verdict: SETUP";
             sLmStage = "tasks";
             if (!call.HasBeenSetup) call.SetupTasks();
@@ -175,6 +174,7 @@ namespace Ts3Fixes
             int dead = 0, alive = 0, wrong = 0;
             string line = LmOne("patient", p, ref dead, ref alive, ref wrong, Medical.GiveFollowUpExamInteraction.Singleton);
             line += LmOne("doctor", me, ref dead, ref alive, ref wrong, Medical.GiveFollowUpExamInteraction.Singleton);
+            if (!ShortcutOn("loadmenus")) return line + "call left open; " + LmVerdict(dead, alive, wrong);
             m.PerformedFollowUp(false);  // EA's end of the examination: the task is done
             call.OnTaskComplete(TaskId.HouseCall, null);  // EA does this only for a doctor who stands on the lot; nothing happens the second time
             p.RemoveInteractionByType(Medical.GiveFollowUpExamInteraction.Singleton);
@@ -183,6 +183,13 @@ namespace Ts3Fixes
             bool stays = LmCount(p, Medical.GiveFollowUpExamInteraction.Singleton) == 0;
             if (!stays) wrong++;
             return line + "examined stays out " + stays + "; " + LmVerdict(dead, alive, wrong);
+        }
+
+        static MedicalJob LmCall(Medical m)
+        {
+            MedicalJob call = null;
+            if (m.Jobs != null) foreach (Job j in m.Jobs) if (j.Id == JobId.HouseCall && (!j.HasBeenSetup || (j.PendingTasks != null && j.PendingTasks.Contains(TaskId.HouseCall)))) call = j as MedicalJob;
+            return call;
         }
 
         static string LmClean()
