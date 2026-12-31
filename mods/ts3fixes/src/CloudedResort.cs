@@ -71,14 +71,13 @@ namespace Ts3Fixes
 
         // harness op "resort-own" (test world only): the active household buys the first resort lot, then the mark fact and the skip
         // predicate read it: both must keep the resort loaded.
-        static string RzOwn()
+        static string RzOwn(Lot target = null)
         {
             try
             {
                 Household hh = Household.ActiveHousehold;
                 if (hh == null || hh.RealEstateManager == null) return "cloudedresort: own no household";
-                Lot target = null;
-                foreach (object o in LotManager.AllLots) { Lot l = o as Lot; if (l != null && l.CommercialLotSubType == CommercialLotSubType.kEP10_Resort) { target = l; break; } }
+                if (target == null) foreach (object o in LotManager.AllLots) { Lot l = o as Lot; if (l != null && l.CommercialLotSubType == CommercialLotSubType.kEP10_Resort) { target = l; break; } }
                 if (target == null) return "cloudedresort: own no resort lot";
                 RzReset();
                 hh.RealEstateManager.AddToProperties(new PropertyData.Venue(target, hh.RealEstateManager));

@@ -3291,6 +3291,7 @@ namespace Ts3Fixes
             if (op == "resort-daily") return RzDaily();
             if (op == "resort-staff") return RsfCheck();   // CloudedResortStaff.cs
             if (op == "resort-own") return RzOwn();
+            if (op == "resort-own-staffed" || op == "resort-own-free") return RsfOwn(op == "resort-own-free");
             if (op.StartsWith("resort-hire:") || op.StartsWith("resort-pass:") || op.StartsWith("resort-sell:") || op == "resort-out" || op == "resort-in") return RsfHarness(op);
             if (op.StartsWith("catchup")) return CxCheck(op);   // docs/370 §54 harness
             if (op == "firepick") return CxFireCheck(op);   // test-only (docs/handoff/proof-fireparty-1231)

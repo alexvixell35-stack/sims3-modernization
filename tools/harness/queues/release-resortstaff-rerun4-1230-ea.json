@@ -1,0 +1,45 @@
+{
+  "note": "Rerun 4: rerun 3 could not page out Sparkling Sands (pinned: rabbit hole, as every Isla Paradiso resort). Now the 1-post resort (Hobart's) with its rabbit hole destroyed in the test world (resort-own-free), as a player-built resort without one. NOT RUN. docs/handoff/resort-staff-1228.md.",
+  "gateBranch": "bugfix/resortstaff-retry-1230",
+  "agentPackage": "game-copy/ts3agent.package.clouding-final-1229b-ea169",
+  "rewind": "off",
+  "regexCases": {
+    "resortstaff: kept id=0x[0-9A-F]{16} hired=0x(?!0{16})[0-9A-F]{16} pass": {
+      "match": [
+        "resortstaff: kept id=0x0000000000000001 hired=0x0000000000000002 pass"
+      ],
+      "noMatch": [
+        "resortstaff: kept id=0x0000000000000001 hired=0x0000000000000000 pass",
+        "resortstaff: kept id=0x0000000000000001 hired=0x0000000000000002 drop"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "resortstaff-keep",
+      "note": "[est 13 min] fix: out, pass, in, then out, save, load, pass, in",
+      "asi": "game-copy/ts3native.asi.clouding-final-1229-ea169",
+      "iniBase": "game-copy/ts3native.ini.release-queues-1230-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.resortstaff4-1230-ea169",
+      "pinReason": "release line plus the harness op resort-own-free",
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "resortstaff-keep-ip"
+      },
+      "timeoutMin": 39,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "resortstaff: kept id=0x[0-9A-F]{16} hired=0x(?!0{16})[0-9A-F]{16} pass": 1
+      },
+      "releaseDefaults": true,
+      "ini": {
+        "Startup.DxDiagCache": 0
+      },
+      "stopQueueOnFail": true
+    }
+  ]
+}

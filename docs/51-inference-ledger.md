@@ -10967,3 +10967,11 @@ Addresses are Steam 1.67; EA 1.69 in brackets, matched by a unique masked 32-byt
 - Guard added after I-887-3 (pagein-guard-1231, offline only): every replay that runs before the lot is ready (hold ceiling, or a save that cannot wait) sets the bad mark at once (`SgReplayUnbound`, called from `CbDropArchTwins`); the judge clears it on a whole verdict only, and a born lot with the right count and another class census keeps it and gets a full copy (`SgUnsure`). Corrections to I-887-3 [verified, source]: a travel save does copy (`SgKeepWrite`, lots written as they are); a failed copy fails a normal save's write, while a trip, a town move and an unproven lot are written and the copy is tried again at the next save, the lot's pages staying under the mark.
 - Join (pagein-join-1231, offline): the "failed copy is not retried" rule is replaced. A failed copy of an unproven lot is retried at each save until a write of that name returned 0; only then is it left alone, and it never reads as a copy.
 - Step 3 (pagein-step3-1231, offline): `[Clouded] UnboundHoldSteps` (60..600, default 60) sets the hold ceiling for NPC lots; the log line `clouded: hold end` gives age, lastbound and the unbound product keys, to size it and to test I-887-2.
+
+## Resort staff rerun 2 (2026-12-30, harness op `resort-own-staffed`)
+
+The rerun 1 smoke was hollow: the bar hire answered `object not found post=bar` on the first resort lot. The logs do not name that lot's posts, so it is unknown whether it has no bar or its objects were not registered.
+
+**Pre-mortem: if the next run fails in the game, then because** no resort has three loaded staffed objects (the op refuses and logs each resort's posts), EA's hire list is shorter than the asked index, the chosen lot refuses to page out, or the staffing pass never reaches it. None of the steps after the first hire has run in the game.
+
+**Static review (2026-12-30).** `resort-own` and the other repros that use it are unchanged. The new op and posts `p1` to `p3` are test-only. Queues that still pin an older ts3fixes package do not know the new op and will fail hollow.

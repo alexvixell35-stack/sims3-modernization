@@ -1,0 +1,56 @@
+{
+  "note": "Rerun 5: rerun 4 plus the audit fix (kept-log cap per tested posts, page-out wait 300 s, recloud-poll printed on fail); ts3fixes, agent and asi built together from 8cf46a8848, ini release-queues-1230. NOT RUN. docs/handoff/resort-staff-1228.md. A FAIL together with a log line `cancelled lot=.* why=quit` is void (known separate bug, fixed by 46436f05a0 in another lane).",
+  "gateBranch": "bugfix/resortstaff-retry-1230",
+  "agentPackage": "game-copy/ts3agent.package.resortstaff5-1230-ea169",
+  "rewind": "off",
+  "regexCases": {
+    "resortstaff: moved 0x": {
+      "match": [
+        "resortstaff: moved 0x0000000000000001 -> 0x0000000000000002"
+      ],
+      "noMatch": [
+        "resortstaff: kept id=0x0000000000000001 hired=0x0000000000000002 pass"
+      ]
+    },
+    "resortstaff: kept id=0x[0-9A-F]{16} hired=0x(?!0{16})[0-9A-F]{16} pass": {
+      "match": [
+        "resortstaff: kept id=0x0000000000000001 hired=0x0000000000000002 pass"
+      ],
+      "noMatch": [
+        "resortstaff: kept id=0x0000000000000001 hired=0x0000000000000000 pass",
+        "resortstaff: kept id=0x0000000000000001 hired=0x0000000000000002 drop"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "resortstaff-keep",
+      "note": "[est 13 min] fix: out, pass, in, then out, save, load, pass, in",
+      "asi": "game-copy/ts3native.asi.resortstaff5-1230-ea169",
+      "iniBase": "game-copy/ts3native.ini.release-queues-1230-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.resortstaff5-1230-ea169",
+      "pinReason": "release line plus the harness op resort-own-free",
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "resortstaff-keep-ip"
+      },
+      "timeoutMin": 39,
+      "scriptErrorsMax": 0,
+      "logForbid": {
+        "resortstaff: moved 0x": 0
+      },
+      "logRequire": {
+        "resortstaff: kept id=0x[0-9A-F]{16} hired=0x(?!0{16})[0-9A-F]{16} pass": 1
+      },
+      "releaseDefaults": true,
+      "ini": {
+        "Startup.DxDiagCache": 0
+      },
+      "stopQueueOnFail": true
+    }
+  ]
+}

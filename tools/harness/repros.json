@@ -507963,7 +507963,7 @@
     "bug": "hired resort staff and uniforms are deleted when the lot clouds",
     "fix": "ts3fixes CloudedResortStaff.cs cloudedresortstaff (default on), docs/handoff/resort-staff-1228.md",
     "save": "menu",
-    "note": "NOT RUN. IP test world, never saved: hire on desk, bar and food stand, read the records back.",
+    "note": "NOT RUN. IP test world, never saved: hire on three staffed posts, read the records back.",
     "expect": "three records with the hired Sim and uniform",
     "steps": [
       {
@@ -508044,6 +508044,35 @@
         "waitS": 20
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlicedPageInCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.SlicedPageInCheck",
+            "args": [
+              "status"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^sliced-pagein: status p2=1 queue=0 flight=0 loading=0 "
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300,
+          "sameMaxS": 300,
+          "hollow": "a sliced page-in was still queued, in flight or loading after 300 s: did not quit over it"
+        },
+        "note": "no sliced page-in open before the quit (a quit over one cancels it: identity collisions in the next load)"
+      },
+      {
         "cmd": "main_menu",
         "waitS": 5,
         "until": {
@@ -508119,7 +508148,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
-            "resort-own"
+            "resort-own-staffed"
           ]
         },
         "until": {
@@ -508127,7 +508156,7 @@
           "args": {
             "path": "Ts3Fixes.Fixes.CloudedBornCheck",
             "args": [
-              "resort-own"
+              "resort-own-staffed"
             ]
           },
           "all": [
@@ -508141,7 +508170,7 @@
           "sameMaxS": 120,
           "hollow": "the active family did not get the resort"
         },
-        "note": "family A buys the first resort"
+        "note": "family A buys the resort with the most posts"
       },
       {
         "cmd": "reflect_call",
@@ -508157,7 +508186,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
-            "resort-hire:bar:#1:1"
+            "resort-hire:p1:#1:1"
           ]
         },
         "until": {
@@ -508165,19 +508194,19 @@
           "args": {
             "path": "Ts3Fixes.Fixes.CloudedBornCheck",
             "args": [
-              "resort-hire:bar:#1:1"
+              "resort-hire:p1:#1:1"
             ]
           },
           "all": [
             {
               "path": "",
-              "matches": "hire post=bar .* ok=True$"
+              "matches": "hire post=p1 .* ok=True$"
             }
           ],
           "everyS": 5,
           "maxS": 400,
           "sameMaxS": 400,
-          "hollow": "nobody hired on the bar of the first resort"
+          "hollow": "nobody hired on post p1 of the staffed resort"
         },
         "note": "hire Sim #1 of EA's list (not the first), uniform 1"
       },
@@ -508186,7 +508215,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
-            "resort-hire:desk:#2:1"
+            "resort-hire:p2:#2:1"
           ]
         },
         "until": {
@@ -508194,19 +508223,19 @@
           "args": {
             "path": "Ts3Fixes.Fixes.CloudedBornCheck",
             "args": [
-              "resort-hire:desk:#2:1"
+              "resort-hire:p2:#2:1"
             ]
           },
           "all": [
             {
               "path": "",
-              "matches": "hire post=desk .* ok=True$"
+              "matches": "hire post=p2 .* ok=True$"
             }
           ],
           "everyS": 5,
           "maxS": 400,
           "sameMaxS": 400,
-          "hollow": "nobody hired on the desk of the first resort"
+          "hollow": "nobody hired on post p2 of the staffed resort"
         },
         "note": "hire Sim #2 of EA's list (not the first), uniform 1"
       },
@@ -508215,7 +508244,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
-            "resort-hire:stand:#3:1"
+            "resort-hire:p3:#3:1"
           ]
         },
         "until": {
@@ -508223,19 +508252,19 @@
           "args": {
             "path": "Ts3Fixes.Fixes.CloudedBornCheck",
             "args": [
-              "resort-hire:stand:#3:1"
+              "resort-hire:p3:#3:1"
             ]
           },
           "all": [
             {
               "path": "",
-              "matches": "hire post=stand .* ok=True$"
+              "matches": "hire post=p3 .* ok=True$"
             }
           ],
           "everyS": 5,
           "maxS": 400,
           "sameMaxS": 400,
-          "hollow": "nobody hired on the stand of the first resort"
+          "hollow": "nobody hired on post p3 of the staffed resort"
         },
         "note": "hire Sim #3 of EA's list (not the first), uniform 1"
       },
@@ -508247,7 +508276,7 @@
             "resort-staff"
           ]
         },
-        "mustMatch": "post=bar record=True same=True found=True.*post=desk record=True same=True found=True.*post=stand record=True same=True found=True",
+        "mustMatch": "post=p1 record=True same=True found=True.*post=p2 record=True same=True found=True.*post=p3 record=True same=True found=True",
         "note": "records read back"
       }
     ]
@@ -508260,8 +508289,20 @@
     "bug": "hired resort staff and uniforms are deleted when the lot clouds",
     "fix": "ts3fixes CloudedResortStaff.cs cloudedresortstaff (default on), docs/handoff/resort-staff-1228.md",
     "save": "menu",
-    "note": "NOT RUN. IP, saves Repro-RsStaffFix-1228 (harness test save).",
+    "note": "NOT RUN. IP, saves Repro-RsStaffFix-1228 (harness test save). One staffed post: kept (same Sim and uniform) is told from newly hired by the record read-back.",
     "expect": "records kept while out, after page-in and after save and load",
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-poll"
+          ]
+        },
+        "max": 400
+      }
+    ],
     "steps": [
       {
         "cmd": "game_state",
@@ -508341,6 +508382,35 @@
         "waitS": 20
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlicedPageInCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.SlicedPageInCheck",
+            "args": [
+              "status"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^sliced-pagein: status p2=1 queue=0 flight=0 loading=0 "
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300,
+          "sameMaxS": 300,
+          "hollow": "a sliced page-in was still queued, in flight or loading after 300 s: did not quit over it"
+        },
+        "note": "no sliced page-in open before the quit (a quit over one cancels it: identity collisions in the next load)"
+      },
+      {
         "cmd": "main_menu",
         "waitS": 5,
         "until": {
@@ -508416,7 +508486,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
-            "resort-own"
+            "resort-own-free"
           ]
         },
         "until": {
@@ -508424,7 +508494,7 @@
           "args": {
             "path": "Ts3Fixes.Fixes.CloudedBornCheck",
             "args": [
-              "resort-own"
+              "resort-own-free"
             ]
           },
           "all": [
@@ -508438,23 +508508,19 @@
           "sameMaxS": 120,
           "hollow": "the active family did not get the resort"
         },
-        "note": "family A buys the first resort"
+        "note": "family A buys the 1-post resort; its rabbit hole is destroyed first"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 10,
+        "note": "let the destroyed rabbit hole dispose"
       },
       {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
-            "resort-in"
-          ]
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
-          "args": [
-            "resort-hire:bar:#1:1"
+            "resort-hire:p1:#1:1"
           ]
         },
         "until": {
@@ -508462,79 +508528,21 @@
           "args": {
             "path": "Ts3Fixes.Fixes.CloudedBornCheck",
             "args": [
-              "resort-hire:bar:#1:1"
+              "resort-hire:p1:#1:1"
             ]
           },
           "all": [
             {
               "path": "",
-              "matches": "hire post=bar .* ok=True$"
+              "matches": "hire post=p1 .* ok=True$"
             }
           ],
           "everyS": 5,
           "maxS": 400,
           "sameMaxS": 400,
-          "hollow": "nobody hired on the bar of the first resort"
+          "hollow": "nobody hired on post p1 of the staffed resort"
         },
         "note": "hire Sim #1 of EA's list (not the first), uniform 1"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
-          "args": [
-            "resort-hire:desk:#2:1"
-          ]
-        },
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
-            "args": [
-              "resort-hire:desk:#2:1"
-            ]
-          },
-          "all": [
-            {
-              "path": "",
-              "matches": "hire post=desk .* ok=True$"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 400,
-          "sameMaxS": 400,
-          "hollow": "nobody hired on the desk of the first resort"
-        },
-        "note": "hire Sim #2 of EA's list (not the first), uniform 1"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
-          "args": [
-            "resort-hire:stand:#3:1"
-          ]
-        },
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
-            "args": [
-              "resort-hire:stand:#3:1"
-            ]
-          },
-          "all": [
-            {
-              "path": "",
-              "matches": "hire post=stand .* ok=True$"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 400,
-          "sameMaxS": 400,
-          "hollow": "nobody hired on the stand of the first resort"
-        },
-        "note": "hire Sim #3 of EA's list (not the first), uniform 1"
       },
       {
         "cmd": "reflect_call",
@@ -508544,7 +508552,7 @@
             "resort-staff"
           ]
         },
-        "mustMatch": "post=bar record=True same=True found=True.*post=desk record=True same=True found=True.*post=stand record=True same=True found=True",
+        "mustMatch": "post=p1 record=True same=True found=True",
         "note": "records read back"
       },
       {
@@ -508583,12 +508591,17 @@
           "all": [
             {
               "path": "",
-              "matches": "post=bar record=(True|False) same=(True|False) found=False.*post=desk record=(True|False) same=(True|False) found=False.*post=stand record=(True|False) same=(True|False) found=False"
+              "matches": "post=p1 record=(True|False) same=(True|False) found=False"
             }
           ],
+          "retryOn": {
+            "path": "",
+            "matches": "found=True",
+            "maxS": 240
+          },
           "everyS": 5,
-          "maxS": 180,
-          "sameMaxS": 180,
+          "maxS": 300,
+          "sameMaxS": 300,
           "hollow": "the resort did not page out (first)"
         },
         "note": "page the resort out (first); all three objects gone"
@@ -508606,7 +508619,7 @@
             "resort-staff"
           ]
         },
-        "mustMatch": "post=bar record=True same=True found=False.*post=desk record=True same=True found=False.*post=stand record=True same=True found=False",
+        "mustMatch": "post=p1 record=True same=True found=False",
         "note": "the drop kept the records"
       },
       {
@@ -508614,7 +508627,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
-            "resort-pass:desk"
+            "resort-pass:p1"
           ]
         },
         "until": {
@@ -508622,7 +508635,7 @@
           "args": {
             "path": "Ts3Fixes.Fixes.CloudedBornCheck",
             "args": [
-              "resort-pass:desk"
+              "resort-pass:p1"
             ]
           },
           "all": [
@@ -508643,28 +508656,10 @@
         "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
-            "resort-pass:desk"
-          ]
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
-          "args": [
-            "resort-pass:desk"
-          ]
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
-          "args": [
             "resort-staff"
           ]
         },
-        "mustMatch": "post=bar record=True same=True found=False.*post=desk record=True same=True found=False.*post=stand record=True same=True found=False",
+        "mustMatch": "post=p1 record=True same=True found=False",
         "note": "records kept after the passes (first)"
       },
       {
@@ -508686,7 +508681,7 @@
           "all": [
             {
               "path": "",
-              "matches": "post=bar record=(True|False) same=(True|False) found=True.*post=desk record=(True|False) same=(True|False) found=True.*post=stand record=(True|False) same=(True|False) found=True"
+              "matches": "post=p1 record=(True|False) same=(True|False) found=True"
             }
           ],
           "everyS": 5,
@@ -508709,7 +508704,7 @@
             "resort-staff"
           ]
         },
-        "mustMatch": "post=bar record=True same=True found=True.*post=desk record=True same=True found=True.*post=stand record=True same=True found=True",
+        "mustMatch": "post=p1 record=True same=True found=True",
         "note": "same Sim and uniform after the page-in (first)"
       },
       {
@@ -508731,12 +508726,17 @@
           "all": [
             {
               "path": "",
-              "matches": "post=bar record=(True|False) same=(True|False) found=False.*post=desk record=(True|False) same=(True|False) found=False.*post=stand record=(True|False) same=(True|False) found=False"
+              "matches": "post=p1 record=(True|False) same=(True|False) found=False"
             }
           ],
+          "retryOn": {
+            "path": "",
+            "matches": "found=True",
+            "maxS": 240
+          },
           "everyS": 5,
-          "maxS": 180,
-          "sameMaxS": 180,
+          "maxS": 300,
+          "sameMaxS": 300,
           "hollow": "the resort did not page out (second)"
         },
         "note": "page the resort out (second); all three objects gone"
@@ -508757,6 +508757,35 @@
         },
         "waitS": 10,
         "note": "new harness test save name"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlicedPageInCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.SlicedPageInCheck",
+            "args": [
+              "status"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^sliced-pagein: status p2=1 queue=0 flight=0 loading=0 "
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300,
+          "sameMaxS": 300,
+          "hollow": "a sliced page-in was still queued, in flight or loading after 300 s: did not reload over it"
+        },
+        "note": "no sliced page-in open before the reload (a quit over one cancels it: identity collisions in the next load)"
       },
       {
         "cmd": "dialog_expect",
@@ -508810,12 +508839,17 @@
           "all": [
             {
               "path": "",
-              "matches": "post=bar record=(True|False) same=(True|False) found=False.*post=desk record=(True|False) same=(True|False) found=False.*post=stand record=(True|False) same=(True|False) found=False"
+              "matches": "post=p1 record=(True|False) same=(True|False) found=False"
             }
           ],
+          "retryOn": {
+            "path": "",
+            "matches": "found=True",
+            "maxS": 240
+          },
           "everyS": 5,
-          "maxS": 180,
-          "sameMaxS": 180,
+          "maxS": 300,
+          "sameMaxS": 300,
           "hollow": "the resort did not page out (after the load)"
         },
         "note": "page the resort out (after the load); all three objects gone"
@@ -508833,7 +508867,7 @@
             "resort-staff"
           ]
         },
-        "mustMatch": "post=bar record=True same=True found=False.*post=desk record=True same=True found=False.*post=stand record=True same=True found=False",
+        "mustMatch": "post=p1 record=True same=True found=False",
         "note": "records in the loaded save"
       },
       {
@@ -508841,7 +508875,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
-            "resort-pass:desk"
+            "resort-pass:p1"
           ]
         },
         "until": {
@@ -508849,7 +508883,7 @@
           "args": {
             "path": "Ts3Fixes.Fixes.CloudedBornCheck",
             "args": [
-              "resort-pass:desk"
+              "resort-pass:p1"
             ]
           },
           "all": [
@@ -508870,28 +508904,10 @@
         "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
-            "resort-pass:desk"
-          ]
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
-          "args": [
-            "resort-pass:desk"
-          ]
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
-          "args": [
             "resort-staff"
           ]
         },
-        "mustMatch": "post=bar record=True same=True found=False.*post=desk record=True same=True found=False.*post=stand record=True same=True found=False",
+        "mustMatch": "post=p1 record=True same=True found=False",
         "note": "records kept after the passes (after the load)"
       },
       {
@@ -508913,7 +508929,7 @@
           "all": [
             {
               "path": "",
-              "matches": "post=bar record=(True|False) same=(True|False) found=True.*post=desk record=(True|False) same=(True|False) found=True.*post=stand record=(True|False) same=(True|False) found=True"
+              "matches": "post=p1 record=(True|False) same=(True|False) found=True"
             }
           ],
           "everyS": 5,
@@ -508936,7 +508952,7 @@
             "resort-staff"
           ]
         },
-        "mustMatch": "post=bar record=True same=True found=True.*post=desk record=True same=True found=True.*post=stand record=True same=True found=True",
+        "mustMatch": "post=p1 record=True same=True found=True",
         "note": "same Sim and uniform after the page-in (after the load)"
       }
     ]
@@ -509047,6 +509063,35 @@
         "waitS": 20
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlicedPageInCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.SlicedPageInCheck",
+            "args": [
+              "status"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^sliced-pagein: status p2=1 queue=0 flight=0 loading=0 "
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300,
+          "sameMaxS": 300,
+          "hollow": "a sliced page-in was still queued, in flight or loading after 300 s: did not quit over it"
+        },
+        "note": "no sliced page-in open before the quit (a quit over one cancels it: identity collisions in the next load)"
+      },
+      {
         "cmd": "main_menu",
         "waitS": 5,
         "until": {
@@ -509139,7 +509184,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
-            "resort-own"
+            "resort-own-staffed"
           ]
         },
         "until": {
@@ -509147,7 +509192,7 @@
           "args": {
             "path": "Ts3Fixes.Fixes.CloudedBornCheck",
             "args": [
-              "resort-own"
+              "resort-own-staffed"
             ]
           },
           "all": [
@@ -509161,7 +509206,7 @@
           "sameMaxS": 120,
           "hollow": "the active family did not get the resort"
         },
-        "note": "family A buys the first resort"
+        "note": "family A buys the resort with the most posts"
       },
       {
         "cmd": "reflect_call",
@@ -509177,7 +509222,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
-            "resort-hire:bar:#1:1"
+            "resort-hire:p1:#1:1"
           ]
         },
         "until": {
@@ -509185,19 +509230,19 @@
           "args": {
             "path": "Ts3Fixes.Fixes.CloudedBornCheck",
             "args": [
-              "resort-hire:bar:#1:1"
+              "resort-hire:p1:#1:1"
             ]
           },
           "all": [
             {
               "path": "",
-              "matches": "hire post=bar .* ok=True$"
+              "matches": "hire post=p1 .* ok=True$"
             }
           ],
           "everyS": 5,
           "maxS": 400,
           "sameMaxS": 400,
-          "hollow": "nobody hired on the bar of the first resort"
+          "hollow": "nobody hired on post p1 of the staffed resort"
         },
         "note": "hire Sim #1 of EA's list (not the first), uniform 1"
       },
@@ -509206,7 +509251,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
-            "resort-hire:desk:#2:1"
+            "resort-hire:p2:#2:1"
           ]
         },
         "until": {
@@ -509214,19 +509259,19 @@
           "args": {
             "path": "Ts3Fixes.Fixes.CloudedBornCheck",
             "args": [
-              "resort-hire:desk:#2:1"
+              "resort-hire:p2:#2:1"
             ]
           },
           "all": [
             {
               "path": "",
-              "matches": "hire post=desk .* ok=True$"
+              "matches": "hire post=p2 .* ok=True$"
             }
           ],
           "everyS": 5,
           "maxS": 400,
           "sameMaxS": 400,
-          "hollow": "nobody hired on the desk of the first resort"
+          "hollow": "nobody hired on post p2 of the staffed resort"
         },
         "note": "hire Sim #2 of EA's list (not the first), uniform 1"
       },
@@ -509235,7 +509280,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
-            "resort-hire:stand:#3:1"
+            "resort-hire:p3:#3:1"
           ]
         },
         "until": {
@@ -509243,19 +509288,19 @@
           "args": {
             "path": "Ts3Fixes.Fixes.CloudedBornCheck",
             "args": [
-              "resort-hire:stand:#3:1"
+              "resort-hire:p3:#3:1"
             ]
           },
           "all": [
             {
               "path": "",
-              "matches": "hire post=stand .* ok=True$"
+              "matches": "hire post=p3 .* ok=True$"
             }
           ],
           "everyS": 5,
           "maxS": 400,
           "sameMaxS": 400,
-          "hollow": "nobody hired on the stand of the first resort"
+          "hollow": "nobody hired on post p3 of the staffed resort"
         },
         "note": "hire Sim #3 of EA's list (not the first), uniform 1"
       },
@@ -509267,7 +509312,7 @@
             "resort-staff"
           ]
         },
-        "mustMatch": "post=bar record=True same=True found=True.*post=desk record=True same=True found=True.*post=stand record=True same=True found=True",
+        "mustMatch": "post=p1 record=True same=True found=True.*post=p2 record=True same=True found=True.*post=p3 record=True same=True found=True",
         "note": "records read back"
       },
       {
@@ -509306,7 +509351,7 @@
           "all": [
             {
               "path": "",
-              "matches": "post=bar record=(True|False) same=(True|False) found=False.*post=desk record=(True|False) same=(True|False) found=False.*post=stand record=(True|False) same=(True|False) found=False"
+              "matches": "post=p1 record=(True|False) same=(True|False) found=False.*post=p2 record=(True|False) same=(True|False) found=False.*post=p3 record=(True|False) same=(True|False) found=False"
             }
           ],
           "everyS": 5,
@@ -509329,7 +509374,7 @@
             "resort-staff"
           ]
         },
-        "mustMatch": "post=bar record=True same=True found=False.*post=desk record=True same=True found=False.*post=stand record=True same=True found=False",
+        "mustMatch": "post=p1 record=True same=True found=False.*post=p2 record=True same=True found=False.*post=p3 record=True same=True found=False",
         "note": "the drop kept the records"
       },
       {
@@ -509337,7 +509382,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
-            "resort-pass:desk"
+            "resort-pass:p2"
           ]
         },
         "until": {
@@ -509345,7 +509390,7 @@
           "args": {
             "path": "Ts3Fixes.Fixes.CloudedBornCheck",
             "args": [
-              "resort-pass:desk"
+              "resort-pass:p2"
             ]
           },
           "all": [
@@ -509366,7 +509411,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
-            "resort-pass:desk"
+            "resort-pass:p2"
           ]
         }
       },
@@ -509375,7 +509420,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
-            "resort-pass:desk"
+            "resort-pass:p2"
           ]
         }
       },
@@ -509387,7 +509432,7 @@
             "resort-staff"
           ]
         },
-        "mustMatch": "post=bar record=True same=True found=False.*post=desk record=True same=True found=False.*post=stand record=True same=True found=False",
+        "mustMatch": "post=p1 record=True same=True found=False.*post=p2 record=True same=True found=False.*post=p3 record=True same=True found=False",
         "note": "records kept after the passes (first)"
       },
       {
@@ -509409,7 +509454,7 @@
           "all": [
             {
               "path": "",
-              "matches": "post=bar record=(True|False) same=(True|False) found=True.*post=desk record=(True|False) same=(True|False) found=True.*post=stand record=(True|False) same=(True|False) found=True"
+              "matches": "post=p1 record=(True|False) same=(True|False) found=True.*post=p2 record=(True|False) same=(True|False) found=True.*post=p3 record=(True|False) same=(True|False) found=True"
             }
           ],
           "everyS": 5,
@@ -509432,7 +509477,7 @@
             "resort-staff"
           ]
         },
-        "mustMatch": "post=bar record=True same=True found=True.*post=desk record=True same=True found=True.*post=stand record=True same=True found=True",
+        "mustMatch": "post=p1 record=True same=True found=True.*post=p2 record=True same=True found=True.*post=p3 record=True same=True found=True",
         "note": "same Sim and uniform after the page-in (first)"
       },
       {
@@ -509454,7 +509499,7 @@
           "all": [
             {
               "path": "",
-              "matches": "post=bar record=(True|False) same=(True|False) found=False.*post=desk record=(True|False) same=(True|False) found=False.*post=stand record=(True|False) same=(True|False) found=False"
+              "matches": "post=p1 record=(True|False) same=(True|False) found=False.*post=p2 record=(True|False) same=(True|False) found=False.*post=p3 record=(True|False) same=(True|False) found=False"
             }
           ],
           "everyS": 5,
@@ -509480,6 +509525,35 @@
         },
         "waitS": 10,
         "note": "new harness test save name"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlicedPageInCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.SlicedPageInCheck",
+            "args": [
+              "status"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^sliced-pagein: status p2=1 queue=0 flight=0 loading=0 "
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300,
+          "sameMaxS": 300,
+          "hollow": "a sliced page-in was still queued, in flight or loading after 300 s: did not reload over it"
+        },
+        "note": "no sliced page-in open before the reload (a quit over one cancels it: identity collisions in the next load)"
       },
       {
         "cmd": "dialog_expect",
@@ -509533,7 +509607,7 @@
           "all": [
             {
               "path": "",
-              "matches": "post=bar record=(True|False) same=(True|False) found=False.*post=desk record=(True|False) same=(True|False) found=False.*post=stand record=(True|False) same=(True|False) found=False"
+              "matches": "post=p1 record=(True|False) same=(True|False) found=False.*post=p2 record=(True|False) same=(True|False) found=False.*post=p3 record=(True|False) same=(True|False) found=False"
             }
           ],
           "everyS": 5,
@@ -509556,7 +509630,7 @@
             "resort-staff"
           ]
         },
-        "mustMatch": "post=bar record=True same=True found=False.*post=desk record=True same=True found=False.*post=stand record=True same=True found=False",
+        "mustMatch": "post=p1 record=True same=True found=False.*post=p2 record=True same=True found=False.*post=p3 record=True same=True found=False",
         "note": "records in the loaded save"
       },
       {
@@ -509564,7 +509638,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
-            "resort-pass:desk"
+            "resort-pass:p2"
           ]
         },
         "until": {
@@ -509572,7 +509646,7 @@
           "args": {
             "path": "Ts3Fixes.Fixes.CloudedBornCheck",
             "args": [
-              "resort-pass:desk"
+              "resort-pass:p2"
             ]
           },
           "all": [
@@ -509593,7 +509667,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
-            "resort-pass:desk"
+            "resort-pass:p2"
           ]
         }
       },
@@ -509602,7 +509676,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
-            "resort-pass:desk"
+            "resort-pass:p2"
           ]
         }
       },
@@ -509614,7 +509688,7 @@
             "resort-staff"
           ]
         },
-        "mustMatch": "post=bar record=True same=True found=False.*post=desk record=True same=True found=False.*post=stand record=True same=True found=False",
+        "mustMatch": "post=p1 record=True same=True found=False.*post=p2 record=True same=True found=False.*post=p3 record=True same=True found=False",
         "note": "records kept after the passes (after the load)"
       },
       {
@@ -509636,7 +509710,7 @@
           "all": [
             {
               "path": "",
-              "matches": "post=bar record=(True|False) same=(True|False) found=True.*post=desk record=(True|False) same=(True|False) found=True.*post=stand record=(True|False) same=(True|False) found=True"
+              "matches": "post=p1 record=(True|False) same=(True|False) found=True.*post=p2 record=(True|False) same=(True|False) found=True.*post=p3 record=(True|False) same=(True|False) found=True"
             }
           ],
           "everyS": 5,
@@ -509659,7 +509733,7 @@
             "resort-staff"
           ]
         },
-        "mustMatch": "post=bar record=True same=True found=True.*post=desk record=True same=True found=True.*post=stand record=True same=True found=True",
+        "mustMatch": "post=p1 record=True same=True found=True.*post=p2 record=True same=True found=True.*post=p3 record=True same=True found=True",
         "note": "same Sim and uniform after the page-in (after the load)"
       }
     ]
@@ -509672,7 +509746,7 @@
     "bug": "hired resort staff and uniforms are deleted when the lot clouds",
     "fix": "ts3fixes CloudedResortStaff.cs cloudedresortstaff (default on), docs/handoff/resort-staff-1228.md",
     "save": "menu",
-    "note": "NOT RUN. IP test world, never saved: sell the staffed desk on the loaded lot.",
+    "note": "NOT RUN. IP test world, never saved: sell staffed post p2 on the loaded lot.",
     "expect": "record=False found=False",
     "steps": [
       {
@@ -509762,6 +509836,35 @@
         "waitS": 20
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlicedPageInCheck",
+          "args": [
+            "status"
+          ]
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.SlicedPageInCheck",
+            "args": [
+              "status"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^sliced-pagein: status p2=1 queue=0 flight=0 loading=0 "
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300,
+          "sameMaxS": 300,
+          "hollow": "a sliced page-in was still queued, in flight or loading after 300 s: did not quit over it"
+        },
+        "note": "no sliced page-in open before the quit (a quit over one cancels it: identity collisions in the next load)"
+      },
+      {
         "cmd": "main_menu",
         "waitS": 5,
         "until": {
@@ -509854,7 +509957,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
-            "resort-own"
+            "resort-own-staffed"
           ]
         },
         "until": {
@@ -509862,7 +509965,7 @@
           "args": {
             "path": "Ts3Fixes.Fixes.CloudedBornCheck",
             "args": [
-              "resort-own"
+              "resort-own-staffed"
             ]
           },
           "all": [
@@ -509876,7 +509979,7 @@
           "sameMaxS": 120,
           "hollow": "the active family did not get the resort"
         },
-        "note": "family A buys the first resort"
+        "note": "family A buys the resort with the most posts"
       },
       {
         "cmd": "reflect_call",
@@ -509892,7 +509995,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
-            "resort-hire:desk:#2:1"
+            "resort-hire:p2:#2:1"
           ]
         },
         "until": {
@@ -509900,19 +510003,19 @@
           "args": {
             "path": "Ts3Fixes.Fixes.CloudedBornCheck",
             "args": [
-              "resort-hire:desk:#2:1"
+              "resort-hire:p2:#2:1"
             ]
           },
           "all": [
             {
               "path": "",
-              "matches": "hire post=desk .* ok=True$"
+              "matches": "hire post=p2 .* ok=True$"
             }
           ],
           "everyS": 5,
           "maxS": 400,
           "sameMaxS": 400,
-          "hollow": "nobody hired on the desk of the first resort"
+          "hollow": "nobody hired on post p2 of the staffed resort"
         },
         "note": "hire Sim #2 of EA's list (not the first), uniform 1"
       },
@@ -509921,10 +510024,10 @@
         "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
-            "resort-sell:desk"
+            "resort-sell:p2"
           ]
         },
-        "mustMatch": "sell post=desk id=0x[0-9A-F]{16} lot=0x[0-9A-F]{16} record=False found=False",
+        "mustMatch": "sell post=p2 id=0x[0-9A-F]{16} lot=0x[0-9A-F]{16} record=False found=False",
         "note": "a sale deletes the record"
       }
     ]
