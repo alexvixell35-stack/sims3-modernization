@@ -39,4 +39,4 @@ In one case EA's second try makes the result worse with this switch on. Take a t
 
 ## Test
 
-`groupcentre-force`: three Sims of the family, where they stand. The check asks the engine for the circle round B, twice, and goes on only when both answers are the same and the places are apart. Then it makes a talk of A and B with C joining and calls EA's `CalcSocialPlacement(B)`. It reads which numbered place each Sim got: B should get 0, A 1 and C 2. The first placement and the order of the talk are read too. Nobody walks, and the talk is closed in the same step.
+`groupcentre-force`: three Sims made for the test by the entrance of the home lot, taken away again afterwards. The check asks the engine for the circle round B, twice, and goes on only when both answers are the same and the places are apart. Then it makes a talk of A and B with C joining and calls EA's `CalcSocialPlacement(B)`. It reads which numbered place each Sim got: B should get 0, A 1 and C 2. The first placement and the order of the talk are read too. Nobody walks, and the talk is closed in the same step.

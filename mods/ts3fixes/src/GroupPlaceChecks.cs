@@ -1,11 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Sims3.Gameplay;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Services;
 using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.Socializing;
 using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
 
 namespace Ts3Fixes
 {
@@ -49,15 +53,49 @@ namespace Ts3Fixes
             return -1;
         }
 
+        static readonly List<Sim> sGpcMade = new List<Sim>();
+
+        // Three Sims of the test's own by the entrance of the home lot, so it does not matter who is at home. One step before "force".
+        static string GpcBring(Sim me)
+        {
+            GpcAway();
+            if (PizzaDelivery.Instance == null || me.LotHome == null) return "talkers ready: no service or no home";
+            for (int i = 0; i < 3; i++)
+            {
+                SimDescription d = Service.CreateSimDescription(PizzaDelivery.Instance, CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Female);
+                Sim s = PizzaDelivery.Instance.CreateNpcSim(d, me.LotHome.EntryPoint());
+                if (s == null) continue;
+                s.Autonomy.IncrementAutonomyDisabled();
+                GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(me.LotHome.EntryPoint()), false);
+                sGpcMade.Add(s);
+            }
+            return "talkers ready: " + sGpcMade.Count;
+        }
+
+        static string GpcAway()
+        {
+            int n = 0;
+            foreach (Sim s in sGpcMade)
+            {
+                if (s.HasBeenDestroyed) continue;
+                SimDescription d = s.SimDescription;
+                s.Destroy();
+                if (d != null) d.Dispose();
+                n++;
+            }
+            sGpcMade.Clear();
+            return "talkers taken away: " + n;
+        }
+
         static string GpcForce(Sim me)
         {
             List<Sim> free = new List<Sim>();
-            foreach (Sim s in me.Household.Sims)
+            foreach (Sim s in sGpcMade)
             {
-                if (s.IsHuman && !s.SimDescription.ToddlerOrBelow && s.Conversation == null && s.InWorld && !s.HasBeenDestroyed && s.LotCurrent == me.LotCurrent) free.Add(s);
+                if (s.Conversation == null && s.InWorld && !s.HasBeenDestroyed) free.Add(s);
             }
             int n = free.Count;
-            if (n < 3) return "only " + n + " free Sims on the lot; verdict: SETUP";
+            if (n < 3) return "only " + n + " of the test's own Sims are free; verdict: SETUP";
             Sim a = null, b = null, q = null;
             Vector3[] want = null;
             for (int i = 0; i < n && want == null; i++)
@@ -107,6 +145,8 @@ namespace Ts3Fixes
                 else if (what == "common") line += "first placements " + c[kGpc + 3] + ", without room " + c[kGpc + 4] + "; second placements " + c[kGpc + 5] + ", with room " + c[kGpc + 6]
                     + "; read in the wrong order " + c[kGpc] + ", in the right order " + c[kGpc + 1];
                 else if (me == null || me.Household == null) line += "no selected Sim; verdict: SETUP";
+                else if (what == "bring") line += GpcBring(me);
+                else if (what == "away") line += GpcAway();
                 else
                 {
                     for (int i = 0; i < 7; i++) c[kGpc + i] = 0;

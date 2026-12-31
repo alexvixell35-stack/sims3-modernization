@@ -316986,6 +316986,27 @@
         "args": {
           "path": "Ts3Fixes.Fixes.GroupCentreCheck",
           "args": [
+            "bring"
+          ]
+        },
+        "mustMatch": "talkers ready: 3",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "three Sims for the talk"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "they stand still"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupCentreCheck",
+          "args": [
             "force"
           ]
         },
@@ -316993,6 +317014,19 @@
         "max": 900,
         "timeoutS": 60,
         "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupCentreCheck",
+          "args": [
+            "away"
+          ]
+        },
+        "mustMatch": "talkers taken away: 3",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "and away again"
       },
       {
         "cmd": "reflect_call",
@@ -317022,6 +317056,27 @@
         "args": {
           "path": "Ts3Fixes.Fixes.GroupCentreCheck",
           "args": [
+            "bring"
+          ]
+        },
+        "mustMatch": "talkers ready: 3",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "three Sims for the talk"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "they stand still"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupCentreCheck",
+          "args": [
             "force"
           ]
         },
@@ -317029,6 +317084,19 @@
         "max": 900,
         "timeoutS": 60,
         "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupCentreCheck",
+          "args": [
+            "away"
+          ]
+        },
+        "mustMatch": "talkers taken away: 3",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "and away again"
       },
       {
         "cmd": "reflect_call",
