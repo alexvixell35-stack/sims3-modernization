@@ -43,6 +43,13 @@ namespace Ts3Fixes
                 if (hole != null) entries = PtlHas(hole) && PtlHas(me);
                 while (l != null && n < 5 && EventTracker.ContainsListener(l)) { EventTracker.RemoveListener(l); n++; }
                 if (n > 0) EventTracker.AddListener(l);
+                if (hole != null && n > 0)
+                {
+                    // the listener is there already (another fix was first): the entries come back all the same
+                    hole.RemoveInteractionByType(Sim.CancelAutographSession.Singleton); me.RemoveInteractionByType(Sim.CancelAutographSession.Singleton);
+                    PtlLoaded(null, null);
+                    entries = entries && PtlHas(hole) && PtlHas(me);
+                }
             }
             finally { s.Exit(); }
             PtlLoaded(null, null);

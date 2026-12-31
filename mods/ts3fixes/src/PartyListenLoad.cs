@@ -42,13 +42,18 @@ namespace Ts3Fixes
         static void PtlReadd(Situation s)
         {
             if (s == null || s.SituationExited) return;
+            PtlEntries(s as AutographSessionSituation);  // on its own: another fix may have added the listener already (sessionlisten, PR 2363)
             EventListener l = PtlOf(s);
             if (l == null || l.IsCompleted || EventTracker.ContainsListener(l)) return;
             if (!ShortcutOn("partylistenload")) { PatchCounters()[kPtlWould]++; return; }
             EventTracker.AddListener(l);
             PatchCounters()[kPtlWould + 1]++;
-            AutographSessionSituation a = s as AutographSessionSituation;
-            if (a == null) return;
+        }
+
+        // The "cancel" entries of an autograph session. EA adds none twice when asked to look first.
+        static void PtlEntries(AutographSessionSituation a)
+        {
+            if (a == null || a.Autographer == null || !ShortcutOn("partylistenload")) return;
             a.Autographer.AddInteraction(Sim.CancelAutographSession.Singleton, true);
             if (a.RabbitHole != null) a.RabbitHole.AddInteraction(Sim.CancelAutographSession.Singleton, true);
             PatchCounters()[kPtlWould + 3]++;
