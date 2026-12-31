@@ -316930,7 +316930,7 @@
     "bug": "making a friend ends the First Romance moodlet (docs/12620)",
     "fix": "ts3fixes FirstRomance.cs: firstromance (default on), docs/12620",
     "save": "Baseline-SV-Spring",
-    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2319a).",
     "expect": "a Sim with First Romance makes a friend; then a romance is made and ended. off: the friend ends the moodlet, BROKEN. on: it stays, FIXED. The end of the romance takes it away in both arms.",
     "switches": [
       "firstromance"

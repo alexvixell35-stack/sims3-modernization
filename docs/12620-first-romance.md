@@ -1,6 +1,6 @@
 # 12620. First Romance (2026-12-31)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/FirstRomance.cs`, checks in `FirstRomanceChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-31 (forced run solo-2319a). Source `mods/ts3fixes/src/FirstRomance.cs`, checks in `FirstRomanceChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 | Switch | Default | Counters (would / kept / errors) |
@@ -20,3 +20,14 @@ A break-up has its own clean-up, `SocialCallback.BreakUpCleanUp`, which takes th
 When the two Sims whose level changes never had a romance with each other, the moodlet stays. The mark for that is `Relationship.RomanceVisibilityState`, which the game makes at the first romance of a pair and keeps.
 
 When a pair with a romance falls back to a level without one, the moodlet goes, as before.
+
+## Result (2026-12-31, run solo-2319a)
+
+Sunset Valley, simler90's core in the game, switch off then on in one load, no error of the fix.
+
+| | Off | On |
+|---|---|---|
+| A Sim with First Romance makes a new friend | the moodlet is gone | it stays |
+| The romance itself ends | the moodlet is gone | the moodlet is gone |
+
+Real: EA's relationship change and moodlets. Simulated: the moodlet is given and the relationship levels are set by the test. Not tested: that the moodlet runs its full two days.
