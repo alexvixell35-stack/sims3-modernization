@@ -119,7 +119,7 @@ namespace Ts3Fixes
             LmLoaded(null, null);
             bool early = LmCount(a, PerformerSituation.Watch.Singleton) == 0;
             if (!early) wrong++;
-            ((LmVoid)Delegate.CreateDelegate(typeof(LmVoid), show, typeof(PerformerSituation).GetMethod("PrepareShow", kInstAll)))();  // bind-ok: private, own delegate type
+            ((LmVoid)Bind(typeof(LmVoid), show, typeof(PerformerSituation).GetMethod("PrepareShow", kInstAll)))();
             line += "no Watch before the show " + early + "; " + LmOne("show", a, ref dead, ref alive, ref wrong, PerformerSituation.Watch.Singleton);
             return line + LmVerdict(dead, alive, wrong);
         }
