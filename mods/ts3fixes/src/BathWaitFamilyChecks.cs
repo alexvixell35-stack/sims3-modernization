@@ -18,14 +18,17 @@ namespace Ts3Fixes
     {
         static Lot sBwfLot; static Sim sBwfWash, sBwfWait; static GameObject sBwfToilet;
 
-        static bool BwfFit(Sim s) { return s != null && !s.HasBeenDestroyed && LswHuman(s) && s.SimDescription.TeenOrAbove && s.Posture == s.Standing && !FbModest(s) && !s.SimDescription.IsVisuallyPregnant; }
+        static bool BwfFit(Sim s) { return s != null && !s.HasBeenDestroyed && LswHuman(s) && s.SimDescription.TeenOrAbove && s.Parent == null && !FbModest(s) && !s.SimDescription.IsVisuallyPregnant; }
         static string BwfMake()
         {
             Lot last = sBwfLot; sBwfLot = null; sBwfWash = sBwfWait = null;
             int one = 0, near = 0;
-            foreach (Lot lot in LotManager.AllLots)
+            System.Collections.Generic.List<Lot> lots = new System.Collections.Generic.List<Lot>();
+            foreach (Lot l in LotManager.AllLots) if (l != last) lots.Add(l);
+            if (last != null) lots.Add(last);  // another home first
+            foreach (Lot lot in lots)
             {
-                if (lot.IsWorldLot || lot == last || lot.Household == null || lot == Household.ActiveHouseholdLot || lot.HasVirtualResidentialSlots) continue;
+                if (lot.IsWorldLot || lot.Household == null || lot == Household.ActiveHouseholdLot || lot.HasVirtualResidentialSlots) continue;
                 GameObject[] toilets = FpObjects(lot, FacilityPlanCore.kToilet);
                 if (toilets == null || toilets.Length != 1 || toilets[0].InUse) continue;
                 one++;
@@ -41,6 +44,7 @@ namespace Ts3Fixes
                 foreach (Sim s in lot.Household.AllActors) if (BwfFit(s)) { if (a == null) a = s; else if (b == null) b = s; }
                 if (b == null) continue;
                 a.InteractionQueue.CancelAllInteractions(); b.InteractionQueue.CancelAllInteractions();
+                a.Posture = a.Standing; b.Posture = b.Standing;
                 a.SetPosition(wash.GetPositionOfSlot(Slot.RoutingSlot_0));
                 a.Motives.SetValue(CommodityKind.Hygiene, -80f);
                 b.SetPosition(lot.EntryPoint());
