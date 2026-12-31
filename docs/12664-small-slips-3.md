@@ -1,6 +1,6 @@
 # 12664. Four small slips: Ask About Major, the card trick, the second bottle, the hover train (2026-12-31)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/SmallSlips3.cs` and `SmallSlips3Checks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-31 (forced run solo-2374a, solo-2374b). Sources `mods/ts3fixes/src/SmallSlips3.cs` and `SmallSlips3Checks.cs`. No tuning file changes, nothing new in a save.
 Four bugs of the game. The first one is common with University Life, the others are small or rare. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -35,3 +35,18 @@ Left out: the pedestal that keeps its in-use look when the sale of a Plumbot fal
 - `cardtrickskill-force`: a hired magician does the card trick with the game's own order, and the level is read from the running animation. For a magician of the career the trick is not played: the level it gives its animation is read, without the skill and with magic skill 10.
 - `onebottle-force`: a Sim walks to a high chair with the game's own Give Bottle. While he walks another bottle is put on the chair, as the order of another Sim does. A grown Sim stands in for the toddler, so that nobody drinks in between.
 - `traintrychoice-force`: the game's own end of the WooHoo social for two couples. Two stations that exist only for that moment stand in for those of Oasis Landing, so no trip is made. Read is the choice in the first couple's order.
+
+## Result (2026-12-31, runs solo-2374a and solo-2374b)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `askmajor` (simulated) | A student; a graduate | Not offered; offered, with nothing to talk about | Offered; not offered |
+| `askmajor` (simulated) | No degree yet; the major is known | Not offered | Not offered |
+| `cardtrickskill` | Card trick of a hired magician; with magic skill 10 | Looks like a beginner's | Looks like an expert's |
+| `cardtrickskill` | A magician without skill | Beginner | Beginner |
+| `onebottle` | A bottle is given while a second Sim walks to the high chair with another | His bottle takes its place, the first stays in the world | The chair keeps the first, he is free again |
+| `traintrychoice` | One couple tries for a baby, a second sets off for WooHoo | The first couple's choice becomes WooHoo | It stays Try for Baby |
+
+`askmajor` is a simulated proof: simler90's core mod has the right rule already, so the check works out the game's own rule itself and only our part answers. Forced: the check sets up each case. Not seen in a natural run.

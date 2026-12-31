@@ -316930,7 +316930,7 @@
     "bug": "Ask About Major is never offered on an ordinary student, only on Sims with a finished degree, who then give no answer (docs/12664)",
     "fix": "ts3fixes SmallSlips3.cs: askmajor (default on, EA bug fix), docs/12664",
     "save": "any world",
-    "note": "University Life (EP9) installed. The Sims are made by the test. Source SmallSlips3.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "University Life (EP9) installed. The Sims are made by the test. Source SmallSlips3.cs. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2374a, solo-2374b).",
     "expect": "The menu test for a student and for a graduate. off: the student is not offered and the graduate is, BROKEN. on: the other way round, FIXED. Both arms: nothing for a Sim at university without a degree entry or with a known major.",
     "switches": [
       "askmajor"
@@ -317145,7 +317145,7 @@
     "bug": "a magician does the card trick with a beginner's animation at every level (docs/12664)",
     "fix": "ts3fixes SmallSlips3.cs: cardtrickskill (default on, EA bug fix), docs/12664",
     "save": "any world",
-    "note": "Showtime (EP6) installed. The magicians are made by the test. Source SmallSlips3.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Showtime (EP6) installed. The magicians are made by the test. Source SmallSlips3.cs. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2374a, solo-2374b).",
     "expect": "The level the card trick gives its animation. off: poor for a hired magician and at magic skill 10, BROKEN. on: expert for both, FIXED. Both arms: poor without the skill.",
     "switches": [
       "cardtrickskill"
@@ -317360,7 +317360,7 @@
     "bug": "two Sims give the same toddler in a high chair a bottle, and the first bottle is never cleared away (docs/12664)",
     "fix": "ts3fixes SmallSlips3.cs: onebottle (default on, EA bug fix), docs/12664",
     "save": "any world",
-    "note": "A selected Sim at home with room for a high chair. The Sims are made by the test. Source SmallSlips3.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A selected Sim at home with room for a high chair. The Sims are made by the test. Source SmallSlips3.cs. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2374a, solo-2374b).",
     "expect": "A bottle is put on the chair while a Sim walks there with another. off: his bottle takes its place and the first stays in the world, BROKEN. on: the chair keeps the first, he gives none and is free, FIXED.",
     "switches": [
       "onebottle"
@@ -317598,7 +317598,7 @@
     "bug": "two couples on hover train trips at once share the choice between WooHoo and Try for Baby (docs/12664)",
     "fix": "ts3fixes SmallSlips3.cs: traintrychoice (default on, EA bug fix), docs/12664",
     "save": "any world",
-    "note": "Any town, the two stations are stand-ins. The Sims are made by the test. Source SmallSlips3.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Any town, the two stations are stand-ins. The Sims are made by the test. Source SmallSlips3.cs. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2374a, solo-2374b).",
     "expect": "One couple tries for a baby, then another sets off for WooHoo. off: the order of the first couple is no Try for Baby any more, BROKEN. on: it still is, FIXED.",
     "switches": [
       "traintrychoice"
