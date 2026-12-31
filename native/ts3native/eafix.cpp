@@ -1196,7 +1196,8 @@ static bool __stdcall DdOk(const u8* mgr) {
         __try { prev = *(const volatile DWORD*)(mgr + 4); } __except (EXCEPTION_EXECUTE_HANDLER) { prev = 0; }
         DdWho(mgr, who, sizeof(who));
         DdWho((const u8*)(uintptr_t)(vt & ~3u), head, sizeof(head));  // next: the list head in every crash so far (0x....1C04)
-        Log("ea fix: DrainDestroyGuard #%ld: as a list node: next 0x%08lX, prev 0x%08lX; vtables before it:%s; before next:%s", n, vt, prev, who, head);
+        Log("ea fix: DrainDestroyGuard #%ld: as a list node: next 0x%08lX, prev 0x%08lX; vtables before it:%s", n, vt, prev, who);
+        Log("ea fix: DrainDestroyGuard #%ld: vtables before next:%s", n, head);
     }
     return false;
 }
