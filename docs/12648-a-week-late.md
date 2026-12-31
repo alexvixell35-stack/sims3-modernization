@@ -1,6 +1,6 @@
 # 12648. A show, a sing-a-gram and a closing time that come a week late (2026-12-31)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/FireworkToday.cs`, `SingagramSoon.cs`, `BoothClosed.cs` and `WeekLate.cs` (shared), each with its `...Checks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-31 (forced run solo-2353a). Sources `mods/ts3fixes/src/FireworkToday.cs`, `SingagramSoon.cs`, `BoothClosed.cs` and `WeekLate.cs` (shared), each with its `...Checks.cs`. No tuning file changes, nothing new in a save.
 Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -30,3 +30,16 @@ Not covered: the menu text for a second booking says "today" for a show that com
 ## Test
 
 `fireworktoday-force`, `singagramsoon-force` and `boothclosed-force`. Each moves the clock and puts it back in the same step, runs the game's own code before and after the hour, and reads the time left on the alarm.
+
+## Result (2026-12-31, run solo-2353a)
+
+Sunset Valley, simler90's core in the game, switch off then on in one load, errors 0.
+
+| | Off | On |
+|---|---|---|
+| Show booked for 20:00, asked for at 20:20 | in 167.7 hours, notice at once | in 23.7 hours, notice an hour before |
+| Sing-a-gram event half an hour after 18:00 | job 167.5 hours away | 23.5 hours away |
+| Kissing booth reached half an hour after closing | sent off after 167.5 hours | after a minute |
+| The same three in time | as before | as before |
+
+The tests called the game's own booking steps at set hours. A whole show, song or booth visit was not played through.
