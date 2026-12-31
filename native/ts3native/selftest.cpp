@@ -778,6 +778,7 @@ static u8* __cdecl ArFakePt3D(u8* out, DWORD h, float x, float y, float z) { g_a
 #include "bigbin-test.h"
 #include "scenefind-test.h"
 #include "uiwarm-test.h"
+#include "rpfast-test.h"
 #include "jobyield-test.h"  // TestJobYield (docs/183, JOBBUSY step-aside + sim job waits by site)
 #include "rwait-test.h"  // TestRouteWorkerWait (docs/203 §6, [RouteAsync] WorkerWait)
 static void TestA10() {
@@ -2262,6 +2263,7 @@ static void TestRouteAsync() {
     TestBigBin();
     TestSceneFind();
     TestUiWarm();
+    TestRefPackFast();
     TestJobYield();    // docs/183: JOBBUSY + sim job waits by site
     TestRouteWorkerWait();  // docs/203 §6: job-start wait, no lost wake-ups
     ts3native_counters.rgEnforce = 0;
