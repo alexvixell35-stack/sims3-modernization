@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
@@ -16,13 +17,35 @@ namespace Ts3Fixes
         }
         static bool SwoAsk(Sim s) { return s != null && s.IsNPC && s.IsHuman && s.Parent == null && s.Service == null && s.SimDescription.AssignedRole == null && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsGhost; }
 
+        // up to 12 places of the lot's balconies and terraces: outside, above the ground, with a floor. From inside a house a visitor may walk out.
+        static List<Vector3> SwoTerrace(Lot lot)
+        {
+            List<Vector3> all = new List<Vector3>(), some = new List<Vector3>();
+            Vector3 a = lot.Corners[0], b = lot.Corners[2];
+            int max = Math.Min(4, World.LotGetDisplayLevelInfo(lot.LotId).mMax);
+            for (sbyte lv = 1; lv <= max; lv++)
+                for (float x = Math.Min(a.x, b.x) + 0.5f; x < Math.Max(a.x, b.x); x += 1f)
+                    for (float z = Math.Min(a.z, b.z) + 0.5f; z < Math.Max(a.z, b.z); z += 1f)
+                    {
+                        Vector3 p = new Vector3(x, a.y, z);
+                        LotLocation at = LotLocation.Invalid;
+                        if (World.GetLotLocation(p, ref at) != lot.LotId) continue;
+                        at.mLevel = lv;
+                        if (World.GetRoomId(lot.LotId, at, eRoomDefinition.LightBlocking) != 0 || !World.HasSolidFloor(lot.LotId, at)) continue;
+                        p.y = World.GetLevelHeight(x, z, lv);
+                        all.Add(p);
+                    }
+            for (int i = 0; i < 12 && i < all.Count; i++) some.Add(all[i * all.Count / Math.Min(12, all.Count)]);
+            return some;
+        }
+
         static string SwoRun()
         {
             int lots = 0, asked = 0, t0 = System.Environment.TickCount;
             foreach (Lot lot in LotManager.AllLots)
             {
                 if (lot.IsWorldLot || !lot.IsResidentialLot || lot.Household == null || lot.HasVirtualResidentialSlots || lot.IsHouseboatLot() || lot == Household.ActiveHouseholdLot) continue;
-                if (lots == 20 || System.Environment.TickCount - t0 > 20000) break;
+                if (System.Environment.TickCount - t0 > 20000) break;
                 Sim home = null, guest = null;
                 foreach (Sim s in lot.Household.Sims) if (SwoAsk(s)) { home = s; break; }
                 foreach (Sim s in LotManager.Actors) if (SwoAsk(s) && s.Household != lot.Household && !s.IsGreetedOnLot(lot)) { guest = s; break; }
@@ -30,10 +53,8 @@ namespace Ts3Fixes
                 lots++;
                 bool same = KeyOf(ProfileOf(home), lot.Position).Equals(KeyOf(ProfileOf(guest), lot.Position));
                 if (!same) continue;
-                for (int n = 0; n < 12; n++)
+                foreach (Vector3 p in SwoTerrace(lot))
                 {
-                    Vector3 p = lot.GetRandomPosition(true, false);
-                    if (p == Vector3.Invalid) continue;
                     asked++;
                     if (!SwoReal(home, lot, p) || SwoReal(guest, lot, p)) continue;
                     // the resident gets the spot approved, as on the way home; then a visitor asks for an arrival spot at the street
@@ -53,7 +74,7 @@ namespace Ts3Fixes
                     return "a spot only the resident can leave: True, visitor gets an arrival spot: True, visitor can leave it: " + leave + "; verdict: " + (leave ? "FIXED" : "BROKEN");
                 }
             }
-            DiagLine("spotwho numbers: lots " + lots + ", spots asked " + asked + ", nothing usable, ms " + (System.Environment.TickCount - t0));
+            DiagLine("spotwho numbers: lots " + lots + ", terrace spots asked " + asked + ", nothing usable, ms " + (System.Environment.TickCount - t0));
             return "a spot only the resident can leave: False; verdict: SETUP";
         }
 
