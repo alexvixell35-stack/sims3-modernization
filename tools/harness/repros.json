@@ -316926,6 +316926,593 @@
     }
   },
   {
+    "id": "lifefruittrip-force",
+    "bug": "an elder's extra days from Life Fruit are lost on a trip (docs/12649)",
+    "fix": "ts3fixes LifeFruitTrip.cs: lifefruittrip (default on, EA bug fix), docs/12649",
+    "save": "any world",
+    "note": "Imports a second copy of a townsperson for a moment: test game only, never saved. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A Sim with 5 extra days goes through export, import and the merge at home. off: 0 days, BROKEN. on: 5 days, FIXED.",
+    "switches": [
+      "lifefruittrip"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lifefruittrip": false
+        },
+        "mustMatch": "\"lifefruittrip\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LifeFruitTripCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LifeFruitTripCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lifefruittrip": true
+        },
+        "mustMatch": "\"lifefruittrip\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LifeFruitTripCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LifeFruitTripCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lifefruittrip": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "lifefruittrip force (switch off): elder: True, rest of the copy right: True, 5 days out: 0 there, 0 home; no key: 0 home; Sim without days: 0 there, 0 home; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "lifefruittrip force (switch on): elder: True, rest of the copy right: True, 5 days out: 5 there, 5 home; no key: 5 home; Sim without days: 0 there, 0 home; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lifefruittrip result (switch off): would 121218=1, done 121219=0, errors 121220=0"
+        ],
+        "noMatch": [
+          "lifefruittrip result (switch off): would 121218=0, done 121219=0, errors 121220=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "lifefruittrip force (switch on): elder: True, rest of the copy right: True, 5 days out: 5 there, 5 home; no key: 5 home; Sim without days: 0 there, 0 home; verdict: FIXED"
+        ],
+        "noMatch": [
+          "lifefruittrip force (switch on): elder: True, rest of the copy right: True, 5 days out: 5 there, 5 home; no key: 5 home; Sim without days: 0 there, 0 home; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "lifefruittrip result (switch on): would 121218=0, done 121219=1, errors 121220=0"
+        ],
+        "noMatch": [
+          "lifefruittrip result (switch on): would 121218=0, done 121219=1, errors 121220=2",
+          "lifefruittrip result (switch on): would 121218=0, done 121219=0, errors 121220=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "wildflowertrip-force",
+    "bug": "wildflowers stop following the seasons after a trip home (docs/12649)",
+    "fix": "ts3fixes WildflowerTrip.cs: wildflowertrip (default on, EA bug fix), docs/12649",
+    "save": "any world",
+    "note": "Seasons (EP8) installed, a home town. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The start of the wildflowers runs as after a load and as after a trip home. off: no listener after the trip, BROKEN. on: one, FIXED.",
+    "switches": [
+      "wildflowertrip"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wildflowertrip": false
+        },
+        "mustMatch": "\"wildflowertrip\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WildflowerTripCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WildflowerTripCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wildflowertrip": true
+        },
+        "mustMatch": "\"wildflowertrip\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WildflowerTripCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WildflowerTripCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wildflowertrip": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "wildflowertrip force (switch off): world Base, listeners after a load: 1, after coming home: 0, without a saved one: 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "wildflowertrip force (switch on): world Base, listeners after a load: 1, after coming home: 1, without a saved one: 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "wildflowertrip result (switch off): would 121224=1, done 121225=0, errors 121226=0"
+        ],
+        "noMatch": [
+          "wildflowertrip result (switch off): would 121224=0, done 121225=0, errors 121226=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "wildflowertrip force (switch on): world Base, listeners after a load: 1, after coming home: 1, without a saved one: 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "wildflowertrip force (switch on): world Base, listeners after a load: 1, after coming home: 1, without a saved one: 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "wildflowertrip result (switch on): would 121224=0, done 121225=1, errors 121226=0"
+        ],
+        "noMatch": [
+          "wildflowertrip result (switch on): would 121224=0, done 121225=1, errors 121226=2",
+          "wildflowertrip result (switch on): would 121224=0, done 121225=0, errors 121226=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "partylistenload-force",
+    "bug": "an autograph session, a clinic and a slumber party stop reacting after a load (docs/12649)",
+    "fix": "ts3fixes PartyListenLoad.cs: partylistenload (default on, EA bug fix), docs/12649",
+    "save": "any world",
+    "note": "Needs a rabbit hole on a community lot. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Each situation is made, loses its listener as in a load, and the step after a load runs. off: no listener, BROKEN. on: one, FIXED.",
+    "switches": [
+      "partylistenload"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partylistenload": false
+        },
+        "mustMatch": "\"partylistenload\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyListenLoadCheck",
+          "args": [
+            "star"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyListenLoadCheck",
+          "args": [
+            "doctor"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyListenLoadCheck",
+          "args": [
+            "party"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyListenLoadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partylistenload": true
+        },
+        "mustMatch": "\"partylistenload\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyListenLoadCheck",
+          "args": [
+            "star"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyListenLoadCheck",
+          "args": [
+            "doctor"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyListenLoadCheck",
+          "args": [
+            "party"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyListenLoadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "partylistenload": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "partylistenload star (switch off): session: fresh True, after load 0, cancel entries False, ended stays out True; verdict: BROKEN",
+          "partylistenload doctor (switch off): clinic: fresh True, after load 0, ended stays out True; verdict: BROKEN",
+          "partylistenload party (switch off): party: fresh True, after load 0, ended stays out True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "partylistenload star (switch on): session: fresh True, after load 1, cancel entries True, ended stays out True; verdict: FIXED",
+          "partylistenload doctor (switch on): clinic: fresh True, after load 1, ended stays out True; verdict: FIXED",
+          "partylistenload party (switch on): party: fresh True, after load 1, ended stays out True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "partylistenload result (switch off): would 121228=1, done 121229=0, errors 121230=0"
+        ],
+        "noMatch": [
+          "partylistenload result (switch off): would 121228=0, done 121229=0, errors 121230=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "partylistenload star (switch on): session: fresh True, after load 1, cancel entries True, ended stays out True; verdict: FIXED",
+          "partylistenload doctor (switch on): clinic: fresh True, after load 1, ended stays out True; verdict: FIXED",
+          "partylistenload party (switch on): party: fresh True, after load 1, ended stays out True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "partylistenload star (switch on): session: fresh True, after load 1, cancel entries True, ended stays out True; verdict: WRONG",
+          "partylistenload doctor (switch on): clinic: fresh True, after load 1, ended stays out True; verdict: WRONG",
+          "partylistenload party (switch on): party: fresh True, after load 1, ended stays out True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "partylistenload result (switch on): would 121228=0, done 121229=1, errors 121230=0"
+        ],
+        "noMatch": [
+          "partylistenload result (switch on): would 121228=0, done 121229=1, errors 121230=2",
+          "partylistenload result (switch on): would 121228=0, done 121229=0, errors 121230=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

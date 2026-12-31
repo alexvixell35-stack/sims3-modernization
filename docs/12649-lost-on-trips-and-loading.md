@@ -1,0 +1,38 @@
+# 12649. What a trip or a load forgets: Life Fruit days, wildflowers, guests (2026-12-31)
+
+Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/LifeFruitTrip.cs`, `WildflowerTrip.cs` and `PartyListenLoad.cs`, each with its `...Checks.cs`. No tuning file changes.
+Three bugs of the game. Mutation run: skipped.
+
+| Switch | Default | Counters |
+|---|---|---|
+| `lifefruittrip` | on | 121218-121222: days lost (off) / set after an import (on) / errors / written / kept at home |
+| `wildflowertrip` | on | 121224-121226: starts without the listener (off) / listener added (on) / errors |
+| `partylistenload` | on | 121228-121231: dead listeners (off) / added again (on) / errors / cancel entries looked after |
+
+## lifefruittrip
+
+An elder who eats Life Fruit gets extra days (`AgingState.ElderLifeSpanExtensionInSimDays`). `AgingState.ExportContent` and `ImportContent` do not carry them, so the travelling copy has none, and `MergeTravelInformation` copies that 0 over the good value at home. A move to another town and a library copy lose them too.
+
+The fix: the days are written into the Sim's stream under a key of this mod, only when there are any, and set after the import. When the stream has no key, the days at home stay. Nothing in the game ever takes such days away, so a 0 that comes home is never news.
+
+**Without this mod** the entry is ignored: `PropertyStreamReader` looks entries up by the key it is asked for and leaves the stream by its stored end. This was read in the code, not tried.
+
+Not covered: an elder for whom aging is switched off has no aging state after an import, so a move still loses the days.
+
+## wildflowertrip
+
+`Wildflower.PostWorldInit` starts listening for the change of season, but not while a trip is under way, and coming home still counts as under way. Until the next load the flowers do not react to a change of season. The fix adds the listener in a home town when it is missing.
+
+## partylistenload
+
+Every load begins with an empty event tracker. A listener kept in a field does nothing until somebody adds it again. Three situations add theirs only when they are made:
+
+- an autograph session: the step after a fan's talk with the star, and the "cancel" entry on the building and the star,
+- a vaccination session and the free clinic: treated patients are sent home,
+- a slumber party: guests go home when the host ages up.
+
+The fix: once after a load, the listener of a running situation is added when the tracker does not have it. A situation that has ended, or a party whose host has already aged up, is left alone.
+
+## Test
+
+`lifefruittrip-force`, `wildflowertrip-force` and `partylistenload-force`. The first imports a second copy of a townsperson for a moment. The third removes the listeners as a load does and then runs the step that follows a load. Still to do: a real trip out and home, and a save and load during a session.
