@@ -7027,6 +7027,10 @@ static void RewindPoolParkInit(const wchar_t* ini) {
 #include "waterqueue.cpp"  // docs/12636: [WaterQueue]
 #include "lodwalk.cpp"
 #include "swarmfast.cpp"
+#include "pausedfx.cpp"
+#include "uiblock.cpp"
+#include "objpose.cpp"
+#include "outfitcache.cpp"
 #include "routefast.cpp"
 #include "rmnames.cpp"
 #include "clouded.cpp"  // docs/370 P2: [Clouded] Born (after autshadow-run.cpp g_asAddIc, savewrite.cpp, unseen.cpp viewer code 38)
@@ -7347,6 +7351,10 @@ static void Run(HMODULE self) {
         keepLog = ApplyWaterQueue(ini) || keepLog;  // docs/12636: 35 bytes in 0x620560, no other owner
         keepLog = ApplyLodWalk(ini) || keepLog;
         keepLog = ApplySwarmFast(ini) || keepLog;
+        keepLog = ApplyPausedFx(ini) || keepLog;
+        keepLog = ApplyUiBlock(ini) || keepLog;
+        keepLog = ApplyObjectPoseCache(ini) || keepLog;
+        keepLog = ApplyOutfitCache(ini) || keepLog;
         keepLog = ApplyRouteFast(ini) || keepLog;
         keepLog = ApplyRmNames(ini) || keepLog;
         keepLog = ApplyLevelPin(ini) || keepLog;  // docs/699: no call sites; a sim-pump callback registers one internal call

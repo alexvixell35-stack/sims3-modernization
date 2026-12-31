@@ -783,6 +783,10 @@ static u8* __cdecl ArFakePt3D(u8* out, DWORD h, float x, float y, float z) { g_a
 #include "waterqueue-test.h"
 #include "lodwalk-test.h"
 #include "swarmfast-test.h"
+#include "pausedfx-test.h"
+#include "uiblock-test.h"
+#include "objpose-test.h"
+#include "outfitcache-test.h"
 #include "routefast-test.h"
 #include "rmnames-test.h"
 #include "jobyield-test.h"  // TestJobYield (docs/183, JOBBUSY step-aside + sim job waits by site)
@@ -2274,6 +2278,10 @@ static void TestRouteAsync() {
     TestWaterQueue();
     TestLodWalk();
     TestSwarmFast();
+    TestPausedFx();
+    TestUiBlock();
+    TestObjectPoseCache();
+    TestOutfitCache();
     TestRouteFast();
     TestRmNames();
     TestJobYield();    // docs/183: JOBBUSY + sim job waits by site
