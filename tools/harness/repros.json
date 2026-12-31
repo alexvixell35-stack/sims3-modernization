@@ -330011,6 +330011,176 @@
     "cleanup": []
   },
   {
+    "id": "freegiftkeep-force",
+    "bug": "Every load starts the wait for a celebrity's free gift again (docs/2288)",
+    "fix": "ts3fixes FreeGiftKeep.cs: freegiftkeep (default on), docs/2288",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "freegiftkeep"
+    ],
+    "note": "One save with 10 of 48 sim hours left, loaded with the switch off and then on.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "freegiftkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "freegiftkeep_force",
+          "args": {
+            "op": "look"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 10,
+          "hollow": "no gift alarm"
+        }
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-FreeGift"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "freegiftkeep": false
+        },
+        "waitS": 1,
+        "note": "the switch off"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-FreeGift.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-FreeGift.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "freegiftkeep_force",
+        "args": {
+          "op": "verdict"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeGiftHours",
+          "args": []
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "freegiftkeep": true
+        },
+        "waitS": 1,
+        "note": "the switch on"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-FreeGift.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-FreeGift.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "freegiftkeep_force",
+        "args": {
+          "op": "verdict"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeGiftHours",
+          "args": []
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
