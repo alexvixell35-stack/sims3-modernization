@@ -1457,6 +1457,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpOccultPick = true;    // spoccultpick (docs/588 B10 §9): story occult removals pick a random occult Sim, not always the first
         [Tunable] public static bool kTownMatch = true;    // ON by default (better choice for NPCs); townmatch (docs/12385): befriend, antagonize and romance actions choose among up to 4 valid Sims by EA's own random + trait + star sign score
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
+        [Tunable] public static bool kQuestGoneFinal = true;  // ON by default (EA bug fix); questgonefinal (docs/12667): a quest that ended because its target is gone after a trip leaves the quest list too
+        [Tunable] public static bool kQuestChainWait = true;  // ON by default (EA bug fix); questchainwait (docs/12667): the next step of a quest is offered as soon as a window may open again
+        [Tunable] public static bool kPowerCellRoom = true;  // ON by default (EA bug fix); powercellroom (docs/12667): Helping the Time Traveler starts when enough power cells found a place, and none stay when it does not
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)

@@ -26,7 +26,7 @@ namespace Ts3Fixes
 
         static void ApplyOppUpdateFast()
         {
-            if (!ShortcutOn("oppupdatefast")) return;
+            if (!ShortcutOn("oppupdatefast") && !ShortcutOn("questgonefinal") && !ShortcutOn("questchainwait")) return;  // the last two: QuestEnd.cs (docs/12667)
             sOufRemoved = typeof(OpportunityManager).GetField("mOppsRemovedDuringTravelBecauseOfNullSourceOrTarget", BindingFlags.Instance | BindingFlags.NonPublic);
             if (sOufRemoved == null) { PatchCounters()[kOufErrors]++; return; }
             Patch(typeof(OpportunityManager), "UpdateOpportunities", Type.EmptyTypes, typeof(OufHook), "UpdHook", "UpdOrig");
@@ -38,6 +38,28 @@ namespace Ts3Fixes
         public class OufHook
         {
             public void UpdHook()
+            {
+                OpportunityManager m = (OpportunityManager)(object)this;
+                long cut = 0;  // a number, no class of ours: EA's body can wait at its window (docs/51 section 873)
+                try { cut = QgfBefore(m); }  // QuestEnd.cs (docs/12667): questgonefinal, questchainwait
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kQgf + 2]++; }
+                try
+                {
+                    UpdHook_v037();
+                    if (cut != 0)
+                    {
+                        try { QcwAfter(m, cut); }
+                        catch (ResetException) { throw; }
+                        catch (Exception) { PatchCounters()[kQcw + 2]++; }
+                    }
+                }
+                finally { SaveHold.Drop(cut); }
+                try { QcwOffer(m); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kQcw + 2]++; }
+            }
+            public void UpdHook_v037()
             {
                 OpportunityHistory h = null;
                 bool fast = false;

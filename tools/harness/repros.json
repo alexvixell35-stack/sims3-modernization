@@ -316926,6 +316926,501 @@
     }
   },
   {
+    "id": "questgonefinal-force",
+    "bug": "a quest whose target is gone after a trip comes back (docs/12667)",
+    "fix": "ts3fixes QuestEnd.cs: questgonefinal (default on, EA bug fix), docs/12667",
+    "save": "any world",
+    "note": "World Adventures (EP1) installed: quests given once per household and France come with it. A family of at least 2, the selected Sim without a quest and with a free slot for one that nobody in the family has done. The line names the quest. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A quest is noted as taken along with a giver who does not exist, then the game runs its arrival step and its update; then the same with a giver who is alive, without and with a target that is there, with one who lives in France, and with one who was taken out of this world and of whom the game only has a note. The world this quest asks for is set aside during the check, no trip is made. off: the quest stays in the list, BROKEN. on: it is gone and open for the family, also with the giver taken out, and the three with a living giver stay, FIXED.",
+    "switches": [
+      "questgonefinal"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "questgonefinal": false
+        },
+        "mustMatch": "\"questgonefinal\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestGoneFinalCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestGoneFinalCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "questgonefinal": true
+        },
+        "mustMatch": "\"questgonefinal\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestGoneFinalCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestGoneFinalCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "questgonefinal": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "questgonefinal force (switch off): giver gone: marked by the game 1, still in the list True, open for the family False; giver alive: marked 1, still in the list True; giver alive and a target: marked 1, still in the list True; giver lives in another world: marked 1, still in the list True; giver taken out of this world: marked 1, still in the list True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "questgonefinal force (switch on): giver gone: marked by the game 1, still in the list False, open for the family True; giver alive: marked 1, still in the list True; giver alive and a target: marked 1, still in the list True; giver lives in another world: marked 1, still in the list True; giver taken out of this world: marked 1, still in the list False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "questgonefinal result (switch off): would 121610=1, done 121611=0, errors 121612=0"
+        ],
+        "noMatch": [
+          "questgonefinal result (switch off): would 121610=0, done 121611=0, errors 121612=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "questgonefinal force (switch on): giver gone: marked by the game 1, still in the list False, open for the family True; giver alive: marked 1, still in the list True; giver alive and a target: marked 1, still in the list True; giver lives in another world: marked 1, still in the list True; giver taken out of this world: marked 1, still in the list False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "questgonefinal force (switch on): giver gone: marked by the game 1, still in the list False, open for the family True; giver alive: marked 1, still in the list True; giver alive and a target: marked 1, still in the list True; giver lives in another world: marked 1, still in the list True; giver taken out of this world: marked 1, still in the list False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "questgonefinal result (switch on): would 121610=0, done 121611=1, errors 121612=0"
+        ],
+        "noMatch": [
+          "questgonefinal result (switch on): would 121610=0, done 121611=1, errors 121612=2",
+          "questgonefinal result (switch on): would 121610=0, done 121611=0, errors 121612=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "questchainwait-force",
+    "bug": "the next step of a quest is lost when no window may open (docs/12667)",
+    "fix": "ts3fixes QuestEnd.cs: questchainwait (default on, EA bug fix), docs/12667",
+    "save": "any world",
+    "note": "The selected Sim without a quest, no trip ordered. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A step is finished at a free moment, then once more while a trip is ordered, and that mark is taken away. off: the next step is never offered the second time, BROKEN. on: it is offered afterwards, FIXED.",
+    "switches": [
+      "questchainwait"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "questchainwait": false
+        },
+        "mustMatch": "\"questchainwait\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestChainWaitCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestChainWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "questchainwait": true
+        },
+        "mustMatch": "\"questchainwait\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestChainWaitCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestChainWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "questchainwait": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "questchainwait force (switch off): next step offered: at a free moment True, with a trip ordered False, after that False; step finished True, still waiting 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "questchainwait force (switch on): next step offered: at a free moment True, with a trip ordered False, after that True; step finished True, still waiting 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "questchainwait result (switch off): would 121620=1, done 121621=0, errors 121622=0"
+        ],
+        "noMatch": [
+          "questchainwait result (switch off): would 121620=0, done 121621=0, errors 121622=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "questchainwait force (switch on): next step offered: at a free moment True, with a trip ordered False, after that True; step finished True, still waiting 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "questchainwait force (switch on): next step offered: at a free moment True, with a trip ordered False, after that True; step finished True, still waiting 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "questchainwait result (switch on): would 121620=0, done 121621=1, errors 121622=0"
+        ],
+        "noMatch": [
+          "questchainwait result (switch on): would 121620=0, done 121621=1, errors 121622=2",
+          "questchainwait result (switch on): would 121620=0, done 121621=0, errors 121622=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "powercellroom-force",
+    "bug": "Helping the Time Traveler ends at once and leaves power cells (docs/12667)",
+    "fix": "ts3fixes QuestEnd.cs: powercellroom (default on, EA bug fix), docs/12667",
+    "save": "any world",
+    "note": "Into the Future (EP11) installed. The home lot of the selected Sim needs free ground and a house on it. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The quest starts three times: every cell finds a place (o), one finds none (x), 7 find none. off: the last two are cancelled and 7 and 2 cells stay, BROKEN. on: the second runs with 9 cells, the third is cancelled and no cell stays, FIXED.",
+    "switches": [
+      "powercellroom"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "powercellroom": false
+        },
+        "mustMatch": "\"powercellroom\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PowerCellRoomCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PowerCellRoomCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "powercellroom": true
+        },
+        "mustMatch": "\"powercellroom\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PowerCellRoomCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PowerCellRoomCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "powercellroom": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "powercellroom force (switch off): places oooooooooo: tried 10, quest runs True, cells 10; places ooxooooooo: tried 10, quest runs False, cells 7; places oxxxxxxxoo: tried 10, quest runs False, cells 2; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "powercellroom force (switch on): places oooooooooo: tried 10, quest runs True, cells 10; places ooxooooooo: tried 10, quest runs True, cells 9; places oxxxxxxxoo: tried 10, quest runs False, cells 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "powercellroom result (switch off): would 121630=1, done 121631=0, errors 121632=0"
+        ],
+        "noMatch": [
+          "powercellroom result (switch off): would 121630=0, done 121631=0, errors 121632=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "powercellroom force (switch on): places oooooooooo: tried 10, quest runs True, cells 10; places ooxooooooo: tried 10, quest runs True, cells 9; places oxxxxxxxoo: tried 10, quest runs False, cells 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "powercellroom force (switch on): places oooooooooo: tried 10, quest runs True, cells 10; places ooxooooooo: tried 10, quest runs True, cells 9; places oxxxxxxxoo: tried 10, quest runs False, cells 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "powercellroom result (switch on): would 121630=0, done 121631=1, errors 121632=0"
+        ],
+        "noMatch": [
+          "powercellroom result (switch on): would 121630=0, done 121631=1, errors 121632=2",
+          "powercellroom result (switch on): would 121630=0, done 121631=0, errors 121632=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
