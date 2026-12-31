@@ -316926,6 +316926,178 @@
     }
   },
   {
+    "id": "quarrelgroup-force",
+    "bug": "a bad talk with a stranger takes the leader out of an outing (docs/12619)",
+    "fix": "ts3fixes QuarrelGroup.cs: quarrelgroup (default on), docs/12619",
+    "save": "Baseline-SV-Spring",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "the played Sim leads a group of three and has an insulting talk, first with a stranger, then with a member. off: the leader is out both times, BROKEN. on: the leader keeps the group, and only the quarrelling member leaves, FIXED. Two plain members quarrel: one leaves in both arms.",
+    "switches": [
+      "quarrelgroup"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "quarrelgroup": false
+        },
+        "mustMatch": "\"quarrelgroup\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuarrelGroupCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuarrelGroupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "quarrelgroup": true
+        },
+        "mustMatch": "\"quarrelgroup\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuarrelGroupCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuarrelGroupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "quarrelgroup": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "quarrelgroup force (switch off): the leader quarrels with a stranger and keeps the group: False, with a member and only that member leaves: False, two members quarrel and one leaves: True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "quarrelgroup force (switch on): the leader quarrels with a stranger and keeps the group: True, with a member and only that member leaves: True, two members quarrel and one leaves: True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "quarrelgroup result (switch off): would 121000=1, done 121001=0, errors 121003=0"
+        ],
+        "noMatch": [
+          "quarrelgroup result (switch off): would 121000=0, done 121001=0, errors 121003=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "quarrelgroup force (switch on): the leader quarrels with a stranger and keeps the group: True, with a member and only that member leaves: True, two members quarrel and one leaves: True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "quarrelgroup force (switch on): the leader quarrels with a stranger and keeps the group: True, with a member and only that member leaves: True, two members quarrel and one leaves: True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "quarrelgroup result (switch on): would 121000=1, done 121001=1, errors 121003=0"
+        ],
+        "noMatch": [
+          "quarrelgroup result (switch on): would 121000=1, done 121001=1, errors 121003=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
