@@ -316926,6 +316926,178 @@
     }
   },
   {
+    "id": "outsidefloor-force",
+    "bug": "a random spot outside a house is in the air (docs/12622)",
+    "fix": "ts3fixes OutsideFloor.cs: outsidefloor (default on), docs/12622",
+    "save": "Baseline-SV-Spring",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "15 random outside spots on each of up to 40 lots. off: more than one in four is in the air above the lot, BROKEN. on: none is, FIXED.",
+    "switches": [
+      "outsidefloor"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "outsidefloor": false
+        },
+        "mustMatch": "\"outsidefloor\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OutsideFloorCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OutsideFloorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "outsidefloor": true
+        },
+        "mustMatch": "\"outsidefloor\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OutsideFloorCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OutsideFloorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "outsidefloor": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "outsidefloor force (switch off): lots enough: True, spots on the ground: True, more than one in four in the air: True, none in the air: False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "outsidefloor force (switch on): lots enough: True, spots on the ground: True, more than one in four in the air: False, none in the air: True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "outsidefloor result (switch off): would 121030=1, done 121031=0, errors 121032=0"
+        ],
+        "noMatch": [
+          "outsidefloor result (switch off): would 121030=0, done 121031=0, errors 121032=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "outsidefloor force (switch on): lots enough: True, spots on the ground: True, more than one in four in the air: False, none in the air: True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "outsidefloor force (switch on): lots enough: True, spots on the ground: True, more than one in four in the air: False, none in the air: True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "outsidefloor result (switch on): would 121030=1, done 121031=1, errors 121032=0"
+        ],
+        "noMatch": [
+          "outsidefloor result (switch on): would 121030=1, done 121031=1, errors 121032=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

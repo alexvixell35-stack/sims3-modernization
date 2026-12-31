@@ -1,0 +1,29 @@
+# 12622. A random spot outside a house (2026-12-31)
+
+Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/OutsideFloor.cs`, check in `OutsideFloorChecks.cs`. No tuning file changes, nothing new in a save.
+Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
+
+| Switch | Default | Counters (would / ground / errors) |
+|---|---|---|
+| `outsidefloor` | on | 121030-121032 |
+
+## What happens
+
+`Lot.GetRandomPosition(insideValid, outsideValid, ...)` draws a place on the lot and walks a shuffled list of the floors 0 to 4. The first floor whose room fits wins. "Outside" is room 0, and the air above a garden has room 0 on every floor. So over open ground each of the five floors is as likely as the others, and four of them are air. docs/12608 is the other half of this function, the spots inside.
+
+Nobody can walk to such a spot. Callers that ask for outside spots without naming a floor:
+
+- `LotManager.RunStuckCheckHelper`: every night a Sim who has not moved for 20 to 60 minutes gets up to 5 random outside spots (`kNumberOfPlanAttemptsForStuckSim`), three rounds long. When no walk is possible the Sim is reset. With four spots in five in the air that is 0.8^15, about 3 or 4 in 100 for a Sim who can walk anywhere [calculated for a lot with open ground, not measured]
+- tag, fetch (dogs and werewolves), cats that look for prey outside
+- a meteor shower on a random lot, the visitors of an alien invasion
+- `GrimReaperSituation`: puts the Reaper on such a spot when there is no room beside him
+
+`stuckhbskip` (docs/163) already leaves houseboats out of the nightly check, for the same kind of failed walks.
+
+Seen in a natural run (Isla Paradiso): one young pet had 5 failed walks out of 5 in each of three rounds on two nights, from the same place, with goals up to 11 m above it. Later it walked home from another place, so it was not stuck.
+
+## The fix
+
+When the spot is outside, above the ground, and has no solid floor under it (`World.HasSolidFloor`, what EA's puddles ask too), one more spot is drawn with the ground as the only floor. If the lot has none, EA's spot is kept. Balconies and roof terraces count as before. A caller that names its floors without the ground keeps EA's way.
+
+The hook is the one of docs/728 (`RandPosBasementHook`).
