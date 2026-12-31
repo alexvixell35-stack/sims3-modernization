@@ -330011,6 +330011,109 @@
     "cleanup": []
   },
   {
+    "id": "ghostpool-force",
+    "bug": "A Sim ordered onto a pool lounger goes to a leftover pool object that has no pool, and gives up (docs/2286)",
+    "fix": "ts3fixes GhostPool.cs: ghostpool (default on), docs/2286",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "ghostpool"
+    ],
+    "note": "EA's lot \"Air Spray\" of the active household has such an object beside its pool.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostpool": false
+        },
+        "note": "off before the clean-up one sim hour after the load"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 60
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PoolLounger",
+          "name": "lounger",
+          "max_tries": 4000,
+          "near": "home",
+          "free": true,
+          "must_place": true
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostpool": false
+        },
+        "note": "the switch off",
+        "waitS": 1
+      },
+      {
+        "cmd": "ghostpool_force",
+        "args": {
+          "op": "ask"
+        },
+        "retryS": 120,
+        "max": 1500,
+        "waitS": 100
+      },
+      {
+        "cmd": "ghostpool_force",
+        "args": {
+          "op": "look"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostpool": true
+        },
+        "note": "the switch on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostPoolSweep",
+          "args": []
+        },
+        "note": "the clean-up of a load",
+        "waitS": 3
+      },
+      {
+        "cmd": "ghostpool_force",
+        "args": {
+          "op": "ask"
+        },
+        "retryS": 120,
+        "max": 1500,
+        "waitS": 100
+      },
+      {
+        "cmd": "ghostpool_force",
+        "args": {
+          "op": "look"
+        },
+        "waitS": 1
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
