@@ -472,6 +472,9 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x006F734E, 0x006F71AE},
     {0x006F7B5D, 0x006F79BD},
     {0x006FA2DB, 0x006FA01B},
+    {0x006FDF40, 0x00000000},
+    {0x006FDFB0, 0x00000000},
+    {0x006FE1F0, 0x00000000},
     {0x00703CB0, 0x00703CA0},
     {0x0070AE20, 0x0070AD80},
     {0x0070D990, 0x0070D9A0},
@@ -1910,4 +1913,4 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x004DAED1 no-retail-1.67-address native/ts3native/dirwatch.cpp
 // unresolved: 0x004DAF06 no-retail-1.67-address native/ts3native/dirwatch.cpp
 // unresolved: 0x004DAF22 no-retail-1.67-address native/ts3native/dirwatch.cpp
-constexpr int ts3addr_count = 1747;
+constexpr int ts3addr_count = 1750;

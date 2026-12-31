@@ -14,7 +14,7 @@
 // Cache: direct-mapped, 4096 entries keyed on the full 64-bit id, used and filled on the sim thread only ([0x11D8A8C]);
 // other threads always take the game's walk. A hit also needs the node to still carry the id and its bucket to be non-empty
 // (a re-run constructor zeroes every bucket). Invalidation: EraseNode (any thread, any mode) bumps g_idcGen and clears the
-// entry of the erased node before the game unlinks it; a fill that raced an erase (generation changed during the walk) is
+// entry of the erased node before and after the game unlinks it; a fill that raced an erase (generation changed during the walk) is
 // dropped. Insert needs nothing: only found nodes are cached, never misses. Verify=1: every hit also walks the chain and
 // compares (mismatch: counted, logged, entry dropped, the walk's answer returned). Runtime switch: idcMode (+0xC3C).
 
@@ -108,13 +108,16 @@ static DWORD* __fastcall IdcLookupHook(u8* tbl, void* edx, DWORD* out, const DWO
 
 // Runs in every mode: entries filled while the switch was on must not outlive their node when it is switched back on.
 static void* __fastcall IdcEraseHook(u8* tbl, void* edx, void* out, u8* node, void* bucket) {
+    // Twice, before and after the unlink: an erase on another thread can meet a fill whose walk starts after the first
+    // clear and still finds the node. Such a fill is dropped by the second generation or cleared by the second clear.
+    IdcEntry* const e = node ? &IdcSlot(*(const DWORD*)(node + 8), *(const DWORD*)(node + 0xC)) : NULL;
     InterlockedIncrement(&g_idcGen);  // locked: a full barrier before the entry is read
-    if (node) {
-        IdcEntry& e = IdcSlot(*(const DWORD*)(node + 8), *(const DWORD*)(node + 0xC));
-        if (e.node == node) e.node = NULL;
-    }
+    if (e && e->node == node) e->node = NULL;
     InterlockedIncrement(&ts3native_counters.idcErases);
-    return g_idcEraseOrig(tbl, edx, out, node, bucket);
+    void* const r = g_idcEraseOrig(tbl, edx, out, node, bucket);
+    InterlockedIncrement(&g_idcGen);
+    if (e && e->node == node) e->node = NULL;
+    return r;
 }
 
 // [IdCache] Enabled=1 hooks; Mode = start value of ts3native_counters.idcMode; Verify=1 walks the chain on every hit.

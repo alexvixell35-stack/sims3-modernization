@@ -107,6 +107,7 @@
  "UnseenRootMotion": ["unseenanim.cpp", "unseenrm.cpp"],
  "UnseenTable": ["unseentable.cpp"],
  "LevelPin": ["levelpin.cpp"],
+ "SceneFind": ["scenefind.cpp"],
  "QueryLot": ["querylot.cpp"],
  "BigBin": ["bigbin.cpp"],
  "DodgePoint": ["dodgepoint.cpp"],
