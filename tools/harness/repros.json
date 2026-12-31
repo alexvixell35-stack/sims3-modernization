@@ -330011,6 +330011,42 @@
     "cleanup": []
   },
   {
+    "id": "unpaidkeep-force",
+    "bug": "Paid days off for a wedding, an adoption or a pregnancy wipe the rest of an unpaid leave (docs/2291)",
+    "fix": "ts3fixes UnpaidLeaveKeep.cs: unpaidkeep (default on), docs/2291",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "unpaidkeep"
+    ],
+    "expect": "off: 'verdict: BROKEN' (2 paid, 0 unpaid). on: 'verdict: FIXED' (2 paid, 3 unpaid).",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "unpaidkeep": false
+        },
+        "waitS": 1,
+        "note": "the switch off"
+      },
+      {
+        "cmd": "unpaidkeep_force",
+        "args": {}
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unpaidkeep": true
+        },
+        "waitS": 1,
+        "note": "the switch on"
+      },
+      {
+        "cmd": "unpaidkeep_force",
+        "args": {}
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
