@@ -112,6 +112,9 @@ const CSC = { why: 'Windows .NET Framework csc' };
 const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/harness/machine-load.ts': { why: 'Windows PowerShell counters' },
   'tools/harness/night-run.ts': { why: 'Windows session lock query' },
+  'tools/harness/agent-pin.ts': { why: 'Windows: starts cycle.ts, which looks for the game with Windows tools' },
+  'tools/ci/sandbox-launcher.ts': { why: 'Windows Sandbox and drive letter paths' },
+  'tools/ci/test-request.ts': { why: 'Windows drive letter paths' },
   'tools/harness/rewind-census.ts': { why: 'Windows: censuses a 32-bit SysWOW64 ping toy process' },
   'tools/harness/rewind-smoke.ts': { why: 'Windows + MSVC: builds tools/harness/rewind and runs its toy selftest (skips itself without MSVC)' },
   'tools/harness/layout-map.ts': CSC,
@@ -305,6 +308,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/recskipensure/run.ts': CSC,
   'tools/selftest/cloudeddeeds/run.ts': CSC,
   'tools/selftest/resortstaff/run.ts': CSC,
+  'tools/selftest/resortguests/run.ts': CSC,
   'tools/selftest/cloudedmasterpush/run.ts': CSC,
   'tools/selftest/cloudedsaveloadgroups/run.ts': CSC,
   'tools/selftest/cloudedsliced/run.ts': CSC,

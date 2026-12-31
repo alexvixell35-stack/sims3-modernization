@@ -557,7 +557,8 @@ reachmemofirehh
 # turnrealwalk (docs/950 §2, #895) proven by forced-state repro s1351/s1352 (off/on), moved to default ON in v0.3.5; no natural in-game case yet:
 # basementgreet (docs/748, #1017) proven in game s2532, moved to default ON in v0.3.5; basementgreethh (household, not run) stays off:
 # 2026-12-10 (Rodney): all clouding switches moved to default ON (cloudedcensus cloudedborn cloudedrecloud cloudedrecloudunits unloaddesim unloaddesimfar cloudedcatchup cloudedcreatedetect cloudedsaveload), so no longer listed.
-# 2026-12-31: cloudedcensus is off again (diagnostic lines only, 12-13 rule); the clouded-census-1204 queues set it on in their package variant.
+# 2026-12-31: cloudedcensus is off again (diagnostic lines only, 12-13 rule); the clouded-census-1204 queues set it on in their package variant:
+#   cloudedcensus
 # houseboatnodest (docs/2006, fix/houseboatnodest-1212), default off, log only, built from code 2026-12-12, not yet run in game: routing-state dump for Sims whose plans all end with no destination:
 #   houseboatnodest
 # contributor PR #897 balloondepth (docs/970 §6): built from code + log evidence, not yet run in game (forced repro balloondepth-depth-limit queued):

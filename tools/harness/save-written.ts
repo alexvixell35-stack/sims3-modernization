@@ -205,7 +205,7 @@ if (process.argv[1]?.endsWith('save-written.ts') && process.argv[2] === '--self-
     { const w = writer(4, [['SV.nhd', 1]]); await bad({ old: true, o: REF, at: (s, p) => { w(s, p); return s < 6 ? st('saving') : st('error', { error: 'x' }); } }, /save folder changed: sv\.nhd/); }
     // load_save
     { const d = join(root, 'load'); mkdirSync(join(d, 'Empty.sims3'), { recursive: true }); mkdirSync(join(d, 'Full.sims3')); writeFileSync(join(d, 'Full.sims3', 'SV.nhd'), 'x');
-      assert.match(missingSave('Gone.sims3', d), /no save Gone\.sims3/); assert.match(missingSave('Empty', d), /has no \.nhd/); assert.equal(missingSave('Full.sims3', d), ''); assert.equal(missingSave('full', d), ''); }
+      assert.match(missingSave('Gone.sims3', d), /no save Gone\.sims3/); assert.match(missingSave('Empty', d), /has no \.nhd/); assert.equal(missingSave('Full.sims3', d), ''); if (process.platform === 'win32') assert.equal(missingSave('full', d), ''); } // a folder name is case-blind on Windows only
   } finally { rmSync(root, { recursive: true, force: true, maxRetries: 5 }); }
   console.log('save-written self-check ok');
 }

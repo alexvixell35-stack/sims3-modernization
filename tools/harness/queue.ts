@@ -257,7 +257,7 @@ import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, copyFileSync, cpSync, createWriteStream, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readSync, openSync, closeSync, realpathSync, symlinkSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { basename, dirname, join, normalize, resolve, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, normalize, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 import { CSV_HEADER, csvLine, summarize, type AgeRow } from './age-report.ts';
 import { ledgerReport } from './mono-ledger-report.ts';
@@ -1872,6 +1872,7 @@ export const missingWorlds = (steps: unknown, has: (f: string) => boolean): stri
 // InstalledWorlds (atlas-born-paged-1126 was refused for Sunset Valley); game root = Bin/../..
 export function worldInstalled(f: string, user: string, gameRoot: string): boolean {
   if (existsSync(join(user, 'InstalledWorlds', f))) return true;
+  if (!isAbsolute(gameRoot)) return false; // off Windows the folder of a C:\ path is '.': that would list the repo
   const shipped = (d: string) => existsSync(join(d, 'GameData', 'Shared', 'NonPackaged', 'Worlds', f));
   if (shipped(gameRoot)) return true;
   try { return readdirSync(gameRoot, { withFileTypes: true }).some(e => e.isDirectory() && shipped(join(gameRoot, e.name))); } catch { return false; }

@@ -232,7 +232,7 @@ const SCAN_GLOBS: Record<string, string[]> = {
   'tools/harness/build-agent.ts': ['mods/ts3agent/src/**/*.cs'],
   'tools/harness/select-guard.ts': ['mods/ts3agent/src/**/*.cs', 'tools/harness/queues/**/*.json'],
   'tools/harness/fix-repro-check.ts': ['mods/ts3fixes/src/**/*.cs', 'tools/harness/queues/**/*.json'],
-  'tools/harness/repro-wiring-selftest.ts': ['tools/harness/*.ts'],
+  'tools/harness/repro-wiring-selftest.ts': ['tools/harness/*.ts', 'mods/ts3fixes/src/**', 'mods/ts3agent/src/**'],
   'tools/harness/test-audit.ts': ['tools/harness/audit/*.ts', 'tools/harness/queues/**/*.json'],
   'tools/harness/gate-check.ts': ['tools/harness/queues/**/*.json'],
   'tools/gh-token-lint.ts': ['tools/**/*.{ts,mjs,cjs,js}'],
