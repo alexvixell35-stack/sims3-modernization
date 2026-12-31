@@ -1,6 +1,6 @@
 # 12647. A used Bot Making Station and shop coupons get lost (2026-12-31)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/BotStationPack.cs` and `TripCoupon.cs`, checks in `BotStationPackChecks.cs` and `TripCouponChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-31 (forced run solo-2351a). Sources `mods/ts3fixes/src/BotStationPack.cs` and `TripCoupon.cs`, checks in `BotStationPackChecks.cs` and `TripCouponChecks.cs`. No tuning file changes, nothing new in a save.
 Two bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -27,3 +27,16 @@ The fix: in every travel world the coupon stays, as it does on vacation. On the 
 ## Test
 
 `botstationpack-force` and `tripcoupon-force`, in a home town with a bookstore or grocery and Into the Future installed. They run the objects' own export and import. No whole household is packed and no real trip is made; the coupon test only tells the game that it is in another world for the length of one call.
+
+## Result (2026-12-31, run solo-2351a)
+
+Sunset Valley, simler90's core in the game, switch off then on in one load, errors 0.
+
+| | Off | On |
+|---|---|---|
+| Packing a Bot Making Station never used | works | works |
+| Packing one at work, or used once | error, not packed | works |
+| Shop coupon arriving at university, in the future, back home | lost, lost, lost | kept, kept, kept |
+| Shop coupon on a vacation (as before) | kept | kept |
+
+The tests ran the objects' own packing and unpacking. A move of a whole household and a real trip were not tried.
