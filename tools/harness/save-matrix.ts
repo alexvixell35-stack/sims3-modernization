@@ -2592,7 +2592,7 @@ if (values['refuse-first']) {
     const loadAt = logSize();
     const r = await ag('load_save', m.args);
     if (!r.ok && !/still pending|no reply/.test(String(r.error))) throw new Error(`refuse save load: ${r.error}`);
-    await until('refuse save load', 600, async () => (await ag('game_state')).result?.sub_state === 'LiveModeState' && !!(await ag('time')).result?.household, 1000);
+    await until('refuse save load', 600, async () => { const g = (await ag('game_state')).result; return g?.sub_state === 'LiveModeState' && !!g.active_household; }, 1000);
     await pause(); // spawns that move can leave the lot before it is listed
     await dialogs(); await pause();
     const wrong = wrongSave((await ag('game_state')).result, refuseName);
