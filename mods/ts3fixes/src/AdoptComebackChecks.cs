@@ -16,6 +16,17 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         static bool sAcQuiet;  // the family's autonomy is held
+        static SocialWorkerAdoptionSituation sAcSeen;  // the visit under test, also after it is over
+
+        // Did the game show its "Adopt a Child" window in that visit? Its answer is kept there: a child picked, or the window cancelled.
+        static bool AcAsked()
+        {
+            FieldInfo f = typeof(SocialWorkerAdoptionSituation).GetField("mAdoptResult", BindingFlags.Instance | BindingFlags.NonPublic);
+            object r = sAcSeen == null || f == null ? null : f.GetValue(sAcSeen);
+            if (r == null) return false;
+            FieldInfo cancelled = r.GetType().GetField("mCancelled"), age = r.GetType().GetField("mAge");
+            return cancelled != null && (bool)cancelled.GetValue(r) || age != null && Convert.ToUInt32(age.GetValue(r)) != 0;
+        }
 
         static SocialWorkerAdoptionSituation AcFind(Lot home)
         {
@@ -64,6 +75,7 @@ namespace Ts3Fixes
             if (away == null) return "no other lot";
             foreach (Sim s in h.Sims) { s.InteractionQueue.CancelAllInteractions(); s.SetPosition(away.EntryPoint()); s.Autonomy.IncrementAutonomyDisabled(); }
             sAcQuiet = true;
+            sAcSeen = a;
             string was = AcStage(a);
             if (was == "WaitToRoute") a.SetState(new SocialWorkerAdoptionSituation.RouteToLot(a));
             DiagLine("adoptcomeback numbers: step before " + was + ", now " + AcStage(a) + ", worker on the lot " + (a.Worker.LotCurrent == h.LotHome));
@@ -80,8 +92,10 @@ namespace Ts3Fixes
             foreach (Sim s in me.Household.Sims) if (s.LotCurrent == home) adults++;
             DiagLine("adoptcomeback numbers: visits given up " + c[kAcWould] + ", waits for the next one " + c[kAcWould + 1] + ", step " + stage + ", family at home " + adults + ", worker " + worker + ", car " + car
                 + ", worker on the lot " + (worker && a.Worker.LotCurrent == home));
-            string v = c[kAcWould] + c[kAcWould + 1] == 0 ? "SETUP" : a == null ? "BROKEN" : c[kAcWould + 1] > 0 && worker && car && stage == "WaitToRoute" ? "FIXED" : "SETUP";
-            return "she met an empty house: " + (c[kAcWould] + c[kAcWould + 1] > 0) + ", the adoption goes on: " + (a != null) + "; verdict: " + v;
+            // the family may be home again by now: then she came back, and the visit ended with the game's own window
+            bool asked = AcAsked();
+            string v = c[kAcWould] + c[kAcWould + 1] == 0 ? "SETUP" : asked ? (c[kAcWould + 1] > 0 ? "FIXED" : "SETUP") : a == null ? "BROKEN" : c[kAcWould + 1] > 0 && worker && car && stage == "WaitToRoute" ? "FIXED" : "SETUP";
+            return "she met an empty house: " + (c[kAcWould] + c[kAcWould + 1] > 0) + ", the adoption goes on: " + (a != null) + ", she came back and the child window opened: " + asked + "; verdict: " + v;
         }
 
         public static object AdoptComebackCheck(string what)
