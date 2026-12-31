@@ -1,6 +1,6 @@
 # 12649. What a trip or a load forgets: Life Fruit days, wildflowers, guests (2026-12-31)
 
-Status: proven in game 2026-12-31 (forced run solo-2352c). Sources `mods/ts3fixes/src/LifeFruitTrip.cs`, `WildflowerTrip.cs` and `PartyListenLoad.cs`, each with its `...Checks.cs`. No tuning file changes.
+Status: proven in game 2026-12-31 (forced runs solo-2352c and solo-2352d, a real trip, a real save and load). Sources `mods/ts3fixes/src/LifeFruitTrip.cs`, `WildflowerTrip.cs` and `PartyListenLoad.cs`, each with its `...Checks.cs`. No tuning file changes.
 Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -35,7 +35,7 @@ The fix: once after a load, the listener of a running situation is added when th
 
 ## Test
 
-`lifefruittrip-force`, `wildflowertrip-force` and `partylistenload-force`. The first imports a second copy of a townsperson for a moment. The third removes the listeners as a load does and then runs the step that follows a load. Still to do: a real trip out and home, and a save and load during a session.
+`lifefruittrip-force`, `wildflowertrip-force` and `partylistenload-force`. The first imports a second copy of a townsperson for a moment. The third removes the listeners as a load does and then runs the step that follows a load.
 
 ## Result (2026-12-31, runs solo-2352a and solo-2352c)
 
@@ -47,4 +47,18 @@ Forced tests in game, Sunset Valley, simler90's core installed, each switch off 
 | `wildflowertrip` | No listener after coming home | One |
 | `partylistenload`: autograph session, vaccination session, free clinic, slumber party | Nobody listens after a load; the "cancel" entries are gone | One listener each, the entries are back; an ended one stays out |
 
-Not tested: a real trip and a real save and load. The tests call the game's export, import and start-up steps themselves, and take the listeners out as a load does. Run solo-2352b stopped because the autograph session, begun from home, ended at once.
+The forced tests call the game's export, import and start-up steps themselves, and take the listeners out as a load does. Run solo-2352b stopped because the autograph session, begun from home, ended at once.
+
+solo-2352d repeats `partylistenload` after a change: the "cancel" entries come back also when another fix has added the listener first. All pass.
+
+## Real trip and real save
+
+A real trip and a real save and load (31 Dec, a test build with this fix and others that are not merged yet, all switched on; there was no run with them off):
+
+| Switch | What was done | Result |
+|---|---|---|
+| `lifefruittrip` | A family trip abroad and home, an elder with 3 extra days | 3 there, 3 at home |
+| `wildflowertrip` | The same trip | Listener back after coming home |
+| `partylistenload` | Saved during a slumber party and an open clinic, then loaded | One listener each, both added again |
+
+Not tested in a real save: an autograph session and a vaccination session.
