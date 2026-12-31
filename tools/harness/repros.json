@@ -316926,6 +316926,382 @@
     }
   },
   {
+    "id": "dnasamplekeep-force",
+    "bug": "a DNA sample is destroyed on arrival when its donor is not in that world (docs/12653)",
+    "fix": "ts3fixes DnaSampleKeep.cs: dnasamplekeep (default on, EA bug fix), docs/12653",
+    "save": "any world",
+    "note": "A test game that is not saved, in a home world. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A sample whose donor lives in another world is exported and imported. off: gone, BROKEN. on: in the pocket, also some seconds later, FIXED.",
+    "switches": [
+      "dnasamplekeep"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dnasamplekeep": false
+        },
+        "mustMatch": "\"dnasamplekeep\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DnaSampleKeepCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DnaSampleKeepCheck",
+          "args": [
+            "after"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DnaSampleKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dnasamplekeep": true
+        },
+        "mustMatch": "\"dnasamplekeep\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DnaSampleKeepCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DnaSampleKeepCheck",
+          "args": [
+            "after"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DnaSampleKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dnasamplekeep": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "dnasamplekeep force (switch off): donor away: True, import living donor: True, gone donor: False, away donor: False (same donor False), name '', in pocket: True, valid: False, station offers living: True, away: True, mixed stack: True; verdict: BROKEN",
+          "dnasamplekeep after (switch off): sample still in the pocket: False, record cleared: True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "dnasamplekeep force (switch on): donor away: True, import living donor: True, gone donor: False, away donor: True (same donor True), name 'Sample Donor', in pocket: True, valid: True, station offers living: True, away: False, mixed stack: True; verdict: FIXED",
+          "dnasamplekeep after (switch on): sample still in the pocket: True, record cleared: True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dnasamplekeep result (switch off): would 121300=1, done 121301=0, errors 121302=0"
+        ],
+        "noMatch": [
+          "dnasamplekeep result (switch off): would 121300=0, done 121301=0, errors 121302=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "dnasamplekeep force (switch on): donor away: True, import living donor: True, gone donor: False, away donor: True (same donor True), name 'Sample Donor', in pocket: True, valid: True, station offers living: True, away: False, mixed stack: True; verdict: FIXED",
+          "dnasamplekeep after (switch on): sample still in the pocket: True, record cleared: True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "dnasamplekeep force (switch on): donor away: True, import living donor: True, gone donor: False, away donor: True (same donor True), name 'Sample Donor', in pocket: True, valid: True, station offers living: True, away: False, mixed stack: True; verdict: WRONG",
+          "dnasamplekeep after (switch on): sample still in the pocket: True, record cleared: True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "dnasamplekeep result (switch on): would 121300=0, done 121301=1, errors 121302=0"
+        ],
+        "noMatch": [
+          "dnasamplekeep result (switch on): would 121300=0, done 121301=1, errors 121302=2",
+          "dnasamplekeep result (switch on): would 121300=0, done 121301=0, errors 121302=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "samplecollector-force",
+    "bug": "a sample without a collector is destroyed at the next trip (docs/12653)",
+    "fix": "ts3fixes SampleCollector.cs: samplecollector (default on, EA bug fix), docs/12653",
+    "save": "any world",
+    "note": " Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A sample without a collector is exported and imported. off: the import fails, BROKEN. on: it works, FIXED.",
+    "switches": [
+      "samplecollector"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "samplecollector": false
+        },
+        "mustMatch": "\"samplecollector\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SampleCollectorCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SampleCollectorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "samplecollector": true
+        },
+        "mustMatch": "\"samplecollector\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SampleCollectorCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SampleCollectorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "samplecollector": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "samplecollector force (switch off): import with collector: True, without: False, collector unknown: True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "samplecollector force (switch on): import with collector: True, without: True, collector unknown: True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "samplecollector result (switch off): would 121310=1, done 121311=0, errors 121312=0"
+        ],
+        "noMatch": [
+          "samplecollector result (switch off): would 121310=0, done 121311=0, errors 121312=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "samplecollector force (switch on): import with collector: True, without: True, collector unknown: True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "samplecollector force (switch on): import with collector: True, without: True, collector unknown: True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "samplecollector result (switch on): would 121310=0, done 121311=1, errors 121312=0"
+        ],
+        "noMatch": [
+          "samplecollector result (switch on): would 121310=0, done 121311=1, errors 121312=2",
+          "samplecollector result (switch on): would 121310=0, done 121311=0, errors 121312=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

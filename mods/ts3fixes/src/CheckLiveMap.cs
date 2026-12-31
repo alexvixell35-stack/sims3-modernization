@@ -283,6 +283,7 @@ namespace Ts3Fixes
                 case "disposevirtualslot": return EpLive(typeof(BDvHook), 1);
                 case "distressgate": return EpLive(typeof(BDgHook), 1, "sDgSim", sDgSim, null);
                 case "djcleanup": return EpJoin(EpLive(typeof(DjPlayHook), 0), EpLive(typeof(DjRequestHook), 1));
+                case "dnasamplekeep": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DnkImportHook), 1, "sDnkId", sDnkId, null), EpLive(typeof(DnkListHook), 1)), EpLive(typeof(DnkNameHook), 1, "sDnkId", sDnkId, typeof(ulong))), EpLive(typeof(DnkRunHook), 0)), EpLive(typeof(DnkTestHook), 1)), EpLive(typeof(DnkValidHook), 0));
                 case "dnpdisposelistener": return EpLive(typeof(LfDnp), 0);
                 case "dnpsubjzero": return EpLive(typeof(LwSubjectHook), 1, "sLwCache", sLwCache, null);
                 case "dnpupdateguard": return EpLive(typeof(WlMgr), 1);
@@ -959,6 +960,7 @@ namespace Ts3Fixes
                 case "saaallgroupshh": return EpJoin(EpLive(typeof(SavGetHook), 1), EpLive(typeof(SavJuicedHook), 2));
                 case "safelocunhide": return EpLive(typeof(HrResetHook), 1);
                 case "safespotcap": return EpLive(typeof(SafeSpotCapHook), 1);
+                case "samplecollector": return EpLive(typeof(SmpColHook), 1);
                 case "sandscoins": return EpLive(typeof(SandsCoinsHook), 0, "sScFlag", sScFlag, typeof(bool), "sScWeights", sScWeights, null, "sScWeights", sScWeights, "static", "sScLocalize", sScLocalize, 3, "sScFlag", sScFlag, null);
                 case "sandwichalarm": return EpLive(typeof(SaHook), 1, "sSaShow", sSaShow, null, "sSaHandle", sSaHandle, null);
                 case "sarcmummynpc": return EpLive(typeof(SmHook), 1, "sSmMummy", sSmMummy, null);

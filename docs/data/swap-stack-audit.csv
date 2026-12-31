@@ -509,6 +509,12 @@ DtnConsignHook.reg.Name + Hook,reg,OnDailyAlarm,DeadTuning.cs,reg.Name + Orig,?,
 DtnMotiveHook.SetHook,InteractionInstance,SetMotiveMultiplier,DeadTuning.cs,SetOrig,?,not recomputed (no call graph here),DeadTuning,"keep, stub remap (SavedStacks.cs)"
 DtnLunacyHook.SocialHook,BuffLunacy,AddRandomSocial,DeadTuning.cs,SocialOrig,?,not recomputed (no call graph here),---- 4. lunacychance,"keep, stub remap (SavedStacks.cs)"
 DtnChanceHook.ChanceHook,RandomUtil,RandomChance01,DeadTuning.cs,ChanceOrig,?,not recomputed (no call graph here),DeadTuning,"keep, stub remap (SavedStacks.cs)"
+DnkRunHook.RunHook,ScientificSample.CloneFromSample,RunFromInventory,DnaSampleKeep.cs,RunOrig,yes,ScientificSample+CloneFromSample::RunFromInventory > InteractionInstance::AnimateSim > StateMachineClient::RequestState,DnaSampleKeep,"keep, stub remap (SavedStacks.cs)"
+DnkTestHook.TestHook,sDnkCloneDef,Test,DnaSampleKeep.cs,TestOrig,?,not found in the index: sDnkCloneDef::Test,DnaSampleKeep,"keep, stub remap (SavedStacks.cs)"
+DnkListHook.ListHook,sDnkStation,IsObjectSampleTest,DnaSampleKeep.cs,ListOrig,?,not found in the index: sDnkStation::IsObjectSampleTest,DnaSampleKeep,"keep, stub remap (SavedStacks.cs)"
+DnkNameHook.NameHook,ScientificSample.DnaSampleSubject,GetSubjectString,DnaSampleKeep.cs,NameOrig,yes,ScientificSample+DnaSampleSubject::GetSubjectString > SimDescriptionCore::get_FullName > .. 10 .. > Simulator::Sleep,DnaSampleKeep,"keep, stub remap (SavedStacks.cs)"
+DnkValidHook.ValidHook,ScientificSample,IsDataValid,DnaSampleKeep.cs,ValidOrig,no,no path to a yield in 1 overload(s),DnaSampleKeep,keep
+DnkImportHook.ImportHook,ScientificSample.DnaSampleSubject,CreateFromImport,DnaSampleKeep.cs,ImportOrig,no,no path to a yield in 1 overload(s),DnaSampleKeep,keep
 FakeMetaFindHook.FindHook,t,FindAssignment,FakeMetaSeen.cs,FindOrig,?,not found in the index: t::FindAssignment,Derives from Service only so the swapped body can call the protected FindAssignmentOnLot directly (plain IL,"keep, stub remap (SavedStacks.cs)"
 FfmGenealogyHook.UncleHook,Genealogy,IsUncle,FamilyFix.cs,UncleOrig,?,not recomputed (no call graph here),FamilyFix,"keep, stub remap (SavedStacks.cs)"
 FfmGenealogyHook.InLawHook,Genealogy,IsSiblingInLaw,FamilyFix.cs,InLawOrig,?,not recomputed (no call graph here),FamilyFix,"keep, stub remap (SavedStacks.cs)"
@@ -764,6 +770,7 @@ RxDanceHook.ExitHook,MusicalInstrument,RemoveEnjoyingMusicCallback,Reactions.cs,
 RxInterviewHook.LoopHook,Sim.Interview,LoopDel,Reactions.cs,LoopOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"
 RxMournHook.ReactHook,Urnstone,UrnstoneHeartBrokenReaction,Reactions.cs,ReactOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"
 RxHbTravelHook.AddHook,BuffHeartBroken,OnAddition,Reactions.cs,AddOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"
+SmpColHook.ExportHook,ScientificSample,ExportContent,SampleCollector.cs,ExportOrig,no,no path to a yield in 1 overload(s),SampleCollector,keep
 SnOneHook.WriteHook,one,Write,SaveNames.cs,WriteOrig,no,"read by hand in the IL: the save serializer, no sleep below it",swapdelegates: names in saves,keep
 SnManyHook.WriteHook,many,Write,SaveNames.cs,WriteOrig,no,"read by hand in the IL: the save serializer, no sleep below it",swapdelegates: names in saves,keep
 SnOneHook.PrecreateHook,one,Precreate,SaveNames.cs,PrecreateOrig,no,"read by hand in the IL: the save serializer, no sleep below it",swapdelegates: names in saves,keep
