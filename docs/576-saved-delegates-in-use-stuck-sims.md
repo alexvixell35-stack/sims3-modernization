@@ -107,6 +107,17 @@ culture-aware `StartsWith`. Its cost grew with the square of the number of swaps
 after the world load. Now the two counts are kept up to date per class, and the count of a class's other methods is kept until its swaps change. The table, the
 counters [2687] / [2688] and the switch are the same. Mutation run: skipped.
 
+After the change, the same diagnostic build: 36 ms after the world load, 145 ms during startup. Bridgeport, simler90's core, one load each, frames of one second or more from the start of the game until the town runs:
+
+| | All open fixes on, before | All open fixes on, after | Public version |
+|---|---|---|---|
+| All long frames together | 63.9 s | 37.0 s | 37.2 s |
+| The frame that loads the town | 16.9 s | 11.7 s | 12.3 s |
+
+5,168 patches were installed in the "all fixes" build. One load per column, so differences of a second or two are not a result.
+
+Forced run solo-2320a (Sunset Valley): `swapdelegates-check` still reads BROKEN with the switch off and FIXED with it on.
+
 ## §2 resetinusefree: items stay "in use" after a Sim reset
 
 **Scan.** `inuse_scan.py` covered the 53 `Inventory.SetInUse` call sites. For each site it found the enclosing class and method, and whether the class clears the mark in `Cleanup` or a finally path. 22 classes clear it in `Cleanup` and are safe. The rest clear it only on the success path, or never:
