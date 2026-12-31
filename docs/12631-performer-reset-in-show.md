@@ -1,6 +1,6 @@
 # 12631. A performer reset during the show stays on the lot (2026-12-31)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/PerformerStuck.cs`, check in `PerformerStuckChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-31 (forced run solo-2336a). Source `mods/ts3fixes/src/PerformerStuck.cs`, check in `PerformerStuckChecks.cs`. No tuning file changes, nothing new in a save.
 Bug of the game. Mutation run: skipped.
 
 | Switch | Default | Counters (left standing / sent on his way / errors) |
@@ -22,3 +22,14 @@ Hook on `PerformerSituation.TimeToGo`, after the game's own body. If the show is
 Nothing is restarted or cancelled, and `mDelayHandle` is only read, as `serviceleave` (docs/564) expects. Performers of the Showtime careers do not use this situation; played Sims are left out.
 
 Not covered: a performer whose timer had already run when the save was loaded.
+
+## Result (2026-12-31, run solo-2336a)
+
+Sunset Valley, simler90's core in the game, a performer hired and reset during the show, switch off then on in one load, errors 0.
+
+| After the reset, at the end of the show | Off | On |
+|---|---|---|
+| The performer leaves | no | yes |
+| Still in the show | yes | no |
+
+The game picked another kind of performer in each half (a magician, then a singer). The reset was forced.

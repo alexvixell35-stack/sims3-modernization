@@ -316930,7 +316930,7 @@
     "bug": "a hired performer who is reset during the show stays on the lot for good (docs/12631)",
     "fix": "ts3fixes PerformerStuck.cs: performerstuck (default on), docs/12631",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2336a).",
     "expect": "A performer hired for the played home is reset while the first act is queued, then the function of the end-of-show timer is called. off: still in the show with nothing to do, BROKEN. on: in the leaving step, FIXED.",
     "switches": [
       "performerstuck"
