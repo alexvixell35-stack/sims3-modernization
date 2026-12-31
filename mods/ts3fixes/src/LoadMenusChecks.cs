@@ -80,6 +80,17 @@ namespace Ts3Fixes
             return s;
         }
 
+        static Sim sLmArtist;  // made one step before "force": the fix finds performers by EA's search, which does not know a Sim made in the same step
+
+        static string LmArtist(Sim me)
+        {
+            PerformerBase artists = (PerformerBase)Singer.Instance ?? Magician.Instance;
+            if (artists == null) return "performer ready: no performers in this game";
+            sLmArtist = LmNpc(artists, me);
+            if (sLmArtist != null) sLmArtist.Autonomy.IncrementAutonomyDisabled();
+            return "performer ready: " + (sLmArtist != null);
+        }
+
         static string LmForce(Sim me)
         {
             if (PizzaDelivery.Instance == null) return "no pizza service; verdict: SETUP";
@@ -104,7 +115,10 @@ namespace Ts3Fixes
 
             PerformerBase artists = (PerformerBase)Singer.Instance ?? Magician.Instance;
             if (artists == null) return line + "no performers in this game; " + LmVerdict(dead, alive, wrong);
-            Sim a = LmNpc(artists, me);
+            Sim a = sLmArtist;
+            bool found = false;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (object.ReferenceEquals(s, a)) found = true;
+            if (!found) return line + "the performer is not known to the world yet; verdict: SETUP";
             line += LmOne("street performer", a, ref dead, ref alive, ref wrong, PerformerSituation.AutonomouslyDecideToStartShow.Singleton);
             Service made = me.SimDescription.CreatedByService;
             int had = LmCount(me, PerformerSituation.AutonomouslyDecideToStartShow.Singleton);
@@ -195,6 +209,7 @@ namespace Ts3Fixes
                     for (int i = 0; i < 3; i++) PatchCounters()[kLmWould + i] = 0;
                     line += LmForce(me);
                 }
+                else if (what == "artist") line += LmArtist(me);
                 else if (what == "patient") line += LmPatient(me);
                 else line += "unknown word; verdict: SETUP";
             }

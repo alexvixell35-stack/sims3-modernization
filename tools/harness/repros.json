@@ -316986,6 +316986,27 @@
         "args": {
           "path": "Ts3Fixes.Fixes.LoadMenusCheck",
           "args": [
+            "artist"
+          ]
+        },
+        "mustMatch": "performer ready: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "a street performer is made"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "one step later the world knows the performer"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadMenusCheck",
+          "args": [
             "force"
           ]
         },
@@ -317058,6 +317079,27 @@
         "waitS": 1,
         "timeoutS": 60,
         "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadMenusCheck",
+          "args": [
+            "artist"
+          ]
+        },
+        "mustMatch": "performer ready: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "a street performer is made"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "one step later the world knows the performer"
       },
       {
         "cmd": "reflect_call",
