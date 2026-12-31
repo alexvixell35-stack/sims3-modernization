@@ -35,7 +35,7 @@
    },
    "scriptErrorsMax": 0,
    "logRequire": {
-    "recloud save page-in lot=0x[0-9A-F]{16} objects=[1-9][0-9]* ms=[0-9.]+$": 4,
+    "recloud save (page-in lot=0x[0-9A-F]{16} objects=[1-9][0-9]* ms=[0-9.]+$|paged lot=0x[0-9A-F]{16} page=[1-9])": 4,
     "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
     "^ts3native 0[.]36[.]376-followfold1224b ": 1,
     
@@ -46,7 +46,7 @@
     "^FAIL\\b": 0,
     "clouded: native fault": 0,
     "clouded: fault in": 0,
-    "recloud save page-in lot=0x[0-9A-F]{16} .*(threw|rc-fail)": 0
+    "recloud save page-in lot=0x[0-9A-F]{16} .*threw": 0
    },
    "run": {
     "matrix": [
@@ -85,7 +85,7 @@
    },
    "scriptErrorsMax": 0,
    "logRequire": {
-    "recloud save page-in lot=0x[0-9A-F]{16} objects=[1-9][0-9]* ms=[0-9.]+$": 8,
+    "recloud save (page-in lot=0x[0-9A-F]{16} objects=[1-9][0-9]* ms=[0-9.]+$|paged lot=0x[0-9A-F]{16} page=[1-9])": 8,
     "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
     "^ts3native 0[.]36[.]376-followfold1224b ": 1,
     
@@ -96,7 +96,7 @@
     "^FAIL\\b": 0,
     "clouded: native fault": 0,
     "clouded: fault in": 0,
-    "recloud save page-in lot=0x[0-9A-F]{16} .*(threw|rc-fail)": 0
+    "recloud save page-in lot=0x[0-9A-F]{16} .*threw": 0
    },
    "run": {
     "matrix": [
@@ -183,21 +183,7 @@
     "ts3fixes: settings off: kCloudedOtherSims"
    ]
   },
-  "recloud save page-in lot=0x[0-9A-F]{16} objects=[1-9][0-9]* ms=[0-9.]+$": {
-   "match": [
-    "ts3fixes: recloud save page-in lot=0xF59000345CBEAE40 objects=97 ms=1359.7"
-   ],
-   "noMatch": [
-    "ts3fixes: recloud save page-in lot=0xF5900033BA9E8C60 objects=1 ms=2.0 rc-fail"
-   ]
-  },
-  "recloud save page-in lot=0x[0-9A-F]{16} .*(threw|rc-fail)": {
-   "match": [
-    "ts3fixes: recloud save page-in lot=0xF5900033BA9E8C60 objects=1 ms=2.0 rc-fail"
-   ],
-   "noMatch": [
-    "ts3fixes: recloud save page-in lot=0xF59000345CBEAE40 objects=97 ms=1359.7"
-   ]
-  }
+  "recloud save (page-in lot=0x[0-9A-F]{16} objects=[1-9][0-9]* ms=[0-9.]+$|paged lot=0x[0-9A-F]{16} page=[1-9])": {"match": ["ts3fixes: recloud save page-in lot=0xF5900033F11ED270 objects=97 ms=601.4", "ts3fixes: recloud save paged lot=0xF5900033F11ED270 page=134 beside=0 saved=134"], "noMatch": ["ts3fixes: recloud save page-in lot=0xF5900033F11ED270 objects=0 ms=460.4 rc-fail", "ts3fixes: recloud save kept paged lot=0xF5900033F11ED270"]},
+  "recloud save page-in lot=0x[0-9A-F]{16} .*threw": {"match": ["ts3fixes: recloud save page-in lot=0xF5900033F11ED270 retry threw NullReferenceException"], "noMatch": ["ts3fixes: recloud save page-in lot=0xF5900033F11ED270 objects=0 ms=460.4 rc-fail"]}
  }
 }

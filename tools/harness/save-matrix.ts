@@ -302,11 +302,14 @@ export async function placeOther(ag: (c: string, a?: any) => Promise<any>, reclo
       // shortcut: Lot.Position as the drop point; a Sim that does not land on the lot fails the read-back below
       const p = await point('reflect_get', `${lot}.Position`);
       if (await why(id, lot, p)) continue;
+      // a lot the product keeps in for good (the household names the lab or the subway there) could not be clouded after the Sim left
+      // mutant: ["a lot the re-cloud pick refuses is used","if (!await bool('RcPickOk', lot, null, null)) continue;",""]
+      if (!await bool('RcPickOk', lot, null, null)) continue;
       fit++;
       const hex = BigInt(id).toString(16).toUpperCase(), target = { id, lot };
       while (roles.length) {
         // setup only: os_role picks the Sim (never a held type) and puts it on the lot; the leave stays the product's own exit
-        const r = await ag('os_role', { do: 'place', lot: hex, role: roles[0], skip: skip.join(',') });
+        const r = await ag('os_role', { do: 'place', lot: hex, role: roles[0], skip: skip.join(','), strip: true });
         if (!r?.ok || !r.result) { refuse(`role ${roles.shift()}: no answer from os_role : ${r?.error ?? 'empty'}`); continue; }
         const put = r.result;
         skip.push(String(put.id).toUpperCase());
@@ -493,8 +496,16 @@ export async function cloudLot(io: FreeIO, lot: string, budgetS = 360): Promise<
 }
 export type PlacedCensus = Census & { lot: string; sim: string; home: string };
 type Ag = (cmd: string, args?: object) => Promise<any>;
-// the household of a Sim by SimDescription id (hex); '' = no record, or no household
-export const simHome = async (ag: Ag, sim: string): Promise<string> => { const r = await ag('sim_details', { sim: BigInt(sim).toString() }); return r?.ok ? String(r.result?.household ?? '') : ''; };
+// EA's own way home for a tourist (GoHome.SendTouristHome): the role ends and the Sim is packed into a MiniSimDescription
+export const PACKED = "EA's record of Sims from other worlds";
+// the household of a Sim by SimDescription id (hex), or PACKED; '' = no record, or no household
+export const simHome = async (ag: Ag, sim: string): Promise<string> => {
+  const id = BigInt(sim).toString(), r = await ag('sim_details', { sim: id });
+  if (r?.ok) return String(r.result?.household ?? '');
+  const m = await ag('reflect_call', { path: 'Sims3.Gameplay.CAS.MiniSimDescription.Find', args: [id] });
+  // mutant: ["a Sim without any record counts as packed","m?.ok && m.result ? PACKED","true ? PACKED"]
+  return m?.ok && m.result ? PACKED : '';
+};
 // the placed lot (objects by lot id, loaded) and the placed Sim's household; nothing to compare = HOLLOW
 export async function placedCensus(ag: Ag, placed: Placed, take: (ag: Ag, lot: string) => Promise<Census & { lot: string }> = takeCensus): Promise<PlacedCensus> {
   const census = await take(ag, BigInt(placed.lot).toString()), home = await simHome(ag, placed.sim);
@@ -504,9 +515,13 @@ export async function placedCensus(ag: Ag, placed: Placed, take: (ag: Ag, lot: s
   if (!home) throw new Error(`FAIL: hollow repro: placed-census: no household read for Sim ${placed.sim}`);
   return { ...census, sim: placed.sim, home };
 }
-export const simCheck = (before: PlacedCensus, home: string): Check =>
-  // mutant: ["a gone Sim passes","home === before.home ?","true ?"]
-  ({ name: 'placed Sim', status: home === before.home ? 'pass' : 'fail', why: home === before.home ? `${before.sim} still in ${home}` : `${before.sim} gone from household ${before.home} (now ${home || 'no record'})` });
+export const simCheck = (before: PlacedCensus, home: string): Check => {
+  // a packed tourist may be called back into town at any time: only a Sim with no record at all is gone then
+  // mutant: ["a gone Sim passes","home !== '' && (home === before.home || before.home === PACKED)","true"]
+  // mutant: ["a Sim moved to another household passes","home === before.home || before.home === PACKED","true"]
+  const ok = home !== '' && (home === before.home || before.home === PACKED);
+  return { name: 'placed Sim', status: ok ? 'pass' : 'fail', why: ok ? `${before.sim} still in ${home}` : `${before.sim} gone from household ${before.home} (now ${home || 'no record'})` };
+};
 // '' = both other-Sims switches read True; else the FAIL reason with the raw answers
 export async function switchesOn(ag: (c: string, a?: any) => Promise<any>, when: string, pause: (ms: number) => Promise<unknown> = sleep, out: (n: string, r: any) => void = () => {}): Promise<string> {
   const raw: string[] = [];
@@ -633,9 +648,10 @@ export async function recloudBack(ag: (c: string, a?: any) => Promise<any>, lots
   }
   await ag('set_speed', { speed: ({ Normal: 'normal', Double: 'fast', Triple: 'ultra' } as Record<string, string>)[speed] ?? 'pause' });
 }
-// a lot the save did not page in was not out while it ran: the save proves nothing about it
+// a lot the save neither paged in nor wrote from its page (a page-in put off until after the save, docs/405) was not out while it ran:
+// the save proves nothing about it
 export function assertPagedIn(log: string, lots: string[], save: string): void {
-  for (const hex of lots) if (!new RegExp(`recloud save page-in lot=${hex} objects=[1-9]`).test(log))
+  for (const hex of lots) if (!new RegExp(`recloud save (?:page-in lot=${hex} objects|paged lot=${hex} page)=[1-9]`).test(log))
     throw new Error(`hollow repro: save ${save}: no "recloud save page-in" with objects for lot ${hex}`);
 }
 
@@ -1807,6 +1823,17 @@ if (values['self-check']) {
     assert.match(c, /dialogs: !strict \}/, 'autopilot dialogs off in a strict load');
     assert.match(src, /if \(strict\) \{ const r = await answerListed[^\n]*'only listed dialogs'/, 'reload check names a waiting dialog');
   }
+  // simHome, simCheck: a tourist EA packed is not a lost Sim
+  {
+    const home = (sim: any, mini: any) => simHome(async c => c === 'sim_details' ? sim : mini, '0x2');
+    const none = { ok: false, error: 'no sim with id 2' }, at = (h: string) => ({ sim: '0x2', home: h }) as PlacedCensus;
+    assert.equal(await home({ ok: true, result: { household: 'A1' } }, none), 'A1');
+    assert.equal(await home(none, { ok: true, result: '<MiniSimDescription>' }), PACKED);
+    assert.equal(await home(none, { ok: true, result: null }), '', 'no record');
+    assert.equal(await home(none, none), '', 'the mini record could not be read');
+    for (const [before, after, want] of [['A1', 'A1', 'pass'], ['A1', 'B2', 'fail'], ['A1', '', 'fail'], [PACKED, PACKED, 'pass'], [PACKED, 'A1', 'pass'], [PACKED, '', 'fail']] as const)
+      assert.equal(simCheck(at(before), after).status, want, `${before} -> ${after}`);
+  }
   // placeOther: a fake agent; `bad` overrides one answer
   {
     const L = '7786000000000000000', fake = (bad: Record<string, any> = {}) => async (c: string, a?: any) => {
@@ -1822,6 +1849,7 @@ if (values['self-check']) {
       if (key === 'AllLots[0].Position' || key === '@obj:22.Position') return ok({ x: 1000, z: 1000 });
       if (/CameraController/.test(key)) return ok({ x: 0, z: 0 });
       if (key === 'CbIndex') return ok(-1);
+      if (key === 'RcPickOk') return ok(true);
       if (key === 'OtherSimsCheck') return ok('other-sims-check: ask 2 | Ann Lee staff leave role Bartender');
       if (key === 'RtOutM' || key === 'CldDist') return ok(300);
       if (key === 'RtCamM') return ok(200);
@@ -1831,7 +1859,7 @@ if (values['self-check']) {
     assert.match(await placeOther(fake()), /^other-place: PASS Ann Lee id=0x2 on lot=0x6C0D/);
     assert.match(await placeOther(fake({ CqHousehold: yes })), /after the move Ann Lee is household or unknown scope/, 'household Sim, or unknown scope: CqHousehold answers true');
     assert.match(await placeOther(fake({ CqHousehold: { ok: false, error: 'threw' } })), hol, 'unknown scope');
-    for (const bad of [{ CbIndex: { ok: true, result: 0 } }, { RcIsOut: yes }, { PlHeld: yes }, { FarLotExempt: yes }, { RtSeen: yes }, { OsDeathPass: yes },
+    for (const bad of [{ CbIndex: { ok: true, result: 0 } }, { RcPickOk: { ok: true, result: false } }, { RcIsOut: yes }, { PlHeld: yes }, { FarLotExempt: yes }, { RtSeen: yes }, { OsDeathPass: yes },
       { CldDist: { ok: true, result: 10 } }, { 'CameraController.GetTarget': { ok: true, result: { x: 1000, z: 1000 } } }]) assert.match(await placeOther(fake(bad)), /other-place: no loaded lot/, Object.keys(bad)[0]);
     assert.match(await placeOther(fake(), `0x${BigInt(L).toString(16).toUpperCase()}`), /no loaded lot/, 'recloud-first lot');
     for (const k of ['household', 'world', 'list_lots', 'RtOutM', 'RtSeen', 'os_role', '@obj:22.LotCurrent.LotId', '@obj:22.Position'])
@@ -1881,7 +1909,8 @@ if (values['self-check']) {
     }
     const line = `ts3fixes: recloud save page-in lot=${H} objects=97 ms=1.0`;
     assertPagedIn(line, [H], 's');
-    for (const [l, lots] of [['', [H]], [line.replace('=97', '=0'), [H]], [line, [H, '0x00000000000000CD']]] as const)
+    assertPagedIn(`ts3fixes: recloud save paged lot=${H} page=134 beside=0 saved=134\n${line.replace('=97', '=0')} rc-fail`, [H], 's');
+    for (const [l, lots] of [['', [H]], [line.replace('=97', '=0'), [H]], [`ts3fixes: recloud save paged lot=${H} page=0 beside=0 saved=0`, [H]], [line, [H, '0x00000000000000CD']]] as const)
       assert.throws(() => assertPagedIn(l, [...lots], 's'), /hollow repro: save s: no "recloud save page-in" with objects for lot 0x/);
   }
   console.log('self-check ok');

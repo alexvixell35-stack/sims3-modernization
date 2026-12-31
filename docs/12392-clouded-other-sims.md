@@ -963,3 +963,22 @@ Rerun4 was hollow: `os_role` found no tourist (`docs/data/results/2026-12-30-sav
 - `OsRoleHandlers.cs`: `skip` and the returned `id` use the same `ToString("X")` form; household and selectable Sims are still excluded before the skip test; held types are still never picked.
 - `save-matrix.ts` `placeOther`: at most 24 skipped Sims and 600 lot indexes; an `os_role` error drops that role, so the loop ends.
 - Read from the diff only. Mutants were not run for this section. Not proven in game.
+
+## 21. The tourist leaves, the lot goes out, the save reloads (2026-12-31, Steam 1.67, PASS)
+
+Run on a played Bridgeport save with a Steam 1.67 build of this branch, `kCloudedOtherSims` and `kCloudedOtherSimsOwnPass` on for the test. The build also held the cancelled-newspaper fix (#2309) and the household walk fix (#2324).
+
+| Job | Result |
+|---|---|
+| reload: saves with the fixes off and on, both loaded | PASS. The placed tourist left (`act=left why=off the lot`), its lot of 89 objects went out, objects and Sim record equal after the reload |
+| control, identical | PASS, 3 of 3 cases |
+
+Five faults of the test had to go first. No product code changed for them.
+
+- The target lot could be one the household itself refers to (a science lab and a subway). It can never go out. `placeOther` now asks `RcPickOk` first.
+- Role Sims of a played town carry books, umbrellas and cameras, and 5.2 keeps such a Sim. EA hands them out itself (`Sim.SeedNPCInventory`, `Photography.OnSkillAddition`). `os_role` with `strip` takes them from the placed Sim.
+- `os_role` took only young adults; adults hold the same roles.
+- A tourist that goes home is no longer in a household: EA ends the role and packs the Sim into a `MiniSimDescription` (`SendTouristHome`). `simHome` looks there too. A Sim with no record at all still fails.
+- A page-in put off until after the save (`rc-fail`, then `census=equal`; docs/405) counted as "was not out". The save wrote the lot from its page, so `assertPagedIn` takes `recloud save paged ... page=N` as well, and rerun5 forbids `threw` only, as the other queues do.
+
+Not shown: a staff role Sim (30 of 38 role Sims were on duty at 12:00, none was free), a resident of another household, EA 1.69. In a played Icopolis save 27 of 39 role Sims carried a book, 20 a camera and 17 an umbrella, and 5.2 keeps each of those; the feature acts rarely there.

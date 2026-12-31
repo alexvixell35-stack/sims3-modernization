@@ -21,7 +21,7 @@ namespace Ts3Agent
     {
         static void RegisterOsRole() { Dispatcher.Register("os_role", OsRole); }
 
-        // os_role {do: "place", lot: hex, role: offhours (default) | staff | paparazzi | tourist | deer | raccoon, skip: "hex,hex" (refused candidates)} | {do: "state" | "give", id: hex}
+        // os_role {do: "place", lot: hex, role: offhours (default) | staff | paparazzi | tourist | deer | raccoon, skip: "hex,hex" (refused candidates), strip: true (things EA does not give again are taken away)} | {do: "state" | "give", id: hex}
         static object OsRole(Args a)
         {
             RequireLive();
@@ -29,6 +29,9 @@ namespace Ts3Agent
             SimDescription d = what == "place" ? OsRolePlace(Convert.ToUInt64(a.Str("lot"), 16), a.Str("role", "offhours"), a.Str("skip", "")) : OsRoleById(Convert.ToUInt64(a.Str("id"), 16));
             Sim s = d.CreatedSim;
             if (OsRoleProtected(d)) throw new McpException("os_role: household or selectable Sim");
+            // in a played town most role Sims carry a book, a camera or an umbrella, and the product keeps such a Sim
+            if (what == "place" && a.Bool("strip", false) && s != null && s.Inventory != null)
+                foreach (IGameObject o in s.Inventory.FindAll<IGameObject>(false)) if (!(o is IPhone) && !(o is Sims3.Gameplay.Rewards.Diploma) && s.Inventory.TryToRemove(o)) o.Destroy();
             if (what == "give")
             {
                 if (s == null || s.Inventory == null) throw new McpException("os_role: no body");
@@ -79,7 +82,7 @@ namespace Ts3Agent
             throw new McpException("os_role: no Sim " + id.ToString("X"));
         }
 
-        // offhours: a young adult with a role whose hours are not now; staff: the same without paparazzi; paparazzi: the same, only those;
+        // offhours: a young adult or adult with a role whose hours are not now; staff: the same without paparazzi; paparazzi: the same, only those;
         // tourist: any hour; deer, raccoon: an inactive wild animal. A type on ts3fixes' hold list is never picked. Gets a body on the lot
         static SimDescription OsRolePlace(ulong lotId, string kind, string skip)
         {
@@ -91,7 +94,7 @@ namespace Ts3Agent
             string hold = "," + (f == null ? "" : ((string)f.GetValue(null) ?? "").Replace(" ", "")).ToLowerInvariant() + ",";
             bool held = false, animal = kind == "deer" || kind == "raccoon";
             string skipped = "," + skip.ToUpperInvariant() + ",";
-            int roles = 0, fit = 0, refused = 0, onHold = 0, noBody = 0;
+            int roles = 0, age = 0, duty = 0, fit = 0, refused = 0, onHold = 0, noBody = 0;
             foreach (Household h in Household.sHouseholdList)
                 if (h != null)
                     foreach (SimDescription d in h.AllSimDescriptions)
@@ -101,13 +104,15 @@ namespace Ts3Agent
                         if (role == null || role.Data == null) continue;
                         roles++;
                         if (animal ? !(kind == "deer" ? role is Deer : role is Raccoon) || role.IsActive
-                                   : role is NPCAnimal || !d.IsHuman || !d.YoungAdult) continue;
+                                   : role is NPCAnimal || !d.IsHuman) continue;
+                        if (!animal && !d.YoungAdult && !d.Adult) { age++; continue; }
                         bool tourist = role.Type == Role.RoleType.Tourist, pap = role.Type == Role.RoleType.Paparazzi;
                         if (kind == "tourist") { if (!tourist) continue; }
                         else if (!animal)
                         {
                             if (tourist || role.Type == Role.RoleType.Explorer || role.Type == Role.RoleType.Pianist || role.Type == Role.RoleType.TimeTraveler) continue;
-                            if (role.IsActive || role.Data.IsValidTimeForRole() || (kind == "staff" && pap) || (kind == "paparazzi" && !pap)) continue;
+                            if (role.IsActive || role.Data.IsValidTimeForRole()) { duty++; continue; }
+                            if ((kind == "staff" && pap) || (kind == "paparazzi" && !pap)) continue;
                         }
                         string type = animal || tourist || pap ? role.Type.ToString() : "staff";
                         if (hold.Contains("," + type.ToLowerInvariant() + ",") || (type == "staff" && hold.Contains(",staff." + role.Type.ToString().ToLowerInvariant() + ","))) { held = true; onHold++; continue; }
@@ -120,7 +125,7 @@ namespace Ts3Agent
                         noBody++;
                     }
             throw new McpException("hollow: os_role: " + (held ? "only held role types for " : "no Sim for ") + kind +
-                " (role Sims " + roles + ", of this kind " + (fit + onHold) + ", held " + onHold + ", refused before " + refused + ", no body " + noBody + ")");
+                " (hour " + SimClock.HoursPassedOfDay.ToString("F1") + ", role Sims " + roles + ", other age " + age + ", on duty " + duty + ", of this kind " + (fit + onHold) + ", held " + onHold + ", refused before " + refused + ", no body " + noBody + ")");
         }
     }
 }
