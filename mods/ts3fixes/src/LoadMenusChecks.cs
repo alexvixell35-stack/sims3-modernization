@@ -155,7 +155,15 @@ namespace Ts3Fixes
                 if (m == null) return "the Sim did not get the job; verdict: SETUP";
             }
             sLmStage = "house call";
-            bool made = m.InitiateHouseCall();
+            // The finished call of the arm before is still in EA's list, one job a lot: take it out, and let EA look for a lot again.
+            System.Collections.IDictionary list = typeof(Occupation).GetField("mJobs", kInstAll).GetValue(m) as System.Collections.IDictionary;
+            List<object> old = new List<object>();
+            if (list != null) foreach (System.Collections.DictionaryEntry e in list) { Job j = e.Value as Job; if (j != null && j.Id == JobId.HouseCall) old.Add(e.Key); }
+            foreach (object k in old) list.Remove(k);
+            typeof(Medical).GetField("mHouseCallLot", kInstAll).SetValue(m, null);
+            typeof(Medical).GetField("mHouseCallSim", kInstAll).SetValue(m, null);
+            bool made = false;
+            for (int i = 0; i < 20 && !made; i++) made = m.InitiateHouseCall();  // EA picks a lot at random
             MedicalJob call = null;
             if (m.Jobs != null) foreach (Job j in m.Jobs) if (j.Id == JobId.HouseCall && (!j.HasBeenSetup || (j.PendingTasks != null && j.PendingTasks.Contains(TaskId.HouseCall)))) call = j as MedicalJob;
             if (call == null) return "no house call (made " + made + "); verdict: SETUP";
