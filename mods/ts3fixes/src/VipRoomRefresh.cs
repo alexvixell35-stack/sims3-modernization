@@ -40,6 +40,15 @@ namespace Ts3Fixes
                 VipRefresh(rm);
             }
             public void RefreshOrig() { } // receives ResortManager.RefreshVIPRooms's original body
+            // Released body (v0.3.5 to v0.3.7), called by nobody: a frame in an older save resumes here. Do not change.
+            public void RefreshHook_v035()
+            {
+                ResortManager rm = (object)this as ResortManager;
+                bool fix = false;
+                try { fix = VipCount(rm) && ShortcutOn("viproomrefresh"); } catch (Exception) { PatchCounters()[2419]++; }
+                if (!fix) { RefreshOrig(); return; }
+                VipRefresh(rm);
+            }
         }
 
         // True when one room has no door left: EA removes it inside its foreach and the next MoveNext throws.

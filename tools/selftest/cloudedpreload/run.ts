@@ -49,7 +49,7 @@ const shape: [string, boolean][] = [
   ['seam: one page-in per frame within the slack bank or its fill floor', /CloudedCore\.SlackGo\(ref sPsBank, ref sPsLastUs, tickMs,/.test(ps) && /CbPageIn\(best\.Id, best\.Reason\);/.test(ps)],
   ['seam: requests in by another path dropped', /sPsQueue\.RemoveAll\(x => CbIndex\(x\.Id\) < 0\);/.test(ps)],
   ['log lines', ['clouded-preload: start lot=0x', 'clouded-preload: done lot=0x', 'clouded-preload: cancel lot=0x', 'clouded-preload: release lot=0x'].every(t => pr.includes(t))],
-  ['native cap op before the mode gate', /static u8 CpOp\(DWORD lo\) \{\r?\n\s*if \(lo >= 0x20100 && lo <= 0x20108\)/.test(cpn)],
+  ['native cap op before the mode gate', /static u8 CpOp\(DWORD lo\) \{(?:(?!g_cpMode)[^])*?if \(lo >= 0x20100 && lo <= 0x20108\)/.test(cpn)],
   ['native cap read with Compaction off', /GetPrivateProfileStringW\(L"Clouded", L"Level", L"normal"/.test(cpn) && cpn.indexOf('L"Level"') < cpn.search(/if \(!g_cpMode\) return;\r?\n    if \(!g_udOn/)],
   // rerun-tail 1209: the harness walk plans before it queues, over every armed lot; walk-poll answers for the walked lot only
   ['walk: candidates from the core, every armed lot', /PreloadCore\.WalkTargets\(kCldFarM\)/.test(pr) && /foreach \(ulong cand in sPlTest\)/.test(pr)],
