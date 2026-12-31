@@ -46,7 +46,7 @@ namespace Ts3Fixes
         {
             Delegate d = mm != null && sPmuEvent != null ? sPmuEvent.GetValue(mm) as Delegate : null;
             if (d == null) return false;
-            foreach (Delegate x in d.GetInvocationList()) if (x.Target == p && x.Method == sPmuHandler) return true;
+            foreach (Delegate x in d.GetInvocationList()) if (x.Target == p && x.Method.MethodHandle.Value == sPmuHandler.MethodHandle.Value) return true;
             return false;
         }
 

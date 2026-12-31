@@ -27,6 +27,8 @@ relics, ancient coins), WA opportunities and Nectar / Martial Arts / Photography
 
 ## 2. tspawninvdup: treasure pickup fires the tomb trigger twice (built, default off)
 
+**2026-12-31:** the switch on did not find any extra copy, repaired in docs/12668.
+
 `[verified, decompiled]` `TreasureSpawnPoint.SetupEventListening` subscribes the spawner to the treasure on it:
 `ObjectDisposed` gets `-=` then `+=`, but `ItemComp.OnAddToInventoryEvent` only `+=`. EA calls it from `OnStartup` (also
 run on every world load, `GameObject` startup with `postLoad`), from `PlaceTreasure`, and again in the static

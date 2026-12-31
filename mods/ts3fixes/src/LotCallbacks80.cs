@@ -139,8 +139,11 @@ namespace Ts3Fixes
             int k = readable ? LmcCount(list, s.Handler) : -1;
             if (k == 0) return 0;
             if (s.Field != null) { s.Field.SetValue(null, LmcStrip(list, s.Handler)); return k; }
-            for (int i = 0; i < (k < 0 ? 1 : k); i++) s.Event.RemoveEventHandler(null, s.Copy);   // the event's remove re-registers the engine callback
-            return k;
+            // The event's remove re-registers the engine callback. It gets the entries of the list itself: s.Copy is from the game's start, and Delegate.Equals
+            // compares MethodInfo objects, which are others by now (docs/12668), so removing s.Copy found nothing.
+            if (k < 0) { s.Event.RemoveEventHandler(null, s.Copy); return k; }
+            foreach (Delegate d in list.GetInvocationList()) if (LmcIs(d, s.Handler)) s.Event.RemoveEventHandler(null, d);
+            return k - LmcCount(LmcRead(s, out readable), s.Handler);
         }
 
         static void LmcBeforeLoad(bool on)

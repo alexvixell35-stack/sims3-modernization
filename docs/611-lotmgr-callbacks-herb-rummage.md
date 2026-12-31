@@ -23,6 +23,8 @@ Lead file: the s80 IP triage notes (local scratch). Item 2's BonFire half (`Spic
 
 ## 2. lotmgrcallbacks [verified, ilspycmd LotManager + World + LoadSaveManager]
 
+**2026-12-31:** the switch on did not find the copies in `OnPortalLockedCallback` and `ObjectGroupSaving`, repaired in docs/12668.
+
 `PreWorldLoad` adds 55 handlers; `Shutdown` removes 49. The 6 added and never removed:
 
 | list | kind | handler | per extra copy |

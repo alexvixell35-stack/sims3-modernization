@@ -316926,6 +316926,292 @@
     }
   },
   {
+    "id": "lotmgrcallbacks-force",
+    "bug": "after each world load the door question and the object group save are answered once more, although the fix is on (docs/12668)",
+    "fix": "ts3fixes LotCallbacks80.cs: lotmgrcallbacks (default on, EA bug fix), docs/611, docs/12668",
+    "save": "any world",
+    "note": "Drives the two live lists: the fix's step before a world load, then the game's own add with a handler made at that moment. Both lists are put back to one copy. The other four lists were never affected. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "off: one more copy in both lists, BROKEN. on: one copy, FIXED. Before this repair the switch on gave one more copy too.",
+    "switches": [
+      "lotmgrcallbacks"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lotmgrcallbacks": false
+        },
+        "mustMatch": "\"lotmgrcallbacks\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HandlerMissCheck",
+          "args": [
+            "lotmgrcallbacks force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lotmgrcallbacks": true
+        },
+        "mustMatch": "\"lotmgrcallbacks\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HandlerMissCheck",
+          "args": [
+            "lotmgrcallbacks force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lotmgrcallbacks": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "lotmgrcallbacks force (switch off): door question: copies now 1, after one more world load 2; object group save: 1, 2; put back to 1 and 1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "lotmgrcallbacks force (switch on): door question: copies now 1, after one more world load 1; object group save: 1, 1; put back to 1 and 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "lotmgrcallbacks force (switch on): door question: copies now 1, after one more world load 1; object group save: 1, 1; put back to 1 and 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "lotmgrcallbacks force (switch off): door question: copies now 1, after one more world load 2; object group save: 1, 2; put back to 1 and 1; verdict: BROKEN"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tspawninvdup-force",
+    "bug": "the place of a tomb treasure still hears two or three times that its treasure was taken, although the fix is on (docs/12668)",
+    "fix": "ts3fixes TreasureSpawn74.cs: tspawninvdup (default on, EA bug fix), docs/607, docs/12668",
+    "save": "any world",
+    "note": "Makes a treasure place and a pile of ancient coins outside the world (World Adventures) and runs the game's own SetupEventListening three times, as a load and an arrival do. Both are taken away again. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "off: 1, 2 and 3 copies, BROKEN. on: always 1, FIXED. Before this repair the switch on gave 1, 2 and 3 too.",
+    "switches": [
+      "tspawninvdup"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tspawninvdup": false
+        },
+        "mustMatch": "\"tspawninvdup\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HandlerMissCheck",
+          "args": [
+            "tspawninvdup force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HandlerMissCheck",
+          "args": [
+            "tspawninvdup result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tspawninvdup": true
+        },
+        "mustMatch": "\"tspawninvdup\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HandlerMissCheck",
+          "args": [
+            "tspawninvdup force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HandlerMissCheck",
+          "args": [
+            "tspawninvdup result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tspawninvdup": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "tspawninvdup force (switch off): times the place hears that its treasure is taken: after the load 1, after the arrival 2, after one more step 3; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "tspawninvdup force (switch on): times the place hears that its treasure is taken: after the load 1, after the arrival 1, after one more step 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tspawninvdup result (switch off): would 3389=3, done 3388=0, errors 3390=0"
+        ],
+        "noMatch": [
+          "tspawninvdup result (switch off): would 3389=0, done 3388=0, errors 3390=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "tspawninvdup force (switch on): times the place hears that its treasure is taken: after the load 1, after the arrival 1, after one more step 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "tspawninvdup force (switch off): times the place hears that its treasure is taken: after the load 1, after the arrival 2, after one more step 3; verdict: BROKEN"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "tspawninvdup result (switch on): would 3389=0, done 3388=2, errors 3390=0"
+        ],
+        "noMatch": [
+          "tspawninvdup result (switch on): would 3389=0, done 3388=0, errors 3390=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

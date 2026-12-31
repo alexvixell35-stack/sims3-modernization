@@ -67,7 +67,7 @@ namespace Ts3Fixes
             if (d == null) return 0;
             int n = 0;
             foreach (Delegate x in d.GetInvocationList())
-                if (ReferenceEquals(x.Target, sp) && x.Method == sTspHandler) { n++; one = x; }
+                if (ReferenceEquals(x.Target, sp) && x.Method.MethodHandle.Value == sTspHandler.MethodHandle.Value) { n++; one = x; }
             return n;
         }
 
