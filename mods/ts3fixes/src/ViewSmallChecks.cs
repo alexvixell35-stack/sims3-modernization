@@ -11,8 +11,7 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // Harness check of ViewSmall.cs (docs/12616). Real: stones, gems, metals, wildflowers and statues of the town, EA's own route for looking at them.
-    // SIMULATED: four stones are laid near statues (a new town has none out on its first morning) and taken away again; the played Sim is put a few metres from each and put back afterwards. Nothing is saved.
-    // The verdict goes by the wildflowers of the town alone: stones laid by script can be seen by EA's ray, the town's own could not (docs/12616).
+    // SIMULATED: four stones are laid near statues (a new town has none out on its first morning) and taken away again; the played Sim is put beyond the viewing distance of each (nearer, EA only turns the Sim and plans no route) and put back afterwards. Nothing is saved.
     public static partial class Fixes
     {
         static string sVwsLine = "";
@@ -30,13 +29,13 @@ namespace Ts3Fixes
             return o.GetType().Name.StartsWith("SculptureStatue", StringComparison.Ordinal) || o.GetType().Name.StartsWith("Fountain", StringComparison.Ordinal) ? 2 : -1;
         }
 
-        static Vector3 VwsBeside(Sim s, GameObject o)
+        static Vector3 VwsBeside(Sim s, GameObject o, float near)
         {
             Route q = s.CreateRoute();
             for (int k = 0; k < 16; k++)
             {
                 double a = k * Math.PI / 4;
-                float m = k < 8 ? 4f : 7f;
+                float m = near + (k < 8 ? 0f : 3f);
                 Vector3 p = new Vector3(o.Position.x + (float)Math.Cos(a) * m, 0f, o.Position.z + (float)Math.Sin(a) * m);
                 p.y = World.GetTerrainHeight(p.x, p.z);
                 if (q.IsPointRoutable(p)) return p;
@@ -52,7 +51,7 @@ namespace Ts3Fixes
             {
                 if (made.Count == 4) break;
                 if (f == null || f.HasBeenDestroyed || !f.InWorld || f.RoomId != 0 || f.Level != 0 || VwsKind(f) < 1) continue;
-                Vector3 p = VwsBeside(s, f);
+                Vector3 p = VwsBeside(s, f, 4f);
                 if (p == Vector3.Invalid) continue;
                 GameObject o = RockGemMetalBase.Make(made.Count % 2 == 0 ? RockGemMetal.Iron : RockGemMetal.Emerald, false) as GameObject;
                 if (o == null) continue;
@@ -77,7 +76,7 @@ namespace Ts3Fixes
                 int kind = VwsKind(o);
                 if (kind < 0 || tried[kind] >= 4) continue;
                 IViewableBase v = o.GetViewable();
-                Vector3 at = v == null ? Vector3.Invalid : VwsBeside(s, o);
+                Vector3 at = v == null ? Vector3.Invalid : VwsBeside(s, o, v.MaxDistanceFromObjectToView + 4f);
                 if (at == Vector3.Invalid) continue;
                 tried[kind]++;
                 s.SetPosition(at);
@@ -88,9 +87,9 @@ namespace Ts3Fixes
             s.SetPosition(home);
             s.SetForward(fwd);
             foreach (GameObject o in made) if (!o.HasBeenDestroyed) o.Destroy();
-            if (tried[1] < 1 || tried[2] < 1) { sVwsLine = "too few things to look at (" + tried[0] + ", " + tried[1] + ", " + tried[2] + ", stones laid " + made.Count + "); verdict: SETUP"; return; }
-            bool none = ok[1] == 0, most = ok[1] * 2 > tried[1], statue = ok[2] > 0;
-            sVwsLine = "a place to look at wildflowers from " + (ok[1] * 2 > tried[1]) + ", at stones laid by the test " + (ok[0] * 2 > tried[0]) + ", at a statue or fountain " + statue
+            if (tried[0] < 1 || tried[1] < 1 || tried[2] < 1) { sVwsLine = "too few things to look at (" + tried[0] + ", " + tried[1] + ", " + tried[2] + ", stones laid " + made.Count + "); verdict: SETUP"; return; }
+            bool none = ok[0] == 0 && ok[1] == 0, most = ok[0] * 2 > tried[0] && ok[1] * 2 > tried[1], statue = ok[2] > 0;
+            sVwsLine = "a place to look at wildflowers from " + (ok[1] * 2 > tried[1]) + ", at stones and gems " + (ok[0] * 2 > tried[0]) + ", at a statue or fountain " + statue
                 + "; verdict: " + (!statue || none == most ? "WRONG" : none ? "BROKEN" : "FIXED");
         }
 

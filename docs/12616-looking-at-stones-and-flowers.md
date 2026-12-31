@@ -22,7 +22,7 @@ Measured in Sunset Valley with a Sim put a few metres from 85 outdoor objects [v
 
 Aiming 0.4 m higher, standing 1.5 m further away, or both changed nothing. So the ray does not fail because of the ground or the distance. It never hits these objects at all. Why is not known; a missing collision shape would explain it [inferred].
 
-Stones that a test lays down by script (`RockGemMetalBase.Make`, `SetPosition`, `AddToWorld`) can be looked at with EA's ray [verified, game run, solo-2295d]. The 15 in the table are the town's own. What makes the two differ is not known, so the forced test goes by the town's wildflowers and only reports the laid stones.
+A Sim who already stands within the viewing distance and can see the object only turns to face it (`CanSeeObject`, then `PlanRouteTurnToFace`), without a route and without the ray [verified, decompiled]. The first forced tests (solo-2295d, solo-2295e) put the Sim 4 m away, inside that distance, so their results depended on which way the Sim faced. The test now starts beyond it. The distance of the camera changes nothing: 6 of 6 wildflowers and small animals had no place at 10 to 800 m, 26 of 26 decorations had one [verified, game run, ar-vc1].
 
 In a week-long run every unseen townsperson who chose to look at a wildflower gave up (14 of 14) [verified, game log].
 

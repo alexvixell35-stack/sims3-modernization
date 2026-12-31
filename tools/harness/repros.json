@@ -316931,7 +316931,7 @@
     "fix": "ts3fixes ViewSmall.cs: viewsmall (default on), docs/12616",
     "save": "Baseline-SV-Spring",
     "note": "Sunset Valley, simler90's core installed. Built 2026-12-30 from code, not yet run in game.",
-    "expect": "the played Sim is put near stones, gems, wildflowers and statues, and EA's route for looking at each is planned. off: no place for the town's wildflowers, BROKEN. on: a place for them, FIXED. Stones laid by the test are only reported",
+    "expect": "the played Sim is put near stones, gems, wildflowers and statues, and EA's route for looking at each is planned. the Sim starts beyond the viewing distance. off: no place for the small ones, BROKEN. on: a place for all, FIXED",
     "switches": [
       "viewsmall"
     ],
