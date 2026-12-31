@@ -29,7 +29,7 @@ namespace Ts3Fixes
             {
                 if (s == null || s == sPstLast || s.IsAnySimAssignedToLot(home)) continue;
                 s.MakeServiceRequest(home, true, me.ObjectId, true);
-                typeof(Service).GetMethod("CheckForAssignment", kInstAll).Invoke(s, null);
+                ((AlarmTimerCallback)Bind(typeof(AlarmTimerCallback), s, typeof(Service).GetMethod("CheckForAssignment", kInstAll)))();
                 foreach (PerformerSituation p in Situation.GetSituations<PerformerSituation>())
                     if (p.Service == s && p.Lot == home && !p.SituationExited) sPstShow = p;
                 if (sPstShow == null) continue;
