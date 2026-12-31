@@ -316930,7 +316930,7 @@
     "bug": "a teen's birthday ends the best friendship with a pet (docs/12627)",
     "fix": "ts3fixes TeenBff.cs: teenbff (default on), docs/12627",
     "save": "Baseline-SV-Spring",
-    "note": "Appaloosa Plains, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Appaloosa Plains, simler90's core installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2331c).",
     "expect": "A teen of the town with a pet and a person as best friends has the birthday the game runs. off: the pet is dropped, BROKEN. on: the pet stays, the person is dropped, FIXED.",
     "switches": [
       "teenbff"

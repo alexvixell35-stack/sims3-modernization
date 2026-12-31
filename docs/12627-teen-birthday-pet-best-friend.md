@@ -1,6 +1,6 @@
 # 12627. A teen's birthday drops the pet as best friend (2026-12-31)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/TeenBff.cs`, check in `TeenBffChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: proven in game 2026-12-31 (forced run solo-2331c). Source `mods/ts3fixes/src/TeenBff.cs`, check in `TeenBffChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters (would / kept / errors) |
 |---|---|---|
@@ -21,3 +21,14 @@ Pets came later and use the same bit for the person they belong to most. So a te
 Reached by teens who have their birthday as an animation: the played household. Townies out of view grow up without it and are not affected.
 
 Lost pet friendships in existing saves do not come back by themselves; the player can ask the pet again.
+
+## Result (2026-12-31, run solo-2331c)
+
+Appaloosa Plains, simler90's core in the game, a teen with a pet and a person as best friends, birthday to young adult forced, switch off then on in one load, errors 0.
+
+| After the birthday | Off | On |
+|---|---|---|
+| Pet still best friend | no | yes |
+| Person still best friend | yes | no |
+
+Two earlier runs could not set up the case and gave no result.
