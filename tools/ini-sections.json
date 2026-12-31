@@ -107,10 +107,10 @@
  "UnseenRootMotion": ["unseenanim.cpp", "unseenrm.cpp"],
  "UnseenTable": ["unseentable.cpp"],
  "LevelPin": ["levelpin.cpp"],
+ "QueryLot": ["querylot.cpp"],
+ "BigBin": ["bigbin.cpp"],
  "DodgePoint": ["dodgepoint.cpp"],
-||||||| 06b8637bdc
  "FrontDoorKeep": ["frontdoorkeep.cpp"],
-||||||| 06b8637bdc
  "PondEdge": ["pondedge.cpp"],
  "UnseenCost": ["unseencost.cpp"],
  "PlanRepeat": ["planrepeat.cpp", "routesnap.cpp", "ts3native.cpp"],

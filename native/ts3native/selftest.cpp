@@ -772,10 +772,10 @@ static u8* __cdecl ArFakePt3D(u8* out, DWORD h, float x, float y, float z) { g_a
 #include "rcguard-test.h"  // TestRcGuard (docs/177 §7, refcount guard)
 #include "interpdepth-test.h"  // TestInterpDepth (docs/873, [Interp] Depth128 site table)
 #include "dodgepoint-test.h"  // TestDodgePoint (docs/12633)
-||||||| 06b8637bdc
 #include "frontdoorkeep-test.h"  // TestFrontDoorKeep (docs/12634)
-||||||| 06b8637bdc
 #include "pondedge-test.h"  // TestPondEdge (docs/12635)
+#include "querylot-test.h"
+#include "bigbin-test.h"
 #include "jobyield-test.h"  // TestJobYield (docs/183, JOBBUSY step-aside + sim job waits by site)
 #include "rwait-test.h"  // TestRouteWorkerWait (docs/203 §6, [RouteAsync] WorkerWait)
 static void TestA10() {
@@ -2254,10 +2254,10 @@ static void TestRouteAsync() {
     TestH2Ic();        // docs/177 §4: the same hold around the listed script ICs
     TestRcGuard();     // docs/177 §7: the sim keeps the query's +0x918 level until its caller returns
     TestDodgePoint();  // docs/12633: stubs and patch
-||||||| 06b8637bdc
     TestFrontDoorKeep();  // docs/12634
-||||||| 06b8637bdc
     TestPondEdge();  // docs/12635
+    TestQueryLot();
+    TestBigBin();
     TestJobYield();    // docs/183: JOBBUSY + sim job waits by site
     TestRouteWorkerWait();  // docs/203 §6: job-start wait, no lost wake-ups
     ts3native_counters.rgEnforce = 0;
