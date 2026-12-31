@@ -105,6 +105,7 @@ namespace Ts3Fixes
                 case "bookcarry": return EpLive(typeof(BookCarryHook), 1);
                 case "botcopyrules": return EpJoin(EpLive(typeof(BcrPickHook), 1), EpLive(typeof(BcrSaunaHook), 1));
                 case "botrepaironce": return EpLive(typeof(HrpBotHook), 0);
+                case "botstationpack": return EpLive(typeof(BspHook), 1, "sBspContext", sBspContext, null);
                 case "bouncermemo": return EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(VehicleLegHook), 1));
                 case "bouncerplace": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(BouncerHook), 1)), EpLive(typeof(BouncerRunHook), 1)), EpLive(typeof(VehicleLegHook), 1));
                 case "bouncerrole": return EpLive(typeof(B12BrHook), 3, "sBrDist", sBrDist, typeof(float), "sBrDist", sBrDist, "static");
@@ -1183,6 +1184,7 @@ namespace Ts3Fixes
                 case "tricksocials": return EpLive(typeof(B12MtHook), 1);
                 case "tripbillsmerge": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TrvBillsHook), 1), EpLive(typeof(TrvCarHook), 2)), EpLive(typeof(TrvCountHook), 2)), EpLive(typeof(TrvDayHook), 1)), EpLive(typeof(TrvDeedsHook), 1)), EpLive(typeof(TrvMergeHook), 1)), EpLive(typeof(TrvPortalHook), 1)), EpLive(typeof(TrvVanHook), 2));
                 case "tripcostreset": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TrvCarHook), 2), EpLive(typeof(TrvCountHook), 2)), EpLive(typeof(TrvDayHook), 1)), EpLive(typeof(TrvDeedsHook), 1)), EpLive(typeof(TrvMergeHook), 1)), EpLive(typeof(TrvPortalHook), 1)), EpLive(typeof(TrvVanHook), 2));
+                case "tripcoupon": return EpLive(typeof(TcpHook), 1);
                 case "tripgrowbed": return EpLive(typeof(TgrBackHook), 0);
                 case "tripgrowpreg": return EpJoin(EpLive(typeof(TgrBackHook), 0), EpLive(typeof(TgrPregHook), 0));
                 case "tripgrowwish": return EpLive(typeof(TgrSelectHook), 0, "sTgrPromises", sTgrPromises, null);

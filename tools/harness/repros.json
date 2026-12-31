@@ -316926,6 +316926,386 @@
     }
   },
   {
+    "id": "botstationpack-force",
+    "bug": "a used Bot Making Station cannot be packed and is lost on a move (docs/12647)",
+    "fix": "ts3fixes BotStationPack.cs: botstationpack (default on, EA bug fix), docs/12647",
+    "save": "any world",
+    "note": "Into the Future (EP11) installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Two stations, one used and one new, are exported and imported. off: the used one throws, BROKEN. on: both work, FIXED.",
+    "switches": [
+      "botstationpack"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botstationpack": false
+        },
+        "mustMatch": "\"botstationpack\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotStationPackCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "two stations placed",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotStationPackCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotStationPackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botstationpack": true
+        },
+        "mustMatch": "\"botstationpack\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotStationPackCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "two stations placed",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotStationPackCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotStationPackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "botstationpack": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "botstationpack force (switch off): unused: ok, at work: NullReferenceException, used: NullReferenceException, field kept: True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "botstationpack force (switch on): unused: ok, at work: ok, used: ok, field kept: True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "botstationpack result (switch off): would 121198=1, done 121199=0, errors 121200=0"
+        ],
+        "noMatch": [
+          "botstationpack result (switch off): would 121198=0, done 121199=0, errors 121200=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "botstationpack force (switch on): unused: ok, at work: ok, used: ok, field kept: True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "botstationpack force (switch on): unused: ok, at work: ok, used: ok, field kept: True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "botstationpack result (switch on): would 121198=0, done 121199=1, errors 121200=0"
+        ],
+        "noMatch": [
+          "botstationpack result (switch on): would 121198=0, done 121199=1, errors 121200=2",
+          "botstationpack result (switch on): would 121198=0, done 121199=0, errors 121200=0"
+        ]
+      },
+      "two stations placed": {
+        "match": [
+          "botstationpack make (switch off): two stations placed"
+        ],
+        "noMatch": [
+          "botstationpack make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tripcoupon-force",
+    "bug": "a shop coupon is destroyed at university and in the future (docs/12647)",
+    "fix": "ts3fixes TripCoupon.cs: tripcoupon (default on, EA bug fix), docs/12647",
+    "save": "any world",
+    "note": "A home town with a bookstore or grocery. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A shop coupon goes through its own export and import as in several worlds. off: lost at university, in the future and on the way home, BROKEN. on: kept, FIXED.",
+    "switches": [
+      "tripcoupon"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripcoupon": false
+        },
+        "mustMatch": "\"tripcoupon\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripCouponCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripCouponCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripcoupon": true
+        },
+        "mustMatch": "\"tripcoupon\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripCouponCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripCouponCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tripcoupon": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "tripcoupon force (switch off): shop here: kept, China: kept, no trip: lost, university: lost, future: lost, way home: lost; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "tripcoupon force (switch on): shop here: kept, China: kept, no trip: lost, university: kept, future: kept, way home: kept; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tripcoupon result (switch off): would 121202=1, done 121203=0, errors 121204=0"
+        ],
+        "noMatch": [
+          "tripcoupon result (switch off): would 121202=0, done 121203=0, errors 121204=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "tripcoupon force (switch on): shop here: kept, China: kept, no trip: lost, university: kept, future: kept, way home: kept; verdict: FIXED"
+        ],
+        "noMatch": [
+          "tripcoupon force (switch on): shop here: kept, China: kept, no trip: lost, university: kept, future: kept, way home: kept; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "tripcoupon result (switch on): would 121202=0, done 121203=1, errors 121204=0"
+        ],
+        "noMatch": [
+          "tripcoupon result (switch on): would 121202=0, done 121203=1, errors 121204=2",
+          "tripcoupon result (switch on): would 121202=0, done 121203=0, errors 121204=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

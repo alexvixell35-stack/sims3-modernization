@@ -287,6 +287,7 @@ BrcRunHook.RunHook,Boat.BoatAround,Run,BoatRoamCap.cs,RunOrig,yes,Boat+BoatAroun
 BrcShoreHook.RunHook,Boat.ReturnToShore,Run,BoatRoamCap.cs,RunOrig,yes,Boat+ReturnToShore::Run > Vehicle::GetOut > .. 2 .. > StateMachineClient::RequestState,boatroamcap (docs/853 §4),"keep, stub remap (SavedStacks.cs)"
 BfRunHook.RunHook,BonFire.SpiceItUp,Run,BonfireSpice.cs,RunOrig,yes,BonFire+SpiceItUp::Run > InteractionInstance::AnimateSim > StateMachineClient::RequestState,BonfireSpice,"keep, stub remap (SavedStacks.cs)"
 BfFireHook.HitHook,BonFire,SpiceHitFire,BonfireSpice.cs,HitOrig,no,no path to a yield in 1 overload(s),BonfireSpice,keep
+BspHook.ExportHook,BotMakingStation,ExportContent,BotStationPack.cs,ExportOrig,no,no path to a yield in 1 overload(s),BotStationPack,keep
 BrHook.ChargeHook,VelvetRopes,ChargeSimForBribe,BouncerBribeGuard.cs,ChargeOrig,yes,VelvetRopes::ChargeSimForBribe > Sim::ModifyFunds > .. 11 .. > Simulator::Sleep,BouncerBribeGuard,"keep, stub remap (SavedStacks.cs)"
 BlLaneHook.ReadyHook,BowlingLane,ReadyToStart,BowlingLane.cs,ReadyOrig,no,no path to a yield in 1 overload(s),---------- bowlinglane,keep
 BlLaneHook.RouteHook,BowlingLane,RouteToBowl,BowlingLane.cs,RouteOrig,yes,BowlingLane::RouteToBowl > Sim::RouteToSlot > .. 5 .. > StateMachineClient::RequestState,---------- bowlinglane,"keep, stub remap (SavedStacks.cs)"
@@ -1328,6 +1329,7 @@ TrvVanHook.RunHook,van,Run,TravelFix1214.cs,RunOrig,?,not recomputed (no call gr
 TrvVanHook.TriggerHook,van,TriggerTravelToUniversityWorld,TravelFix1214.cs,TriggerOrig,?,not recomputed (no call graph here),TravelFix1214,"keep, stub remap (SavedStacks.cs)"
 TrvDayHook.DayHook,Household,OneDayPassedVacationUpdates,TravelFix1214.cs,DayOrig,?,not recomputed (no call graph here),TravelFix1214,"keep, stub remap (SavedStacks.cs)"
 TrvPortalHook.FutureHook,TimePortal,TravelToFuture,TravelFix1214.cs,FutureOrig,?,not recomputed (no call graph here),TravelFix1214,"keep, stub remap (SavedStacks.cs)"
+TcpHook.InHook,Coupon,ImportContent,TripCoupon.cs,InOrig,yes,Coupon::ImportContent > GameObject::ImportContent > .. 2 .. > StateMachineClient::RequestState,TripCoupon,"keep, stub remap (SavedStacks.cs)"
 WrmHook.PlanHook,Windows,PlanRouteToExtinguish,WindowReachMemo.cs,PlanOrig,yes,Windows::PlanRouteToExtinguish > GameObject::CreateRoute > .. 8 .. > StateMachineClient::RequestState,windowreachmemo (docs/714),"keep, stub remap (SavedStacks.cs)"
 WrmHook.TestHook,Windows,TestCanBeSetOnFire,WindowReachMemo.cs,TestOrig,yes,Windows::TestCanBeSetOnFire > Windows::PlanRouteToExtinguish > .. 9 .. > StateMachineClient::RequestState,windowreachmemo (docs/714),"keep, stub remap (SavedStacks.cs)"
 NleLoopHook.LoopHook,InteractionInstance,UpdateLoop,NpcLoopExit.cs,LoopOrig,yes,InteractionInstance::UpdateLoop > AcademicCourse+FunAcademicTone::Update > .. 7 .. > StateMachineClient::RequestState,NpcLoopExit,"keep, stub remap (SavedStacks.cs)"
