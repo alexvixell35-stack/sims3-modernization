@@ -316926,6 +316926,230 @@
     }
   },
   {
+    "id": "teenbff-force",
+    "bug": "a teen's birthday ends the best friendship with a pet (docs/12627)",
+    "fix": "ts3fixes TeenBff.cs: teenbff (default on), docs/12627",
+    "save": "Baseline-SV-Spring",
+    "note": "Appaloosa Plains, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A teen of the town with a pet and a person as best friends has the birthday the game runs. off: the pet is dropped, BROKEN. on: the pet stays, the person is dropped, FIXED.",
+    "switches": [
+      "teenbff"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "teenbff": false
+        },
+        "mustMatch": "\"teenbff\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "real time"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TeenBffCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "pet is best friend: True, person is best friend: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "a pet and a person become best friends, then the birthday",
+        "waitS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TeenBffCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TeenBffCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "teenbff": true
+        },
+        "mustMatch": "\"teenbff\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "real time"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TeenBffCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "pet is best friend: True, person is best friend: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "a pet and a person become best friends, then the birthday",
+        "waitS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TeenBffCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TeenBffCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "teenbff": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "teenbff force (switch off): birthday over: True, pet still best friend: False, person still best friend: True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "teenbff force (switch on): birthday over: True, pet still best friend: True, person still best friend: False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "teenbff result (switch off): would 121080=1, done 121081=0, errors 121082=0"
+        ],
+        "noMatch": [
+          "teenbff result (switch off): would 121080=0, done 121081=0, errors 121082=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "teenbff force (switch on): birthday over: True, pet still best friend: True, person still best friend: False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "teenbff force (switch on): birthday over: True, pet still best friend: True, person still best friend: False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "teenbff result (switch on): would 121080=1, done 121081=1, errors 121082=0"
+        ],
+        "noMatch": [
+          "teenbff result (switch on): would 121080=1, done 121081=1, errors 121082=2"
+        ]
+      },
+      "pet is best friend: True, person is best friend: True": {
+        "match": [
+          "teenbff make (switch off): pet is best friend: True, person is best friend: True"
+        ],
+        "noMatch": [
+          "teenbff make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
