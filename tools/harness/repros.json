@@ -316930,7 +316930,7 @@
     "bug": "an architect cannot hand in a renovation after the client had a birthday (docs/12629)",
     "fix": "ts3fixes RenoClientBody.cs: renoclientbody (default on), docs/12629",
     "save": "Baseline-SV-Spring",
-    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2333a).",
     "expect": "A renovation under way at a townie's home; the client loses the body and gets a new one, as on a birthday out of view. off: the job knows the old body, BROKEN. on: the new one, and handing in passes, FIXED.",
     "switches": [
       "renoclientbody"

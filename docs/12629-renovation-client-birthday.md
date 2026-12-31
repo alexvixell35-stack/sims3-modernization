@@ -1,6 +1,6 @@
 # 12629. An architect cannot hand in a renovation after the client had a birthday (2026-12-31)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/RenoClientBody.cs`, check in `RenoClientBodyChecks.cs`. No tuning file changes, nothing new in a save, no game method hooked.
+Status: proven in game 2026-12-31 (forced run solo-2333a). Source `mods/ts3fixes/src/RenoClientBody.cs`, check in `RenoClientBodyChecks.cs`. No tuning file changes, nothing new in a save, no game method hooked.
 Bug of the game. Mutation run: skipped.
 
 | Switch | Default | Counters (left without / given the new body / errors) |
@@ -23,3 +23,14 @@ When a Sim gets a body (`kSimInstantiated`), the renovation at that home is look
 The old Sim no longer knows whose he was, so with two adults of one home rebuilt at the same time the wrong one of the two can become the client. The job can be handed in either way.
 
 Not covered: a job whose client was already lost before the save was loaded.
+
+## Result (2026-12-31, run solo-2333a)
+
+Sunset Valley, simler90's core in the game, one renovation job whose client had a birthday out of view (new body), switch off then on in one load, errors 0. Before the birthday handing in passes in both cases.
+
+| After the client's birthday | Off | On |
+|---|---|---|
+| The job knows the new body | no | yes |
+| Handing in the renovation | fails with a NullReferenceException | passes |
+
+The birthday was forced and the hand-in was called directly. A whole renovation was not played through.
