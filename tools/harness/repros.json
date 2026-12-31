@@ -316930,7 +316930,7 @@
     "bug": "an elder's extra days from Life Fruit are lost on a trip (docs/12649)",
     "fix": "ts3fixes LifeFruitTrip.cs: lifefruittrip (default on, EA bug fix), docs/12649",
     "save": "any world",
-    "note": "Imports a second copy of a townsperson for a moment: test game only, never saved. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Imports a second copy of a townsperson for a moment: test game only, never saved. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2352c).",
     "expect": "A Sim with 5 extra days goes through export, import and the merge at home. off: 0 days, BROKEN. on: 5 days, FIXED.",
     "switches": [
       "lifefruittrip"
@@ -317095,7 +317095,7 @@
     "bug": "wildflowers stop following the seasons after a trip home (docs/12649)",
     "fix": "ts3fixes WildflowerTrip.cs: wildflowertrip (default on, EA bug fix), docs/12649",
     "save": "any world",
-    "note": "Seasons (EP8) installed, a home town. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Seasons (EP8) installed, a home town. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2352c).",
     "expect": "The start of the wildflowers runs as after a load and as after a trip home. off: no listener after the trip, BROKEN. on: one, FIXED.",
     "switches": [
       "wildflowertrip"
@@ -317260,7 +317260,7 @@
     "bug": "an autograph session, a clinic and a slumber party stop reacting after a load (docs/12649)",
     "fix": "ts3fixes PartyListenLoad.cs: partylistenload (default on, EA bug fix), docs/12649",
     "save": "any world",
-    "note": "Needs a rabbit hole on a community lot. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Needs a rabbit hole on a community lot. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2352c).",
     "expect": "Each situation is made, loses its listener as in a load, and the step after a load runs. off: no listener, BROKEN. on: one, FIXED.",
     "switches": [
       "partylistenload"

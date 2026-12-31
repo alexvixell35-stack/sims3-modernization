@@ -1,6 +1,6 @@
 # 12649. What a trip or a load forgets: Life Fruit days, wildflowers, guests (2026-12-31)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/LifeFruitTrip.cs`, `WildflowerTrip.cs` and `PartyListenLoad.cs`, each with its `...Checks.cs`. No tuning file changes.
+Status: proven in game 2026-12-31 (forced run solo-2352c). Sources `mods/ts3fixes/src/LifeFruitTrip.cs`, `WildflowerTrip.cs` and `PartyListenLoad.cs`, each with its `...Checks.cs`. No tuning file changes.
 Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -36,3 +36,15 @@ The fix: once after a load, the listener of a running situation is added when th
 ## Test
 
 `lifefruittrip-force`, `wildflowertrip-force` and `partylistenload-force`. The first imports a second copy of a townsperson for a moment. The third removes the listeners as a load does and then runs the step that follows a load. Still to do: a real trip out and home, and a save and load during a session.
+
+## Result (2026-12-31, runs solo-2352a and solo-2352c)
+
+Forced tests in game, Sunset Valley, simler90's core installed, each switch off and on in one game. All pass, no errors.
+
+| Switch | Off | On |
+|---|---|---|
+| `lifefruittrip`, an elder with 5 extra days | 0 days there, 0 at home | 5 there, 5 at home. A Sim without extra days still has none |
+| `wildflowertrip` | No listener after coming home | One |
+| `partylistenload`: autograph session, vaccination session, free clinic, slumber party | Nobody listens after a load; the "cancel" entries are gone | One listener each, the entries are back; an ended one stays out |
+
+Not tested: a real trip and a real save and load. The tests call the game's export, import and start-up steps themselves, and take the listeners out as a load does. Run solo-2352b stopped because the autograph session, begun from home, ended at once.
