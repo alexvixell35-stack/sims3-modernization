@@ -46,13 +46,13 @@ namespace Ts3Fixes
                     if (o == null || o.HasBeenDestroyed || !o.InWorld || (o.Repairable != null && o.Repairable.Broken)) continue;
                     bool join; Sim user;
                     float busy = FpBusy(o, s, kind, out join, out user);
-                    bool free = !o.InUse && busy <= 0f && !home.RoomLockedByPrivacy(s, o.RoomId);
+                    bool free = !o.InUse && busy <= 0f && !BwfLocked(home, s, o);  // bathwaitfamily (docs/12628)
                     if (!free && busy <= 0f) busy = FpMean(kind) * 0.5f;  // in use or locked but not recorded
                     float eta = FacilityPlanCore.Eta(FpTravel(s, o), busy, 0f);
                     if (eta < bestEta) { bestEta = eta; best = o; bestFree = free; }
                 }
             }
-            return bestFree ? best : null;
+            return BwfGo(home, s, bestFree ? best : null);
         }
 
         // A shower that fills the bladder too (showerpeeplan): EA's Take Shower at the same priority bathroomwait uses.
