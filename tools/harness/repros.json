@@ -316926,6 +316926,866 @@
     }
   },
   {
+    "id": "butlerbed-force",
+    "bug": "the bed of a live-in butler who died stays his (docs/12662)",
+    "fix": "ts3fixes SmallSlips2.cs: butlerbed (default on, EA bug fix), docs/12662",
+    "save": "any world",
+    "note": "A world with a bed; the family needs a home. The butler is made by the test. Source SmallSlips2.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A butler with a job and a bed is taken out of the world as at the end of a death. off: the bed is still his, BROKEN. on: it is free, FIXED.",
+    "switches": [
+      "butlerbed"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "butlerbed": false
+        },
+        "mustMatch": "\"butlerbed\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips2Check",
+          "args": [
+            "butlerbed make"
+          ]
+        },
+        "mustMatch": "the butler's bed: True, lives there: False, a family member does: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips2Check",
+          "args": [
+            "butlerbed die"
+          ]
+        },
+        "mustMatch": "on the job: True, still his bed: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips2Check",
+          "args": [
+            "butlerbed force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips2Check",
+          "args": [
+            "butlerbed result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "butlerbed": true
+        },
+        "mustMatch": "\"butlerbed\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips2Check",
+          "args": [
+            "butlerbed make"
+          ]
+        },
+        "mustMatch": "the butler's bed: True, lives there: False, a family member does: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips2Check",
+          "args": [
+            "butlerbed die"
+          ]
+        },
+        "mustMatch": "on the job: True, still his bed: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips2Check",
+          "args": [
+            "butlerbed force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips2Check",
+          "args": [
+            "butlerbed result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "butlerbed": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          " butlerbed force (switch off): butler gone True, job over True, bed still his True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          " butlerbed force (switch on): butler gone True, job over True, bed still his False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          " butlerbed result (switch off): would 121470=1, done 121471=0, errors 121472=0"
+        ],
+        "noMatch": [
+          " butlerbed result (switch off): would 121470=0, done 121471=0, errors 121472=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          " butlerbed force (switch on): butler gone True, job over True, bed still his False; verdict: FIXED"
+        ],
+        "noMatch": [
+          " butlerbed force (switch on): butler gone True, job over True, bed still his False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          " butlerbed result (switch on): would 121470=0, done 121471=1, errors 121472=0"
+        ],
+        "noMatch": [
+          " butlerbed result (switch on): would 121470=0, done 121471=1, errors 121472=2",
+          " butlerbed result (switch on): would 121470=0, done 121471=0, errors 121472=0"
+        ]
+      },
+      "the butler's bed: True, lives there: False, a family member does: True": {
+        "match": [
+          " butlerbed make (switch off): the butler's bed: True, lives there: False, a family member does: True"
+        ],
+        "noMatch": [
+          " butlerbed make (switch off): not found"
+        ]
+      },
+      "on the job: True, still his bed: True": {
+        "match": [
+          " butlerbed die (switch off): on the job: True, still his bed: True"
+        ],
+        "noMatch": [
+          " butlerbed die (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "schoolgreeting-force",
+    "bug": "a second boarding school wipes the finished ones, and their greetings with them (docs/12662)",
+    "fix": "ts3fixes SmallSlips2.cs: schoolgreeting (default on, EA bug fix), docs/12662",
+    "save": "any world",
+    "note": "Generations (EP4) installed. A family with an adult and a child or teen without a job, no dialog open. Source SmallSlips2.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A pupil who finished the military and the free school is enrolled in the art school. off: the new record has no finished school, BROKEN. on: it has both, FIXED.",
+    "switches": [
+      "schoolgreeting"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolgreeting": false
+        },
+        "mustMatch": "\"schoolgreeting\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips2Check",
+          "args": [
+            "schoolgreeting enrol"
+          ]
+        },
+        "mustMatch": "finished before: Military and Hippy",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips2Check",
+          "args": [
+            "schoolgreeting force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips2Check",
+          "args": [
+            "schoolgreeting result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolgreeting": true
+        },
+        "mustMatch": "\"schoolgreeting\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips2Check",
+          "args": [
+            "schoolgreeting enrol"
+          ]
+        },
+        "mustMatch": "finished before: Military and Hippy",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips2Check",
+          "args": [
+            "schoolgreeting force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips2Check",
+          "args": [
+            "schoolgreeting result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolgreeting": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          " schoolgreeting force (switch off): new record for the art school: True, finished schools in it: None and None; verdict: BROKEN"
+        ],
+        "noMatch": [
+          " schoolgreeting force (switch on): new record for the art school: True, finished schools in it: Military and Hippy; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          " schoolgreeting result (switch off): would 121473=1, done 121474=0, errors 121475=0"
+        ],
+        "noMatch": [
+          " schoolgreeting result (switch off): would 121473=0, done 121474=0, errors 121475=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          " schoolgreeting force (switch on): new record for the art school: True, finished schools in it: Military and Hippy; verdict: FIXED"
+        ],
+        "noMatch": [
+          " schoolgreeting force (switch on): new record for the art school: True, finished schools in it: Military and Hippy; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          " schoolgreeting result (switch on): would 121473=0, done 121474=1, errors 121475=0"
+        ],
+        "noMatch": [
+          " schoolgreeting result (switch on): would 121473=0, done 121474=1, errors 121475=2",
+          " schoolgreeting result (switch on): would 121473=0, done 121474=0, errors 121475=0"
+        ]
+      },
+      "finished before: Military and Hippy": {
+        "match": [
+          " schoolgreeting enrol (switch off): finished before: Military and Hippy"
+        ],
+        "noMatch": [
+          " schoolgreeting enrol (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "examcheer-force",
+    "bug": "a student cheers after an exam that was broken off, because of the moodlet of the one before (docs/12662)",
+    "fix": "ts3fixes SmallSlips2.cs: examcheer (default on, EA bug fix), docs/12662",
+    "save": "any world",
+    "note": "University Life (EP9) installed, a town with a rabbit hole, a grown Sim selected. Source SmallSlips2.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A Sim plays the way out of an exam three times. off: with only the moodlet of an earlier exam he cheers, BROKEN. on: he does not, FIXED. Both arms: every way out takes time on the game clock, sad without the moodlet, a cheer after a passed exam.",
+    "switches": [
+      "examcheer"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "examcheer": false
+        },
+        "mustMatch": "\"examcheer\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips2Check",
+          "args": [
+            "examcheer walk"
+          ]
+        },
+        "mustMatch": "on the way out: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 45,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips2Check",
+          "args": [
+            "examcheer force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips2Check",
+          "args": [
+            "examcheer result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "examcheer": true
+        },
+        "mustMatch": "\"examcheer\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips2Check",
+          "args": [
+            "examcheer walk"
+          ]
+        },
+        "mustMatch": "on the way out: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 45,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips2Check",
+          "args": [
+            "examcheer force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips2Check",
+          "args": [
+            "examcheer result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "examcheer": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          " examcheer force (switch off): no moodlet: sad (300 ticks), exam passed: cheer (400 ticks), next exam broken off: cheer (400 ticks); verdict: BROKEN"
+        ],
+        "noMatch": [
+          " examcheer force (switch on): no moodlet: sad (300 ticks), exam passed: cheer (400 ticks), next exam broken off: sad (300 ticks); verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          " examcheer result (switch off): would 121476=1, done 121477=0, errors 121478=0"
+        ],
+        "noMatch": [
+          " examcheer result (switch off): would 121476=0, done 121477=0, errors 121478=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          " examcheer force (switch on): no moodlet: sad (300 ticks), exam passed: cheer (400 ticks), next exam broken off: sad (300 ticks); verdict: FIXED"
+        ],
+        "noMatch": [
+          " examcheer force (switch on): no moodlet: sad (300 ticks), exam passed: cheer (400 ticks), next exam broken off: sad (300 ticks); verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          " examcheer result (switch on): would 121476=0, done 121477=1, errors 121478=0"
+        ],
+        "noMatch": [
+          " examcheer result (switch on): would 121476=0, done 121477=1, errors 121478=2",
+          " examcheer result (switch on): would 121476=0, done 121477=0, errors 121478=0"
+        ]
+      },
+      "on the way out: True": {
+        "match": [
+          " examcheer walk (switch off): on the way out: True"
+        ],
+        "noMatch": [
+          " examcheer walk (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lottostatue-force",
+    "bug": "the Philanthropist time statue is given again to the Sim who has it, with each lottery win (docs/12662)",
+    "fix": "ts3fixes SmallSlips2.cs: lottostatue (default on, EA bug fix), docs/12662",
+    "save": "any world",
+    "note": "A family with a grown Sim. Source SmallSlips2.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Lottery wins of one Sim are counted. off: the statue is given to him again, BROKEN. on: it is not, FIXED. Both arms: given once he has donated enough, and again after another Sim had it.",
+    "switches": [
+      "lottostatue"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lottostatue": false
+        },
+        "mustMatch": "\"lottostatue\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips2Check",
+          "args": [
+            "lottostatue force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips2Check",
+          "args": [
+            "lottostatue result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lottostatue": true
+        },
+        "mustMatch": "\"lottostatue\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips2Check",
+          "args": [
+            "lottostatue force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips2Check",
+          "args": [
+            "lottostatue result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lottostatue": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          " lottostatue force (switch off): statues for a lottery win: nothing donated 0, enough donated 1, has it already 1, lost it to another 1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          " lottostatue force (switch on): statues for a lottery win: nothing donated 0, enough donated 1, has it already 0, lost it to another 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          " lottostatue result (switch off): would 121479=1, done 121480=0, errors 121481=0"
+        ],
+        "noMatch": [
+          " lottostatue result (switch off): would 121479=0, done 121480=0, errors 121481=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          " lottostatue force (switch on): statues for a lottery win: nothing donated 0, enough donated 1, has it already 0, lost it to another 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          " lottostatue force (switch on): statues for a lottery win: nothing donated 0, enough donated 1, has it already 0, lost it to another 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          " lottostatue result (switch on): would 121479=0, done 121480=1, errors 121481=0"
+        ],
+        "noMatch": [
+          " lottostatue result (switch on): would 121479=0, done 121480=1, errors 121481=2",
+          " lottostatue result (switch on): would 121479=0, done 121480=0, errors 121481=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

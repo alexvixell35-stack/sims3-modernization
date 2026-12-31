@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12662",
+      "kind": "doc",
+      "from": 12662,
+      "to": 12662,
+      "by": "slips2",
+      "what": "butlerbed, schoolgreeting, examcheer, lottostatue",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-121470",
+      "kind": "fixes",
+      "from": 121470,
+      "to": 121481,
+      "by": "slips2",
+      "what": "butlerbed 121470-121472, schoolgreeting 121473-121475, examcheer 121476-121478, lottostatue 121479-121481",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
