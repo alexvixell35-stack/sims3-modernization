@@ -1,6 +1,6 @@
 # 12635. The place at the edge of a pond on a lot (`[PondEdge]`, 2026-12-31)
 
-Status: **built, not yet run in game.** Native only (`ts3native.asi`), default on. Origin: a read of the engine's shore code for wrong answers.
+Status: **proven in game (2026-12-31).** Native only (`ts3native.asi`), default on. Origin: a read of the engine's shore code for wrong answers.
 
 ## The mistake [verified disassembly, Steam 1.67]
 
@@ -37,3 +37,13 @@ place replaces the last one (`0xC764C5`; only drinking asks for as few as 6 of 1
 - `pondedge-test.h` (`TestPondEdge`): the old and the new bytes run on a stand-in stack frame; the search with none, one, a cut-off
   and two places.
 - In game: the distance from each place handed out to the nearest water of the same pond, off and on.
+
+## Result (2026-12-31, runs ar-ef0 off, ar-ef4 on)
+
+| 144 places at 9 ponds, distance to the water of the same pond | Off | On |
+|---|---|---|
+| Average | 1.99 m | 1.24 m |
+| Farthest | 4.75 m | 3.25 m |
+| More than 2.5 m away | 51 | 2 |
+
+Not tested: a Sim walking there and fishing.
