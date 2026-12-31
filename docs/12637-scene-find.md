@@ -1,7 +1,6 @@
 # 12637. An index in front of the scene object map (`[SceneFind]`, 2026-12-31)
 
-Status: **compared in game (Isla Paradiso, all lookups checked against the game's own answer): 0 wrong in 17.5 million.** Native only
-(`ts3native.asi`), default on. The run with the index answering is still to be added.
+Status: **proven in game (2026-12-31).** Native only (`ts3native.asi`), default on.
 
 ## What it is about [verified disassembly, Steam 1.67]
 
@@ -52,3 +51,14 @@ The first caller pays for the memory of the object itself in both cases, so the 
 
 - `scenefind-test.h` (`TestSceneFind`): random inserts and erases in all modes, growth, a crowded chain, a change without the hooks, a
   changed number, a second map, the destructor's order, another thread, a wrong count.
+
+## Result (2026-12-31, runs ar-ef1 and ar-ef2)
+
+| Run | Lookups | Wrong |
+|---|---|---|
+| Compared with the game's answer | 17.5 million | 0 |
+| Index answering | 20.5 million | 0 |
+
+The game's own function took 3.7 % of the main thread's samples in the compared run. With the index answering it is no longer among the 44 largest entries (the smallest of them has 0.37 %).
+
+Not measured: frame times. Apex Radiance has its own faster lookup for this; this one stays off when Apex's is on.
