@@ -213,6 +213,10 @@ static void LogDecompress() {
     const DecompressStats& c = g_dstat;
     const Ts3nCounters& k = ts3native_counters;
     const LONG64 f = g_dqpf.QuadPart ? g_dqpf.QuadPart : 1;
+    // test build only: how much the two compared caches really did
+    Log("caches compared: height calls %ld hits %ld misses %ld mismatches %ld; lot angle calls %ld k hits %ld k mismatches %ld", ts3native_counters.heightCalls,
+        ts3native_counters.heightHits, ts3native_counters.heightMisses, ts3native_counters.heightMismatches, ts3native_counters.lscCallsK, ts3native_counters.lscHitsK,
+        ts3native_counters.lscMismatches);
     Log("decompress: mode %ld verify %ld calls %ld fails %ld mismatches %ld in %lld MB out %lld MB time %lld ms max %ld us",
         k.decompressMode, k.decompressVerify, k.decompressCalls, k.decompressFails, k.decompressMismatches, c.inBytes >> 20,
         c.outBytes >> 20, c.ticks * 1000 / f, k.decompressMaxUs);
