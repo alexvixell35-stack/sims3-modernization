@@ -30,8 +30,8 @@ namespace Ts3Fixes
         const int kGreWould = 121246;  // gaterideend: choices skipped (off) / made at random (on) / errors
 
         // ---- ropeoccultname ----------------------------------------------------------------------------------------------
-        // GetPluralOccultName has no word for werewolves and imaginary friends, so the velvet ropes show "Allow " with nothing after it.
-        // EA wrote no plural text for them either: the singular name is used.
+        // GetPluralOccultName has no word for werewolves and imaginary friends, and no text behind the keys of genies and plumbots, so the velvet ropes show "Allow " with nothing after it.
+        // There is no plural text for them: the singular name is used.
         static void ApplyRopeOccultName()
         {
             Patch(typeof(OccultManager), "GetPluralOccultName", new Type[] { typeof(OccultTypes) }, typeof(RonHook), "NameHook", "NameOrig");

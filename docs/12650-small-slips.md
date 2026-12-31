@@ -1,6 +1,6 @@
 # 12650. Four small slips (2026-12-31)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/SmallSlips.cs`, checks in `SmallSlipsChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-31 (forced run solo-2354c). Source `mods/ts3fixes/src/SmallSlips.cs`, checks in `SmallSlipsChecks.cs`. No tuning file changes, nothing new in a save.
 Four bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -12,7 +12,7 @@ Four bugs of the game. Mutation run: skipped.
 
 ## ropeoccultname
 
-The velvet ropes list the kinds of Sims to let in. `OccultManager.GetPluralOccultName` has no word for werewolves and imaginary friends, so the menu shows "Allow" with nothing after it. The fix uses the singular name.
+The velvet ropes list the kinds of Sims to let in. `OccultManager.GetPluralOccultName` has no word for werewolves and imaginary friends, and the texts it asks for genies and plumbots came back empty in the game run, so the menu shows "Allow" with nothing after it. The fix uses the singular name.
 
 ## harpwishdone
 
@@ -29,3 +29,16 @@ A ride through the Dimensional Gate goes on by three choices the player makes. F
 ## Test
 
 `ropeoccultname-force`, `harpwishdone-force`, `cheermeasured-force` and `gaterideend-force`; the last calls the choices without a whole ride.
+
+## Result (2026-12-31, run solo-2354c)
+
+Forced tests in game, Sunset Valley, simler90's core installed, each switch off and on in one game. All four pass, no errors.
+
+| Switch | Off | On |
+|---|---|---|
+| `ropeoccultname` | 4 kinds without a name: imaginary friend, genie, werewolf, plumbot | None; the game's own names unchanged |
+| `harpwishdone` | A Sim who knows 19 of 19 pieces gets the wish and the challenge | Neither; with one piece missing both are still offered |
+| `cheermeasured` | The same Sim can be measured again, no text | Greyed out with a reason; another Sim can be measured |
+| `gaterideend` | After three choices the ride stands at level 0 of 3 | Level 3 of 3 |
+
+Not tested: a whole ride through the gate with a change of household; the last test makes only the three choices.
