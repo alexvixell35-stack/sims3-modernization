@@ -317247,6 +317247,15 @@
         "note": "arm off"
       },
       {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "waitS": 1,
+        "setup": true,
+        "note": "the driver answers No to every question; the check presses Yes itself"
+      },
+      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.SmallSlips2Check",
@@ -317281,6 +317290,17 @@
         "note": "off arm"
       },
       {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 1,
+        "setup": true,
+        "note": "popups cleared again"
+      },
+      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.SmallSlips2Check",
@@ -317302,6 +317322,15 @@
         "waitS": 1,
         "timeoutS": 60,
         "note": "arm on"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "waitS": 1,
+        "setup": true,
+        "note": "the driver answers No to every question; the check presses Yes itself"
       },
       {
         "cmd": "reflect_call",
@@ -317336,6 +317365,17 @@
         "max": 900,
         "timeoutS": 60,
         "note": "on arm"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 1,
+        "setup": true,
+        "note": "popups cleared again"
       },
       {
         "cmd": "reflect_call",

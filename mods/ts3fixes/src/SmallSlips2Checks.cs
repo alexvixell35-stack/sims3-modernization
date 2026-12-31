@@ -287,7 +287,9 @@ namespace Ts3Fixes
             if (!GameUtils.IsInstalled(ProductVersion.EP9)) return "no university in this game; verdict: SETUP";
             RabbitHole hole = null;
             foreach (RabbitHole r in Sims3.Gameplay.Queries.GetObjects<RabbitHole>()) { hole = r; break; }
-            if (hole == null || me.SimDescription.TeenOrBelow) return "building " + (hole != null) + ", grown Sim " + !me.SimDescription.TeenOrBelow + "; verdict: SETUP";
+            if (me.SimDescription.TeenOrBelow || !me.IsHuman)  // the selected Sim may be a child
+                foreach (Sim h in me.Household.Sims) if (h.IsHuman && h.SimDescription.YoungAdultOrAbove && h.LotCurrent == h.LotHome) { me = h; break; }
+            if (hole == null || me.SimDescription.TeenOrBelow || !me.IsHuman) return "building " + (hole != null) + ", grown Sim " + !me.SimDescription.TeenOrBelow + "; verdict: SETUP";
             InteractionInstance i = new EcgProbe.Way().CreateInstance(hole, me, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             typeof(AcademicCourse.AttendUniversityClassInRabbitHole).GetField("mCourse", kInstAll).SetValue(i, FormatterServices.GetUninitializedObject(typeof(AcademicCourse)));
             me.InteractionQueue.CancelAllInteractions();
