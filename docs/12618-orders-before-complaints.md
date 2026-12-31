@@ -1,0 +1,20 @@
+# 12618. Orders before complaints (2026-12-31)
+
+Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/OrderNoWhine.cs`, checks in `OrderNoWhineChecks.cs`. No tuning file changes, nothing new in a save.
+Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
+
+| Switch | Default | Counters (would / done / errors) |
+|---|---|---|
+| `ordernowhine` | on | 120992-120994 |
+
+## What happens
+
+`Sim.DoInteraction` calls `IdleManager.DistressIdle` and `PlayNonDistressIdleIfNecessary` before it starts the head of the queue. It skips them only for actions that are `MustRun`, `Prioritized` or pushed as a continuation. An ordinary order of the player is none of these.
+
+`DistressIdle` plays the animation of a bad moodlet (hungry, tired, dirty and so on) to its end when its timer has run out: every 45, 60 or 90 sim minutes, by priority. It also plays one right after such a moodlet has appeared. The order waits for that time. EA leaves the animation out only when the order itself helps the need.
+
+## The fix
+
+Both callers play through `IdleAnimationTrack.PlayRandomAnimation`, which does something only when an animation is due. When the head of the queue is an order (priority `UserDirected`, not autonomous, not cancelled), the animation is not started. A timed complaint is tried again after 3 sim minutes, so it comes when the orders are done, if the moodlet is still there. A complaint that was only due because the moodlet had just appeared is left to the timer.
+
+A complaint that is already playing when the order is given is not cut short. Autonomous actions are unchanged.
