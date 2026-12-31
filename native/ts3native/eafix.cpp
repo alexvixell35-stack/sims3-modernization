@@ -1166,6 +1166,21 @@ static bool DdImage(DWORD p, bool code) {
     if (!VirtualQuery((const void*)(uintptr_t)p, &m, sizeof(m)) || m.State != MEM_COMMIT || m.Type != MEM_IMAGE) return false;
     return !code || (m.Protect & (PAGE_EXECUTE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY)) != 0;
 }
+// What the bad manager really is. In the crash of 2026-12-31 the message was whole and only its +4 was overwritten: the "manager"
+// was a live list node whose prev pointed back at message+4, so a node freed while still linked had its memory reused by the message
+// chunk (docs/540 §3.1). The node sits inside an object, so the vtables just before it name the class that keeps such a list.
+static void DdWho(const u8* mgr, char* out, int cap) {
+    int n = 0;
+    out[0] = 0;
+    for (int off = 0; off >= -0x200 && n < cap - 40; off -= 4) {
+        DWORD v = 0, f = 0;
+        __try { v = *(const volatile DWORD*)(mgr + off); } __except (EXCEPTION_EXECUTE_HANDLER) { break; }
+        if (!v || (v & 3) || !DdImage(v, false)) continue;
+        __try { f = *(const volatile DWORD*)(uintptr_t)v; } __except (EXCEPTION_EXECUTE_HANDLER) { continue; }
+        if (DdImage(f, true)) n += _snprintf_s(out + n, cap - n, _TRUNCATE, " -0x%X:0x%08lX", -off, v);
+    }
+    if (!n) SCpy(out, " none");
+}
 // true = the game's destroy may run; main thread
 static bool __stdcall DdOk(const u8* mgr) {
     DWORD vt = 0, fn = 0;
@@ -1175,6 +1190,13 @@ static bool __stdcall DdOk(const u8* mgr) {
     if (InterlockedIncrement(&g_ddLogged) <= 8)
         Log("ea fix: DrainDestroyGuard #%ld: render message manager %p (vtable 0x%08lX, slot 0 0x%08lX) outside any image: destroy skipped",
             n, mgr, vt, fn);
+    if (n <= 8) {
+        char who[360];
+        DWORD prev = 0;
+        __try { prev = *(const volatile DWORD*)(mgr + 4); } __except (EXCEPTION_EXECUTE_HANDLER) { prev = 0; }
+        DdWho(mgr, who, sizeof(who));
+        Log("ea fix: DrainDestroyGuard #%ld: as a list node: next 0x%08lX, prev 0x%08lX; vtables before it:%s", n, vt, prev, who);
+    }
     return false;
 }
 // Called in place of `push eax; mov eax,[edx]; call eax`: eax = msg+0x10, ecx = manager, edx = its vtable; the destroy is
@@ -1203,7 +1225,7 @@ static bool DdPatch(u8* at) {
     return Write(at, b, sizeof(b));
 }
 static bool ApplyDrainDestroyGuard(const wchar_t* ini) {
-    if (!GetPrivateProfileIntW(L"EaCrashFixes", L"DrainDestroyGuard", 0, ini)) return false;
+    if (!GetPrivateProfileIntW(L"EaCrashFixes", L"DrainDestroyGuard", 1, ini)) return false;
     for (DWORD s : DD_SITES)
         if (!Matches((const void*)(uintptr_t)s, kDdSite, sizeof(kDdSite))) {
             Log("SKIP ea fix: DrainDestroyGuard: a destroy site's bytes differ (another hook owns it): not installed");

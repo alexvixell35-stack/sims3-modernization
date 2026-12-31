@@ -57,11 +57,30 @@ pattern), so `call [[ecx]]` lands in the heap. Posters set `+4` to a static mana
 All three runs had `[UnseenAnim] Mode=1 Every=4 CapPasses=4`; the root cause (who leaves a message with a dead manager)
 is open.
 
-**Guard (default 0).** `[EaCrashFixes] DrainDestroyGuard=1`: both destroy sites (`0x593866`, `0x59387B`: `push eax;
+**Guard (default 1 since 2026-12-31).** `[EaCrashFixes] DrainDestroyGuard=1`: both destroy sites (`0x593866`, `0x59387B`: `push eax;
 mov eax,[edx]; call eax`) become `call DdStub`. The destroy runs when the manager's vtable lies in a loaded image (the exe's
 .rdata fast path, else `VirtualQuery` MEM_IMAGE) and its slot 0 in image code; otherwise it is skipped (the payload leaks)
 and logged (`ea fix: DrainDestroyGuard #n`, first 8). Return addresses stay `0x59386B` / `0x593880`. Self-test: image manager
 destroyed with the argument, heap and slotless managers skipped, stack balanced, site patched once.
+
+### 3.1 What the bad manager is (2026-12-31)
+
+The crash came back in a long run of the ready fixes (Sunset Valley, 26 minutes, about 11 minutes after a save and reload;
+v0.3.6 native) [verified, log]. The dump of the message shows:
+
+- The message is whole: id `0x5358A028` (the transform publish `0x958430`), a real object id at `+8`, a matrix and a position.
+- Its poster writes `+4 = 0`. The copy constructor `0x593370` calls through `+4` when it is not 0, so a bad value at posting
+  would have crashed there. `+4` was therefore overwritten while the message waited in the queue [inferred].
+- `+4` held `0x86395994`. The two words there are `0x07091C04` and `0x8D8C11F4`, and `0x8D8C11F4` is this message's own `+4`.
+  That is a doubly linked list node whose `prev` points into the message.
+
+So a list node was freed while it was still linked, its memory went to the message chunk, and the list then wrote a neighbour's
+address into it [inferred]. The other fields of the message stay good, and `+4` is read only by the destroy, so skipping the
+destroy loses nothing: a transform message has nothing to destroy.
+
+**Changed:** `DrainDestroyGuard` is on by default. When it skips a destroy it also logs the two list words and the vtables up to
+`0x200` bytes before the node. The nearest one names the class that keeps the list, which is what is still missing to fix the
+cause. Whose list it is, and whether it is EA's or ours, is not known.
 
 ## 4. Proof status and next
 

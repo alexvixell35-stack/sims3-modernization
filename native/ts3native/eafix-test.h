@@ -892,6 +892,11 @@ static void TestEaCrashFixes() {
         DdtRun(heapVt, arg);
         DdtRun(ddBadSlot, arg);
         assert(g_ddtCalls == 1 && g_ddtEsp0 == g_ddtEsp1 && g_ddSkipped == 2);
+        // the names line: a node 8 bytes into an object finds that object's vtable
+        DWORD ddObj[4] = {(DWORD)(uintptr_t)g_ddtVt, 7, heapVt[0], 0};
+        char ddWho[360];
+        DdWho((const u8*)&ddObj[2], ddWho, sizeof(ddWho));
+        assert(strstr(ddWho, " -0x8:0x") != NULL);
         u8 ddSite[5] = {0x50, 0x8B, 0x02, 0xFF, 0xD0};
         assert(DdPatch(ddSite) && ddSite[0] == 0xE8 && !DdPatch(ddSite));  // patched once; other bytes refused
         g_ecaRdLo = ddRd0[0], g_ecaRdHi = ddRd0[1], g_ecaTxLo = ddRd0[2], g_ecaTxHi = ddRd0[3];
