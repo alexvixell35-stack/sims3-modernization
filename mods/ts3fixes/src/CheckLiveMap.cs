@@ -706,6 +706,8 @@ namespace Ts3Fixes
                 case "movereachguardhh": return EpJoin(EpLive(typeof(MvhReachHook), 6), EpLive(typeof(MvhSitHook), 2));
                 case "movesharegiver": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
                 case "movesharegiverhh": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
+                case "murphybedclear": return EpLive(typeof(MboClearHook), 1);
+                case "murphybedopen": return EpLive(typeof(MboDieHook), 1);
                 case "musicboxreset": return EpLive(typeof(MbrHook), 1, "sMbrLot", sMbrLot, typeof(ulong));
                 case "namecache": return EpLive(typeof(NameCacheHook), 0);
                 case "napseat": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(NapSeatHook), 0), EpLive(typeof(TgCreateHook), 0)), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));

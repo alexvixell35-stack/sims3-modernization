@@ -316926,6 +316926,454 @@
     }
   },
   {
+    "id": "murphybedopen-force",
+    "bug": "a Murphy bed that fell on a Sim who pulled it down on his own lies open but counts as closed (docs/12639)",
+    "fix": "ts3fixes MurphyBedOpen.cs: murphybedopen (default on), docs/12639",
+    "save": "Baseline-SV-Spring",
+    "note": "Two made Sims on their home lot in Baseline-SV-Spring, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A closed Murphy bed is placed, the Sim pulls it down on his own; fall and death roll are forced to 100 %. off: the Sim lives, the bed counts as closed, BROKEN. on: it counts as open, FIXED.",
+    "switches": [
+      "murphybedopen"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "murphybedopen": false
+        },
+        "mustMatch": "\"murphybedopen\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "real time"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MurphyBedOpenCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "closed bed placed, Sim sent on his own: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "the walk to the bed, the fall and the end of the order",
+        "waitS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MurphyBedOpenCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MurphyBedOpenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "murphybedopen": true
+        },
+        "mustMatch": "\"murphybedopen\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "real time"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MurphyBedOpenCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "closed bed placed, Sim sent on his own: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "the walk to the bed, the fall and the end of the order",
+        "waitS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MurphyBedOpenCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MurphyBedOpenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9].*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "murphybedopen": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "murphybedopen force (switch off): pulled down on his own, death rolled: True, fell and lived: True, the bed counts as open: False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "murphybedopen force (switch on): pulled down on his own, death rolled: True, fell and lived: True, the bed counts as open: True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "murphybedopen result (switch off): would 121148=1, done 121149=0, errors 121150=0"
+        ],
+        "noMatch": [
+          "murphybedopen result (switch off): would 121148=0, done 121149=0, errors 121150=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "murphybedopen force (switch on): pulled down on his own, death rolled: True, fell and lived: True, the bed counts as open: True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "murphybedopen force (switch on): pulled down on his own, death rolled: True, fell and lived: True, the bed counts as open: True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "murphybedopen result (switch on): would 121148=0, done 121149=1, errors 121150=0"
+        ],
+        "noMatch": [
+          "murphybedopen result (switch on): would 121148=0, done 121149=1, errors 121150=2"
+        ]
+      },
+      "closed bed placed, Sim sent on his own: True": {
+        "match": [
+          "murphybedopen make (switch off): closed bed placed, Sim sent on his own: True"
+        ],
+        "noMatch": [
+          "murphybedopen make (switch off): no room for the bed"
+        ]
+      }
+    }
+  },
+  {
+    "id": "murphybedclear-force",
+    "bug": "a Murphy bed comes down through a Sim who did not leave the place under it (docs/12639)",
+    "fix": "ts3fixes MurphyBedOpen.cs: murphybedclear (default on), docs/12639",
+    "save": "Baseline-SV-Spring",
+    "note": "Two made Sims on their home lot in Baseline-SV-Spring, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A closed Murphy bed is placed, a second Sim stands under it and does not leave, the first one is ordered to pull it down. off: the bed comes down, BROKEN. on: the bed stays up, FIXED. Needs two Sims, teen or older, on the home lot.",
+    "switches": [
+      "murphybedclear"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "murphybedclear": false
+        },
+        "mustMatch": "\"murphybedclear\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "real time"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MurphyBedClearCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "closed bed placed, second Sim sent under it: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "the second Sim takes his place, the walk to the bed, the rounds of shooing, the end of the order",
+        "waitS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MurphyBedClearCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MurphyBedClearCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "murphybedclear": true
+        },
+        "mustMatch": "\"murphybedclear\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "real time"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MurphyBedClearCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "closed bed placed, second Sim sent under it: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "the second Sim takes his place, the walk to the bed, the rounds of shooing, the end of the order",
+        "waitS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MurphyBedClearCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MurphyBedClearCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9].*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "murphybedclear": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "murphybedclear force (switch off): a Sim still under the bed: True, the puller reached it: True, the bed came down: True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "murphybedclear force (switch on): a Sim still under the bed: True, the puller reached it: True, the bed came down: False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "murphybedclear result (switch off): would 121151=1, done 121152=0, errors 121153=0"
+        ],
+        "noMatch": [
+          "murphybedclear result (switch off): would 121151=0, done 121152=0, errors 121153=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "murphybedclear force (switch on): a Sim still under the bed: True, the puller reached it: True, the bed came down: False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "murphybedclear force (switch on): a Sim still under the bed: True, the puller reached it: True, the bed came down: False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "murphybedclear result (switch on): would 121151=0, done 121152=1, errors 121153=0"
+        ],
+        "noMatch": [
+          "murphybedclear result (switch on): would 121151=0, done 121152=1, errors 121153=2"
+        ]
+      },
+      "closed bed placed, second Sim sent under it: True": {
+        "match": [
+          "murphybedclear make (switch off): closed bed placed, second Sim sent under it: True"
+        ],
+        "noMatch": [
+          "murphybedclear make (switch off): no second Sim at home"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
