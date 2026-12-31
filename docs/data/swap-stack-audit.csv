@@ -801,7 +801,6 @@ XwgPoolHook.TestHook,pool,Test,SimbotWater.cs,TestOrig,?,not recomputed (no call
 RonHook.NameHook,OccultManager,GetPluralOccultName,SmallSlips.cs,NameOrig,yes,OccultManager::GetPluralOccultName > OccultManager::GetPluralOccultName > .. 9 .. > Simulator::Sleep,SmallSlips,"keep, stub remap (SavedStacks.cs)"
 HwdWishHook.CheckHook,DreamsAndPromisesDelegateFunctions,LearnANewLaserHarpCompositionCheckFunction,SmallSlips.cs,CheckOrig,no,no path to a yield in 1 overload(s),SmallSlips,keep
 HwdChallengeHook.CheckHook,ChallengeDelegateFunctions,LearnANewLaserHarpCompositionCheckFunction,SmallSlips.cs,CheckOrig,no,no path to a yield in 1 overload(s),SmallSlips,keep
-HgvHook.RunHook,Urnstone.HolographicGraveSimWait,Run,SmallSlips.cs,RunOrig,yes,Urnstone+HolographicGraveSimWait::Run > Simulator::Sleep,SmallSlips,"keep, stub remap (SavedStacks.cs)"
 ChmHook.TestHook,Sim.MeasureCheerfulness.Definition,Test,SmallSlips.cs,TestOrig,no,no path to a yield in 1 overload(s),SmallSlips,keep
 GreHook.TriggerHook,sGreSpin,TriggerAdvantureEvent,SmallSlips.cs,TriggerOrig,?,not found in the index: sGreSpin::TriggerAdvantureEvent,SmallSlips,"keep, stub remap (SavedStacks.cs)"
 SavGetHook.GetHook,ActionAvailabilityData,GetInternal,SocialAvail.cs,GetOrig,?,not recomputed (no call graph here),SocialAvail,"keep, stub remap (SavedStacks.cs)"

@@ -1156,7 +1156,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTownMatch value="True" />
     <kRopeOccultName value="True" />
     <kHarpWishDone value="True" />
-    <kHoloGraveTurn value="True" />
     <kCheerMeasured value="True" />
     <kGateRideEnd value="True" />
     <kTownJobs value="True" />

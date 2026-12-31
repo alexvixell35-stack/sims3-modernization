@@ -17520,7 +17520,7 @@
       "from": 12650,
       "to": 12650,
       "by": "smallslips",
-      "what": "ropeoccultname, harpwishdone, cheermeasured, gaterideend, holograveturn",
+      "what": "ropeoccultname, harpwishdone, cheermeasured, gaterideend",
       "at": "2026-12-31T12:00:00.000Z",
       "worktree": "<worktree>"
     },
@@ -17530,7 +17530,7 @@
       "from": 121234,
       "to": 121248,
       "by": "smallslips",
-      "what": "ropeoccultname 121234-121236, harpwishdone 121237-121239, cheermeasured 121243-121245, gaterideend 121246-121248, holograveturn 121240-121242",
+      "what": "ropeoccultname 121234-121236, harpwishdone 121237-121239, cheermeasured 121243-121245, gaterideend 121246-121248 (121240-121242 free)",
       "at": "2026-12-31T12:00:00.000Z",
       "worktree": "<worktree>"
     }

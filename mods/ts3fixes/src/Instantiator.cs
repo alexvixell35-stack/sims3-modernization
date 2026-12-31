@@ -1459,7 +1459,6 @@ namespace Ts3Fixes
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
         [Tunable] public static bool kRopeOccultName = true;  // ON by default (EA bug: blank menu words); ropeoccultname (docs/12650): velvet ropes name werewolves and imaginary friends
         [Tunable] public static bool kHarpWishDone = true;  // ON by default (EA bug: compares with the guitar's list); harpwishdone (docs/12650): no laser harp wish or challenge once every harp piece is known
-        [Tunable] public static bool kHoloGraveTurn = true;  // ON by default (EA bug: absolute seconds in a float); holograveturn (docs/12650): the ghost of a holographic grave turns evenly in old saves
         [Tunable] public static bool kCheerMeasured = true;  // ON by default (EA bug: the blocking moodlet is never given); cheermeasured (docs/12650): Measure Cheerfulness is greyed out for a Sim who was already measured
         [Tunable] public static bool kGateRideEnd = true;  // ON by default (EA bug: the choice is skipped for ever); gaterideend (docs/12650): a Dimensional Gate rider who is not selectable chooses at random, so the ride ends
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)

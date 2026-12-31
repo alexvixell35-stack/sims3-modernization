@@ -21,12 +21,11 @@ using Sims3.UI.Hud;
 
 namespace Ts3Fixes
 {
-    // Five small EA slips (docs/12650), each with its own switch, ON by default. No tuning change, nothing new in a save.
+    // Four small EA slips (docs/12650), each with its own switch, ON by default. No tuning change, nothing new in a save.
     public static partial class Fixes
     {
         const int kRonWould = 121234;  // ropeoccultname: blank names (off) / filled in (on) / errors
         const int kHwdWould = 121237;  // harpwishdone: wishes that cannot come true (off) / thrown away (on) / errors
-        const int kHgvWould = 121240;  // holograveturn: ghosts turned by EA's code (off) / turned by the tick count (on)
         const int kChmWould = 121243;  // cheermeasured: repeats offered (off) / greyed out (on) / errors
         const int kGreWould = 121246;  // gaterideend: choices skipped (off) / made at random (on) / errors
 
@@ -106,45 +105,6 @@ namespace Ts3Fixes
                 return r != ChallengeCheckResult.kThrowAway && HwdDone(owner) ? ChallengeCheckResult.kThrowAway : r;
             }
             public static ChallengeCheckResult CheckOrig(ChallengeNode node, Sim owner) { return ChallengeCheckResult.kThrowAway; } // receives the challenge's check
-        }
-
-        // ---- holograveturn -----------------------------------------------------------------------------------------------
-        // The ghost over a holographic grave turns by the seconds since the save began, held in a float. The older the save, the coarser
-        // that number: from about day 195 the ghost turns in visible jerks. Here the ticks since the start are subtracted first.
-        static readonly FieldInfo sHgvFactor = typeof(Urnstone).GetField("kHologramSpinFactor", BindingFlags.Static | BindingFlags.NonPublic);
-
-        static void ApplyHoloGraveTurn()
-        {
-            if (sHgvFactor == null) { AppliedLog().Add("holograveturn: not found: Urnstone.kHologramSpinFactor"); return; }
-            Patch(typeof(Urnstone.HolographicGraveSimWait), "Run", Type.EmptyTypes, typeof(HgvHook), "RunHook", "RunOrig");
-        }
-
-        static float HgvAngle(long start)
-        {
-            return SimClock.ConvertFromTicks(start - SimClock.CurrentTicks, TimeUnit.Seconds) * MathUtils.Degree2Radian((float)sHgvFactor.GetValue(null));
-        }
-
-        public class HgvHook
-        {
-            // EA's own loop. It waits, so it may be saved half way: only EA's and plain types as locals.
-            public bool RunHook()
-            {
-                if (!ShortcutOn("holograveturn")) { PatchCounters()[kHgvWould]++; return RunOrig(); }
-                Sim ghost = ((Interaction<Sim, Sim>)(object)this).Actor;
-                ghost.Autonomy.IncrementAutonomyDisabled();
-                ghost.DisableAutonomousInteractions();
-                ghost.Motives.FreezeDecayEverythingExcept();
-                ghost.DisableSocialsOnSim();
-                PatchCounters()[kHgvWould + 1]++;
-                long start = SimClock.CurrentTicks;
-                while (true)
-                {
-                    Simulator.Sleep(1u);
-                    if (ghost.HasExitReason()) return true;
-                    ghost.SetRotation(HgvAngle(start));
-                }
-            }
-            public bool RunOrig() { return false; } // receives Urnstone+HolographicGraveSimWait.Run
         }
 
         // ---- cheermeasured -----------------------------------------------------------------------------------------------

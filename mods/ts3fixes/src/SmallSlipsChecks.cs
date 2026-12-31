@@ -79,81 +79,6 @@ namespace Ts3Fixes
             }
         }
 
-        // grave: EA's turning action on the selected Sim, with a reader beside it that compares every turn with the clock's ticks.
-        const int kSlpSamples = 100;
-        const float kSlpEven = 0.01f;  // degrees; EA's float is off by more than that from the second day on
-        static string sSlpGrave = "not started; verdict: SETUP";
-        static readonly CommodityKind[] sSlpMotives = { CommodityKind.Hunger, CommodityKind.Energy, CommodityKind.Bladder, CommodityKind.Hygiene, CommodityKind.Fun, CommodityKind.Social };
-
-        static string SlpGrave(Sim me)
-        {
-            if (SimClock.CurrentTicks < SimClock.ConvertToTicks(2f, TimeUnit.Days)) return "save younger than two days; verdict: SETUP";
-            sSlpGrave = "still waiting for the action; verdict: SETUP";
-            InteractionInstance ia = Urnstone.HolographicGraveSimWait.Singleton.CreateInstance(me, me, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (!me.InteractionQueue.AddNext(ia)) return "action refused; verdict: SETUP";
-            Simulator.AddObject(new LoopTask(delegate { SlpGraveRead(me, ia); }));
-            return "started on day " + (int)SimClock.ElapsedTime(TimeUnit.Days);
-        }
-
-        // Largest difference between the angles and an even turn; the reader may run before or after the action (lag) and angles may count either way (sign).
-        static float SlpUneven(float[] angle, long[] tick, float perTick)
-        {
-            float best = float.MaxValue;
-            for (int way = 0; way < 4; way++)
-            {
-                int lag = way & 1;
-                float sign = way < 2 ? 1f : -1f, lo = 0f, hi = 0f;
-                for (int i = 1; i < angle.Length; i++)
-                {
-                    double e = (angle[i] - angle[1] + sign * perTick * (tick[i - lag] - tick[1 - lag])) % 360.0;
-                    if (e > 180.0) e -= 360.0;
-                    if (e < -180.0) e += 360.0;
-                    lo = Math.Min(lo, (float)e);
-                    hi = Math.Max(hi, (float)e);
-                }
-                best = Math.Min(best, hi - lo);
-            }
-            return best;
-        }
-
-        static void SlpGraveRead(Sim me, InteractionInstance ia)
-        {
-            for (int i = 0; i < 3000 && !ReferenceEquals(me.CurrentInteraction, ia); i++) Simulator.Sleep(1u);
-            if (!ReferenceEquals(me.CurrentInteraction, ia)) { me.InteractionQueue.CancelInteraction(ia, false); sSlpGrave = "action never started; verdict: SETUP"; return; }
-            Vector3 was = me.ForwardVector;
-            float[] motives = new float[sSlpMotives.Length];
-            for (int i = 0; i < motives.Length; i++) motives[i] = me.Motives.HasMotive(sSlpMotives[i]) ? me.Motives.GetValue(sSlpMotives[i]) : 0f;
-            float[] angle = new float[kSlpSamples];
-            long[] tick = new long[kSlpSamples];
-            try
-            {
-                Simulator.Sleep(5u);
-                for (int i = 0; i < kSlpSamples; i++)
-                {
-                    Simulator.Sleep(1u);
-                    Vector3 f = me.ForwardVector;
-                    angle[i] = (float)(Math.Atan2(f.x, f.z) * 180.0 / Math.PI);
-                    tick[i] = SimClock.CurrentTicks;
-                }
-                bool running = ReferenceEquals(me.CurrentInteraction, ia);
-                float perTick = SimClock.ConvertFromTicks(1L, TimeUnit.Seconds) * (float)sHgvFactor.GetValue(null), off = SlpUneven(angle, tick, perTick);
-                bool turned = Math.Abs(angle[1] - angle[0]) + Math.Abs(angle[2] - angle[1]) + Math.Abs(angle[3] - angle[2]) > 0.5f;
-                sSlpGrave = "day " + (int)SimClock.ElapsedTime(TimeUnit.Days) + ", " + perTick + " degrees a tick, uneven by " + off + " degrees, turned: " + turned
-                    + "; verdict: " + (!running || !turned ? "SETUP" : off > kSlpEven ? "BROKEN" : "FIXED");
-            }
-            finally
-            {
-                me.AddExitReason(ExitReason.Finished);
-                for (int i = 0; i < 100 && ReferenceEquals(me.CurrentInteraction, ia); i++) Simulator.Sleep(1u);
-                me.Autonomy.DecrementAutonomyDisabled();
-                me.EnableAutonomousInteractions();
-                me.EnableSocialsOnSim();
-                me.Motives.RestoreDecays();
-                for (int i = 0; i < motives.Length; i++) if (me.Motives.HasMotive(sSlpMotives[i])) me.Motives.SetValue(sSlpMotives[i], motives[i]);
-                me.SetForward(was);
-            }
-        }
-
         delegate bool SlpTest(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback tip);
         static ListenerAction SlpKeep(Event e) { return ListenerAction.Keep; }
 
@@ -236,7 +161,7 @@ namespace Ts3Fixes
             return "would " + slot + "=" + (c[slot] > 0 ? 1 : 0) + ", done " + (slot + 1) + "=" + (c[slot + 1] > 0 ? 1 : 0) + ", errors " + (slot + 2) + "=" + c[slot + 2];
         }
 
-        // what: rope, harp, grave, graveread, cheer, gate; "<one of them>-result" for its counters; clear.
+        // what: rope, harp, cheer, gate; "<one of them>-result" for its counters; clear.
         public static object SmallSlipsCheck(string what)
         {
             bool result = what.EndsWith("-result", StringComparison.Ordinal);
@@ -246,7 +171,6 @@ namespace Ts3Fixes
             {
                 case "rope": sw = "ropeoccultname"; slot = kRonWould; break;
                 case "harp": sw = "harpwishdone"; slot = kHwdWould; break;
-                case "grave": case "graveread": sw = "holograveturn"; slot = kHgvWould; break;
                 case "cheer": sw = "cheermeasured"; slot = kChmWould; break;
                 case "gate": sw = "gaterideend"; slot = kGreWould; break;
             }
@@ -260,9 +184,8 @@ namespace Ts3Fixes
                 if (what == "clear") { for (int i = kRonWould; i < kGreWould + 3; i++) c[i] = 0; line += "counters cleared"; }
                 else if (sw == null) line += "unknown word; verdict: SETUP";
                 else if (result) line += SlpResult(slot, c);
-                else if (item == "graveread") line += sSlpGrave;
                 else if (me == null) line += "no selected Sim; verdict: SETUP";
-                else line += item == "rope" ? SlpRope() : item == "harp" ? SlpHarp(me) : item == "grave" ? SlpGrave(me) : item == "cheer" ? SlpCheer(me) : SlpGate();
+                else line += item == "rope" ? SlpRope() : item == "harp" ? SlpHarp(me) : item == "cheer" ? SlpCheer(me) : SlpGate();
             }
             catch (Exception ex) { line += "failed: " + ex.GetType().Name + " " + ex.Message; }
             DiagLine(line);
