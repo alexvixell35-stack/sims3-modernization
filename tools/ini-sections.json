@@ -107,6 +107,8 @@
  "UnseenRootMotion": ["unseenanim.cpp", "unseenrm.cpp"],
  "UnseenTable": ["unseentable.cpp"],
  "LevelPin": ["levelpin.cpp"],
+ "SwarmFast": ["swarmfast.cpp"],
+ "LodWalk": ["lodwalk.cpp"],
  "DxtBands": ["dxtbands.cpp"],
  "RefPackFast": ["rpfast.cpp"],
  "UiWarm": ["uiwarm.cpp"],
