@@ -10,7 +10,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Harness check of OrderNoWhine.cs (docs/12618). Real: the Sim's own loop, EA's hungry moodlet and animation, EA's Go Here order.
+    // Harness check of OrderNoWhine.cs (docs/12618). Real: the Sim's own loop, EA's very hungry moodlet and animation, EA's Go Here order.
     // SIMULATED: hunger is set low and the clocks of the complaints are set to "due" in the moment the order is given.
     public static partial class Fixes
     {
@@ -22,7 +22,7 @@ namespace Ts3Fixes
             for (int i = 0; i < 40 && (s.InteractionQueue.Count > 0 || s.Posture != s.Standing); i++) { s.InteractionQueue.CancelAllInteractions(); Simulator.Sleep(30u); }
             if (s.InteractionQueue.Count > 0) { sOnwLine = "the Sim does not get free; verdict: SETUP"; return; }
             s.Motives.SetValue(CommodityKind.Hunger, -80f);
-            if (!s.BuffManager.HasElement(BuffNames.Hungry)) s.BuffManager.AddElement(BuffNames.Hungry, Origin.None);
+            if (!s.BuffManager.HasElement(BuffNames.VeryHungry)) s.BuffManager.AddElement(BuffNames.VeryHungry, Origin.None);
             Vector3 to = Vector3.Invalid;
             Route q = s.CreateRoute();
             for (int k = 0; k < 16 && to == Vector3.Invalid; k++)
@@ -69,7 +69,7 @@ namespace Ts3Fixes
                             catch (ResetException) { throw; }
                             catch (Exception ex) { sOnwLine = "failed: " + ex.GetType().Name + " " + ex.Message; }
                         }));
-                        line += "a hungry Sim gets an order";
+                        line += "a very hungry Sim gets an order";
                     }
                 }
                 else line += sOnwLine;

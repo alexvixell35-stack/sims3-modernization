@@ -9,7 +9,7 @@ namespace Ts3Fixes
 {
     // ordernowhine (docs/12618), ON by default. No tuning change, nothing new in a save.
     // [verified, decompiled] Sim.DoInteraction runs IdleManager.DistressIdle before every queued action that is not MustRun, Prioritized or a continuation.
-    // DistressIdle plays the hungry / tired / dirty animation to its end, so an order of the player waits for it. The two callers play through
+    // DistressIdle plays the very hungry / tired / needs the toilet / heartbroken animation to its end, so an order of the player waits for it. The two callers play through
     // IdleAnimationTrack.PlayRandomAnimation, which runs only when there is something to play: that is the method hooked here.
     // While the head of the queue is an order, a complaint is not started. Its track is tried again a few minutes later.
     public static partial class Fixes

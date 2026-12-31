@@ -11,7 +11,7 @@ Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 `Sim.DoInteraction` calls `IdleManager.DistressIdle` and `PlayNonDistressIdleIfNecessary` before it starts the head of the queue. It skips them only for actions that are `MustRun`, `Prioritized` or pushed as a continuation. An ordinary order of the player is none of these.
 
-`DistressIdle` plays the animation of a bad moodlet (hungry, tired, dirty and so on) to its end when its timer has run out: every 45, 60 or 90 sim minutes, by priority. It also plays one right after such a moodlet has appeared. The order waits for that time. EA leaves the animation out only when the order itself helps the need.
+`DistressIdle` plays the animation of a strong bad moodlet to its end when its timer has run out: every 45, 60 or 90 sim minutes, by priority. The moodlets with such a priority are the strong needs (very hungry, starving, tired, exhausted, needs the toilet badly, the needs of supernaturals and robots), heartbroken, mourning and negligent, and four very bad moods. It also plays one right after such a moodlet has appeared. The order waits for that time. EA leaves the animation out only when the order itself helps the need.
 
 ## The fix
 
