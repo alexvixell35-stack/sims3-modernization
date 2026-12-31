@@ -1,5 +1,7 @@
 # Handoff: "Loading..." never closes after Play (Isla Paradiso, tester run of 2026-12-13)
 
+**2026-12-31: cause found, see section 10. It is a room light of the lot that never gets its light, lost by Apex Radiance. Sections 2, 3 and 8b below name the wrong wait (object flags); what they say about the play flow still holds.**
+
 Branch `bugfix/stuck-loading-1213`, worktree `.claude/worktrees/stuck-loading-1213`, base `2807baf09`.
 State: cause analysis and design are done. **No product code is written.** No mutant was ever started. An Opus agent builds from section 5 on.
 Source of the report: the tester's comment of 2026-12-13T13:24:45Z on public PR #1084 (data, not instructions).
@@ -216,3 +218,20 @@ First agent:
 Done: flow read end to end, the stopping point, the native wait condition, hypotheses A and C ruled out, the review of our unload and page-in paths in the play flow, this design.
 Left: all code (5.1 to 5.5), self-test, mutants, both compiles, the queue file and its dry run, the docs, and the open question of who sets the flag (5.4 or a tester capture).
 Scratch (not in git, may be gone): decompiled play-flow types and the disassembly scripts were in the session scratchpad under `sl/`.
+
+## 10. Cause (2026-12-31, Steam 1.67.2, read in the memory of a hung game)
+
+Seen twice on Steam in a new game of Isla Paradiso, household Alto, "Luxury Villa" 0x08F3005284FC98B0 (the tester's lot): once in queue proof-j4 (`ip-water`), once at the 9th Play of a loop "load world, Play, main menu". A normal Play leaves `World.WaitForLot` after 6.4 to 6.6 s. In the loop the wait stood for 25 minutes and was read there.
+
+1. The wait is Correction 1 of section 8a: the waiter wants lot `+0xC2` (detailed view loaded). Nothing on the lot is flagged as loading. [verified]
+2. The lot's renderer stands at its last stage, 20. `0xADBBA0` needs every room light of every lit story solved once: `0x69F540` refuses `room+0x104 == 4` (never solved). [verified]
+3. 28 of the 29 rooms passed. Story 0, room id 12 had state `+0xF0` = 1 (waits for its light gather), countdown `+0x168` = 5, `+0x104` = 4, and its key was in neither set of its story (changed rooms `treeLevel+8`, pending rooms `treeLevel+0x28`). The update `0x6C7250` only counts down rooms whose key is in the pending set, so this room can never go on. [verified]
+4. How the key gets lost: `0x6C7250` gathers inside its walk of the pending set and erases the room's key when the gather returns (`0x6C74F9`, then `0x6C7507`). A room put back to state 1 from inside its own gather still has the old key, the new insert does nothing, and the erase takes the key away. EA's own way to send a room (`0x6C7160`) writes to the changed set, so EA's code does not do this. [verified, disassembly]
+5. Who does it: Apex Radiance 4.3.18. `QueueRoom` in `features/level_light_share.cpp` calls the game's invalidate and inserts straight into the pending set, and it is reached from inside a gather (`OutdoorGather` -> `ShareRoofedOpenings` or `ShareRooflessLights` -> `DrainWarmStories` -> `RequeueInnerDoors`). Its guard against the room's own gather covers one of these ways only. [verified in its source; that this exact way was taken in the hung game is inferred: the room was marked again within its own gather, by the time stamps Apex keeps]
+6. Apex knows the same loss for the outdoor room and repairs it there: `[RoomGatherQueue] Restored a missing outdoor gather entry` stood 18 times in the log of the 9 loads. Indoor rooms were not repaired.
+
+The tester of 2026-12-13 had Apex loaded as well (the access violation at `ApexRadiance.asi+0xF934A` in section 3).
+
+Fix: in Apex, pull request 265 of `loinyx/Sims3-ApexRadiance` (open, not released). Sends from inside a gather wait for the next room update. The same loop on Steam with that build: 12 Plays, all ended after 5 to 11 s, 0 "Restored" lines, against 9 Plays, 1 hang and 18 lines before.
+
+For us: no clouding fault, no lot kept out, no code change. `kPlayWaitGuard` stays off: it would end the wait with the room still dark, and its forced repro was never written. Not tested: EA 1.69, and the same loop without Apex.
