@@ -298,7 +298,7 @@ namespace Ts3Fixes
                         List<object> wr = new List<object>();
                         foreach (Sim ws in hh.AllActors) if (ws != null && ws.DreamsAndPromisesManager != null) wr.Add(ws.DreamsAndPromisesManager);
                         Dictionary<object, bool> wl = new Dictionary<object, bool>(new RcByRef());
-                        bool wc = RcReach(wr, 6, 60000, false, wl);
+                        bool wc = RcReach(wr, 6, kRcHouseCap, false, wl);
                         int wn = sRcReachNodes;
                         Dictionary<object, bool> held = RcHouseLots(hh, out wc);
                         int n = 0, inHeld = 0, clouded = 0, refused = 0;

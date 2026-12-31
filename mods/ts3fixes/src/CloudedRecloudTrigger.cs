@@ -291,7 +291,7 @@ namespace Ts3Fixes
             roots.Add(hh);
             foreach (Sim sim in hh.AllActors) if (sim != null) roots.Add(sim);
             foreach (SimDescription d in hh.AllSimDescriptions) if (d != null) roots.Add(d);
-            p.Walks.Add(new RcReacher(roots, 6, 60000, false, p.House));
+            p.Walks.Add(new RcReacher(roots, 6, kRcHouseCap, false, p.House));
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
                 if (s == null || s.HasBeenDestroyed || !UdPlayer(s)) continue;

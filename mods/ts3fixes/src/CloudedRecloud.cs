@@ -631,6 +631,29 @@ namespace Ts3Fixes
             if (g != null && !g.HasBeenDestroyed && g.LotCurrent != null) lots[g.LotCurrent] = true;
         }
 
+        // Wishes fill the household walk: about 1,000 active nodes per Sim, 12 walk nodes each, so a household of eight passed the cap and no lot
+        // of the town could go out. Left out is only what cannot name a lot the walk does not reach anyway:
+        // - DreamsAndPromisesManager.mReferenceList: the same nodes as mActiveNodes by their three ids (EA adds and removes both together and
+        //   rebuilds it from mActiveNodes at load);
+        // - a wish's data list (strings and ids);
+        // - a wish's event listener with no target and no completion event: it names the wisher, whom the node names too.
+        const int kRcHouseCap = 100000;   // as the other reference walks (RcDangling, CiStep)
+        static readonly FieldInfo sRcWishIndex = typeof(Sims3.Gameplay.DreamsAndPromises.DreamsAndPromisesManager).GetField("mReferenceList", BindingFlags.Instance | BindingFlags.NonPublic);
+        static void WishWalkDrop(object node, List<object> kids)
+        {
+            if (node is Sims3.Gameplay.DreamsAndPromises.DreamsAndPromisesManager)
+            {
+                object index = sRcWishIndex == null ? null : sRcWishIndex.GetValue(node);
+                for (int i = kids.Count - 1; i >= 0; i--) if (ReferenceEquals(kids[i], index)) kids.RemoveAt(i);
+            }
+            else if (node is Sims3.Gameplay.DreamsAndPromises.ActiveDreamNode)
+                for (int i = kids.Count - 1; i >= 0; i--)
+                {
+                    Sims3.Gameplay.EventSystem.EventListener l = kids[i] as Sims3.Gameplay.EventSystem.EventListener;
+                    if (l != null ? l.TargetObject == null && l.CompletionEvent == null : kids[i] is List<Sims3.Gameplay.DreamsAndPromises.ActiveDreamNode.DataListEntry>) kids.RemoveAt(i);
+                }
+        }
+
         // RcReach as a resumable walk (docs/416 §5: the in-play trigger's pre-check walks it in slices). Step(untilUs) walks until the
         // deadline (read every 64 nodes; long.MaxValue = to the end): 1 = done, 0 = past the cap (incomplete), -1 = more to walk.
         sealed class RcReacher
@@ -653,7 +676,7 @@ namespace Ts3Fixes
                 {
                     if (untilUs != long.MaxValue && (nodes & 63) == 0 && CbNowUs() >= untilUs) return -1;
                     Count = nodes + 1;
-                    if (++nodes > cap) return 0;
+                    if (++nodes > cap) return Over(null);
                     KeyValuePair<object, int> e = q.Dequeue();
                     if (e.Key is Lot && e.Value > 0) { if (lotObjects) lots[e.Key] = true; continue; }
                     if (e.Value > 0)
@@ -670,15 +693,22 @@ namespace Ts3Fixes
                         if (!lotObjects) HwIdLot(e.Key, lots);   // household walks: a wish or opportunity target held only by id
                     }
                     if (e.Value >= maxDepth) continue;
-                    if (!RecloudCore.Children(e.Key, kids, cap - nodes - q.Count)) return 0;
+                    if (!RecloudCore.Children(e.Key, kids, cap - nodes - q.Count)) return Over(e.Key);
+                    if (!lotObjects) WishWalkDrop(e.Key, kids);
                     foreach (object v in kids)
                     {
                         RecloudCore.Enqueue(v, e.Value + 1, seen, q);
                     }
                     // every queued node is dequeued and counted: past the cap now = past it at the end (same answer, sooner)
-                    if (nodes + q.Count > cap) return 0;
+                    if (nodes + q.Count > cap) return Over(e.Key);
                 }
                 return 1;
+            }
+            // over the cap no lot can go out at all, so the log names what filled the walk: the object it stopped at and the most frequent types
+            int Over(object at)
+            {
+                if (!lotObjects) DiagLine("recloud: household walk over its cap nodes=" + nodes + " queued=" + q.Count + " cap=" + cap + " at=" + (at == null ? "-" : at.GetType().Name) + " kids=" + kids.Count + " most:" + RecloudCore.TopTypes(seen.Keys, 6));
+                return 0;
             }
         }
 
@@ -749,7 +779,7 @@ namespace Ts3Fixes
                     roots.Add(hh);
                     foreach (Sim sim in hh.AllActors) if (sim != null) roots.Add(sim);
                     foreach (SimDescription d in hh.AllSimDescriptions) if (d != null) roots.Add(d);
-                    cur = new RcReacher(roots, 6, 60000, false, W.House, W.HouseVia);
+                    cur = new RcReacher(roots, 6, kRcHouseCap, false, W.House, W.HouseVia);
                     houseUs0 = SoFar();
                     phase = 3;
                 }
@@ -915,7 +945,7 @@ namespace Ts3Fixes
             foreach (Sim sim in hh.AllActors) if (sim != null) roots.Add(sim);
             foreach (SimDescription d in hh.AllSimDescriptions) if (d != null) roots.Add(d);
             long t0 = CbNowUs();
-            complete = RcReach(roots, 6, 60000, false, lots, via);   // wishes walked with the household: a wish-reached lot always holds (12-10)
+            complete = RcReach(roots, 6, kRcHouseCap, false, lots, via);   // wishes walked with the household: a wish-reached lot always holds (12-10)
             RcCost("rcwalk-house", 0, sRcReachNodes, 0, CbNowUs() - t0);   // docs/389 R2
             RcWalkNote(false, CbNowUs() - t0);   // docs/1056 step 1
             return lots;

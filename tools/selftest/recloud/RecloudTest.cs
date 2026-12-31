@@ -680,6 +680,8 @@ static class RecloudTest
         Node n3 = new Node { Next = new Node { Next = new Node { Next = new Node() } } };
         got = DepthWalk(new object[] { n3 }, 2);
         Chk(got.ContainsKey(n3.Next) && !got.ContainsKey(n3.Next.Next), "walk: a Next that is not a bucket chain costs depth");
+        Chk(RecloudCore.TopTypes(new object[] { new Plain(), "a", "b", 3, "c", 4 }, 2) == " String x3, Int32 x2", "walk over its cap: the most frequent types, most first");
+        Chk(RecloudCore.TopTypes(new object[0], 2) == "", "walk over its cap: nothing seen, nothing named");
         // timing self-check: a 60000-node walk (the household walk's cap) must stay well under a frame budget per 1000 nodes
         Node root = new Node(), cur = root;
         for (int i = 0; i < 60000; i++) { cur.Next = new Node(); cur = cur.Next; }

@@ -164,3 +164,19 @@ Static review of c716db986 + 5ae18a320 against 1b: RcGen reads only UdPlayer/hou
 
 ## 4. Tests
 `node tools/selftest/recloudtrigger/run.ts [--mutate]` (74/74). Queues (dry-run, 0 reachability errors, not armed): recloud-trigger-c1-1211 (out + save/reload), c2 (household 15 min, hh-out=0), c3 (stale walk), hitch (timing ABBA ON/OFF on Baseline-BP-Spring, -pc package with kCloudedBornIdentity off, needs quiet machine; the Baseline-BP-Spring save must be in Saves/). Generator tools/harness/gen/recloud-trigger-1211.mjs. Counters 6279-6284.
+
+## 5. The household walk in a full household (2026-12-31)
+[verified, Steam 1.67, a played save with a household of eight] Every re-cloud in the town was refused with "unknown fact": the walk over the
+household's references ended at its cap of 60,000 nodes (`house-complete=False`), so no lot was known to be free. EA's wishes filled it: 1,005 to
+1,166 active nodes per Sim, 12 walk nodes each.
+
+| Walk | Nodes for eight Sims |
+|---|---|
+| before | over 60,000: incomplete |
+| without `DreamsAndPromisesManager.mReferenceList` | 59,725 |
+| and without a wish's data list and idle listener | 44,720 |
+
+The last two rows reach the same 44 lots. What is left out cannot name another lot: `mReferenceList` holds the nodes of `mActiveNodes` by their
+three ids (EA adds and removes both together and rebuilds it at load), the data list holds texts and ids, and the listener names only the wisher
+while it has no target and no completion event. The cap is 100,000 now, as in the other reference walks. A walk that still passes it logs
+`recloud: household walk over its cap ... most: <type> x<count>, ...`.

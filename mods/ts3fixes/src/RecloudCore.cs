@@ -1258,6 +1258,18 @@ namespace Ts3Fixes
             }
         }
 
+        // " Type xN, Type xN ...": the n most frequent types of a walk (log lines)
+        public static string TopTypes(IEnumerable<object> objs, int n)
+        {
+            Dictionary<Type, int> by = new Dictionary<Type, int>();
+            foreach (object o in objs) { int c; by.TryGetValue(o.GetType(), out c); by[o.GetType()] = c + 1; }
+            List<Type> t = new List<Type>(by.Keys);
+            t.Sort(delegate(Type a, Type b) { return by[b] != by[a] ? by[b] - by[a] : string.CompareOrdinal(a.Name, b.Name); });
+            string s = "";
+            for (int i = 0; i < n && i < t.Count; i++) s += (i == 0 ? " " : ", ") + t[i].Name + " x" + by[t[i]];
+            return s;
+        }
+
         // the objects an object refers to: array elements, or the Fields values; false = more than limit children (the
         // caller's node budget would end the walk anyway: incomplete, never a silent accept)
         public static bool Children(object o, List<object> into, int limit)

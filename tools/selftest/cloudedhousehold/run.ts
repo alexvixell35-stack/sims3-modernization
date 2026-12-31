@@ -66,7 +66,7 @@ const shells: [string, string][] = readdirSync(SRC).filter((n) => /^(Clouded|Rec
 for (const n of wishEdits(shells)) { console.log(`FAIL household wishes edited by a clouding shell: ${n}`); bad++; }
 // the guard itself: an injected wish cancel must be seen
 if (wishEdits([['CloudedHousehold.cs', hp + '\n w.M.CancelDream(w.N);']]).length !== 1) { console.log('FAIL wish-edit guard misses an injected CancelDream'); bad++; }
-if (wishEdits([['CloudedRecloud.cs', rcl.replace('RcReach(roots, 6, 60000, false, lots, via)', 'RcReach(roots, 6, 60000, false, lots, via); x.mDreamNodes')]]).length !== 1) { console.log('FAIL wish-edit guard misses mDreamNodes'); bad++; }
+if (wishEdits([['CloudedRecloud.cs', rcl.replace('RcReach(roots, 6, kRcHouseCap, false, lots, via)', 'RcReach(roots, 6, kRcHouseCap, false, lots, via); x.mDreamNodes')]]).length !== 1) { console.log('FAIL wish-edit guard misses mDreamNodes'); bad++; }
 
 if (process.argv.includes('--mutate')) {
   const EOL = core.includes('\r\n') ? '\r\n' : '\n';
