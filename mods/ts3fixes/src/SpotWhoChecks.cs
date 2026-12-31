@@ -86,7 +86,7 @@ namespace Ts3Fixes
         }
         static string SwoArrive()
         {
-            int lots = 0, asked = 0, t0 = System.Environment.TickCount;
+            int lots = 0, asked = 0, other = 0, t0 = System.Environment.TickCount;
             foreach (Lot lot in LotManager.AllLots)
             {
                 if (lot.IsWorldLot || !lot.IsResidentialLot || lot.Household == null || lot.HasVirtualResidentialSlots || lot.IsHouseboatLot() || lot == Household.ActiveHouseholdLot) continue;
@@ -108,15 +108,23 @@ namespace Ts3Fixes
                     if (!stored) continue;
                     sSpotCheckTick = -1;
                     Vector3 pos, fwd;
-                    // four arrivals: now and then the search runs anew instead of using the remembered spot; one bad spot is enough
-                    Vector3 got = Vector3.Invalid; bool any = false, leave = true;
-                    for (int i = 0; i < 4 && leave; i++)
-                        if (SafeSpot(guest, lot, lot.EntryPoint(), out pos, out fwd, "spotwho check", false)) { any = true; got = pos; leave = SwoThere(guest, lot, pos); }
-                    if (!any) continue;
-                    pos = got;
+                    // premise: without the terrace rule he is sent exactly there (now and then the search runs anew and finds another spot)
+                    int[] c = PatchCounters(); int c90 = c[90], c91 = c[91], c1 = c[2701];
+                    bool would; sSwoNoTrap = true;
+                    try { would = SafeSpot(guest, lot, lot.EntryPoint(), out pos, out fwd, "spotwho check", false); }
+                    finally { sSwoNoTrap = false; }
+                    if (!would || (pos - p).Length() > 1f)
+                    {
+                        if (++other <= 4) DiagLine("spotwho arrive numbers: another spot, found " + would + ", " + (would ? (int)(pos - p).Length() : -1) + " m from the terrace, reused " + (c[90] - c90) + ", searched " + (c[91] - c91) + ", under ground " + (c[2701] - c1));
+                        continue;
+                    }
+                    // without a spot he walks, as in the game: he is not on the terrace either
+                    bool any = SafeSpot(guest, lot, lot.EntryPoint(), out pos, out fwd, "spotwho check", false);
+                    bool leave = !any || SwoThere(guest, lot, pos);
+                    if (!any) pos = guest.Position;
                     sSpotVerdicts.Clear(); SwoClear();
-                    DiagLine("spotwho arrive numbers: lots " + lots + ", spots asked " + asked + ", arrival spot " + (int)(pos - p).Length() + " m from the terrace, height over ground " + (pos.y - World.GetTerrainHeight(pos.x, pos.z)) + ", ms " + (System.Environment.TickCount - t0));
-                    return "terrace says yes from afar and no on the spot: True, visitor gets an arrival spot: True, visitor can leave it: " + leave + "; verdict: " + (leave ? "FIXED" : "BROKEN");
+                    DiagLine("spotwho arrive numbers: lots " + lots + ", spots asked " + asked + ", gets a spot " + any + ", " + (int)(pos - p).Length() + " m from the terrace, height over ground " + (pos.y - World.GetTerrainHeight(pos.x, pos.z)) + ", ms " + (System.Environment.TickCount - t0));
+                    return "terrace says yes from afar and no on the spot: True, visitor would be sent there: True, visitor can leave the spot he gets: " + leave + "; verdict: " + (leave ? "FIXED" : "BROKEN");
                 }
             }
             DiagLine("spotwho arrive numbers: lots " + lots + ", spots asked " + asked + ", nothing usable, ms " + (System.Environment.TickCount - t0));

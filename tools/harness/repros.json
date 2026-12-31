@@ -317149,18 +317149,18 @@
       },
       "\\(switch off\\): terrace.*verdict: BROKEN": {
         "match": [
-          "spotwho arrive (switch off): terrace says yes from afar and no on the spot: True, visitor gets an arrival spot: True, visitor can leave it: False; verdict: BROKEN"
+          "spotwho arrive (switch off): terrace says yes from afar and no on the spot: True, visitor would be sent there: True, visitor can leave the spot he gets: False; verdict: BROKEN"
         ],
         "noMatch": [
-          "spotwho arrive (switch on): terrace says yes from afar and no on the spot: True, visitor gets an arrival spot: True, visitor can leave it: True; verdict: FIXED"
+          "spotwho arrive (switch on): terrace says yes from afar and no on the spot: True, visitor would be sent there: True, visitor can leave the spot he gets: True; verdict: FIXED"
         ]
       },
       "\\(switch on\\): terrace.*verdict: FIXED": {
         "match": [
-          "spotwho arrive (switch on): terrace says yes from afar and no on the spot: True, visitor gets an arrival spot: True, visitor can leave it: True; verdict: FIXED"
+          "spotwho arrive (switch on): terrace says yes from afar and no on the spot: True, visitor would be sent there: True, visitor can leave the spot he gets: True; verdict: FIXED"
         ],
         "noMatch": [
-          "spotwho arrive (switch off): terrace says yes from afar and no on the spot: True, visitor gets an arrival spot: True, visitor can leave it: False; verdict: BROKEN"
+          "spotwho arrive (switch off): terrace says yes from afar and no on the spot: True, visitor would be sent there: True, visitor can leave the spot he gets: False; verdict: BROKEN"
         ]
       }
     }

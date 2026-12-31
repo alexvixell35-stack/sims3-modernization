@@ -50,11 +50,12 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[kSwoWould + 2]++; return sSpotVerdicts; }
         }
         // an arrival spot an uninvited visitor could not leave: outdoors above the ground on somebody's home
+        static bool sSwoNoTrap;  // the check only
         static bool SwoTrap(Lot lot, Sim sim, Vector3 pos)
         {
             try
             {
-                if (!lot.IsResidentialLot || lot.CanSimTreatAsHome(sim) || sim.IsGreetedOnLot(lot)) return false;
+                if (sSwoNoTrap || !lot.IsResidentialLot || lot.CanSimTreatAsHome(sim) || sim.IsGreetedOnLot(lot)) return false;
                 if (Sims3.Gameplay.GlobalFunctions.IsInside(pos.x, pos.y, pos.z, 0f) || pos.y - World.GetTerrainHeight(pos.x, pos.z) < 1.5f) return false;
                 bool on = ShortcutOn("spotwho");
                 PatchCounters()[on ? kSwoWould + 1 : kSwoWould]++;
