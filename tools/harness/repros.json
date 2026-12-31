@@ -316930,7 +316930,7 @@
     "bug": "a bad talk with a stranger takes the leader out of an outing (docs/12619)",
     "fix": "ts3fixes QuarrelGroup.cs: quarrelgroup (default on), docs/12619",
     "save": "Baseline-SV-Spring",
-    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2318a).",
     "expect": "the played Sim leads a group of three and has an insulting talk, first with a stranger, then with a member. off: the leader is out both times, BROKEN. on: the leader keeps the group, and only the quarrelling member leaves, FIXED. Two plain members quarrel: one leaves in both arms.",
     "switches": [
       "quarrelgroup"

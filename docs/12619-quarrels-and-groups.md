@@ -1,6 +1,6 @@
 # 12619. Quarrels and groups (2026-12-31)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/QuarrelGroup.cs`, checks in `QuarrelGroupChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-31 (forced run solo-2318a). Source `mods/ts3fixes/src/QuarrelGroup.cs`, checks in `QuarrelGroupChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 | Switch | Default | Counters (would / stranger / leader / errors) |
@@ -26,3 +26,15 @@ The same rule after a talk:
 | is a plain member, so is the other one | leaves | leaves, unchanged |
 
 All other ways to leave a group are untouched.
+
+## Result (2026-12-31, run solo-2318a)
+
+Sunset Valley, simler90's core in the game, switch off then on in one load, errors 0.
+
+| A talk ends in a bad mood | Off | On |
+|---|---|---|
+| Leader of a group and a stranger | the leader is out of the group | the leader stays |
+| Leader and a member | the leader is out | only the member leaves |
+| Two plain members | one leaves | one leaves |
+
+Real: EA's groups and the end of a talk. Simulated: the groups and the bad mood are set by the test.
