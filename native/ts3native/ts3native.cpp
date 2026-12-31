@@ -7028,6 +7028,7 @@ static void RewindPoolParkInit(const wchar_t* ini) {
 #include "lodwalk.cpp"
 #include "swarmfast.cpp"
 #include "routefast.cpp"
+#include "trisort.cpp"
 #include "clouded.cpp"  // docs/370 P2: [Clouded] Born (after autshadow-run.cpp g_asAddIc, savewrite.cpp, unseen.cpp viewer code 38)
 #include "icguard.inl"  // docs/67 §51: inert AutShadowNative stubs when its real icalls will not register (after autshadow-run.cpp g_asAddIc)
 
@@ -7347,6 +7348,7 @@ static void Run(HMODULE self) {
         keepLog = ApplyLodWalk(ini) || keepLog;
         keepLog = ApplySwarmFast(ini) || keepLog;
         keepLog = ApplyRouteFast(ini) || keepLog;
+        keepLog = ApplyTriSort(ini) || keepLog;
         keepLog = ApplyLevelPin(ini) || keepLog;  // docs/699: no call sites; a sim-pump callback registers one internal call
         keepLog = ApplyRouteJobPhases(ini) || keepLog;  // docs/150 §7: after every owner of a phase site (observe only)
         keepLog = ApplyCellMemoProbe(ini) || keepLog;   // docs/150 §12: after [RouteJobPhases] (its job window and cell A* frame)

@@ -107,6 +107,7 @@
  "UnseenRootMotion": ["unseenanim.cpp", "unseenrm.cpp"],
  "UnseenTable": ["unseentable.cpp"],
  "LevelPin": ["levelpin.cpp"],
+ "TriSort": ["trisort.cpp"],
  "RouteFast": ["routefast.cpp"],
  "SwarmFast": ["swarmfast.cpp"],
  "LodWalk": ["lodwalk.cpp"],
