@@ -316930,7 +316930,7 @@
     "bug": "a failed save on leaving for a trip is not told to the player (docs/12658)",
     "fix": "ts3fixes TravelSaveNote.cs: travelsavenote (default on, EA bug fix), docs/12658",
     "save": "any world",
-    "note": "Any town. Nothing is written to a save: a stand-in save manager answers. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Any town. Nothing is written to a save: a stand-in save manager answers. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2366a).",
     "expect": "The game's own travel save answers error 12 three times: before the next world, in another game, and before a save is loaded. off: no notice, BROKEN. on: one notice with town and code, only for the first, FIXED.",
     "switches": [
       "travelsavenote"

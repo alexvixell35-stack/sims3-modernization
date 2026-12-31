@@ -1,6 +1,6 @@
 # 12658. A failed save on a trip that nobody hears about (2026-12-31)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/TravelSaveNote.cs` with `TravelSaveNoteChecks.cs`, called from `CbSaveHook.SaveTravelHook` in `CloudedBorn.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-31 (forced run solo-2366a). Source `mods/ts3fixes/src/TravelSaveNote.cs` with `TravelSaveNoteChecks.cs`, called from `CbSaveHook.SaveTravelHook` in `CloudedBorn.cs`. No tuning file changes, nothing new in a save.
 A bug of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -41,3 +41,16 @@ The hook has one call more at its end. Its released body is kept unused as `Save
 4. The save fails on the way to Edit Town, then a save is loaded from the menu: no notice.
 
 A real trip with a failing save is not part of the test.
+
+## Result (2026-12-31, run solo-2366a)
+
+Forced test in game, Sunset Valley, simler90's core installed, switch off and on in one game. A stand-in answers the game's own travel save with error 12, so nothing is written.
+
+| Case | Off | On |
+|---|---|---|
+| The save works | No notice | No notice |
+| The save fails, then the next world loads | No notice | One notice with town and code |
+| The save fails, then another game is loaded | No notice | Dropped, no notice |
+| The save fails, then a save is loaded | No notice | Dropped, no notice |
+
+No errors. Not tested: a real trip with a save that fails.
