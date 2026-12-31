@@ -1172,7 +1172,7 @@ static bool DdImage(DWORD p, bool code) {
 static void DdWho(const u8* mgr, char* out, int cap) {
     int n = 0;
     out[0] = 0;
-    for (int off = 0; off >= -0x200 && n < cap - 40; off -= 4) {
+    for (int off = 0; off >= -0x400 && n < cap - 40; off -= 4) {
         DWORD v = 0, f = 0;
         __try { v = *(const volatile DWORD*)(mgr + off); } __except (EXCEPTION_EXECUTE_HANDLER) { break; }
         if (!v || (v & 3) || !DdImage(v, false)) continue;
@@ -1191,11 +1191,12 @@ static bool __stdcall DdOk(const u8* mgr) {
         Log("ea fix: DrainDestroyGuard #%ld: render message manager %p (vtable 0x%08lX, slot 0 0x%08lX) outside any image: destroy skipped",
             n, mgr, vt, fn);
     if (n <= 8) {
-        char who[360];
+        char who[360], head[360];
         DWORD prev = 0;
         __try { prev = *(const volatile DWORD*)(mgr + 4); } __except (EXCEPTION_EXECUTE_HANDLER) { prev = 0; }
         DdWho(mgr, who, sizeof(who));
-        Log("ea fix: DrainDestroyGuard #%ld: as a list node: next 0x%08lX, prev 0x%08lX; vtables before it:%s", n, vt, prev, who);
+        DdWho((const u8*)(uintptr_t)(vt & ~3u), head, sizeof(head));  // next: the list head in every crash so far (0x....1C04)
+        Log("ea fix: DrainDestroyGuard #%ld: as a list node: next 0x%08lX, prev 0x%08lX; vtables before it:%s; before next:%s", n, vt, prev, who, head);
     }
     return false;
 }

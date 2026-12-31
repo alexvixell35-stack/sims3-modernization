@@ -79,8 +79,9 @@ address into it [inferred]. The other fields of the message stay good, and `+4` 
 destroy loses nothing: a transform message has nothing to destroy.
 
 **Changed:** `DrainDestroyGuard` is on by default. When it skips a destroy it also logs the two list words and the vtables up to
-`0x200` bytes before the node. The nearest one names the class that keeps the list, which is what is still missing to fix the
-cause. Whose list it is, and whether it is EA's or ours, is not known.
+`0x400` bytes before the node and before its `next`. In all four logged crashes that first word ends in `1C04`, and this time it
+lies in the same startup heap segment as the FrameDatabase, so `next` is probably the list head inside one object made at
+startup [inferred]. The nearest vtables name the classes, which is what is still missing to fix the cause. Whose list it is, and whether it is EA's or ours, is not known.
 
 ## 4. Proof status and next
 
