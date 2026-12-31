@@ -109,6 +109,7 @@ namespace Ts3Fixes
                 {
                     Sim worker = ((InteractionInstance)(object)this).InstanceActor;
                     bool failed = worker != null && worker.HasExitReason(ExitReason.RouteFailed);
+                    PatchCounters()[kCbhRepo + 4]++;
                     if (!ShortcutOn("repostuck")) { if (failed) PatchCounters()[kCbhRepo]++; return r; }
                     if (failed) PatchCounters()[kCbhRepo + 1]++;
                     return r & ~ExitReason.RouteFailed;

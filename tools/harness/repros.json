@@ -317214,7 +317214,7 @@
         "args": {
           "speed": "normal"
         },
-        "waitS": 45,
+        "waitS": 3,
         "note": "time for it to happen",
         "until": {
           "cmd": "reflect_call",
@@ -317231,8 +317231,8 @@
               "matches": "verdict: (BROKEN|FIXED|WRONG)"
             }
           ],
-          "everyS": 5,
-          "maxS": 120,
+          "everyS": 2,
+          "maxS": 160,
           "hollow": "\"look\" gave no verdict in time"
         }
       },
@@ -317311,7 +317311,7 @@
         "args": {
           "speed": "normal"
         },
-        "waitS": 45,
+        "waitS": 3,
         "note": "time for it to happen",
         "until": {
           "cmd": "reflect_call",
@@ -317328,8 +317328,8 @@
               "matches": "verdict: (BROKEN|FIXED|WRONG)"
             }
           ],
-          "everyS": 5,
-          "maxS": 120,
+          "everyS": 2,
+          "maxS": 160,
           "hollow": "\"look\" gave no verdict in time"
         }
       },

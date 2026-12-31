@@ -281,7 +281,8 @@ namespace Ts3Fixes
                 s += " / " + (now == null ? "nothing" : now.GetType().Name) + " / " + w.ExitReason + " / room " + w.RoomId;
             }
             s += " / object there " + (!sCbhGoods.HasBeenDestroyed && sCbhGoods.InWorld) + ", can be taken " + (!sCbhGoods.HasBeenDestroyed && sCbhGoods.CanBeRepossessed(true));
-            if (sCbhPath.Count == 0 || sCbhPath[sCbhPath.Count - 1] != s) sCbhPath.Add(s);
+            s += ", given up " + sCbhSit.FailedRepossessions.Count + ", debt " + sCbhDebtor.DelinquentFunds + " of " + sCbhGoods.Value + ", asked " + PatchCounters()[kCbhRepo + 4];
+            if (sCbhPath.Count == 0 || sCbhPath[sCbhPath.Count - 1] != s) { sCbhPath.Add(s); DiagLine("repostuck at " + s); }
             return string.Join(" > ", sCbhPath.ToArray());
         }
 
