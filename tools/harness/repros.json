@@ -316926,6 +316926,178 @@
     }
   },
   {
+    "id": "protestrewardall-force",
+    "bug": "a won protest rewards nobody who comes after a household member without a body (docs/12643)",
+    "fix": "ts3fixes ProtestRewardAll.cs: protestrewardall (default on), docs/12643",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "University Life (EP9) installed. EA's three reward methods run on the active household, once with everybody at home and once with a member without a body first in the list. off: an exception and no moodlet, BROKEN. on: everybody with a body has it, FIXED.",
+    "switches": [
+      "protestrewardall"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "protestrewardall": false
+        },
+        "mustMatch": "\"protestrewardall\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProtestRewardAllCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProtestRewardAllCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "protestrewardall": true
+        },
+        "mustMatch": "\"protestrewardall\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProtestRewardAllCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProtestRewardAllCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "protestrewardall": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "protestrewardall force (switch off): with a body: 2, GiveLifetimeHappiness all at home: 2, one away: 0 (exception), AffectSkills all at home: 2, one away: 0 (exception), AffectAcademics all at home: 2, one away: 0 (exception); verdict: BROKEN"
+        ],
+        "noMatch": [
+          "protestrewardall force (switch on): with a body: 2, GiveLifetimeHappiness all at home: 2, one away: 2, AffectSkills all at home: 2, one away: 2, AffectAcademics all at home: 2, one away: 2; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "protestrewardall result (switch off): would 121182=1, done 121183=0, errors 121184=0"
+        ],
+        "noMatch": [
+          "protestrewardall result (switch off): would 121182=0, done 121183=0, errors 121184=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "protestrewardall force (switch on): with a body: 2, GiveLifetimeHappiness all at home: 2, one away: 2, AffectSkills all at home: 2, one away: 2, AffectAcademics all at home: 2, one away: 2; verdict: FIXED"
+        ],
+        "noMatch": [
+          "protestrewardall force (switch on): with a body: 2, GiveLifetimeHappiness all at home: 2, one away: 2, AffectSkills all at home: 2, one away: 2, AffectAcademics all at home: 2, one away: 2; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "protestrewardall result (switch on): would 121182=1, done 121183=1, errors 121184=0"
+        ],
+        "noMatch": [
+          "protestrewardall result (switch on): would 121182=1, done 121183=1, errors 121184=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
