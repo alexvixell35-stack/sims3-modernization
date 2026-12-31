@@ -330011,6 +330011,427 @@
     "cleanup": []
   },
   {
+    "id": "crowdontime-force",
+    "bug": "the drawn crowd of a stage shows each reaction one stage event late, and stands still after loading in the middle of a show (docs/12644)",
+    "fix": "ts3fixes CrowdOnTime.cs: crowdontime (default on), docs/12644",
+    "save": "any world",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Showtime (EP6) installed. A real stage crowd on the home lot gets stage events; more than a Sim minute later the check counts who still waits, then removes the update task as after a load (simulated, no real save and load). off: all still wait and no task comes back, BROKEN. on: nobody waits, one task comes back and stops at the end, FIXED. Both arms: the first reaction is on time.",
+    "switches": [
+      "crowdontime"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "crowdontime": false
+        },
+        "mustMatch": "\"crowdontime\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "real time"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CrowdOnTimeCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "members: [1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "premise: a crowd with members at the home lot, the first stage event",
+        "waitS": 4
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CrowdOnTimeCheck",
+          "args": [
+            "cue"
+          ]
+        },
+        "mustMatch": "first reaction waiting: 0, same task: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "healthy case, both arms: the first reaction is done and an event starts no second task; then two events",
+        "waitS": 4
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CrowdOnTimeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CrowdOnTimeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]\\d*, done \\d+=0, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "crowdontime": true
+        },
+        "mustMatch": "\"crowdontime\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "real time"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CrowdOnTimeCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "members: [1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "premise: a crowd with members at the home lot, the first stage event",
+        "waitS": 4
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CrowdOnTimeCheck",
+          "args": [
+            "cue"
+          ]
+        },
+        "mustMatch": "first reaction waiting: 0, same task: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "healthy case, both arms: the first reaction is done and an event starts no second task; then two events",
+        "waitS": 4
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CrowdOnTimeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CrowdOnTimeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "crowdontime": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "crowdontime force (switch off): members 12, still waiting 12, task again after a load: False, only one: True, stopped at the end: True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "crowdontime force (switch on): members 12, still waiting 0, task again after a load: True, only one: True, stopped at the end: True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]\\d*, done \\d+=0, errors \\d+=0\\b": {
+        "match": [
+          "crowdontime result (switch off): would 121190=4, done 121191=0, errors 121192=0"
+        ],
+        "noMatch": [
+          "crowdontime result (switch off): would 121190=0, done 121191=0, errors 121192=0",
+          "crowdontime result (switch off): would 121190=4, done 121191=0, errors 121192=1"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "crowdontime force (switch on): members 12, still waiting 0, task again after a load: True, only one: True, stopped at the end: True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "crowdontime force (switch on): members 12, still waiting 0, task again after a load: True, only one: True, stopped at the end: True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "crowdontime result (switch on): would 121190=0, done 121191=3, errors 121192=0"
+        ],
+        "noMatch": [
+          "crowdontime result (switch on): would 121190=0, done 121191=3, errors 121192=2",
+          "crowdontime result (switch on): would 121190=0, done 121191=0, errors 121192=0"
+        ]
+      },
+      "members: [1-9]": {
+        "match": [
+          "crowdontime make (switch off): members: 12"
+        ],
+        "noMatch": [
+          "crowdontime make (switch off): members: 0"
+        ]
+      },
+      "first reaction waiting: 0, same task: True": {
+        "match": [
+          "crowdontime cue (switch off): first reaction waiting: 0, same task: True"
+        ],
+        "noMatch": [
+          "crowdontime cue (switch off): first reaction waiting: 3, same task: True",
+          "crowdontime cue (switch on): first reaction waiting: 0, same task: False"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gignoticeonce-force",
+    "bug": "the notice about a missing audience comes again with every further guest who cannot reach the gig (docs/12644)",
+    "fix": "ts3fixes CrowdOnTime.cs: gignoticeonce (default on), docs/12644",
+    "save": "any world",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Showtime (EP6) installed. A gig that wants 8 guests; all 8 cannot come, one after the other. off: 4 notices, BROKEN. on: 1 notice, FIXED. Both arms: none after 4 guests, one after 5, all 8 counted, the guest is no longer greeted on the lot.",
+    "switches": [
+      "gignoticeonce"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gignoticeonce": false
+        },
+        "mustMatch": "\"gignoticeonce\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GigNoticeOnceCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GigNoticeOnceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]\\d*, done \\d+=0, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gignoticeonce": true
+        },
+        "mustMatch": "\"gignoticeonce\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GigNoticeOnceCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GigNoticeOnceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gignoticeonce": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "gignoticeonce force (switch off): notices after 4 of 8: 0, after 5: 1, after 8: 4, counted: 8, guest still greeted: False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "gignoticeonce force (switch on): notices after 4 of 8: 0, after 5: 1, after 8: 1, counted: 8, guest still greeted: False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]\\d*, done \\d+=0, errors \\d+=0\\b": {
+        "match": [
+          "gignoticeonce result (switch off): would 121194=4, done 121195=0, errors 121196=0"
+        ],
+        "noMatch": [
+          "gignoticeonce result (switch off): would 121194=0, done 121195=0, errors 121196=0",
+          "gignoticeonce result (switch off): would 121194=4, done 121195=0, errors 121196=1"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "gignoticeonce force (switch on): notices after 4 of 8: 0, after 5: 1, after 8: 1, counted: 8, guest still greeted: False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "gignoticeonce force (switch on): notices after 4 of 8: 0, after 5: 1, after 8: 1, counted: 8, guest still greeted: False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "gignoticeonce result (switch on): would 121194=0, done 121195=3, errors 121196=0"
+        ],
+        "noMatch": [
+          "gignoticeonce result (switch on): would 121194=0, done 121195=3, errors 121196=2",
+          "gignoticeonce result (switch on): would 121194=0, done 121195=0, errors 121196=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
