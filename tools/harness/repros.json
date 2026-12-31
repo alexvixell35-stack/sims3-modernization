@@ -316930,7 +316930,7 @@
     "bug": "the bed of a live-in butler who died stays his (docs/12662)",
     "fix": "ts3fixes SmallSlips2.cs: butlerbed (default on, EA bug fix), docs/12662",
     "save": "any world",
-    "note": "A world with a bed; the family needs a home. The butler is made by the test. Source SmallSlips2.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A world with a bed; the family needs a home. The butler is made by the test. Source SmallSlips2.cs. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2372a, solo-2372b).",
     "expect": "A butler with a job and a bed is taken out of the world as at the end of a death. off: the bed is still his, BROKEN. on: it is free, FIXED.",
     "switches": [
       "butlerbed"
@@ -317195,7 +317195,7 @@
     "bug": "a second boarding school wipes the finished ones, and their greetings with them (docs/12662)",
     "fix": "ts3fixes SmallSlips2.cs: schoolgreeting (default on, EA bug fix), docs/12662",
     "save": "any world",
-    "note": "Generations (EP4) installed. A family with an adult and a child or teen without a job, no dialog open. Source SmallSlips2.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Generations (EP4) installed. A family with an adult and a child or teen without a job, no dialog open. Source SmallSlips2.cs. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2372a, solo-2372b).",
     "expect": "A pupil who finished the military and the free school is enrolled in the art school. off: the new record has no finished school, BROKEN. on: it has both, FIXED.",
     "switches": [
       "schoolgreeting"
@@ -317450,7 +317450,7 @@
     "bug": "a student cheers after an exam that was broken off, because of the moodlet of the one before (docs/12662)",
     "fix": "ts3fixes SmallSlips2.cs: examcheer (default on, EA bug fix), docs/12662",
     "save": "any world",
-    "note": "University Life (EP9) installed, a town with a rabbit hole, a grown Sim selected. Source SmallSlips2.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "University Life (EP9) installed, a town with a rabbit hole, a grown Sim selected. Source SmallSlips2.cs. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2372a, solo-2372b).",
     "expect": "A Sim plays the way out of an exam three times. off: with only the moodlet of an earlier exam he cheers, BROKEN. on: he does not, FIXED. Both arms: every way out takes time on the game clock, sad without the moodlet, a cheer after a passed exam.",
     "switches": [
       "examcheer"
@@ -317665,7 +317665,7 @@
     "bug": "the Philanthropist time statue is given again to the Sim who has it, with each lottery win (docs/12662)",
     "fix": "ts3fixes SmallSlips2.cs: lottostatue (default on, EA bug fix), docs/12662",
     "save": "any world",
-    "note": "A family with a grown Sim. Source SmallSlips2.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A family with a grown Sim. Source SmallSlips2.cs. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2372a, solo-2372b).",
     "expect": "Lottery wins of one Sim are counted. off: the statue is given to him again, BROKEN. on: it is not, FIXED. Both arms: given once he has donated enough, and again after another Sim had it.",
     "switches": [
       "lottostatue"

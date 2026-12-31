@@ -1,6 +1,6 @@
 # 12662. Four small slips: the butler's bed, the school greeting, the exam cheer, the lottery statue (2026-12-31)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/SmallSlips2.cs` and `SmallSlips2Checks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-31 (forced run solo-2372a, solo-2372b). Sources `mods/ts3fixes/src/SmallSlips2.cs` and `SmallSlips2Checks.cs`. No tuning file changes, nothing new in a save.
 Four bugs of the game, all rare and small. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -35,3 +35,18 @@ Not covered: beds and school records that were lost before the fix. A game saved
 - `schoolgreeting-force`: the game's own enrolment, with Yes pressed in its question, for a pupil of the family; then the record is read and the enrolment taken back.
 - `examcheer-force`: the selected Sim plays the way out three times: without the moodlet, after a passed exam, and with the moodlet of the first exam only. No exam is sat. Which animation it was is taken from the rule the game goes by; the length of each on the game clock is printed beside it. When one of them took no time, nothing was played and the check says SETUP. The length shows that an animation ran, not which one.
 - `lottostatue-force`: the game's handler for a lottery win on a record of its own: nothing donated, enough donated, has it already, lost it to another. Awards are counted, not shown.
+
+## Result (2026-12-31, runs solo-2372a and solo-2372b)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `butlerbed` | A butler with a bed is taken out as at the end of a death | The bed stays his | The bed is free |
+| `schoolgreeting` | Finished the military and the free school, then enrolled in the art school | No finished school on record | Both on record |
+| `examcheer` | First exam passed, next one broken off | Cheers | Is sad |
+| `examcheer` | No moodlet; exam passed | Sad; cheers | The same |
+| `lottostatue` | Lottery win, has the statue already | Given again | Not given |
+| `lottostatue` | Nothing donated; donated enough; statue went to another Sim | 0; 1; 1 given | The same |
+
+Forced: the check calls the game's own steps, no real death, exam or lottery. For the greetings the school record is read, not the menu. Not seen in a natural run.
