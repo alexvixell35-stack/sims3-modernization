@@ -316930,7 +316930,7 @@
     "bug": "elders from vacation and university worlds can die 2.4 days after their birthday (docs/12661)",
     "fix": "ts3fixes ForeignElder.cs: foreignelderage (default on, EA bug fix), docs/12661",
     "save": "any world",
-    "note": "Any world. With simler90's core mod the line reads \"game's own test False\": the game's formula is then a stand-in, only our part is real. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Any world. With simler90's core mod the line reads \"game's own test False\": the game's formula is then a stand-in, only our part is real. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2371a, solo-2371b).",
     "expect": "The midnight test is asked 1000 times for an elder below the minimum age and 1000 times above it, human and dog. off: he can die below it, BROKEN. on: only above it, FIXED.",
     "switches": [
       "foreignelderage"
@@ -317095,7 +317095,7 @@
     "bug": "no birthday message when an age ends for the second time (docs/12661)",
     "fix": "ts3fixes BirthdayNotice.cs: birthdaynotice (default on, EA bug fix), docs/12661",
     "save": "any world",
-    "note": "A selected Sim; the check makes its own Sims. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A selected Sim; the check makes its own Sims. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2371a, solo-2371b).",
     "expect": "The game's own calls for Young Again and for ambrosia, on a Sim who was told before. off: the notes stay, BROKEN. on: only the note as a teen stays, FIXED. Then the alarms of the old birthday after ambrosia (off: all four run on, on: none), and the notes at home after the merge of a trip.",
     "switches": [
       "birthdaynotice"
