@@ -316926,6 +316926,1012 @@
     }
   },
   {
+    "id": "sitterchat-force",
+    "bug": "a lonely baby or toddler makes the sitter drop her work for a chat it cannot have, and older children get no turn (docs/12666)",
+    "fix": "ts3fixes CareBirth.cs: sitterchat (default on, EA bug fix), docs/12666",
+    "save": "any world",
+    "note": "A selected Sim at home. The sitter and the children are made for the test. With simler90's core mod the line reads \"a core mod has the rule already True\": the game's rule is then a stand-in, only our part is real. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A sitter looks at a lonely toddler and then at a lonely child. off: her work is broken off, no chat can be ordered and the child gets no turn, BROKEN. on: her work is not broken off for the toddler and the child gets the turn, FIXED. The child alone is talked to in both.",
+    "switches": [
+      "sitterchat"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sitterchat": false
+        },
+        "mustMatch": "\"sitterchat\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SitterChatCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SitterChatCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "Sims taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SitterChatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sitterchat": true
+        },
+        "mustMatch": "\"sitterchat\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SitterChatCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SitterChatCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "Sims taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SitterChatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sitterchat": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "sitterchat force (switch off): a core mod has the rule already True (the game's rule is worked out here, simulated; she is called away by the real method False); lonely toddler: work broken off True, chats ordered 0; the older child gets a turn False, is talked to when alone True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "sitterchat force (switch on): a core mod has the rule already True (the game's rule is worked out here, simulated; she is called away by the real method False); lonely toddler: work broken off False, chats ordered 0; the older child gets a turn True, is talked to when alone True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sitterchat result (switch off): would 121580=1, done 121581=0, errors 121582=0"
+        ],
+        "noMatch": [
+          "sitterchat result (switch off): would 121580=0, done 121581=0, errors 121582=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "sitterchat force (switch on): a core mod has the rule already True (the game's rule is worked out here, simulated; she is called away by the real method False); lonely toddler: work broken off False, chats ordered 0; the older child gets a turn True, is talked to when alone True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "sitterchat force (switch on): a core mod has the rule already True (the game's rule is worked out here, simulated; she is called away by the real method False); lonely toddler: work broken off False, chats ordered 0; the older child gets a turn True, is talked to when alone True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "sitterchat result (switch on): would 121580=0, done 121581=1, errors 121582=0"
+        ],
+        "noMatch": [
+          "sitterchat result (switch on): would 121580=0, done 121581=1, errors 121582=2",
+          "sitterchat result (switch on): would 121580=0, done 121581=0, errors 121582=0"
+        ]
+      },
+      "Sims taken away": {
+        "match": [
+          "sitterchat clean (switch off): Sims taken away"
+        ],
+        "noMatch": [
+          "sitterchat clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "repostuck-force",
+    "bug": "the repo man teleports to the same object for ever and never takes it (docs/12666)",
+    "fix": "ts3fixes CareBirth.cs: repostuck (default on, EA bug fix), docs/12666",
+    "save": "any world",
+    "note": "A selected Sim at home, no fire, and two objects that can be repossessed, one of them in the house. The cheapest one is taken with the switch on. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The repo man comes for one object and no walk to it is possible. The answer to \"start\" must say that his first order is the walk to the object. \"look\" is asked after 45 seconds and again for up to 2 minutes while he has not come to his first try or is still busy with it (SETUP). off: the object and the debt are still there, and another object left behind twice is not given up, BROKEN. on: the object is gone, the debt is paid, and the other one is given up, FIXED. The kind of object depends on the house.",
+    "switches": [
+      "repostuck"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "repostuck": false
+        },
+        "mustMatch": "\"repostuck\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RepoStuckCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "his first order is the walk to the object True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 45,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RepoStuckCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RepoStuckCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RepoStuckCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "Sims taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RepoStuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "repostuck": true
+        },
+        "mustMatch": "\"repostuck\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RepoStuckCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "his first order is the walk to the object True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 45,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RepoStuckCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RepoStuckCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RepoStuckCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "Sims taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RepoStuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RepoStuckCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "repostuck": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "repostuck look (switch off): object still there True, debt left True (PaintingWall, the walk had failed at the loop True); another object left behind twice, given up False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "repostuck look (switch on): object still there False, debt left False (PaintingWall, the walk had failed at the loop True); another object left behind twice, given up True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "repostuck result (switch off): would 121584=1, done 121585=0, errors 121586=0"
+        ],
+        "noMatch": [
+          "repostuck result (switch off): would 121584=0, done 121585=0, errors 121586=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "repostuck look (switch on): object still there False, debt left False (PaintingWall, the walk had failed at the loop True); another object left behind twice, given up True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "repostuck look (switch on): object still there False, debt left False (PaintingWall, the walk had failed at the loop True); another object left behind twice, given up True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "repostuck result (switch on): would 121584=0, done 121585=1, errors 121586=0"
+        ],
+        "noMatch": [
+          "repostuck result (switch on): would 121584=0, done 121585=1, errors 121586=2",
+          "repostuck result (switch on): would 121584=0, done 121585=0, errors 121586=0"
+        ]
+      },
+      "his first order is the walk to the object True": {
+        "match": [
+          "repostuck start (switch off): his first order is the walk to the object True"
+        ],
+        "noMatch": [
+          "repostuck start (switch off): not found"
+        ]
+      },
+      "Sims taken away": {
+        "match": [
+          "repostuck clean (switch off): Sims taken away"
+        ],
+        "noMatch": [
+          "repostuck clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "litterbroken-force",
+    "bug": "a pet counts as visibly pregnant for good after a birth that was broken off (docs/12666)",
+    "fix": "ts3fixes CareBirth.cs: litterbroken (default on, EA bug fix), docs/12666",
+    "save": "any world",
+    "note": "Pets (EP5) installed, a selected Sim at home. The dogs are made for the test. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A dog has her litter and the birth is broken off before its animation. off: no pregnancy, but she still looks pregnant, also after a load, BROKEN. on: neither, FIXED. A real pregnancy is left alone in both.",
+    "switches": [
+      "litterbroken"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "litterbroken": false
+        },
+        "mustMatch": "\"litterbroken\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LitterBrokenCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LitterBrokenCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "Sims taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LitterBrokenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "litterbroken": true
+        },
+        "mustMatch": "\"litterbroken\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LitterBrokenCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LitterBrokenCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "Sims taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LitterBrokenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "litterbroken": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "litterbroken force (switch off): before the birth pregnant True, kept by the repair True; puppies there True, birth broken off: pregnant False, still looks pregnant True; after a load True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "litterbroken force (switch on): before the birth pregnant True, kept by the repair True; puppies there True, birth broken off: pregnant False, still looks pregnant False; after a load False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "litterbroken result (switch off): would 121589=1, done 121590=0, errors 121591=0"
+        ],
+        "noMatch": [
+          "litterbroken result (switch off): would 121589=0, done 121590=0, errors 121591=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "litterbroken force (switch on): before the birth pregnant True, kept by the repair True; puppies there True, birth broken off: pregnant False, still looks pregnant False; after a load False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "litterbroken force (switch on): before the birth pregnant True, kept by the repair True; puppies there True, birth broken off: pregnant False, still looks pregnant False; after a load False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "litterbroken result (switch on): would 121589=0, done 121590=1, errors 121591=0"
+        ],
+        "noMatch": [
+          "litterbroken result (switch on): would 121589=0, done 121590=1, errors 121591=2",
+          "litterbroken result (switch on): would 121589=0, done 121590=0, errors 121591=0"
+        ]
+      },
+      "Sims taken away": {
+        "match": [
+          "litterbroken clean (switch off): Sims taken away"
+        ],
+        "noMatch": [
+          "litterbroken clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "alienbabyback-force",
+    "bug": "a refused alien baby is not sent back when the father cannot put it down (docs/12666)",
+    "fix": "ts3fixes CareBirth.cs: alienbabyback (default on, EA bug fix), docs/12666",
+    "save": "any world",
+    "note": "Seasons (EP8) installed, a selected Sim at home. The man and the babies are made for the test. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Two refused babies: one not in his arms, one whose put-down is cancelled. off: neither is sent back and both are still there 20 seconds later, BROKEN. on: both are gone, also from his family tree, FIXED. The baby of his own household stays in both.",
+    "switches": [
+      "alienbabyback"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alienbabyback": false
+        },
+        "mustMatch": "\"alienbabyback\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlienBabyBackCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlienBabyBackCheck",
+          "args": [
+            "later"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlienBabyBackCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "Sims taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlienBabyBackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alienbabyback": true
+        },
+        "mustMatch": "\"alienbabyback\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlienBabyBackCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlienBabyBackCheck",
+          "args": [
+            "later"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlienBabyBackCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "Sims taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlienBabyBackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "alienbabyback": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "alienbabyback force (switch off): not in his arms: sent back False; put-down ordered True, waits for it True, cancelled: sent back False; own baby sent back False; verdict: BROKEN",
+          "alienbabyback later (switch off): refused babies still there 2 of 2, children in his family tree 3 (one is his own); verdict: BROKEN"
+        ],
+        "noMatch": [
+          "alienbabyback force (switch on): not in his arms: sent back True; put-down ordered True, waits for it True, cancelled: sent back True; own baby sent back False; verdict: FIXED",
+          "alienbabyback later (switch on): refused babies still there 0 of 2, children in his family tree 1 (one is his own); verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "alienbabyback result (switch off): would 121594=1, done 121595=0, errors 121596=0"
+        ],
+        "noMatch": [
+          "alienbabyback result (switch off): would 121594=0, done 121595=0, errors 121596=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "alienbabyback force (switch on): not in his arms: sent back True; put-down ordered True, waits for it True, cancelled: sent back True; own baby sent back False; verdict: FIXED",
+          "alienbabyback later (switch on): refused babies still there 0 of 2, children in his family tree 1 (one is his own); verdict: FIXED"
+        ],
+        "noMatch": [
+          "alienbabyback force (switch on): not in his arms: sent back True; put-down ordered True, waits for it True, cancelled: sent back True; own baby sent back False; verdict: WRONG",
+          "alienbabyback later (switch on): refused babies still there 0 of 2, children in his family tree 1 (one is his own); verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "alienbabyback result (switch on): would 121594=0, done 121595=1, errors 121596=0"
+        ],
+        "noMatch": [
+          "alienbabyback result (switch on): would 121594=0, done 121595=1, errors 121596=2",
+          "alienbabyback result (switch on): would 121594=0, done 121595=0, errors 121596=0"
+        ]
+      },
+      "Sims taken away": {
+        "match": [
+          "alienbabyback clean (switch off): Sims taken away"
+        ],
+        "noMatch": [
+          "alienbabyback clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

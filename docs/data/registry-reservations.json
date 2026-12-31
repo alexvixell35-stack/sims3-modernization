@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12666",
+      "kind": "doc",
+      "from": 12666,
+      "to": 12666,
+      "by": "carebirth",
+      "what": "sitterchat, repostuck, litterbroken, alienbabyback",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-121580",
+      "kind": "fixes",
+      "from": 121580,
+      "to": 121609,
+      "by": "carebirth",
+      "what": "sitterchat 121580-121582, repostuck 121584-121586, litterbroken 121589-121591, alienbabyback 121594-121596",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
