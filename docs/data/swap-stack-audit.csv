@@ -798,6 +798,10 @@ FtrUnicornHook.AddHook,UnicornCreator,AddCharacteristics,SimbotWater.cs,AddOrig,
 FtrMaidHook.InitHook,MaidSituation.HangAroundBeforeLeaving,Init,SimbotWater.cs,InitOrig,?,not recomputed (no call graph here),SimbotWater,"keep, stub remap (SavedStacks.cs)"
 XmhHook.AddHook,OccultMermaid,OnAddition,SimbotWater.cs,AddOrig,?,not recomputed (no call graph here),---- 4. mermaidhydrophobic,"keep, stub remap (SavedStacks.cs)"
 XwgPoolHook.TestHook,pool,Test,SimbotWater.cs,TestOrig,?,not recomputed (no call graph here),SimbotWater,"keep, stub remap (SavedStacks.cs)"
+AmjHook.TestHook,sAmjMajor,Test,SmallSlips3.cs,TestOrig,?,not found in the index: sAmjMajor::Test,SmallSlips3,"keep, stub remap (SavedStacks.cs)"
+CtkHook.UseHook,MagicianCareer.MagicianSoloTricks,get_UseJazzSkillLevelParameter,SmallSlips3.cs,UseOrig,no,no path to a yield in 1 overload(s),SmallSlips3,keep
+OblHook.RunHook,sOblGive,Run,SmallSlips3.cs,RunOrig,?,not found in the index: sOblGive::Run,SmallSlips3,"keep, stub remap (SavedStacks.cs)"
+TtcHook.PushHook,HoverTrainStation.WooHooSocialInteraction,PushWooHooOrTryForBaby,SmallSlips3.cs,PushOrig,yes,HoverTrainStation+WooHooSocialInteraction::PushWooHooOrTryForBaby > Sims3.Gameplay.Interactions.InteractionDefinition`3::CreateInstance > .. 5 .. > StateMachineClient::RequestState,SmallSlips3,"keep, stub remap (SavedStacks.cs)"
 SavGetHook.GetHook,ActionAvailabilityData,GetInternal,SocialAvail.cs,GetOrig,?,not recomputed (no call graph here),SocialAvail,"keep, stub remap (SavedStacks.cs)"
 SavJuicedHook.KissHook,SocialTest,TestJuicedKiss,SocialAvail.cs,KissOrig,?,not recomputed (no call graph here),SocialAvail,"keep, stub remap (SavedStacks.cs)"
 SavJuicedHook.MakeOutHook,SocialTest,TestJuicedMakeOut,SocialAvail.cs,MakeOutOrig,?,not recomputed (no call graph here),SocialAvail,"keep, stub remap (SavedStacks.cs)"

@@ -316926,6 +316926,839 @@
     }
   },
   {
+    "id": "askmajor-force",
+    "bug": "Ask About Major is never offered on an ordinary student, only on Sims with a finished degree, who then give no answer (docs/12664)",
+    "fix": "ts3fixes SmallSlips3.cs: askmajor (default on, EA bug fix), docs/12664",
+    "save": "any world",
+    "note": "University Life (EP9) installed. The Sims are made by the test. Source SmallSlips3.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The menu test for a student and for a graduate. off: the student is not offered and the graduate is, BROKEN. on: the other way round, FIXED. Both arms: nothing for a Sim at university without a degree entry or with a known major.",
+    "switches": [
+      "askmajor"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "askmajor": false
+        },
+        "mustMatch": "\"askmajor\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips3Check",
+          "args": [
+            "askmajor make"
+          ]
+        },
+        "mustMatch": "three Sims without a degree: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips3Check",
+          "args": [
+            "askmajor force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips3Check",
+          "args": [
+            "askmajor result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "askmajor": true
+        },
+        "mustMatch": "\"askmajor\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips3Check",
+          "args": [
+            "askmajor make"
+          ]
+        },
+        "mustMatch": "three Sims without a degree: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips3Check",
+          "args": [
+            "askmajor force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips3Check",
+          "args": [
+            "askmajor result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "askmajor": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          " askmajor force (switch off): no degree yet: offered False, majors to talk about 0; student: offered False, majors to talk about 1; graduate: offered True, majors to talk about 0; student, major known: offered False, majors to talk about 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          " askmajor force (switch on): no degree yet: offered False, majors to talk about 0; student: offered True, majors to talk about 1; graduate: offered False, majors to talk about 0; student, major known: offered False, majors to talk about 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          " askmajor result (switch off): would 121520=1, done 121521=0, errors 121522=0"
+        ],
+        "noMatch": [
+          " askmajor result (switch off): would 121520=0, done 121521=0, errors 121522=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          " askmajor force (switch on): no degree yet: offered False, majors to talk about 0; student: offered True, majors to talk about 1; graduate: offered False, majors to talk about 0; student, major known: offered False, majors to talk about 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          " askmajor force (switch on): no degree yet: offered False, majors to talk about 0; student: offered True, majors to talk about 1; graduate: offered False, majors to talk about 0; student, major known: offered False, majors to talk about 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          " askmajor result (switch on): would 121520=0, done 121521=1, errors 121522=0"
+        ],
+        "noMatch": [
+          " askmajor result (switch on): would 121520=0, done 121521=1, errors 121522=2",
+          " askmajor result (switch on): would 121520=0, done 121521=0, errors 121522=0"
+        ]
+      },
+      "three Sims without a degree: True": {
+        "match": [
+          " askmajor make (switch off): three Sims without a degree: True"
+        ],
+        "noMatch": [
+          " askmajor make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cardtrickskill-force",
+    "bug": "a magician does the card trick with a beginner's animation at every level (docs/12664)",
+    "fix": "ts3fixes SmallSlips3.cs: cardtrickskill (default on, EA bug fix), docs/12664",
+    "save": "any world",
+    "note": "Showtime (EP6) installed. The magicians are made by the test. Source SmallSlips3.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The level the card trick gives its animation. off: poor for a hired magician and at magic skill 10, BROKEN. on: expert for both, FIXED. Both arms: poor without the skill.",
+    "switches": [
+      "cardtrickskill"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cardtrickskill": false
+        },
+        "mustMatch": "\"cardtrickskill\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips3Check",
+          "args": [
+            "cardtrickskill show"
+          ]
+        },
+        "mustMatch": "hired magician does the card trick: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 30,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips3Check",
+          "args": [
+            "cardtrickskill force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips3Check",
+          "args": [
+            "cardtrickskill result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cardtrickskill": true
+        },
+        "mustMatch": "\"cardtrickskill\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips3Check",
+          "args": [
+            "cardtrickskill show"
+          ]
+        },
+        "mustMatch": "hired magician does the card trick: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 30,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips3Check",
+          "args": [
+            "cardtrickskill force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips3Check",
+          "args": [
+            "cardtrickskill result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cardtrickskill": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          " cardtrickskill force (switch off): card trick of a hired magician: poor, of a magician without skill: poor, with magic skill 10: poor; verdict: BROKEN"
+        ],
+        "noMatch": [
+          " cardtrickskill force (switch on): card trick of a hired magician: expert, of a magician without skill: poor, with magic skill 10: expert; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          " cardtrickskill result (switch off): would 121525=1, done 121526=0, errors 121527=0"
+        ],
+        "noMatch": [
+          " cardtrickskill result (switch off): would 121525=0, done 121526=0, errors 121527=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          " cardtrickskill force (switch on): card trick of a hired magician: expert, of a magician without skill: poor, with magic skill 10: expert; verdict: FIXED"
+        ],
+        "noMatch": [
+          " cardtrickskill force (switch on): card trick of a hired magician: expert, of a magician without skill: poor, with magic skill 10: expert; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          " cardtrickskill result (switch on): would 121525=0, done 121526=1, errors 121527=0"
+        ],
+        "noMatch": [
+          " cardtrickskill result (switch on): would 121525=0, done 121526=1, errors 121527=2",
+          " cardtrickskill result (switch on): would 121525=0, done 121526=0, errors 121527=0"
+        ]
+      },
+      "hired magician does the card trick: True": {
+        "match": [
+          " cardtrickskill show (switch off): hired magician does the card trick: True"
+        ],
+        "noMatch": [
+          " cardtrickskill show (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "onebottle-force",
+    "bug": "two Sims give the same toddler in a high chair a bottle, and the first bottle is never cleared away (docs/12664)",
+    "fix": "ts3fixes SmallSlips3.cs: onebottle (default on, EA bug fix), docs/12664",
+    "save": "any world",
+    "note": "A selected Sim at home with room for a high chair. The Sims are made by the test. Source SmallSlips3.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A bottle is put on the chair while a Sim walks there with another. off: his bottle takes its place and the first stays in the world, BROKEN. on: the chair keeps the first, he gives none and is free, FIXED.",
+    "switches": [
+      "onebottle"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "daytime"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "HighChair",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 5,
+        "timeoutS": 60,
+        "setup": true,
+        "note": "an empty high chair on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "onebottle": false
+        },
+        "mustMatch": "\"onebottle\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips3Check",
+          "args": [
+            "onebottle give"
+          ]
+        },
+        "mustMatch": "m away, order given: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 45,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips3Check",
+          "args": [
+            "onebottle force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips3Check",
+          "args": [
+            "onebottle result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "onebottle": true
+        },
+        "mustMatch": "\"onebottle\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips3Check",
+          "args": [
+            "onebottle give"
+          ]
+        },
+        "mustMatch": "m away, order given: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 45,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips3Check",
+          "args": [
+            "onebottle force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips3Check",
+          "args": [
+            "onebottle result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "onebottle": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          " onebottle force (switch off): bottle given while the second Sim walks: True, he came to the chair: True, first bottle still there: True, the chair has the first one: False, free after it: True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          " onebottle force (switch on): bottle given while the second Sim walks: True, he came to the chair: True, first bottle still there: True, the chair has the first one: True, free after it: True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          " onebottle result (switch off): would 121530=1, done 121531=0, errors 121532=0"
+        ],
+        "noMatch": [
+          " onebottle result (switch off): would 121530=0, done 121531=0, errors 121532=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          " onebottle force (switch on): bottle given while the second Sim walks: True, he came to the chair: True, first bottle still there: True, the chair has the first one: True, free after it: True; verdict: FIXED"
+        ],
+        "noMatch": [
+          " onebottle force (switch on): bottle given while the second Sim walks: True, he came to the chair: True, first bottle still there: True, the chair has the first one: True, free after it: True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          " onebottle result (switch on): would 121530=0, done 121531=1, errors 121532=0"
+        ],
+        "noMatch": [
+          " onebottle result (switch on): would 121530=0, done 121531=1, errors 121532=2",
+          " onebottle result (switch on): would 121530=0, done 121531=0, errors 121532=0"
+        ]
+      },
+      "m away, order given: True": {
+        "match": [
+          " onebottle give (switch off): m away, order given: True"
+        ],
+        "noMatch": [
+          " onebottle give (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "traintrychoice-force",
+    "bug": "two couples on hover train trips at once share the choice between WooHoo and Try for Baby (docs/12664)",
+    "fix": "ts3fixes SmallSlips3.cs: traintrychoice (default on, EA bug fix), docs/12664",
+    "save": "any world",
+    "note": "Any town, the two stations are stand-ins. The Sims are made by the test. Source SmallSlips3.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "One couple tries for a baby, then another sets off for WooHoo. off: the order of the first couple is no Try for Baby any more, BROKEN. on: it still is, FIXED.",
+    "switches": [
+      "traintrychoice"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traintrychoice": false
+        },
+        "mustMatch": "\"traintrychoice\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips3Check",
+          "args": [
+            "traintrychoice force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips3Check",
+          "args": [
+            "traintrychoice result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "traintrychoice": true
+        },
+        "mustMatch": "\"traintrychoice\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips3Check",
+          "args": [
+            "traintrychoice force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlips3Check",
+          "args": [
+            "traintrychoice result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "traintrychoice": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          " traintrychoice force (switch off): first couple Try for Baby: True, second couple WooHoo: True, first couple still Try for Baby: False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          " traintrychoice force (switch on): first couple Try for Baby: True, second couple WooHoo: True, first couple still Try for Baby: True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          " traintrychoice result (switch off): would 121535=1, done 121536=0, errors 121537=0"
+        ],
+        "noMatch": [
+          " traintrychoice result (switch off): would 121535=0, done 121536=0, errors 121537=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          " traintrychoice force (switch on): first couple Try for Baby: True, second couple WooHoo: True, first couple still Try for Baby: True; verdict: FIXED"
+        ],
+        "noMatch": [
+          " traintrychoice force (switch on): first couple Try for Baby: True, second couple WooHoo: True, first couple still Try for Baby: True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          " traintrychoice result (switch on): would 121535=0, done 121536=1, errors 121537=0"
+        ],
+        "noMatch": [
+          " traintrychoice result (switch on): would 121535=0, done 121536=1, errors 121537=2",
+          " traintrychoice result (switch on): would 121535=0, done 121536=0, errors 121537=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

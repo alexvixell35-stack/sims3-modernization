@@ -1457,6 +1457,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpOccultPick = true;    // spoccultpick (docs/588 B10 §9): story occult removals pick a random occult Sim, not always the first
         [Tunable] public static bool kTownMatch = true;    // ON by default (better choice for NPCs); townmatch (docs/12385): befriend, antagonize and romance actions choose among up to 4 valid Sims by EA's own random + trait + star sign score
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
+        [Tunable] public static bool kAskMajor = true;  // ON by default (EA bug fix); askmajor (docs/12664): Ask About Major is offered on students whose major the Sim does not know, not on graduates
+        [Tunable] public static bool kCardTrickSkill = true;  // ON by default (EA bug fix); cardtrickskill (docs/12664): a magician does the card trick with the animation of the own skill level
+        [Tunable] public static bool kOneBottle = true;  // ON by default (EA bug fix); onebottle (docs/12664): no second bottle for a toddler in a high chair who has one
+        [Tunable] public static bool kTrainTryChoice = true;  // ON by default (EA bug fix); traintrychoice (docs/12664): couples on hover train trips each keep their own WooHoo or Try for Baby
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)
