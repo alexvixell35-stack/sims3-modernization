@@ -40,13 +40,19 @@ static void TestLodWalk() {
     DWORD old;
     assert(VirtualProtect(pages + 0x1000, 0x1000, PAGE_NOACCESS, &old));
     void** const list = (void**)(pages + 0x1000) - 64;
+    // node -> slot -> owner; the slot's local row 3 is (1, 2, 4, 1), the owner turns and moves
+    __declspec(align(16)) static u8 node[0x60], slot[0x60], owner[0x100];
+    static const float turn[16] = {0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 100, 200, 300, 1};
+    *(DWORD*)(node + 0x50) = (DWORD)(uintptr_t)slot, *(DWORD*)(slot + 8) = (DWORD)(uintptr_t)owner;
+    ((float*)(slot + 0x40))[0] = 1, ((float*)(slot + 0x40))[1] = 2, ((float*)(slot + 0x40))[2] = 4, ((float*)(slot + 0x40))[3] = 1;
+    memcpy(owner + 0x80, turn, 64);
     for (int i = 0; i < 64; i++) {
         u8* const o = objs + i * 0x200;
         for (int j = 0; j < 16; j++) ((float*)(o + 0x80))[j] = (float)(i * 16 + j);
-        *(DWORD*)(o + 0x38) = i % 7 == 3;
+        *(DWORD*)(o + 0x38) = i % 7 == 3 ? (DWORD)(uintptr_t)node : 0;
         list[i] = i % 5 == 4 ? NULL : o;
     }
-    float out[16];
+    __declspec(align(16)) float out[16];
     for (LONG on = 0; on < 2; on++) {
         g_lwOn = on, g_lwtGame = 0;
         LONG want = 0;
@@ -63,6 +69,15 @@ static void TestLodWalk() {
     g_lwSame = g_lwWrong = g_lwParent = 0;
     assert(LwPosShadow(objs, NULL, out) == out && LwPosShadow(objs + 3 * 0x200, NULL, out) == out);
     assert(g_lwSame == 1 && g_lwWrong == 0 && g_lwParent == 1);
+    // on its slot: ours, without the game; no owner: the game
+    memcpy(objs + 3 * 0x200 + 0xB0, kLwOrigin, 16);
+    g_lwOn = 1, g_lwtGame = 0;
+    const float* const s = LwtCall(objs + 3 * 0x200, 3, list, 0, 2, out);
+    assert(g_lwtGame == 0 && s[12] == 104.0f && s[13] == 202.0f && s[14] == 299.0f && s[15] == 1.0f);
+    assert(LwPosOurs(objs + 3 * 0x200));
+    *(DWORD*)(slot + 8) = 0;
+    LwtCall(objs + 3 * 0x200, 3, list, 0, 2, out);
+    assert(g_lwtGame == 1 && !LwPosOurs(objs + 3 * 0x200));
     // walk hook: only full walks count; mode 3 takes turns
     DWORD self[16] = {0}, l[3] = {0, 0, 40};
     self[8] = (DWORD)(uintptr_t)l;

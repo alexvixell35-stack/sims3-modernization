@@ -3,7 +3,9 @@
 // (the position). Each object costs up to three memory waits. Here, at that one call site (0x6E7F3E):
 //  - an object with no parent slot (+0x38 == 0) gives a pointer to its own matrix (+0x80), nothing is copied;
 //  - the object 8 places further in the scheduler's flat pointer list is fetched ahead.
-// Objects with a parent slot go to the game's function. No state is kept, so nothing can become stale.
+//  - an object that sits exactly on its parent slot (own row 3 = 0 0 0 1, slot +0x50 -> +8 = owner): its position is the slot's
+//    local row 3 times the owner's matrix, in the game's order of additions. The game builds two full matrices for it.
+// All others go to the game's function. No state is kept, so nothing can become stale.
 // Enabled: 0 off, 1 on, 2 compare (the game's answer is used), 3 on/off in turns per walk, with cycles.
 static const DWORD LW_POS = 0x006FAF40, LW_WALK = 0x006E7DB0;
 static const u8 kLwPosBytes[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0};
@@ -18,7 +20,53 @@ static DWORD g_lwPosOrig = LW_POS, g_lwWalkOrig = LW_WALK;
 static UINT g_lwMode;
 static DWORD g_lwTick;
 static LONG g_lwWalks[2], g_lwSame, g_lwWrong, g_lwParent;
+__declspec(align(16)) static const float kLwOrigin[4] = {0.0f, 0.0f, 0.0f, 1.0f};
 static unsigned __int64 g_lwCyc[2], g_lwObjs[2];
+
+// ecx = object, [esp+4] = out (16-byte aligned); only [eax+0x30] of the answer is good, the walk reads nothing else.
+__declspec(naked) static void LwPosCore() {
+    __asm {
+        mov eax, [ecx + 0x38]
+        test eax, eax
+        je own
+        mov eax, [eax + 0x50]
+        test eax, eax
+        je own
+        mov edx, [eax + 8]
+        test edx, edx
+        je game
+        movaps xmm0, [ecx + 0xB0]
+        pcmpeqd xmm0, xmmword ptr [kLwOrigin]
+        pmovmskb eax, xmm0
+        cmp eax, 0xFFFF
+        jne game
+        mov eax, [ecx + 0x38]
+        mov eax, [eax + 0x50]
+        movaps xmm0, [eax + 0x40]
+        movaps xmm1, xmm0
+        shufps xmm1, xmm1, 0x00
+        mulps xmm1, [edx + 0x80]
+        movaps xmm2, xmm0
+        shufps xmm2, xmm2, 0x55
+        mulps xmm2, [edx + 0x90]
+        addps xmm1, xmm2
+        movaps xmm2, xmm0
+        shufps xmm2, xmm2, 0xAA
+        mulps xmm2, [edx + 0xA0]
+        addps xmm1, xmm2
+        shufps xmm0, xmm0, 0xFF
+        mulps xmm0, [edx + 0xB0]
+        addps xmm0, xmm1
+        mov eax, [esp + 4]
+        movaps [eax + 0x30], xmm0
+        ret 4
+    own:
+        lea eax, [ecx + 0x80]
+        ret 4
+    game:
+        jmp dword ptr [g_lwPosOrig]
+    }
+}
 
 // ecx = object, ebx = its place in the block of 32, [esp] = return, [esp+4] = out. The walk's frame F = esp+8:
 // [F+24] = the block's 32 pointers, [F+2C] = block number, [F+54] = number of blocks (the game reads all 32 of each).
@@ -42,20 +90,26 @@ __declspec(naked) static void LwPosStub() {
         prefetcht0 [eax + 0x48]
         prefetcht0 [eax + 0xB0]
     noahead:
-        cmp dword ptr [ecx + 0x38], 0
-        jne game
-        lea eax, [ecx + 0x80]
-        ret 4
+        jmp LwPosCore
     game:
         jmp dword ptr [g_lwPosOrig]
     }
 }
 
+// true when LwPosCore answers without the game's function
+static bool LwPosOurs(const u8* obj) {
+    const u8* const node = *(const u8* const*)(obj + 0x38);
+    const u8* const slot = node ? *(const u8* const*)(node + 0x50) : NULL;
+    return !slot || (*(const DWORD*)(slot + 8) != 0 && memcmp(obj + 0xB0, kLwOrigin, 16) == 0);
+}
+
 static float* __fastcall LwPosShadow(u8* obj, void* edx, float* out) {
     float* const r = ((LwPosFn)(uintptr_t)g_lwPosOrig)(obj, edx, out);
-    if (*(const DWORD*)(obj + 0x38) != 0) ++g_lwParent;
-    else if (memcmp(r + 12, obj + 0xB0, 16) == 0) ++g_lwSame;
-    else if (++g_lwWrong <= 10) Log("lodwalk MISMATCH object %p", obj);
+    if (!LwPosOurs(obj)) { ++g_lwParent; return r; }
+    __declspec(align(16)) float mine[16];
+    const float* const m = ((LwPosFn)(uintptr_t)LwPosCore)(obj, edx, mine);
+    if (m[12] == r[12] && m[13] == r[13] && m[14] == r[14] && m[15] == r[15]) ++g_lwSame;
+    else if (++g_lwWrong <= 10) Log("lodwalk MISMATCH object %p: %f %f %f, game %f %f %f", obj, m[12], m[13], m[14], r[12], r[13], r[14]);
     return r;
 }
 
@@ -67,7 +121,7 @@ static void LwLine() {
         if (g_lwWalks[i])
             Log("lodwalk: %s: %ld full walks, %lu objects a walk, %lu cycles an object", i ? "on" : "game", g_lwWalks[i],
                 (DWORD)(g_lwObjs[i] / g_lwWalks[i]), (DWORD)(g_lwObjs[i] ? g_lwCyc[i] / g_lwObjs[i] : 0));
-    if (g_lwMode == 2) Log("lodwalk: compared: same %ld, wrong %ld, with parent slot (not compared) %ld", g_lwSame, g_lwWrong, g_lwParent);
+    if (g_lwMode == 2) Log("lodwalk: compared: same %ld, wrong %ld, left to the game %ld", g_lwSame, g_lwWrong, g_lwParent);
 }
 
 static void __fastcall LwWalkHook(u8* self, void* edx, DWORD a, void* view, void* cam, void* sight, DWORD force, DWORD f) {
