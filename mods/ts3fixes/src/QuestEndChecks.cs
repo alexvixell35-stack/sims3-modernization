@@ -175,17 +175,21 @@ namespace Ts3Fixes
             List<Opportunity> plans = new List<Opportunity>();
             kinds = 0;
             int plain = 0, open = 0;
+            int[] why = new int[5];
             foreach (Opportunity o in QndQuests().Values)
             {
                 Opportunity.OpportunitySharedData d = o.SharedData;
                 if (d.mCompletionTriggerOpportunity == OpportunityNames.Undefined || o.TriggerQuietly) continue;
                 kinds++;
-                if (o.GetType() != typeof(Opportunity) || o.RepeatLevel != Repeatability.Never || d.mCompletionWinChance < 100f || d.mWinCompletionDelegate != null || o.IsPrivateEyeCase
-                    || (d.mWinRewardsList != null && d.mWinRewardsList.Count > 0) || o.TargetInteractionItemsDeleted
-                    || !QndFree(me, o.OpportunityCategory) || hist.HasCompletedOpportunity(me, o.Guid)) continue;
+                // Each reason counts the steps it stops, so an empty list says why. What the step itself gives (rewards, own end) is set aside in the round.
+                if (o.GetType() != typeof(Opportunity) || o.IsPrivateEyeCase) { why[0]++; continue; }
+                if (o.RepeatLevel == Repeatability.OncePerHousehold) { why[1]++; continue; }
+                if (d.mCompletionWinChance < 100f) { why[2]++; continue; }
+                if (o.TargetInteractionItemsDeleted) { why[3]++; continue; }
+                if (!QndFree(me, o.OpportunityCategory) || hist.HasCompletedOpportunity(me, o.Guid)) { why[4]++; continue; }
                 plain++;
                 Opportunity n = OpportunityManager.GetStaticOpportunity(d.mCompletionTriggerOpportunity);
-                if (n == null || n.GetType() != typeof(Opportunity) || n.OpportunityCategory != o.OpportunityCategory || n.TargetWorldRequired != WorldName.Undefined || n.IsPrivateEyeCase
+                if (n == null || n.GetType() != typeof(Opportunity) || n.OpportunityCategory != o.OpportunityCategory || (n.TargetWorldRequired != WorldName.Undefined && n.TargetWorldRequired != GameUtils.GetCurrentWorld()) || n.IsPrivateEyeCase
                     || QcwBefore(n.SharedData.mSourceType) || QcwBefore(n.SharedData.mTargetType) || hist.HasRejectedOpportunity(n.Guid)) continue;
                 open++;
                 OpportunityNames was = hist.GetLastOpportunity(o.OpportunityCategory);
@@ -197,7 +201,7 @@ namespace Ts3Fixes
                 }
                 finally { QcwBack(aside); hist.SetLastOpportunityGiven(was, o.OpportunityCategory); }
             }
-            sQcwWhy = ", without effect " + plain + ", next step usable " + open + ", open for this Sim " + plans.Count;
+            sQcwWhy = " (other kind " + why[0] + ", once per household " + why[1] + ", by chance " + why[2] + ", takes items " + why[3] + ", not free or done " + why[4] + "), without effect " + plain + ", next step usable " + open + ", open for this Sim " + plans.Count;
             return plans;
         }
 
@@ -210,6 +214,11 @@ namespace Ts3Fixes
             OpportunityNames next = prev.SharedData.mCompletionTriggerOpportunity, before = hist.GetLastOpportunity(cat);
             bool windows = ModalDialog.EnableModalDialogs;
             List<KeyValuePair<Opportunity.OpportunitySharedData, object[]>> aside = QcwAside(next);
+            Opportunity.OpportunitySharedData own = prev.SharedData;
+            System.Collections.ArrayList gives = own.mWinRewardsList;
+            Sims3.Gameplay.Opportunities.OpportunityCompletionDelegate ends = own.mWinCompletionDelegate;
+            own.mWinRewardsList = new System.Collections.ArrayList();
+            own.mWinCompletionDelegate = null;
             try
             {
                 ModalDialog.EnableModalDialogs = false;  // EA's window then answers "no" at once
@@ -228,6 +237,8 @@ namespace Ts3Fixes
             }
             finally
             {
+                own.mWinRewardsList = gives;
+                own.mWinCompletionDelegate = ends;
                 QcwBack(aside);
                 TravelUtil.PlayerMadeTravelRequest = false;
                 ModalDialog.EnableModalDialogs = windows;

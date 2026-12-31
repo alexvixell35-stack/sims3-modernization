@@ -30,4 +30,4 @@ Three bugs of the game. Mutation run: skipped.
 
 ## Test
 
-`questgonefinal-force`, `questchainwait-force` and `powercellroom-force`, each in one step, with everything put back. For `questchainwait` the requirements of the next step (skill, career, steps before) are set aside during the check, because no Sim of a new game meets them. No trip is made: that a next step waits through a real trip is not tested.
+`questgonefinal-force`, `questchainwait-force` and `powercellroom-force`, each in one step, with everything put back. For `questchainwait` the requirements of the next step (skill, career, steps before) are set aside during the check, because no Sim of a new game meets them. The rewards of the finished step are set aside too, so the check gives nothing. No trip is made: that a next step waits through a real trip is not tested.
