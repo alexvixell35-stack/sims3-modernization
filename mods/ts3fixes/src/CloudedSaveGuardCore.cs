@@ -60,6 +60,8 @@ namespace Ts3Fixes
     public sealed class SaveRun
     {
         public static SaveRun Cur = new SaveRun();
+        // lots paged in by the settle before a save over an old file (SgCopyFirst): that save's own run starts after it
+        public static readonly Dictionary<ulong, string> Pre = new Dictionary<ulong, string>();
         public static int Saves;   // saves and holds numbered so far
         // The frame that yields may be a Sim's and get saved: it keeps a number, never the run (waitinglocals). Not found (a loaded
         // save) = nothing to hand back.

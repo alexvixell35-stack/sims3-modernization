@@ -69,6 +69,8 @@ namespace Ts3Fixes
         static void ShortcutLog(string s) { }
         static void DiagLine(string s) { if (s.StartsWith("save-report:")) sReport[sRunning] = s; }
         static void SgNotice(string s) { sNotices.Add(s); }
+        static void SgUnsureWritten() { }
+        static readonly List<ulong> sStillOut = new List<ulong>(); static List<ulong> SgOut() { return sStillOut; }
         static void SgNotWritten() { SaveRun.Cur.sSgKeepOld = true; SgNotice(kSgNotSaved); }
         static void SaveFreeze(string why) { sSaveBarrier = true; }
         static void CbListRetry() { }
@@ -264,6 +266,14 @@ namespace Ts3Fixes
             // an unnamed save asks about the last named file itself, never the previous save's "gone"
             World("unnamed save after a first save of a new name"); a = Start("N", false, g); Resume(a); sFiles.Add("N"); b = Start("A", false, g, true); Resume(b); Check("the written file is not gone: " + Saw("A"), Saw("A").StartsWith("N") && !Saw("A").Contains(" gone"));
             World("world quit"); a = Start("N", false, g); Resume(a); SaveRun.MoveReset(); Check("no name reaches another town", SaveRun.Cur.sCnName == null && !CloudedSaveGuardCore.TargetGone);
+
+            // a save over an old file settles once before its own run starts (SgCopyFirst): its report counts those lots too, the next save's does not
+            World("a lot paged in before the save"); SaveRun.Pre['Z'] = "save";
+            a = Start("A", false, g); Resume(a); b = Start("B", false, g); Resume(b);
+            Check("A counts it: " + sReport["A"], sReport["A"].Contains("pagedin=2 ") && sReport["A"].Contains(":save"));
+            Check("B does not: " + sReport["B"], sReport["B"].Contains("pagedin=1 "));
+            World("a page-in that failed"); sStillOut.Add('Z'); SaveRun.Pre['Z'] = "save"; a = Start("A", false, g); Resume(a); sStillOut.Clear();
+            Check("a lot that is still out is not counted: " + sReport["A"], sReport["A"].Contains("pagedin=1 ") && !sReport["A"].Contains(":save"));
 
             // a direct SaveGame skips OptionsModel's flushes: the barrier runs the scene, bus and parked flushes before the de-sim pass makes
             // the taken Sims again, and takes our queued interactions out around EA's own write only (SaveOwn.cs)

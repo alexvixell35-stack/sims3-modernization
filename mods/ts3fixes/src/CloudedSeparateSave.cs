@@ -64,7 +64,7 @@ namespace Ts3Fixes
         static bool sSgUploadFailed;   // our own flag: a later EA Notify still reads the field, so it is not cleared
         static bool SgUploading() { return sSgUpload != null && !sSgUploadFailed && sSgUpload.GetValue(null) != null; }
         static bool sSgPassport;   // a Passport replace was allowed, its save is still to come
-        static void SgSepReset() { sSgPrePaged.Clear(); sSgPassport = false; SepKept.Reset(); sSgOursFrom = sSgOurs = null; sSgOursLots = null; sSgReplaceName = sSgReplacedOld = null; }   // world quit: those lots are gone
+        static void SgSepReset() { SaveRun.Pre.Clear(); sSgPrePaged.Clear(); sSgPassport = false; SepKept.Reset(); sSgOursFrom = sSgOurs = null; sSgOursLots = null; sSgReplaceName = sSgReplacedOld = null; }   // world quit: those lots are gone
 
         // EA is about to delete the save of this name: copy it first when a lot would be missing from the next one. True = the copy
         // failed, keep the file (the write then goes to a new name).
@@ -177,6 +177,7 @@ namespace Ts3Fixes
             if (SbLate() && (SbBusy() || SbLent())) return;   // a newer save runs: the list and the freeze are its to end; alone, we end them
             sSgPassport = false;
             if (!SbBusy()) SaveThaw();
+            SaveRun.Pre.Clear();
             if (sSgPrePaged.Count == 0) return;
             List<ulong> l = new List<ulong>(sSgPrePaged); sSgPrePaged.Clear();
             sScLots = l.Count;
@@ -213,6 +214,7 @@ namespace Ts3Fixes
                     SaveFreeze("copy first"); sSbPassN = 0; SgBegin();
                     bool settled;
                     SaveBarrierCore.Settle(delegate { return SbPass(false, sSgPrePaged); }, out settled);
+                    foreach (KeyValuePair<ulong, string> e in SaveRun.Cur.sSbPagedIn) SaveRun.Pre[e.Key] = e.Value;   // the save's report counts them
                     lots.AddRange(SgMissing());
                     string name = "|" + CloudedSaveGuardCore.Bare(file).ToLowerInvariant() + "|", m = null;
                     // mutant: ["a copied lot is copied again at every save", "lots.Exists(o => !SgHasCopy(o, name))", "lots.Count > 0"]

@@ -759,6 +759,9 @@ namespace Ts3Fixes
             if (copy) write = delegate { asked = true; if (!CbLive()) return 11; RsSaveCheck(); SgWriteJudge(travel, kind, notSettled); return CnCopy(ea); };
             uint r = 1;
             sSbPagedIn.Clear();
+            // mutant: ["a lot paged in before the save starts is not in its report", "foreach (KeyValuePair<ulong, string> e in SaveRun.Pre) sSbPagedIn[e.Key] = e.Value;", ""]
+            foreach (KeyValuePair<ulong, string> e in SaveRun.Pre) sSbPagedIn[e.Key] = e.Value;
+            SaveRun.Pre.Clear();
             try { if (CloudedIc.Version() >= 14) CloudedIc.Carry(10, 0, 0); } catch (Exception) { }   // [UserDiag] SaveMemPeakMs
             try
             {
@@ -810,6 +813,9 @@ namespace Ts3Fixes
                 if (net > 0) { string l = "save-barrier: native net fired n=" + net + " (a barrier bug: the settle left a slice or page-out open)"; ShortcutLog(l); DiagLine(l); }
                 DiagLine(SaveBarrierCore.Line(kind, passes, settled, ms, paged.Count, net, r));
                 try { CslAlarmRepark(); } catch (Exception) { }   // docs/418 §4.1: parked again after the write
+                // asked, but it never came in: not paged in (the save guard names it)
+                // mutant: ["a failed page-in is counted", "foreach (ulong o in SgOut()) sSbPagedIn.Remove(o);", ""]
+                try { foreach (ulong o in SgOut()) sSbPagedIn.Remove(o); } catch (Exception) { }
                 string lots = "";
                 foreach (KeyValuePair<ulong, string> e in sSbPagedIn) { if (lots.Length > 600) { lots += " ..."; break; } lots += " 0x" + e.Key.ToString("X16") + ":" + e.Value.Replace(' ', '-'); }
                 DiagLine("save-report: kind=" + kind + " carried=" + sCarry.Count + " pagedin=" + sSbPagedIn.Count + " sims=" + sims0 + ">" + sims1 + " r=" + r + lots);
