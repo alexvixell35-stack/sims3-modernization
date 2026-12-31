@@ -316930,7 +316930,7 @@
     "bug": "a job stays behind on the way to and from Oasis Landing (docs/12665)",
     "fix": "ts3fixes FutureJob.cs: futurejob (default on, EA bug fix), docs/12665",
     "save": "any world",
-    "note": "A town with an office (Business career). Into the Future is not needed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A town with an office (Business career). Into the Future is not needed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2375a).",
     "expect": "Way home: a painter and an office worker who got further, a new job, and three that must stay. off: nothing comes home, BROKEN. on: all three do, FIXED. Second arrival: off the job of the first trip, BROKEN. on: the one from home, FIXED.",
     "switches": [
       "futurejob"
@@ -317125,7 +317125,7 @@
     "bug": "a family saved with its house loses the worth of its businesses and second homes (docs/12665)",
     "fix": "ts3fixes PropertyWorth.cs: propertyworth (default on, EA bug fix), docs/12665",
     "save": "any world",
-    "note": "A selected Sim with a home, and an empty house for sale in the town. The numbers depend on both. The family is reset by the save. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A selected Sim with a home, and an empty house for sale in the town. The numbers depend on both. The family is reset by the save. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2375a).",
     "expect": "The family gets a second home. Phone: off a move is refused, BROKEN, on allowed, FIXED. Then the family is saved with its house. off: the copy gets nothing for the second home, BROKEN. on: its worth, FIXED. The family has its old cash afterwards.",
     "switches": [
       "propertyworth"

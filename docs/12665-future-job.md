@@ -1,6 +1,6 @@
 # 12665. The job from Oasis Landing, and the worth of businesses in a saved family (2026-12-31)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/FutureJob.cs` and `PropertyWorth.cs`, each with its `...Checks.cs`. No tuning file changes, nothing new in a save. The file a trip writes for the travelling family gets one more number for a job.
+Status: proven in game 2026-12-31 (forced run solo-2375a). Sources `mods/ts3fixes/src/FutureJob.cs` and `PropertyWorth.cs`, each with its `...Checks.cs`. No tuning file changes, nothing new in a save. The file a trip writes for the travelling family gets one more number for a job.
 Two bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -68,3 +68,20 @@ The fix adds the worth inside the stretch in which the game has raised the famil
 
 - `futurejob-force`: `force` is the way home with six pairs of Sims, `arrive` the second arrival with ten, among them a job quit long ago, a pension and a promotion to a level that asks for a skill. For the last two the check does what simler90's core does with quit jobs and the pension, because the mod does it only in a travel world. It also checks that no skill is given, and that the work outfit stays when the Sim has no job at home. The game packs, unpacks and merges them, and removes the travelling copy. Forced: Sims without a body, a box in place of the travel file, the flags of a trip, and an office job that counts as one that works in Oasis Landing, because the test town has no workplace for the real ones. A whole trip and the school are not run.
 - `propertyworth-force`: `phone` is the money check with a moved limit. `pack` and `packed` save the family with its house for real and read the cash at that moment. One family stays in the library of the test game.
+
+## Result (2026-12-31, run solo-2375a)
+
+Sunset Valley, simler90's core installed. All checks passed, no errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `futurejob` | A painter, level 3 at home, level 5 in Oasis Landing | Level 3 | Level 5 |
+| `futurejob` | An office worker, level 2 at home, level 3 there | Level 2 | Level 3 |
+| `futurejob` | No job at home, painter there | No job | Painter |
+| `futurejob` | Painter at home, given up there | Painter again | No job |
+| `futurejob` | Three Sims whose job must stay as it is at home | Unchanged | Unchanged |
+| `propertyworth` | Phone: a move needs half of what the family has, most of it in a second home | Refused | Allowed |
+| `propertyworth` | Phone: a move needs more than all they have | Refused | Refused |
+| `propertyworth` | The family is saved with its house, second home worth 16,230 | The copy gets 5,700, nothing for the second home | The copy gets 21,930 |
+
+The family that stays keeps its money in both. Forced: the steps of the trip home are run directly, no real trip to Oasis Landing is made. Not seen in a natural run.
