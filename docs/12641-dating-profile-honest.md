@@ -1,6 +1,6 @@
 # 12641. An honest online dating profile counts as a lie (2026-12-31)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/DatingHonest.cs`, check in `DatingHonestChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-31 (forced run solo-2345a). Source `mods/ts3fixes/src/DatingHonest.cs`, check in `DatingHonestChecks.cs`. No tuning file changes, nothing new in a save.
 Bug of the game. Mutation run: skipped.
 
 | Switch | Default | Counters (honest Sims called liars about traits / cleared / errors) |
@@ -30,3 +30,16 @@ When the game says "lying about traits", the question is asked again for the tra
 - A visible trait gained after the profile was made (birthday, midlife crisis, university): it looks the same as one left out on purpose. Telling them apart needs new data in the save.
 - The body: a Sim who gained or lost weight since counts as lying about it (3 points), for the same reason. Alone that is not enough for a rejection.
 - Both can be put right by the player by making the profile again.
+
+## Result (2026-12-31, run solo-2345a)
+
+Sunset Valley, simler90's core in the game, a resident given a hidden trait and then a reward trait, the game's own question "lying enough to be turned down" asked directly, switch off then on in one load, errors 0.
+
+| Profile with a wrong body type (3 of the 4 points), and | Off | On |
+|---|---|---|
+| no hidden or reward trait | accepted | accepted |
+| a trait that is not true | turned down | turned down |
+| only the hidden trait missing | turned down | accepted |
+| only the reward trait missing | turned down | accepted |
+
+The hidden trait was not in the profile the game fills in itself. A whole online date was not played.

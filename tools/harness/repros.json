@@ -316930,7 +316930,7 @@
     "bug": "an honest online dating profile counts as a lie because of hidden or reward traits (docs/12641)",
     "fix": "ts3fixes DatingHonest.cs: datinghonest (default on), docs/12641",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2345a).",
     "expect": "A resident gets a hidden trait, then a reward trait, for the length of the call; the body in the profile is changed (3 of the 4 points). off: turned down for either trait, BROKEN. on: not, FIXED. A false trait gets the Sim turned down in both.",
     "switches": [
       "datinghonest"
