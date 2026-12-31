@@ -75,6 +75,16 @@ namespace Ts3Fixes
 
         static void BdnNothing() { }
 
+        static void BdnArm(AgingState s, SimDescription d, FieldInfo[] all, AlarmHandle[] made)
+        {
+            for (int i = 0; i < all.Length; i++)
+            {
+                made[i] = AlarmManager.Global.AddAlarm(20f, TimeUnit.Hours, BdnNothing, "birthdaynotice check", AlarmType.DeleteOnReset, d);
+                all[i].SetValue(s, made[i]);
+            }
+            sBdnGraduation.SetValue(s, true);
+        }
+
         static string BdnAlarmStep()
         {
             SimDescription d = BdnLoose(CASAgeGenderFlags.Teen);
@@ -82,12 +92,12 @@ namespace Ts3Fixes
             if (EpSwapCount(typeof(BdnResetHook)) != 1 || s == null || !d.Teen) return "hook " + EpSwapCount(typeof(BdnResetHook)) + ", aging state " + (s != null) + ", age " + d.Age + "; verdict: SETUP";
             FieldInfo[] all = { sBdnBirthday, sBdnNews[0], sBdnNews[1], sBdnNews[2] };
             AlarmHandle[] made = new AlarmHandle[all.Length];
-            for (int i = 0; i < all.Length; i++)
-            {
-                made[i] = AlarmManager.Global.AddAlarm(20f, TimeUnit.Hours, BdnNothing, "birthdaynotice check", AlarmType.DeleteOnReset, d);
-                all[i].SetValue(s, made[i]);
-            }
-            sBdnGraduation.SetValue(s, true);
+            // Our step alone first: a core mod may cancel these alarms in EA's method itself (simler90's does), then the second part cannot show our part.
+            BdnArm(s, d, all, made);
+            BdnFresh(s);
+            int alone = BdnAlarms(s);
+            for (int i = 0; i < all.Length; i++) AlarmManager.Global.RemoveAlarm(made[i]);
+            BdnArm(s, d, all, made);
             int before = BdnAlarms(s), running = 0;
             s.ResetAndExtendAgingStage(0.5f);
             int after = BdnAlarms(s);
@@ -98,8 +108,9 @@ namespace Ts3Fixes
                 AlarmManager.Global.RemoveAlarm(made[i]);
                 all[i].SetValue(s, AlarmHandle.kInvalidHandle);
             }
-            return "alarms set " + before + "; after ambrosia: noted " + after + ", running " + running + ", graduation told " + told
-                + "; verdict: " + (before != 4 ? "SETUP" : after == 4 && running == 4 && told ? "BROKEN" : after == 0 && running == 0 && !told ? "FIXED" : "WRONG");
+            bool core = after == 0 && running == 0 && told;  // EA leaves all four, a core mod may stop them; the graduation note stays with both
+            return "alarms set " + before + "; left by our step alone " + alone + "; after ambrosia: noted " + after + ", running " + running + ", graduation told " + told
+                + "; verdict: " + (before != 4 ? "SETUP" : alone == 4 && ((after == 4 && running == 4 && told) || core) ? "BROKEN" : alone == 0 && after == 0 && running == 0 && !told ? "FIXED" : "WRONG");
         }
 
         // The notes at home after EA's merge with the Sim who comes back.
