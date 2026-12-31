@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.Socializing;
@@ -18,7 +17,7 @@ namespace Ts3Fixes
         {
             foreach (Sim s in new Sim[] { lead, a, b }) { GroupingSituation old = s.GetSituationOfType<GroupingSituation>(); if (old != null) old.Exit(); }
             GroupingSituation g = new GroupingSituation(lead, a, false);
-            typeof(GroupingSituation).GetMethod("AddParticpant", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Invoke(g, new object[] { b });
+            g.AddParticpant(b);
             return g;
         }
 
