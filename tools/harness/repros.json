@@ -316926,6 +316926,298 @@
     }
   },
   {
+    "id": "adoptcomeback-force",
+    "bug": "the adoption worker never comes back after meeting an empty house (docs/12630)",
+    "fix": "ts3fixes AdoptComeback.cs: adoptcomeback (default on), docs/12630",
+    "save": "Baseline-SV-Spring",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "An adoption is asked for, the worker drives to the home while the family is out. off: the visit ends and the adoption is gone, BROKEN. on: she waits for the next visit with a car, FIXED.",
+    "switches": [
+      "adoptcomeback"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "adoptcomeback": false
+        },
+        "mustMatch": "\"adoptcomeback\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "real time"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdoptComebackCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "adoption asked for: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "an adoption is asked for",
+        "waitS": 12
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdoptComebackCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "drives to an empty house: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "the family goes out, the worker starts",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 55,
+        "note": "she drives there, meets nobody and drives away"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "real time"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdoptComebackCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdoptComebackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "adoptcomeback": true
+        },
+        "mustMatch": "\"adoptcomeback\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "real time"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdoptComebackCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "adoption asked for: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "an adoption is asked for",
+        "waitS": 12
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdoptComebackCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "drives to an empty house: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "the family goes out, the worker starts",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 55,
+        "note": "she drives there, meets nobody and drives away"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "real time"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdoptComebackCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdoptComebackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "adoptcomeback": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "adoptcomeback force (switch off): she met an empty house: True, the adoption goes on: False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "adoptcomeback force (switch on): she met an empty house: True, the adoption goes on: True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "adoptcomeback result (switch off): would 121110=1, done 121111=0, errors 121112=0"
+        ],
+        "noMatch": [
+          "adoptcomeback result (switch off): would 121110=0, done 121111=0, errors 121112=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "adoptcomeback force (switch on): she met an empty house: True, the adoption goes on: True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "adoptcomeback force (switch on): she met an empty house: True, the adoption goes on: True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "adoptcomeback result (switch on): would 121110=1, done 121111=1, errors 121112=0"
+        ],
+        "noMatch": [
+          "adoptcomeback result (switch on): would 121110=1, done 121111=1, errors 121112=2"
+        ]
+      },
+      "adoption asked for: True": {
+        "match": [
+          "adoptcomeback make (switch off): adoption asked for: True"
+        ],
+        "noMatch": [
+          "adoptcomeback make (switch off): not found"
+        ]
+      },
+      "drives to an empty house: True": {
+        "match": [
+          "adoptcomeback start (switch off): the worker drives to an empty house: True"
+        ],
+        "noMatch": [
+          "adoptcomeback start (switch off): the worker drives to an empty house: False"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
