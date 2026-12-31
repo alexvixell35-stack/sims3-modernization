@@ -192,6 +192,7 @@ namespace Ts3Fixes
                 case "ceremonyspot": return EpJoin(EpLive(typeof(CeremonySpotHook), 1), EpLive(typeof(EventCrowdRingHook), 1));
                 case "ceventstale": return EpJoin(EpLive(typeof(CesRunHook), 1), EpLive(typeof(CesSureHook), 1));
                 case "chasevoxname": return EpLive(typeof(CvnHook), 2);
+                case "cheermeasured": return EpLive(typeof(ChmHook), 1);
                 case "chessdefeated": return EpLive(typeof(B12CdHook), 1, "sCdRank", sCdRank, typeof(int), "sCdBest", sCdBest, typeof(int), "sCdWho", sCdWho, null, "sCdBest", sCdBest, null);
                 case "chestuselist": return EpLive(typeof(ChestUseListHook), 0);
                 case "childleavestalk": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TkmByeHook), 0, "sTkmSim", sTkmSim, null), EpLive(typeof(TkmCleanHook), 0)), EpLive(typeof(TkmEndHook), 0)), EpLive(typeof(TkmIconHook), 0)), EpLive(typeof(TkmLeaveHook), 0)), EpLive(typeof(TkmPlayHook), 0));
@@ -438,6 +439,7 @@ namespace Ts3Fixes
                 case "fundsnochange": return EpLive(typeof(FncHook), 1);
                 case "funexittest": return EpJoin(EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxFunHook), 3)), EpLive(typeof(AfxPickHook), 1));
                 case "funexittesthh": return EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxPickHook), 1));
+                case "gaterideend": return EpLive(typeof(GreHook), 1);
                 case "genealogycycle": return EpLive(typeof(GgHook), 4, "sGgAnc", sGgAnc, null);
                 case "geniebanish": return EpLive(typeof(GbHook), 0);
                 case "ghostageupgrave": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(GlAgeUpHook), 0, "sGlStandardExit", sGlStandardExit, 2), EpLive(typeof(GlChessHook), 0)), EpLive(typeof(GlGenieHook), 0)), EpLive(typeof(GlReaperRunHook), 0)), EpLive(typeof(GlSpawnHook), 0));
@@ -477,6 +479,7 @@ namespace Ts3Fixes
                 case "gypsyfishpick": return EpJoin(EpJoin(EpLive(typeof(S3CrowdHook), 0), EpLive(typeof(S3FishHook), 0, "sS3Fish", sS3Fish, null, "sS3Fish", sS3Fish, "static")), EpLive(typeof(S3RelicHook), 0));
                 case "handsetreset": return EpLive(typeof(HandsetResetHook), 1, "sOuSetState", sOuSetState, 1);
                 case "harpcomp": return EpLive(typeof(HcHook1493), 1);
+                case "harpwishdone": return EpJoin(EpLive(typeof(HwdChallengeHook), 1), EpLive(typeof(HwdWishHook), 1));
                 case "harvestextras": return EpLive(typeof(B13HeHook), 2, "sHeHarvest", sHeHarvest, 3, "sHeManip", sHeManip, 2);
                 case "harvestregion": return EpLive(typeof(B13HrHook), 1);
                 case "haswandfast": return EpLive(typeof(HwfHook), 0);
@@ -495,6 +498,7 @@ namespace Ts3Fixes
                 case "hiddenroomambience": return EpLive(typeof(HraHook), 2);
                 case "hiddenroomspawn": return EpJoin(EpJoin(EpLive(typeof(HrCornersHook), 1), EpLive(typeof(HrCreateHook), 1)), EpLive(typeof(HrResetHook), 1));
                 case "holidaylights": return EpLive(typeof(BHlHook), 1, "sHlAlarm", sHlAlarm, null, "sHlAlarm", sHlAlarm, "static", "sHlWith", sHlWith, null, "sHlWith", sHlWith, "static", "sHlLots", sHlLots, null, "sHlLots", sHlLots, "static", "sHlPulse", sHlPulse, typeof(int), "sHlPulse", sHlPulse, "static", "sHlPulse", sHlPulse, null);
+                case "holograveturn": return EpLive(typeof(HgvHook), 1);
                 case "homecountmemo": return EpLive(typeof(HcmHook), 1);
                 case "homeworkcopyold": return EpLive(typeof(BHcHook), 1, "sHcMine", sHcMine, null, "sHwCopy", sHwCopy, typeof(float), "sHwCopy", sHwCopy, "static", "sHwCopyOld", sHwCopyOld, typeof(float), "sHwCopyOld", sHwCopyOld, "static");
                 case "homeworkhelp": return EpLive(typeof(HwhHook), 1);
@@ -946,6 +950,7 @@ namespace Ts3Fixes
                 case "rolenullpurge": return EpLive(typeof(RoleNullPurgeHook), 1);
                 case "roleunprotect": return EpLive(typeof(B12RuHook), 1, "sRuSim", sRuSim, null, "sRuFlag", sRuFlag, typeof(bool), "sRuFlag", sRuFlag, null);
                 case "romancecooldown": return EpLive(typeof(B12RcHook), 1, "sRcStc", sRcStc, null, "sRcStc", sRcStc, "static");
+                case "ropeoccultname": return EpLive(typeof(RonHook), 1);
                 case "roundupgone": return EpLive(typeof(B13RuHook), 1);
                 case "roundupreturn": return EpLive(typeof(B13RuHook), 1);
                 case "routableasync": return EpLive(typeof(RouteBackoffHook), 4);

@@ -316926,6 +316926,973 @@
     }
   },
   {
+    "id": "ropeoccultname-force",
+    "bug": "the velvet ropes list occults without a name (docs/12650)",
+    "fix": "ts3fixes SmallSlips.cs: ropeoccultname (default on, EA bug fix), docs/12650",
+    "save": "any world",
+    "note": " Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The names of all kinds of Sims are asked. off: two are blank, BROKEN. on: none, FIXED.",
+    "switches": [
+      "ropeoccultname"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "clear"
+          ]
+        },
+        "mustMatch": "counters cleared",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "counters to 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ropeoccultname": false
+        },
+        "mustMatch": "\"ropeoccultname\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "rope"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "rope-result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ropeoccultname": true
+        },
+        "mustMatch": "\"ropeoccultname\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "rope"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "rope-result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ropeoccultname": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "smallslips rope (switch off): blank: ImaginaryFriend Werewolf, names '' '', vampires 'Vampires' EA's own: True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "smallslips rope (switch on): blank: none, names 'Werewolf' 'Imaginary Friend', vampires 'Vampires' EA's own: True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "smallslips rope-result (switch off): would 121234=1, done 121235=0, errors 121236=0"
+        ],
+        "noMatch": [
+          "smallslips rope-result (switch off): would 121234=0, done 121235=0, errors 121236=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "smallslips rope (switch on): blank: none, names 'Werewolf' 'Imaginary Friend', vampires 'Vampires' EA's own: True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "smallslips rope (switch on): blank: none, names 'Werewolf' 'Imaginary Friend', vampires 'Vampires' EA's own: True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "smallslips rope-result (switch on): would 121234=0, done 121235=1, errors 121236=0"
+        ],
+        "noMatch": [
+          "smallslips rope-result (switch on): would 121234=0, done 121235=1, errors 121236=2",
+          "smallslips rope-result (switch on): would 121234=0, done 121235=0, errors 121236=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "harpwishdone-force",
+    "bug": "a wish for a new laser harp piece although the Sim knows them all (docs/12650)",
+    "fix": "ts3fixes SmallSlips.cs: harpwishdone (default on, EA bug fix), docs/12650",
+    "save": "any world",
+    "note": " Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A Sim who knows all pieces, and one piece less. off: the wish is offered in both cases, BROKEN. on: only when one is missing, FIXED.",
+    "switches": [
+      "harpwishdone"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "clear"
+          ]
+        },
+        "mustMatch": "counters cleared",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "counters to 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "harpwishdone": false
+        },
+        "mustMatch": "\"harpwishdone\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "harp"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "harp-result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "harpwishdone": true
+        },
+        "mustMatch": "\"harpwishdone\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "harp"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "harp-result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "harpwishdone": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "smallslips harp (switch off): knows 20 of 20 (guitar 21): wish offered True, challenge True; one missing: True, True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "smallslips harp (switch on): knows 20 of 20 (guitar 21): wish offered False, challenge False; one missing: True, True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "smallslips harp-result (switch off): would 121237=1, done 121238=0, errors 121239=0"
+        ],
+        "noMatch": [
+          "smallslips harp-result (switch off): would 121237=0, done 121238=0, errors 121239=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "smallslips harp (switch on): knows 20 of 20 (guitar 21): wish offered False, challenge False; one missing: True, True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "smallslips harp (switch on): knows 20 of 20 (guitar 21): wish offered False, challenge False; one missing: True, True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "smallslips harp-result (switch on): would 121237=0, done 121238=1, errors 121239=0"
+        ],
+        "noMatch": [
+          "smallslips harp-result (switch on): would 121237=0, done 121238=1, errors 121239=2",
+          "smallslips harp-result (switch on): would 121237=0, done 121238=0, errors 121239=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cheermeasured-force",
+    "bug": "the same Sim can be measured for cheerfulness again (docs/12650)",
+    "fix": "ts3fixes SmallSlips.cs: cheermeasured (default on, EA bug fix), docs/12650",
+    "save": "any world",
+    "note": "Into the Future (EP11) installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The action is tested for a new Sim, the same one again and another. off: offered each time, BROKEN. on: greyed out for the same one, FIXED.",
+    "switches": [
+      "cheermeasured"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "clear"
+          ]
+        },
+        "mustMatch": "counters cleared",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "counters to 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cheermeasured": false
+        },
+        "mustMatch": "\"cheermeasured\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "cheer"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "cheer-result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cheermeasured": true
+        },
+        "mustMatch": "\"cheermeasured\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "cheer"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "cheer-result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cheermeasured": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "smallslips cheer (switch off): first time: True, same Sim again: True, another Sim: True, text: ''; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "smallslips cheer (switch on): first time: True, same Sim again: False, another Sim: True, text: 'already measured'; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "smallslips cheer-result (switch off): would 121243=1, done 121244=0, errors 121245=0"
+        ],
+        "noMatch": [
+          "smallslips cheer-result (switch off): would 121243=0, done 121244=0, errors 121245=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "smallslips cheer (switch on): first time: True, same Sim again: False, another Sim: True, text: 'already measured'; verdict: FIXED"
+        ],
+        "noMatch": [
+          "smallslips cheer (switch on): first time: True, same Sim again: False, another Sim: True, text: 'already measured'; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "smallslips cheer-result (switch on): would 121243=0, done 121244=1, errors 121245=0"
+        ],
+        "noMatch": [
+          "smallslips cheer-result (switch on): would 121243=0, done 121244=1, errors 121245=2",
+          "smallslips cheer-result (switch on): would 121243=0, done 121244=0, errors 121245=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gaterideend-force",
+    "bug": "a ride through the Dimensional Gate never ends after a household switch (docs/12650)",
+    "fix": "ts3fixes SmallSlips.cs: gaterideend (default on, EA bug fix), docs/12650",
+    "save": "any world",
+    "note": "Every choice is made to succeed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The three choices of a ride come for a Sim who cannot be selected. off: the ride stays at level 0, BROKEN. on: it gets to level 3, FIXED.",
+    "switches": [
+      "gaterideend"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "clear"
+          ]
+        },
+        "mustMatch": "counters cleared",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "counters to 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gaterideend": false
+        },
+        "mustMatch": "\"gaterideend\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "gate"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "gate-result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gaterideend": true
+        },
+        "mustMatch": "\"gaterideend\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "gate"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "gate-result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gaterideend": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "smallslips gate (switch off): a message: level 0, shown 1; three choices: level 0 of 3; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "smallslips gate (switch on): a message: level 0, shown 1; three choices: level 3 of 3; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "smallslips gate-result (switch off): would 121246=1, done 121247=0, errors 121248=0"
+        ],
+        "noMatch": [
+          "smallslips gate-result (switch off): would 121246=0, done 121247=0, errors 121248=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "smallslips gate (switch on): a message: level 0, shown 1; three choices: level 3 of 3; verdict: FIXED"
+        ],
+        "noMatch": [
+          "smallslips gate (switch on): a message: level 0, shown 1; three choices: level 3 of 3; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "smallslips gate-result (switch on): would 121246=0, done 121247=1, errors 121248=0"
+        ],
+        "noMatch": [
+          "smallslips gate-result (switch on): would 121246=0, done 121247=1, errors 121248=2",
+          "smallslips gate-result (switch on): would 121246=0, done 121247=0, errors 121248=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "holograveturn-force",
+    "bug": "the ghost over a holographic grave turns in jerks in an old save (docs/12650)",
+    "fix": "ts3fixes SmallSlips.cs: holograveturn (default on, EA bug fix), docs/12650",
+    "save": "any world",
+    "note": "A test game that is not saved. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A Sim turns as the ghost does and the steps are compared. off: uneven, BROKEN. on: even, FIXED.",
+    "switches": [
+      "holograveturn"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 8
+        },
+        "timeoutS": 60,
+        "waitS": 3,
+        "note": "a day further, the check needs a save of two days"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 7
+        },
+        "timeoutS": 60,
+        "waitS": 3,
+        "note": "a day further, the check needs a save of two days"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 6
+        },
+        "timeoutS": 60,
+        "waitS": 3,
+        "note": "a day further, the check needs a save of two days"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "clear"
+          ]
+        },
+        "mustMatch": "counters cleared",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "counters to 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "holograveturn": false
+        },
+        "mustMatch": "\"holograveturn\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "grave"
+          ]
+        },
+        "mustMatch": "started on day",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 25,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "graveread"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "grave-result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "holograveturn": true
+        },
+        "mustMatch": "\"holograveturn\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "grave"
+          ]
+        },
+        "mustMatch": "started on day",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 25,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "graveread"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "grave-result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "holograveturn": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "smallslips graveread (switch off): day 3, 0.96 degrees a tick, uneven by 0.05 degrees, turned: True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "smallslips graveread (switch on): day 3, 0.96 degrees a tick, uneven by 0.001 degrees, turned: True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "smallslips grave-result (switch off): would 121240=1, done 121241=0, errors 121242=0"
+        ],
+        "noMatch": [
+          "smallslips grave-result (switch off): would 121240=0, done 121241=0, errors 121242=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "smallslips graveread (switch on): day 3, 0.96 degrees a tick, uneven by 0.001 degrees, turned: True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "smallslips graveread (switch on): day 3, 0.96 degrees a tick, uneven by 0.001 degrees, turned: True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "smallslips grave-result (switch on): would 121240=0, done 121241=1, errors 121242=0"
+        ],
+        "noMatch": [
+          "smallslips grave-result (switch on): would 121240=0, done 121241=1, errors 121242=2",
+          "smallslips grave-result (switch on): would 121240=0, done 121241=0, errors 121242=0"
+        ]
+      },
+      "started on day": {
+        "match": [
+          "smallslips grave (switch off): started on day"
+        ],
+        "noMatch": [
+          "smallslips grave (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
