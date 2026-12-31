@@ -1,6 +1,6 @@
 # 12639. Pulling down a Murphy bed (2026-12-31)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/MurphyBedOpen.cs`, checks in `MurphyBedOpenChecks.cs`. No tuning file changes, nothing new in a save.
+Status: `murphybedopen` proven in game 2026-12-31 (forced run solo-2343c); `murphybedclear` built from code, NOT PROVEN (three runs, the test never reached the case). Source `mods/ts3fixes/src/MurphyBedOpen.cs`, checks in `MurphyBedOpenChecks.cs`. No tuning file changes, nothing new in a save.
 Two bugs of the game. Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 | Switch | Default | Counters (would / done / errors) |
@@ -45,3 +45,16 @@ docs/559 counts the Murphy bed among the flags that are "cleared on each exit". 
 `murphybedopen-force` and `murphybedclear-force` use a bed from the catalogue and the game's own Pull Down from start to end. Forced: the chances of fall and death roll, the "on his own" mark of the order, one round of shooing instead of three, and a second Sim who does not leave. When there is no room, no second Sim or no roll, the answer is `SETUP`, never a verdict.
 
 Not checked: how the bed looks after `OpenFail` (the animation script was not read).
+
+## Result (2026-12-31, run solo-2343c)
+
+Sunset Valley, simler90's core in the game, switch off then on in one load, errors 0.
+
+| The bed falls on a Sim who pulled it down on his own | Off | On |
+|---|---|---|
+| Death rolled, Sim lives | yes | yes |
+| The bed counts as open | no | yes |
+
+The chances of the fall and of the death roll were set to 100 %, the rest is the game's own Pull Down.
+
+`murphybedclear` is **not proven**. In three runs the test did not get as far as the bed coming down on the second Sim. In the last one the Sim reached the pulling spot, a second Sim stood under the bed, and the bed stayed up even with the switch off. The cause was not found, so whether the bug shows in play is open too.

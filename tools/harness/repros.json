@@ -316930,7 +316930,7 @@
     "bug": "a Murphy bed that fell on a Sim who pulled it down on his own lies open but counts as closed (docs/12639)",
     "fix": "ts3fixes MurphyBedOpen.cs: murphybedopen (default on), docs/12639",
     "save": "Baseline-SV-Spring",
-    "note": "Two made Sims on their home lot in Baseline-SV-Spring, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Two made Sims on their home lot in Baseline-SV-Spring, simler90's core installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2343c).",
     "expect": "A closed Murphy bed is placed, the Sim pulls it down on his own; fall and death roll are forced to 100 %. off: the Sim lives, the bed counts as closed, BROKEN. on: it counts as open, FIXED.",
     "switches": [
       "murphybedopen"
@@ -317154,7 +317154,7 @@
     "bug": "a Murphy bed comes down through a Sim who did not leave the place under it (docs/12639)",
     "fix": "ts3fixes MurphyBedOpen.cs: murphybedclear (default on), docs/12639",
     "save": "Baseline-SV-Spring",
-    "note": "Two made Sims on their home lot in Baseline-SV-Spring, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Two made Sims on their home lot in Baseline-SV-Spring, simler90's core installed. Built 2026-12-31 from code, run three times 2026-12-31, never reached the case, NOT PROVEN.",
     "expect": "A closed Murphy bed is placed, a second Sim stands under it and does not leave, the first one is ordered to pull it down. off: the bed comes down, BROKEN. on: the bed stays up, FIXED. Needs two Sims, teen or older, on the home lot.",
     "switches": [
       "murphybedclear"
