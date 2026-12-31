@@ -10654,3 +10654,26 @@ The diff of the source ini replaces 2 comment lines with 4; 0 value lines change
 ## 249. A data object that nothing destroys is not waited for (2026-12-31, `bugfix/pagein-hold-1231`, PROPOSED section number, NOT RUN in game)
 
 §93 and §168 keep a data object on a household lot (and one that was in the world before the page-in), so the §41.6 wait for it could only run to the 600-visit ceiling: the lot stayed hidden or lacked the finish steps [read in code]. `CbWbdStays` now ends the wait on the first check after the replay; nothing more is destroyed and the finish is the one the ceiling ran before (`wbd-pending`). Unknown scope, unknown origin and pre-start lots before world start keep waiting. Selftest `cloudedsliced`. Details and game-run checks: `docs/handoff/pagein-hold-1231.md`.
+
+## 250. A tomb rolled at its page-in is not a damaged lot in a later game (2026-12-31, `clouding/tomb-roll`, PROPOSED section number)
+
+Source: Steam 1.67, `clouded-special-egypt`, second new game in the same process. Three of the six born tombs that rolled came in as
+`differs` with `save-guard: not judged by id` and got the bad-lot mark: 0x6C11002A4B3CE350 253/230 (`spawn=22 made=0`),
+0xF5900029235C4C20 548/544 (`spawn=4`), 0xF5900029D8C915A0 125/123 (`spawn=2`). The other three rolled no spawn point and were equal.
+The next save told the player that the three lots "did not load exactly as stored". The class lists differ by what the roll made and
+by nothing else: 26 gems, metals and relics, 2 relic fragments, 1 `TreasureChestKeystonePanel`.
+
+Cause [verified, source and log]: §180 and §171 keep a rolled treasure out of the count when its id is not in the lot's mark. The mark's
+ids live in memory and belong to the game that made them (`mark lists dropped n=14 ... new-game=yes`). Without them `CiInMark` answers
+"in the mark" (§170, fail-closed), so nothing was kept. The first visit marks the lots and pages none in, so every page-in with a roll
+happens in a later game: a restart is enough.
+
+Fix: `SpHeldNote` writes down, before the roll of each page-in, the ids that the lot's spawn points and chests hold. That is the lot's
+world-file content of these two kinds. `SpContent` asks the mark while there is one and this note otherwise; with neither the answer is
+still "content". `CbPairRemade` (§195) counts the panels of the note when the game has no mark classes.
+Household: born lots only. Nothing is written to the save.
+
+Known limits: a chest type with `VisibleProbability` 0.5 can lose a world-file panel without getting a new one; that lot still reads one
+object short, with a mark too (not seen). A treasure that EA's own TravelComplete put on a point between the page-in and its replay
+counts as content (`held=` in the replay line; 0 in all runs).
+Checks: `tools/selftest/epcensus` (6 cases, 4 core mutants, 4 wiring checks).

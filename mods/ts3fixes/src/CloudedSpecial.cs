@@ -292,7 +292,7 @@ namespace Ts3Fixes
         static bool sSpTravelDone;
         static void SpTravelHook()
         {
-            sSpTravelDone = false;
+            sSpTravelDone = false; sSpHeld.Clear();
             try { GameStates.TravelComplete -= SpOnTravelComplete; GameStates.TravelComplete += SpOnTravelComplete; } catch (Exception) { }
         }
         static void SpOnTravelComplete() { sSpTravelDone = true; }
@@ -304,8 +304,32 @@ namespace Ts3Fixes
             // §165 C: SetupEventListening is swapped (tspawninvdup); MethodInfo.Invoke threw TargetException there
             try { CbInvoke0(o, m); return true; } catch (Exception e) { CbDiag("cloudedborn: tomb treasure replay threw " + t.Name + "." + name + ": " + e.GetType().Name); return false; }
         }
+        // §250: per lot, what its spawn points and chests held before the roll (true = a chest panel); written by every page-in's replay
+        static readonly Dictionary<ulong, Dictionary<ulong, bool>> sSpHeld = new Dictionary<ulong, Dictionary<ulong, bool>>();
+        static void SpHeldNote(Lot lot)
+        {
+            Dictionary<ulong, bool> h = new Dictionary<ulong, bool>();
+            foreach (TreasureSpawnPoint p in lot.GetObjects<TreasureSpawnPoint>())
+            {
+                GameObject t = p == null || sSpTreasureF == null ? null : sSpTreasureF.GetValue(p) as GameObject;
+                if (t != null) h[t.ObjectId.Value] = false;
+            }
+            foreach (TreasureChest c in lot.GetObjects<TreasureChest>())
+            {
+                GameObject t = c == null ? null : c.GetContainedObject(Slot.ContainmentSlot_0) as TreasureChestKeystonePanel;
+                if (t != null) h[t.ObjectId.Value] = true;
+            }
+            sSpHeld[lot.LotId] = h;
+        }
+        static bool SpContent(ulong lotId, ulong v)
+        {
+            Dictionary<ulong, bool> h;
+            sSpHeld.TryGetValue(lotId, out h);
+            return CloudedEpCensusCore.RollContent(sCiMarkSet.ContainsKey(lotId), CiInMark(lotId, v), h, v);
+        }
         static void CbTreasureReplay(Lot lot, uint rowFlags)
         {
+            SpHeldNote(lot);
             // §165 B: born rows only; a re-cloud page brings the tomb back as saved (looted stays looted, no second roll)
             // docs/370 §180: the replay's own row flags (as vacation pre-spawn), not the live native row: a re-cloud page-in read the live word
             // without the paged bit and rolled the tomb a second time (D8C915A0: made=0, AncientCoinPile.mCointCount x2)
@@ -344,7 +368,7 @@ namespace Ts3Fixes
             {
                 if (p == null) continue;
                 GameObject t = sSpTreasureF == null ? null : sSpTreasureF.GetValue(p) as GameObject;
-                if (!CloudedEpCensusCore.TreasureKeep(t != null && !t.HasBeenDestroyed, p.IsAdventureTreasure, sSpTravelDone, rowFlags, t == null || CiInMark(lotId, t.ObjectId.Value))) continue;
+                if (!CloudedEpCensusCore.TreasureKeep(t != null && !t.HasBeenDestroyed, p.IsAdventureTreasure, sSpTravelDone, rowFlags, t == null || SpContent(lotId, t.ObjectId.Value))) continue;
                 List<ObjectGuid> keep;
                 bool had = sCbKept.TryGetValue(lotId, out keep) && keep.Contains(t.ObjectId);
                 if (!had && CbKeepLate(t, lotId, atCheck, true)) n++;
@@ -360,7 +384,7 @@ namespace Ts3Fixes
             {
                 if (c == null) continue;
                 GameObject t = c.GetContainedObject(Slot.ContainmentSlot_0) as TreasureChestKeystonePanel;
-                if (!CloudedEpCensusCore.TreasureKeep(t != null && !t.HasBeenDestroyed, false, sSpTravelDone, rowFlags, t == null || CiInMark(lotId, t.ObjectId.Value))) continue;
+                if (!CloudedEpCensusCore.TreasureKeep(t != null && !t.HasBeenDestroyed, false, sSpTravelDone, rowFlags, t == null || SpContent(lotId, t.ObjectId.Value))) continue;
                 List<ObjectGuid> keep;
                 bool had = sCbKept.TryGetValue(lotId, out keep) && keep.Contains(t.ObjectId);
                 if (!had && CbKeepLate(t, lotId, atCheck, true)) n++;
@@ -389,8 +413,9 @@ namespace Ts3Fixes
         static void CbPairRemade(Lot lot, ulong id)
         {
             string cls = typeof(TreasureChestKeystonePanel).FullName;
-            List<string> mark; List<ObjectGuid> keep; Dictionary<ObjectGuid, bool> rk;
-            if (lot == null || !sCbMarkClasses.TryGetValue(id, out mark) || !sCbKept.TryGetValue(id, out keep) || !sCbReplayKept.TryGetValue(id, out rk)) return;
+            List<string> mark; List<ObjectGuid> keep; Dictionary<ObjectGuid, bool> rk; Dictionary<ulong, bool> held;
+            if (lot == null || !sCbKept.TryGetValue(id, out keep) || !sCbReplayKept.TryGetValue(id, out rk)) return;
+            sCbMarkClasses.TryGetValue(id, out mark); sSpHeld.TryGetValue(id, out held);
             List<ObjectGuid> kp = new List<ObjectGuid>();
             foreach (ObjectGuid o in keep)
             {
@@ -398,8 +423,8 @@ namespace Ts3Fixes
                 if (g != null && !g.HasBeenDestroyed && g.GetType().FullName == cls) kp.Add(o);
             }
             if (kp.Count == 0) return;
-            int markN = 0, nowN = 0, unlisted = 0;
-            foreach (string c in mark) if (c == cls) markN++;
+            int markN = mark == null ? CloudedEpCensusCore.HeldPanels(held) : 0, nowN = 0, unlisted = 0;   // §250: no mark in this game = the panels held before the roll
+            if (mark != null) foreach (string c in mark) if (c == cls) markN++;
             Dictionary<GameObject, bool> listed = new Dictionary<GameObject, bool>();
             foreach (GameObject g in lot.GetObjects<GameObject>()) if (g != null) { listed[g] = true; if (g.GetType().FullName == cls && !keep.Contains(g.ObjectId)) nowN++; }
             int rel = CloudedEpCensusCore.RemadeRelease(markN, nowN, kp.Count);

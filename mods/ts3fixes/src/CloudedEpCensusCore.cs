@@ -43,6 +43,18 @@ namespace Ts3Fixes
             int miss = markN - nowN;
             return miss <= 0 || keptN <= 0 ? 0 : miss < keptN ? miss : keptN;
         }
+        // §250: the mark's ids live only for the game that made them. In every later game on the same world file (held = what the points
+        // and chests held before this page-in's roll, true = a chest panel) that stands in for the mark. Neither known = content (fail-closed)
+        public static bool RollContent(bool marked, bool inMark, Dictionary<ulong, bool> held, ulong v)
+        {
+            return marked || held == null ? inMark : held.ContainsKey(v);
+        }
+        public static int HeldPanels(Dictionary<ulong, bool> held)
+        {
+            int n = 0;
+            if (held != null) foreach (bool panel in held.Values) if (panel) n++;
+            return n;
+        }
         public static bool TreasureKeep(bool hasTreasure, bool adventure, bool travelDone, uint rowFlags, bool inMark)
         {
             return hasTreasure && !adventure && travelDone && (rowFlags & kRowPaged) == 0 && !inMark;

@@ -71,6 +71,16 @@ static class EpCensusTest
         Check(CloudedEpCensusCore.RemadeRelease(2, 2, 2) == 0, "195: no panel lost = a kept panel is an extra");
         Check(CloudedEpCensusCore.RemadeRelease(1, 3, 2) == 0, "195: lot has more than the mark = nothing lost");
         Check(CloudedEpCensusCore.RemadeRelease(2, 0, 0) == 0, "195: nothing kept");
+        // §250: a later game has no mark ids (Steam 1.67, Egypt, second new game: "differs lot=0x6C11002A4B3CE350 objects=253/230", spawn=22 made=0)
+        Dictionary<ulong, bool> held = new Dictionary<ulong, bool>(); held[0x10UL] = false; held[0x20UL] = true; held[0x30UL] = true;
+        Check(!CloudedEpCensusCore.RollContent(false, true, held, 0x40UL), "250: no mark ids, not held before the roll = the roll made it");
+        Check(CloudedEpCensusCore.RollContent(false, true, held, 0x10UL), "250: no mark ids, held before the roll = lot content");
+        Check(CloudedEpCensusCore.RollContent(true, true, held, 0x40UL) && !CloudedEpCensusCore.RollContent(true, false, held, 0x10UL), "250: the mark decides while it is there");
+        Check(CloudedEpCensusCore.RollContent(false, true, null, 0x40UL), "250: neither known = content (fail-closed)");
+        Check(CloudedEpCensusCore.HeldPanels(held) == 2 && CloudedEpCensusCore.HeldPanels(null) == 0, "250: panels held before the roll are counted");
+        int made250 = 0;
+        for (int i = 0; i < spawn; i++) if (CloudedEpCensusCore.TreasureKeep(true, false, true, born, CloudedEpCensusCore.RollContent(false, true, new Dictionary<ulong, bool>(), 0x100UL + (ulong)i))) made250++;
+        Check(made250 == 22 && 253 - made250 - 1 == 230, "250: 22 treasures and the chest panel leave the count: 230 = the mark");
         // §209: TB Salon keep row 164/171: the 7 kept originals (in the mark) are lot content, not kept spawns
         // §202: the China roundtrip SV 45/44: the marked stone is gone, the harness stone is kept beside the layer
         // §170 3: mark N with a Sim's in-vector item vs a page-in without it (0xF5900029194B7BF0 shape): equal at both ends
