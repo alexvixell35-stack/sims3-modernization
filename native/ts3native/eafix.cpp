@@ -1179,7 +1179,7 @@ static void DdWho(const u8* mgr, char* out, int cap) {
         __try { f = *(const volatile DWORD*)(uintptr_t)v; } __except (EXCEPTION_EXECUTE_HANDLER) { continue; }
         if (DdImage(f, true)) n += _snprintf_s(out + n, cap - n, _TRUNCATE, " -0x%X:0x%08lX", -off, v);
     }
-    if (!n) SCpy(out, " none");
+    if (!n) strncpy_s(out, cap, " none", _TRUNCATE);
 }
 // true = the game's destroy may run; main thread
 static bool __stdcall DdOk(const u8* mgr) {
