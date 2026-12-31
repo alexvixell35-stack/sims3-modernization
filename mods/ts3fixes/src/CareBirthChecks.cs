@@ -227,6 +227,7 @@ namespace Ts3Fixes
         static string CbhRepoStart(Sim me)
         {
             CbhRepoRestore();
+            sCbhPath.Clear();
             sCbhGave = sCbhSaid = null;
             Lot lot = me.LotHome;
             if (Repoman.Instance == null) return "no repo man in this town; verdict: SETUP";
@@ -266,15 +267,34 @@ namespace Ts3Fixes
             return now != null && now.GetType() == sCbhTeleport;
         }
 
+        // What the repo man is at, each new state once: says where he stopped when the test gets no verdict.
+        static readonly List<string> sCbhPath = new List<string>();
+        static string CbhPath()
+        {
+            Sim w = sCbhSit.Worker;
+            string s = "situation over " + sCbhSit.SituationExited;
+            if (!sCbhSit.SituationExited && sCbhSit.Child != null) s = sCbhSit.Child.GetType().Name;
+            if (w == null || w.HasBeenDestroyed || w.InteractionQueue == null) s += " / he is gone";
+            else
+            {
+                InteractionInstance now = w.InteractionQueue.GetHeadInteraction();
+                s += " / " + (now == null ? "nothing" : now.GetType().Name) + " / " + w.ExitReason + " / room " + w.RoomId;
+            }
+            s += " / object there " + (!sCbhGoods.HasBeenDestroyed && sCbhGoods.InWorld) + ", can be taken " + (!sCbhGoods.HasBeenDestroyed && sCbhGoods.CanBeRepossessed(true));
+            if (sCbhPath.Count == 0 || sCbhPath[sCbhPath.Count - 1] != s) sCbhPath.Add(s);
+            return string.Join(" > ", sCbhPath.ToArray());
+        }
+
         static string CbhRepoLook(Sim me)
         {
             if (sCbhSaid != null) return sCbhSaid;
             if (sCbhSit == null || sCbhGoods == null || !sCbhFar) return "\"start\" did not run; verdict: SETUP";
             int[] c = PatchCounters();
             int tries = c[kCbhRepo] + c[kCbhRepo + 1];
+            string path = CbhPath();
             bool there = !sCbhGoods.HasBeenDestroyed && sCbhGoods.InWorld;
             // Nothing is put back in these two cases, so "look" can be asked again; "clean" puts it back, also when the test stops here (cleanup list of the repro).
-            if (tries == 0) return "he has not come to the taking with a failed walk yet; verdict: SETUP";
+            if (tries == 0) return "he has not come to the taking with a failed walk yet; " + path + "; verdict: SETUP";
             if (there && CbhFirstTry(tries)) return "he is still busy with his first try; verdict: SETUP";
             int debt = sCbhDebtor.DelinquentFunds;
             CbhRepoRestore();
