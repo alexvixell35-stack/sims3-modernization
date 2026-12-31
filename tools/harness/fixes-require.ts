@@ -190,8 +190,9 @@ export function mustMatchOnPoll(s: { cmd: string; args?: unknown; mustMatch?: st
 // "left 0" race (2026-12-11, ~150 repros): a mustMatch that wants `status left 0` can read while a second mark re-clouds lots
 // (left 1..n, the fill still draining). Such a step is re-asked every 3 s for up to 60 s (or "mustMatchRetryS": N, 0 = off)
 // before it FAILs; the assertion keeps its strength (the fill must reach 0), only the read is no longer a single sample.
+// The same for `marks [1-9]` (2026-12-31, 302 steps ask right after picker_play): the mark runs some seconds after the game goes live.
 export const mustMatchRetryS = (s: { mustMatch?: string; mustMatchRetryS?: number }): number =>
-  s.mustMatch ? (s.mustMatchRetryS ?? (/\bleft 0\b/.test(s.mustMatch) ? 60 : 0)) : 0;
+  s.mustMatch ? (s.mustMatchRetryS ?? (/\bleft 0\b|\bmarks \[1-9\]/.test(s.mustMatch) ? 60 : 0)) : 0;
 export async function mustMatchRetry<R extends { ok?: boolean; result?: unknown }>(s: { cmd: string; mustMatch?: string; hollow?: string; mustMatchRetryS?: number }, r: R,
   redo: () => Promise<R>, sleep: (ms: number) => Promise<unknown>, now: () => number = Date.now, everyS = 3): Promise<{ r: R; fail: string | null }> {
   const limit = mustMatchRetryS(s) * 1000, t0 = now();
@@ -467,7 +468,7 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
     calls = 0;
     const plain = await mustMatchRetry({ cmd: 'reflect_call', mustMatch: 'left [1-9]' }, { ok: true, result: 'left 0' }, async () => (calls++, { ok: true, result: 'left 0' }), async () => {}, () => 0);
     assert.match(plain.fail ?? '', /does not match/); assert.equal(calls, 0);
-    assert.equal(mustMatchRetryS({ mustMatch: 'x left 0 y' }), 60); assert.equal(mustMatchRetryS({ mustMatch: 'left 0', mustMatchRetryS: 0 }), 0); assert.equal(mustMatchRetryS({ mustMatch: 'left [0-9]+' }), 0);
+    assert.equal(mustMatchRetryS({ mustMatch: 'x left 0 y' }), 60); assert.equal(mustMatchRetryS({ mustMatch: 'left 0', mustMatchRetryS: 0 }), 0); assert.equal(mustMatchRetryS({ mustMatch: 'left [0-9]+' }), 0); assert.equal(mustMatchRetryS({ mustMatch: 'status left [0-9]+ marks [1-9]' }), 60);
   }
   console.log('fixes-require selftest: PASS');
 })();
