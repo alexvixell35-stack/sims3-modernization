@@ -1,6 +1,6 @@
 # 12616. Looking at stones and flowers (2026-12-30)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/ViewSmall.cs`, checks in `ViewSmallChecks.cs`. No tuning file changes, nothing new in a save.
+Status: built from code; the before/after test did not pass (see Result), so not proven in game. Source `mods/ts3fixes/src/ViewSmall.cs`, checks in `ViewSmallChecks.cs`. No tuning file changes, nothing new in a save.
 Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -33,3 +33,7 @@ A plan that ended without a goal or without a path is made once more without the
 `PhotographableUtil.GetRouteForTakePhoto` has the same rule and gets the same second plan. Whether it fails for anything in play was not measured.
 
 `viewlenient` (docs/686 section 16) already hides the route-fail balloon for things that are looked at; it works after the failed plan and does not give the Sim a place beside the object.
+
+## Result (2026-12-31, run solo-2295g)
+
+Switch off, Sunset Valley: a viewing spot was found for 0 of 4 wildflowers, 3 of 4 stones and gems, 4 of 4 statues and fountains. Wildflowers show the fault. Stones laid out by the test mostly do not, unlike the stones counted in the town before. The cause of that difference is not known. The test wanted both kinds to fail, so it ended there and the switch-on part was not reached. No further repair of the test is planned.
