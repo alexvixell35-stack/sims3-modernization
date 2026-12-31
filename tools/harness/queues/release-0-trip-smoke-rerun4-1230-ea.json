@@ -34,7 +34,7 @@
     "recloud in lot=0x[0-9A-F]{16} census=equal objects=[1-9][0-9]*/": 3,
     "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
     "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
-    "^ts3fixes: clouded-ids: walk lot=0x[0-9A-F]{16} steps=": 1,
+    "^ts3fixes: clouded-ids: walk lot=0x[0-9A-F]{16} steps=[1-9]": 1,
     "save-report: kind=\\S+ carried=0 pagedin=[1-9][0-9]* sims=[0-9]+>[0-9]+ r=0": 1
    },
    "logForbid": {
@@ -123,12 +123,12 @@
     "ts3fixes: recloud save page-in lot=0xF59000345CBEAE40 objects=97 ms=1359.7"
    ]
   },
-  "^ts3fixes: clouded-ids: walk lot=0x[0-9A-F]{16} steps=": {
+  "^ts3fixes: clouded-ids: walk lot=0x[0-9A-F]{16} steps=[1-9]": {
    "match": [
     "ts3fixes: clouded-ids: walk lot=0x7D6F0014C9E07310 steps=3 max-step-ms=1.2"
    ],
    "noMatch": [
-    "ts3fixes: clouded-ids: first lot=0x7D6F0014C9E07310 when=pagein"
+    "ts3fixes: clouded-ids: walk lot=0x7D6F0014C9E07310 steps=0 max-step-ms=0.0", "ts3fixes: clouded-ids: first lot=0x7D6F0014C9E07310 when=pagein"
    ]
   },
   "save-report: kind=\\S+ carried=0 pagedin=[1-9][0-9]* sims=[0-9]+>[0-9]+ r=0": {

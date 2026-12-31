@@ -2639,7 +2639,7 @@ if (values['self-check']) {
       assert.doesNotThrow(() => parseQueue([{ id: 'v', asi: 'x', save: 'S', neverLogAllow: al, regexCases: rc, run: { soak: { minutes: 1 } } }]));
       assert.throws(() => parseQueue([{ id: 'v', asi: 'x', save: 'S', neverLogAllow: al, regexCases: {}, run: { soak: { minutes: 1 } } }]), /no case for/);
     }
-    const cpp = readFileSync(join(import.meta.dirname, '../../native/ts3native/clouded.cpp'), 'utf8');
+    const cpp = ['clouded.cpp', 'clouded-sliced-ops.inl'].map(f => readFileSync(join(import.meta.dirname, '../../native/ts3native', f), 'utf8')).join('\n');
     const guard = readFileSync(join(import.meta.dirname, '../../mods/ts3fixes/src/CloudedSaveGuard.cs'), 'utf8');
     const guardCore = readFileSync(join(import.meta.dirname, '../../mods/ts3fixes/src/CloudedSaveGuardCore.cs'), 'utf8');
     const recloud = readFileSync(join(import.meta.dirname, '../../mods/ts3fixes/src/CloudedRecloud.cs'), 'utf8');

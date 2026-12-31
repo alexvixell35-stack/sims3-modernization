@@ -2646,8 +2646,10 @@ static void TestClouded() {
             g_rkOutN = 0;
             g_rkCopied.made = false, g_rkShortN = 0;
         }
-        {   // a failed read does not delete the index
-            wchar_t ix[MAX_PATH];
+        {   // a failed read does not delete the index (own folder: a build machine has no game user folder)
+            wchar_t ix[MAX_PATH], rkTmp[MAX_PATH], rkWas[MAX_PATH];
+            GetTempPathW(MAX_PATH, rkTmp), wcscat_s(rkTmp, L"ts3n-rkindex-test\\"), RemoveTree(rkTmp), CreateDirectoryW(rkTmp, NULL);
+            wcscpy_s(rkWas, g_clRoot), wcscpy_s(g_clRoot, rkTmp);
             assert(RkPath(L"Z:\\w.world", L"index", 1, ix) && ClWriteAll(ix, "x", 1));
             g_clReadAlloc = [](size_t) -> void* { return NULL; };
             RkLoadIndex(L"Z:\\w.world");
@@ -2655,6 +2657,7 @@ static void TestClouded() {
             assert(GetFileAttributesW(ix) != INVALID_FILE_ATTRIBUTES);
             RkLoadIndex(L"Z:\\w.world");  // read now: not this world's index, gone
             assert(GetFileAttributesW(ix) == INVALID_FILE_ATTRIBUTES);
+            wcscpy_s(g_clRoot, rkWas), RemoveTree(rkTmp);
         }
         assert(RkSaveCheckAll(fn) == 0);
         g_rkSaveLotN = 0, g_rkSaveShort = 0;

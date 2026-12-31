@@ -43,6 +43,6 @@ assert.match(code2('repro.ts'), /s\.cmd === 'value_mark' \|\| s\.cmd === 'value_
 assert.match(code2('repro.ts'), /if \(\(s\.cmd === 'value_check' \|\| s\.cmd === 'save_lot' \|\| s\.cmd === 'camera_away'\) && \/\^hollow repro: \/\.test\(String\(res\.error\)\)\) await bad\(s, stepNo, `FAIL: \$\{res\.error\}`\); else if \(walkHollow\)/);
 assert.match(code2('repro.ts'), /const moved = mv \? movesSeen\(mv, u\.moves, res, Date\.now\(\)\) : true; return moved && res\?\.ok/);
 // a FarReproCheck step that answers HOLLOW reads as a hollow repro, not as FAIL: step failed (homewake-*)
-assert.match(code2('repro.ts'), /else if \(\/far repro check: WRONG: HOLLOW: \/\.test\(String\(res\.error\)\)\) await bad\(s, stepNo, `FAIL: hollow repro: /);
+assert.match(code2('repro.ts'), /else if \(\/\(far repro check: WRONG\|farwalk check\): HOLLOW: \/\.test\(String\(res\.error\)\)\) await bad\(s, stepNo, `FAIL: hollow repro: /);
 assert.match(code2('repro.ts'), /s\.cmd === 'camera_away' \? await cameraAway\(args, ag\)/);
 console.log('reprostep selftest: ok');

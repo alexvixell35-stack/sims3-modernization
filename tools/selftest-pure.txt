@@ -28,6 +28,7 @@ tools/dump-locks.ts
 tools/ea-ini.ts
 tools/frame-readers.ts
 tools/harness/addr-budget.ts
+tools/harness/alarmcarry-check.ts
 tools/harness/clock-hour-core.ts
 tools/harness/clouded-objdiff.ts
 tools/harness/deterministic-dll.ts

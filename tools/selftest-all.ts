@@ -596,6 +596,7 @@ const NO_SELF_CHECK: Record<string, string> = {
   'tools/selftest/alarmcarryshell/modeltest.ts': 'library imported by the model-world runners alarmcarryshell and childplaceholder (they exercise it); no entry point',
   'tools/probe/ep-gate-probe.js': 'Frida script injected into the game; no self-check possible',
   'tools/harness/v036-make-queues.cjs': 'one-off v0.3.6 release script; writes the release queues from their models and queue.ts --dry-run (regexCases) checks its output; needs the built sets',
+  'tools/harness/final-repin-1231.js': 'one-off clouding release script; repins the release queues to one built set and queue.ts --dry-run checks its output (docs/handoff/clouding-continue-1231.md)',
   'tools/harness/v036-verify.cjs': 'one-off v0.3.6 release script; read-back of a built set in game-copy (needs the staged files)',
   'tools/ai-usage.ts': 'appends the local Claude usage file to docs/ai-usage.md; no logic to test',
   'tools/waiting-hook-callees.ts': 'report-only CLI over a built Ts3Fixes.dll; tools/selftest/waitinglocals/run.ts runs it on the real dll',

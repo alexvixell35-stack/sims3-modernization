@@ -641,14 +641,17 @@ function selfTest() {
     // a pending ledger row never propagates and says so loudly (it used to log "missing")
     r = propagateLine(l, [{ at: 'x', branch: 'bugfix/p', commit: 'pending', kind: 'harness', scope: 'all; tools only' }], st, o); assert.match(r, /NOTE pending ledger row bugfix\/p has no sha/, r); assert.ok(!/BLOCKED|WARNING|conflict|missing/.test(r), 'a pending note must not match STALE_PROP / STALE_RE');
     // CLI on a temp ledger: add refuses pending, a free-text scope and a missing branch; fix-pending resolves a row to the branch tip
-    { const led = join(d, 'ledger.jsonl'), cli = (...x: string[]) => spawnSync(process.execPath, [import.meta.filename, ...x], { encoding: 'utf8', windowsHide: true, env: { ...process.env, PROPAGATE_LEDGER: led } });
+    // (needs a local master or main with a parent: a shallow CI checkout has none)
+    const own = ['master', 'main'].find(b => spawnSync('git', ['rev-parse', '--verify', '-q', `${b}~1`], { cwd: MAIN_ROOT, windowsHide: true }).status === 0);
+    if (!own) console.log('propagate self-test: CLI part skipped, no local master or main with a parent');
+    else { const led = join(d, 'ledger.jsonl'), cli = (...x: string[]) => spawnSync(process.execPath, [import.meta.filename, ...x], { encoding: 'utf8', windowsHide: true, env: { ...process.env, PROPAGATE_LEDGER: led } });
       writeFileSync(led, '');
-      let c = cli('add', 'master', '--kind', 'harness', '--scope', 'all', '--commit', 'pending'); assert.equal(c.status, 2); assert.match(c.stderr, /"pending" is refused/);
-      c = cli('add', 'master', '--kind', 'harness', '--scope', 'tools and hooks only'); assert.equal(c.status, 2); assert.match(c.stderr, /tokens must be/);
+      let c = cli('add', own, '--kind', 'harness', '--scope', 'all', '--commit', 'pending'); assert.equal(c.status, 2); assert.match(c.stderr, /"pending" is refused/);
+      c = cli('add', own, '--kind', 'harness', '--scope', 'tools and hooks only'); assert.equal(c.status, 2); assert.match(c.stderr, /tokens must be/);
       assert.equal(readFileSync(led, 'utf8'), '', 'refused adds write nothing');
-      c = cli('add', 'master', '--kind', 'harness', '--scope', 'all; tools only', '--base', 'master~1'); assert.equal(c.status, 0, c.stderr); assert.match(c.stdout, /main checkout gets this harness fix only through a merge/);
+      c = cli('add', own, '--kind', 'harness', '--scope', 'all; tools only', '--base', `${own}~1`); assert.equal(c.status, 0, c.stderr); assert.match(c.stdout, /main checkout gets this harness fix only through a merge/);
       assert.ok(isSha(JSON.parse(readFileSync(led, 'utf8').trim()).commit), 'row carries a real sha');
-      writeFileSync(led, JSON.stringify({ at: '2026-12-01T00:00:00', branch: 'master', commit: 'pending', kind: 'harness', scope: 'all' }) + '\n' + JSON.stringify({ at: 'x', branch: 'bugfix/no-such-branch-zz', commit: 'pending', kind: 'harness', scope: 'all' }) + '\n');
+      writeFileSync(led, JSON.stringify({ at: '2026-12-01T00:00:00', branch: own, commit: 'pending', kind: 'harness', scope: 'all' }) + '\n' + JSON.stringify({ at: 'x', branch: 'bugfix/no-such-branch-zz', commit: 'pending', kind: 'harness', scope: 'all' }) + '\n');
       c = cli('fix-pending', '--dry-run'); assert.match(c.stdout, /1 row\(s\) resolved \(dry run\); unresolved \(branch gone\): bugfix\/no-such-branch-zz/, c.stdout + c.stderr); assert.match(readFileSync(led, 'utf8'), /"pending"/, 'dry run writes nothing');
       c = cli('fix-pending'); const rows = readFileSync(led, 'utf8').trim().split('\n').map(x => JSON.parse(x)); assert.ok(isSha(rows[0].commit) && rows[1].commit === 'pending', c.stdout + c.stderr); }
     // dirty worktree is left alone

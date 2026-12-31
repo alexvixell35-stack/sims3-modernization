@@ -644,7 +644,11 @@ static unsigned long long SwBytes(const wchar_t* pat) {
     return n;
 }
 
+#ifdef TS3A_RETAIL
+static void ClSrcMoved(const wchar_t*, const wchar_t*) {}  // no clouding in the retail 1.67 build: no page-in to follow the folder
+#else
 static void ClSrcMoved(const wchar_t* old, const wchar_t* now);  // clouded.cpp: deferred page-ins read the .keep folder
+#endif
 static int SwKeepCopy(const wchar_t* nhd, const SYSTEMTIME& t, bool travel = false, bool move = false) {
     wchar_t src[MAX_PATH], dst[MAX_PATH];
     if (!nhd || !nhd[0] || wcsnlen(nhd, MAX_PATH) >= MAX_PATH || !EndsWithI(nhd, L".nhd")) return -1;
@@ -1111,6 +1115,7 @@ static bool SwInfoHookLive() {
     const u8* p = (const u8*)(uintptr_t)g_swInfoSite;
     return Readable(p, 5) && p[0] == 0xE8 && g_swInfoSite + 5 + *(const DWORD*)(p + 1) == (DWORD)(uintptr_t)SaveInfoHook;
 }
+#endif
 // op 13 id 3: the next save's target must be a new folder; id 4: was it taken? (docs/12392 §1, a name is checked at the write)
 static bool g_swMustBeNew, g_swTaken;
 static bool SwTargetThere() {
@@ -1121,6 +1126,7 @@ static bool SwTargetThere() {
     *s = 0;
     return GetFileAttributesW(dir) != INVALID_FILE_ATTRIBUTES;
 }
+#ifndef TS3A_RETAIL  // as above: only ClIcCarry calls it
 static int SwKeep(bool arm, int strict = 0) {  // ClIcCarry op 12 (arm the next save; id 1 = strict, 2 = copy only) / op 13 (its result; id 1 = disarm; op 14 = refusals so far)
     if (!arm) {
         if (strict == 3) return g_swMustBeNew = true, g_swTaken = false, 1;

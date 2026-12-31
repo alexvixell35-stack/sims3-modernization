@@ -22,12 +22,12 @@
     "save-guard: page-in refused by the harness lot=0x1 why=travel"
    ]
   },
-  "^travel-hold: STUCK travel tries=": {
+  "^travel-hold: STUCK travel tries=[1-9]": {
    "match": [
     "travel-hold: STUCK travel tries=2 ms=2400"
    ],
    "noMatch": [
-    "travel-hold: go travel tries=1 ms=1500"
+    "travel-hold: STUCK travel tries=0 ms=2400", "travel-hold: go travel tries=1 ms=1500"
    ]
   },
   "travel-hold: STUCK ": {
@@ -319,7 +319,7 @@
    "logRequire": {
     "^save-guard: TEST MODE guard off page-ins refused$": 1,
     "page-in refused by the harness lot=0x0908001FDB5CDC40 ": 1,
-    "^travel-hold: STUCK travel tries=": 1,
+    "^travel-hold: STUCK travel tries=[1-9]": 1,
     "clouded: hold end lot=0x": 20
    },
    "logForbid": {
