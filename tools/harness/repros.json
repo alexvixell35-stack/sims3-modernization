@@ -330015,7 +330015,7 @@
     "bug": "the drawn crowd of a stage shows each reaction one stage event late, and stands still after loading in the middle of a show (docs/12644)",
     "fix": "ts3fixes CrowdOnTime.cs: crowdontime (default on), docs/12644",
     "save": "any world",
-    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2348a).",
     "expect": "Showtime (EP6) installed. A real stage crowd on the home lot gets stage events; more than a Sim minute later the check counts who still waits, then removes the update task as after a load (simulated, no real save and load). off: all still wait and no task comes back, BROKEN. on: nobody waits, one task comes back and stops at the end, FIXED. Both arms: the first reaction is on time.",
     "switches": [
       "crowdontime"
@@ -330270,7 +330270,7 @@
     "bug": "the notice about a missing audience comes again with every further guest who cannot reach the gig (docs/12644)",
     "fix": "ts3fixes CrowdOnTime.cs: gignoticeonce (default on), docs/12644",
     "save": "any world",
-    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2348a).",
     "expect": "Showtime (EP6) installed. A gig that wants 8 guests; all 8 cannot come, one after the other. off: 4 notices, BROKEN. on: 1 notice, FIXED. Both arms: none after 4 guests, one after 5, all 8 counted, the guest is no longer greeted on the lot.",
     "switches": [
       "gignoticeonce"

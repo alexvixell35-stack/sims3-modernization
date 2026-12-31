@@ -1,6 +1,6 @@
 # 12644. A stage crowd reacts one event late; the notice about a missing audience repeats (2026-12-31)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/CrowdOnTime.cs`, checks in `CrowdOnTimeChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-31 (forced run solo-2348a). Source `mods/ts3fixes/src/CrowdOnTime.cs`, checks in `CrowdOnTimeChecks.cs`. No tuning file changes, nothing new in a save.
 Two bugs of the game (Showtime). Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -28,6 +28,19 @@ The fix: the notice comes when the half is passed. Later guests are counted and 
 
 `crowdontime-force` and `gignoticeonce-force`, both need Showtime.
 
-- The crowd is a real one, placed on the home lot, and gets its events from the test. That its members are made there has not been seen in game yet; `members: 0` is no result.
+- The crowd is a real one, placed on the home lot, and gets its events from the test. It had 34 members; `members: 0` is no result.
 - The case after a load is only simulated: the test removes the task and empties its id. No real save and load is done.
 - The gig is made without its constructor, so it is never scheduled. The guests' failures go through the game's own method.
+
+## Result (2026-12-31, run solo-2348a)
+
+Sunset Valley, simler90's core in the game, each switch off then on in one load, errors 0.
+
+| Case | Off | On |
+|---|---|---|
+| Crowd of 34: members still waiting after their moment has passed | 34 | 0 |
+| The crowd's task at the next stage event, when a load has lost it | missing | started again, once |
+| The task at the end of the show | stopped | stopped |
+| Notices after 4 / 5 / 8 of 8 guests who cannot come | 0 / 1 / 4 | 0 / 1 / 1 |
+
+All 8 guests are counted and lose their greeting in both halves, as in the game. The stage events and the failed guests came from the test: no whole show was played and no save was loaded.
