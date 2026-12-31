@@ -905,3 +905,4 @@ tools/selftest/resortworkermotive/run.ts
 tools/selftest/ghostlife/run.ts
 tools/selftest/bornreview/run.ts SLOW
 tools/spawnclear-order-selftest.ts
+tools/selftest/acceptall/run.ts TIMING
