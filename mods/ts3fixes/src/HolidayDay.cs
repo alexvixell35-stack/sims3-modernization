@@ -10,16 +10,18 @@ using Sims3.SimIFace.Enums;
 namespace Ts3Fixes
 {
     // docs/12565, two EA bug fixes, on by default. [read in decompiled HolidayManager, NpcSeasonalPartyManager, SeasonsManager, Phone]
-    // shortseasonholiday: with a season under 7 days EA puts the holiday on the season's last day, but the season changes that day
-    //   at 8:00, so message and moodlet (5:00) last three hours and parties and trick or treat never come. After EA's method the
-    //   holiday is one day earlier, not before the first midnight of the season and not in the past. [120560-120562] would / fixed / errors
+    // holidaymidnight: EA works out the holiday's midnight as "season end minus its Hour", and Hour is a float of the hours since the
+    //   game began. From about day 340 the result can be some ticks before midnight, so DayOfWeek is the day before: the day before is
+    //   the holiday (free from work, festive), the real day is not. After EA's method the date is put on the nearest midnight. Seen
+    //   when a season begins or its length changes: a date already stored in a save stays until then.
+    //   [120560-120562] would / fixed (dates that read as another day) / errors
     // ownholidayparty: the listener that calls off the neighbours' holiday party starts at 0:00 of the holiday, the player's party is
     //   often phoned in the day before. When the neighbours' party is due, it is left out if a played Sim hosts a party of that
     //   season's kind that starts the same day. Asked in SeasonalPartyHook (SeasonsLogic.cs), which has the EA method already.
     //   [120563-120565] would / fixed / errors
     public static partial class Fixes
     {
-        const int kHdShort = 120560, kHdOwn = 120563;
+        const int kHdMidnight = 120560, kHdOwn = 120563;
         static readonly FieldInfo sHdDate = typeof(HolidayManager).GetField("mStartDateTimeOfHoliday", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
         static readonly MethodInfo sHdClear = typeof(NpcSeasonalPartyManager).GetMethod("ClearData", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
         delegate void HdClearFn(bool removeListener);
@@ -27,17 +29,13 @@ namespace Ts3Fixes
         // from ApplyTuned
         static void ApplyHolidayDay()
         {
-            if (!ShortcutOn("shortseasonholiday")) return;
-            if (sHdDate == null) AppliedLog().Add("shortseasonholiday: HolidayManager.mStartDateTimeOfHoliday not found, not patched");
+            if (!ShortcutOn("holidaymidnight")) return;
+            if (sHdDate == null) AppliedLog().Add("holidaymidnight: HolidayManager.mStartDateTimeOfHoliday not found, not patched");
             else Patch(typeof(HolidayManager), "CalculateDateTimeOfHoliday", typeof(HolidayDayHook), "DateHook", "DateOrig");
         }
 
-        // One day before EA's date, or EA's date itself when that day is no full day of the season or is past. The hour is for EA's float rounding.
-        internal static long HdMoved(long given, long seasonStart, long now, long day, long hour)
-        {
-            long moved = given - day;
-            return moved < now || moved + hour < seasonStart ? given : moved;
-        }
+        // The midnight nearest to a date.
+        internal static long HdMidnight(long given, long day) { return (given + day / 2) / day * day; }
 
         // The season's own kind of party, as NpcSeasonalPartyManager.OnHolidayDayStarted listens for it. Spring: every party made by phone is a HouseParty.
         internal static bool HdKind(Season season, Party p)
@@ -88,18 +86,16 @@ namespace Ts3Fixes
                 try
                 {
                     DateAndTime given = (DateAndTime)sHdDate.GetValue((object)this);
-                    if (given == DateAndTime.Invalid || SeasonsManager.GetSeasonLength(SeasonsManager.CurrentSeason) >= 7 || !SimClock.IsSameDay(given, SeasonsManager.ExpectedEndTime)) return;
-                    DateAndTime start = SeasonsManager.StartTime;
-                    long day = SimClock.ConvertToTicks(1f, TimeUnit.Days);
-                    long first = start.Ticks - SimClock.ConvertToTicks(start.Hour, TimeUnit.Hours) + day;  // the first midnight of the season
-                    long moved = HdMoved(given.Ticks, first, SimClock.CurrentTicks, day, SimClock.ConvertToTicks(1f, TimeUnit.Hours));
-                    if (moved == given.Ticks) return;
-                    bool on = ShortcutOn("shortseasonholiday");
-                    if (on) sHdDate.SetValue((object)this, new DateAndTime(moved));
-                    PatchCounters()[on ? kHdShort + 1 : kHdShort]++;
+                    if (given == DateAndTime.Invalid) return;
+                    DateAndTime midnight = new DateAndTime(HdMidnight(given.Ticks, SimClock.ConvertToTicks(1f, TimeUnit.Days)));
+                    // EA takes no date before now; an alarm for it would be late
+                    if (midnight == given || midnight == DateAndTime.Invalid || midnight.Ticks < SimClock.CurrentTicks) return;
+                    bool on = ShortcutOn("holidaymidnight"), wrongDay = given.DayOfWeek != midnight.DayOfWeek;
+                    if (on) sHdDate.SetValue((object)this, midnight);
+                    if (wrongDay) PatchCounters()[on ? kHdMidnight + 1 : kHdMidnight]++;
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kHdShort + 2]++; }
+                catch (Exception) { PatchCounters()[kHdMidnight + 2]++; }
             }
             public void DateOrig() { } // receives HolidayManager.CalculateDateTimeOfHoliday
         }

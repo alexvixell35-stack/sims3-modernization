@@ -11,9 +11,9 @@ namespace Ts3Fixes
             return line;
         }
 
-        public static object ShortseasonholidayCheck(string what)
+        public static object HolidaymidnightCheck(string what)
         {
-            return what == "result" ? HdLine("shortseasonholiday", kHdShort) : "shortseasonholiday <result>";
+            return what == "result" ? HdLine("holidaymidnight", kHdMidnight) : "holidaymidnight <result>";
         }
 
         public static object OwnholidaypartyCheck(string what)

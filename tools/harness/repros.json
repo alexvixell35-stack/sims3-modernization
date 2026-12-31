@@ -330011,14 +330011,14 @@
     "cleanup": []
   },
   {
-    "id": "shortseasonholiday-force",
-    "bug": "In a season shorter than 7 days the holiday is set to the day the season ends, and the season changes at 8:00 that day: the holiday lasts from midnight to 8:00 (docs/12565)",
-    "fix": "ts3fixes HolidayDay.cs: shortseasonholiday (default on, EA bug fix), docs/12565",
+    "id": "holidaymidnight-force",
+    "bug": "In an old save the holiday's date lies some ticks before midnight and counts as the day before: that day is free, the holiday is a work day (docs/12565)",
+    "fix": "ts3fixes HolidayDay.cs: holidaymidnight (default on, EA bug fix), docs/12565",
     "save": "Baseline-BP-Spring",
-    "note": "Given by the test: a season that began today at 8:00 and lasts 4 days (controls: 7 days and 1 day), written into the game's own fields; then EA's method that sets the date. No holiday is kept and no alarm is set. Needs Seasons; without it, on a holiday or with a party already planned the command answers \"setup: ...\". Built 2026-12-27 from code, not yet run in game.",
-    "expect": "off: 8 hours of holiday, 'verdict: BROKEN' (would 120560 up). on: 32 hours before the change, 'verdict: FIXED' (fixed 120561 up). Control: 'verdict: OK' in both arms. errors 120562 = 0.",
+    "note": "Given by the test: seasons of 14 days made one after another with EA's own methods from day 340 on, until a holiday comes out before midnight; the script clock is set for the question and put back in the same step. The ticks step only tells how the game rounds. Needs Seasons. Reworked 2026-12-31 from code, not yet run in game.",
+    "expect": "off: the day before reads as the holiday, 'verdict: BROKEN' (would 120560 up). on: the day itself, 'verdict: FIXED' (fixed 120561 up). Control near day 20: 'verdict: OK' in both arms. errors 120562 = 0.",
     "switches": [
-      "shortseasonholiday"
+      "holidaymidnight"
     ],
     "steps": [
       {
@@ -330031,16 +330031,26 @@
         "note": "both commands need a time from 8:00 to 15:00"
       },
       {
+        "cmd": "holidaymidnight_force",
+        "args": {
+          "op": "ticks"
+        },
+        "mustMatch": "holidaymidnight ticks: ",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "how the game reads the ticks around a midnight"
+      },
+      {
         "cmd": "patches",
         "args": {
-          "shortseasonholiday": false
+          "holidaymidnight": false
         },
-        "mustMatch": "\"shortseasonholiday\":false",
+        "mustMatch": "\"holidaymidnight\":false",
         "waitS": 1,
         "note": "arm off"
       },
       {
-        "cmd": "shortseasonholiday_force",
+        "cmd": "holidaymidnight_force",
         "args": {
           "op": "run"
         },
@@ -330052,7 +330062,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.ShortseasonholidayCheck",
+          "path": "Ts3Fixes.Fixes.HolidaymidnightCheck",
           "args": [
             "result"
           ]
@@ -330061,7 +330071,7 @@
         "note": "off arm counters (also written to ts3native.log)"
       },
       {
-        "cmd": "shortseasonholiday_force",
+        "cmd": "holidaymidnight_force",
         "args": {
           "op": "control"
         },
@@ -330073,14 +330083,14 @@
       {
         "cmd": "patches",
         "args": {
-          "shortseasonholiday": true
+          "holidaymidnight": true
         },
-        "mustMatch": "\"shortseasonholiday\":true",
+        "mustMatch": "\"holidaymidnight\":true",
         "waitS": 1,
         "note": "arm on"
       },
       {
-        "cmd": "shortseasonholiday_force",
+        "cmd": "holidaymidnight_force",
         "args": {
           "op": "control"
         },
@@ -330090,7 +330100,7 @@
         "note": "on arm control"
       },
       {
-        "cmd": "shortseasonholiday_force",
+        "cmd": "holidaymidnight_force",
         "args": {
           "op": "run"
         },
@@ -330102,7 +330112,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.ShortseasonholidayCheck",
+          "path": "Ts3Fixes.Fixes.HolidaymidnightCheck",
           "args": [
             "result"
           ]
@@ -330115,7 +330125,7 @@
       {
         "cmd": "patches",
         "args": {
-          "shortseasonholiday": true
+          "holidaymidnight": true
         },
         "waitS": 1,
         "note": "switch back to the default; each op has put everything else back itself"
@@ -330124,54 +330134,62 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"shortseasonholiday force (switch off): season of 4 days: the holiday begins 8 hours before the season changes; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+          "{\"line\": \"holidaymidnight force (switch off): season ends on day 353 at ~23.99 h; EA's date -1 ticks from midnight of day 351 (Monday) reads Sunday; stored -1 ticks, reads Sunday, holiday at noon the day before True, on the day False; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"shortseasonholiday force (switch on): season of 4 days: the holiday begins 32 hours before the season changes; would 0, fixed 1, errors 0; verdict: FIXED\"}",
-          "{\"line\": \"shortseasonholiday control, switch off: season of 7 days: 56 hours before the season changes, season of 1 day: 8; would 0, fixed 0, errors 0; verdict: OK\"}"
+          "{\"line\": \"holidaymidnight force (switch on): season ends on day 353 at ~23.99 h; EA's date -1 ticks from midnight of day 351 (Monday) reads Sunday; stored 0 ticks, reads Monday, holiday at noon the day before False, on the day True; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"holidaymidnight control, switch off: day 31, reads the right day; would 0, fixed 0, errors 0; verdict: OK\"}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"shortseasonholiday force (switch on): season of 4 days: the holiday begins 32 hours before the season changes; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+          "{\"line\": \"holidaymidnight force (switch on): season ends on day 353 at ~23.99 h; EA's date -1 ticks from midnight of day 351 (Monday) reads Sunday; stored 0 ticks, reads Monday, holiday at noon the day before False, on the day True; would 0, fixed 1, errors 0; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"shortseasonholiday force (switch off): season of 4 days: the holiday begins 8 hours before the season changes; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\": \"shortseasonholiday control, switch on: season of 7 days: 56 hours before the season changes, season of 1 day: 8; would 0, fixed 0, errors 0; verdict: OK\"}"
+          "{\"line\": \"holidaymidnight force (switch off): season ends on day 353 at ~23.99 h; EA's date -1 ticks from midnight of day 351 (Monday) reads Sunday; stored -1 ticks, reads Sunday, holiday at noon the day before True, on the day False; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"holidaymidnight control, switch on: day 31, reads the right day; would 0, fixed 0, errors 0; verdict: OK\"}"
         ]
       },
       "control, switch off: .*verdict: OK": {
         "match": [
-          "{\"line\": \"shortseasonholiday control, switch off: season of 7 days: 56 hours before the season changes, season of 1 day: 8; would 0, fixed 0, errors 0; verdict: OK\"}"
+          "{\"line\": \"holidaymidnight control, switch off: day 31, reads the right day; would 0, fixed 0, errors 0; verdict: OK\"}"
         ],
         "noMatch": [
-          "{\"line\": \"shortseasonholiday control, switch on: season of 7 days: 56 hours before the season changes, season of 1 day: 8; would 0, fixed 0, errors 0; verdict: OK\"}",
-          "{\"line\": \"shortseasonholiday control, switch off: season of 7 days: 80 hours before the season changes, season of 1 day: 8; would 0, fixed 1, errors 0; verdict: WRONG\"}"
+          "{\"line\": \"holidaymidnight control, switch on: day 31, reads the right day; would 0, fixed 0, errors 0; verdict: OK\"}",
+          "{\"line\": \"holidaymidnight control, switch off: day 31, reads the right day; would 0, fixed 0, errors 0; verdict: WRONG\"}"
         ]
       },
       "control, switch on: .*verdict: OK": {
         "match": [
-          "{\"line\": \"shortseasonholiday control, switch on: season of 7 days: 56 hours before the season changes, season of 1 day: 8; would 0, fixed 0, errors 0; verdict: OK\"}"
+          "{\"line\": \"holidaymidnight control, switch on: day 31, reads the right day; would 0, fixed 0, errors 0; verdict: OK\"}"
         ],
         "noMatch": [
-          "{\"line\": \"shortseasonholiday control, switch off: season of 7 days: 56 hours before the season changes, season of 1 day: 8; would 0, fixed 0, errors 0; verdict: OK\"}",
-          "{\"line\": \"shortseasonholiday control, switch on: season of 7 days: 80 hours before the season changes, season of 1 day: 8; would 0, fixed 1, errors 0; verdict: WRONG\"}"
+          "{\"line\": \"holidaymidnight control, switch off: day 31, reads the right day; would 0, fixed 0, errors 0; verdict: OK\"}",
+          "{\"line\": \"holidaymidnight control, switch on: day 31, reads the right day; would 0, fixed 0, errors 0; verdict: WRONG\"}"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
         "match": [
-          "shortseasonholiday result (switch off): would 120560=1, fixed 120561=0, errors 120562=0"
+          "holidaymidnight result (switch off): would 120560=1, fixed 120561=0, errors 120562=0"
         ],
         "noMatch": [
-          "shortseasonholiday result (switch off): would 120560=0, fixed 120561=0, errors 120562=0"
+          "holidaymidnight result (switch off): would 120560=0, fixed 120561=0, errors 120562=0"
         ]
       },
       "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
-          "shortseasonholiday result (switch on): would 120560=0, fixed 120561=1, errors 120562=0"
+          "holidaymidnight result (switch on): would 120560=0, fixed 120561=1, errors 120562=0"
         ],
         "noMatch": [
-          "shortseasonholiday result (switch on): would 120560=0, fixed 120561=1, errors 120562=1"
+          "holidaymidnight result (switch on): would 120560=0, fixed 120561=1, errors 120562=1"
+        ]
+      },
+      "holidaymidnight ticks: ": {
+        "match": [
+          "{\"line\": \"holidaymidnight ticks: day 400: 0 0 0 0 0 0 1 1 1 1\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"holidaymidnight force (switch off): season ends on day 353 at ~23.99 h; EA's date -1 ticks from midnight of day 351 (Monday) reads Sunday; stored -1 ticks, reads Sunday, holiday at noon the day before True, on the day False; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
         ]
       }
     }

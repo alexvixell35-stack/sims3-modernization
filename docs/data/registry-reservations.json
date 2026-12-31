@@ -17520,7 +17520,7 @@
       "from": 12565,
       "to": 12565,
       "by": "holiday1227",
-      "what": "shortseasonholiday, ownholidayparty",
+      "what": "holidaymidnight, ownholidayparty",
       "at": "2026-12-27T12:00:00.000Z",
       "worktree": "<worktree>"
     },
@@ -17530,7 +17530,7 @@
       "from": 120560,
       "to": 120565,
       "by": "holiday1227",
-      "what": "shortseasonholiday 120560-120562, ownholidayparty 120563-120565",
+      "what": "holidaymidnight 120560-120562, ownholidayparty 120563-120565",
       "at": "2026-12-27T12:00:00.000Z",
       "worktree": "<worktree>"
     }

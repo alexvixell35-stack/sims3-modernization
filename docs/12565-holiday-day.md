@@ -1,20 +1,24 @@
-# 12565. A whole holiday in short seasons, one party on the holiday (2026-12-27)
+# 12565. The holiday on its own day in old saves, one party on the holiday (2026-12-27, reworked 2026-12-31)
 
 Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/HolidayDay.cs`, checks in `HolidayDayChecks.cs`. No tuning value changes.
 Code claims are [verified, decompiled] (`HolidayManager`, `SeasonsManager`, `NpcSeasonalPartyManager`, `Phone`); simler90's core has the same bodies. Mutation run: skipped (small fix).
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
-| `shortseasonholiday` | on | 120560 / 120561 / 120562 | in a season shorter than 7 days the holiday is one day earlier, so it lasts the whole day |
+| `holidaymidnight` | on | 120560 / 120561 / 120562 | the date of the holiday is exactly midnight, so it no longer counts as the day before |
 | `ownholidayparty` | on | 120563 / 120564 / 120565 | the neighbours give no holiday party on the day a played Sim gives one of the same kind |
 
-## `shortseasonholiday`
+## `holidaymidnight`
 
-- `HolidayManager.CalculateDateTimeOfHoliday` puts the holiday two days before the end of a season of 7 days or more. In a shorter season it takes the end day itself.
-- The season changes at 8:00 (`SeasonsManager.kSeasonChangeHour`), so that holiday lasts from midnight to 8:00. The message and the moodlet come at 5:00, the neighbours' party would be planned at 11:00.
-- Fix: after EA's method, when the season is shorter than 7 days, the date moves one day earlier. It never goes before the first midnight of the season and never into the past; then EA's date stays.
-- Other readers use the same field and follow it: calendar, school and work (day off), phone, trick or treat, autonomy, conversations and wishes.
-- A holiday already set in a save stays until the next season.
+- `HolidayManager.CalculateDateTimeOfHoliday` works out the holiday's midnight as the season's end minus its hour. The hour is a float made from all hours since the game began, so in an old save the result lies some ticks before midnight.
+- `DateAndTime.DayOfWeek` then reads the day before. Calendar, school, work, phone, gift and conversation rules ask that date (`IsHolidayToday`, `IsThisDayAHoliday`): the day before is free, the holiday itself is a work day. Message, moodlet and the neighbours' party hang on an alarm in ticks and come on the right day.
+- By calculation with the game's own code this starts at about day 340 if the game keeps the tick count exact when it turns it into a float (docs/213, docs/221), and much later and less often if it rounds the count. The command `holidaymidnight_force` with `ticks` answers which of the two it is.
+- Fix: after EA's method a valid date is put on the nearest midnight, unless that is past. Counted are only dates that read as another day before.
+- A date already stored in a save stays until the next season or a change of the season length.
+
+## Taken out: `shortseasonholiday`
+
+The first version of this change moved the holiday of a season under 7 days one day earlier, because the season changes at 8:00 (`SeasonsManager.kSeasonChangeHour`). That is the code's default. The shipped tuning (`GameplayData`, instance da46c4abc19a24ff, the FNV64 of the class name) says 23.99, so that holiday already lasts the whole day. The game test had written a season that began at 8:00 by hand and could not notice.
 
 ## `ownholidayparty`
 
@@ -23,14 +27,11 @@ Code claims are [verified, decompiled] (`HolidayManager`, `SeasonsManager`, `Npc
 
 ## Not covered
 
-- Seasons of one day keep EA's date: they have no full day.
-- Changing the season length between 0:00 and 8:00 on the moved holiday gives a second, short holiday.
-- In a season of two days EA's message two days ahead lies in the past.
 - An own party that has already ended that day no longer counts, unless it was phoned in that day.
 
 ## Test
 
 Both on Baseline-BP-Spring, both need Seasons. Each command puts everything back in its own step.
 
-- `shortseasonholiday-force`: a season that began today at 8:00 and lasts 4 days is written into the game's fields, then EA's method sets the date. Off: 8 hours before the change, `verdict: BROKEN`. On: 32 hours, `verdict: FIXED`. Control, seasons of 7 days and 1 day: EA's date in both arms.
+- `holidaymidnight-force`: EA's own methods make one season of 14 days after another from day 340 on until a holiday comes out before midnight; the clock field is set to noon to ask "is today the holiday?". Off: the day before is the holiday, `verdict: BROKEN`. On: the day itself, `verdict: FIXED`. Control near day 20: right in both arms.
 - `ownholidayparty-force`: an own party in 8 hours, then EA's method plans the neighbours' party. Off: made, `verdict: BROKEN`. On: none, `verdict: FIXED`. Control, own party tomorrow: made in both arms.
