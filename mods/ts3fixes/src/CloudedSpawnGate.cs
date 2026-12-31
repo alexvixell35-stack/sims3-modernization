@@ -213,19 +213,21 @@ namespace Ts3Fixes
             int dropN = nat0 - CloudedIc.LotCount(lo, hi);
             sSgLast[lot.LotId] = new int[] { n, m, dropN };   // the check helper (CloudedSpawnGateCheck.cs) reads the seed lot's clear
             CbDiag(CloudedSpawnGateCore.ClearedLine(lot.LotId, n, m, via, kept, keptHh, dropN));
-            if (gone.Count > 0) SgLogIds(lot.LotId, goneIds, gone);
+            if (gone.Count > 0) SgLogIds(lot.LotId, goneIds, gone, dropN == goneIds.Count);
             return n + m;
         }
 
         static int sSgRound;
 
         // the ids really destroyed by this clear, for save-matrix. A line the [UserDiag] cap drops leaves the list short of total=
-        static void SgLogIds(ulong lot, List<ulong> ids, List<GameObject> gone)
+        // all = the native lot list lost exactly these objects. EA's Destroy only queues the dispose, so HasBeenDestroyed is still false here
+        // and on its own left the list empty (total=0 in every run)
+        static void SgLogIds(ulong lot, List<ulong> ids, List<GameObject> gone, bool all)
         {
             try
             {
                 List<ulong> dead = new List<ulong>();
-                for (int i = 0; i < ids.Count && i < gone.Count; i++) if (gone[i].HasBeenDestroyed) dead.Add(ids[i]);
+                for (int i = 0; i < ids.Count && i < gone.Count; i++) if (all || gone[i].HasBeenDestroyed) dead.Add(ids[i]);
                 foreach (string line in CloudedSpawnGateCore.IdLines(lot, ++sSgRound, dead)) CbDiag(line);
             }
             catch (Exception) { PatchCounters()[6022]++; }
