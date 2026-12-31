@@ -41,7 +41,7 @@ namespace Ts3Fixes
             sit.SetState((Sims3.Gameplay.Autonomy.Situation)stage.GetConstructor(new Type[] { typeof(SimArrestSituation) }).Invoke(new object[] { sit }));
             // his first order, the drive to the arrest, has not begun yet: out of the queue, its place in the story is over
             foreach (Sims3.Gameplay.Interactions.InteractionInstance i in new List<Sims3.Gameplay.Interactions.InteractionInstance>(sit.Cop.InteractionQueue.InteractionList))
-                if (i is SimArrestSituation.GoToCulpritsLocation) sit.Cop.InteractionQueue.RemoveInteractionByRef(i);
+                if (i is SimArrestSituation.GoToCulpritsLocation) { i.InteractionObjectPair.ClearCallbacks(); sit.Cop.InteractionQueue.RemoveInteractionByRef(i); }  // its end would start the next stage
             return "seated in the police car: True";
         }
 
