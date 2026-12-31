@@ -808,7 +808,7 @@ export async function refuseFirst(io: FreeIO, save: () => Promise<boolean>): Pro
     if (next !== seedLot) {
       let there = true;
       for (const id of spawn ? [pile, spawn] : [pile]) {
-        const r = await io.ag('move_object', { target: id, near: String(BigInt(next)) });
+        const r = await io.ag('move_object', { target: id, near: `lot:${BigInt(next)}` }); // a bare number is an object id to the agent
         // mutant: ["a lot the AshPile did not reach is tried","BigInt(r.result?.lot ?? 0) !== BigInt(next)","false"]
         if (BigInt(r.result?.lot ?? 0) !== BigInt(next)) { io.out(`refuse-first: object ${id} not moved to lot ${next}: ${r.error ?? r.result?.lot}`); there = false; break; }
       }
@@ -1420,6 +1420,8 @@ if (values['self-check']) {
       const r = await refuseFirst({ sleep: async () => {}, now: (() => { let t = 0; return () => t += 1000; })(), out: l => out.push(l), log: () => '', ag: async (cmd: string, args: any) => {
         if (cmd === 'list_lots') return { result: [{ id: '170' }, { id: '187' }] };
         if (cmd === 'list_objects') { const l = BigInt(args.lot) === BigInt(S) ? S : L2; const gem = l === L2 && !p.bare && !(p.gone && asked) ? [o('3', 'Gem')] : []; return { result: [o('1'), ...gem, ...(l === on && asked ? [o('2', 'AshPile')] : []), ...(p.seed && l === spawnOn && asked ? [o('4', 'Gem')] : [])] }; }
+        // as FindTarget reads it: a lot needs "lot:", a bare number is an object id
+        if (cmd === 'move_object' && !/^lot:\d+$/.test(args.near)) return { error: `no object with id ${args.near}` };
         if (cmd === 'move_object') { if (args.target === '4') { if (p.stuck) return { error: 'no free spot found there' }; spawnOn = L2; } else if (!p.moved) on = L2; return { result: { lot: String(BigInt(p.moved ?? L2)) } }; }
         if (cmd === 'object_details') return { result: { position: at, type: 'T' } };
         if (cmd !== 'reflect_call') return { ok: true };
