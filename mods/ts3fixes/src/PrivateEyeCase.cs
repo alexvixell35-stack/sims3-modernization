@@ -69,9 +69,10 @@ namespace Ts3Fixes
             if (sPeMail != null)
             {
                 Patch(sPeMail, "Run", typeof(PeMailHook), "RunHook", "RunOrig");
-                Patch(typeof(MailboxWall), "GetDoorOfSim", typeof(PeMailboxHook), "DoorHook", "DoorOrig");
             }
             else AppliedLog().Add("privateeyecase: LookThroughMail not found, mail part not patched");
+            // wallmailreturn (DeadOrders.cs) needs this one too, so it doesn't depend on LookThroughMail. The comment behind it is read by check-live-map.ts.
+            Patch(typeof(MailboxWall), "GetDoorOfSim", typeof(PeMailboxHook), "DoorHook", "DoorOrig");  // ShortcutOn("privateeyecase")
             if (sPeGarbageOk != null) Patch(typeof(PrivateEyeInteractions.SearchThroughGarbage), "Run", typeof(PeGarbageHook), "RunHook", "RunOrig");
             else AppliedLog().Add("privateeyecase: SearchThroughGarbage.success not found, garbage part not patched");
             Patch(typeof(PrivateEyeInteractions.SnoopForClues), "SnoopAlarmDelegate", typeof(PeSnoopHook), "AlarmHook", "AlarmOrig");
@@ -156,7 +157,15 @@ namespace Ts3Fixes
 
         public class PeMailboxHook
         {
+            // wallmailreturn (DeadOrders.cs, docs/12669): any door for a Sim who returns a stolen item here and has none.
             public MailboxDoor DoorHook(Sim sim)
+            {
+                bool returning = sim != null && ReferenceEquals(sWmrSim, sim);
+                if (returning) sWmrSim = null;
+                MailboxDoor d = DoorHook_v037(sim);
+                return d == null && returning ? WmrHook.AnyDoor((object)this as MailboxWall) : d;
+            }
+            public MailboxDoor DoorHook_v037(Sim sim)
             {
                 Sim marked = null;
                 MailboxWall box = (object)this as MailboxWall;
