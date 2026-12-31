@@ -47,6 +47,7 @@ namespace Ts3Fixes
                 InteractionPriority pr = new InteractionPriority(InteractionPriorityLevel.UserDirected);
                 InteractionInstance ii = shower ? Shower.TakeShower.Singleton.CreateInstance(wash, a, pr, false, true) : Bathtub.TakeBath.Singleton.CreateInstance(wash, a, pr, false, true);
                 if (ii == null || !a.InteractionQueue.AddNext(ii)) continue;
+                b.Autonomy.IncrementAutonomyDisabled();  // he must not go by himself before he is asked about
                 sBwfLot = lot; sBwfWash = a; sBwfWait = b; sBwfToilet = toilets[0];
                 DiagLine("bathwaitfamily numbers: homes with one toilet " + one + ", with a shower or bath beside it " + near + ", uses " + wash.GetType().Name);
                 return "a family member goes to wash: True";
@@ -56,9 +57,10 @@ namespace Ts3Fixes
         static string BwfForce()
         {
             if (sBwfLot == null || sBwfWash == null || sBwfWait == null) return "nobody washes; verdict: SETUP";
+            sBwfWait.Autonomy.DecrementAutonomyDisabled();
             bool held = sBwfLot.RoomLockedByPrivacy(sBwfWait, sBwfToilet.RoomId), open = FbOpenFor(sBwfWait, sBwfToilet, false);
             GameObject go = FpBwPick(sBwfWait, sBwfLot);
-            if (!held || !open) DiagLine("bathwaitfamily numbers: he does " + (sBwfWash.CurrentInteraction == null ? "nothing" : sBwfWash.CurrentInteraction.GetType().Name) + ", room " + sBwfWash.RoomId + ", toilet room " + sBwfToilet.RoomId + ", toilet in use " + sBwfToilet.InUse);
+            if (!held || !open) DiagLine("bathwaitfamily numbers: he does " + (sBwfWash.CurrentInteraction == null ? "nothing" : sBwfWash.CurrentInteraction.GetType().Name) + ", room " + sBwfWash.RoomId + ", toilet room " + sBwfToilet.RoomId + ", toilet in use " + sBwfToilet.InUse + ", the other one does " + (sBwfWait.CurrentInteraction == null ? "nothing" : sBwfWait.CurrentInteraction.GetType().Name));
             return "bathroom held by the family member: " + held + ", family rule lets the other one in: " + open + ", the wait offers the toilet: " + (go == sBwfToilet) + "; verdict: " + (!held || !open ? "SETUP" : go == sBwfToilet ? "FIXED" : "BROKEN");
         }
 
