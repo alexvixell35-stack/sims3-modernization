@@ -7,13 +7,13 @@ namespace Ts3Fixes
 {
     // worktriptime (docs/12625), ON by default (our own bug). No tuning change, no game method hooked.
     // EA remembers how long the last five trips to work took and sends the Sim off that much before the shift (Career.AverageTimeToReachWork,
-    // Occupation.CreateGoToWorkHandle). A townie out of view is put at the door by our shortcuts, so EA stored about 0 hours each time, and after
-    // five shifts he was sent off when the shift began. Seen by the player, he then comes late by the whole trip.
+    // Occupation.CreateGoToWorkHandle). A townie out of view is put at the door by our shortcuts, so EA stored about 5 minutes each time (clothes, door), and after
+    // five shifts he was sent off just before the shift. Seen by the player, he then comes late by most of the trip.
     // Career.UpdateHistoryOfTimeTakeToReachWork stores only the first time of a shift. So the shortcut stores a time that fits the distance before EA
     // stores its own. Saves heal within five shifts.
     public static partial class Fixes
     {
-        const int kWttWould = 121060;  // trips that will be stored as no time (off) / stored with a time that fits (on) / errors
+        const int kWttWould = 121060;  // trips that will be stored too short (off) / stored with a time that fits (on) / errors
         const float kWttMaxHours = 1.5f;  // EA lets a Sim start up to 2 hours early
 
         // only while the check runs: Sim id -> hours that fit the distance, for each trip the shortcut took

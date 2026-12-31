@@ -316927,10 +316927,10 @@
   },
   {
     "id": "worktriptime-force",
-    "bug": "a trip to work out of view is stored as taking no time (docs/12625)",
+    "bug": "a trip to work out of view is stored far too short (docs/12625)",
     "fix": "ts3fixes WorkTripTime.cs: worktriptime (default on), docs/12625",
     "save": "Baseline-SV-Spring",
-    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2329b).",
     "expect": "A real morning in town. off: most trips the shortcut took are stored with less than half the time that fits the distance, BROKEN. on: not, FIXED.",
     "switches": [
       "worktriptime"
