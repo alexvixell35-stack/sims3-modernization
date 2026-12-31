@@ -316926,6 +316926,386 @@
     }
   },
   {
+    "id": "roommatebin-force",
+    "bug": "an NPC roommate in a family saved to the library comes back as a member nobody can ever select (docs/12663)",
+    "fix": "ts3fixes StrayFamily.cs: roommatebin (default on, EA bug fix), docs/12663",
+    "save": "any world",
+    "note": "A selected Sim. The family is made for the test. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A family of two with a roommate is stored and read back. off: one member of the copy can never be selected, BROKEN. on: none, FIXED. A copy for a move to another town from a house keeps the flag in both.",
+    "switches": [
+      "roommatebin"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatebin": false
+        },
+        "mustMatch": "\"roommatebin\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommateBinCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommateBinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatebin": true
+        },
+        "mustMatch": "\"roommatebin\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommateBinCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommateBinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatebin": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "roommatebin force (switch off): library copy: members 2, never selectable 1, known as roommates 0; copy for a move: never selectable 1; the roommate at home still one: True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "roommatebin force (switch on): library copy: members 2, never selectable 0, known as roommates 0; copy for a move: never selectable 1; the roommate at home still one: True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "roommatebin result (switch off): would 121500=1, done 121501=0, errors 121502=0"
+        ],
+        "noMatch": [
+          "roommatebin result (switch off): would 121500=0, done 121501=0, errors 121502=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "roommatebin force (switch on): library copy: members 2, never selectable 0, known as roommates 0; copy for a move: never selectable 1; the roommate at home still one: True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "roommatebin force (switch on): library copy: members 2, never selectable 0, known as roommates 0; copy for a move: never selectable 1; the roommate at home still one: True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "roommatebin result (switch on): would 121500=0, done 121501=1, errors 121502=0"
+        ],
+        "noMatch": [
+          "roommatebin result (switch on): would 121500=0, done 121501=1, errors 121502=2",
+          "roommatebin result (switch on): would 121500=0, done 121501=0, errors 121502=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ensorcelhome-force",
+    "bug": "a local under Ensorcel is taken home from university or Oasis Landing and stays in the family (docs/12663)",
+    "fix": "ts3fixes StrayFamily.cs: ensorcelhome (default on, EA bug fix), docs/12663",
+    "save": "any world",
+    "note": "Showtime (EP6) installed, a selected Sim at home. The local is made for the test. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Shows only the step that gives the local back, not a real way home (that is read from the code). A local gets the moodlet, is the selected Sim and has no genie any more; then the step runs. off: nobody gave him back, BROKEN. on: back with his own family and one of the family selected, FIXED. Alone with a roommate he must stay in both. The family size depends on the save.",
+    "switches": [
+      "ensorcelhome"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ensorcelhome": false
+        },
+        "mustMatch": "\"ensorcelhome\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EnsorcelHomeCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "local there: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EnsorcelHomeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EnsorcelHomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ensorcelhome": true
+        },
+        "mustMatch": "\"ensorcelhome\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EnsorcelHomeCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "local there: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EnsorcelHomeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EnsorcelHomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ensorcelhome": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "ensorcelhome force (switch off): family 6, under the spell 7, on the way home 7; the local is back with his own family: False, spell ended: False; selected Sim is one of the family: False; alone with a roommate he stayed: True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "ensorcelhome force (switch on): family 6, under the spell 7, on the way home 6; the local is back with his own family: True, spell ended: True; selected Sim is one of the family: True; alone with a roommate he stayed: True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ensorcelhome result (switch off): would 121504=1, done 121505=0, errors 121506=0"
+        ],
+        "noMatch": [
+          "ensorcelhome result (switch off): would 121504=0, done 121505=0, errors 121506=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "ensorcelhome force (switch on): family 6, under the spell 7, on the way home 6; the local is back with his own family: True, spell ended: True; selected Sim is one of the family: True; alone with a roommate he stayed: True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "ensorcelhome force (switch on): family 6, under the spell 7, on the way home 6; the local is back with his own family: True, spell ended: True; selected Sim is one of the family: True; alone with a roommate he stayed: True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "ensorcelhome result (switch on): would 121504=0, done 121505=1, errors 121506=0"
+        ],
+        "noMatch": [
+          "ensorcelhome result (switch on): would 121504=0, done 121505=1, errors 121506=2",
+          "ensorcelhome result (switch on): would 121504=0, done 121505=0, errors 121506=0"
+        ]
+      },
+      "local there: True": {
+        "match": [
+          "ensorcelhome make (switch off): local there: True"
+        ],
+        "noMatch": [
+          "ensorcelhome make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
