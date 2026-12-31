@@ -316930,7 +316930,7 @@
     "bug": "a broken toilet counts as the best one (docs/12626)",
     "fix": "ts3fixes FacilityBroken.cs: facilitybroken (default on), docs/12626",
     "save": "Baseline-SV-Spring",
-    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2330a).",
     "expect": "A lot of the town with two toilets, the planner itself is asked. The near toilet is broken. off: the working one still loses its score, BROKEN. on: it keeps it, FIXED.",
     "switches": [
       "facilitybroken"

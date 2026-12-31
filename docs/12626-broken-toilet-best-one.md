@@ -1,6 +1,6 @@
 # 12626. A broken toilet is not the best one (2026-12-31)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/FacilityBroken.cs`, check in `FacilityBrokenChecks.cs`. No tuning file changes, nothing new in a save, no game method hooked.
+Status: proven in game 2026-12-31 (forced run solo-2330a). Source `mods/ts3fixes/src/FacilityBroken.cs`, check in `FacilityBrokenChecks.cs`. No tuning file changes, nothing new in a save, no game method hooked.
 This is a bug of this project, not of the game. Mutation run: skipped.
 
 | Switch | Default | Counters (counted / left out / errors) |
@@ -22,3 +22,14 @@ The planner's search for a Sim in a line and the one for the next step of a chai
 Not covered: a working object the Sim cannot get to still counts.
 
 How much later Sims went to the toilet because of this is not measured. The score is one of several; a Sim with an urgent need usually goes anyway.
+
+## Result (2026-12-31, run solo-2330a)
+
+Sunset Valley, simler90's core in the game, a lot with two toilets, switch off then on in one load, errors 0. The planner itself was asked for a townie standing at the near toilet.
+
+| Score factor of the working toilet, 13 m away | Off | On |
+|---|---|---|
+| Near toilet works | 0.1 | 0.1 |
+| Near toilet broken | 0.1 | 1 |
+
+Not tested: which toilet a Sim then walks to and when.
