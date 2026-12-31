@@ -9,7 +9,7 @@ using Sims3.Gameplay.Core;
 namespace Ts3Agent
 {
     // boardreload_force (docs/2292): the boarding school car over a save and a load. Keeps no state.
-    //   {op: "call"}    selects a household with a pupil, enrols them (EA's dialog and the payment left out) and sends the car
+    //   {op: "call"}    enrols a pupil of the active household (EA's dialog and the payment left out) and sends the car
     //   {op: "look"}    driving: the car is on its way; atschool: the pick-up is over and the pupil is enrolled
     //   {op: "verdict"} is the pupil at the school or being fetched, or out of it?
     public static partial class Handlers
@@ -21,16 +21,11 @@ namespace Ts3Agent
             RequireLive();
             string op = a.Str("op", "look");
             if (op == "call")
-                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                foreach (Sim s in Household.ActiveHousehold.Sims)
                 {
-                    if (!s.IsHuman || !(s.SimDescription.Child || s.SimDescription.Teen) || s.LotHome == null || s.Household.IsSpecialHousehold || !s.LotHome.HasValidStreetParking()) continue;
-                    Sim grown = null;
-                    foreach (Sim o in s.Household.Sims) if (o.IsHuman && o.SimDescription.YoungAdultOrAbove) grown = o;
-                    if (grown == null) continue;
-                    PlumbBob.ForceSelectActor(grown);
+                    if (!s.IsHuman || !(s.SimDescription.Child || s.SimDescription.Teen)) continue;
                     s.InteractionQueue.CancelAllInteractions();
                     if (s.LotCurrent != s.LotHome) s.SetPosition(s.LotHome.EntryPoint());
-                    break;
                 }
             SimDescription pupil = null;
             foreach (SimDescription d in Household.ActiveHousehold.SimDescriptions)
