@@ -1,6 +1,6 @@
 # 12668. Two fixes that did not find the handler they should remove (2026-12-31)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/LotCallbacks80.cs` (docs/611), `TreasureSpawn74.cs` (docs/607), `PregMoodUnsub.cs`; checks `HandlerMissChecks.cs`. No new switch, no new counter, no tuning file changes, nothing in a save. Our own bugs, both switches are on by default. Mutation run: skipped.
+Status: proven in game 2026-12-31 (forced run solo-2379a). Sources `mods/ts3fixes/src/LotCallbacks80.cs` (docs/611), `TreasureSpawn74.cs` (docs/607), `PregMoodUnsub.cs`; checks `HandlerMissChecks.cs`. No new switch, no new counter, no tuning file changes, nothing in a save. Our own bugs, both switches are on by default. Mutation run: skipped.
 
 ## What was measured
 
@@ -32,3 +32,22 @@ The rule for our code: never remove or look for a handler with something kept fr
 ## Test
 
 `lotmgrcallbacks-force` and `tspawninvdup-force` drive the live lists. The older `lotmgrcallbacks-check` and `tspawninvdup-check` only test a model and could not see this.
+
+## Result (2026-12-31, runs solo-2379a and tl-trip8)
+
+Sunset Valley, simler90's core installed. All checks passed, no errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `lotmgrcallbacks` | Forced: one more world load, copies of the door question | 2 | 1 |
+| `lotmgrcallbacks` | Forced: the same for the group save | 2 | 1 |
+| `tspawninvdup` | Forced: how often a treasure place hears that its treasure is taken, after the load, the arrival and one more step | 1, 2, 3 | 1, 1, 1 |
+
+A real trip to France and back, both switches on, against the same trip before this repair:
+
+| | Before | Now |
+|---|---|---|
+| Copies of the door question at home, in France, back home | 1, 2, 3 | 1, 1, 1 |
+| Extra treasure handlers removed | not measured | 335 |
+
+No treasure was picked up on the trip, so a trap or door that switches back was not seen in play.

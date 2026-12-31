@@ -316930,7 +316930,7 @@
     "bug": "after each world load the door question and the object group save are answered once more, although the fix is on (docs/12668)",
     "fix": "ts3fixes LotCallbacks80.cs: lotmgrcallbacks (default on, EA bug fix), docs/611, docs/12668",
     "save": "any world",
-    "note": "Drives the two live lists: the fix's step before a world load, then the game's own add with a handler made at that moment. Both lists are put back to one copy. The other four lists were never affected. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Drives the two live lists: the fix's step before a world load, then the game's own add with a handler made at that moment. Both lists are put back to one copy. The other four lists were never affected. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2379a).",
     "expect": "off: one more copy in both lists, BROKEN. on: one copy, FIXED. Before this repair the switch on gave one more copy too.",
     "switches": [
       "lotmgrcallbacks"
@@ -317052,7 +317052,7 @@
     "bug": "the place of a tomb treasure still hears two or three times that its treasure was taken, although the fix is on (docs/12668)",
     "fix": "ts3fixes TreasureSpawn74.cs: tspawninvdup (default on, EA bug fix), docs/607, docs/12668",
     "save": "any world",
-    "note": "Makes a treasure place and a pile of ancient coins outside the world (World Adventures) and runs the game's own SetupEventListening three times, as a load and an arrival do. Both are taken away again. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Makes a treasure place and a pile of ancient coins outside the world (World Adventures) and runs the game's own SetupEventListening three times, as a load and an arrival do. Both are taken away again. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2379a).",
     "expect": "off: 1, 2 and 3 copies, BROKEN. on: always 1, FIXED. Before this repair the switch on gave 1, 2 and 3 too.",
     "switches": [
       "tspawninvdup"
