@@ -316930,7 +316930,7 @@
     "bug": "Cancel in the box for a light level or colour still changes the light (docs/12670)",
     "fix": "ts3fixes LightCancel.cs: lightcancel (default on, EA bug fix), docs/12670",
     "save": "any world",
-    "note": "A lamp on the home lot. Late Night (EP3) for the club light, Generations (EP4) for the globe lamp. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A lamp on the home lot. Late Night (EP3) for the club light, Generations (EP4) for the globe lamp. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2381a).",
     "expect": "EA's commands run with the empty answer that Cancel gives. off: level 1 and the custom colours, BROKEN. on: all as before, FIXED. A real answer (4) is taken in both.",
     "switches": [
       "lightcancel"
@@ -317125,7 +317125,7 @@
     "bug": "a delay for the room reaches only the club spot light that was clicked (docs/12670)",
     "fix": "ts3fixes GoboRoom.cs: goboroom (default on, EA bug fix), docs/12670",
     "save": "any world",
-    "note": "Late Night (EP3) installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Late Night (EP3) installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2381a).",
     "expect": "Two lamps in one room get the order for this light, then for this room. Then the second lamp is turned off and the room gets a third order. off: the second one keeps delay 0, BROKEN. on: both have 5, then 10, and the motor of the lamp that is off stays at rest, FIXED.",
     "switches": [
       "goboroom"
@@ -317320,7 +317320,7 @@
     "bug": "no Go to Library and Go to Gym at an art gallery (docs/12670)",
     "fix": "ts3fixes GalleryGo.cs: gallerygo (default on, EA bug fix), docs/12670",
     "save": "any world",
-    "note": "A town with a library and a gym (Sunset Valley). Built 2026-12-31 from code, not yet run in game.",
+    "note": "A town with a library and a gym (Sunset Valley). Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2381a).",
     "expect": "The game's menu test for a Sim with both traits, on this lot as it is and as an art gallery. off: not offered at the gallery, BROKEN. on: offered, FIXED.",
     "switches": [
       "gallerygo"

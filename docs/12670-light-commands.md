@@ -1,6 +1,6 @@
 # 12670. Cancel at a light, a delay for the room, and the way from the gallery (2026-12-31)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/LightCancel.cs`, `GoboRoom.cs` and `GalleryGo.cs`, checks in `LightCancelChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-31 (forced run solo-2381a). Sources `mods/ts3fixes/src/LightCancel.cs`, `GoboRoom.cs` and `GalleryGo.cs`, checks in `LightCancelChecks.cs`. No tuning file changes, nothing new in a save.
 Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -27,3 +27,20 @@ Not covered: the fairy's wing colour, where Cancel sets the same colour again. L
 
 `lightcancel-force`, `goboroom-force` and `gallerygo-force`, each in one step after the lamps are bought. The bought lamps stay on the lot; what the step changes on lamps, traits and the lot is put back. Without a globe lamp or a club light on the home lot, `lightcancel-force` ends in "verdict: SETUP" and does not count as passed.
 The box waits for a click, which the test command may not do. So the check gives the answer in the place where the box would give it: the empty text for Cancel, as `StringInputDialog.OnEnd` leaves it, and "4" as a real answer. Everything before and after it is the game's command. That a real press of Cancel gives this empty text is read in the code, not shown by the test. Of the seven commands the test runs four (level, colour, globe colour, club light); bubble column, hologram plant and stage light are not tested.
+
+## Result (2026-12-31, run solo-2381a)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `lightcancel` | Own level 3 (lamp at level 2), then Cancel for this light | Level 1, own 1 | Unchanged |
+| `lightcancel` | The same for the whole house | Level 1, own 1 | Unchanged |
+| `lightcancel` | Red lamp, globe lamp and club light, then Cancel in the colour box | Custom colour | Red |
+| `lightcancel` | A real answer (4) | Taken | Taken |
+| `goboroom` | Delay 5 for the room, two club spot lights | 5 and 0 | 5 and 5 |
+| `goboroom` | Delay 10 for the room, the second lamp switched off | 10 and 0 | 10 and 10, its motor stays at rest |
+| `gallerygo` | Library and Gym offered at an art gallery | No, no | Yes, yes |
+| `gallerygo` | The same without the traits | No, no | No, no |
+
+Forced: Cancel is the empty answer that the game's box gives, no window was opened. A lit lamp without motion, the bubble column, the hologram plant and the stage light were not tested. Not seen in a natural run.
