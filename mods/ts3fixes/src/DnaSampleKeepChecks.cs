@@ -82,8 +82,6 @@ namespace Ts3Fixes
                 if (pocket) { sDnkProbe = away; sDnkDonor = donor.SimDescriptionId; away = null; }
                 bool valid = pocket && sDnkProbe.IsDataValid();
                 bool mixed = pocket && sim.Inventory.TryToAdd(here) && list(sDnkProbe);  // one stack with a sample that can be cloned: the station must still offer it
-                DnkTrip(here, back);  // a valid sample again: the next step must take the probe only
-                GameObject.ValidateDataDrivenObjects();  // EA's step at every world start; the object is gone one step later: see "after"
                 string text = "donor away: " + premise + ", import living donor: " + living + ", gone donor: " + gone + ", away donor: " + kept + " (same donor " + same + "), name '" + name + "', in pocket: " + pocket + ", valid: " + valid
                     + ", station offers living: " + cloneHere + ", away: " + cloneAway + ", mixed stack: " + mixed + "; verdict: ";
                 if (!premise || !living || gone || !cloneHere || !pocket) return text + "SETUP";
@@ -97,6 +95,16 @@ namespace Ts3Fixes
                 if (donor != null && sDnkProbe == null) MiniSimDescription.RemoveMSD(donor.SimDescriptionId);
                 if (donor != null) donor.Dispose();
             }
+        }
+
+        // EA's step at every world start. A step of its own: EA's search does not know an object made in the same step.
+        static string DnkWorldStart()
+        {
+            if (sDnkProbe == null) return "run force first; verdict: SETUP";
+            bool found = false;
+            foreach (IDataDrivenObject o in Sims3.Gameplay.Queries.GetObjects<IDataDrivenObject>()) if (object.ReferenceEquals(o, sDnkProbe)) found = true;
+            GameObject.ValidateDataDrivenObjects();
+            return "sample known to the world: " + found + "; verdict: " + (found ? "READY" : "SETUP");
         }
 
         // One step after the world-start check: is the sample still in the pocket? Then everything of the check is cleared.
@@ -138,7 +146,7 @@ namespace Ts3Fixes
             try
             {
                 int[] c = PatchCounters();
-                if (what == "result") line += "would " + slot + "=" + (c[slot] > 0 ? 1 : 0) + ", fixed " + (slot + 1) + "=" + (c[slot + 1] > 0 ? 1 : 0) + ", errors " + (slot + 2) + "=" + c[slot + 2];
+                if (what == "result") line += "would " + slot + "=" + (c[slot] > 0 ? 1 : 0) + ", done " + (slot + 1) + "=" + (c[slot + 1] > 0 ? 1 : 0) + ", errors " + (slot + 2) + "=" + c[slot + 2];
                 else { if (what == "force") for (int i = 0; i < count; i++) c[slot + i] = 0; line += run(); }
             }
             catch (ResetException) { throw; }
@@ -148,7 +156,7 @@ namespace Ts3Fixes
         }
         delegate string DnkRunFn();
 
-        public static object DnaSampleKeepCheck(string what) { return DnkCheckLine("dnasamplekeep", kDnkWould, 6, what, what == "after" ? new DnkRunFn(DnkAfter) : new DnkRunFn(DnkForce)); }
+        public static object DnaSampleKeepCheck(string what) { return DnkCheckLine("dnasamplekeep", kDnkWould, 6, what, what == "world" ? new DnkRunFn(DnkWorldStart) : what == "after" ? new DnkRunFn(DnkAfter) : new DnkRunFn(DnkForce)); }
         public static object SampleCollectorCheck(string what) { return DnkCheckLine("samplecollector", kSmpColWould, 3, what, new DnkRunFn(SmpColForce)); }
     }
 }

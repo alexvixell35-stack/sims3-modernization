@@ -317007,6 +317007,27 @@
         "args": {
           "path": "Ts3Fixes.Fixes.DnaSampleKeepCheck",
           "args": [
+            "world"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: READY",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm world start"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DnaSampleKeepCheck",
+          "args": [
             "after"
           ]
         },
@@ -317050,6 +317071,27 @@
         "max": 900,
         "timeoutS": 60,
         "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DnaSampleKeepCheck",
+          "args": [
+            "world"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: READY",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm world start"
       },
       {
         "cmd": "set_speed",
