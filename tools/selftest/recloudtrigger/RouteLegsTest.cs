@@ -69,7 +69,7 @@ namespace Ts3Fixes
         public class Boat : Vehicle { }
         public class Bicycle : Vehicle { }
         public class SimDesc { public ulong SimDescriptionId; }
-        public class Sim { public SimDesc SimDescription; public ObjId ObjectId; public SimRoutingComponent SimRoutingComponent = new SimRoutingComponent(); public Vector3 Position; public bool HasBeenDestroyed; }
+        public class Sim { public static Sim ActiveActor; public SimDesc SimDescription; public ObjId ObjectId; public SimRoutingComponent SimRoutingComponent = new SimRoutingComponent(); public Vector3 Position; public bool HasBeenDestroyed; }
         public class Lot { public float X, Z; public float[] Box { get { return new float[] { X - 20, Z - 20, X + 20, Z + 20 }; } } }
         static class LotManager { public static Lot GetLotAtPoint(Vector3 p) { foreach (Lot l in sLots) if (CldDist(p, l) == 0) return l; return null; } }
         class PlAnchor { public Vector3 P; public double ExtraS; public bool Dest; }
@@ -89,7 +89,7 @@ namespace Ts3Fixes
         static void DiagLine(string s) { sLog.Add(s); }
         static bool MgLogOn() { return Instantiator.kCloudedRecloudRouteLog; }
         static bool ShortcutOn(string name) { return true; }
-        static bool sRvQuiet; static int sWsRawEnd;
+        static bool sRvQuiet; static int sWsRawEnd, sPfFar;
         static string sRtHeld; static bool RtHeld(string why) { sHeld = sRtHeld = why; return true; }
         static bool sSampleOn = true; static bool RtSampleOn() { return sSampleOn; }
         static string RtSampled(RtMover x, RecloudTriggerCore.RoutePath r, float[] box) { return "longer-than-segments"; }
