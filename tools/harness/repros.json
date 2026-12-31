@@ -316926,6 +316926,446 @@
     }
   },
   {
+    "id": "futurejob-force",
+    "bug": "a job stays behind on the way to and from Oasis Landing (docs/12665)",
+    "fix": "ts3fixes FutureJob.cs: futurejob (default on, EA bug fix), docs/12665",
+    "save": "any world",
+    "note": "A town with an office (Business career). Into the Future is not needed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Way home: a painter and an office worker who got further, a new job, and three that must stay. off: nothing comes home, BROKEN. on: all three do, FIXED. Second arrival: off the job of the first trip, BROKEN. on: the one from home, FIXED.",
+    "switches": [
+      "futurejob"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "futurejob": false
+        },
+        "mustMatch": "\"futurejob\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureJobCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureJobCheck",
+          "args": [
+            "arrive"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureJobCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "futurejob": true
+        },
+        "mustMatch": "\"futurejob\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureJobCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureJobCheck",
+          "args": [
+            "arrive"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureJobCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "futurejob": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "futurejob force (switch off): Painter 3/10 with 5/20 there: Painter 3/10; Business 2/10, there Business 2/0 then 3/30: Business 2/10; none, Painter 4/40 there: none; must stay: Business 2/10, Business 2/10, Painter 6/60; verdict: BROKEN",
+          "futurejob arrive (switch off): left with Painter 2/20, at home now Painter 5/50: Painter 2/20; Business 3/30: Painter 2/20; left with none, now Painter 4/40: none; Painter given up at home: Painter 2/20; only there: Painter 2/20; quit long ago, taken again there: Painter 2/20; pension there, now Painter 4/40: none, pension True; promoted at home: level comes along False, free skill False; as with simler90's core, quit at home since: Painter 2/20, pension at home: Painter 2/20, pension True; work outfit kept when he has no job at home True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "futurejob force (switch on): Painter 3/10 with 5/20 there: Painter 5/20; Business 2/10, there Business 2/10 then 3/30: Business 3/30; none, Painter 4/40 there: Painter 4/40; must stay: Business 2/10, Business 2/10, Painter 6/60; verdict: FIXED",
+          "futurejob arrive (switch on): left with Painter 2/20, at home now Painter 5/50: Painter 5/50; Business 3/30: Business 3/30; left with none, now Painter 4/40: Painter 4/40; Painter given up at home: none; only there: Painter 2/20; quit long ago, taken again there: Painter 2/20; pension there, now Painter 4/40: Painter 4/40, pension False; promoted at home: level comes along True, free skill False; as with simler90's core, quit at home since: none, pension at home: Painter 2/20, pension False; work outfit kept when he has no job at home True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "futurejob result (switch off): would 121550=1, done 121551=0, errors 121552=0"
+        ],
+        "noMatch": [
+          "futurejob result (switch off): would 121550=0, done 121551=0, errors 121552=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "futurejob force (switch on): Painter 3/10 with 5/20 there: Painter 5/20; Business 2/10, there Business 2/10 then 3/30: Business 3/30; none, Painter 4/40 there: Painter 4/40; must stay: Business 2/10, Business 2/10, Painter 6/60; verdict: FIXED",
+          "futurejob arrive (switch on): left with Painter 2/20, at home now Painter 5/50: Painter 5/50; Business 3/30: Business 3/30; left with none, now Painter 4/40: Painter 4/40; Painter given up at home: none; only there: Painter 2/20; quit long ago, taken again there: Painter 2/20; pension there, now Painter 4/40: Painter 4/40, pension False; promoted at home: level comes along True, free skill False; as with simler90's core, quit at home since: none, pension at home: Painter 2/20, pension False; work outfit kept when he has no job at home True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "futurejob force (switch on): Painter 3/10 with 5/20 there: Painter 5/20; Business 2/10, there Business 2/10 then 3/30: Business 3/30; none, Painter 4/40 there: Painter 4/40; must stay: Business 2/10, Business 2/10, Painter 6/60; verdict: WRONG",
+          "futurejob arrive (switch on): left with Painter 2/20, at home now Painter 5/50: Painter 5/50; Business 3/30: Business 3/30; left with none, now Painter 4/40: Painter 4/40; Painter given up at home: none; only there: Painter 2/20; quit long ago, taken again there: Painter 2/20; pension there, now Painter 4/40: Painter 4/40, pension False; promoted at home: level comes along True, free skill False; as with simler90's core, quit at home since: none, pension at home: Painter 2/20, pension False; work outfit kept when he has no job at home True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "futurejob result (switch on): would 121550=0, done 121551=1, errors 121552=0"
+        ],
+        "noMatch": [
+          "futurejob result (switch on): would 121550=0, done 121551=1, errors 121552=2",
+          "futurejob result (switch on): would 121550=0, done 121551=0, errors 121552=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "propertyworth-force",
+    "bug": "a family saved with its house loses the worth of its businesses and second homes (docs/12665)",
+    "fix": "ts3fixes PropertyWorth.cs: propertyworth (default on, EA bug fix), docs/12665",
+    "save": "any world",
+    "note": "A selected Sim with a home, and an empty house for sale in the town. The numbers depend on both. The family is reset by the save. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The family gets a second home. Phone: off a move is refused, BROKEN, on allowed, FIXED. Then the family is saved with its house. off: the copy gets nothing for the second home, BROKEN. on: its worth, FIXED. The family has its old cash afterwards.",
+    "switches": [
+      "propertyworth"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "propertyworth": false
+        },
+        "mustMatch": "\"propertyworth\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PropertyWorthCheck",
+          "args": [
+            "phone"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PropertyWorthCheck",
+          "args": [
+            "pack"
+          ]
+        },
+        "mustMatch": "second home bought True, packing started",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 30,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PropertyWorthCheck",
+          "args": [
+            "packed"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PropertyWorthCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "propertyworth": true
+        },
+        "mustMatch": "\"propertyworth\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PropertyWorthCheck",
+          "args": [
+            "phone"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PropertyWorthCheck",
+          "args": [
+            "pack"
+          ]
+        },
+        "mustMatch": "second home bought True, packing started",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 30,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PropertyWorthCheck",
+          "args": [
+            "packed"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PropertyWorthCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "propertyworth": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "propertyworth phone (switch off): cash and house 60000, second home 20000, the move window counts 20000; allowed when half of it is needed False, when more than all is needed False, without it True; verdict: BROKEN",
+          "propertyworth packed (switch off): cash 20000, empty lot 5000, properties 20000: the copy got 25000, for the properties 0; the family has 20000 afterwards; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "propertyworth phone (switch on): cash and house 60000, second home 20000, the move window counts 20000; allowed when half of it is needed True, when more than all is needed False, without it True; verdict: FIXED",
+          "propertyworth packed (switch on): cash 20000, empty lot 5000, properties 20000: the copy got 45000, for the properties 20000; the family has 20000 afterwards; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "propertyworth result (switch off): would 121560=1, done 121561=0, errors 121562=0"
+        ],
+        "noMatch": [
+          "propertyworth result (switch off): would 121560=0, done 121561=0, errors 121562=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "propertyworth phone (switch on): cash and house 60000, second home 20000, the move window counts 20000; allowed when half of it is needed True, when more than all is needed False, without it True; verdict: FIXED",
+          "propertyworth packed (switch on): cash 20000, empty lot 5000, properties 20000: the copy got 45000, for the properties 20000; the family has 20000 afterwards; verdict: FIXED"
+        ],
+        "noMatch": [
+          "propertyworth phone (switch on): cash and house 60000, second home 20000, the move window counts 20000; allowed when half of it is needed True, when more than all is needed False, without it True; verdict: WRONG",
+          "propertyworth packed (switch on): cash 20000, empty lot 5000, properties 20000: the copy got 45000, for the properties 20000; the family has 20000 afterwards; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "propertyworth result (switch on): would 121560=0, done 121561=1, errors 121562=0"
+        ],
+        "noMatch": [
+          "propertyworth result (switch on): would 121560=0, done 121561=1, errors 121562=2",
+          "propertyworth result (switch on): would 121560=0, done 121561=0, errors 121562=0"
+        ]
+      },
+      "second home bought True, packing started": {
+        "match": [
+          "propertyworth pack (switch off): second home bought True, packing started"
+        ],
+        "noMatch": [
+          "propertyworth pack (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
