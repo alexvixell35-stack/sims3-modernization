@@ -1,5 +1,8 @@
 # Handoff: RC lane B, rc1219-golive-hold (2026-12-17)
 
+**2026-12-31: bug 1 is a test fault, not a clouding fault.** `picker_play` chose the role-Sim household "Angelista" on Floodgate
+Apartments (all four members `IsNeverSelectable`) instead of the playable "Angelista" on Air Spray. It skips such households now.
+
 Branch `bugfix/rc1219-golive-hold` from `dev/integration/clouding-1216-main` (a13e7c886f, ts3native 0.36.368-cm1216).
 Worktree `.claude/worktrees/rc1219-golive-hold`. Stopped early: context hook hit the cap during the first read pass.
 Nothing built, no code changed, no counters reserved yet, no game runs, no background processes alive.

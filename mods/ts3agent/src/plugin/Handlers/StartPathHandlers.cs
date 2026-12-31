@@ -120,7 +120,7 @@ namespace Ts3Agent
 
         // picker_play {name?}: the in-world flow: the household's info panel "approve" (HouseholdSelectApproved) and the Play
         // arrow (OnNavigation Play -> PlayGame single task -> PlayFlowModel.PlayExisting). Default: the first household by name
-        // with a home lot, humans and not the active one. min_humans N: only households with N+ human teen-or-older members.
+        // with a home lot, humans, a Sim that can be selected, and not the active one. min_humans N: only households with N+ human teen-or-older members.
         static object PickerPlay(Args a)
         {
             PlayFlowController c = Picker();
@@ -130,6 +130,7 @@ namespace Ts3Agent
             foreach (Household h in Household.sHouseholdList)
             {
                 if (h == null || h.LotHome == null || h.IsSpecialHousehold || h.IsServiceNpcHousehold || h == Household.ActiveHousehold || h.NumMembers == 0) continue;
+                if (!AnySelectable(h)) continue;
                 if (minHumans > 0)
                 {
                     int n = 0;
@@ -155,6 +156,14 @@ namespace Ts3Agent
             r["lot"] = target.LotHome.Name;
             r["note"] = "Play queued as a UI single task: poll picker_state until live and target_active";
             return r;
+        }
+
+        // EA's BinCommon.ActivateSim skips IsNeverSelectable: a home of role Sims only (Bridgeport's second "Angelista",
+        // Floodgate Apartments) can never go live
+        static bool AnySelectable(Household h)
+        {
+            foreach (SimDescription sd in h.AllSimDescriptions) if (sd != null && !sd.IsNeverSelectable) return true;
+            return false;
         }
 
         // picker_bin {name?}: the library flow (ImportFlow): approve a household-only bin entry with humans
