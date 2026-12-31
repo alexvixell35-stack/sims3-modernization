@@ -316999,7 +316999,7 @@
         "args": {
           "speed": "normal"
         },
-        "waitS": 6,
+        "waitS": 1,
         "note": "time for it to happen"
       },
       {
@@ -317077,7 +317077,7 @@
         "args": {
           "speed": "normal"
         },
-        "waitS": 6,
+        "waitS": 1,
         "note": "time for it to happen"
       },
       {

@@ -184,7 +184,8 @@ namespace Ts3Fixes
             if (sDodBox == null) return "no wall mailbox; verdict: SETUP";
             sDodThings.Add(sDodBox);
             typeof(MailboxWall).GetField("mDoors", kInstAll).SetValue(sDodBox, new MailboxDoor[] { new MailboxDoor(Slots.Hash("Front")) });  // that model has one place to stand
-            bool placed = DodSpot(sDodBox, me.Position);
+            bool placed = DodSpot(sDodBox, street.LotCurrent == me.LotCurrent ? street.Position : me.Position);
+            for (int i = 0; i < 40 && (!placed || LotManager.GetLotAtPoint(sDodBox.Position) != me.LotCurrent); i++) placed = DodSpot(sDodBox, me.LotCurrent.GetRandomPosition(false, true));
             sDodBox.AddToWorld();
             sDodItem = DodThing("BookWritten", ProductVersion.BaseGame) ?? DodThing("mosquitoRepellent", ProductVersion.EP10);
             if (sDodItem == null) return "nothing to steal; verdict: SETUP";
