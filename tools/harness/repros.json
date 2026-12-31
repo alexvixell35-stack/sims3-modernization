@@ -316930,7 +316930,7 @@
     "bug": "a day off taken for a match also costs the next training day (docs/12657)",
     "fix": "ts3fixes LeaveDays.cs: matchsickday (default on, EA bug fix), docs/12657",
     "save": "any world",
-    "note": "Any town. Uses the career data of Professional Sports. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Any town. Uses the career data of Professional Sports. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2367a).",
     "expect": "A stand-in athlete takes one paid day off three hours before a match. Then the next training day runs from start to end. off: the day is still there after the match, off for that training too, paid only at its end, BROKEN. on: used up and paid at the match, at the training, no second pay at its end, FIXED.",
     "switches": [
       "matchsickday"
@@ -317095,7 +317095,7 @@
     "bug": "a graduation at the weekend costs the family the next working or school day (docs/12657)",
     "fix": "ts3fixes LeaveDays.cs: weekendgraduation (default on, EA bug fix), docs/12657",
     "save": "any world",
-    "note": "Any town, a family. No graduation may be under way. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Any town, a family. No graduation may be under way. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2367a).",
     "expect": "The game graduates the selected Sim ten minutes into a Saturday and into a Wednesday, with a job from Monday to Friday. off: off on Monday too, BROKEN. on: at work on Monday, FIXED. Wednesday is the same in both.",
     "switches": [
       "weekendgraduation"
@@ -317260,7 +317260,7 @@
     "bug": "the birthday of a makeover client ends the job (docs/12657)",
     "fix": "ts3fixes MakeoverBirthday.cs: makeoverbirthday (default on, EA bug fix), docs/12657",
     "save": "any world",
-    "note": "Ambitions (EP2) installed. A town with people out of the active lot. The birthday of the townsperson is made due for the length of the call. Nobody ages in the test. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Ambitions (EP2) installed. A town with people out of the active lot. The birthday of the townsperson is made due for the length of the call. Nobody ages in the test. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2367a).",
     "expect": "The birthday alarm of a townsperson rings while he is the client of a makeover, and once more when the job is gone. off: the birthday begins during the job, BROKEN. on: only after it, FIXED.",
     "switches": [
       "makeoverbirthday"

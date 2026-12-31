@@ -1,6 +1,6 @@
 # 12657. Days off that cost too much, and a client's birthday (2026-12-31)
 
-Status: built from code, NOT RUN in game. Four source files in `mods/ts3fixes/src`: `LeaveDays.cs` (`matchsickday`, `weekendgraduation`) and `MakeoverBirthday.cs` (`makeoverbirthday`), with their checks in `LeaveDaysChecks.cs` and `MakeoverBirthdayChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-31 (forced run solo-2367a). Four source files in `mods/ts3fixes/src`: `LeaveDays.cs` (`matchsickday`, `weekendgraduation`) and `MakeoverBirthday.cs` (`makeoverbirthday`), with their checks in `LeaveDaysChecks.cs` and `MakeoverBirthdayChecks.cs`. No tuning file changes, nothing new in a save.
 Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -28,3 +28,16 @@ PRs 1878 and 1881 change `School.GraduateSim` for other faults. This one works w
 ## Test
 
 `matchsickday-force`, `weekendgraduation-force`, `makeoverbirthday-force`. Each does everything in one step and puts it back. The first two move the clock and use a stand-in job made from the game's own career data. The first also plays the next training day from its start to its end: that is where a second pay would come. The third makes the selected Sim a stylist with one makeover and makes the townsperson's birthday due, both for the length of the call.
+
+## Result (2026-12-31, run solo-2367a)
+
+Sunset Valley, simler90's core installed. All three checks passed, no errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `matchsickday` | One paid day off, taken for the match on Wednesday | Day still there after the match, nothing paid; the athlete is off for Friday's training too | Day used and paid (385 of 385) by the match; at work on Friday |
+| `weekendgraduation` | Graduation on a Saturday, job from Monday to Friday | Off on Monday too; 6 others of the family get a day | At work on Monday; nobody gets a day |
+| `weekendgraduation` | Graduation on a Wednesday | One day off, at work the next day | The same |
+| `makeoverbirthday` | A client's birthday during the makeover | Begins during the job | Begins after the job |
+
+Forced: a stand-in athlete, the graduation and the birthday alarm are started by the test. Not seen in a natural run.
