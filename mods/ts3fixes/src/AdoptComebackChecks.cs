@@ -7,6 +7,7 @@ using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Services;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
 
 namespace Ts3Fixes
 {
@@ -30,6 +31,10 @@ namespace Ts3Fixes
         static string AcRequest(Sim me)
         {
             Household h = me.Household;
+            // the game ends the visit at once for a teen, a full house, or a Sim who may not adopt: the selected Sim can be a teen
+            foreach (Sim s in h.Sims) if (s.IsHuman && s.SimDescription.YoungAdultOrAbove && s.SocialComponent.CanAdoptKids) { me = s; break; }
+            DiagLine("adoptcomeback numbers: adopter grown up " + me.SimDescription.YoungAdultOrAbove + ", may adopt " + me.SocialComponent.CanAdoptKids + ", room for a child " + h.CanAddSpeciesToHousehold(CASAgeGenderFlags.Human)
+                + ", family of " + h.Sims.Count + ", played " + h.IsActive);
             foreach (Sim s in h.Sims)
             {
                 if (sAcQuiet) s.Autonomy.DecrementAutonomyDisabled();
