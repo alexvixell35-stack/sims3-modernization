@@ -42,7 +42,7 @@ namespace Ts3Fixes
                 }
                 else if (friend == null && s.SimDescription.YoungAdultOrAdult) friend = s;
             }
-            // both must be new to him: the game goes through his relationships in the order they began
+            // both must be new to him
             if (teen != null)
             {
                 pet = null; friend = null;
@@ -58,7 +58,20 @@ namespace Ts3Fixes
             foreach (Relationship x in Relationship.Get(teen))
                 if (x.LTR.HasInteractionBit(LongTermRelationship.InteractionBits.BFF)) { old++; x.LTR.RemoveInteractionBit(LongTermRelationship.InteractionBits.BFF); }
             TbfFriends(teen.SimDescription, pet.SimDescription);
-            TbfFriends(teen.SimDescription, friend.SimDescription);
+            // the game goes through a table that fills old gaps first: take a person who comes after the pet in it
+            int tries = 0;
+            foreach (Sim s in LotManager.Actors)
+            {
+                if (s == null || !s.IsHuman || !s.IsNPC || s.HasBeenDestroyed || s.SimDescription == null || !s.SimDescription.YoungAdultOrAdult || s.Household == null || s.Household.IsSpecialHousehold) continue;
+                if (s != friend && Relationship.Get(teen, s, false) != null) continue;
+                tries++; friend = s;
+                TbfFriends(teen.SimDescription, friend.SimDescription);
+                bool petFirst = false;
+                foreach (Relationship x in Relationship.Get(teen))
+                    if (x.LTR.HasInteractionBit(LongTermRelationship.InteractionBits.BFF)) { petFirst = x.GetOtherSimDescription(teen.SimDescription) == pet.SimDescription; break; }
+                if (petFirst || tries >= 40) break;
+                Relationship.Get(teen, friend, false).LTR.RemoveInteractionBit(LongTermRelationship.InteractionBits.BFF);
+            }
             sTbfTeen = teen.SimDescription.SimDescriptionId; sTbfPet = pet.SimDescription.SimDescriptionId; sTbfFriend = friend.SimDescription.SimDescriptionId;
             string r = "pet is best friend: " + TbfHas(teen.SimDescription, sTbfPet) + ", person is best friend: " + TbfHas(teen.SimDescription, sTbfFriend);
             int first = 0, n = 0;
@@ -67,7 +80,7 @@ namespace Ts3Fixes
                 n++;
                 if (first == 0 && x.LTR.HasInteractionBit(LongTermRelationship.InteractionBits.BFF)) first = x.IsPetRel ? 1 : 2;
             }
-            DiagLine("teenbff numbers: relationships " + n + ", best friends before the check " + old + ", first best friend in the list " + (first == 1 ? "pet" : first == 2 ? "person" : "none"));
+            DiagLine("teenbff numbers: relationships " + n + ", best friends before the check " + old + ", persons tried " + tries + ", first best friend in the list " + (first == 1 ? "pet" : first == 2 ? "person" : "none"));
             teen.InteractionQueue.CancelAllInteractions();
             AgeUp.Execute(teen.SimDescription, false, true, null);
             return r;
