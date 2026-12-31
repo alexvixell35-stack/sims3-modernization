@@ -124,24 +124,32 @@ namespace Ts3Fixes
             return line + LmVerdict(dead, alive, wrong);
         }
 
+        static string sLmStage = "";  // how far "patient" got, for a failure line
+
         static string LmPatient(Sim me)
         {
+            sLmStage = "job";
             Medical m = me.Occupation as Medical;
             if (m == null)
             {
                 Career c = CareerManager.GetStaticCareer(OccupationNames.Medical);
                 if (c == null || c.Locations == null || c.Locations.Count == 0) return "no hospital in this town; verdict: SETUP";
-                me.AcquireOccupation(new AcquireOccupationParameters(OccupationNames.Medical, c.Locations[0], false, false));
+                AcquireOccupationParameters job = new AcquireOccupationParameters(OccupationNames.Medical, c.Locations[0], false, false);
+                job.ForceAutomaticChange = true;  // no question to the player: this step may not wait
+                me.AcquireOccupation(job);
                 m = me.Occupation as Medical;
                 if (m == null) return "the Sim did not get the job; verdict: SETUP";
             }
+            sLmStage = "house call";
             bool made = m.InitiateHouseCall();
             MedicalJob call = null;
             if (m.Jobs != null) foreach (Job j in m.Jobs) if (j.Id == JobId.HouseCall && (!j.HasBeenSetup || (j.PendingTasks != null && j.PendingTasks.Contains(TaskId.HouseCall)))) call = j as MedicalJob;
             if (call == null) return "no house call (made " + made + "); verdict: SETUP";
+            sLmStage = "tasks";
             if (!call.HasBeenSetup) call.SetupTasks();
             if (call.TargetSim == null || call.PendingTasks == null) return "a house call without a patient; verdict: SETUP";
             Sim p = call.TargetSim;
+            sLmStage = "menus";
             int dead = 0, alive = 0, wrong = 0;
             string line = LmOne("patient", p, ref dead, ref alive, ref wrong, Medical.GiveFollowUpExamInteraction.Singleton);
             line += LmOne("doctor", me, ref dead, ref alive, ref wrong, Medical.GiveFollowUpExamInteraction.Singleton);
@@ -170,7 +178,7 @@ namespace Ts3Fixes
         static string LmResult(string name, int slot)
         {
             int[] c = PatchCounters();
-            return name + " result (switch " + (ShortcutOn(name) ? "on" : "off") + "): would " + slot + "=" + c[slot] + ", fixed " + (slot + 1) + "=" + c[slot + 1] + ", errors " + (slot + 2) + "=" + c[slot + 2];
+            return name + " result (switch " + (ShortcutOn(name) ? "on" : "off") + "): would " + slot + "=" + c[slot] + ", done " + (slot + 1) + "=" + c[slot + 1] + ", errors " + (slot + 2) + "=" + c[slot + 2];
         }
 
         public static object LoadMenusCheck(string what)
@@ -191,7 +199,7 @@ namespace Ts3Fixes
                 else line += "unknown word; verdict: SETUP";
             }
             catch (ResetException) { throw; }
-            catch (Exception ex) { line += "failed: " + ex.GetType().Name + " " + ex.Message + "; verdict: SETUP"; }
+            catch (Exception ex) { line += "failed: " + ex.GetType().Name + " " + ex.Message + (what == "patient" ? " at " + sLmStage : "") + "; verdict: SETUP"; }
             DiagLine(line);
             return line;
         }
