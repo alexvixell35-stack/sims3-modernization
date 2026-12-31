@@ -316926,6 +316926,266 @@
     }
   },
   {
+    "id": "performerstuck-force",
+    "bug": "a hired performer who is reset during the show stays on the lot for good (docs/12631)",
+    "fix": "ts3fixes PerformerStuck.cs: performerstuck (default on), docs/12631",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A performer hired for the played home is reset while the first act is queued, then the function of the end-of-show timer is called. off: still in the show with nothing to do, BROKEN. on: in the leaving step, FIXED.",
+    "switches": [
+      "performerstuck"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "performerstuck": false
+        },
+        "mustMatch": "\"performerstuck\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "real time"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerformerStuckCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "hired a performer: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "the game sends a performer to the played home",
+        "waitS": 5
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerformerStuckCheck",
+          "args": [
+            "reset"
+          ]
+        },
+        "mustMatch": "reset during the show: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "the show starts and he is reset; longer than the 5 sim-minutes of a pause",
+        "waitS": 12
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerformerStuckCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerformerStuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "performerstuck": true
+        },
+        "mustMatch": "\"performerstuck\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "real time"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerformerStuckCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "hired a performer: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "the game sends a performer to the played home",
+        "waitS": 5
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerformerStuckCheck",
+          "args": [
+            "reset"
+          ]
+        },
+        "mustMatch": "reset during the show: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "the show starts and he is reset; longer than the 5 sim-minutes of a pause",
+        "waitS": 12
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerformerStuckCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PerformerStuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "performerstuck": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "performerstuck force (switch off): stuck after the reset, end of the show called, leaving: False, still in the show: True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "performerstuck force (switch on): stuck after the reset, end of the show called, leaving: True, still in the show: False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "performerstuck result (switch off): would 121120=1, done 121121=0, errors 121122=0"
+        ],
+        "noMatch": [
+          "performerstuck result (switch off): would 121120=0, done 121121=0, errors 121122=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "performerstuck force (switch on): stuck after the reset, end of the show called, leaving: True, still in the show: False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "performerstuck force (switch on): stuck after the reset, end of the show called, leaving: True, still in the show: False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "performerstuck result (switch on): would 121120=1, done 121121=1, errors 121122=0"
+        ],
+        "noMatch": [
+          "performerstuck result (switch on): would 121120=1, done 121121=1, errors 121122=2"
+        ]
+      },
+      "hired a performer: True": {
+        "match": [
+          "performerstuck make (switch off): hired a performer: True"
+        ],
+        "noMatch": [
+          "performerstuck make (switch off): not found"
+        ]
+      },
+      "reset during the show: True": {
+        "match": [
+          "performerstuck reset (switch off): reset during the show: True (DoTrickSituation, orders 1)"
+        ],
+        "noMatch": [
+          "performerstuck reset (switch off): no performer"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

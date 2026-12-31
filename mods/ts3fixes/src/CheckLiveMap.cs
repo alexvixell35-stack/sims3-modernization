@@ -791,6 +791,7 @@ namespace Ts3Fixes
                 case "perfjobmissedlistener": return EpLive(typeof(PjmHook), 1);
                 case "performernoshow": return EpLive(typeof(Pns16Hook), 0, "sPnsCharged", sPnsCharged, typeof(bool), "sPnsCharged", sPnsCharged, null);
                 case "performernoshowhh": return EpLive(typeof(Pns16Hook), 0, "sPnsCharged", sPnsCharged, typeof(bool), "sPnsCharged", sPnsCharged, null);
+                case "performerstuck": return EpLive(typeof(PstHook), 1);
                 case "permamemo": return EpJoin(EpLive(typeof(BuffParseHook), 0), EpLive(typeof(PermaMemoHook), 0));
                 case "permazombiemoon": return EpLive(typeof(PermaZombieHook), 1);
                 case "petaginground": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
