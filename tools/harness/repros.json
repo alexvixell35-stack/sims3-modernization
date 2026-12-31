@@ -316926,6 +316926,478 @@
     }
   },
   {
+    "id": "foreignelderage-force",
+    "bug": "elders from vacation and university worlds can die 2.4 days after their birthday (docs/12661)",
+    "fix": "ts3fixes ForeignElder.cs: foreignelderage (default on, EA bug fix), docs/12661",
+    "save": "any world",
+    "note": "Any world. With simler90's core mod the line reads \"game's own test False\": the game's formula is then a stand-in, only our part is real. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The midnight test is asked 1000 times for an elder below the minimum age and 1000 times above it, human and dog. off: he can die below it, BROKEN. on: only above it, FIXED.",
+    "switches": [
+      "foreignelderage"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foreignelderage": false
+        },
+        "mustMatch": "\"foreignelderage\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ForeignElderAgeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ForeignElderAgeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foreignelderage": true
+        },
+        "mustMatch": "\"foreignelderage\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ForeignElderAgeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ForeignElderAgeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "foreignelderage": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "foreignelderage force (switch off): game's own test True, days a year 7, human minimum 17.0 days, dog 14.0; can die below it: human True, dog True; can die above it: human True, dog True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "foreignelderage force (switch on): game's own test True, days a year 7, human minimum 17.0 days, dog 14.0; can die below it: human False, dog False; can die above it: human True, dog True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "foreignelderage result (switch off): would 121450=1, done 121451=0, errors 121452=0"
+        ],
+        "noMatch": [
+          "foreignelderage result (switch off): would 121450=0, done 121451=0, errors 121452=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "foreignelderage force (switch on): game's own test True, days a year 7, human minimum 17.0 days, dog 14.0; can die below it: human False, dog False; can die above it: human True, dog True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "foreignelderage force (switch on): game's own test True, days a year 7, human minimum 17.0 days, dog 14.0; can die below it: human False, dog False; can die above it: human True, dog True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "foreignelderage result (switch on): would 121450=0, done 121451=1, errors 121452=0"
+        ],
+        "noMatch": [
+          "foreignelderage result (switch on): would 121450=0, done 121451=1, errors 121452=2",
+          "foreignelderage result (switch on): would 121450=0, done 121451=0, errors 121452=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "birthdaynotice-force",
+    "bug": "no birthday message when an age ends for the second time (docs/12661)",
+    "fix": "ts3fixes BirthdayNotice.cs: birthdaynotice (default on, EA bug fix), docs/12661",
+    "save": "any world",
+    "note": "A selected Sim; the check makes its own Sims. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's own calls for Young Again and for ambrosia, on a Sim who was told before. off: the notes stay, BROKEN. on: only the note as a teen stays, FIXED. Then the alarms of the old birthday after ambrosia (off: all four run on, on: none), and the notes at home after the merge of a trip.",
+    "switches": [
+      "birthdaynotice"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "birthdaynotice": false
+        },
+        "mustMatch": "\"birthdaynotice\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BirthdayNoticeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BirthdayNoticeCheck",
+          "args": [
+            "alarms"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BirthdayNoticeCheck",
+          "args": [
+            "trip"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BirthdayNoticeCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "Sims taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BirthdayNoticeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "birthdaynotice": true
+        },
+        "mustMatch": "\"birthdaynotice\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BirthdayNoticeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BirthdayNoticeCheck",
+          "args": [
+            "alarms"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BirthdayNoticeCheck",
+          "args": [
+            "trip"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BirthdayNoticeCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "Sims taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BirthdayNoticeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "birthdaynotice": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "birthdaynotice force (switch off): told as teen, young adult and adult; age starts afresh True; noted after a day more: all three, after Young Again: all three, after ambrosia: all three; verdict: BROKEN",
+          "birthdaynotice alarms (switch off): alarms set 4; after ambrosia: noted 4, running 4, graduation told True; verdict: BROKEN",
+          "birthdaynotice trip (switch off): merged True; noted at home after Young Again abroad: all three, after a good meal abroad: all three; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "birthdaynotice force (switch on): told as teen, young adult and adult; age starts afresh True; noted after a day more: all three, after Young Again: teen only, after ambrosia: teen only; verdict: FIXED",
+          "birthdaynotice alarms (switch on): alarms set 4; after ambrosia: noted 0, running 0, graduation told False; verdict: FIXED",
+          "birthdaynotice trip (switch on): merged True; noted at home after Young Again abroad: teen only, after a good meal abroad: all three; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "birthdaynotice result (switch off): would 121460=1, done 121461=0, errors 121462=0"
+        ],
+        "noMatch": [
+          "birthdaynotice result (switch off): would 121460=0, done 121461=0, errors 121462=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "birthdaynotice force (switch on): told as teen, young adult and adult; age starts afresh True; noted after a day more: all three, after Young Again: teen only, after ambrosia: teen only; verdict: FIXED",
+          "birthdaynotice alarms (switch on): alarms set 4; after ambrosia: noted 0, running 0, graduation told False; verdict: FIXED",
+          "birthdaynotice trip (switch on): merged True; noted at home after Young Again abroad: teen only, after a good meal abroad: all three; verdict: FIXED"
+        ],
+        "noMatch": [
+          "birthdaynotice force (switch on): told as teen, young adult and adult; age starts afresh True; noted after a day more: all three, after Young Again: teen only, after ambrosia: teen only; verdict: WRONG",
+          "birthdaynotice alarms (switch on): alarms set 4; after ambrosia: noted 0, running 0, graduation told False; verdict: WRONG",
+          "birthdaynotice trip (switch on): merged True; noted at home after Young Again abroad: teen only, after a good meal abroad: all three; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "birthdaynotice result (switch on): would 121460=0, done 121461=1, errors 121462=0"
+        ],
+        "noMatch": [
+          "birthdaynotice result (switch on): would 121460=0, done 121461=1, errors 121462=2",
+          "birthdaynotice result (switch on): would 121460=0, done 121461=0, errors 121462=0"
+        ]
+      },
+      "Sims taken away": {
+        "match": [
+          "birthdaynotice clean (switch off): Sims taken away"
+        ],
+        "noMatch": [
+          "birthdaynotice clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
