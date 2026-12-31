@@ -316930,7 +316930,7 @@
     "bug": "a hungry or tired Sim finishes a complaint before starting an order (docs/12618)",
     "fix": "ts3fixes OrderNoWhine.cs: ordernowhine (default on), docs/12618",
     "save": "Baseline-SV-Spring",
-    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2314b).",
     "expect": "a hungry Sim whose complaint is due gets a Go Here order. off: the complaint plays first, BROKEN. on: the order starts and the complaint is put off, FIXED.",
     "switches": [
       "ordernowhine"
