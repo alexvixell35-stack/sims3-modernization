@@ -316930,7 +316930,7 @@
     "bug": "the adoption worker never comes back after meeting an empty house (docs/12630)",
     "fix": "ts3fixes AdoptComeback.cs: adoptcomeback (default on), docs/12630",
     "save": "Baseline-SV-Spring",
-    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2334d).",
     "expect": "An adoption is asked for, the worker drives to the home while the family is out. off: the visit ends and the adoption is gone, BROKEN. on: she waits for the next visit with a car, FIXED.",
     "switches": [
       "adoptcomeback"

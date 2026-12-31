@@ -1,6 +1,6 @@
 # 12630. The adoption worker never comes back (2026-12-31)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/AdoptComeback.cs`, check in `AdoptComebackChecks.cs`. No tuning file changes, nothing new in a save (the game's own steps, callbacks and alarm).
+Status: proven in game 2026-12-31 (forced run solo-2334d). Source `mods/ts3fixes/src/AdoptComeback.cs`, check in `AdoptComebackChecks.cs`. No tuning file changes, nothing new in a save (the game's own steps, callbacks and alarm).
 Bug of the game. Mutation run: skipped.
 
 | Switch | Default | Counters (visits given up / waits for the next / errors) |
@@ -26,3 +26,14 @@ Not covered: the same slip in `SocialWorkerPetPutUpSituation` (a pet given away 
 ## Together with `adoptexit` (docs/2093, #1185)
 
 Both replace the child `OnRoute`. This one must own the method: call `AxAdoptFire` in `AcChildHook.OnRouteHook` after `AcSendAway` returned false, and drop `AxAdoptHook` and its `Patch`. `adoptexit` alone keeps the picker shut in a fire, but its worker does not come back either.
+
+## Result (2026-12-31, run solo-2334d)
+
+Sunset Valley, simler90's core in the game, switch off then on in one load, errors 0.
+
+| The adoption worker finds nobody at home | Off | On |
+|---|---|---|
+| The adoption | ends at once | she waits and drives there again |
+| The family is home by then | nothing more happens | the game opens its window to choose a child |
+
+The visit and its steps are the game's own; the family was moved away by the test. The test then cancelled the window, so no child was adopted. Not tested in game: a fire on the lot, and the adoption of a pet after a fire.
