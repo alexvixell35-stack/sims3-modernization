@@ -40,7 +40,7 @@ The hook has one call more at its end. Its released body is kept unused as `Save
 3. The save fails in another game, then a world of this one loads: no notice.
 4. The save fails on the way to Edit Town, then a save is loaded from the menu: no notice.
 
-A real trip with a failing save is not part of the test.
+A real trip was run separately, see below.
 
 ## Result (2026-12-31, run solo-2366a)
 
@@ -53,4 +53,8 @@ Forced test in game, Sunset Valley, simler90's core installed, switch off and on
 | The save fails, then another game is loaded | No notice | Dropped, no notice |
 | The save fails, then a save is loaded | No notice | Dropped, no notice |
 
-No errors. Not tested: a real trip with a save that fails.
+No errors.
+
+Real trip there and back (run tl-trip4, Sunset Valley to France, switch on): both travel saves passed through the fix. The first one was reported to the fix as failed with error 12, although it had worked. The notice came up once after arriving, naming Sunset Valley and the error, and nothing came after the way home. No errors. Three earlier trips showed nothing because the test counted wrongly: it took the fix's step after a load out and put it back, but the game kept the old one as well, so the mark was cleared before the test looked.
+
+Not tested: a trip whose save really fails, because the error in the test was made up.
