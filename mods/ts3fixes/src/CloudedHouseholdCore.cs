@@ -26,14 +26,15 @@ namespace Ts3Fixes
 
         // route read for one household-scope Sim (HpScanBegin, hhplan-1209): kReadSim / kReadVehicle = read that route's segments,
         // kBlind = hold every lot near the Sim. A Sim seated in a vehicle (own car, taxi, carpool, boat) is carried by the vehicle's
-        // route, not its own [inferred: the seated Sim has no FollowRouteAction of its own]; a vehicle that is not routing or whose
-        // route cannot be read is blind, never skipped. A Sim on foot or on a bike routes itself.
+        // route (NPC and service cars) or by the Sim's own (own car, taxi: IL 1.69); any other vehicle (vehDriven) that is not
+        // routing (carpool, service car, food truck, boat, bike), and a vehicle with no readable route on either side, are blind, never skipped. A Sim on foot routes itself.
         public const int kReadSim = 1, kReadVehicle = 2, kBlind = 4;
-        public static int RoutePlan(bool simRouting, int simSegs, bool inVehicle, bool vehRouting, int vehSegs)
+        public static int RoutePlan(bool simRouting, int simSegs, bool inVehicle, bool vehRouting, int vehSegs, bool vehDriven = true)
         {
             int r = 0;
             if (simRouting) r |= simSegs > 0 ? kReadSim : kBlind;
-            if (inVehicle) r |= vehRouting && vehSegs > 0 ? kReadVehicle : kBlind;
+            // own car and taxi: the Sim's own route carries the whole drive and the car's component never routes (IL 1.69, docs/51)
+            if (inVehicle) { if (vehRouting && vehSegs > 0) r |= kReadVehicle; else if (vehDriven || vehRouting || (r & kReadSim) == 0) r |= kBlind; }
             return r;
         }
 

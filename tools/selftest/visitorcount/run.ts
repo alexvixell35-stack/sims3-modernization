@@ -34,7 +34,7 @@ const SHAPES: [string, string, string][] = [
   ['no link note', S, 'if (!sRvQuiet) sSpLinkSeen[lot.LotId] = own;'],
   ['no warp counter or log line', S, 'if (why == null || sRvQuiet) return why;'],
   ['no link re-read asked', S, 'if (r == CloudedCore.kUnknown && !sRvQuiet) sSpLinkAsked |= kind;'],
-  ['no route counter', T, 'if (!sRvQuiet) PatchCounters()[CloudedLimits.kCtrRtDist + stage]++;'],
+  ['no route counter', T, 'if (!sRvQuiet && !sRtNoCount) PatchCounters()[CloudedLimits.kCtrRtDist + stage]++;'],
   ['no NPC pass or cancel', T, 'if (p.Census == null) { string hold = RtNpcHold('],
   ['the holders do not count as Sims on the lot', T, 'finally { sRkScan = null; }\n            if (p.Census != null) f.SimsOn = CloudedCore.kNo;'],
   ['quiet resort: owned venue not counted', Z, '{ if (!sRvQuiet) sRzMarkKept++; return CloudedCore.kYes; }\n                ResortManager'],

@@ -548320,6 +548320,3192 @@
     }
   },
   {
+    "id": "route-sample-smoke-sv",
+    "memory": true,
+    "save": "menu",
+    "bug": "smoke for docs/416 sec. 9",
+    "fix": "ts3fixes route sampling (docs/416 sec. 9 to 10), branch feature/route-sample-1230",
+    "note": "NOT RUN. Load and switch read-back only.",
+    "expect": "build answers, switches on",
+    "regexCases": {
+      "^true$": {
+        "match": [
+          "true"
+        ],
+        "noMatch": [
+          "false"
+        ]
+      },
+      " rt-sample-released=[0-9]+ rt-sample-held=[0-9]+ ": {
+        "match": [
+          "x rt-sample-released=0 rt-sample-held=0 y"
+        ],
+        "noMatch": [
+          "x"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "auto_dialog",
+          "args": {
+            "accept": true
+          },
+          "all": [
+            {
+              "path": "title"
+            }
+          ],
+          "everyS": 2,
+          "progress": {
+            "cmd": "game_state",
+            "path": "sub_state",
+            "maxS": 150
+          },
+          "maxS": 330
+        },
+        "note": "accept Mod Scripts Found at the main menu"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 1800,
+          "accept_all": true,
+          "all_seconds": 1800
+        },
+        "note": "the autopilot accepts new-game dialogs"
+      },
+      {
+        "cmd": "load_world",
+        "timeoutS": 900,
+        "args": {
+          "file": "Sunset Valley.world",
+          "state": "PlayFlow"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "controller",
+              "equals": true
+            },
+            {
+              "path": "model_ready",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900,
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "active"
+            },
+            "maxS": 899
+          }
+        },
+        "note": "new game 1 (first visit): every lot loads, cloudedborn writes the skip list (mark)"
+      },
+      {
+        "cmd": "picker_play",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            },
+            {
+              "path": "target_active",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "active"
+            },
+            "maxS": 299
+          }
+        },
+        "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RtOn",
+          "args": []
+        },
+        "mustMatch": "^true$",
+        "note": "switch read back in game: the trigger is on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RtCrossOn",
+          "args": []
+        },
+        "mustMatch": "^true$",
+        "note": "switch read back in game: the route question is on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-auto:status"
+          ]
+        },
+        "mustMatch": " rt-sample-released=[0-9]+ rt-sample-held=[0-9]+ "
+      }
+    ]
+  },
+  {
+    "id": "route-sample-walk-sv",
+    "memory": true,
+    "save": "menu",
+    "bug": "docs/416 sec. 9a: a household walk held every lot",
+    "fix": "ts3fixes route sampling (docs/416 sec. 9 to 10), branch feature/route-sample-1230",
+    "note": "NOT RUN. EA, Sunset Valley, new game.",
+    "expect": "rt-sample released for a lot and that lot goes out during the trip; the Sim arrives; destination loaded",
+    "regexCases": {
+      "^true$": {
+        "match": [
+          "true"
+        ],
+        "noMatch": [
+          "false"
+        ]
+      },
+      "^True$": {
+        "match": [
+          "True"
+        ],
+        "noMatch": [
+          "False"
+        ]
+      },
+      "^false$": {
+        "match": [
+          "false"
+        ],
+        "noMatch": [
+          "true"
+        ]
+      },
+      "Standing": {
+        "match": [
+          "<x> Sims3.Gameplay.ActorSystems.StandingPosture"
+        ],
+        "noMatch": [
+          "<x> Sims3.Gameplay.Objects.Vehicles.Car+InCarPosture"
+        ]
+      },
+      "^recloud-auto: now asked$": {
+        "match": [
+          "recloud-auto: now asked"
+        ],
+        "noMatch": [
+          "recloud-auto: off"
+        ]
+      },
+      "^log_match: (?!none$)": {
+        "match": [
+          "log_match: ts3fixes: recloud-auto: rt-sample released sim=1"
+        ],
+        "noMatch": [
+          "log_match: none"
+        ]
+      },
+      " rt-sample-released=[1-9]": {
+        "match": [
+          "x rt-sample-released=2 y"
+        ],
+        "noMatch": [
+          "x rt-sample-released=0 y"
+        ]
+      },
+      "^recloud-auto: on=1 .* hh-out=0 last ": {
+        "match": [
+          "recloud-auto: on=1 scans=4 starts=1 outs=1 refused=0 cool=0 tight=0 pre-refused=2 tight-early=0 tight-scans=0 max-step-us=980 job-max-step-us=1450 stale=0 round=none pending=0x0000000000000000 hh-out=0 last lot=0x0908001F397A8970 out answer=recloud: ok"
+        ],
+        "noMatch": [
+          "recloud-auto: on=1 scans=4 starts=1 outs=1 refused=0 cool=0 tight=0 pre-refused=2 tight-early=0 tight-scans=0 max-step-us=980 job-max-step-us=1450 stale=0 round=none pending=0x0000000000000000 hh-out=1 last lot=0x0908001F397A8970 out answer=recloud: ok",
+          "recloud-auto: on=1 scans=4 starts=1 outs=1 refused=0 cool=0 tight=0 pre-refused=2 tight-early=0 tight-scans=0 max-step-us=980 job-max-step-us=1450 stale=0 round=none pending=0x0000000000000000 hh-out=-1 last lot=0x0908001F397A8970 out answer=recloud: ok"
+        ]
+      },
+      "^log_match: none$": {
+        "match": [
+          "log_match: none"
+        ],
+        "noMatch": [
+          "log_match: x"
+        ]
+      },
+      "^(?=[\\s\\S]*\"missing\": ?0\\b)(?=[\\s\\S]*\"dupes\": ?0\\b)[\\s\\S]*\"marked\": ?[1-9]": {
+        "match": [
+          "{\"marked\":400,\"ids\":400,\"noBody\":9,\"missing\":0,\"dupes\":0}"
+        ],
+        "noMatch": [
+          "{\"marked\":400,\"ids\":399,\"noBody\":9,\"missing\":1,\"dupes\":0}"
+        ]
+      },
+      "^{{goId}}$": {
+        "match": [
+          "{{goId}}"
+        ],
+        "noMatch": [
+          "1{{goId}}"
+        ]
+      },
+      "(?<![\\s\\S])(?![\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=sampled segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789",
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900\nts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ]
+      },
+      "(?<![\\s\\S])(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*sample=)[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=sampled segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ]
+      },
+      "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*longer-than-segments sample=(?!(?:cap|too-long|spiral|loop)\\b)))[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=too-long segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=spiral segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=loop segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=sampled segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=action segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=action segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)\nts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=action segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=plan segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=leg-end segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=threw segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=drive-actions segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=plan segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ]
+      },
+      "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*longer-than-segments sample=cap\\b))[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=plan segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)\nts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ]
+      },
+      "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*longer-than-segments sample=too-long\\b))[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=plan segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=too-long segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=too-long segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)\nts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=too-long segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=too-long segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ]
+      },
+      "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*longer-than-segments sample=spiral\\b))[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=plan segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=spiral segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=spiral segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)\nts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=spiral segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=spiral segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ]
+      },
+      "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*longer-than-segments sample=loop\\b))[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=plan segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=loop segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=loop segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)\nts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=loop segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=loop segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ]
+      },
+      "cloudedborn: born-second-pass feed done": {
+        "match": [
+          "ts3fixes: cloudedborn: born-second-pass feed done"
+        ],
+        "noMatch": [
+          "ts3fixes: cloudedborn: born-second-pass feed"
+        ]
+      },
+      "recloud-auto: rt-sample released sim={{simId}} len=[0-9]+ ": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: rt-sample released sim=1{{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ]
+      },
+      "recloud-auto: rt-sample cost us=[0-9]+ routes=[0-9]+ holds=[0-9]+ max-us=[0-9]+": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ]
+      },
+      "a planned route crosses the lot: {{simName}} held=sampled ": {
+        "match": [
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=sampled segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ]
+      },
+      "^ts3fixes: recloud-auto: rt-sample released sim={{simId}} [^\\n]*?lot=(0x[0-9A-F]{16})[^\\n]*$(?![\\s\\S]*?recloud: out lot=\\1 FAIL drop)[\\s\\S]*?^ts3fixes: recloud-commit: lot=\\1 ms": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud-commit: lot=0x0908001F397A8970 ms freeze=1"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud-commit: lot=0x0908001F397A8971 ms freeze=1",
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud: out lot=0x0908001F397A8970 FAIL drop X: y\nts3fixes: recloud-commit: lot=0x0908001F397A8970 ms freeze=1",
+          "ts3fixes: recloud-commit: lot=0x0908001F397A8970 ms freeze=1"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "auto_dialog",
+          "args": {
+            "accept": true
+          },
+          "all": [
+            {
+              "path": "title"
+            }
+          ],
+          "everyS": 2,
+          "progress": {
+            "cmd": "game_state",
+            "path": "sub_state",
+            "maxS": 150
+          },
+          "maxS": 330
+        },
+        "note": "accept Mod Scripts Found at the main menu"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 1800,
+          "accept_all": true,
+          "all_seconds": 1800
+        },
+        "note": "the autopilot accepts new-game dialogs"
+      },
+      {
+        "cmd": "load_world",
+        "timeoutS": 900,
+        "args": {
+          "file": "Sunset Valley.world",
+          "state": "PlayFlow"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "controller",
+              "equals": true
+            },
+            {
+              "path": "model_ready",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900,
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "active"
+            },
+            "maxS": 899
+          }
+        },
+        "note": "new game 1 (first visit): every lot loads, cloudedborn writes the skip list (mark)"
+      },
+      {
+        "cmd": "picker_play",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            },
+            {
+              "path": "target_active",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "active"
+            },
+            "maxS": 299
+          }
+        },
+        "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RtOn",
+          "args": []
+        },
+        "mustMatch": "^true$",
+        "note": "switch read back in game: the trigger is on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RtCrossOn",
+          "args": []
+        },
+        "mustMatch": "^true$",
+        "note": "switch read back in game: the route question is on"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 5,
+        "note": "only the selected Sim travels"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "cloudedborn: born-second-pass feed done"
+        },
+        "until": {
+          "cmd": "log_match",
+          "args": {
+            "match": "cloudedborn: born-second-pass feed done"
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^log_match: (ts3fixes: )?cloudedborn: born-second-pass feed done"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900,
+          "hollow": "the born second pass never finished: its re-cloud jobs keep the re-cloud trigger busy",
+          "progress": {
+            "cmd": "native_log",
+            "args": {
+              "match": "born-second-pass recloud lot=0x[0-9A-F]{16}"
+            },
+            "maxS": 240
+          }
+        },
+        "note": "the load's born second pass feeds one re-cloud job after another; while a job runs the trigger makes no round (rd-owncar 12-22)"
+      },
+      {
+        "cmd": "sim_census",
+        "args": {
+          "mark": true
+        },
+        "mustMatch": "^(?=[\\s\\S]*\"missing\": ?0\\b)(?=[\\s\\S]*\"dupes\": ?0\\b)[\\s\\S]*\"marked\": ?[1-9]",
+        "note": "remember every Sim id before the trip"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "active"
+        },
+        "keep": {
+          "simName": "sim"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@sim.IsSelectable.ToString",
+          "args": []
+        },
+        "mustMatch": "^True$",
+        "hollow": "the Sim under test is not a household Sim"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@sim.ObjectId.Value.ToString",
+          "args": []
+        },
+        "keep": {
+          "simId": ""
+        }
+      },
+      {
+        "cmd": "pick_lot",
+        "args": {
+          "role": "community",
+          "minDistance": 600
+        },
+        "keep": {
+          "farLot": "id"
+        }
+      },
+      {
+        "cmd": "pick_lot",
+        "args": {
+          "role": "npc_home",
+          "minDistance": 800
+        },
+        "keep": {
+          "sideLot": "id"
+        },
+        "note": "a candidate lot far from the start exists"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RcIsOut",
+          "args": [
+            "{{sideLot}}"
+          ]
+        },
+        "mustMatch": "^false$",
+        "hollow": "the far candidate lot was already out: nothing loaded to take out"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?![\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "the Sim was already sampled before this trip: a later release line cannot be tied to the trip"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*sample=)[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "a route of this Sim was already refused by the sampling before this trip: a later sample= line cannot be tied to the trip"
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "sim": "active",
+          "target": "lot:{{farLot}}"
+        },
+        "until": {
+          "cmd": "sim_where",
+          "args": {
+            "sim": "active"
+          },
+          "all": [
+            {
+              "path": "routing",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60,
+          "hollow": "the Sim never started to route"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@sim.CurrentInteraction.Id.ToString",
+          "args": []
+        },
+        "keep": {
+          "goId": ""
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@sim.Posture.GetType",
+          "args": []
+        },
+        "mustMatch": "Standing",
+        "hollow": "the Sim does not walk (vehicle or other posture)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "active"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+            "args": [
+              "recloud-auto:status"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "round=none pending=0x0{16} "
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60,
+          "hollow": "the re-cloud trigger was never idle while the Sim was in the vehicle"
+        },
+        "note": "the trigger is idle before the asked round"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "recloud-auto: rt-sample released sim={{simId}} len=[0-9]+ "
+        },
+        "note": "wait for the release line (the verdict is the two steps below)",
+        "until": {
+          "cmd": "log_match",
+          "args": {
+            "match": "recloud-auto: rt-sample released sim={{simId}} len=[0-9]+ "
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^log_match: (?!none$)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 90,
+          "retryOn": {
+            "path": "",
+            "matches": "^log_match: none$",
+            "maxS": 90,
+            "cmd": "reflect_call",
+            "args": {
+              "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+              "args": [
+                "recloud-auto:now"
+              ]
+            }
+          },
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "active"
+            },
+            "maxS": 89
+          }
+        },
+        "soft": "ok"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*longer-than-segments sample=(?!(?:cap|too-long|spiral|loop)\\b)))[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "note": "no release although a route was not sampled for a reason other than the known limits (cap, too-long, spiral, loop): broken sampling, FAIL"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*longer-than-segments sample=cap\\b))[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "sampling limit sample=cap (8 routes per scan) held a lot and the Sim was never released"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*longer-than-segments sample=too-long\\b))[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "sampling limit sample=too-long held a lot and the Sim was never released"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*longer-than-segments sample=spiral\\b))[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "sampling limit sample=spiral held a lot and the Sim was never released"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*longer-than-segments sample=loop\\b))[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "sampling limit sample=loop held a lot and the Sim was never released"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "sample=cap"
+        },
+        "optional": true,
+        "note": "record: last cap line; count with grep -c sample=cap on the job log"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "recloud-auto: rt-sample released sim={{simId}} len=[0-9]+ "
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "no candidate lot left",
+        "note": "the household Sim route was sampled and a lot let through: HOLLOW when nothing is sampled"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-auto:status"
+          ]
+        },
+        "mustMatch": " rt-sample-released=[1-9]",
+        "note": "counter 9842 above 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-auto:now"
+          ]
+        },
+        "mustMatch": "^recloud-auto: now asked$",
+        "until": {
+          "cmd": "log_match",
+          "args": {
+            "match": "^ts3fixes: recloud-auto: rt-sample released sim={{simId}} [^\\n]*?lot=(0x[0-9A-F]{16})[^\\n]*$(?![\\s\\S]*?recloud: out lot=\\1 FAIL drop)[\\s\\S]*?^ts3fixes: recloud-commit: lot=\\1 ms"
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^log_match: ts3fixes: recloud-commit: lot=0x"
+            }
+          ],
+          "everyS": 4,
+          "maxS": 240,
+          "retryOn": {
+            "path": "",
+            "matches": "^log_match: none$",
+            "maxS": 240,
+            "cmd": "reflect_call",
+            "args": {
+              "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+              "args": [
+                "recloud-auto:now"
+              ]
+            }
+          },
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "active"
+            },
+            "maxS": 200
+          },
+          "hollow": "no lot the sampling released for this Sim went out while asked every few seconds (rounds are forced with recloud-auto:now, which skips the 10 s scan gate, the 120 s idle and the 300 s minimum time in: a PASS proves the release rule, not natural timing; the trip ended first, or no suitable lot; limits: a refusal cools the lot down, 3 outs per hour and the cooldowns are per lot, only a lot the length rule holds can bind to this Sim)"
+        },
+        "note": "the forced round may take a lot the length rule never held, so ask again during the trip; the pair regex also refuses a lot whose drop failed (CloudedRecloud prints recloud-commit before that return)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "active"
+        },
+        "mustMatch": "\"routing\":true",
+        "hollow": "the trip was over when the lot-out was seen: not proven to be during the trip"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@sim.CurrentInteraction.Id.ToString",
+          "args": []
+        },
+        "mustMatch": "^{{goId}}$",
+        "note": "reset signal: the trip order is still the one queued at the start, after the lot-out"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "a planned route crosses the lot: {{simName}} held=sampled "
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "note": "a lot on the route was tried by the trigger and stayed (none tried = HOLLOW)",
+        "until": {
+          "cmd": "log_match",
+          "args": {
+            "match": "a planned route crosses the lot: {{simName}} held=sampled "
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^log_match: (?!none$)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 240,
+          "hollow": "the trigger never tried a lot on the walk",
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "active"
+            },
+            "maxS": 239
+          }
+        }
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "held=dest-lot"
+        },
+        "optional": true,
+        "note": "record only: a route ending on the lot answers \"route\" first"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@sim.LotCurrent.LotId.ToString",
+          "args": []
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "@sim.LotCurrent.LotId.ToString",
+            "args": []
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": "{{farLot}}"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "the Sim never arrived",
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "active"
+            },
+            "maxS": 599
+          }
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RcIsOut",
+          "args": [
+            "{{farLot}}"
+          ]
+        },
+        "mustMatch": "^false$",
+        "note": "the destination is loaded",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RcIsOut",
+            "args": [
+              "{{farLot}}"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^false$"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 30
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@sim.HasBeenDestroyed.ToString",
+          "args": []
+        },
+        "mustMatch": "^False$",
+        "note": "the Sim is not lost"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-auto:status"
+          ]
+        },
+        "note": "record: rt-sample-released/held/fallback are running totals of Sim-lot answers, not held lots per scan; no per-scan sampling time exists"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "held=sampled "
+        },
+        "optional": true,
+        "note": "record: last lot held by the sampling"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "recloud-auto: step max us=.* route-walk-us=[0-9]+"
+        },
+        "optional": true,
+        "note": "record: route walk time of a slow step (all route reading, sampling included), only logged for slow steps"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "recloud-auto: rt-sample cost us=[0-9]+ routes=[0-9]+ holds=[0-9]+ max-us=[0-9]+"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "note": "record: sampling cost of one scan (last line: new maximum or once a minute)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-auto:status"
+          ]
+        },
+        "mustMatch": "^recloud-auto: on=1 .* hh-out=0 last "
+      },
+      {
+        "cmd": "sim_census",
+        "args": {},
+        "mustMatch": "^(?=[\\s\\S]*\"missing\": ?0\\b)(?=[\\s\\S]*\"dupes\": ?0\\b)[\\s\\S]*\"marked\": ?[1-9]",
+        "note": "no Sim missing or duplicated"
+      }
+    ]
+  },
+  {
+    "id": "route-sample-car-sv",
+    "memory": true,
+    "save": "menu",
+    "bug": "docs/416 sec. 9a: own car with a household passenger held every lot (blind-vehicle)",
+    "fix": "ts3fixes route sampling (docs/416 sec. 9 to 10), branch feature/route-sample-1230",
+    "note": "NOT RUN. EA, Sunset Valley, new game.",
+    "expect": "rt-sample released for a lot and that lot goes out during the trip; the Sim arrives; destination loaded",
+    "regexCases": {
+      "^true$": {
+        "match": [
+          "true"
+        ],
+        "noMatch": [
+          "false"
+        ]
+      },
+      "^True$": {
+        "match": [
+          "True"
+        ],
+        "noMatch": [
+          "False"
+        ]
+      },
+      "^false$": {
+        "match": [
+          "false"
+        ],
+        "noMatch": [
+          "true"
+        ]
+      },
+      "^{{carId}}$": {
+        "match": [
+          "{{carId}}"
+        ],
+        "noMatch": [
+          "1{{carId}}"
+        ]
+      },
+      "^recloud-auto: now asked$": {
+        "match": [
+          "recloud-auto: now asked"
+        ],
+        "noMatch": [
+          "recloud-auto: off"
+        ]
+      },
+      "^log_match: (?!none$)": {
+        "match": [
+          "log_match: ts3fixes: recloud-auto: rt-sample released sim=1"
+        ],
+        "noMatch": [
+          "log_match: none"
+        ]
+      },
+      " rt-sample-released=[1-9]": {
+        "match": [
+          "x rt-sample-released=2 y"
+        ],
+        "noMatch": [
+          "x rt-sample-released=0 y"
+        ]
+      },
+      "^recloud-auto: on=1 .* hh-out=0 last ": {
+        "match": [
+          "recloud-auto: on=1 scans=4 starts=1 outs=1 refused=0 cool=0 tight=0 pre-refused=2 tight-early=0 tight-scans=0 max-step-us=980 job-max-step-us=1450 stale=0 round=none pending=0x0000000000000000 hh-out=0 last lot=0x0908001F397A8970 out answer=recloud: ok"
+        ],
+        "noMatch": [
+          "recloud-auto: on=1 scans=4 starts=1 outs=1 refused=0 cool=0 tight=0 pre-refused=2 tight-early=0 tight-scans=0 max-step-us=980 job-max-step-us=1450 stale=0 round=none pending=0x0000000000000000 hh-out=1 last lot=0x0908001F397A8970 out answer=recloud: ok",
+          "recloud-auto: on=1 scans=4 starts=1 outs=1 refused=0 cool=0 tight=0 pre-refused=2 tight-early=0 tight-scans=0 max-step-us=980 job-max-step-us=1450 stale=0 round=none pending=0x0000000000000000 hh-out=-1 last lot=0x0908001F397A8970 out answer=recloud: ok"
+        ]
+      },
+      "^log_match: none$": {
+        "match": [
+          "log_match: none"
+        ],
+        "noMatch": [
+          "log_match: x"
+        ]
+      },
+      "^(?=[\\s\\S]*\"missing\": ?0\\b)(?=[\\s\\S]*\"dupes\": ?0\\b)[\\s\\S]*\"marked\": ?[1-9]": {
+        "match": [
+          "{\"marked\":400,\"ids\":400,\"noBody\":9,\"missing\":0,\"dupes\":0}"
+        ],
+        "noMatch": [
+          "{\"marked\":400,\"ids\":399,\"noBody\":9,\"missing\":1,\"dupes\":0}"
+        ]
+      },
+      "^{{goId}}$": {
+        "match": [
+          "{{goId}}"
+        ],
+        "noMatch": [
+          "1{{goId}}"
+        ]
+      },
+      "(?<![\\s\\S])(?![\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=sampled segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789",
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900\nts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ]
+      },
+      "(?<![\\s\\S])(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*sample=)[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=sampled segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ]
+      },
+      "(?<![\\s\\S])(?![\\s\\S]*recloud-auto: rt-rider released sim={{riderId}} )[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=sampled segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: rt-rider released sim={{riderId}} driver={{simId}} lot=0x0908001F397A8970 desc=123456789 driver-desc=987654321",
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900\nts3fixes: recloud-auto: rt-rider released sim={{riderId}} driver={{simId}} lot=0x0908001F397A8970 desc=123456789 driver-desc=987654321"
+        ]
+      },
+      "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*longer-than-segments sample=(?!(?:cap|too-long|spiral|loop|action)\\b)))[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=too-long segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=spiral segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=loop segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=action segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=sampled segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=plan segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=plan segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)\nts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=plan segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=leg-end segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=threw segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=drive-actions segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=plan segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ]
+      },
+      "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*longer-than-segments sample=cap\\b))[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=plan segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)\nts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ]
+      },
+      "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*longer-than-segments sample=too-long\\b))[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=plan segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=too-long segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=too-long segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)\nts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=too-long segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=too-long segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ]
+      },
+      "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*longer-than-segments sample=spiral\\b))[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=plan segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=spiral segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=spiral segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)\nts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=spiral segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=spiral segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ]
+      },
+      "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*longer-than-segments sample=loop\\b))[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=plan segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=loop segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=loop segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)\nts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=loop segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=loop segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ]
+      },
+      "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*longer-than-segments sample=action\\b))[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=plan segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=action segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=action segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)\nts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=action segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{simName}} held=longer-than-segments sample=action segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ]
+      },
+      "cloudedborn: born-second-pass feed done": {
+        "match": [
+          "ts3fixes: cloudedborn: born-second-pass feed done"
+        ],
+        "noMatch": [
+          "ts3fixes: cloudedborn: born-second-pass feed"
+        ]
+      },
+      "recloud-auto: rt-sample released sim={{simId}} len=[0-9]+ ": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: rt-sample released sim=1{{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ]
+      },
+      "recloud-auto: rt-rider released sim={{riderId}} driver={{simId}}": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-rider released sim={{riderId}} driver={{simId}} lot=0x0908001F397A8970 desc=123456789 driver-desc=987654321"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: rt-rider released sim={{riderId}} driver=1 lot=0x0908001F397A8970 desc=123456789 driver-desc=987654321"
+        ]
+      },
+      "recloud-auto: rt-sample cost us=[0-9]+ routes=[0-9]+ holds=[0-9]+ max-us=[0-9]+": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ]
+      },
+      "a planned route crosses the lot: Sam RtHh held=rider ": {
+        "match": [
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: Sam RtHh held=rider sampled driver=1 driver-desc=2 segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: Sam RtHh held=sampled segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ]
+      },
+      "^ts3fixes: recloud-auto: rt-sample released sim={{simId}} [^\\n]*?lot=(0x[0-9A-F]{16})[^\\n]*$(?![\\s\\S]*?recloud: out lot=\\1 FAIL drop)[\\s\\S]*?^ts3fixes: recloud-commit: lot=\\1 ms": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud-commit: lot=0x0908001F397A8970 ms freeze=1"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud-commit: lot=0x0908001F397A8971 ms freeze=1",
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud: out lot=0x0908001F397A8970 FAIL drop X: y\nts3fixes: recloud-commit: lot=0x0908001F397A8970 ms freeze=1",
+          "ts3fixes: recloud-commit: lot=0x0908001F397A8970 ms freeze=1"
+        ]
+      },
+      "^ts3fixes: recloud-auto: rt-rider released sim={{riderId}} [^\\n]*?lot=(0x[0-9A-F]{16})[^\\n]*$(?![\\s\\S]*?recloud: out lot=\\1 FAIL drop)[\\s\\S]*?^ts3fixes: recloud-commit: lot=\\1 ms": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-rider released sim={{riderId}} driver={{simId}} lot=0x0908001F397A8970 desc=123456789 driver-desc=987654321\nts3fixes: recloud-commit: lot=0x0908001F397A8970 ms freeze=1"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: rt-rider released sim={{riderId}} driver={{simId}} lot=0x0908001F397A8970 desc=123456789 driver-desc=987654321\nts3fixes: recloud-commit: lot=0x0908001F397A8971 ms freeze=1",
+          "ts3fixes: recloud-auto: rt-rider released sim={{riderId}} driver={{simId}} lot=0x0908001F397A8970 desc=123456789 driver-desc=987654321\nts3fixes: recloud: out lot=0x0908001F397A8970 FAIL drop X: y\nts3fixes: recloud-commit: lot=0x0908001F397A8970 ms freeze=1",
+          "ts3fixes: recloud-commit: lot=0x0908001F397A8970 ms freeze=1"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "auto_dialog",
+          "args": {
+            "accept": true
+          },
+          "all": [
+            {
+              "path": "title"
+            }
+          ],
+          "everyS": 2,
+          "progress": {
+            "cmd": "game_state",
+            "path": "sub_state",
+            "maxS": 150
+          },
+          "maxS": 330
+        },
+        "note": "accept Mod Scripts Found at the main menu"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 1800,
+          "accept_all": true,
+          "all_seconds": 1800
+        },
+        "note": "the autopilot accepts new-game dialogs"
+      },
+      {
+        "cmd": "load_world",
+        "timeoutS": 900,
+        "args": {
+          "file": "Sunset Valley.world",
+          "state": "PlayFlow"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "controller",
+              "equals": true
+            },
+            {
+              "path": "model_ready",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900,
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "active"
+            },
+            "maxS": 899
+          }
+        },
+        "note": "new game 1 (first visit): every lot loads, cloudedborn writes the skip list (mark)"
+      },
+      {
+        "cmd": "picker_play",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            },
+            {
+              "path": "target_active",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "active"
+            },
+            "maxS": 299
+          }
+        },
+        "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RtOn",
+          "args": []
+        },
+        "mustMatch": "^true$",
+        "note": "switch read back in game: the trigger is on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RtCrossOn",
+          "args": []
+        },
+        "mustMatch": "^true$",
+        "note": "switch read back in game: the route question is on"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 5,
+        "note": "only the selected Sim travels"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "RtHh",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Lee",
+              "last": "RtHh",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Sam",
+              "last": "RtHh",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "RtHh"
+        },
+        "waitS": 30
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "cloudedborn: born-second-pass feed done"
+        },
+        "until": {
+          "cmd": "log_match",
+          "args": {
+            "match": "cloudedborn: born-second-pass feed done"
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^log_match: (ts3fixes: )?cloudedborn: born-second-pass feed done"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900,
+          "hollow": "the born second pass never finished: its re-cloud jobs keep the re-cloud trigger busy",
+          "progress": {
+            "cmd": "native_log",
+            "args": {
+              "match": "born-second-pass recloud lot=0x[0-9A-F]{16}"
+            },
+            "maxS": 240
+          }
+        },
+        "note": "the load's born second pass feeds one re-cloud job after another; while a job runs the trigger makes no round (rd-owncar 12-22)"
+      },
+      {
+        "cmd": "set_active_sim",
+        "args": {
+          "sim": "Lee RtHh"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "own_vehicle",
+        "args": {
+          "sim": "active",
+          "kind": "car"
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "sim_census",
+        "args": {
+          "mark": true
+        },
+        "mustMatch": "^(?=[\\s\\S]*\"missing\": ?0\\b)(?=[\\s\\S]*\"dupes\": ?0\\b)[\\s\\S]*\"marked\": ?[1-9]",
+        "note": "remember every Sim id before the trip"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "active"
+        },
+        "keep": {
+          "simName": "sim"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@sim.IsSelectable.ToString",
+          "args": []
+        },
+        "mustMatch": "^True$",
+        "hollow": "the Sim under test is not a household Sim"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@sim.ObjectId.Value.ToString",
+          "args": []
+        },
+        "keep": {
+          "simId": ""
+        }
+      },
+      {
+        "cmd": "set_active_sim",
+        "args": {
+          "sim": "Sam RtHh"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@sim.IsSelectable.ToString",
+          "args": []
+        },
+        "mustMatch": "^True$",
+        "hollow": "the Sim under test is not a household Sim"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@sim.ObjectId.Value.ToString",
+          "args": []
+        },
+        "keep": {
+          "riderId": ""
+        }
+      },
+      {
+        "cmd": "set_active_sim",
+        "args": {
+          "sim": "Lee RtHh"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "pick_lot",
+        "args": {
+          "role": "community",
+          "minDistance": 600
+        },
+        "keep": {
+          "farLot": "id"
+        }
+      },
+      {
+        "cmd": "pick_lot",
+        "args": {
+          "role": "npc_home",
+          "minDistance": 800
+        },
+        "keep": {
+          "sideLot": "id"
+        },
+        "note": "a candidate lot far from the start exists"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RcIsOut",
+          "args": [
+            "{{sideLot}}"
+          ]
+        },
+        "mustMatch": "^false$",
+        "hollow": "the far candidate lot was already out: nothing loaded to take out"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?![\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "the Sim was already sampled before this trip: a later release line cannot be tied to the trip"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*sample=)[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "a route of this Sim was already refused by the sampling before this trip: a later sample= line cannot be tied to the trip"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?![\\s\\S]*recloud-auto: rt-rider released sim={{riderId}} )[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "the Sim was already sampled before this trip: a later release line cannot be tied to the trip"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Lee RtHh",
+          "target": "lot:{{farLot}}",
+          "interaction": "def:VisitCommunityLotWith+VisitWithDefinition",
+          "pick": [
+            "Sam RtHh"
+          ]
+        },
+        "until": {
+          "cmd": "sim_where",
+          "args": {
+            "sim": "active"
+          },
+          "all": [
+            {
+              "path": "routing",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120,
+          "hollow": "the driver never started to route",
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "active"
+            },
+            "maxS": 119
+          }
+        }
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "active"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "@sim.Parent.GetType",
+            "args": [],
+            "depth": 0
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^<[^>]*> \\S*\\.Car\\w*$"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 240,
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "active"
+            },
+            "maxS": 180
+          },
+          "hollow": "the Sim was never seen inside the vehicle"
+        },
+        "note": "the Sim is inside the Car"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@sim.Parent.ObjectId.Value.ToString",
+          "args": []
+        },
+        "keep": {
+          "carId": ""
+        }
+      },
+      {
+        "cmd": "set_active_sim",
+        "args": {
+          "sim": "Sam RtHh"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@sim.Parent.ObjectId.Value.ToString",
+          "args": []
+        },
+        "mustMatch": "^{{carId}}$",
+        "hollow": "the second household Sim is not a passenger of the same car"
+      },
+      {
+        "cmd": "set_active_sim",
+        "args": {
+          "sim": "Lee RtHh"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@sim.CurrentInteraction.Id.ToString",
+          "args": []
+        },
+        "keep": {
+          "goId": ""
+        }
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "active"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+            "args": [
+              "recloud-auto:status"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "round=none pending=0x0{16} "
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60,
+          "hollow": "the re-cloud trigger was never idle while the Sim was in the vehicle"
+        },
+        "note": "the trigger is idle before the asked round"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "recloud-auto: rt-sample released sim={{simId}} len=[0-9]+ "
+        },
+        "note": "wait for the release line (the verdict is the two steps below)",
+        "until": {
+          "cmd": "log_match",
+          "args": {
+            "match": "recloud-auto: rt-sample released sim={{simId}} len=[0-9]+ "
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^log_match: (?!none$)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 90,
+          "retryOn": {
+            "path": "",
+            "matches": "^log_match: none$",
+            "maxS": 90,
+            "cmd": "reflect_call",
+            "args": {
+              "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+              "args": [
+                "recloud-auto:now"
+              ]
+            }
+          },
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "active"
+            },
+            "maxS": 89
+          }
+        },
+        "soft": "ok"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*longer-than-segments sample=(?!(?:cap|too-long|spiral|loop|action)\\b)))[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "note": "no release although a route was not sampled for a reason other than the known limits (cap, too-long, spiral, loop, action): broken sampling, FAIL"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*longer-than-segments sample=cap\\b))[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "sampling limit sample=cap (8 routes per scan) held a lot and the Sim was never released"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*longer-than-segments sample=too-long\\b))[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "sampling limit sample=too-long held a lot and the Sim was never released"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*longer-than-segments sample=spiral\\b))[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "sampling limit sample=spiral held a lot and the Sim was never released"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*longer-than-segments sample=loop\\b))[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "sampling limit sample=loop held a lot and the Sim was never released"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{simName}} held=[^\\n]*longer-than-segments sample=action\\b))[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "sampling limit sample=action held a lot and the Sim was never released"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "sample=cap"
+        },
+        "optional": true,
+        "note": "record: last cap line; count with grep -c sample=cap on the job log"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "recloud-auto: rt-sample released sim={{simId}} len=[0-9]+ "
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "no candidate lot left",
+        "note": "the driver was sampled: HOLLOW when nothing is sampled"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "recloud-auto: rt-rider released sim={{riderId}} driver={{simId}}"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "note": "the passenger took the driver route and a lot was let through",
+        "until": {
+          "cmd": "log_match",
+          "args": {
+            "match": "recloud-auto: rt-rider released sim={{riderId}} driver={{simId}}"
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^log_match: (?!none$)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 90,
+          "retryOn": {
+            "path": "",
+            "matches": "^log_match: none$",
+            "maxS": 90,
+            "cmd": "reflect_call",
+            "args": {
+              "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+              "args": [
+                "recloud-auto:now"
+              ]
+            }
+          },
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "active"
+            },
+            "maxS": 89
+          }
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-auto:status"
+          ]
+        },
+        "mustMatch": " rt-sample-released=[1-9]",
+        "note": "counter 9842 above 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-auto:now"
+          ]
+        },
+        "mustMatch": "^recloud-auto: now asked$",
+        "until": {
+          "cmd": "log_match",
+          "args": {
+            "match": "^ts3fixes: recloud-auto: rt-sample released sim={{simId}} [^\\n]*?lot=(0x[0-9A-F]{16})[^\\n]*$(?![\\s\\S]*?recloud: out lot=\\1 FAIL drop)[\\s\\S]*?^ts3fixes: recloud-commit: lot=\\1 ms"
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^log_match: ts3fixes: recloud-commit: lot=0x"
+            }
+          ],
+          "everyS": 4,
+          "maxS": 240,
+          "retryOn": {
+            "path": "",
+            "matches": "^log_match: none$",
+            "maxS": 240,
+            "cmd": "reflect_call",
+            "args": {
+              "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+              "args": [
+                "recloud-auto:now"
+              ]
+            }
+          },
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "active"
+            },
+            "maxS": 200
+          },
+          "hollow": "no lot the sampling released for this Sim went out while asked every few seconds (rounds are forced with recloud-auto:now, which skips the 10 s scan gate, the 120 s idle and the 300 s minimum time in: a PASS proves the release rule, not natural timing; the trip ended first, or no suitable lot; limits: a refusal cools the lot down, 3 outs per hour and the cooldowns are per lot, only a lot the length rule holds can bind to this Sim)"
+        },
+        "note": "the forced round may take a lot the length rule never held, so ask again during the trip; the pair regex also refuses a lot whose drop failed (CloudedRecloud prints recloud-commit before that return)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-auto:now"
+          ]
+        },
+        "mustMatch": "^recloud-auto: now asked$",
+        "until": {
+          "cmd": "log_match",
+          "args": {
+            "match": "^ts3fixes: recloud-auto: rt-rider released sim={{riderId}} [^\\n]*?lot=(0x[0-9A-F]{16})[^\\n]*$(?![\\s\\S]*?recloud: out lot=\\1 FAIL drop)[\\s\\S]*?^ts3fixes: recloud-commit: lot=\\1 ms"
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^log_match: ts3fixes: recloud-commit: lot=0x"
+            }
+          ],
+          "everyS": 4,
+          "maxS": 240,
+          "retryOn": {
+            "path": "",
+            "matches": "^log_match: none$",
+            "maxS": 240,
+            "cmd": "reflect_call",
+            "args": {
+              "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+              "args": [
+                "recloud-auto:now"
+              ]
+            }
+          },
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "active"
+            },
+            "maxS": 200
+          },
+          "hollow": "no lot the sampling released for the passenger went out while asked every few seconds (rounds are forced with recloud-auto:now, which skips the 10 s scan gate, the 120 s idle and the 300 s minimum time in: a PASS proves the release rule, not natural timing; the trip ended first, or no suitable lot; limits: a refusal cools the lot down, 3 outs per hour and the cooldowns are per lot, only a lot the length rule holds can bind to this Sim)"
+        },
+        "note": "the forced round may take a lot the length rule never held, so ask again during the trip; the pair regex also refuses a lot whose drop failed (CloudedRecloud prints recloud-commit before that return)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "active"
+        },
+        "mustMatch": "\"routing\":true",
+        "hollow": "the trip was over when the lot-out was seen: not proven to be during the trip"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@sim.CurrentInteraction.Id.ToString",
+          "args": []
+        },
+        "mustMatch": "^{{goId}}$",
+        "note": "reset signal: the trip order is still the one queued at the start, after the lot-out"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "a planned route crosses the lot: Sam RtHh held=rider "
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "note": "a lot on the route was tried by the trigger and stayed (none tried = HOLLOW)",
+        "until": {
+          "cmd": "log_match",
+          "args": {
+            "match": "a planned route crosses the lot: Sam RtHh held=rider "
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^log_match: (?!none$)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 240,
+          "hollow": "the trigger never tried a lot on the drive with the passenger in the car",
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "active"
+            },
+            "maxS": 239
+          }
+        }
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "held=dest-lot"
+        },
+        "optional": true,
+        "note": "record only"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@sim.LotCurrent.LotId.ToString",
+          "args": []
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "@sim.LotCurrent.LotId.ToString",
+            "args": []
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": "{{farLot}}"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "hollow": "the Sim never arrived",
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "active"
+            },
+            "maxS": 599
+          }
+        }
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "active"
+        },
+        "keep": {
+          "destName": "lot"
+        }
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Sam RtHh"
+        },
+        "until": {
+          "cmd": "sim_where",
+          "args": {
+            "sim": "Sam RtHh"
+          },
+          "all": [
+            {
+              "path": "lot",
+              "equals": "{{destName}}"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 120,
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "active"
+            },
+            "maxS": 119
+          }
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RcIsOut",
+          "args": [
+            "{{farLot}}"
+          ]
+        },
+        "mustMatch": "^false$",
+        "note": "the destination is loaded",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RcIsOut",
+            "args": [
+              "{{farLot}}"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^false$"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 30
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@sim.HasBeenDestroyed.ToString",
+          "args": []
+        },
+        "mustMatch": "^False$",
+        "note": "the Sim is not lost"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-auto:status"
+          ]
+        },
+        "note": "record: rt-sample-released/held/fallback are running totals of Sim-lot answers, not held lots per scan; no per-scan sampling time exists"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "held=sampled "
+        },
+        "optional": true,
+        "note": "record: last lot held by the sampling"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "recloud-auto: step max us=.* route-walk-us=[0-9]+"
+        },
+        "optional": true,
+        "note": "record: route walk time of a slow step (all route reading, sampling included), only logged for slow steps"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "recloud-auto: rt-sample cost us=[0-9]+ routes=[0-9]+ holds=[0-9]+ max-us=[0-9]+"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "note": "record: sampling cost of one scan (last line: new maximum or once a minute)"
+      },
+      {
+        "cmd": "set_active_sim",
+        "args": {
+          "sim": "Sam RtHh"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@sim.HasBeenDestroyed.ToString",
+          "args": []
+        },
+        "mustMatch": "^False$",
+        "note": "the Sim is not lost"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-auto:status"
+          ]
+        },
+        "mustMatch": "^recloud-auto: on=1 .* hh-out=0 last "
+      },
+      {
+        "cmd": "sim_census",
+        "args": {},
+        "mustMatch": "^(?=[\\s\\S]*\"missing\": ?0\\b)(?=[\\s\\S]*\"dupes\": ?0\\b)[\\s\\S]*\"marked\": ?[1-9]",
+        "note": "no Sim missing or duplicated"
+      }
+    ]
+  },
+  {
+    "id": "route-sample-npc-sv",
+    "memory": true,
+    "save": "menu",
+    "bug": "docs/416 sec. 9: NPC homes rarely clouded out",
+    "fix": "ts3fixes route sampling (docs/416 sec. 9 to 10), branch feature/route-sample-1230",
+    "note": "NOT RUN. EA, Sunset Valley, new game.",
+    "expect": "the NPC goes out and back home; a released lot goes out during the outbound trip",
+    "regexCases": {
+      "^true$": {
+        "match": [
+          "true"
+        ],
+        "noMatch": [
+          "false"
+        ]
+      },
+      "^false$": {
+        "match": [
+          "false"
+        ],
+        "noMatch": [
+          "true"
+        ]
+      },
+      "^recloud-auto: now asked$": {
+        "match": [
+          "recloud-auto: now asked"
+        ],
+        "noMatch": [
+          "recloud-auto: off"
+        ]
+      },
+      "^log_match: none$": {
+        "match": [
+          "log_match: none"
+        ],
+        "noMatch": [
+          "log_match: x"
+        ]
+      },
+      "^(?=[\\s\\S]*\"missing\": ?0\\b)(?=[\\s\\S]*\"dupes\": ?0\\b)[\\s\\S]*\"marked\": ?[1-9]": {
+        "match": [
+          "{\"marked\":400,\"ids\":400,\"noBody\":9,\"missing\":0,\"dupes\":0}"
+        ],
+        "noMatch": [
+          "{\"marked\":400,\"ids\":399,\"noBody\":9,\"missing\":1,\"dupes\":0}"
+        ]
+      },
+      "\"distance\": ?([0-9]{1,2}|[12][0-9]{2}|300)(\\.[0-9]+)?[,}]": {
+        "match": [
+          "{\"distance\":0,\"how\":1}",
+          "{\"distance\": 299.5}"
+        ],
+        "noMatch": [
+          "{\"distance\":301,\"x\":1}",
+          "{\"distance\":1200}"
+        ]
+      },
+      "^{{farLot}}$": {
+        "match": [
+          "{{farLot}}"
+        ],
+        "noMatch": [
+          "1{{farLot}}"
+        ]
+      },
+      "^{{npcHome}}$": {
+        "match": [
+          "{{npcHome}}"
+        ],
+        "noMatch": [
+          "1{{npcHome}}"
+        ]
+      },
+      "^{{goId}}$": {
+        "match": [
+          "{{goId}}"
+        ],
+        "noMatch": [
+          "1{{goId}}"
+        ]
+      },
+      "^False$": {
+        "match": [
+          "False"
+        ],
+        "noMatch": [
+          "True"
+        ]
+      },
+      "(?<![\\s\\S])(?![\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=sampled segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789",
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900\nts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ]
+      },
+      "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{npcName}} held=[^\\n]*longer-than-segments sample=cap\\b))[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=plan segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)\nts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ]
+      },
+      "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{npcName}} held=[^\\n]*longer-than-segments sample=too-long\\b))[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=plan segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=too-long segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=too-long segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)\nts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=too-long segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=too-long segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ]
+      },
+      "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{npcName}} held=[^\\n]*longer-than-segments sample=spiral\\b))[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=plan segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=spiral segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=spiral segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)\nts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=spiral segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=spiral segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ]
+      },
+      "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{npcName}} held=[^\\n]*longer-than-segments sample=loop\\b))[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=plan segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=loop segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=loop segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)\nts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=loop segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=loop segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ]
+      },
+      "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{npcName}} held=[^\\n]*longer-than-segments sample=action\\b))[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=plan segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=action segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=action segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)\nts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=action segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=action segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ]
+      },
+      "(?<![\\s\\S])(?![\\s\\S]*recloud npc-cancel (cancelled|timed out) reason=[a-z]+ lot=0x[0-9A-F]{16} sim={{npcName}} )[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=sampled segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud npc-cancel cancelled reason=route lot=0x0908001F397A8970 sim={{npcName}} tracked=1",
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900\nts3fixes: recloud npc-cancel cancelled reason=route lot=0x0908001F397A8970 sim={{npcName}} tracked=1"
+        ]
+      },
+      "cloudedborn: born-second-pass feed done": {
+        "match": [
+          "ts3fixes: cloudedborn: born-second-pass feed done"
+        ],
+        "noMatch": [
+          "ts3fixes: cloudedborn: born-second-pass feed"
+        ]
+      },
+      "recloud-auto: rt-sample released sim={{simId}} len=[0-9]+ ": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: rt-sample released sim=1{{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ]
+      },
+      "recloud-auto: rt-sample cost us=[0-9]+ routes=[0-9]+ holds=[0-9]+ max-us=[0-9]+": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ]
+      },
+      "^ts3fixes: recloud-auto: rt-sample released sim={{simId}} [^\\n]*?lot=(0x[0-9A-F]{16})[^\\n]*$(?![\\s\\S]*?recloud: out lot=\\1 FAIL drop)[\\s\\S]*?^ts3fixes: recloud-commit: lot=\\1 ms": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud-commit: lot=0x0908001F397A8970 ms freeze=1"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud-commit: lot=0x0908001F397A8971 ms freeze=1",
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud: out lot=0x0908001F397A8970 FAIL drop X: y\nts3fixes: recloud-commit: lot=0x0908001F397A8970 ms freeze=1",
+          "ts3fixes: recloud-commit: lot=0x0908001F397A8970 ms freeze=1"
+        ]
+      },
+      "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{npcName}} held=[^\\n]*longer-than-segments sample=(?!(?:cap|too-long|spiral|loop|action)\\b)))[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=too-long segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=spiral segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=loop segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=action segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=sampled segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=plan segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=plan segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)\nts3fixes: recloud-auto: rt-sample released sim={{simId}} len=210 samples=43 lot=0x0908001F397A8970 desc=123456789"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=plan segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=leg-end segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=threw segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=drive-actions segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=plan segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ]
+      },
+      "(?<![\\s\\S])(?![\\s\\S]*planned route crosses the lot: {{npcName}} held=[^\\n]*sample=)[^\\n]*": {
+        "match": [
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900",
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=sampled segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ],
+        "noMatch": [
+          "ts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)",
+          "ts3fixes: recloud-auto: rt-sample cost us=310 routes=2 holds=1 max-us=900\nts3fixes: recloud-auto: pre-refused lot=0x0908001F397A8970 a planned route crosses the lot: {{npcName}} held=longer-than-segments sample=cap segs=9 len=210 lot=0x0908001F397A8970 desc=123456789 (retry)"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "auto_dialog",
+          "args": {
+            "accept": true
+          },
+          "all": [
+            {
+              "path": "title"
+            }
+          ],
+          "everyS": 2,
+          "progress": {
+            "cmd": "game_state",
+            "path": "sub_state",
+            "maxS": 150
+          },
+          "maxS": 330
+        },
+        "note": "accept Mod Scripts Found at the main menu"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 1800,
+          "accept_all": true,
+          "all_seconds": 1800
+        },
+        "note": "the autopilot accepts new-game dialogs"
+      },
+      {
+        "cmd": "load_world",
+        "timeoutS": 900,
+        "args": {
+          "file": "Sunset Valley.world",
+          "state": "PlayFlow"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "controller",
+              "equals": true
+            },
+            {
+              "path": "model_ready",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900,
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "active"
+            },
+            "maxS": 899
+          }
+        },
+        "note": "new game 1 (first visit): every lot loads, cloudedborn writes the skip list (mark)"
+      },
+      {
+        "cmd": "picker_play",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            },
+            {
+              "path": "target_active",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "active"
+            },
+            "maxS": 299
+          }
+        },
+        "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RtOn",
+          "args": []
+        },
+        "mustMatch": "^true$",
+        "note": "switch read back in game: the trigger is on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RtCrossOn",
+          "args": []
+        },
+        "mustMatch": "^true$",
+        "note": "switch read back in game: the route question is on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "cloudedborn: born-second-pass feed done"
+        },
+        "until": {
+          "cmd": "log_match",
+          "args": {
+            "match": "cloudedborn: born-second-pass feed done"
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^log_match: (ts3fixes: )?cloudedborn: born-second-pass feed done"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900,
+          "hollow": "the born second pass never finished: its re-cloud jobs keep the re-cloud trigger busy",
+          "progress": {
+            "cmd": "native_log",
+            "args": {
+              "match": "born-second-pass recloud lot=0x[0-9A-F]{16}"
+            },
+            "maxS": 240
+          }
+        },
+        "note": "the load's born second pass feeds one re-cloud job after another; while a job runs the trigger makes no round (rd-owncar 12-22)"
+      },
+      {
+        "cmd": "sim_census",
+        "args": {
+          "mark": true
+        },
+        "mustMatch": "^(?=[\\s\\S]*\"missing\": ?0\\b)(?=[\\s\\S]*\"dupes\": ?0\\b)[\\s\\S]*\"marked\": ?[1-9]",
+        "note": "remember every Sim id before the trip"
+      },
+      {
+        "cmd": "pick_lot",
+        "args": {
+          "role": "npc_home",
+          "minDistance": 700
+        },
+        "keep": {
+          "npcHome": "id",
+          "npcName": "resident"
+        },
+        "note": "never the active household's lot (pick_lot npc_home)"
+      },
+      {
+        "cmd": "sim_details",
+        "args": {
+          "sim": "{{npcName}}"
+        },
+        "keep": {
+          "simId": "object_id"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@obj:{{simId}}.IsSelectable.ToString",
+          "args": []
+        },
+        "mustMatch": "^False$",
+        "hollow": "the picked Sim is selectable"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@obj:{{simId}}.LotHome.LotId.ToString",
+          "args": []
+        },
+        "mustMatch": "^{{npcHome}}$",
+        "hollow": "the name picked another Sim than the lot's resident"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@obj:{{simId}}.LotCurrent.LotId.ToString",
+          "args": []
+        },
+        "mustMatch": "^{{npcHome}}$",
+        "hollow": "the picked NPC is not at home"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "{{npcName}}",
+          "enabled": false
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "pick_lot",
+        "args": {
+          "role": "community",
+          "minDistance": 0
+        },
+        "keep": {
+          "farLot": "id"
+        },
+        "mustMatch": "\"distance\": ?([0-9]{1,2}|[12][0-9]{2}|300)(\\.[0-9]+)?[,}]",
+        "hollow": "the community lot nearest the active Sim is over 300 m from him: the NPC's trip may be too short",
+        "note": "the NPC lives 700 m or more from the active Sim and the target is within 300 m of it, so the NPC is 400 m or more from the target (NPC release limit 250 m)"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?![\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "the Sim was already sampled before this trip: a later release line cannot be tied to the trip"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?![\\s\\S]*planned route crosses the lot: {{npcName}} held=[^\\n]*sample=)[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "a route of this Sim was already refused by the sampling before this trip: a later sample= line cannot be tied to the trip"
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "sim": "{{npcName}}",
+          "target": "lot:{{farLot}}"
+        },
+        "until": {
+          "cmd": "sim_where",
+          "args": {
+            "sim": "{{npcName}}"
+          },
+          "all": [
+            {
+              "path": "routing",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60,
+          "hollow": "the NPC never started to route"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@obj:{{simId}}.CurrentInteraction.Id.ToString",
+          "args": []
+        },
+        "keep": {
+          "goId": ""
+        }
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "{{npcName}}"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+            "args": [
+              "recloud-auto:status"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "round=none pending=0x0{16} "
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60,
+          "hollow": "the re-cloud trigger was never idle while the Sim was in the vehicle"
+        }
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "recloud-auto: rt-sample released sim={{simId}} len=[0-9]+ "
+        },
+        "note": "wait for the release line (the verdict is the two steps below)",
+        "until": {
+          "cmd": "log_match",
+          "args": {
+            "match": "recloud-auto: rt-sample released sim={{simId}} len=[0-9]+ "
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^log_match: (?!none$)"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 120,
+          "retryOn": {
+            "path": "",
+            "matches": "^log_match: none$",
+            "maxS": 120,
+            "cmd": "reflect_call",
+            "args": {
+              "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+              "args": [
+                "recloud-auto:now"
+              ]
+            }
+          },
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "{{npcName}}"
+            },
+            "maxS": 119
+          }
+        },
+        "soft": "ok"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{npcName}} held=[^\\n]*longer-than-segments sample=(?!(?:cap|too-long|spiral|loop|action)\\b)))[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "note": "no release although a route was not sampled for a reason other than the known limits (cap, too-long, spiral, loop, action): broken sampling, FAIL"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{npcName}} held=[^\\n]*longer-than-segments sample=cap\\b))[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "sampling limit sample=cap (8 routes per scan) held a lot and the Sim was never released"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{npcName}} held=[^\\n]*longer-than-segments sample=too-long\\b))[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "sampling limit sample=too-long held a lot and the Sim was never released"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{npcName}} held=[^\\n]*longer-than-segments sample=spiral\\b))[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "sampling limit sample=spiral held a lot and the Sim was never released"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{npcName}} held=[^\\n]*longer-than-segments sample=loop\\b))[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "sampling limit sample=loop held a lot and the Sim was never released"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?:(?=[\\s\\S]*recloud-auto: rt-sample released sim={{simId}} )|(?![\\s\\S]*planned route crosses the lot: {{npcName}} held=[^\\n]*longer-than-segments sample=action\\b))[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "sampling limit sample=action held a lot and the Sim was never released"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "sample=cap"
+        },
+        "optional": true,
+        "note": "record: last cap line; count with grep -c sample=cap on the job log"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?![\\s\\S]*recloud npc-cancel (cancelled|timed out) reason=[a-z]+ lot=0x[0-9A-F]{16} sim={{npcName}} )[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "the re-cloud trigger cancelled this NPC's trip (cloudedrecloudnpccancel: its route was the last hold of a lot)"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "recloud-auto: rt-sample released sim={{simId}} len=[0-9]+ "
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "note": "the NPC route was sampled",
+        "hollow": "no lot was released for the NPC: its route may be too short (the lot is 600 m from the active Sim, not from the NPC)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-auto:now"
+          ]
+        },
+        "mustMatch": "^recloud-auto: now asked$",
+        "until": {
+          "cmd": "log_match",
+          "args": {
+            "match": "^ts3fixes: recloud-auto: rt-sample released sim={{simId}} [^\\n]*?lot=(0x[0-9A-F]{16})[^\\n]*$(?![\\s\\S]*?recloud: out lot=\\1 FAIL drop)[\\s\\S]*?^ts3fixes: recloud-commit: lot=\\1 ms"
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^log_match: ts3fixes: recloud-commit: lot=0x"
+            }
+          ],
+          "everyS": 4,
+          "maxS": 240,
+          "retryOn": {
+            "path": "",
+            "matches": "^log_match: none$",
+            "maxS": 240,
+            "cmd": "reflect_call",
+            "args": {
+              "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+              "args": [
+                "recloud-auto:now"
+              ]
+            }
+          },
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "{{npcName}}"
+            },
+            "maxS": 200
+          },
+          "hollow": "no lot the sampling released for the NPC went out while asked every few seconds (rounds are forced with recloud-auto:now, which skips the 10 s scan gate, the 120 s idle and the 300 s minimum time in: a PASS proves the release rule, not natural timing; the trip ended first, or no suitable lot; limits: a refusal cools the lot down, 3 outs per hour and the cooldowns are per lot, only a lot the length rule holds can bind to this Sim)"
+        },
+        "note": "the forced round may take a lot the length rule never held, so ask again during the trip; the pair regex also refuses a lot whose drop failed (CloudedRecloud prints recloud-commit before that return)",
+        "soft": "ok"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?![\\s\\S]*recloud npc-cancel (cancelled|timed out) reason=[a-z]+ lot=0x[0-9A-F]{16} sim={{npcName}} )[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "the re-cloud trigger cancelled this NPC's trip (cloudedrecloudnpccancel: its route was the last hold of a lot)"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "^ts3fixes: recloud-auto: rt-sample released sim={{simId}} [^\\n]*?lot=(0x[0-9A-F]{16})[^\\n]*$(?![\\s\\S]*?recloud: out lot=\\1 FAIL drop)[\\s\\S]*?^ts3fixes: recloud-commit: lot=\\1 ms"
+        },
+        "mustMatch": "^log_match: ts3fixes: recloud-commit: lot=0x",
+        "hollow": "no lot the sampling released for the NPC went out while asked every few seconds (rounds are forced with recloud-auto:now, which skips the 10 s scan gate, the 120 s idle and the 300 s minimum time in: a PASS proves the release rule, not natural timing; the trip ended first, or no suitable lot; limits: a refusal cools the lot down, 3 outs per hour and the cooldowns are per lot, only a lot the length rule holds can bind to this Sim)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "{{npcName}}"
+        },
+        "mustMatch": "\"routing\":true",
+        "hollow": "the trip was over when the lot-out was seen: not proven to be during the trip"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@obj:{{simId}}.CurrentInteraction.Id.ToString",
+          "args": []
+        },
+        "mustMatch": "^{{goId}}$",
+        "note": "reset signal: the trip order is still the one queued at the start, after the lot-out"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@obj:{{simId}}.LotCurrent.LotId.ToString",
+          "args": []
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "@obj:{{simId}}.LotCurrent.LotId.ToString",
+            "args": []
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": "{{farLot}}"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "{{npcName}}"
+            },
+            "maxS": 599
+          }
+        },
+        "soft": "ok"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?![\\s\\S]*recloud npc-cancel (cancelled|timed out) reason=[a-z]+ lot=0x[0-9A-F]{16} sim={{npcName}} )[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "the re-cloud trigger cancelled this NPC's trip (cloudedrecloudnpccancel: its route was the last hold of a lot)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@obj:{{simId}}.LotCurrent.LotId.ToString",
+          "args": []
+        },
+        "mustMatch": "^{{farLot}}$",
+        "note": "arrived"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RcIsOut",
+          "args": [
+            "{{farLot}}"
+          ]
+        },
+        "mustMatch": "^false$",
+        "note": "the target is loaded when the NPC is there",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RcIsOut",
+            "args": [
+              "{{farLot}}"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^false$"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 30
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@obj:{{simId}}.HasBeenDestroyed.ToString",
+          "args": []
+        },
+        "mustMatch": "^False$",
+        "note": "the Sim is not lost"
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "sim": "{{npcName}}",
+          "target": "lot:{{npcHome}}"
+        },
+        "until": {
+          "cmd": "sim_where",
+          "args": {
+            "sim": "{{npcName}}"
+          },
+          "all": [
+            {
+              "path": "routing",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60,
+          "hollow": "the NPC never started to route"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@obj:{{simId}}.LotCurrent.LotId.ToString",
+          "args": []
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "@obj:{{simId}}.LotCurrent.LotId.ToString",
+            "args": []
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": "{{npcHome}}"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "progress": {
+            "cmd": "sim_where",
+            "args": {
+              "sim": "{{npcName}}"
+            },
+            "maxS": 599
+          }
+        },
+        "soft": "ok"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "(?<![\\s\\S])(?![\\s\\S]*recloud npc-cancel (cancelled|timed out) reason=[a-z]+ lot=0x[0-9A-F]{16} sim={{npcName}} )[^\\n]*"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "hollow": "the re-cloud trigger cancelled this NPC's trip (cloudedrecloudnpccancel: its route was the last hold of a lot)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@obj:{{simId}}.LotCurrent.LotId.ToString",
+          "args": []
+        },
+        "mustMatch": "^{{npcHome}}$",
+        "note": "arrived"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RcIsOut",
+          "args": [
+            "{{npcHome}}"
+          ]
+        },
+        "mustMatch": "^false$",
+        "note": "the target is loaded when the NPC is there",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RcIsOut",
+            "args": [
+              "{{npcHome}}"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^false$"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 30
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "@obj:{{simId}}.HasBeenDestroyed.ToString",
+          "args": []
+        },
+        "mustMatch": "^False$",
+        "note": "the Sim is not lost"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-auto:status"
+          ]
+        },
+        "note": "record: rt-sample-released/held/fallback are running totals of Sim-lot answers, not held lots per scan; no per-scan sampling time exists"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "held=sampled "
+        },
+        "optional": true,
+        "note": "record: last lot held by the sampling"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "recloud-auto: step max us=.* route-walk-us=[0-9]+"
+        },
+        "optional": true,
+        "note": "record: route walk time of a slow step (all route reading, sampling included), only logged for slow steps"
+      },
+      {
+        "cmd": "log_match",
+        "args": {
+          "match": "recloud-auto: rt-sample cost us=[0-9]+ routes=[0-9]+ holds=[0-9]+ max-us=[0-9]+"
+        },
+        "mustMatch": "^log_match: (?!none$)",
+        "note": "record: sampling cost of one scan (last line: new maximum or once a minute)"
+      },
+      {
+        "cmd": "sim_census",
+        "args": {},
+        "mustMatch": "^(?=[\\s\\S]*\"missing\": ?0\\b)(?=[\\s\\S]*\"dupes\": ?0\\b)[\\s\\S]*\"marked\": ?[1-9]",
+        "note": "no Sim missing or duplicated"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

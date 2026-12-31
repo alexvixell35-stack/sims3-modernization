@@ -58,6 +58,9 @@ static class HouseholdTest
         Eq(B, CloudedHouseholdCore.RoutePlan(true, 0, false, false, 0), "walking, route unreadable: blind");
         Eq(RV, CloudedHouseholdCore.RoutePlan(false, 0, true, true, 5), "seated in a driving car / taxi / carpool: the vehicle route");
         Eq(B, CloudedHouseholdCore.RoutePlan(false, 0, true, true, 0), "vehicle routing, route unreadable: blind");
+        Eq(RS, CloudedHouseholdCore.RoutePlan(true, 1, true, false, 0, false), "own car / taxi: the Sim's route carries the drive");
+        Eq(RS | B, CloudedHouseholdCore.RoutePlan(true, 1, true, false, 0, true), "driven carpool standing: still blind");
+        Eq(B, CloudedHouseholdCore.RoutePlan(true, 0, true, false, 0, false), "own car, no readable route: blind");
         Eq(B, CloudedHouseholdCore.RoutePlan(false, 0, true, false, 0), "in a vehicle that is not routing: blind, never skipped");
         Eq(B, CloudedHouseholdCore.RoutePlan(false, 0, true, false, 4), "vehicle not routing but a stale route: blind");
         Eq(RS | RV, CloudedHouseholdCore.RoutePlan(true, 2, true, true, 2), "both route: both read");

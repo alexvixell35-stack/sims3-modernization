@@ -43,6 +43,8 @@ namespace Ts3Fixes
         // [9377] Play waits for a lot that was not in, [9378] failed queued page-ins that stayed queued, [9379] limits hit,
         // [9380-9382] route check of the recloud trigger: Sims decided by distance / box / segments
         public const int kCtrPlayWait = 9377, kCtrRequeued = 9378, kCtrLimit = 9379, kCtrRtDist = 9380, kCtrRtBox = 9381, kCtrRtSeg = 9382;
+        // [9842-9844] cloudedrecloudroutesample: length holds released / still held / not sampled (fallback)
+        public const int kCtrRtSample = 9842;
 
         public static string Line(string what, ulong id, long ms, long limitMs, string end)
         {

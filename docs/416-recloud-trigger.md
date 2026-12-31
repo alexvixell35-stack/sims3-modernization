@@ -149,6 +149,51 @@ Pre-mortem:
 - A route that starts and ends inside the sliced job is read by neither stamp nor commit walk (same before the change).
 - With the switch on, the stale log never shows `route-end=far`: compare arms by the other parts.
 
+## 9. Route samples for NPC homes (2026-12-23, branch bugfix/pathholds-npc-sample-1223, NOT RUN)
+- Problem: `PathHolds` saw only route segment ends. If the segments covered under 95% of the route length, it held every lot within length + 5 m (`longer-than-segments`). NPC homes then rarely clouded out.
+- Fix, for NPCs in this one case only: read the real route every 5 m (`Route.GetPointAtDistanceOnRoute`) and test the line between samples with a 10 m pad. At most 300 samples, once per route per scan. Any failed check keeps the old hold. Household, selected and unknown-scope Sims are unchanged.
+- Switch `cloudedrecloudroutesample`, default ON, needs `cloudedrecloudroutecross`. Counters 9842 released, 9843 still held, 9844 fallback.
+- Log: `held=sampled`, `held=longer-than-segments sample=<reason>`, and `rt-sample released` (only with the route log on).
+- State: EA compile OK, selftest recloudtrigger 17/17. Never run in game, no gate.
+- Unproven: a normal walk has exactly one queued route action (if not, it always falls back). A spiral stair leg carries the stair's ObjectId. The posture container or interaction target is the stair during use.
+- Commits: b27eb47c3 logic, 924ec7ed2 reader and counters, b84ad4374 switch, db4672932 selftests.
+
+### 9a. Household routes are sampled too (Rodney 2026-12-25, branch bugfix/route-sample-household-1225, NOT RUN)
+- Decision: a household Sim's route is sampled like an NPC's, so only the lots it crosses stay loaded; any doubt keeps the old hold. This replaces "NPCs only" and "household, selected unchanged" in sec. 9.
+- Change: `Samples(why, anywhere)` lost its household test. Still never sampled (`Anywhere`): unknown scope, an unreadable carrier link, a household group in a carpool or service vehicle. Switch and counters 9842-9844 unchanged.
+- Order for a household Sim: blind route or unreadable destination holds every lot; then `dest-lot` (every leg end, the Sim's and its vehicle's end); then segments; only then a length hold is sampled. A passenger who does not route himself is `blind-vehicle`.
+- Outside the sampler, unchanged: `FarLotExempt` (home, active lot, a household Sim's lot), 370 m around each household Sim and its route end, the camera and seen tests, the reference walk of the household's routes and interactions (`PendingRoutes`), lots within 250 m of a routing household Sim. `RcRouteClear` still refuses a household router near the lot: a distance rule, not a skipped sampling.
+- Length limit: stays 300 samples (1495 m). rerun2 `held=longer-than-segments len=800` had no `sample=` reason: the household test held it, not the cap. A longer route keeps the old hold (`sample=too-long`).
+- Own car (corrected 2026-12-25): the drive is one `VehicleFollowSubPathRouteAction`, which the drive check accepts, so an undisturbed own-car or taxi drive is sampled. A passenger takes the driver's answer (rider rule below), except a passenger of unknown scope, who stays `blind-vehicle`. Not run in game.
+- Static review: one condition removed, no new read, teleport, fake or save change; every `Fell` answer is still a hold for every scope; the last check before a take-out scans afresh, which clears the samples.
+- Pre-mortem: a re-route after the take-out crosses an out lot (`CaArrive` pages it in, as for an NPC; now a player can see it); the next route of a trip is not planned yet and its lots are held only by the reference walk; the sampled line differs from the driven one by more than the 10 m pad; one more route sampled per scan and household router (up to 300 native calls, counted in `route-walk-us`).
+- Tests: recloudtrigger (household, selected, unknown scope, unreadable carrier, each doubt; mutants).
+
+**Drive check and rider rule (2026-12-25, NOT RUN; static read, 1.67 IL).** [verified] An own-car or taxi drive is one `VehicleFollowSubPathRouteAction` in the driving Sim's list, on the Sim's own route. What held every lot is the passenger who does not route himself (`blind-vehicle`). [inferred, I-416-17] He travels the driver's route.
+
+- A Sim in a vehicle (household or NPC) is sampled only if: exactly one action; its exact type is `VehicleFollowSubPathRouteAction`; its `RoutingObject` is that vehicle; its route is the one read; the vehicle is `CarOwnable`, `Taxi` or `HoverTaxi`, not `CarUFO` or `CarMovingVan`. The check applies only to a route in the Sim's own routing component; a car that routes itself (carpool, service) is sampled by the single-action rule as before.
+- A non-routing Sim in such a car (car's component not routing) takes the `RtCrosses` answer of the one routing mover with the same vehicle in that scan (`RtPair`, taken from the whole list, so scan order cannot matter), and only if that mover passes the drive check. Otherwise the old hold. His own home, active lot, camera, 370 m and destination-lot protections are unchanged; the last check before the take-out reads again. A rider of unknown scope is not released. The rider's check does not count the driver a second time in the 9380 and 9842 counters.
+- Log (`kCloudedRecloudRouteLog`): `rt-rider released sim= driver=`; refusals `blind-vehicle rider-<no-driver|several-drivers|no-routing-component|drive-kind|drive-actions|drive-type|drive-vehicle|drive-route>`, `rider <driver's hold reason>`, and `sample=drive-*` for a refused driver. Release and hold lines carry `lot=0x<16 hex> desc=<SimDescriptionId>` (riders also `driver-desc=`).
+- Old hold stays: carpool, service, moving van, bicycle, motorcycle (extends `AdultBicycle`), boat, hover train, UFO, food truck, subway, the get-in phase.
+- Static review: the diff matches the rules above. Pre-mortem: a replan after parking changes the last walk (dest-lot still holds the destination); a driver whose vehicle link cannot be read is not counted (his group is unknown and holds by itself); `GetPointAtDistanceOnRoute` side effects not read.
+- A game repro must show: an own-car passenger (or taxi ride) on a long drive, `rt-rider released` for a lot away from the route, `rider ...` for a lot on it, and no refusal from a second action during an undisturbed drive.
+
+### 9c. Review fixes (2026-12-30, branch feature/route-sample-1230, NOT RUN in game)
+- UFO and moving van (both `CarOwnable` in the selftest stubs) keep the blind hold: `RoutePlan` now asks `!RtRideCar`, not `!RtSelfRouted`.
+- `cloudedrecloudroutesample` off brings the old household rule back: a household Sim's length doubt holds every lot.
+- Cap: at most 8 routes are sampled per scan (`kSampleRoutes`); a further one logs `sample=cap` and keeps the length rule's hold. The cache is cleared per scan, so a commit's scan samples the same number again. Time per scan is not measured. Its cost per scan is logged (`recloud-auto: rt-sample cost us= routes= holds= max-us=`, `RtSmpFlush`): on a new maximum, else at most once a minute; a scan is written at the start of the next one.
+- Known limit, not fixed: with sampling on, a lot more than the route length + 5 m from the Sim is free. A portal or subway jump can put the middle of a multi-leg route on such a lot. Holding every lot for any portal leg was not done: doors are expected to be portal legs too [inferred], which would hold nearly every household route. The page-in on arrival (`CaArrive`) loads the lot.
+- Sections 9 to 10 above are copied from the source branches; their gate and selftest counts are theirs, not this branch's.
+
+## 10. Own car and taxi are not blind (2026-12-24, branch bugfix/rd-owncar-fix-1224, NOT RUN)
+Job rd-owncar was HOLLOW: a household driver in own car held every lot (`held=blind-vehicle`), because `RoutePlan` wanted the car`s own route.
+- Allow-list `RtSelfRouted`: `CarOwnable`, `Taxi`, `HoverTaxi`. Only for these is a not-routing vehicle not blind while the Sim itself routes; the Sim's route is then read as for a Sim on foot, and an unreadable one still holds. Every other vehicle that is not routing stays blind (food truck, boat, bike, carpool, service, NPC and moving van cars). The preload-ring caller keeps the old rule. `RtDriven` is unchanged and only sets `Anywhere`.
+- [verified, EA 1.69 IL] `GetInVehicleRouteAction.PerformAction` and `IsRouting`: the Sim's own route carries the own-car and taxi drive. `Taxi` is a subclass of `CarNpcWithNpcDriver`.
+- [inferred] The car's own component never routes over a whole household drive, and `HoverTaxi` behaves the same (docs/51 I-416-15). That Sunset Valley spawns class `Taxi` is also inferred. No run yet.
+- Static review: the only widened case is a routing Sim in a not-routing `CarOwnable`, `Taxi` or `HoverTaxi`. No new teleport, fake or save change.
+- Pre-mortem: one of the three classes could route its drive in some other way, leaving the trigger to judge by the Sim's route only; a passenger in another Sim's car is unchecked; a self-routed vehicle class missing from the list still holds every lot (safe side).
+- Tests: tools/selftest/cloudedhousehold, recloudtrigger, householdexempt; the food truck, boat and bike rows fail with the deny-list. Repros route-dest-{owncar,owncar-pagein,taxi}-sv forbid `held=blind-vehicle` for the traveller and require a lot to go out during the drive; owncar waits out the 30 s retry cooldown before its second `recloud-auto:now`. Queues rd-owncar-rerun1-1224-ea, rd-owncar-savematrix-1224-ea.
+
 ## 2. Static review
 Diff read against §1: every rule maps to one core line, each with a mutant (25 killed, 0 survived). Household-scope Sims are
 only anchors; no household Sim is touched by the trigger itself.
@@ -164,3 +209,18 @@ Static review of c716db986 + 5ae18a320 against 1b: RcGen reads only UdPlayer/hou
 
 ## 4. Tests
 `node tools/selftest/recloudtrigger/run.ts [--mutate]` (74/74). Queues (dry-run, 0 reachability errors, not armed): recloud-trigger-c1-1211 (out + save/reload), c2 (household 15 min, hh-out=0), c3 (stale walk), hitch (timing ABBA ON/OFF on Baseline-BP-Spring, -pc package with kCloudedBornIdentity off, needs quiet machine; the Baseline-BP-Spring save must be in Saves/). Generator tools/harness/gen/recloud-trigger-1211.mjs. Counters 6279-6284.
+
+**Game test `route-sample-1230-ea` (written 2026-12-30, NOT RUN).** Jobs: smoke (load, status answers), walk (household), car (own car and passenger), npc (out and back). Each trip job binds `rt-sample released ... lot=X` to `recloud-commit: lot=X` by the id text, for a Sim with no earlier release line, and checks the Sim is still routing, arrives, is not destroyed, and the target lot is loaded.
+- HOLLOW: already sampled before the trip, no released lot went out, lot-out only seen after the trip, `sample=cap` (8 routes per scan) refused the Sim and it was never released, npc not at home or its route too short, no lot 600 m away. A missing car or household step (`own_vehicle`, `make_household`) reads as FAIL.
+- Not proven: route lots other than the destination are loaded at arrival (only one `held=sampled` line); no reset (inferred from arrival and no script errors); number of held lots and sampling time per scan (no counter exists: status totals `rt-sample-released/held/fallback` and `route-walk-us` on slow steps only). Count of `sample=cap`: `grep -c sample=cap` on the job log.
+- Needs set `route-sample-1230-ea169` (asi, fixes package): not built or pinned. Agent is pinned to `clouding-final-1229b-ea169`; rebuild and repin with the set.
+
+## Route sampling game test: how the walk, car and npc repros judge (2026-12-30, not run)
+
+- PASS needs `rt-sample released` for a lot, then `recloud-commit` of that lot with no `FAIL drop`, while the trip still runs, for a Sim not sampled before; then arrival at a loaded target (waited 30 s).
+- `recloud-auto:now` is asked every few seconds until that pair appears (240 s). These rounds are forced: `now` skips the 10 s scan gate, the 120 s idle and the 300 s minimum time in, so a PASS proves the release rule, not natural timing. HOLLOW is likely from: refusal cooldown, 3 outs per hour (per lot, as are the cooldowns), a lot the length rule never held, trip over first, `sample=cap`.
+- NPC: a resident 700 m or more from the active Sim, target within 300 m of it; a `recloud npc-cancel` of him ends HOLLOW.
+- Reset signal: the Go Here interaction id is unchanged after the lot-out (not rechecked at arrival).
+- Not covered: an error from `make_household` or `own_vehicle` reads as a plain step FAIL (no setup label without a harness change).
+- Walk and car FAIL (not HOLLOW) when the Sim has no release line and a `held=longer-than-segments sample=<reason>` refusal with a reason other than `cap`. All three FAIL without the `rt-sample cost` line.
+- Trip job limits are the ceiling of their waits: walk 65, car 80, npc 75 min.

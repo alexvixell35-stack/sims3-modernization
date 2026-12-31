@@ -3,9 +3,10 @@
 //   node tools/selftest/recloudtrigger/run.ts            rules + source shape
 //   node tools/selftest/recloudtrigger/run.ts --mutate   each mutation must FAIL (prints which survived)
 import { execFileSync, CSC } from '../csc-shim.ts';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { testPasses, once, killed as isKilled } from '../mutant.ts';
+import { routeLegs } from './route-legs.ts';
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..');
 const SRC = join(ROOT, 'mods', 'ts3fixes', 'src');
@@ -60,7 +61,21 @@ function shapes(S: Record<string, string>): [string, boolean][] { const { rt, nc
   ["route cross for every op but the trigger's (sec. 8b): its own fresh scan of the lot before the routers are asked", rcl.includes("if (cross && !RtOurs(lot.LotId) && sRcRouters.Count > 0) RtFeedScan(lot);") && /static void RtFeedScan\(Lot lot\)\s*\{\s*sRtFresh = null;[\s\S]{0,120}?RtScan\(Sims3\.Gameplay\.Queries\.GetObjects<Sim>\(\)\);[\s\S]{0,200}?m\.LotId = lot\.LotId; sRtFresh = m;/.test(rt)],
   ['route cross off: a tied or situation-kept NPC only near the lot reaches the trigger refusal', (rcl.match(/\(retry\)"; if \(!RtGameOp\(lot\.LotId\) \|\| RtCrossOn\(\)\) continue; \}[^\n]*\n/g) ?? []).length === 2 && /if \(!RecloudCore\.RouteCancelsKeeper\(x\.Household, UhOn\(\)\) && DhKeeps\(x\.S\)\) \{ if \(x\.Reach\) return [^\n]*\n\s*if \(RtGameOp\(lot\.LotId\)\) return "a Sim routes to the lot:"/.test(rcl)],
   ['route cross for every re-cloud op (gap2 rerun13): the trigger asks its last check, other ops one own scan per call, unreadable holds', rt.includes('if (RtOurs(lot.LotId)) return RtCrosses(s, lot);') && rt.includes('if (scan == null)') && rt.includes('catch (Exception) { return true; }') && rt.includes('return x == null ? RtHeld("not in the op scan") : !RtFar(x, scan.Box) && RtCrosses(x, scan.Box);') && rcl.includes('RtMovers scan = null;')],
-  ['route cross: the group is decided for the whole scan, before any distance rule', /foreach \(RtMover x in m\.L\) x\.Hh = g\.Household\(x\.Node\);\s*\n(\s*sRtScanUs[^\n]*\n)?\s*return m;/.test(rt) && rt.includes('g.Add(s != null && UdPlayer(s))') && rt.includes('BlindHolds(x.At.x, x.At.z, box, x.Hh, kCldFarM)') && rt.includes('RouteHolds(r, box, x.Hh, out st)')],
+  ['route cross: the group is decided for the whole scan, before any distance rule', /foreach \(RtMover x in m\.L\) \{ x\.Hh = g\.Household\(x\.Node\); x\.Anywhere = g\.Unknown\(x\.Node\) \|\| x\.Hh && RtDriven\(x\.V\); \}\s*\n\s*RtPair\(m\.L\);[^\n]*\n(\s*sRtScanUs[^\n]*\n)?\s*return m;/.test(rt) && rt.includes('bool hh = s != null && UdPlayer(s);') && rt.includes('BlindHolds(x.At.x, x.At.z, box, x.Hh, kCldFarM)') && rt.includes('RouteHolds(r, box, x.Anywhere || x.Hh && !RtSampleOn(), out st)')],
+  ['route sample: plan, loop, spiral and legs are read from the route, never constants', rt.includes('f.Planned = r.PlanResult.Succeeded();') && rt.includes('f.NotLoop = !r.IsLoop();')
+    && rt.includes('f.NoSpiral = !(x.S.Posture != null && x.S.Posture.Container is StaircaseSpiral) && !(ia != null && ia.Target is StaircaseSpiral);')
+    && /object o = GameObject\.GetObject\(r\.GetPathData\(i\)\.ObjectId\);\s*\n\s*if \(o is StaircaseSpiral\) f\.NoSpiral = false;\s*\n\s*else if \(o == null && \(type == 0x50660D52u \|\| type == 0x443F45CEu\)\) f\.LegsReadable = false;/.test(rt)
+    && ['Planned', 'NotLoop', 'NoSpiral', 'LegsReadable'].map((n) => rt.split(`f.${n} = `).length - 1).join() === '1,1,2,2'],
+  ['route cross: unknown scope is told from a known household; a throw, no selected Sim or a gone Sim = unknown', rt.includes('g.Add(hh, hh && !RtKnownHh(s));') && /static bool RtKnownHh\(Sim s\)\s*\{\s*try\s*\{\s*if \(s\.HasBeenDestroyed \|\| s\.SimDescription == null\) return false;[\s\S]{0,120}?return act != null && \([^\n]*\n\s*\}\s*catch \(Exception\) \{ return false; \}/.test(rt)],
+  ['route sample (docs/416 sec. 9): the reader is used only behind the longer-than-segments rule, household too, never for `anywhere`', rt.split('RtSampled(').length === 3 && rt.includes('if (RtSampleOn() && RecloudTriggerCore.Samples(why, x.Anywhere)) why = RtSampled(x, r, box);') && rt.split('GetPointAtDistanceOnRoute').length === 2],
+  ['route sample: node -1 per call is the core\'s, sampled once per route and scan', core.includes('int node = -1;') && rt.includes('RecloudTriggerCore.SampleOnce(sRtSamples, r,') && rt.includes('if (!sRtSamples.TryGetValue(r, out s))') && rt.split('sRtSamples.Clear();').length === 3],
+  ['route sample: only the single running action of the read route', rt.includes('RecloudTriggerCore.OnlyAction(acts.Count, walk.RouteToBeFollowed, r)')],
+  ['route sample (sec. 9a): a driver is checked before sampling and riders are paired in every scan', rt.includes('f.Drive = RtDriveOwn(x, rc, acts, r);') && rt.includes('RtPair(m.L);')],
+  ['route sample: segment endpoints and leg ends go to the leg-end check', rt.includes('new List<float>(path.Seg);') && rt.includes('foreach (Vector3 e in x.Dests) { ends.Add(e.x); ends.Add(e.z); }') && rt.includes('f.Ends = ends.ToArray();')],
+  ['route sample switch: needs the route cross, default on, from the tuning', rt.includes('RtCrossOn() && ShortcutOn("cloudedrecloudroutesample")') && /kCloudedRecloudRouteSample = true;/.test(inst) && /case "cloudedrecloudroutesample": return Instantiator\.kCloudedRecloudRouteSample;/.test(fx) && /<kCloudedRecloudRouteSample value="True" \/>/.test(xml)],
+  ['route cross: carpool and service vehicles by class', rt.includes('return v is CarpoolWithDriver || v is CarService || v is CarNpcWithNoDriver || v is CarMovingVanWithDriver;')],
+  ['route cross: household destination, the Sim\'s and its vehicle\'s, unreadable = blind', rt.includes('if (x.Hh && !(RtReadDest(x, sr, "sim") & RtReadDest(x, vr, "vehicle")) && blind == null) blind = "dest-unreadable";') && rt.includes('bool ok = RouteEnd(r, out d);') && rt.includes('RouteLegEnd(r, n - 1, out last) && r.GetDestPoint(out d) && d != Vector3.Invalid;') && rt.includes('if (ok) x.Dests.Add(d);')],
+  ['route cross: the destination is asked before the routes', /if \(RecloudTriggerCore\.DestHolds\(d\.x, d\.z, box\)\) why = "dest-lot";\s*\n\s*if \(why == null\) foreach \(RecloudTriggerCore\.RoutePath r in x\.Paths\)/.test(rt)],
   ['route cross: carried, driven and ridden: parent chain, routing parent, posture container', rt.includes('IGameObject up = o.Parent;') && rt.includes('rc.RoutingParent as GameObject') && rt.includes('s.Posture.Container as GameObject') && rt.includes('st != null) up = st.Parent;')],
   ['route cross: a group that cannot be read is household', rt.includes('catch (Exception) { g.Unreadable(x.Node); x.Routing = true; }') && rt.includes('if (o == null || o.HasBeenDestroyed) { g.Unreadable(n); return v; }') && /\n            \}\n            g\.Unreadable\(n\);\n            return v;/.test(rt)],
   ['route cross: a far NPC is answered before its route is read', rt.includes('bool far = r == null && RtFar(x, m.Box);') && rt.includes('if (r == null && !far && RtRouteTo(x, lot, until)) r = "route";')],
@@ -165,10 +180,19 @@ if (process.argv.includes('--mutate')) {
     ['path: own position ignored', 'if (CloudedHouseholdCore.SegHitsBox(px, pz, px, pz,', 'if (false && CloudedHouseholdCore.SegHitsBox(px, pz, px, pz,'],
     ['path: segments ignored', 'if (CloudedHouseholdCore.SegHitsBox(seg[i], ', 'if (false && CloudedHouseholdCore.SegHitsBox(seg[i], '],
     ['path: gaps ignored', 'if (i > 0 && ', 'if (false && '],
-    ['path: undescribed length is free', 'return household || CloudedHouseholdCore.BoxDist(', 'return false && CloudedHouseholdCore.BoxDist('],
-    ['path: one long route holds every lot', 'return household || CloudedHouseholdCore.BoxDist(', 'return true || CloudedHouseholdCore.BoxDist('],
-    ['path: a household route counts only near', 'return household || CloudedHouseholdCore.BoxDist(', 'return CloudedHouseholdCore.BoxDist('],
-    ['path: reach without the pad', '<= len + kPathPadM ?', '<= len ?'],
+    ['path: undescribed length is free', 'return anywhere || !(CloudedHouseholdCore.BoxDist(', 'return false && !(CloudedHouseholdCore.BoxDist('],
+    ['path: one long route holds every lot', 'return anywhere || !(CloudedHouseholdCore.BoxDist(', 'return true || !(CloudedHouseholdCore.BoxDist('],
+    ['path: an unknown-scope or carpool route counts only near', 'return anywhere || !(CloudedHouseholdCore.BoxDist(', 'return !(CloudedHouseholdCore.BoxDist('],
+    ['dest: never holds', 'return !(CloudedHouseholdCore.BoxDist(x, z,', 'return false && !(CloudedHouseholdCore.BoxDist(x, z,'],
+    ['dest: holds every lot', 'return !(CloudedHouseholdCore.BoxDist(x, z,', 'return true || !(CloudedHouseholdCore.BoxDist(x, z,'],
+    ['dest: pad dropped', '> kPathPadM);', '> 0f);'],
+    ['dest: not a number is free', '!(CloudedHouseholdCore.BoxDist(x, z, box[0], box[1], box[2], box[3]) > kPathPadM)', '(CloudedHouseholdCore.BoxDist(x, z, box[0], box[1], box[2], box[3]) <= kPathPadM)'],
+    ['group: unknown not merged', ' if (unk[b]) unk[a] = true;', ''],
+    ['group: unreadable is a known household', 'hh[Root(i)] = unk[Root(i)] = true;', 'hh[Root(i)] = true;'],
+    ['group: unreadable is an NPC (core)', 'hh[Root(i)] = unk[Root(i)] = true;', 'unk[Root(i)] = true;'],
+    ['group: an unknown Sim is an NPC', 'hh.Add(household || unknown);', 'hh.Add(household);'],
+    ['group: every household group is unknown', 'unk.Add(unknown);', 'unk.Add(household || unknown);'],
+    ['path: reach without the pad', '> len + kPathPadM) ?', '> len) ?'],
     ['summary: names kept in the reason', "new char[] { ':', '(' }", "new char[] { '(' }"],
     ['summary: lots not told apart', '"/" + lots.Count', '"/" + e.Value.Count'],
     ['gate switch', 'return on && live', 'return live'],
@@ -244,6 +268,15 @@ if (process.argv.includes('--mutate')) {
   });
   // wiring mutants (docs/416 §5 slicing + stale abort): each must break a source-shape check
   const wire: [string, string, string, string][] = [
+    ['rt', 'route sample: unknown scope and carpool sampled', 'Samples(why, x.Anywhere)', 'Samples(why, false)'],
+    ['rt', 'route sample: household exempt again', 'Samples(why, x.Anywhere)', 'Samples(why, x.Hh || x.Anywhere)'],
+    ['rt', 'route sample: plan not read', 'f.Planned = r.PlanResult.Succeeded();', 'f.Planned = true;'],
+    ['rt', 'route sample: loop not read', 'f.NotLoop = !r.IsLoop();', 'f.NotLoop = true;'],
+    ['rt', 'route sample: spiral leg ignored', 'if (o is StaircaseSpiral) f.NoSpiral = false;\n                else if', 'if'],
+    ['rt', 'route sample: unreadable portal ignored', 'f.LegsReadable = false;', '{ }'],
+    ['rt', 'drive check not applied to the sample', 'f.Drive = RtDriveOwn(x, rc, acts, r);', ''],
+    ['rt', 'riders not paired in the scan', 'RtPair(m.L);', ''],
+    ['rt', 'route sample: leg ends left out', 'foreach (Vector3 e in x.Dests) { ends.Add(e.x); ends.Add(e.z); }', ''],
     ['rt', 'pre-check skips the Sim hold', 'if (hold != null) return hold;', ''],
     ['rt', 'hold ignores a Sim on the lot', 's.LotCurrent == lot ? "on the lot" : RcSimUses(s, lot);', 'RcSimUses(s, lot);'],
     ['rt', 'hold ignores routes', 'if (r == null && !far && RtRouteTo(x, lot, until)) r = "route";', ''],
@@ -335,7 +368,15 @@ if (process.argv.includes('--mutate')) {
     ['rt', 'group: boarding Sim left out', 'rc.RoutingParent as GameObject', 'null as GameObject'],
     ['rt', 'group: carried Sim left out', 'IGameObject up = o.Parent;', 'IGameObject up = null;'],
     ['rt', 'group: unreadable is an NPC', 'catch (Exception) { g.Unreadable(x.Node);', 'catch (Exception) {'],
-    ['rt', 'route cross: the scope is not passed on', 'RouteHolds(r, box, x.Hh, out st)', 'RouteHolds(r, box, false, out st)'],
+    ['rt', 'route cross: the scope is not passed on', 'RouteHolds(r, box, x.Anywhere || x.Hh && !RtSampleOn(), out st)', 'RouteHolds(r, box, false, out st)'],
+    ['rt', 'route cross: household holds everywhere', 'RouteHolds(r, box, x.Anywhere || x.Hh && !RtSampleOn(), out st)', 'RouteHolds(r, box, x.Hh, out st)'],
+    ['rt', 'dest: hold removed', 'foreach (Vector3 d in x.Dests) if (RecloudTriggerCore.DestHolds(d.x, d.z, box)) why = "dest-lot";', ''],
+    ['rt', 'dest: unreadable is free', 'if (x.Hh && !(RtReadDest(', 'if (false && !(RtReadDest('],
+    ['rt', 'dest: the vehicle route is left out', ' & RtReadDest(x, vr, "vehicle")', ''],
+    ['rt', 'dest: Vector3.Invalid is a place', 'r.GetDestPoint(out d) && d != Vector3.Invalid;', 'r.GetDestPoint(out d);'],
+    ['rt', 'scope: unknown counts as known household', 'g.Add(hh, hh && !RtKnownHh(s));', 'g.Add(hh, false);'],
+    ['rt', 'scope: no selected Sim is known', 'return act != null && (', 'return ('],
+    ['rt', 'carpool counts as an own car', ' || x.Hh && RtDriven(x.V)', ''],
     ['rt', 'group: own scope only', 'x.Hh = g.Household(x.Node);', 'x.Hh = UdPlayer(x.S);'],
     ['rt', 'pre-check: a half asked lot passes', 'if (why == kRtMore) return;', ''],
     ['arr', 'arrival: the lot stays out', 'CbFirst(lot, "arrive " + why);', ''],
@@ -422,10 +463,43 @@ if (process.argv.includes('--mutate')) {
     console.log(`${caught ? 'killed' : 'SURVIVED'} wiring mutation: ${n}`);
     if (!caught) survived++;
   }
-  const total = muts.length + wire.length;
+  // rider behaviour (docs/416 sec. 9a): the route-legs rows run against a mutated copy of the shell
+  const ride: [string, string, string][] = [
+    ['an unknown rider is released', '&& !x.Anywhere && RtRideCar(x.V)', '&& RtRideCar(x.V)'],
+    ['a self-routing car is drive-checked', 'x.V != null && rc == (object)x.S.SimRoutingComponent', 'x.V != null'],
+    ['a rider counts the driver again', 'sRtNoCount = true;', ''],
+    ['UFO rides', '&& !(v is CarUFO)', ''],
+    ['UFO and moving van drop the hold', '!RtRideCar(x.V));', '!RtSelfRouted(x.V));'],
+    ['no sampling keeps the lane household rule', '|| x.Hh && !RtSampleOn()', ''],
+    ['moving van rides', ' && !(v is CarMovingVan)', ''],
+    ['any vehicle rides', 'return RtSelfRouted(v) && !(v is CarUFO)', 'return !(v is CarUFO)'],
+    ['subclass of the drive action', 'a != null && a.GetType() == typeof(VehicleFollowSubPathRouteAction)', 'a is VehicleFollowSubPathRouteAction'],
+    ['another car in the action', 'a != null && a.RoutingObject == x.V', 'a != null'],
+    ['another route in the action', 'a != null && r != null && a.RouteToBeFollowed == r', 'a != null'],
+    ['a parked passenger counts as driver', 'y.V == x.V && y.Routing', 'y.V == x.V'],
+    ['a driver of another car', 'y.V == x.V && y.Routing', 'y.Routing'],
+    ['first of two drivers', 'if (x.Drivers != 1) x.Driver = null;', ''],
+    ['driver not checked', 'no = rc == null ? "no-routing-component" : RtDriveWhy(', 'no = rc == null ? "no-routing-component" : null; if (false) RtDriveWhy('],
+    ['driver answer ignored', 'if (RtCrosses(d, box)) return', 'if (false) return'],
+    ['a self-routing car gets the rider rule', '&& (x.V.RoutingComponent == null || !x.V.RoutingComponent.IsRouting)) return RtRider', ') return RtRider'],
+  ];
+  const mutSrc = resolve(SRC, '..', '..', '..', 'build', 'selftest', 'mutsrc');
+  cpSync(SRC, mutSrc, { recursive: true });
+  // control: the unmutated copy must compile and pass, else a red mutant proves nothing
+  if (!routeLegs('trigger', mutSrc)) { console.log('FAIL rider mutation control'); process.exit(1); }
+  console.log('rider mutation control: passed');
+  for (const [n, a, b] of ride) {
+    if (!rt.includes(a)) { console.log(`FAIL rider mutation anchor missing: ${n}`); survived++; continue; }
+    writeFileSync(join(mutSrc, 'CloudedRecloudTrigger.cs'), rt.replace(a, b));
+    let ok = true;   // a mutant that does not compile is not killed
+    try { ok = routeLegs('trigger', mutSrc); } catch { console.log(`does not compile: ${n}`); }
+    console.log(`${ok ? 'SURVIVED' : 'killed'} rider mutation: ${n}`);
+    if (ok) survived++;
+  }
+  const total = muts.length + wire.length + ride.length;
   console.log(`mutations: ${total - survived} killed, ${survived} survived`);
   process.exit(survived ? 1 : 0);
 }
 
-if (!run(core, '') || bad) process.exit(1);
+if (!run(core, '') || !routeLegs('trigger') || bad) process.exit(1);
 console.log(`recloudtrigger source shape ok (${shape.length} checks)`);

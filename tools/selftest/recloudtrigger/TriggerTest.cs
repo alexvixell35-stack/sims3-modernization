@@ -11,14 +11,125 @@ static class TriggerTest
     static bool Scope(bool[] household, int ask, params int[] links)
     {
         RecloudTriggerCore.SimGroups g = new RecloudTriggerCore.SimGroups();
-        foreach (bool h in household) g.Add(h);
+        foreach (bool h in household) g.Add(h, false);
         for (int i = 0; i < links.Length; i += 2) g.Link(links[i], links[i + 1]);
         return g.Household(ask);
     }
-    static string Stage(float[] seg, float x, float z, float len, float[] box, bool household)
+    static string Stage(float[] seg, float x, float z, float len, float[] box, bool anywhere)
     {
-        int st; string why = RecloudTriggerCore.RouteHolds(new RecloudTriggerCore.RoutePath(seg, x, z, len), box, household, out st);
+        int st; string why = RecloudTriggerCore.RouteHolds(new RecloudTriggerCore.RoutePath(seg, x, z, len), box, anywhere, out st);
         return st + " " + (why ?? "free");
+    }
+    // a route as a polyline, sampled by arc length like EA's GetPointAtDistanceOnRoute
+    static RecloudTriggerCore.SampleFacts Facts(params float[] p)
+    {
+        float len = 0;
+        for (int i = 2; i < p.Length; i += 2) len += (float)Math.Sqrt((p[i] - p[i - 2]) * (p[i] - p[i - 2]) + (p[i + 1] - p[i - 1]) * (p[i + 1] - p[i - 1]));
+        RecloudTriggerCore.SampleFacts f = new RecloudTriggerCore.SampleFacts();
+        f.FirstAction = f.Planned = f.NotLoop = f.NoSpiral = f.LegsReadable = true; f.Paths = 1; f.Len = f.Left = len;
+        f.DestX = p[p.Length - 2]; f.DestZ = p[p.Length - 1]; f.Ends = p;
+        f.At = delegate(float d, out float x, out float z, ref int node)
+        {
+            node = 0; x = p[0]; z = p[1];
+            for (int i = 2; i < p.Length; i += 2)
+            {
+                float l = (float)Math.Sqrt((p[i] - x) * (p[i] - x) + (p[i + 1] - z) * (p[i + 1] - z));
+                if (d <= l) { if (l > 0) { x += (p[i] - x) * d / l; z += (p[i + 1] - z) * d / l; } return true; }
+                d -= l; x = p[i]; z = p[i + 1];
+            }
+            return true;
+        };
+        return f;
+    }
+    static string Sampled(RecloudTriggerCore.SampleFacts f, float[] box)
+    {
+        int how; string why = RecloudTriggerCore.SampledHolds(RecloudTriggerCore.Sample(f), box, out how);
+        return how + " " + (why ?? "free");
+    }
+    // the skip in SampledHolds answers as SegHitsBox alone does, for pairs all around the box and on its padded edges
+    static void SkipIsExact()
+    {
+        float[] box = { 100, 100, 140, 140 }; Random rnd = new Random(1); int differ = 0, hits = 0;
+        for (int n = 0; n < 200000; n++)
+        {
+            RecloudTriggerCore.Sampled s = new RecloudTriggerCore.Sampled(); s.Pts = new float[4];
+            for (int i = 0; i < 4; i++) s.Pts[i] = n % 2 == 0 ? rnd.Next(70, 171) : (float)(70 + rnd.NextDouble() * 100);
+            int how; bool held = RecloudTriggerCore.SampledHolds(s, box, out how) != null;
+            bool want = CloudedHouseholdCore.SegHitsBox(s.Pts[0], s.Pts[1], s.Pts[2], s.Pts[3], box[0], box[1], box[2], box[3], RecloudTriggerCore.kSamplePadM);
+            if (held != want) differ++; if (want) hits++;
+        }
+        Eq(0, differ, "skipped sample pairs: same answer as SegHitsBox");
+        Eq(true, hits > 1000 && hits < 199000, "skip test sees hits and misses");
+    }
+    static void SampleCases()
+    {
+        float[] bx = { 100, 100, 140, 140 };
+        Eq("0 free", Sampled(Facts(1, 1, 1, 200, 300, 200), bx), "curved route passing beside the lot: released");
+        Eq("1 sampled", Sampled(Facts(1, 1, 1, 120, 300, 120, 300, 1), bx), "curved route crossing the lot, straight gap misses it: held");
+        Eq("1 sampled", Sampled(Facts(1, 96, 97, 96, 97, 1), bx), "corner clip: held");
+        Eq("1 sampled", Sampled(Facts(1, 1, 120, 1, 120, 120), bx), "route ends on the lot: held");
+        Eq("0 free", Sampled(Facts(1, 80, 300, 80), bx), "20 m beside: released");
+        Eq("1 sampled", Sampled(Facts(1, 92, 300, 92), bx), "8 m beside: held (pad 10)");
+        SkipIsExact();
+        RecloudTriggerCore.SampleFacts f;
+        f = Facts(1, 1, 300, 1); f.FirstAction = false; Eq("2 longer-than-segments sample=action", Sampled(f, bx), "guard: first action");
+        f = Facts(1, 1, 300, 1); f.Planned = false; Eq("2 longer-than-segments sample=plan", Sampled(f, bx), "guard: plan");
+        f = Facts(1, 1, 300, 1); f.Paths = 0; Eq("2 longer-than-segments sample=paths", Sampled(f, bx), "guard: paths");
+        f = Facts(1, 1, 300, 1); f.NotLoop = false; Eq("2 longer-than-segments sample=loop", Sampled(f, bx), "guard: loop");
+        f = Facts(1, 1, 300, 1); f.NoSpiral = false; Eq("2 longer-than-segments sample=spiral", Sampled(f, bx), "guard: spiral stair");
+        f = Facts(1, 1, 300, 1); f.LegsReadable = false; Eq("2 longer-than-segments sample=legs", Sampled(f, bx), "guard: legs");
+        f = Facts(1, 1, 300, 1); f.Len = float.NaN; Eq("2 longer-than-segments sample=length", Sampled(f, bx), "guard: length");
+        f = Facts(1, 1, 300, 1); f.Left = f.Len + 2; Eq("2 longer-than-segments sample=remaining", Sampled(f, bx), "guard: distance remaining");
+        f = Facts(1, 1, 300, 1); f.At = delegate(float d, out float x, out float z, ref int node) { x = z = 1; return true; }; Eq("2 longer-than-segments sample=node", Sampled(f, bx), "guard: node left -1");
+        f = Facts(1, 1, 300, 1); f.At = delegate(float d, out float x, out float z, ref int node) { x = z = 0; node = 0; return true; }; Eq("2 longer-than-segments sample=point", Sampled(f, bx), "guard: zero point");
+        f = Facts(1, 1, 300, 1); f.DestX = 298; Eq("2 longer-than-segments sample=dest", Sampled(f, bx), "guard: last sample 2 m off the destination");
+        f = Facts(1, 1, 300, 1); f.DestX = float.NaN; Eq("2 longer-than-segments sample=dest", Sampled(f, bx), "guard: destination unreadable");
+        f = Facts(1, 1, 300, 1); f.Ends = new float[] { 1, 1, 150, 150, 300, 1 }; Eq("2 longer-than-segments sample=leg-end", Sampled(f, bx), "guard: samples skip a middle leg");
+        f = Facts(1, 1, 300, 1); f.Ends = new float[] { 1, 1, 320, 1, 300, 1 }; Eq("2 longer-than-segments sample=leg-end", Sampled(f, bx), "guard: a leg end past the samples");
+        f = Facts(1, 1, 300, 1); f.Ends = new float[] { 1, 1, 151, 10, 300, 1 }; Eq("0 free", Sampled(f, bx), "leg end 9 m off a sample: still sampled");
+        f = Facts(1, 1, 300, 1); f.Ends = new float[] { 1, float.NaN }; Eq("2 longer-than-segments sample=leg-end", Sampled(f, bx), "guard: leg end not a number");
+        f = Facts(1, 1, 300, 1); f.Ends = null; Eq("2 longer-than-segments sample=leg-end", Sampled(f, bx), "guard: leg ends not read");
+        Eq("0 free", Sampled(Facts(1, 1, 1496, 1), bx), "300 samples: still sampled");
+        Eq("2 longer-than-segments sample=too-long", Sampled(Facts(1, 1, 1501, 1), bx), "over 300 samples: falls back");
+        Eq(true, RecloudTriggerCore.Samples("longer-than-segments", false), "not anywhere: sampled");
+        Eq(false, RecloudTriggerCore.Samples("longer-than-segments", true), "anywhere (household carpool or service vehicle): old hold");
+        foreach (string hold in new string[] { "segment", "gap", "at-lot", "no-segments", "length-unreadable", "dest-lot", null })
+            Eq(false, RecloudTriggerCore.Samples(hold, false), "never sampled away: " + (hold ?? "null"));
+        // the group's scope decides, as RtScan does: Unknown = anywhere
+        RecloudTriggerCore.SimGroups g = new RecloudTriggerCore.SimGroups();
+        int hh = g.Add(true, false), npc = g.Add(false, false), unk = g.Add(true, true), rider = g.Add(true, false), odd = g.Add(true, false);
+        g.Link(rider, unk); g.Unreadable(odd);
+        Eq(true, g.Household(hh) && RecloudTriggerCore.Samples("longer-than-segments", g.Unknown(hh)), "known household or selected Sim: sampled");
+        Eq(true, RecloudTriggerCore.Samples("longer-than-segments", g.Unknown(npc)), "NPC: sampled");
+        Eq(false, RecloudTriggerCore.Samples("longer-than-segments", g.Unknown(unk)), "unknown scope: old hold");
+        Eq(false, RecloudTriggerCore.Samples("longer-than-segments", g.Unknown(rider)), "household Sim riding with an unknown one: old hold");
+        Eq(false, RecloudTriggerCore.Samples("longer-than-segments", g.Unknown(odd)), "household Sim with an unreadable carrier: old hold");
+        Eq("0 free", Sampled(Facts(1, 1, 801, 1), bx), "the 800 m drive of rerun2: under the length cap");
+        object route = new object();
+        Eq(true, RecloudTriggerCore.OnlyAction(1, route, route), "one queued action, the read route");
+        Eq(false, RecloudTriggerCore.OnlyAction(2, route, route), "Count == 2: not the only action");
+        Eq(false, RecloudTriggerCore.OnlyAction(1, new object(), route), "another route");
+        Eq(null, RecloudTriggerCore.DriveRefusal(true, 1, true, true, true), "drive: one drive action of this car on this route");
+        Eq("drive-kind", RecloudTriggerCore.DriveRefusal(false, 1, true, true, true), "drive: not a car");
+        Eq("drive-actions", RecloudTriggerCore.DriveRefusal(true, 2, true, true, true), "drive: a second action");
+        Eq("drive-actions", RecloudTriggerCore.DriveRefusal(true, 0, true, true, true), "drive: no action");
+        Eq("drive-type", RecloudTriggerCore.DriveRefusal(true, 1, false, true, true), "drive: another action type");
+        Eq("drive-vehicle", RecloudTriggerCore.DriveRefusal(true, 1, true, false, true), "drive: another vehicle");
+        Eq("drive-route", RecloudTriggerCore.DriveRefusal(true, 1, true, true, false), "drive: another route");
+        f = Facts(1, 1, 300, 1); f.Drive = "drive-type"; f.FirstAction = false; Eq("2 longer-than-segments sample=drive-type", Sampled(f, bx), "a refused drive is not sampled and says why");
+        f = Facts(1, 1, 300, 1); f.FirstAction = RecloudTriggerCore.OnlyAction(2, route, route); Eq("2 longer-than-segments sample=action", Sampled(f, bx), "Count == 2 falls back");
+        Dictionary<object, RecloudTriggerCore.Sampled> cache = new Dictionary<object, RecloudTriggerCore.Sampled>();
+        int reads = 0, how;
+        RecloudTriggerCore.ReadFacts read = delegate { reads++; return Facts(1, 1, 1, 200, 300, 200); };
+        float[] on = { 100, 180, 140, 220 };
+        Eq(null, RecloudTriggerCore.SampledHolds(RecloudTriggerCore.SampleOnce(cache, route, read), bx, out how), "first lot: released");
+        Eq("sampled", RecloudTriggerCore.SampledHolds(RecloudTriggerCore.SampleOnce(cache, route, read), on, out how), "second lot, on the line: held");
+        Eq(1, reads, "one route sampled once for several lots");
+        RecloudTriggerCore.ReadFacts bad = delegate { throw new Exception(); };
+        Eq("threw", RecloudTriggerCore.SampleOnce(cache, new object(), bad).Why, "a throw falls back");
+        cache.Clear();
+        for (int i = 0; i < RecloudTriggerCore.kSampleRoutes; i++) RecloudTriggerCore.SampleOnce(cache, new object(), read);
+        Eq("cap", RecloudTriggerCore.SampleOnce(cache, new object(), read).Why, "past the cap: not sampled, so held");
     }
     static int Main()
     {
@@ -158,17 +269,25 @@ static class TriggerTest
         Eq(true, RecloudTriggerCore.PathHolds(new float[] { 0, 0, 0, 120, 0, 120, 120, 120 }, 0, 0, 240, bx, false) != null, "second segment ends on the lot: holds");
         Eq(true, RecloudTriggerCore.PathHolds(new float[] { 0, 120, 90, 120, 160, 120, 200, 120 }, 0, 120, 130, bx, false) != null, "the gap between two segments crosses: holds");
         Eq(true, RecloudTriggerCore.PathHolds(new float[] { 0, 0, 50, 0 }, 120, 120, 50, bx, false) != null, "the Sim stands in the box: holds");
-        Eq(true, RecloudTriggerCore.PathHolds(new float[] { 0, 0, 50, 0 }, 0, 0, 80, bx, true) != null, "household route longer than its segments: holds");
+        Eq(false, RecloudTriggerCore.PathHolds(new float[] { 0, 0, 50, 0 }, 0, 0, 80, bx, false) != null, "household route longer than its segments, lot out of reach: free");
+        Eq(true, RecloudTriggerCore.PathHolds(new float[] { 0, 0, 50, 0 }, 0, 0, 80, bx, true) != null, "the same route, unknown scope or a carpool: holds");
         Eq(false, RecloudTriggerCore.PathHolds(new float[] { 0, 0, 50, 0 }, 0, 0, 20, bx, false) != null, "length left shorter than the whole path: free");
         Eq(true, RecloudTriggerCore.PathHolds(new float[0], 0, 0, 0, bx, false) != null, "no segments: holds");
         Eq(true, RecloudTriggerCore.PathHolds(new float[] { 0, 0, 50, 0 }, 0, 0, float.NaN, bx, false) != null, "length unreadable: holds");
-        // the segments say less than the length: the lot holds only within len + 5 m of the Sim; a household Sim's route holds at any distance
+        // the segments say less than the length: the lot holds only within len + 5 m of the Sim, a household Sim's too; unknown scope and carpool or service vehicles hold at any distance
         float[] shortSeg = { 0, 120, 10, 120 };
         Eq("longer-than-segments", RecloudTriggerCore.PathHolds(shortSeg, 0, 120, 95, bx, false), "short segments, lot at len + 5 m: holds");
         Eq(null, RecloudTriggerCore.PathHolds(shortSeg, 0, 120, 94, bx, false), "short segments, lot past len + 5 m: free");
-        Eq("longer-than-segments", RecloudTriggerCore.PathHolds(shortSeg, 0, 120, 94, bx, true), "short segments, far lot, household Sim: holds");
+        Eq("longer-than-segments", RecloudTriggerCore.PathHolds(shortSeg, 0, 120, 94, bx, true), "short segments, far lot, unknown scope or carpool: holds");
+        Eq("at-lot", RecloudTriggerCore.PathHolds(shortSeg, float.NaN, 120, 94, bx, false), "short segments, position not a number: holds");
+        // the planned destination of a household group
+        Eq(true, RecloudTriggerCore.DestHolds(120, 120, bx), "destination on the lot: holds");
+        Eq(true, RecloudTriggerCore.DestHolds(120, 95, bx), "destination 5 m before the lot: holds");
+        Eq(false, RecloudTriggerCore.DestHolds(120, 94, bx), "destination 6 m before the lot: free");
+        Eq(false, RecloudTriggerCore.DestHolds(4000, 120, bx), "destination far away: free");
+        Eq(true, RecloudTriggerCore.DestHolds(float.NaN, 120, bx), "destination not a number: holds");
         Eq("longer-than-segments", RecloudTriggerCore.PathHolds(shortSeg, 0, 120, float.PositiveInfinity, bx, false), "endless length: holds");
-        Eq(null, RecloudTriggerCore.PathHolds(new float[] { 0, 0, 50, 0 }, 0, 0, 50, bx, true), "household Sim, whole path read, passes by: free as before");
+        Eq(null, RecloudTriggerCore.PathHolds(new float[] { 0, 0, 50, 0 }, 0, 0, 50, bx, true), "any-distance route, whole path read, passes by: free as before");
         Eq("no-segments", RecloudTriggerCore.PathHolds(new float[0], 0, 0, 10, bx, false), "branch name: no segments, far lot");
         Eq("length-unreadable", RecloudTriggerCore.PathHolds(shortSeg, 0, 120, float.NaN, bx, false), "branch name: length");
         // a route that cannot be read: a known NPC holds the lots within 250 m, everyone else every lot
@@ -191,18 +310,29 @@ static class TriggerTest
         Eq(false, Scope(new bool[] { false, false }, 0, 1, 0), "NPC with an NPC toddler: an NPC group");
         Eq(false, Scope(new bool[] { false, false, true }, 0, 1, 0), "a household Sim outside the group changes nothing");
         Eq(true, Scope(new bool[] { false, true, false, false }, 3, 0, 1, 2, 3, 0, 2), "four levels, joined last");
-        RecloudTriggerCore.SimGroups ug = new RecloudTriggerCore.SimGroups(); int ua = ug.Add(false), ub = ug.Add(false), uc = ug.Add(false);
+        RecloudTriggerCore.SimGroups ug = new RecloudTriggerCore.SimGroups(); int ua = ug.Add(false, false), ub = ug.Add(false, false), uc = ug.Add(false, false);
         ug.Link(ua, ub); ug.Unreadable(ub);
         Eq(true, ug.Household(ua) && ug.Household(ub), "a group that cannot be read counts as household");
         Eq(false, ug.Household(uc), "and only that group");
+        Eq(true, ug.Unknown(ua) && ug.Unknown(ub), "a group that cannot be read is of unknown scope");
+        Eq(false, ug.Unknown(uc), "and only that group is unknown");
+        int uh = ug.Add(true, false), uu = ug.Add(false, true), un = ug.Add(false, false);
+        Eq(false, ug.Unknown(uh), "a known household Sim is not unknown");
+        Eq(true, ug.Household(uu), "an unknown-scope Sim counts as household");
+        ug.Link(uh, un);
+        Eq(false, ug.Unknown(un), "NPC with a known household Sim: known");
+        ug.Link(un, uu);
+        Eq(true, ug.Unknown(uh), "one unknown member makes the group unknown");
         // box, then segments
         Eq("2 segment", Stage(new float[] { -900, 120, 900, 120 }, -900, 120, 1800, bx, false), "NPC 1 km away, its route crosses the lot: holds");
         Eq("1 free", Stage(new float[] { 0, 0, 90, 0 }, 0, 0, 90, bx, false), "near NPC passes outside the box: free without the segments");
         Eq("2 free", Stage(new float[] { 0, 0, 200, 0, 200, 0, 200, 200 }, 0, 0, 400, bx, false), "near NPC goes round the lot: the segments free it");
         Eq("2 segment", Stage(new float[] { 90, 120, 150, 120 }, 90, 120, 60, bx, false), "near NPC crosses: holds");
-        Eq("2 segment", Stage(new float[] { -9000, 120, 900, 120 }, -9000, 120, 9900, bx, true), "household Sim 9 km away with a route through the lot: holds");
-        Eq("1 free", Stage(new float[] { -9000, 0, 900, 0 }, -9000, 0, 9900, bx, true), "household Sim 9 km away, its whole route passes by: free");
-        Eq("2 longer-than-segments", Stage(new float[] { 0, 0, 50, 0 }, 0, 0, 80, bx, true), "household route with points missing: the box does not free it");
+        Eq("2 segment", Stage(new float[] { -9000, 120, 900, 120 }, -9000, 120, 9900, bx, false), "household Sim 9 km away with a route through the lot: holds");
+        Eq("1 free", Stage(new float[] { -9000, 0, 900, 0 }, -9000, 0, 9900, bx, false), "household Sim 9 km away, its whole route passes by: free");
+        Eq("2 free", Stage(new float[] { 0, 0, 50, 0 }, 0, 0, 80, bx, false), "household route with points missing, lot out of reach: the length frees it");
+        Eq("2 longer-than-segments", Stage(new float[] { 0, 0, 50, 0 }, 0, 0, 200, bx, false), "household route with points missing, lot within reach: holds");
+        Eq("2 longer-than-segments", Stage(new float[] { 0, 0, 50, 0 }, 0, 0, 80, bx, true), "unknown scope or carpool, points missing: the box does not free it");
         Eq("2 at-lot", Stage(new float[] { 0, 0, 50, 0 }, 120, 120, 50, bx, false), "the Sim stands in the box, its route lies elsewhere: holds");
         Eq("2 segment", Stage(new float[] { 0, 120, 96, 120 }, 0, 120, 96, bx, false), "route ends 4 m before the lot: the box keeps the 5 m");
         Eq("a planned route crosses the lot", RecloudTriggerCore.Reason("a planned route crosses the lot: A B held=blind (retry)"), "reason: the branch stays out of the summary key");
@@ -233,6 +363,7 @@ static class TriggerTest
             Eq(" skipped lots/objects: near=1/7; view=2/150", RecloudTriggerCore.SkipLine(sk), "skip line");
         }
         Eq("ready", RecloudTriggerCore.Name(R), "name");
+        SampleCases();
         if (fails == 0) Console.WriteLine("recloudtrigger rules ok");
         return fails == 0 ? 0 : 1;
     }

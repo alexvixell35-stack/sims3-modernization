@@ -82,6 +82,10 @@ OutfitWaitSaved:70/72 and CompatResolve:370 (persisted alarm = save), VehicleLea
 BirthRoute placement (`IsPlayerSim`, a jump). the owner 2026-12-17: `UnseenOutfitNoSpin` stays ON for household Sims while unseen; `singedreacthh`
 stays OFF (new behaviour, not an EA fix).
 
+| Site (later change) | Before | Now |
+|---|---|---|
+| `RecloudTriggerCore.Samples` (`CloudedRecloudTrigger.cs` `RtCrosses`, Rodney 2026-12-25, docs/416 sec. 9a) | household and selected Sims' long routes never sampled: every lot within their length held | sampled as an NPC's; unknown scope, carpool and service vehicles, and any doubt keep the old hold |
+
 Dead switches (code no longer reads them; retire at the next fold from Instantiator tuning, harness switch tables and docs): rhskiphhunseen,
 bookskiphhunseen, slidehanghh, goalhhexempt (teleport only now), carpetfailmemohh, celebwaitreacthh, autographfanhh, celebimpresshh,
 stairwaitendhh, alarmteardown2hh, autonomyfailcooldownhh, stairwaitendhh; native DoorShareHousehold, NeighbourMemoAll, WaterScanAll. Unused

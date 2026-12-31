@@ -1,5 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.ObjectComponents;
+using Sims3.Gameplay.Routing;
+using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Vehicles;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
@@ -76,6 +82,88 @@ namespace Ts3Fixes
 
         // NPC homes: own switch cloudedrecloudhomes; unloaddesim is the rule that lifts a home at the page-out and keeps it out
         static bool RtCrossOn() { return RtOn() && ShortcutOn("cloudedrecloudroutecross"); }
+        // cloudedrecloudroutesample (docs/416 sec. 9): the real line of a Sim's route (household too since 2026-12-25), read only where the length rule would hold it
+        static readonly Dictionary<object, RecloudTriggerCore.Sampled> sRtSamples = new Dictionary<object, RecloudTriggerCore.Sampled>(new RcByRef());   // RtScan and RtReset clear
+        static FieldInfo sRtActions;   // RoutingComponent.mRouteActions (private List<RouteAction>); not there = fallback
+        static System.Collections.IList RtActions(RoutingComponent rc)
+        {
+            if (sRtActions == null) sRtActions = typeof(RoutingComponent).GetField("mRouteActions", BindingFlags.Instance | BindingFlags.NonPublic);
+            return sRtActions == null ? null : sRtActions.GetValue(rc) as System.Collections.IList;
+        }
+        static string RtSampled(RtMover x, RecloudTriggerCore.RoutePath path, float[] box)
+        {
+            long t0 = CbNowUs();
+            Route r = (Route)path.Route;
+            RecloudTriggerCore.Sampled s;
+            if (!sRtSamples.TryGetValue(r, out s))
+            {
+                RtMover m = x; RecloudTriggerCore.RoutePath p = path;   // block locals: capturing a parameter would allocate the closure on a hit too
+                s = RecloudTriggerCore.SampleOnce(sRtSamples, r, delegate { return RtFacts(m, p); });
+            }
+            int how; string why = RecloudTriggerCore.SampledHolds(s, box, out how);
+            if (!sRtNoCount) PatchCounters()[CloudedLimits.kCtrRtSample + how]++;
+            if (why == null && MgLogOn()) DiagLine("recloud-auto: rt-sample released sim=" + x.S.ObjectId.Value + " len=" + (int)path.Len + " samples=" + s.Pts.Length / 2 + RtIds(x.S));
+            long us = CbNowUs() - t0;
+            sRtWalkUs += us;
+            if (!sRtNoCount) { sRtSmpUs += us; if (why != null) sRtSmpHolds++; }
+            return why;
+        }
+        // what sampling cost in the scan that just ended (docs/416): a new maximum, else at most once a minute
+        static long sRtSmpUs, sRtSmpMax, sRtSmpAt;
+        static int sRtSmpHolds;
+        static void RtSmpFlush(long now)
+        {
+            if (sRtSamples.Count > 0 && (sRtSmpUs > sRtSmpMax || now - sRtSmpAt >= 60000000L))
+            {
+                sRtSmpMax = Math.Max(sRtSmpMax, sRtSmpUs); sRtSmpAt = now;
+                DiagLine("recloud-auto: rt-sample cost us=" + sRtSmpUs + " routes=" + sRtSamples.Count + " holds=" + sRtSmpHolds + " max-us=" + sRtSmpMax);
+            }
+            sRtSmpUs = 0; sRtSmpHolds = 0;
+        }
+        static RecloudTriggerCore.SampleFacts RtFacts(RtMover x, RecloudTriggerCore.RoutePath path)
+        {
+            Route r = (Route)path.Route;
+            RecloudTriggerCore.SampleFacts f = new RecloudTriggerCore.SampleFacts();
+            RoutingComponent rc = x.S.SimRoutingComponent;
+            if ((rc == null || !rc.IsRouting || rc.GetCurrentRoute() != r) && x.V != null) rc = x.V.RoutingComponent;
+            System.Collections.IList acts = rc == null ? null : RtActions(rc);
+            FollowRouteAction walk = acts == null || acts.Count == 0 ? null : acts[0] as FollowRouteAction;
+            f.FirstAction = walk != null && RecloudTriggerCore.OnlyAction(acts.Count, walk.RouteToBeFollowed, r);
+            f.Drive = RtDriveOwn(x, rc, acts, r);
+            if (f.Drive != null || !f.FirstAction) return f;
+            f.Planned = r.PlanResult.Succeeded();
+            f.NotLoop = !r.IsLoop();
+            uint n = r.GetNumPaths();
+            f.Paths = (int)n;
+            // a spiral stair's line is not proven to follow its samples: any sign of one, or a portal object that cannot be resolved, falls back
+            InteractionInstance ia = x.S.InteractionQueue == null ? null : x.S.InteractionQueue.GetCurrentInteraction();
+            f.NoSpiral = !(x.S.Posture != null && x.S.Posture.Container is StaircaseSpiral) && !(ia != null && ia.Target is StaircaseSpiral);
+            f.LegsReadable = true;
+            for (uint i = 0; i < n; i++)
+            {
+                uint type = (uint)r.GetPathData(i).PathType;
+                object o = GameObject.GetObject(r.GetPathData(i).ObjectId);
+                if (o is StaircaseSpiral) f.NoSpiral = false;
+                else if (o == null && (type == 0x50660D52u || type == 0x443F45CEu)) f.LegsReadable = false;   // PortalPath, PortalTraversalPath
+            }
+            f.Len = r.GetRouteLength();
+            f.Left = r.GetDistanceRemaining();
+            Vector3 d;
+            if (r.GetDestPoint(out d) && d != Vector3.Invalid) { f.DestX = d.x; f.DestZ = d.z; }
+            List<float> ends = new List<float>(path.Seg);
+            foreach (Vector3 e in x.Dests) { ends.Add(e.x); ends.Add(e.z); }
+            f.Ends = ends.ToArray();
+            f.At = delegate(float dist, out float px, out float pz, ref int node)
+            {
+                Vector3 up = Vector3.Invalid;
+                Vector3 p = r.GetPointAtDistanceOnRoute(dist, ref up, ref node);
+                px = p.x; pz = p.z;
+                return p != Vector3.Invalid;
+            };
+            return f;
+        }
+
+        static bool RtSampleOn() { return RtCrossOn() && ShortcutOn("cloudedrecloudroutesample"); }
         static bool RtHomesOn() { return RtOn() && ShortcutOn("cloudedrecloudhomes") && UdOn() && OhOn() && sUdInstOk && sCaGuardOk; }
 
         // the distances in use, read live at every use: the player can change the Lot LOD distance (the camera ring) in mid-game.
@@ -94,7 +182,7 @@ namespace Ts3Fixes
         static string RtDistText() { return " out-m=" + (int)RtOutM() + " cam-m=" + (int)RtCamM(); }
 
         // RcWorldLoaded: a new world forgets every clock (a re-entered lot starts idle from its first scan)
-        static void RtReset() { sRtSum.Clear(); sRtSkip.Clear(); sRtSumAt = 0; sRtBusyAt.Clear(); sRtCoolUntil.Clear(); sRtPhTries.Clear(); sRtLots.Clear(); sRtDist[0] = sRtDist[1] = 0; sRtPending = 0; sRtFresh = null; sRtNextScan = 0; sRtNow = false; sRtLast = "none"; sRtRound = null; RvReset(); }
+        static void RtReset() { sRtSum.Clear(); sRtSkip.Clear(); sRtSumAt = 0; sRtBusyAt.Clear(); sRtCoolUntil.Clear(); sRtPhTries.Clear(); sRtLots.Clear(); sRtSamples.Clear(); sRtSmpUs = sRtSmpMax = sRtSmpAt = 0; sRtSmpHolds = 0; sRtDist[0] = sRtDist[1] = 0; sRtPending = 0; sRtFresh = null; sRtNextScan = 0; sRtNow = false; sRtLast = "none"; sRtRound = null; RvReset(); }
 
         static void RtMax(int slot, long us)
         {
@@ -456,6 +544,7 @@ namespace Ts3Fixes
                     string r = s.LotCurrent == lot ? "on the lot" : RcSimUses(s, lot);
                     bool far = r == null && RtFar(x, m.Box);
                     if (r == null && !far && RtRouteTo(x, lot, until)) r = "route";
+                    sRtLot = lot.LotId;
                     bool crosses = r == null && !far && (RtCrossOn() || x.Hh) && RtCrosses(x, m.Box); RtPfCross(x, r == null && !far && !crosses);   // docs/416 sec. 8
                     if (r == null && !crosses) { RtNcFree(s, lot.LotId); continue; }
                     if (!x.Hh && r != "on the lot" && m.Cancel)
@@ -463,7 +552,7 @@ namespace Ts3Fixes
                         RtNc c = RtNcAsk(s, r, lot.LotId);
                         if (c != null) { m.Nc.Add(c); continue; }
                     }
-                    if (crosses) return "a planned route crosses the lot: " + RcSimName(s) + " held=" + sRtHeld + " (retry)";
+                    if (crosses) return "a planned route crosses the lot: " + RcSimName(s) + " held=" + sRtHeld + RtIds(s) + " (retry)";
                     return "a Sim is on the lot or heads there: " + RcSimName(s) + " " + r + " (retry)";
                 }
                 return null;   // no Sim holds it but the ones in m.Nc; the other lot gates are the caller's
@@ -513,11 +602,13 @@ namespace Ts3Fixes
         static string sRtHeld = "";   // the branch behind the last yes; it goes out with the refusal line, so it adds no line
         static bool RtHeld(string why) { sRtHeld = why; return true; }
 
-        // one Sim of a scan. Hh: its group's scope, not only its own (RtScan). At: its vehicle's position when it sits in one.
+        // one Sim of a scan. Hh: its group's scope, not only its own (RtScan). Anywhere: a route longer than its segments holds every lot. At: its vehicle's position when it sits in one.
         sealed class RtMover
         {
-            public Sim S; public int Node; public bool Hh, Routing, Read; public Vehicle V; public Vector3 At; public string Blind;
+            public Sim S; public int Node; public bool Hh, Anywhere, Routing, Read; public Vehicle V; public Vector3 At; public string Blind;
             public List<RecloudTriggerCore.RoutePath> Paths = new List<RecloudTriggerCore.RoutePath>(); public bool HasEnd; public Vector3 End;
+            public List<Vector3> Dests = new List<Vector3>();   // household groups only: where the Sim's and its vehicle's route end
+            public RtMover Driver; public int Drivers;   // a non-routing Sim in a vehicle: the routing movers with the same one (RtPair)
         }
         sealed class RtMovers { public List<RtMover> L = new List<RtMover>(); public List<RtNc> Nc = new List<RtNc>(); public int At; public ulong LotId; public float[] Box; public bool Cancel; }
 
@@ -525,6 +616,8 @@ namespace Ts3Fixes
         static RtMovers RtScan(Sim[] sims)
         {
             long t0 = CbNowUs();
+            RtSmpFlush(t0);
+            sRtSamples.Clear();
             RtMovers m = new RtMovers();
             RecloudTriggerCore.SimGroups g = new RecloudTriggerCore.SimGroups();
             Dictionary<object, int> nodes = new Dictionary<object, int>(new RcByRef());
@@ -547,7 +640,8 @@ namespace Ts3Fixes
                 catch (Exception) { g.Unreadable(x.Node); x.Routing = true; }
                 m.L.Add(x);
             }
-            foreach (RtMover x in m.L) x.Hh = g.Household(x.Node);
+            foreach (RtMover x in m.L) { x.Hh = g.Household(x.Node); x.Anywhere = g.Unknown(x.Node) || x.Hh && RtDriven(x.V); }
+            RtPair(m.L);
             sRtScanUs += CbNowUs() - t0;
             return m;
         }
@@ -555,8 +649,26 @@ namespace Ts3Fixes
         {
             int n; if (nodes.TryGetValue(o, out n)) return n;
             Sim s = o as Sim;
-            return nodes[o] = g.Add(s != null && UdPlayer(s));
+            bool hh = s != null && UdPlayer(s);
+            return nodes[o] = g.Add(hh, hh && !RtKnownHh(s));
         }
+        // UdPlayer also says yes when it cannot tell (gone, no description or household, no selected Sim, a throw): only a read that proves the household counts here
+        static bool RtKnownHh(Sim s)
+        {
+            try
+            {
+                if (s.HasBeenDestroyed || s.SimDescription == null) return false;
+                Household act = Household.ActiveHousehold;
+                return act != null && (s.SimDescription.Household == act || s == PlumbBob.SelectedActor || s.IsSelectable);
+            }
+            catch (Exception) { return false; }
+        }
+        // carpool and service vehicles (the classes of CarTrip.cs): their stops are not the rider's destination
+        // the only vehicles whose drive is in the Sim's own route (docs/416 sec. 10); every other one keeps the blind hold
+        static bool RtSelfRouted(Vehicle v) { return v is CarOwnable || v is Taxi || v is HoverTaxi; }
+        // docs/416 sec. 9a: the cars whose drive is followed by the Sim's own route and may be sampled or shared with a rider
+        static bool RtRideCar(Vehicle v) { return RtSelfRouted(v) && !(v is CarUFO) && !(v is CarMovingVan); }
+        static bool RtDriven(Vehicle v) { return v is CarpoolWithDriver || v is CarService || v is CarNpcWithNoDriver || v is CarMovingVanWithDriver; }
         // links o to everything it hangs on, all levels up; the answer is the nearest vehicle on the way. A level that cannot be read, or more than 8 = household
         static Vehicle RtLinkUp(RecloudTriggerCore.SimGroups g, Dictionary<object, int> nodes, GameObject o)
         {
@@ -595,12 +707,68 @@ namespace Ts3Fixes
             Route sr = rc.IsRouting ? rc.GetCurrentRoute() : null, vr = null;
             bool vehRouting = x.V != null && x.V.RoutingComponent != null && x.V.RoutingComponent.IsRouting;
             if (vehRouting) vr = x.V.RoutingComponent.GetCurrentRoute();
-            int plan = CloudedHouseholdCore.RoutePlan(x.Routing, HpSegCount(sr), x.V != null, vehRouting, HpSegCount(vr));
+            int plan = CloudedHouseholdCore.RoutePlan(x.Routing, HpSegCount(sr), x.V != null, vehRouting, HpSegCount(vr), !RtRideCar(x.V));
             string blind = (plan & CloudedHouseholdCore.kBlind) == 0 ? null : x.V != null ? "blind-vehicle" : "blind";
-            if ((plan & CloudedHouseholdCore.kReadSim) != 0) { if (!RtReadPath(x, sr, x.S.Position)) blind = "segment-unreadable"; x.HasEnd = sr.GetSegmentEndPoint(sr.GetNumSegments() - 1, out x.End); }
+            if ((plan & CloudedHouseholdCore.kReadSim) != 0) { if (!RtReadPath(x, sr, x.S.Position)) blind = "segment-unreadable"; x.HasEnd = RouteEnd(sr, out x.End); }
             if ((plan & CloudedHouseholdCore.kReadVehicle) != 0 && !RtReadPath(x, vr, x.V.Position)) blind = "segment-unreadable";
+            if (x.Hh && !(RtReadDest(x, sr, "sim") & RtReadDest(x, vr, "vehicle")) && blind == null) blind = "dest-unreadable";
             x.Blind = blind;
         }
+        // where the whole route ends (docs/51): the segment calls see one leg only, so a car, boat or portal route needs the path calls.
+        // false = unknown: GetDestPoint names an earlier leg's end when a later leg has no nodes, so the last leg must be readable too
+        static bool RouteEnd(Route r, out Vector3 d)
+        {
+            d = Vector3.Invalid;
+            uint n = r == null ? 0 : r.GetNumPaths();
+            Vector3 last;
+            return n > 0 && RouteLegEnd(r, n - 1, out last) && r.GetDestPoint(out d) && d != Vector3.Invalid;
+        }
+        // EA answers (0,0,0) for a leg it cannot read
+        static bool RouteLegEnd(Route r, uint i, out Vector3 p)
+        {
+            p = Vector3.Invalid;
+            r.GetPathEndPoint(i, ref p);
+            return p != Vector3.Invalid && p != new Vector3();
+        }
+        // the end of every leg of a route with several legs (the segments cover a single one); false = one could not be read
+        static bool RouteLegEnds(Route r, List<Vector3> ends)
+        {
+            uint n = r.GetNumPaths();
+            for (uint i = 0; n > 1 && i < n; i++)
+            {
+                Vector3 p;
+                if (!RouteLegEnd(r, i, out p)) return false;
+                ends.Add(p);
+            }
+            return true;
+        }
+        static int sRtDestLines;
+        // false = there is a route and its destination cannot be read
+        static bool RtReadDest(RtMover x, Route r, string of)
+        {
+            if (r == null) return true;
+            Vector3 d;
+            bool ok = RouteEnd(r, out d);
+            if (ok) x.Dests.Add(d);
+            if (MgLogOn() && sRtDestLines < 60) { sRtDestLines++; RtDestLine(x, r, of, ok, d); }
+            return ok;
+        }
+        // log only: does the last segment end (segend) reach the last path end (pend) and the destination, and which path types does the route have
+        static void RtDestLine(RtMover x, Route r, string of, bool ok, Vector3 d)
+        {
+            try
+            {
+                Vector3 se = Vector3.Invalid, pe = Vector3.Invalid;
+                uint segs = r.GetNumSegments(), n = r.GetNumPaths(); string types = "";
+                if (segs > 0) r.GetSegmentEndPoint(segs - 1, out se);
+                if (n > 0) r.GetPathEndPoint(n - 1, ref pe);
+                for (uint i = 0; i < n && i < 12; i++) types += (i > 0 ? "," : "") + (uint)r.GetPathData(i).PathType;
+                DiagLine("recloud-auto: rt-dest of=" + of + " anywhere=" + (x.Anywhere ? 1 : 0) + " vehicle=" + (x.V == null ? "none" : x.V.GetType().Name) + " dest=" + (ok ? RtXz(d) : "unreadable")
+                    + " segend=" + RtXz(se) + " pend=" + RtXz(pe) + " segs=" + segs + " len=" + (int)r.GetRouteLength() + " left=" + (int)r.GetDistanceRemaining() + " paths=" + n + " types=" + types);
+            }
+            catch (Exception) { }
+        }
+        static string RtXz(Vector3 v) { return v == Vector3.Invalid ? "none" : (int)v.x + "/" + (int)v.z; }
         static bool RtReadPath(RtMover x, Route r, Vector3 at)
         {
             uint n = r.GetNumSegments();
@@ -611,8 +779,10 @@ namespace Ts3Fixes
                 if (!r.GetSegmentStartPoint(i, out a) || !r.GetSegmentEndPoint(i, out b)) return false;
                 seg[i * 4] = a.x; seg[i * 4 + 1] = a.z; seg[i * 4 + 2] = b.x; seg[i * 4 + 3] = b.z;
             }
-            x.Paths.Add(new RecloudTriggerCore.RoutePath(seg, at.x, at.z, Math.Max(r.GetRouteLength(), r.GetDistanceRemaining())));
-            return true;
+            RecloudTriggerCore.RoutePath path = new RecloudTriggerCore.RoutePath(seg, at.x, at.z, Math.Max(r.GetRouteLength(), r.GetDistanceRemaining()));
+            path.Route = r;
+            x.Paths.Add(path);
+            return RouteLegEnds(r, x.Dests);   // the length rule misses a portal's jump
         }
 
         // the stand-in for the last check for every op but the trigger's (§187 feed, agent recloud:; they run no RtNpcHold): fresh positions and the lot box for RtCrosses; unreadable = null, every router holds
@@ -641,13 +811,58 @@ namespace Ts3Fixes
                 catch (Exception) { return true; }
             }
             RtMover x = scan.L.Find(y => y.S == s);
+            sRtLot = lot.LotId;
             return x == null ? RtHeld("not in the op scan") : !RtFar(x, scan.Box) && RtCrosses(x, scan.Box);
         }
         // RcRouteClear, in the step of the last check: a Sim that check did not see holds
         static bool RtCrosses(Sim s, Lot lot)
         {
             RtMover x = sRtFresh == null || sRtFresh.LotId != lot.LotId ? null : sRtFresh.L.Find(y => y.S == s);
+            sRtLot = lot.LotId;
             return x == null ? RtHeld("not in the last check") : !RtFar(x, sRtFresh.Box) && RtCrosses(x, sRtFresh.Box);
+        }
+        // docs/416 sec. 9a: each rider's driver, taken from the whole list so the scan order cannot matter; none or several = none
+        static void RtPair(List<RtMover> l)
+        {
+            foreach (RtMover x in l)
+            {
+                if (x.V == null || x.Routing) continue;
+                foreach (RtMover y in l) if (y.V == x.V && y.Routing) { x.Drivers++; x.Driver = y; }
+                if (x.Drivers != 1) x.Driver = null;
+            }
+        }
+        // null = the Sim in x.V drives it with this route and nothing else queued; else why not
+        static string RtDriveWhy(RtMover x, System.Collections.IList acts, Route r)
+        {
+            int n = acts == null ? 0 : acts.Count;
+            FollowRouteAction a = n == 0 ? null : acts[0] as FollowRouteAction;
+            return RecloudTriggerCore.DriveRefusal(RtRideCar(x.V), n, a != null && a.GetType() == typeof(VehicleFollowSubPathRouteAction),
+                a != null && a.RoutingObject == x.V, a != null && r != null && a.RouteToBeFollowed == r);
+        }
+        // only a drive in the Sim's own route is checked: a car that routes itself (carpool, service) is sampled by the single-action rule
+        static string RtDriveOwn(RtMover x, object rc, System.Collections.IList acts, Route r) { return x.V != null && rc == (object)x.S.SimRoutingComponent ? RtDriveWhy(x, acts, r) : null; }
+        // a passenger who does not route himself takes the driver's answer, of this scan only; anything else keeps the blind hold
+        static bool sRtNoCount;
+        // log only (kCloudedRecloudRouteLog): which lot the answer is for and who was asked; no string is built with the log off
+        static ulong sRtLot;
+        static string RtDesc(Sim s) { return s.SimDescription == null ? "0" : s.SimDescription.SimDescriptionId.ToString(); }
+        static string RtIds(Sim s) { return MgLogOn() ? " lot=0x" + sRtLot.ToString("X16") + " desc=" + RtDesc(s) : ""; }
+        static string RtDriverIds(RtMover d) { return d == null || !MgLogOn() ? "" : " driver=" + d.S.ObjectId.Value + " driver-desc=" + RtDesc(d.S); }
+        static bool RtRider(RtMover x, float[] box)
+        {
+            RtMover d = x.Driver;
+            string no = d == null ? x.Drivers == 0 ? "no-driver" : "several-drivers" : null;
+            if (no == null)
+            {
+                SimRoutingComponent rc = d.S.SimRoutingComponent;
+                no = rc == null ? "no-routing-component" : RtDriveWhy(d, RtActions(rc), rc.GetCurrentRoute());
+            }
+            if (no != null) return RtHeld(x.Blind + " rider-" + no + RtDriverIds(d));
+            sRtNoCount = true;   // the driver's own line in this scan counts him
+            try { if (RtCrosses(d, box)) return RtHeld("rider " + sRtHeld + RtDriverIds(d)); }
+            finally { sRtNoCount = false; }
+            if (MgLogOn()) DiagLine("recloud-auto: rt-rider released sim=" + x.S.ObjectId.Value + " driver=" + d.S.ObjectId.Value + RtIds(x.S) + " driver-desc=" + RtDesc(d.S));
+            return false;
         }
         // only for a Sim that is not far (RtFar): a route that cannot be read then holds, for a household group on every lot
         static bool RtCrosses(RtMover x, float[] box)
@@ -655,15 +870,18 @@ namespace Ts3Fixes
             if (!x.Routing && x.V == null) return false;
             if (box == null) return RtHeld("no-lot-box");
             RtRead(x);
+            if (x.Blind == "blind-vehicle" && !x.Routing && !x.Anywhere && RtRideCar(x.V) && (x.V.RoutingComponent == null || !x.V.RoutingComponent.IsRouting)) return RtRider(x, box);
             if (x.Blind != null) return RtHeld(x.Blind);
             int stage = RecloudTriggerCore.kByBox; string why = null;
-            foreach (RecloudTriggerCore.RoutePath r in x.Paths)
+            foreach (Vector3 d in x.Dests) if (RecloudTriggerCore.DestHolds(d.x, d.z, box)) why = "dest-lot";
+            if (why == null) foreach (RecloudTriggerCore.RoutePath r in x.Paths)
             {
-                int st; why = RecloudTriggerCore.RouteHolds(r, box, x.Hh, out st);
+                int st; why = RecloudTriggerCore.RouteHolds(r, box, x.Anywhere || x.Hh && !RtSampleOn(), out st);   // no sampling: the old household rule
+                if (RtSampleOn() && RecloudTriggerCore.Samples(why, x.Anywhere)) why = RtSampled(x, r, box);
                 stage = Math.Max(stage, st);
                 if (why != null) { why += " segs=" + r.Seg.Length / 4 + " len=" + (int)r.Len; break; }
             }
-            if (!sRvQuiet) PatchCounters()[CloudedLimits.kCtrRtDist + stage]++;
+            if (!sRvQuiet && !sRtNoCount) PatchCounters()[CloudedLimits.kCtrRtDist + stage]++;
             return why != null && RtHeld(why);
         }
 
@@ -725,9 +943,8 @@ namespace Ts3Fixes
                     SimRoutingComponent rc = s.SimRoutingComponent;
                     if (rc == null || !rc.IsRouting) continue;
                     Route r = rc.GetCurrentRoute();
-                    uint n = r == null ? 0 : r.GetNumSegments();
                     Vector3 end;
-                    if (n == 0 || !r.GetSegmentEndPoint(n - 1, out end)) return null;   // routing, end unreadable: unknown
+                    if (!RouteEnd(r, out end)) return null;   // routing, end unreadable: unknown
                     l.Add(end);
                 }
                 catch (Exception) { return null; }
@@ -835,7 +1052,8 @@ namespace Ts3Fixes
                     + " cool=" + c[kRt + 4] + " tight=" + c[kRt + 5] + " pre-refused=" + c[kRt2 + 2] + " tight-early=" + c[kRt2 + 3] + " tight-scans=" + c[kRt2 + 4]
                     + " max-step-us=" + c[kRt2] + " job-max-step-us=" + c[kRt2 + 1] + " stale=" + c[kRt2 + 5]
                     + " homes=" + (RtHomesOn() ? 1 : 0) + " home-outs=" + sRtHomeOuts + " ins=" + sRtIns + " live-wait=" + sRtLiveWait + " capped=" + sRtCapped + RtDistText() + " round=" + (sRtRound == null ? "none" : sRtRound.Order == null ? "scan" : sRtRound.W < sRtRound.Walks.Count ? "walk" : "check")
-                    + " pending=0x" + sRtPending.ToString("X16") + " unit-outs=" + c[kRcUnitOuts] + " hh-out=" + RtHhOut() + " last " + sRtLast;
+                    + " pending=0x" + sRtPending.ToString("X16") + " unit-outs=" + c[kRcUnitOuts] + " hh-out=" + RtHhOut() + " last " + sRtLast
+                    + " rt-sample-released=" + c[CloudedLimits.kCtrRtSample] + " rt-sample-held=" + c[CloudedLimits.kCtrRtSample + 1] + " rt-sample-fallback=" + c[CloudedLimits.kCtrRtSample + 2];
             }
             return "recloud-auto: REFUSED unknown op " + op;
         }

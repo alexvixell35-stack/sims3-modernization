@@ -108,7 +108,7 @@ namespace Ts3Fixes
             return household || !(CloudedHouseholdCore.BoxDist(px, pz, box[0], box[1], box[2], box[3]) >= nearM);
         }
         // answer: null = free, else the branch that holds (for the log)
-        public static string PathHolds(float[] seg, float px, float pz, float len, float[] box, bool household)
+        public static string PathHolds(float[] seg, float px, float pz, float len, float[] box, bool anywhere)
         {
             if (seg.Length == 0) return "no-segments";
             if (!(len >= 0f)) return "length-unreadable";
@@ -122,25 +122,33 @@ namespace Ts3Fixes
                 sum += Math.Sqrt(dx * dx + dz * dz);
             }
             if (!(sum < len * 0.95 - 1)) return null;
-            return household || CloudedHouseholdCore.BoxDist(px, pz, box[0], box[1], box[2], box[3]) <= len + kPathPadM ? "longer-than-segments" : null;
+            return anywhere || !(CloudedHouseholdCore.BoxDist(px, pz, box[0], box[1], box[2], box[3]) > len + kPathPadM) ? "longer-than-segments" : null;
+        }
+        // a household group's planned destination (x, z) is on the lot or within 5 m of it; not a number = holds. Asked before RouteHolds, whose box can free the lot
+        public static bool DestHolds(float x, float z, float[] box)
+        {
+            return !(CloudedHouseholdCore.BoxDist(x, z, box[0], box[1], box[2], box[3]) > kPathPadM);
         }
 
         // who hangs on whom: Sims and the things that carry them are nodes; one household, selected or unknown-scope member, or one link that
         // cannot be read, makes the whole group household (docs/416 sec. 8). Decided before any distance rule.
+        // Unknown: a member of unknown scope or an unreadable link, so the group is household only for want of an answer; its long routes hold at any distance.
         public sealed class SimGroups
         {
-            readonly List<int> up = new List<int>(); readonly List<bool> hh = new List<bool>();
-            public int Add(bool household) { up.Add(up.Count); hh.Add(household); return up.Count - 1; }
+            readonly List<int> up = new List<int>(); readonly List<bool> hh = new List<bool>(), unk = new List<bool>();
+            public int Add(bool household, bool unknown) { up.Add(up.Count); hh.Add(household || unknown); unk.Add(unknown); return up.Count - 1; }
             int Root(int i) { while (up[i] != i) i = up[i]; return i; }
-            public void Link(int a, int b) { a = Root(a); b = Root(b); if (a == b) return; up[b] = a; if (hh[b]) hh[a] = true; }
-            public void Unreadable(int i) { hh[Root(i)] = true; }
+            public void Link(int a, int b) { a = Root(a); b = Root(b); if (a == b) return; up[b] = a; if (hh[b]) hh[a] = true; if (unk[b]) unk[a] = true; }
+            public void Unreadable(int i) { hh[Root(i)] = unk[Root(i)] = true; }
             public bool Household(int i) { return hh[Root(i)]; }
+            public bool Unknown(int i) { return unk[Root(i)]; }
         }
 
         // one planned route, read once per scan: its points, the box around them and the Sim (or its vehicle) that drives it
         public sealed class RoutePath
         {
             public readonly float[] Seg; public readonly float X, Z, Len;
+            public object Route;   // the game's route behind Seg (cloudedrecloudroutesample)
             readonly float x0, z0, x1, z1;
             public RoutePath(float[] seg, float x, float z, float len)
             {
@@ -162,14 +170,138 @@ namespace Ts3Fixes
             public bool BoxFrees(float[] box) { return Seg.Length > 0 && Len >= 0f && Apart(box) && !(PathLen() < Len * 0.95 - 1); }
         }
 
+        // cloudedrecloudroutesample (docs/416 sec. 9): the segment calls give ends only, so a longer route is sampled along its real line
+        // and the lines between the samples are tested. Pad = 5 m margin + the step. A field left at its default fails its check.
+        // mutant: ["sample pad without the step","kSamplePadM = 10f","kSamplePadM = 5f"]
+        public const float kSampleStepM = 5f, kSamplePadM = 10f;
+        // 1495 m. Kept for household routes too (2026-12-25): the 800 m drive of rd-owncar rerun2 fits, it was held by the household test, not by this cap
+        public const int kSampleMax = 300;
+        public delegate bool PointAt(float dist, out float x, out float z, ref int node);
+        public sealed class SampleFacts
+        {
+            public string Drive;   // a Sim in a vehicle: why its drive may not be sampled (DriveRefusal)
+            public bool FirstAction, Planned, NotLoop, NoSpiral, LegsReadable;
+            public int Paths; public float Len, Left, DestX = float.NaN, DestZ = float.NaN; public PointAt At;
+            public float[] Ends;   // x, z of every segment endpoint and leg end the samples must pass
+        }
+        // Pts = x, z per sample; null = not sampled, Why says which check failed
+        public sealed class Sampled { public float[] Pts; public string Why; }
+        static Sampled Fell(string why) { Sampled s = new Sampled(); s.Why = why; return s; }
+        public static Sampled Sample(SampleFacts f)
+        {
+            if (f.Drive != null) return Fell(f.Drive);
+            if (!f.FirstAction) return Fell("action");
+            if (!f.Planned) return Fell("plan");
+            if (f.Paths <= 0) return Fell("paths");
+            if (!f.NotLoop) return Fell("loop");
+            if (!f.NoSpiral) return Fell("spiral");
+            if (!f.LegsReadable) return Fell("legs");
+            if (!(f.Len > 0f)) return Fell("length");
+            if (!(f.Len <= kSampleStepM * (kSampleMax - 1))) return Fell("too-long");
+            if (!(f.Left <= f.Len + 1f)) return Fell("remaining");
+            int n = (int)Math.Ceiling(f.Len / kSampleStepM) + 1;
+            float[] p = new float[n * 2];
+            for (int i = 0; i < n; i++)
+            {
+                float x, z; int node = -1;
+                if (!f.At(i == n - 1 ? f.Len : i * kSampleStepM, out x, out z, ref node) || node < 0) return Fell("node");
+                if (float.IsNaN(x) || float.IsInfinity(x) || float.IsNaN(z) || float.IsInfinity(z) || x == 0f && z == 0f) return Fell("point");
+                p[i * 2] = x; p[i * 2 + 1] = z;
+            }
+            float dx = p[n * 2 - 2] - f.DestX, dz = p[n * 2 - 1] - f.DestZ;
+            if (!(dx * dx + dz * dz <= 1f)) return Fell("dest");
+            // mutant: ["leg ends not checked","if (!Passes(p, f.Ends)) return Fell(\"leg-end\");",""]
+            if (!Passes(p, f.Ends)) return Fell("leg-end");
+            Sampled ok = new Sampled(); ok.Pts = p; return ok;
+        }
+        // every end lies within the pad of some sample; no list or not a number = no
+        // mutant: ["missing leg ends accepted","if (ends == null) return false;","if (ends == null) return true;"]
+        // mutant: ["only the first leg end checked","if (!near) return false;","return near;"]
+        // mutant: ["leg end x ignored","dx * dx + dz * dz <= kSamplePadM * kSamplePadM","dz * dz <= kSamplePadM * kSamplePadM"]
+        // mutant: ["leg end z ignored","dx * dx + dz * dz <= kSamplePadM * kSamplePadM","dx * dx <= kSamplePadM * kSamplePadM"]
+        static bool Passes(float[] p, float[] ends)
+        {
+            if (ends == null) return false;
+            for (int e = 0; e < ends.Length; e += 2)
+            {
+                bool near = false;
+                for (int i = 0; i < p.Length && !near; i += 2)
+                {
+                    float dx = p[i] - ends[e], dz = p[i + 1] - ends[e + 1];
+                    near = dx * dx + dz * dz <= kSamplePadM * kSamplePadM;
+                }
+                if (!near) return false;
+            }
+            return true;
+        }
+        public const int kSampleReleased = 0, kSampleHeld = 1, kSampleFell = 2;   // counter offsets from kCtrRtSample
+        // only for a "longer-than-segments" answer of a Sim that is not `anywhere`; null = released
+        public static string SampledHolds(Sampled s, float[] box, out int how)
+        {
+            how = kSampleFell;
+            if (s.Pts == null) return "longer-than-segments sample=" + s.Why;
+            how = kSampleHeld;
+            // SegHitsBox allocates: skip a pair clearly on one outer side. 1 m past the pad, so its float rounding at the edge cannot differ
+            float x0 = box[0] - kSamplePadM - 1f, z0 = box[1] - kSamplePadM - 1f, x1 = box[2] + kSamplePadM + 1f, z1 = box[3] + kSamplePadM + 1f;
+            // mutant: ["skip: one end left of the box is enough","ax < x0 && bx < x0","ax < x0"]
+            // mutant: ["skip: one end right of the box is enough","ax > x1 && bx > x1","ax > x1"]
+            // mutant: ["skip: one end below the box is enough","az < z0 && bz < z0","az < z0"]
+            // mutant: ["skip: one end above the box is enough","az > z1 && bz > z1","az > z1"]
+            for (int i = 2; i < s.Pts.Length; i += 2)
+            {
+                float ax = s.Pts[i - 2], az = s.Pts[i - 1], bx = s.Pts[i], bz = s.Pts[i + 1];
+                if (ax < x0 && bx < x0 || ax > x1 && bx > x1 || az < z0 && bz < z0 || az > z1 && bz > z1) continue;
+                if (CloudedHouseholdCore.SegHitsBox(ax, az, bx, bz, box[0], box[1], box[2], box[3], kSamplePadM)) return "sampled";
+            }
+            how = kSampleReleased;
+            return null;
+        }
+        // household and selected Sims as NPCs (Rodney 2026-12-25); anywhere (unknown scope, a household group in a carpool or service vehicle) keeps the old hold
+        // mutant: ["sample: unknown scope or carpool sampled"," && !anywhere;",";"]
+        // mutant: ["sample: another hold sampled","return why == \"longer-than-segments\" && !anywhere","return why != null && !anywhere"]
+        // mutant: ["sample: nobody sampled","return why == \"longer-than-segments\" && !anywhere","return false"]
+        // mutant: ["sample: action doubt dropped","if (!f.FirstAction) return Fell(\"action\");",""]
+        // mutant: ["sample: plan doubt dropped","if (!f.Planned) return Fell(\"plan\");",""]
+        // mutant: ["sample: legs doubt dropped","if (!f.LegsReadable) return Fell(\"legs\");",""]
+        // mutant: ["sample: too long still sampled","if (!(f.Len <= kSampleStepM * (kSampleMax - 1))) return Fell(\"too-long\");",""]
+        // mutant: ["sample: remaining doubt dropped","if (!(f.Left <= f.Len + 1f)) return Fell(\"remaining\");",""]
+        // mutant: ["sample: destination doubt dropped","if (!(dx * dx + dz * dz <= 1f)) return Fell(\"dest\");",""]
+        public static bool Samples(string why, bool anywhere) { return why == "longer-than-segments" && !anywhere; }
+
+        // a queued route action's travel would not be sampled: only the single, running one, of the very route that was read
+        // docs/416 sec. 9a: the one action list a drive may have; null = it is that list
+        public static string DriveRefusal(bool car, int actions, bool driveType, bool sameVehicle, bool sameRoute)
+        {
+            if (!car) return "drive-kind";
+            if (actions != 1) return "drive-actions";
+            if (!driveType) return "drive-type";
+            if (!sameVehicle) return "drive-vehicle";
+            return sameRoute ? null : "drive-route";
+        }
+        public static bool OnlyAction(int count, object first, object route) { return count == 1 && route != null && ReferenceEquals(first, route); }
+        // one sampling per route and scan, whatever the number of lots; a throw = fallback
+        // shortcut: 8 routes (2400 points) per scan, unmeasured; a further route is not sampled and keeps the length rule's hold. Raise it if "sample=cap" shows up
+        public const int kSampleRoutes = 8;
+        // mutant: ["sample: no cap per scan","if (cache.Count >= kSampleRoutes) return Fell(\"cap\");",""]
+        public delegate SampleFacts ReadFacts();
+        public static Sampled SampleOnce(Dictionary<object, Sampled> cache, object route, ReadFacts read)
+        {
+            Sampled s;
+            if (cache.TryGetValue(route, out s)) return s;
+            if (cache.Count >= kSampleRoutes) return Fell("cap");
+            try { s = Sample(read()); }
+            catch (Exception) { s = Fell("threw"); }
+            return cache[route] = s;
+        }
+
         public const int kByDistance = 0, kByBox = 1, kBySegments = 2;   // the stage that decided; counters kCtrRtDist + stage
         // the rest of the order for one route (the distance stage is BlindHolds, before the route is read). null = free, else the branch that holds
-        public static string RouteHolds(RoutePath r, float[] box, bool household, out int stage)
+        public static string RouteHolds(RoutePath r, float[] box, bool anywhere, out int stage)
         {
             stage = kByBox;
             if (r.BoxFrees(box)) return null;
             stage = kBySegments;
-            return PathHolds(r.Seg, r.X, r.Z, r.Len, box, household);
+            return PathHolds(r.Seg, r.X, r.Z, r.Len, box, anywhere);
         }
 
         // the passive summary: an answer without Sim names and ids (null = the lot went out), and the line itself (asks/different lots)
@@ -289,7 +421,7 @@ namespace Ts3Fixes
 // mutant: ["blind edge",">= nearM","> nearM"]
 // mutant: ["blind position unreadable","!(CloudedHouseholdCore.BoxDist(px, pz, box[0], box[1], box[2], box[3]) >= nearM)","CloudedHouseholdCore.BoxDist(px, pz, box[0], box[1], box[2], box[3]) < nearM"]
 // mutant: ["group: scope not merged","if (hh[b]) hh[a] = true;",""]
-// mutant: ["group: unreadable is an NPC","{ hh[Root(i)] = true; }","{ }"]
+// mutant: ["group: unreadable is an NPC","{ hh[Root(i)] = unk[Root(i)] = true; }","{ }"]
 // mutant: ["group: asks the node, not the group","return hh[Root(i)];","return hh[i];"]
 // mutant: ["box: pad dropped","x1 + kPathPadM < box[0]","x1 < box[0]"]
 // mutant: ["box: short route freed"," && !(PathLen() < Len * 0.95 - 1)",""]
