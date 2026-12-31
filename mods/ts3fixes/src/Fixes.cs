@@ -5068,7 +5068,7 @@ namespace Ts3Fixes
                 // routable. A Sim already standing on the spot is not checked: placed Sims walk on at once.
                 bool verify = false;
                 Sims3.SimIFace.Vector3 sf;
-                if (reuse && !fresh && SsFwd(h, start, out sf)
+                if (reuse && !fresh && SsFwd(h, start, out sf) && !SwoTrap(lot, sim, start)
                     && LotManager.GetLotAtPoint(start) == lot && SpotVerdictH(sim, lot, h, start, false, false, false) == true)
                 {
                     if (!VerifyNow("safespotreuseverify"))

@@ -108,8 +108,12 @@ namespace Ts3Fixes
                     if (!stored) continue;
                     sSpotCheckTick = -1;
                     Vector3 pos, fwd;
-                    if (!SafeSpot(guest, lot, lot.EntryPoint(), out pos, out fwd, "spotwho check", false)) continue;
-                    bool leave = SwoThere(guest, lot, pos);
+                    // four arrivals: now and then the search runs anew instead of using the remembered spot; one bad spot is enough
+                    Vector3 got = Vector3.Invalid; bool any = false, leave = true;
+                    for (int i = 0; i < 4 && leave; i++)
+                        if (SafeSpot(guest, lot, lot.EntryPoint(), out pos, out fwd, "spotwho check", false)) { any = true; got = pos; leave = SwoThere(guest, lot, pos); }
+                    if (!any) continue;
+                    pos = got;
                     sSpotVerdicts.Clear(); SwoClear();
                     DiagLine("spotwho arrive numbers: lots " + lots + ", spots asked " + asked + ", arrival spot " + (int)(pos - p).Length() + " m from the terrace, height over ground " + (pos.y - World.GetTerrainHeight(pos.x, pos.z)) + ", ms " + (System.Environment.TickCount - t0));
                     return "terrace says yes from afar and no on the spot: True, visitor gets an arrival spot: True, visitor can leave it: " + leave + "; verdict: " + (leave ? "FIXED" : "BROKEN");
