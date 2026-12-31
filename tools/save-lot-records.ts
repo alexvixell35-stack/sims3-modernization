@@ -7,7 +7,7 @@ import { openObjs, T_OBJS, TAG } from './save-objs.ts';
 
 const HEADS = new Set([0x54cb7ebb, 0x2954e734, 0xee17c6ad, 0x23177498, 0x1a8feb14, 0x2ef1e401, 0xda6c50fd, 0x50b3d17c, 0xc807312a, 0x3fc40859, 0x461922c8, 0x3ae9a8e7, 0x22706efa, 0x61bd317c, 0xc602cd31, 0x80d91e9e]);
 const SCRIPT = 0x23177498;
-export type Lot = { group: number; end: number; objs: { at: number; id: bigint; script: { name: string; at: number; v: number; stack: number } | null }[] };
+export type Lot = { group: number; groupAt: number; end: number; objs: { at: number; id: bigint; script: { name: string; at: number; v: number; stack: number } | null }[] };
 // nObjs = record count of the save's OBJS; className(i) = class of OBJS record i
 export function readLot(r: Buffer, className: (i: number) => string): Lot {
   let p = 0; const u = () => { p += 4; return r.readUInt32LE(p - 4); };
@@ -15,7 +15,7 @@ export function readLot(r: Buffer, className: (i: number) => string): Lot {
   for (let t = 0; t < 2; t++) for (let k = u(); k; k--) { u(); const c = u(); p += 12 * c; }
   p += 16; // position and turn
   if (u() || u()) throw new Error('embedded script stream');
-  const group = u(), span = u(), end = p + span, count = (p += 4, r.readUInt32LE(p - 4)), objs: Lot['objs'] = [], at: number[] = [];
+  const groupAt = p, group = u(), span = u(), end = p + span, count = (p += 4, r.readUInt32LE(p - 4)), objs: Lot['objs'] = [], at: number[] = [];
   const head = (q: number) => { if (q + 22 > end || r.readUInt32LE(q + 8) !== 10) return 0; const k = r.readUInt32LE(q + 12); if (k < 1 || k > 16 || q + 22 + 4 * k > end) return 0; for (let i = 0; i < k; i++) if (!HEADS.has(r.readUInt32LE(q + 16 + 4 * i))) return 0; return q + 22 + 4 * k; };
   for (let q = p; q < end; q++) if (head(q)) at.push(q);
   if (at.length !== count || (count ? at[0] !== p : p !== end)) throw new Error(`${at.length} objects of ${count}`);
@@ -34,7 +34,7 @@ export function readLot(r: Buffer, className: (i: number) => string): Lot {
   });
   let e = end; if (r.readUInt16LE(e) !== 0x101) throw new Error('shared sections'); let n = r.readUInt16LE(e + 2); e += 4; for (; n; n--) e += 8 + r.readUInt32LE(e + 4);
   if (e !== r.length) throw new Error('bytes after the shared sections');
-  return { group, end, objs };
+  return { group, groupAt, end, objs };
 }
 // a lot record with one object that has no script part
 function selfCheck(): void {
@@ -46,7 +46,7 @@ function selfCheck(): void {
     return b;
   };
   const L = readLot(rec(1), () => '');
-  assert.equal(L.group, 9); assert.equal(L.end, 74); assert.equal(L.objs.length, 1); assert.equal(L.objs[0].at, 48); assert.equal(L.objs[0].script, null);
+  assert.equal(L.group, 9); assert.equal(L.groupAt, 36); assert.equal(L.end, 74); assert.equal(L.objs.length, 1); assert.equal(L.objs[0].at, 48); assert.equal(L.objs[0].script, null);
   assert.throws(() => readLot(rec(2), () => ''), /1 objects of 2/);
   assert.throws(() => readLot(Buffer.concat([rec(1), Buffer.alloc(1)]), () => ''), /bytes after/);
   // a script part without a name: only with -1 for both numbers

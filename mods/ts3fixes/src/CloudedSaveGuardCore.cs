@@ -72,6 +72,7 @@ namespace Ts3Fixes
         // the hold run as current until Back; the caller keeps a number only
         public static int Hold() { int slot = Yield(); Cur = Cur.ForHold(); return slot; }
 
+        public string NoPageIn;   // test only (saveguard-nopagein): the name EA saves under, "" = unknown; null = a normal save
         public string sCnName;
         public bool sCnCopy;
         public List<ulong> sCnLost = new List<ulong>();

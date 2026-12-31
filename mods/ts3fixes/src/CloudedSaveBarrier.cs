@@ -518,6 +518,7 @@ namespace Ts3Fixes
             // an unnamed save asks about the last named file now: the previous save's answer is from before it was written
             bool gone = name == null ? last != null && !CnThere(last) : !CnThere(name);
             SaveRun run = SaveRun.Cur = new SaveRun();   // this save's own, until it returns; a yield of any other hands it back
+            run.NoPageIn = SgNoPageInTake(kind, name);   // test only
             string asked = name != null ? CloudedSaveGuardCore.File(name) : SbAsked();   // ours: no yield yet, a newer save renames SaveName later
             run.SepJoin(Simulator.CurrentTask.Value);
             // mutant: ["a kept name is written over", "if (SepKept.Refuses(name, CnThere) || run.sSgKeepOld)", "if (run.sSgKeepOld)"]
@@ -755,6 +756,14 @@ namespace Ts3Fixes
             if (go) ea = delegate { int res = 0; try { return sCn.GoRun(sCnLostNow, sCnName, CnCarry(), delegate { return linked(); }, out res); } finally { sCnGoRes = res; } };
             // hh-allow: docs/1024 "Save write gate": writes the whole save, exempts no Sim
             write = delegate { if (CbLive()) RsSaveCheck(); if (CbLive()) SgWriteJudge(travel, kind, notSettled); if ((warn != null || kept) && kind != CloudedSaveGuardCore.kHold) { copied = SbCopyOld(travel); if (blocked = copied == -1 && !travel && CbLive() && sSgName.Length > 0 && !CloudedSaveGuardCore.TargetGone) { SgNotWritten(); return 11; } } return SgKeepWrite(travel, kind, delegate { return SgManifestWrite(travel, kind, delegate { return FcL1SaveWrite(ea); }); }); };
+            // hh-allow: test only (saveguard-nopagein): skips the out-lot checks; SgSampleRefuses keeps household and unknown-scope lots
+            string sample = SaveRun.Cur.NoPageIn;
+            if (sample != null) write = delegate
+            {
+                if (CbLive()) RsSaveCheck();
+                // lots that are in keep the short-lot and urn refusals and the full copy
+                return SgSampleWrite(travel, kind, sample, delegate { return FcL1SaveWrite(ea); });
+            };
             // never SgKeepWrite: it would write the save without the Sim
             if (copy) write = delegate { asked = true; if (!CbLive()) return 11; RsSaveCheck(); SgWriteJudge(travel, kind, notSettled); return CnCopy(ea); };
             uint r = 1;
@@ -891,13 +900,18 @@ namespace Ts3Fixes
             if (sFpoIt != null || sRcSlice != null) { work++; RcSliceFlushAny(travel ? "travel" : "save"); }
             if (sSpiFlight != 0 || sSpiLoading.Count > 0) { work++; SpiFlushAll(travel ? "travel" : "save"); }
             // b. page-ins per policy: deferred lots, changed re-clouded pages (keep rows for the rest), save-complete lots
-            work += CslPageInDeferred(travel ? "travel save" : "save");
-            work += RecloudSavePageInCount();
-            work += ScPageInAll(paged);
+            bool noPageIn = SaveRun.Cur.NoPageIn != null;   // test only
+            if (!noPageIn)
+            {
+                work += CslPageInDeferred(travel ? "travel save" : "save");
+                work += RecloudSavePageInCount();
+                work += ScPageInAll(paged);
+            }
             // c. checks (replay, twins, data-object sweep, late kills, kept spawns), d. catch-up runs
             work += CbSaveFlush(travel, sSbPassN == 1);
             if (sCxJobs.Count > 0) { work += sCxJobs.Count; CxDrainAll(travel ? "travel" : "save"); }
             // d. every lot still out, for whatever reason its page-in was refused; never settled while one is
+            if (noPageIn) return work > 0;
             work += SgRetry(travel, paged);
             return work > 0 || (!sSgOff && SgOut().Count > 0);
         }

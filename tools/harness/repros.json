@@ -548320,6 +548320,1375 @@
     }
   },
   {
+    "id": "clouded-save-nopagein-sample-sv",
+    "bug": "none: makes a real save with a lot still out, an offline sample for the save merge tool (docs/1060 §11.15)",
+    "fix": "none: test only",
+    "save": "menu",
+    "note": "Sample only: the written save LACKS the contents of the lot that is out. Never load it for play, never copy it to a player's Saves. New Sunset Valley game, no player save. NOT RUN.",
+    "expect": "save_lot lost=yes; no lot out fails",
+    "regexCases": {
+      "\"moved\":[1-9]\\d*[,}]": {
+        "match": [
+          "{\"homes\":[{\"lot\":\"Garden Cottage - 2br, 1ba\",\"household\":\"Steel\",\"vacant\":true}],\"moved\":12}"
+        ],
+        "noMatch": [
+          "{\"homes\":[],\"moved\":0}"
+        ]
+      },
+      "\"household\":null": {
+        "match": [
+          "{\"lot\":{\"id\":\"lot:7787005354166349920\",\"name\":\"House Plan B - 2br, 1ba\",\"residential\":true,\"has_house\":true,\"household\":null}}"
+        ],
+        "noMatch": [
+          "{\"lot\":{\"id\":\"lot:7787005354166349920\",\"name\":\"House Plan B - 2br, 1ba\",\"residential\":true,\"has_house\":true,\"household\":\"Jolina\"}}"
+        ]
+      },
+      "^secondpass .* done=True$": {
+        "match": [
+          "secondpass pending=False feed=0 running=0x0000000000000000 done=True"
+        ],
+        "noMatch": [
+          "secondpass pending=False feed=3 running=0x6C11001CBF267060 done=False",
+          "secondpass pending=True feed=0 running=0x0000000000000000 done=False"
+        ]
+      },
+      "^clouded-savecomplete: hold$": {
+        "match": [
+          "clouded-savecomplete: hold"
+        ],
+        "noMatch": [
+          "clouded-savecomplete: go queued 3"
+        ]
+      },
+      "^recloud: (?!running )": {
+        "match": [
+          "recloud: idle",
+          "recloud: REFUSED frozen lot cancelled (routes)"
+        ],
+        "noMatch": [
+          "recloud: running recloud:0x7D6F001A00D62480",
+          "recloud: running recloud:0x7D6F001A00D62480 (waits: paused)"
+        ]
+      },
+      "^save_lot lost=yes ": {
+        "match": [
+          "save_lot lost=yes objects=0 of 82"
+        ],
+        "noMatch": [
+          "save_lot lost=no objects=82 of 82"
+        ]
+      },
+      "^true$": {
+        "match": [
+          "true"
+        ],
+        "noMatch": [
+          "false"
+        ]
+      },
+      "^save-guard: off=0 fail=0 nopagein=1$": {
+        "match": [
+          "save-guard: off=0 fail=0 nopagein=1"
+        ],
+        "noMatch": [
+          "save-guard: off=0 fail=0",
+          "save-guard: unknown op saveguard-nopagein"
+        ]
+      }
+    },
+    "steps": [
+      { "cmd": "no_save", "args": { "save": "Repro-MergeSample-Full-1226" } },
+      {
+        "cmd": "no_save",
+        "args": {
+          "save": "Repro-MergeSample-NoPageIn-DO-NOT-PLAY"
+        },
+        "note": "an earlier sample is never written over: fail before the game is touched"
+      },
+      {
+        "cmd": "load_world",
+        "timeoutS": 900,
+        "listedDialogs": true,
+        "args": {
+          "file": "Sunset Valley.world"
+        },
+        "note": "new game from the main menu to live mode, Play on the first family (new-game.ts); only listed dialogs are clicked, any other fails the job by name"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "re-cloud runs on unpaused frames only"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "secondpass"
+          ]
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+            "args": [
+              "secondpass"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^secondpass .* done=True$"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900,
+          "sameMaxS": 300
+        },
+        "note": "the second pass uses the same single job slot and may take this lot itself: let it finish"
+      },
+      {
+        "cmd": "vacate_home",
+        "args": {
+          "count": 12,
+          "force": true
+        },
+        "waitS": 10,
+        "max": 900,
+        "mustMatch": "\"moved\":[1-9]\\d*[,}]",
+        "note": "smallest NPC households first; the lot under test is the home of one Sim (Jamie Jolina), so 12 should include it, the next step checks it"
+      },
+      {
+        "cmd": "lot_info",
+        "args": {
+          "lot": "lot:7787005354166349920"
+        },
+        "max": 400,
+        "mustMatch": "\"household\":null",
+        "preNeed": "targetLotVacant",
+        "note": "0x6C11001CBF267060 (House Plan B) must really be vacant: a household there = the test did not happen, not a save loss"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "savecomplete-hold"
+          ]
+        },
+        "mustMatch": "^clouded-savecomplete: hold$",
+        "note": "lots a save pages in stay in afterwards: nothing else takes the job slot"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-MergeSample-Full-1226"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "reference save, guard on, nothing in flight: every lot is paged in first"
+      },
+      {
+        "cmd": "save_lot",
+        "args": {
+          "name": "Repro-MergeSample-Full-1226",
+          "world": "Sunset Valley",
+          "lot": "0x6C11001CBF267060",
+          "label": "ref"
+        },
+        "note": "objects of the lot in the saved file (82 in an untouched Sunset Valley save)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RcIsOut",
+          "args": [
+            "7787005354166349920"
+          ]
+        },
+        "mustMatch": "^false$",
+        "preNeed": "targetLotIn",
+        "note": "the lot is loaded before the re-cloud"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-poll"
+          ]
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+            "args": [
+              "recloud-poll"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^recloud: (?!running )"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180,
+          "hollow": "the re-cloud job slot never got free",
+          "progress": {
+            "cmd": "native_log",
+            "args": {
+              "match": "^ts3fixes: recloud"
+            },
+            "maxS": 150
+          }
+        },
+        "note": "one job slot for the whole game"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud:0x6C11001CBF267060"
+          ]
+        },
+        "waitS": 1,
+        "note": "re-cloud the vacant lot, to the end"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-poll"
+          ]
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+            "args": [
+              "recloud-poll"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^recloud: (?!running )"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180,
+          "hollow": "the re-cloud job slot never got free",
+          "progress": {
+            "cmd": "native_log",
+            "args": {
+              "match": "^ts3fixes: recloud"
+            },
+            "maxS": 150
+          }
+        },
+        "note": "one job slot for the whole game"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RcIsOut",
+          "args": [
+            "7787005354166349920"
+          ]
+        },
+        "mustMatch": "^true$",
+        "note": "NO LOT OUT = FAIL here: the sample would be worthless"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "saveguard-nopagein"
+          ]
+        },
+        "mustMatch": "^save-guard: off=0 fail=0 nopagein=1$",
+        "note": "TEST ONLY: the save keeps the lot out"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-MergeSample-NoPageIn-DO-NOT-PLAY"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "the sample: LACKS the lot contents; never load it, never copy it to a player's Saves"
+      },
+      {
+        "cmd": "save_lot",
+        "args": {
+          "name": "Repro-MergeSample-NoPageIn-DO-NOT-PLAY",
+          "world": "Sunset Valley",
+          "lot": "0x6C11001CBF267060",
+          "lost": "ref"
+        },
+        "note": "the file lacks the lot (lost=no = not a sample)",
+        "mustMatch": "^save_lot lost=yes "
+      },
+      { "cmd": "keep_save", "args": { "save": "Repro-MergeSample-Full-1226" } },
+      {
+        "cmd": "keep_save",
+        "args": {
+          "save": "Repro-MergeSample-NoPageIn-DO-NOT-PLAY"
+        },
+        "note": "copy of the sample into the harness output (probe-out/workday-repro-1213)"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-MergeSample-Full-1226", "Repro-MergeSample-NoPageIn-DO-NOT-PLAY"
+          ]
+        },
+        "note": "take the unplayable sample out of the real Saves folder"
+      }
+    ]
+  },
+  {
+    "id": "save-merge-load-sv",
+    "bug": "none: stop-or-go load test of a save into which tools/save-page-merge.ts put a clouded lot (docs/1060 §12 step 2)",
+    "fix": "none: test only",
+    "save": "menu",
+    "note": "The merged sample (12-27, one lot, 82 objects). Clouding is off (Born=0), so the lot can only come from the save. NOT RUN.",
+    "expect": "82 lot objects in the file; live count per name as in the all-in save; same after a few in-game hours, a new save and a reload; routes to the lot objects as in the first load (else ROUTING WRONG)",
+    "regexCases": {
+      "^save_lot same=yes objects=82 of 82 more=0$": {
+        "match": [
+          "save_lot same=yes objects=82 of 82 more=0"
+        ],
+        "noMatch": [
+          "save_lot same=yes objects=164 of 82 more=40"
+        ]
+      },
+      "^lot_census same=yes objects=\\d+ of \\d+ more=0$": {
+        "match": [
+          "lot_census same=yes objects=82 of 82 more=0"
+        ],
+        "noMatch": [
+          "lot_census same=yes objects=90 of 82 more=3"
+        ]
+      },
+      "^save_lot same=yes .* more=0$": {
+        "match": [
+          "save_lot same=yes objects=82 of 82 more=0"
+        ],
+        "noMatch": [
+          "save_lot same=NO objects=0 of 82 more=0",
+          "save_lot same=yes objects=83 of 82 more=1"
+        ]
+      },
+      "^save_lot ref objects=82$": {
+        "match": [
+          "save_lot ref objects=82"
+        ],
+        "noMatch": [
+          "save_lot ref objects=0"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "no_save",
+        "args": {
+          "save": "Repro-MergeRef-1231"
+        }
+      },
+      {
+        "cmd": "no_save",
+        "args": {
+          "save": "Repro-Merged-1231"
+        }
+      },
+      {
+        "cmd": "no_save",
+        "args": {
+          "save": "Repro-Merged2-1231"
+        }
+      },
+      {
+        "cmd": "stage_save",
+        "args": {
+          "from": "evidence-savemerge-1231/full.sims3",
+          "save": "Repro-MergeRef-1231"
+        }
+      },
+      {
+        "cmd": "stage_save",
+        "args": {
+          "from": "evidence-savemerge-1231/merged.sims3",
+          "save": "Repro-Merged-1231"
+        }
+      },
+      {
+        "cmd": "save_lot",
+        "args": {
+          "name": "Repro-MergeRef-1231",
+          "world": "Sunset Valley",
+          "lot": "0x6C11001CBF267060",
+          "label": "ref"
+        },
+        "mustMatch": "^save_lot ref objects=82$"
+      },
+      {
+        "cmd": "save_lot",
+        "args": {
+          "name": "Repro-Merged-1231",
+          "world": "Sunset Valley",
+          "lot": "0x6C11001CBF267060",
+          "same": "ref"
+        },
+        "mustMatch": "^save_lot same=yes objects=82 of 82 more=0$"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-MergeRef-1231.sims3"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-MergeRef-1231.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "lot_census",
+        "args": {
+          "lot": "0x6C11001CBF267060",
+          "maxS": 60,
+          "label": "live"
+        }
+      },
+      {
+        "cmd": "lot_routes",
+        "args": {
+          "lot": "0x6C11001CBF267060",
+          "sim": "Jamie Jolina",
+          "label": "live"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "lot_objects",
+        "args": {
+          "lot": "7787005354166349920",
+          "samples": 100
+        },
+        "max": 20000,
+        "waitS": 2,
+        "note": "log only: position and state of every object, compared by hand between the loads and between the two jobs"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-Merged-1231.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-Merged-1231.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "lot_census",
+        "args": {
+          "lot": "0x6C11001CBF267060",
+          "maxS": 60,
+          "same": "live"
+        },
+        "mustMatch": "^lot_census same=yes objects=\\d+ of \\d+ more=0$",
+        "note": "the merged lot against the all-in save, before any time passes"
+      },
+      {
+        "cmd": "lot_routes",
+        "args": {
+          "lot": "0x6C11001CBF267060",
+          "sim": "Jamie Jolina",
+          "same": "live"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "lot_objects",
+        "args": {
+          "lot": "7787005354166349920",
+          "samples": 100
+        },
+        "max": 20000,
+        "waitS": 2,
+        "note": "log only: position and state of every object, compared by hand between the loads and between the two jobs"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 180,
+        "note": "about 3 in-game hours"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "lot_census",
+        "args": {
+          "lot": "0x6C11001CBF267060",
+          "maxS": 60,
+          "same": "live"
+        }
+      },
+      {
+        "cmd": "lot_routes",
+        "args": {
+          "lot": "0x6C11001CBF267060",
+          "sim": "Jamie Jolina",
+          "same": "live"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "lot_objects",
+        "args": {
+          "lot": "7787005354166349920",
+          "samples": 100
+        },
+        "max": 20000,
+        "waitS": 2,
+        "note": "log only: position and state of every object, compared by hand between the loads and between the two jobs"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-Merged2-1231"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "save_lot",
+        "args": {
+          "name": "Repro-Merged2-1231",
+          "world": "Sunset Valley",
+          "lot": "0x6C11001CBF267060",
+          "same": "ref"
+        },
+        "mustMatch": "^save_lot same=yes .* more=0$"
+      },
+      {
+        "cmd": "keep_save",
+        "args": {
+          "save": "Repro-Merged2-1231"
+        }
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-Merged2-1231.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-Merged2-1231.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "lot_census",
+        "args": {
+          "lot": "0x6C11001CBF267060",
+          "maxS": 60,
+          "same": "live"
+        },
+        "note": "after the second save and reload",
+        "mustMatch": "^lot_census same=yes objects=\\d+ of \\d+ more=0$"
+      },
+      {
+        "cmd": "lot_routes",
+        "args": {
+          "lot": "0x6C11001CBF267060",
+          "sim": "Jamie Jolina",
+          "same": "live"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "lot_objects",
+        "args": {
+          "lot": "7787005354166349920",
+          "samples": 100
+        },
+        "max": 20000,
+        "waitS": 2,
+        "note": "log only: position and state of every object, compared by hand between the loads and between the two jobs"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-MergeRef-1231",
+            "Repro-Merged-1231",
+            "Repro-Merged2-1231"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "save-merge-noroute-sv",
+    "bug": "none: job A with the merged lot's cached routing 046A7235 left out (save-page-merge.ts --no-routing)",
+    "fix": "none: test only",
+    "save": "menu",
+    "note": "The merged sample without the routing cache of the merged lot: EA (static, 1.67) then builds the routing while loading. NOT RUN.",
+    "expect": "82 lot objects in the file; live count per name as in the all-in save; same after a few in-game hours, a new save and a reload; routes to the lot objects as in the first load (else ROUTING WRONG)",
+    "regexCases": {
+      "^save_lot same=yes objects=82 of 82 more=0$": {
+        "match": [
+          "save_lot same=yes objects=82 of 82 more=0"
+        ],
+        "noMatch": [
+          "save_lot same=yes objects=164 of 82 more=40"
+        ]
+      },
+      "^lot_census same=yes objects=\\d+ of \\d+ more=0$": {
+        "match": [
+          "lot_census same=yes objects=82 of 82 more=0"
+        ],
+        "noMatch": [
+          "lot_census same=yes objects=90 of 82 more=3"
+        ]
+      },
+      "^save_lot same=yes .* more=0$": {
+        "match": [
+          "save_lot same=yes objects=82 of 82 more=0"
+        ],
+        "noMatch": [
+          "save_lot same=NO objects=0 of 82 more=0",
+          "save_lot same=yes objects=83 of 82 more=1"
+        ]
+      },
+      "^save_lot ref objects=82$": {
+        "match": [
+          "save_lot ref objects=82"
+        ],
+        "noMatch": [
+          "save_lot ref objects=0"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "no_save",
+        "args": {
+          "save": "Repro-MergeRefNR-1231"
+        }
+      },
+      {
+        "cmd": "no_save",
+        "args": {
+          "save": "Repro-MergeNR-1231"
+        }
+      },
+      {
+        "cmd": "no_save",
+        "args": {
+          "save": "Repro-MergeNR2-1231"
+        }
+      },
+      {
+        "cmd": "stage_save",
+        "args": {
+          "from": "evidence-savemerge-1231/full.sims3",
+          "save": "Repro-MergeRefNR-1231"
+        }
+      },
+      {
+        "cmd": "stage_save",
+        "args": {
+          "from": "evidence-savemerge-1231/noroute.sims3",
+          "save": "Repro-MergeNR-1231"
+        }
+      },
+      {
+        "cmd": "save_lot",
+        "args": {
+          "name": "Repro-MergeRefNR-1231",
+          "world": "Sunset Valley",
+          "lot": "0x6C11001CBF267060",
+          "label": "ref"
+        },
+        "mustMatch": "^save_lot ref objects=82$"
+      },
+      {
+        "cmd": "save_lot",
+        "args": {
+          "name": "Repro-MergeNR-1231",
+          "world": "Sunset Valley",
+          "lot": "0x6C11001CBF267060",
+          "same": "ref"
+        },
+        "mustMatch": "^save_lot same=yes objects=82 of 82 more=0$"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-MergeRefNR-1231.sims3"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-MergeRefNR-1231.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "lot_census",
+        "args": {
+          "lot": "0x6C11001CBF267060",
+          "maxS": 60,
+          "label": "live"
+        }
+      },
+      {
+        "cmd": "lot_routes",
+        "args": {
+          "lot": "0x6C11001CBF267060",
+          "sim": "Jamie Jolina",
+          "label": "live"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "lot_objects",
+        "args": {
+          "lot": "7787005354166349920",
+          "samples": 100
+        },
+        "max": 20000,
+        "waitS": 2,
+        "note": "log only: position and state of every object, compared by hand between the loads and between the two jobs"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-MergeNR-1231.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-MergeNR-1231.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "lot_census",
+        "args": {
+          "lot": "0x6C11001CBF267060",
+          "maxS": 60,
+          "same": "live"
+        },
+        "mustMatch": "^lot_census same=yes objects=\\d+ of \\d+ more=0$",
+        "note": "the merged lot against the all-in save, before any time passes"
+      },
+      {
+        "cmd": "lot_routes",
+        "args": {
+          "lot": "0x6C11001CBF267060",
+          "sim": "Jamie Jolina",
+          "same": "live"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "lot_objects",
+        "args": {
+          "lot": "7787005354166349920",
+          "samples": 100
+        },
+        "max": 20000,
+        "waitS": 2,
+        "note": "log only: position and state of every object, compared by hand between the loads and between the two jobs"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 180,
+        "note": "about 3 in-game hours"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "lot_census",
+        "args": {
+          "lot": "0x6C11001CBF267060",
+          "maxS": 60,
+          "same": "live"
+        }
+      },
+      {
+        "cmd": "lot_routes",
+        "args": {
+          "lot": "0x6C11001CBF267060",
+          "sim": "Jamie Jolina",
+          "same": "live"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "lot_objects",
+        "args": {
+          "lot": "7787005354166349920",
+          "samples": 100
+        },
+        "max": 20000,
+        "waitS": 2,
+        "note": "log only: position and state of every object, compared by hand between the loads and between the two jobs"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-MergeNR2-1231"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "save_lot",
+        "args": {
+          "name": "Repro-MergeNR2-1231",
+          "world": "Sunset Valley",
+          "lot": "0x6C11001CBF267060",
+          "same": "ref"
+        },
+        "mustMatch": "^save_lot same=yes .* more=0$"
+      },
+      {
+        "cmd": "keep_save",
+        "args": {
+          "save": "Repro-MergeNR2-1231"
+        }
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-MergeNR2-1231.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-MergeNR2-1231.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "lot_census",
+        "args": {
+          "lot": "0x6C11001CBF267060",
+          "maxS": 60,
+          "same": "live"
+        },
+        "note": "after the second save and reload",
+        "mustMatch": "^lot_census same=yes objects=\\d+ of \\d+ more=0$"
+      },
+      {
+        "cmd": "lot_routes",
+        "args": {
+          "lot": "0x6C11001CBF267060",
+          "sim": "Jamie Jolina",
+          "same": "live"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "lot_objects",
+        "args": {
+          "lot": "7787005354166349920",
+          "samples": 100
+        },
+        "max": 20000,
+        "waitS": 2,
+        "note": "log only: position and state of every object, compared by hand between the loads and between the two jobs"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-MergeRefNR-1231",
+            "Repro-MergeNR-1231",
+            "Repro-MergeNR2-1231"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "save-merge-control-sv",
+    "bug": "none: stop-or-go load test of a save into which tools/save-page-merge.ts put a clouded lot (docs/1060 §12 step 2)",
+    "fix": "none: test only",
+    "save": "menu",
+    "note": "Control: the same town saved live with every lot in (12-27 sample), same steps. NOT RUN.",
+    "expect": "82 lot objects in the file; live count per name as in the all-in save; same after a few in-game hours, a new save and a reload; routes to the lot objects as in the first load (else ROUTING WRONG)",
+    "regexCases": {
+      "^lot_census same=yes objects=\\d+ of \\d+ more=0$": {
+        "match": [
+          "lot_census same=yes objects=82 of 82 more=0"
+        ],
+        "noMatch": [
+          "lot_census same=yes objects=90 of 82 more=3"
+        ]
+      },
+      "^save_lot same=yes .* more=0$": {
+        "match": [
+          "save_lot same=yes objects=82 of 82 more=0"
+        ],
+        "noMatch": [
+          "save_lot same=NO objects=0 of 82 more=0",
+          "save_lot same=yes objects=83 of 82 more=1"
+        ]
+      },
+      "^save_lot ref objects=82$": {
+        "match": [
+          "save_lot ref objects=82"
+        ],
+        "noMatch": [
+          "save_lot ref objects=0"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "no_save",
+        "args": {
+          "save": "Repro-MergeCtl-1231"
+        }
+      },
+      {
+        "cmd": "no_save",
+        "args": {
+          "save": "Repro-MergeCtl2-1231"
+        }
+      },
+      {
+        "cmd": "stage_save",
+        "args": {
+          "from": "evidence-savemerge-1231/full.sims3",
+          "save": "Repro-MergeCtl-1231"
+        }
+      },
+      {
+        "cmd": "save_lot",
+        "args": {
+          "name": "Repro-MergeCtl-1231",
+          "world": "Sunset Valley",
+          "lot": "0x6C11001CBF267060",
+          "label": "ref"
+        },
+        "mustMatch": "^save_lot ref objects=82$"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-MergeCtl-1231.sims3"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-MergeCtl-1231.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "lot_census",
+        "args": {
+          "lot": "0x6C11001CBF267060",
+          "maxS": 60,
+          "label": "live"
+        }
+      },
+      {
+        "cmd": "lot_routes",
+        "args": {
+          "lot": "0x6C11001CBF267060",
+          "sim": "Jamie Jolina",
+          "label": "live"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "lot_objects",
+        "args": {
+          "lot": "7787005354166349920",
+          "samples": 100
+        },
+        "max": 20000,
+        "waitS": 2,
+        "note": "log only: position and state of every object, compared by hand between the loads and between the two jobs"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 180,
+        "note": "about 3 in-game hours"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "lot_census",
+        "args": {
+          "lot": "0x6C11001CBF267060",
+          "maxS": 60,
+          "same": "live"
+        }
+      },
+      {
+        "cmd": "lot_routes",
+        "args": {
+          "lot": "0x6C11001CBF267060",
+          "sim": "Jamie Jolina",
+          "same": "live"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "lot_objects",
+        "args": {
+          "lot": "7787005354166349920",
+          "samples": 100
+        },
+        "max": 20000,
+        "waitS": 2,
+        "note": "log only: position and state of every object, compared by hand between the loads and between the two jobs"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-MergeCtl2-1231"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "save_lot",
+        "args": {
+          "name": "Repro-MergeCtl2-1231",
+          "world": "Sunset Valley",
+          "lot": "0x6C11001CBF267060",
+          "same": "ref"
+        },
+        "mustMatch": "^save_lot same=yes .* more=0$"
+      },
+      {
+        "cmd": "keep_save",
+        "args": {
+          "save": "Repro-MergeCtl2-1231"
+        }
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-MergeCtl2-1231.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-MergeCtl2-1231.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "lot_census",
+        "args": {
+          "lot": "0x6C11001CBF267060",
+          "maxS": 60,
+          "same": "live"
+        },
+        "note": "after the second save and reload",
+        "mustMatch": "^lot_census same=yes objects=\\d+ of \\d+ more=0$"
+      },
+      {
+        "cmd": "lot_routes",
+        "args": {
+          "lot": "0x6C11001CBF267060",
+          "sim": "Jamie Jolina",
+          "same": "live"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "lot_objects",
+        "args": {
+          "lot": "7787005354166349920",
+          "samples": 100
+        },
+        "max": 20000,
+        "waitS": 2,
+        "note": "log only: position and state of every object, compared by hand between the loads and between the two jobs"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-MergeCtl-1231",
+            "Repro-MergeCtl2-1231"
+          ]
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

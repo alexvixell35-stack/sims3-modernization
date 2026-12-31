@@ -1,0 +1,180 @@
+{
+ "repin": false,
+ "rewind": "off",
+ "rewindReason": "each job stages and loads its own save copies",
+ "gateBranch": "feature/save-no-page-in-1226",
+ "note": "save-no-page-in-load-1231: docs/1060 §12 step 2, stop or go. Order B (save-merge-control, all-in save), C (save-merge-noroute, merged save without the lot's routing cache 046A7235), A (save-merge-load, merged save with the empty lot's cached routing). A is EXPECTED to end in ROUTING WRONG (static, 1.67: EA does not rebuild routing when the cache is there). Reading: B = control, C = merged save without the cached routing, A = merged save with the old cached routing. GO needs B PASS, C PASS and A failing with ROUTING WRONG. B, C and A all PASS = the route check saw no fault, so C's routing is unproven: NO VERDICT. A job that is hollow, crashed or failing in any other way = NO VERDICT on routing. C failing ONLY on routes is not a STOP yet: the merged save has zeroed 07CD07EC portal ids, which might alone cause that [inferred]; retest with the real ids first. Limit: C can pass with bad indoor or upper-floor routing, since the detours may be outdoors. Load time: in each job's repro log, 'until met after N s' under the load_save steps (first = reference save, second = tested save, then the reload of the second save); compare B, C, A. Saves come from game-copy/evidence-savemerge-1231 (full.sims3, merged.sims3, noroute.sims3), are copied to new Repro-* names and removed at the end; keep_save keeps each second save. Clouding off (Born=0): the lot comes from the save alone. NOT RUN.",
+ "jobs": [
+  {
+   "id": "save-merge-control",
+   "note": "control, same steps on the all-in save",
+   "asi": "game-copy/ts3native.asi.save-no-page-in-1226-ea169",
+   "iniBase": "game-copy/ts3native.ini.thirdfold1223s-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.save-no-page-in-1226d-ea169",
+   "agentPackage": "game-copy/ts3agent.package.thirdfold1223s-ea169",
+   "pinReason": "EA 1.69, the set that wrote the 12-27 sample (6629c8cfa)",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Clouded.Born": 0
+   },
+   "scriptErrorsMax": 0,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "save-merge-control-sv"
+   },
+   "logRequire": {
+    "SKIP clouded: born version \\d+ Born=0 .*off \\(Born=0\\)": 1
+   },
+   "logForbid": {
+    "clouded: born (open|manifest|pagein|pages-missing|pending)": 0,
+    "^FAIL\\b": 0
+   },
+   "regexCases": {
+    "SKIP clouded: born version \\d+ Born=0 .*off \\(Born=0\\)": {
+     "match": [
+      "SKIP clouded: born version 12 Born=0 SaveLoad=0 Verbose=0 KeepObjects=0 RabbitHoleCloud=0: off (Born=0)"
+     ],
+     "noMatch": [
+      "OK   clouded: born version 12 Born=1 SaveLoad=0 Verbose=0 KeepObjects=0 RabbitHoleCloud=0: lot vtable +0x24"
+     ]
+    },
+    "clouded: born (open|manifest|pagein|pages-missing|pending)": {
+     "match": [
+      "clouded: born manifest-read lots=1 of 1",
+      "clouded: born pagein-native lot=0x6C11001CBF267060 rc=0"
+     ],
+     "noMatch": [
+      "SKIP clouded: born version 12 Born=0 SaveLoad=0: off (Born=0)"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL: step 3"
+     ],
+     "noMatch": [
+      "ts3fixes: save-guard: FAILED count=0"
+     ]
+    }
+   }
+  },
+  {
+   "id": "save-merge-noroute",
+   "note": "[repro] job A on the merged save without the merged lot's cached routing (046A7235): the design's verdict",
+   "asi": "game-copy/ts3native.asi.save-no-page-in-1226-ea169",
+   "iniBase": "game-copy/ts3native.ini.thirdfold1223s-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.save-no-page-in-1226d-ea169",
+   "agentPackage": "game-copy/ts3agent.package.thirdfold1223s-ea169",
+   "pinReason": "EA 1.69, the set that wrote the 12-27 sample (6629c8cfa)",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Clouded.Born": 0
+   },
+   "scriptErrorsMax": 0,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "save-merge-noroute-sv"
+   },
+   "logRequire": {
+    "SKIP clouded: born version \\d+ Born=0 .*off \\(Born=0\\)": 1
+   },
+   "logForbid": {
+    "clouded: born (open|manifest|pagein|pages-missing|pending)": 0,
+    "^FAIL\\b": 0
+   },
+   "regexCases": {
+    "SKIP clouded: born version \\d+ Born=0 .*off \\(Born=0\\)": {
+     "match": [
+      "SKIP clouded: born version 12 Born=0 SaveLoad=0 Verbose=0 KeepObjects=0 RabbitHoleCloud=0: off (Born=0)"
+     ],
+     "noMatch": [
+      "OK   clouded: born version 12 Born=1 SaveLoad=0 Verbose=0 KeepObjects=0 RabbitHoleCloud=0: lot vtable +0x24"
+     ]
+    },
+    "clouded: born (open|manifest|pagein|pages-missing|pending)": {
+     "match": [
+      "clouded: born manifest-read lots=1 of 1",
+      "clouded: born pagein-native lot=0x6C11001CBF267060 rc=0"
+     ],
+     "noMatch": [
+      "SKIP clouded: born version 12 Born=0 SaveLoad=0: off (Born=0)"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL: step 3"
+     ],
+     "noMatch": [
+      "ts3fixes: save-guard: FAILED count=0"
+     ]
+    }
+   }
+  },
+  {
+   "id": "save-merge-load",
+   "note": "[repro] the merged lot: counts, a few in-game hours, save, reload",
+   "asi": "game-copy/ts3native.asi.save-no-page-in-1226-ea169",
+   "iniBase": "game-copy/ts3native.ini.thirdfold1223s-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.save-no-page-in-1226d-ea169",
+   "agentPackage": "game-copy/ts3agent.package.thirdfold1223s-ea169",
+   "pinReason": "EA 1.69, the set that wrote the 12-27 sample (6629c8cfa)",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Clouded.Born": 0
+   },
+   "scriptErrorsMax": 0,
+   "timeoutMin": 30,
+   "run": {
+    "repro": "save-merge-load-sv"
+   },
+   "logRequire": {
+    "SKIP clouded: born version \\d+ Born=0 .*off \\(Born=0\\)": 1
+   },
+   "logForbid": {
+    "clouded: born (open|manifest|pagein|pages-missing|pending)": 0,
+    "^FAIL\\b": 0
+   },
+   "regexCases": {
+    "SKIP clouded: born version \\d+ Born=0 .*off \\(Born=0\\)": {
+     "match": [
+      "SKIP clouded: born version 12 Born=0 SaveLoad=0 Verbose=0 KeepObjects=0 RabbitHoleCloud=0: off (Born=0)"
+     ],
+     "noMatch": [
+      "OK   clouded: born version 12 Born=1 SaveLoad=0 Verbose=0 KeepObjects=0 RabbitHoleCloud=0: lot vtable +0x24"
+     ]
+    },
+    "clouded: born (open|manifest|pagein|pages-missing|pending)": {
+     "match": [
+      "clouded: born manifest-read lots=1 of 1",
+      "clouded: born pagein-native lot=0x6C11001CBF267060 rc=0"
+     ],
+     "noMatch": [
+      "SKIP clouded: born version 12 Born=0 SaveLoad=0: off (Born=0)"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL: step 3"
+     ],
+     "noMatch": [
+      "ts3fixes: save-guard: FAILED count=0"
+     ]
+    }
+   }
+  }
+ ]
+}

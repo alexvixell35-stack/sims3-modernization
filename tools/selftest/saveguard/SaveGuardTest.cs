@@ -256,6 +256,7 @@ namespace Ts3Fixes
         static void SgNotice(string text) { Notices.Add(text); Order.Add("notice"); }
         static bool LiveCb = true;
         static bool CbLive() { return LiveCb; }
+        static bool UrnLost; static bool BuSaveRefuse(bool travel, string kind) { return UrnLost; }
 
         // ---- checks ----
         static int sBad, sN;
@@ -609,6 +610,27 @@ namespace Ts3Fixes
             Ok(SgRetry(false, paged) == 1 && string.Join(",", How.ToArray()) == "last10" && paged.Contains(10) && !SgOutRefuse(SgOut(), false, "save") && sSgOutAsked.Count == 0, "out: the last try brings it in");
             Rows.Add(10); BeginTry(); Ok(SgOutRefuse(SgOut(), false, "save") && !SgOutAsked(SgOut()), "out: out again starts anew");
             SgShortReset(); Ok(sSgOutAsked.Count == 0, "out: world quit clears");
+            sSgNoPageIn = true; foreach (string o in new[] { "travel save", CloudedSaveGuardCore.kHold, CloudedSaveGuardCore.kMove, CloudedSaveGuardCore.kBackground }) { Ok(SgNoPageInTake(o, "Repro-x") == null && sSgNoPageIn, "no page-in: not for " + o); }
+            SgShortReset(); Reset(); Rows.Add(10); Def.Add(10); Ok(!SgSampleRefuses(), "sample: an NPC lot out is written");
+            Exempt.Add(10); Ok(SgSampleRefuses(), "sample: a household or unknown-scope lot out refuses"); Exempt.Clear();
+            sSgPartial[11] = 1; Ok(SgSampleRefuses(), "sample: a half loaded lot refuses"); sSgPartial.Clear();
+            sSgNoScript[11] = "t"; Ok(SgSampleRefuses(), "sample: a lot without scripts refuses"); sSgNoScript.Clear();
+            sSgOff = true; Ok(SgSampleRefuses(), "sample: guard off refuses"); sSgOff = false;
+            // the sample write itself: the name, every refusal, and the line only for a written file
+            SgWriteFn sw = delegate { Order.Add("write"); return 0; };
+            foreach (string name in new string[] { null, "", "Town.sims3", "repro-x.sims3", "My Repro-x.sims3" })
+            {
+                Order.Clear(); Diag.Clear();
+                Ok(SgSampleWrite(false, "save", name, sw) == 11 && !Order.Contains("write") && !Diag.Exists(l => l.Contains("TEST SAMPLE")) && Diag.Exists(l => l.Contains("refused") && l.Contains("Repro-*")), "sample write: name refused: " + name);
+            }
+            Order.Clear(); Diag.Clear(); Ok(SgSampleWrite(false, "save", "Repro-x.sims3", sw) == 0 && Order.Contains("write") && Diag.Exists(l => l.Contains("TEST SAMPLE") && l.EndsWith(" kind=save out=1")), "sample write: a Repro- name is written and logged");
+            Exempt.Add(10); Order.Clear(); Diag.Clear(); Ok(SgSampleWrite(false, "save", "Repro-x.sims3", sw) == 11 && !Order.Contains("write") && !Diag.Exists(l => l.Contains("TEST SAMPLE")) && Diag.Exists(l => l.Contains("household or unknown-scope")), "sample write: household lot out refuses with its reason"); Exempt.Clear();
+            UrnLost = true; Order.Clear(); Diag.Clear(); Ok(SgSampleWrite(false, "save", "Repro-x.sims3", sw) == 11 && !Order.Contains("write") && Diag.Exists(l => l.Contains("lost urn")), "sample write: urn refusal kept"); UrnLost = false;
+            Order.Clear(); Diag.Clear(); Ok(SgSampleWrite(false, "save", "Repro-x.sims3", delegate { return 11; }) == 11 && !Diag.Exists(l => l.Contains("TEST SAMPLE")) && Diag.Exists(l => l.Contains("write=11")), "sample write: a failed write is not a sample");
+            Reset(); Order.Clear(); Diag.Clear(); sSgNoPageIn = true;
+            Ok(SgNoPageInTake("save", "Repro-x") == "Repro-x" && !sSgNoPageIn && SgNoPageInTake("save", "Repro-x") == null, "no page-in: one save only");
+            sSgNoPageIn = true; Ok(SgNoPageInTake("save", null) == "", "no page-in: an unknown name is no name");
+            sSgNoPageIn = true; SgShortReset(); Ok(!sSgNoPageIn, "no page-in: world quit clears");
             SgBegin(); Ok(SgOutRefuse(null, false, "save"), "out: unknown count refused"); SgBegin(); Ok(SgOutRefuse(null, false, "save") && !SgOutRefuse(null, true, "travel"), "out: unknown count, next save refused too");
             // sec. 233: a lot that is in without its saved scripts (its row has ended): named once, never loaded again. Review F4: the player's
             // save is refused once and told why, then every save goes on after a notice and a full copy; trips and the hold never wait for it

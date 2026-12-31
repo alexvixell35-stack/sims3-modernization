@@ -103,6 +103,51 @@ export function liveCounts(r: any): Counts {
   if (r.wall_objects) c.names['(wall objects)'] = r.wall_objects;
   return c;
 }
+// lot_routes {lot, sim, label | same}: the Sim (an NPC, placed on the lot's first corner) plans a route to each of up to 12 of the lot's
+// objects. label: at least 3 routes must go around something, else hollow. same: routes to the label's coordinates again; a plan type that
+// differs or a length more than 2 m and 20% off = the routing data is wrong although the objects are there.
+export type Routes = Record<string, { plan: string; len: number; x?: number; z?: number }>;
+export function routeDiff(was: Routes, now: Routes): string[] {
+  return Object.entries(was).filter(([k, w]) => { const n = now[k]; return !n || n.plan !== w.plan || Math.abs(n.len - w.len) > Math.max(2, 0.2 * w.len); })
+    .map(([k, w]) => `${k} ${w.plan} ${w.len.toFixed(1)}m->${now[k] ? `${now[k].plan} ${now[k].len.toFixed(1)}m` : 'no target'}`);
+}
+// successful routes longer than the straight corner-to-target line by routeDiff's margin; a shorter one only stopped short of the object
+export function detours(now: Routes, start: { x: number; z: number }): number {
+  return Object.entries(now).filter(([k, v]) => {
+    const straight = Math.hypot(v.x! - start.x, v.z! - start.z);
+    return v.plan.startsWith('Succeeded') && v.len > straight && routeDiff({ [k]: { plan: v.plan, len: straight } }, { [k]: v }).length > 0;
+  }).length;
+}
+export async function lotRoutesStep(a: { lot?: string; sim?: string; label?: string; same?: string }, store: Map<string, Routes>, ag: (c: string, a?: object) => Promise<any>): Promise<Answer> {
+  if (!LOT.test(a.lot ?? '') || !a.sim) return { ok: false, error: 'lot_routes: bad lot or sim' };
+  const x = await ag('lot_objects', { lot: `lot:${BigInt(a.lot!)}`, samples: 100 });
+  if (!x?.ok) return { ok: false, error: `lot_routes: ${x?.error}` };
+  const all = (x.result.samples ?? []).slice().sort((p: any, q: any) => p.pos.x - q.pos.x || p.pos.z - q.pos.z);
+  const was = a.label ? undefined : store.get(a.same ?? '');
+  if (!a.label && !was) return { ok: false, error: `lot_routes: no routes under label ${a.same}` };
+  // same: the label call's points again, so an added or removed object cannot shift the targets
+  const targets: { k: string; x: number; z: number }[] = was ? Object.entries(was).map(([k, v]) => ({ k, x: v.x!, z: v.z! }))
+    : all.filter((_: unknown, i: number) => i % Math.max(1, Math.ceil(all.length / 12)) === 0)
+      .map((o: any) => ({ k: `${o.name}@${Math.round(o.pos.x * 10) / 10},${Math.round(o.pos.z * 10) / 10}`, x: o.pos.x, z: o.pos.z }));
+  const start = x.result.corners[0], now: Routes = {};
+  const put = await ag('place_sim', { sim: a.sim, x: start.x, z: start.z });
+  if (!put?.ok) return { ok: false, error: `lot_routes: place_sim: ${put?.error}` };
+  for (const o of targets) {
+    const r = await ag('sim_route_to', { sim: a.sim, x: o.x, z: o.z });
+    if (!r?.ok) return { ok: false, error: `lot_routes: sim_route_to: ${r?.error}` };
+    const p = await ag('route_points', { step: 1 });
+    now[o.k] = { plan: String(r.result.plan), len: p?.ok ? Number(p.result.length) : -1, x: o.x, z: o.z };
+  }
+  const list = Object.entries(now).map(([k, v]) => `${k}=${v.plan}/${v.len.toFixed(1)}`).join('; ');
+  if (a.label) {
+    const around = detours(now, start);
+    if (around < 3) return { ok: false, error: `hollow repro: lot_routes only ${around} of ${targets.length} reference routes go around something: ${list}` };
+    store.set(a.label, now); return { ok: true, result: `lot_routes ${a.label} around=${around} of ${targets.length}: ${list}` };
+  }
+  const diff = routeDiff(was!, now);
+  return diff.length ? { ok: false, error: `lot_routes ROUTING WRONG (objects there, routes differ) ${diff.length} of ${Object.keys(was!).length}: ${diff.join('; ')}` } : { ok: true, result: `lot_routes same=yes ${list}` };
+}
+
 export async function lotCensusStep(a: Args = {}, store: LotStore, d: { ag: (c: string, a?: object) => Promise<any>; sleep: (ms: number) => Promise<unknown>; now: () => number }): Promise<Answer> {
   if (!LOT.test(a.lot ?? '')) return { ok: false, error: `lot_census: bad lot ${a.lot}` };
   for (const t0 = d.now(); ;) {
@@ -117,6 +162,10 @@ if (process.argv[1]?.endsWith('lot-check.ts') && process.argv[2] === '--self-tes
   const assert = await import('node:assert/strict');
   const st: LotStore = new Map(), c = (o: Record<string, number>): Counts => ({ total: Object.values(o).reduce((x, y) => x + y, 0), names: o });
   const full = c({ Bed: 2, Sofa: 1, Lamp: 5 });
+  const r0 = { a: { plan: 'Succeeded', len: 10 } };
+  assert.deepEqual(routeDiff(r0, { a: { plan: 'Succeeded', len: 11 } }), []);
+  assert.equal(routeDiff(r0, { a: { plan: 'Succeeded', len: 6 } }).length, 1, 'a route through a wall');
+  assert.equal(routeDiff(r0, { a: { plan: 'FailedPlanning', len: -1 } }).length, 1);
   assert.match(judge('save_lot', { label: 'ref' }, c({}), st).error!, /reference lot is empty/);
   assert.match(judge('save_lot', { label: 'ref', hollow: true }, c({}), st).error!, /^hollow repro: /);
   assert.equal(judge('save_lot', { label: 'ref' }, full, st).result, 'save_lot ref objects=8');
@@ -185,5 +234,24 @@ if (process.argv[1]?.endsWith('lot-check.ts') && process.argv[2] === '--self-tes
   assert.equal(asked[0].lot, 'lot:7787005354166349920');
   assert.equal((await lotCensusStep({ lot, same: 'a', maxS: 6 }, st, d)).error, 'lot_census: silent');
   assert.deepEqual(liveCounts({ objects: 3, wall_objects: 2, samples: [{ name: 'Bed' }] }), { total: 3, names: { Bed: 1, '(wall objects)': 2 } });
+  // lot_routes on a fake agent: walls = route length over the straight line
+  let objsAt = [1, 2, 3, 4].map(n => ({ name: `O${n}`, pos: { x: n * 10, z: 0 } })), extra = 8, sent = 0;
+  const asks: number[] = [];
+  const rag = async (cmd: string, p: any = {}) => {
+    if (cmd === 'sim_route_to') { sent = p.x; asks.push(p.x); }
+    return { ok: true, result: cmd === 'lot_objects' ? { corners: [{ x: 0, z: 0 }], samples: objsAt } : cmd === 'sim_route_to' ? { plan: 'Succeeded' } : { length: sent + extra } };
+  };
+  const rs = new Map<string, Routes>(), run = (q: object) => lotRoutesStep({ lot, sim: 'S', ...q }, rs, rag);
+  extra = 0;
+  assert.match((await run({ label: 'x' })).error!, /^hollow repro: .* only 0 of 4/, 'straight routes only');
+  extra = -8;
+  assert.match((await run({ label: 'x' })).error!, /^hollow repro: /, 'stopping short is no detour');
+  extra = 12;
+  assert.match((await run({ label: 'live' })).result!, /around=4 of 4/);
+  objsAt = objsAt.slice(1); asks.length = 0;
+  assert.equal((await run({ same: 'live' })).ok, true);
+  assert.deepEqual(asks, [10, 20, 30, 40], 'one object fewer does not shift the targets');
+  extra = 0;
+  assert.match((await run({ same: 'live' })).error!, /ROUTING WRONG .* 4 of 4/);
   console.log('lot-check self-test ok');
 }

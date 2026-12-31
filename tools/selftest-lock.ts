@@ -270,7 +270,7 @@ export const NO_SCAN: Record<string, string[]> = {
   ],
   'reads only paths the caller gives (decompiled code, dumps, other checkouts)': [
     'tools/autonomy-entry-list.ts', 'tools/cc-mesh-scan.ts', 'tools/clouded-asm-behaviour.ts', 'tools/save-has-class.ts', 'tools/clouded-mutation-census.ts', 'tools/clouded-static-coverage.ts', 'tools/ghidra/names/pairing.ts', 'tools/harness/audit/input-exists.ts', 'tools/mod-method-diff.ts', 'tools/mts-helper/cli/mts.ts', 'tools/nraas-source-map.ts', 'tools/save-objs.ts', 'tools/static/ui-subscription-scan.ts', 'tools/world-query-census.ts',
-    'tools/ic-safety-classify.ts', 'tools/static/desc-writer-scan.ts', 'tools/ci/sandbox-run.ts',
+    'tools/ic-safety-classify.ts', 'tools/save-merge-reader.ts', 'tools/static/desc-writer-scan.ts', 'tools/ci/sandbox-run.ts',
   ],
   'reads Claude session, hook state or worktree folders': [
     '.claude/hooks/agent-procs.ts', '.claude/hooks/auto-handoff.ts', '.claude/hooks/pr3-news.ts', '.claude/hooks/questions.ts', 'tools/release/experimental.ts', 'tools/usage-meter.ts', 'tools/worktree-clean.ts',

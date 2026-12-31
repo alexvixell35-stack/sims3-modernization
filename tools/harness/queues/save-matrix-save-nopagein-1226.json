@@ -1,0 +1,104 @@
+{
+ "note": "Save matrix for feature/save-no-page-in-1226 (CloudedSaveBarrier.cs and CloudedSaveGuard.cs changed): the normal save, without the one-shot saveguard-nopagein, stays identical. NOT RUN. Limit: its native thirdfold1223s-ea169-lnv is a local build with no proven source commit.",
+ "agentPackage": "game-copy/ts3agent.package.thirdfold1223s-ea169",
+ "edition": "ea",
+ "rewind": "off",
+ "gateBranch": "feature/save-no-page-in-1226",
+ "regexCases": {
+  "^ts3native 0[.]36[.]376-thirdfold1223t ": {
+   "match": [
+    "ts3native 0.36.376-thirdfold1223t 2026-12-26 23:45:00"
+   ],
+   "noMatch": [
+    "ts3native 0.36.376-thirdfold1223s 2026-12-23 11:38:00"
+   ]
+  },
+  "^FAIL\\b": {
+   "match": [
+    "FAIL x"
+   ],
+   "noMatch": [
+    "OK   x"
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault 1"
+   ],
+   "noMatch": [
+    "clouded: ok"
+   ]
+  },
+  "clouded: fault in": {
+   "match": [
+    "clouded: fault in x"
+   ],
+   "noMatch": [
+    "clouded: ok"
+   ]
+  },
+  "[/]Users[/][^<]": {
+   "match": [
+    "C:/Users/x"
+   ],
+   "noMatch": [
+    "C:/Users/<user>"
+   ]
+  },
+  "save-barrier: passes=[0-9]+ ms=[0-9.]+ paged=[0-9]+ kind=save r=0": {
+   "match": [
+    "save-barrier: passes=1 ms=12.3 paged=0 kind=save r=0"
+   ],
+   "noMatch": [
+    "save-barrier: passes=1 ms=12.3 paged=0 kind=save r=11",
+    "save-barrier: passes=1 ms=12.3 paged=0 kind=travel save r=0"
+   ]
+  },
+  "save-nopagein: TEST SAMPLE": {
+   "match": [
+    "save-nopagein: TEST SAMPLE, never load it"
+   ],
+   "noMatch": [
+    "save-barrier: passes=1 ms=1.0 paged=0 kind=save r=0"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "bp-savematrix-save-nopagein",
+   "note": "[est 7 min] control + identical, release mode, Baseline-BP-Spring, sample switch off (never set here). identical must PASS.",
+   "asi": "game-copy/ts3native.asi.save-no-page-in-1226-ea169",
+   "iniBase": "game-copy/ts3native.ini.thirdfold1223s-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.save-no-page-in-1226d-ea169",
+   "pinReason": "EA 1.69; ts3native.asi and ts3fixes of this branch (6629c8cfa, native version thirdfold1223t), ini/ts3agent of thirdfold1223s-ea169",
+   "releaseDefaults": true,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "matrix": [
+     "--cases",
+     "control,identical"
+    ]
+   },
+   "saveMatrix": {
+    "fixes": "shipped"
+   },
+   "timeoutMin": 40,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "^ts3native 0[.]36[.]376-thirdfold1223t ": 1,
+    "save-barrier: passes=[0-9]+ ms=[0-9.]+ paged=[0-9]+ kind=save r=0": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "[/]Users[/][^<]": 0,
+    "save-nopagein: TEST SAMPLE": 0
+   }
+  }
+ ]
+}

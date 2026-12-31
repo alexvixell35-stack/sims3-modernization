@@ -252,6 +252,7 @@
 // until 2026-10-24 the asi came from native/ts3native/out/, which left an old build next to a job ini in Bin). The restored asi is
 // named from docs/data/builds.json; a WARN line says when it is not a release build. Windows-only by nature (TS3W.exe, taskkill).
 import { diskGate, sweepSaves } from './cleanup.ts';
+import { sweepClaimed } from './scratch-files.ts';
 import { backupGate } from './backup-docs.ts';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -4575,6 +4576,7 @@ if (!values['dry-run'] && !VANILLA) {
 // test saves / worlds this queue names are moved in from the harness stores; queue end (or exit) moves them out and puts configs back
 if (PLAYER_GUARD) {
   if (playerPending()) await closeGame(); // the killed queue's game may still run
+  { const l = sweepClaimed(USER); if (l) log(l); } // a killed job's scratch saves
   try { for (const l of playerGuardStart(resolve(file), ROOT)) log(l); playerHeld = true; } catch (e) { console.error(`player baseline: ${(e as Error).message}`); process.exit(4); }
 }
 // docs/270 §41: Bin state player-rewind once a player record (this queue's or chain.ts's) holds both bridge.conf; refused = fresh starts
@@ -5787,6 +5789,7 @@ for (const b of ledgerBlocks) appendFileSync(md, b);
 if (rwGroups.size && !values['dry-run']) { const l = rewindSummary({ ...rwRun, groups: new Set(rwGroups.values()).size, members: rwGroups.size, jobs: jobs.length }); log(l); appendFileSync(md, `\n${l}\n`); }
 if (stopWhy) appendFileSync(md, `\nStopped: ${stopWhy}.\n`);
 log(`results: ${jsonl}, ${md}`);
+if (!values['dry-run'] && !gameRunning()) { const l = sweepClaimed(USER); if (l) log(l); } // a failed or timed-out job's scratch saves; a running game is never closed for this, the next start sweeps
 if (!values['dry-run'] && !process.env.TS3_SMOKE_PARENT) log(`end sweep: ${sweepSaves()}`); // harness saves, dumps, frames older than 3 d (docs/283)
 publishAtEnd(queueName);
 process.exit(exitCode);

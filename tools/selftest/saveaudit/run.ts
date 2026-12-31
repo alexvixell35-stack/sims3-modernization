@@ -46,7 +46,7 @@ wiring('a3-drop', (s: string) => {
 const runStubs = (pageInFirst: boolean) => `delegate bool SbOwnFn();
 static class Instantiator { public static bool kCloudedSavePageInFirst = ${pageInFirst}; }
 static class SepKept { public static bool Refuses(string name, Predicate<string> there) { return false; } }
-class SaveRun { public static SaveRun Cur = new SaveRun(), Move; public bool MoveCancel; public bool sSgKeepOld, sSgKept, sSgMoveFailed; public void SepJoin(ulong task) { }
+class SaveRun { public static SaveRun Cur = new SaveRun(), Move; public string NoPageIn; public bool MoveCancel; public bool sSgKeepOld, sSgKept, sSgMoveFailed; public void SepJoin(ulong task) { }
   public static int Yield() { return 0; } public static void Back(int y) {}
   public void MoveBegin(ulong task) { MoveCancel = true; Move = this; } }`;
 const runMembers = `static bool SgNewNameFollows(string k) { return true; } static string sCnAsked, sCnName; static int sCnAttempt;
@@ -103,7 +103,7 @@ static class T {
   static bool sSbTravel, sSaveBarrier, sSbDead; static void SaveThaw() {}
   ${runMembers}
   static bool ThOn() { return true; } static bool ThTry(string k) { return true; }
-  static bool SbLent() { return false; } static bool SbBusy() { return SaveGate.Busy(Environment.TickCount); } static bool SbHung(string kind, int t0) { return false; }
+  static string SgNoPageInTake(string k, string n) { return null; } static bool SbLent() { return false; } static bool SbBusy() { return SaveGate.Busy(Environment.TickCount); } static bool SbHung(string kind, int t0) { return false; }
   static void ShortcutLog(string s) {} static void DiagLine(string s) {}
   static ulong sSbRelisted; static void SbLateRetry(bool t, string k, string a) {} static bool SbSaveOff() { return false; } static void SbOwe(string kind, string n) {} static bool SbLate() { return false; } static string SbNewFile(string a) { return null; } static void SbBusyTell(string k, string n, bool a, bool f) {} static string SbAsked() { return null; } static void SbDestroyed(string k, string w) {}
   static uint SbRunRedo(bool travel, string kind, SaveBarrierCore.Write w, SbOwnFn own) { return w(); }
@@ -318,7 +318,7 @@ static class T {
   struct Owner { public ulong Value; } static Owner sSbBy;
   static void SaveSleep(uint t) { Simulator.Sleep((int)t); }
   static bool ThOn() { return false; } static bool ThTry(string s) { return true; } static void ShortcutLog(string s) {} static void DiagLine(string s) {}
-  static bool SbLent() { return false; } static bool SbBusy() { return SaveGate.Busy(Environment.TickCount); } static bool SbHung(string kind, int t0) { return false; }
+  static string SgNoPageInTake(string k, string n) { return null; } static bool SbLent() { return false; } static bool SbBusy() { return SaveGate.Busy(Environment.TickCount); } static bool SbHung(string kind, int t0) { return false; }
   ${method(sbs, 'static void SaveThaw()')}
   static bool drop, late, off, offLater; static int told; static ulong sSbRelisted;
   static bool SbSaveOff() { return off; } static void SbOwe(string kind, string n) {} static bool SbLate() { return late; } static string SbNewFile(string a) { return null; } static void SbBusyTell(string k, string n, bool a, bool f) { told++; } static string SbAsked() { return null; } static void SbDestroyed(string k, string w) {}
@@ -656,7 +656,7 @@ const wr = ((m) => m.slice(m.indexOf('write = delegate {'), m.indexOf('uint r = 
 behaviour('bu-destroy', (body) => `static class T {
   delegate uint W(); static string log; static int no; static bool live = true;
   static bool CbLive() { return live; } static void RsSaveCheck() {} static void SgWriteJudge(bool t, string k, bool n) { log += "J"; }
-  static uint SgManifestWrite(bool t, string k, W w) { return w(); } static uint SgKeepWrite(bool t, string k, W w) { log += "K"; return w(); } static uint FcL1SaveWrite(W w) { return w(); } static uint CnCopy(W w) { log += "C"; return 11; } static string warn = null; static bool kept = false; static int copied; static bool blocked; static void SgNotWritten() {} static int SbCopyOld(bool t) { return 1; } static string sSgName = "a"; static class CloudedSaveGuardCore { public static bool TargetGone; public const string kHold = "h"; }
+  static uint SgManifestWrite(bool t, string k, W w) { return w(); } static uint SgKeepWrite(bool t, string k, W w) { log += "K"; return w(); } static uint FcL1SaveWrite(W w) { return w(); } static uint CnCopy(W w) { log += "C"; return 11; } class SaveRun { public static SaveRun Cur = new SaveRun(); public string NoPageIn; } static uint SgSampleWrite(bool t, string k, string n, W w) { log += "S"; return w(); } static string warn = null; static bool kept = false; static int copied; static bool blocked; static void SgNotWritten() {} static int SbCopyOld(bool t) { return 1; } static string sSgName = "a"; static class CloudedSaveGuardCore { public static bool TargetGone; public const string kHold = "h"; }
   static string Run(bool travel, bool copy) { log = ""; bool notSettled = false, asked = false; string kind = "x"; W write; W ea = delegate { log += "W"; return 0; };
 ${body}
     return write() + log; }

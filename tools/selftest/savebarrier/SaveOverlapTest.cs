@@ -81,7 +81,7 @@ namespace Ts3Fixes
         static void SbOwe(string kind, string name) { sSbOwedName = name; }
         static readonly List<string> sLater = new List<string>();
         static bool SbQueueLater(string name, bool saveAs, bool newName) { sLater.Add((newName ? "new:" : "") + (name ?? "?")); return true; }
-        static bool SbLent() { return false; } static string SbAsked() { return CloudedSaveGuardCore.File(sSaveName); } static string SbTarget(bool useSaveName) { return SbAsked(); }
+        static bool SbLent() { return false; } static string SbAsked() { return CloudedSaveGuardCore.File(sSaveName); } static string SgNoPageInTake(string k, string n) { return null; } static string SbTarget(bool useSaveName) { return SbAsked(); }
         static void SbDestroyed(string kind, string want) { sSaw["owed"] = want ?? "?"; }
         static void CarryRedoRefuse(uint r, int c, int b) { }
         static int CslDeferCount() { return 0; }

@@ -1,0 +1,80 @@
+{
+ "repin": false,
+ "rewind": "off",
+ "rewindReason": "one job, the save it writes is the product",
+ "gateBranch": "feature/save-no-page-in-1226",
+ "note": "save-nopagein-sample-1226: one job, writes Repro-MergeSample-NoPageIn-DO-NOT-PLAY while a re-clouded lot is out (offline sample for the save merge tool, docs/1060 §11.15). WARNING: that save LACKS the lot contents: never load it for play, never copy it to a player's Saves. Repro-MergeSample-Full-1226 is the same town saved with everything paged in. The job fails before it starts if either name is in Saves, and moves the samples to probe-out/workday-repro-1213 at its end; both are kept there and removed from Saves; the job never writes a name that exists; a failed run deletes the two names on its exit (only after its no_save passed); a killed one at the next repro or queue start or end (scratch-files.ts sweepClaimed). NOT RUN.",
+ "jobs": [
+  {
+   "id": "save-nopagein-sample",
+   "note": "[repro] no lot out fails at the RcIsOut step and the out=[1-9] line",
+   "asi": "game-copy/ts3native.asi.save-no-page-in-1226-ea169",
+   "iniBase": "game-copy/ts3native.ini.thirdfold1223s-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.save-no-page-in-1226d-ea169",
+   "agentPackage": "game-copy/ts3agent.package.thirdfold1223s-ea169",
+   "pinReason": "EA 1.69; ts3native.asi and ts3fixes of this branch (6629c8cfa, native version thirdfold1223t), ini/ts3agent of thirdfold1223s-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 45,
+   "run": {
+    "repro": "clouded-save-nopagein-sample-sv"
+   },
+   "logRequire": {
+    "save-nopagein: TEST SAMPLE.* kind=save out=[1-9]": 1
+   },
+   "logForbid": {
+    "save-nopagein: refused": 0,
+    "^FAIL\\b": 0,
+    "clouded: native fault": 0,
+    "cloudedborn: .* threw": 0
+   },
+   "regexCases": {
+    "save-nopagein: refused": {
+     "match": [
+      "ts3fixes: save-nopagein: refused, no sample written kind=save name=Town.sims3: the save is not named Repro-*"
+     ],
+     "noMatch": [
+      "ts3fixes: save-nopagein: TEST SAMPLE, never load it or copy it to a player's Saves; lot contents are not in this file, kind=save out=3"
+     ]
+    },
+    "save-nopagein: TEST SAMPLE.* kind=save out=[1-9]": {
+     "match": [
+      "ts3fixes: save-nopagein: TEST SAMPLE, never load it or copy it to a player's Saves; lot contents are not in this file, kind=save out=3"
+     ],
+     "noMatch": [
+      "ts3fixes: save-nopagein: TEST SAMPLE, never load it or copy it to a player's Saves; lot contents are not in this file, kind=save out=0"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL x"
+     ],
+     "noMatch": [
+      "OK   x"
+     ]
+    },
+    "clouded: native fault": {
+     "match": [
+      "clouded: native fault 1"
+     ],
+     "noMatch": [
+      "clouded: ok"
+     ]
+    },
+    "cloudedborn: .* threw": {
+     "match": [
+      "cloudedborn: x threw"
+     ],
+     "noMatch": [
+      "cloudedborn: ok"
+     ]
+    }
+   }
+  }
+ ]
+}

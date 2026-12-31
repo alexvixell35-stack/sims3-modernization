@@ -15,7 +15,7 @@ import { FW_OPS } from './fire-watch.ts';
 // Ops the harness (repro.ts) or ts3native answer itself, so no ts3agent Register("...") exists for them (counted 2026-12-11).
 // mutant: ["value steps not local", "'value_mark', 'value_check', ", ""]
 // mutant: ["missing save passes", "&& !ctx.saveOk(save)", "&& false"]
-export const LOCAL_OPS = new Set(['camera_away', 'recloud_all', 'recloud_free', 'window_minimize', 'window_restore', 'native_set', 'native_mark', 'native_check', 'save_classes', 'route_save', 'value_mark', 'value_check', 'power_cells', 'screenshot', 'delete_scratch', 'keep_save', 'clouded_sweep', 'fire_watch', 'walk_target', 'npc_ledger', 'live_tour', 'festival_read', 'stage_save', 'save_hash', 'save_check', 'carry_diff', 'log_match', 'page_files', 'lot_census', 'save_lot', 'hh_damage', 'hh_check', 'hh_forget']);
+export const LOCAL_OPS = new Set(['camera_away', 'recloud_all', 'recloud_free', 'window_minimize', 'window_restore', 'native_set', 'native_mark', 'native_check', 'save_classes', 'route_save', 'value_mark', 'value_check', 'power_cells', 'screenshot', 'delete_scratch', 'keep_save', 'clouded_sweep', 'fire_watch', 'walk_target', 'npc_ledger', 'live_tour', 'festival_read', 'stage_save', 'save_hash', 'save_check', 'carry_diff', 'log_match', 'page_files', 'lot_census', 'save_lot', 'hh_damage', 'hh_check', 'hh_forget', 'no_save', 'lot_routes']);
 // steps whose answer is a check of in-world state; right after picker_play the world may still be settling
 export const CHECK_OPS = new Set(['reflect_call', 'reflect_get', 'native_check', 'list_sims', 'list_objects', 'lot_info', 'sim_where', 'clock_state', 'household_where']);
 
