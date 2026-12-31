@@ -470,6 +470,7 @@ namespace Ts3Fixes
             ApplyWishFeedbackKeep();   // docs/623 §2 (Wishes86.cs)
             ApplyWishSubjectGone();   // docs/623 §3 (Wishes86.cs)
             ApplyWishUpdateLost();   // docs/623 §4 (Wishes86.cs)
+            ApplyCarpoolReload();   // docs/2287 (CarpoolReload.cs)
             ApplySocialWorkerPromise();   // docs/623 §5 (Wishes86.cs)
             ApplyWishLikingEmpty();   // docs/923 §1 (WishContent.cs)
             ApplyWishFortuneBranch();   // docs/923 §2 (WishContent.cs)
@@ -3786,6 +3787,7 @@ namespace Ts3Fixes
                 case "townmatch": return Instantiator.kTownMatch;  // TownMatch.cs (docs/12385): story progression picks friends, lovers and enemies among a few candidates by EA's trait and star sign score, ON (better choice)
                 case "townjobs": return Instantiator.kTownJobs;  // TownMatch.cs (docs/12385): story progression's job draw also weighs how the career suits the Sim, ON (better choice)
                 case "spjobatwork": return Instantiator.kSpJobAtWork;
+                case "carpoolreload": return Instantiator.kCarpoolReload;  // CarpoolReload.cs, docs/2287: a school bus or carpool lost by a load is sent again
                 case "sprecheck": return Instantiator.kSpRecheck;
                 case "sppensionprompt": return Instantiator.kSpPensionPrompt;
                 case "hhcleanupdup": return Instantiator.kHhCleanupDup;

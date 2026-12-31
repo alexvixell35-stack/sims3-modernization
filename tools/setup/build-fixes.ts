@@ -1156,6 +1156,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTownMatch value="True" />
     <kTownJobs value="True" />
     <kSpJobAtWork value="True" />
+    <kCarpoolReload value="True" />
     <kSpRecheck value="True" />
     <kSpPensionPrompt value="True" />
     <kHhCleanupDup value="True" />
