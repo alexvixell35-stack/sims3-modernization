@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
@@ -38,6 +39,9 @@ namespace Ts3Fixes
             // the stage in which the officer drives to the station with the arrested Sim; it is private in the game
             Type stage = typeof(SimArrestSituation).GetNestedType("GetCulpritInCar", BindingFlags.NonPublic);
             sit.SetState((Sims3.Gameplay.Autonomy.Situation)stage.GetConstructor(new Type[] { typeof(SimArrestSituation) }).Invoke(new object[] { sit }));
+            // his first order, the drive to the arrest, has not begun yet: out of the queue, its place in the story is over
+            foreach (Sims3.Gameplay.Interactions.InteractionInstance i in new List<Sims3.Gameplay.Interactions.InteractionInstance>(sit.Cop.InteractionQueue.InteractionList))
+                if (i is SimArrestSituation.GoToCulpritsLocation) sit.Cop.InteractionQueue.RemoveInteractionByRef(i);
             return "seated in the police car: True";
         }
 
