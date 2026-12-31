@@ -330011,6 +330011,561 @@
     "cleanup": []
   },
   {
+    "id": "horseloanend-force",
+    "bug": "a horse loan never ends after the horse's family has moved or rider and horse became one family (docs/12642)",
+    "fix": "ts3fixes HorseLoanEnd.cs: horseloanend (default on), docs/12642",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Pets (EP5) installed. A real loan of a townie household's horse; then the owners move, an old loan is there at load, the horse joins the rider's family. off: the loan stays each time, BROKEN. on: it ends each time and stays when only the rider moves, FIXED.",
+    "switches": [
+      "horseloanend"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horseloanend": false
+        },
+        "mustMatch": "\"horseloanend\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseLoanEndCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "horse in a townie household: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "a horse in a townie household; the game finds it a moment later",
+        "waitS": 4
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseLoanEndCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseLoanEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horseloanend": true
+        },
+        "mustMatch": "\"horseloanend\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseLoanEndCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "horse in a townie household: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "a horse in a townie household; the game finds it a moment later",
+        "waitS": 4
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseLoanEndCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseLoanEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9], errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "horseloanend": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "horseloanend force (switch off): kept when only the rider moves: True, kept without a home: True, ended after the owners moved: False, ended at load: False, ended as one family: False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "horseloanend force (switch on): kept when only the rider moves: True, kept without a home: True, ended after the owners moved: True, ended at load: True, ended as one family: True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "horseloanend result (switch off): would 121170=1, done 121171=0, errors 121172=0"
+        ],
+        "noMatch": [
+          "horseloanend result (switch off): would 121170=0, done 121171=0, errors 121172=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "horseloanend force (switch on): kept when only the rider moves: True, kept without a home: True, ended after the owners moved: True, ended at load: True, ended as one family: True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "horseloanend force (switch on): kept when only the rider moves: True, kept without a home: True, ended after the owners moved: True, ended at load: True, ended as one family: True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9], errors \\d+=0\\b": {
+        "match": [
+          "horseloanend result (switch on): would 121170=0, done 121171=1, errors 121172=0"
+        ],
+        "noMatch": [
+          "horseloanend result (switch on): would 121170=0, done 121171=1, errors 121172=2",
+          "horseloanend result (switch on): would 121170=0, done 121171=0, errors 121172=0"
+        ]
+      },
+      "horse in a townie household: True": {
+        "match": [
+          "horseloanend make (switch off): horse in a townie household: True"
+        ],
+        "noMatch": [
+          "horseloanend make (switch off): horse in a townie household: False"
+        ]
+      }
+    }
+  },
+  {
+    "id": "brawlboth-force",
+    "bug": "a brawl that ends in friendship gives the Great Brawl moodlet to the attacker only (docs/12642)",
+    "fix": "ts3fixes HorseLoanEnd.cs: brawlboth (default on), docs/12642",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Late Night (EP3) installed. EA's two calls at the end of a friendly brawl between two Sims. off: the attacked Sim gets no moodlet, BROKEN. on: he gets it, the liking is not given twice and a loser's brawl is unchanged, FIXED.",
+    "switches": [
+      "brawlboth"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "brawlboth": false
+        },
+        "mustMatch": "\"brawlboth\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BrawlBothCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BrawlBothCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "brawlboth": true
+        },
+        "mustMatch": "\"brawlboth\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BrawlBothCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BrawlBothCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9], errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "brawlboth": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "brawlboth force (switch off): loser unchanged: True, attacker has it: True, attacked Sim has it: False, liking 5 then 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "brawlboth force (switch on): loser unchanged: True, attacker has it: True, attacked Sim has it: True, liking 5 then 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "brawlboth result (switch off): would 121174=1, done 121175=0, errors 121176=0"
+        ],
+        "noMatch": [
+          "brawlboth result (switch off): would 121174=0, done 121175=0, errors 121176=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "brawlboth force (switch on): loser unchanged: True, attacker has it: True, attacked Sim has it: True, liking 5 then 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "brawlboth force (switch on): loser unchanged: True, attacker has it: True, attacked Sim has it: True, liking 5 then 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9], errors \\d+=0\\b": {
+        "match": [
+          "brawlboth result (switch on): would 121174=0, done 121175=1, errors 121176=0"
+        ],
+        "noMatch": [
+          "brawlboth result (switch on): would 121174=0, done 121175=1, errors 121176=2",
+          "brawlboth result (switch on): would 121174=0, done 121175=0, errors 121176=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "protestsignagain-force",
+    "bug": "a full protest sends a protester away when he picks up the next sign (docs/12642)",
+    "fix": "ts3fixes HorseLoanEnd.cs: protestsignagain (default on), docs/12642",
+    "save": "Baseline-SV-Spring",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "University Life (EP9) installed. A protest that is exactly full asks one of its own protesters whether there is room. off: he is refused, BROKEN. on: he stays, an outsider and a protest above the limit are still refused, FIXED.",
+    "switches": [
+      "protestsignagain"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "protestsignagain": false
+        },
+        "mustMatch": "\"protestsignagain\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProtestSignAgainCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProtestSignAgainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "protestsignagain": true
+        },
+        "mustMatch": "\"protestsignagain\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProtestSignAgainCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProtestSignAgainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9], errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "protestsignagain": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "protestsignagain force (switch off): room: True, outsider at the limit: False, above the limit: False, protester at the limit stays: False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "protestsignagain force (switch on): room: True, outsider at the limit: False, above the limit: False, protester at the limit stays: True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "protestsignagain result (switch off): would 121178=1, done 121179=0, errors 121180=0"
+        ],
+        "noMatch": [
+          "protestsignagain result (switch off): would 121178=0, done 121179=0, errors 121180=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "protestsignagain force (switch on): room: True, outsider at the limit: False, above the limit: False, protester at the limit stays: True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "protestsignagain force (switch on): room: True, outsider at the limit: False, above the limit: False, protester at the limit stays: True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9], errors \\d+=0\\b": {
+        "match": [
+          "protestsignagain result (switch on): would 121178=0, done 121179=1, errors 121180=0"
+        ],
+        "noMatch": [
+          "protestsignagain result (switch on): would 121178=0, done 121179=1, errors 121180=2",
+          "protestsignagain result (switch on): would 121178=0, done 121179=0, errors 121180=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
