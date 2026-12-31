@@ -1,6 +1,6 @@
 # 12653. Science samples that vanish on trips (2026-12-31)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/DnaSampleKeep.cs`, `SampleCollector.cs`, checks in `DnaSampleKeepChecks.cs`. No tuning file changes, no new type in a save.
+Status: proven in game 2026-12-31 (forced run solo-2356b). Sources `mods/ts3fixes/src/DnaSampleKeep.cs`, `SampleCollector.cs`, checks in `DnaSampleKeepChecks.cs`. No tuning file changes, no new type in a save.
 Code claims are read in the decompiled scripts. Mutation run: skipped (small fixes).
 
 | Switch | Default | Counters |
@@ -32,3 +32,16 @@ Fix: the key is written as 0, which the import reads as "no collector".
 - `dnasamplekeep-force`: a donor whose record says another world, exported and imported with the game's code, then the game's validity pass some seconds later.
 - `samplecollector-force`: a sample with and without a collector, exported and imported.
 Both work in one world; a real trip is still to be tested.
+
+## Result (2026-12-31, run solo-2356b)
+
+Forced tests in game, Sunset Valley, simler90's core installed, each switch off and on in one game. Both pass, no errors.
+
+| Switch | Off | On |
+|---|---|---|
+| `dnasamplekeep`, donor lives in another world | The import fails, and the game's check at world start takes the sample out of the pocket | Imported with the same donor and name, still in the pocket after the check. The cloning station doesn't offer it here |
+| `samplecollector`, collector not in this world | The import fails | Imported, collector unknown |
+
+In both cases a sample of a donor who is here works as before, and a sample of somebody the game has no record of is still lost.
+
+Not tested: a real trip. The test calls the game's export, import and world start check itself. The first run (solo-2356a) stopped because the test looked for the sample in the step it was made in.
