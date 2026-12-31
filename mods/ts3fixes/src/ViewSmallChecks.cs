@@ -12,6 +12,7 @@ namespace Ts3Fixes
 {
     // Harness check of ViewSmall.cs (docs/12616). Real: stones, gems, metals, wildflowers and statues of the town, EA's own route for looking at them.
     // SIMULATED: four stones are laid near statues (a new town has none out on its first morning) and taken away again; the played Sim is put a few metres from each and put back afterwards. Nothing is saved.
+    // The verdict goes by the wildflowers of the town alone: stones laid by script can be seen by EA's ray, the town's own could not (docs/12616).
     public static partial class Fixes
     {
         static string sVwsLine = "";
@@ -87,9 +88,9 @@ namespace Ts3Fixes
             s.SetPosition(home);
             s.SetForward(fwd);
             foreach (GameObject o in made) if (!o.HasBeenDestroyed) o.Destroy();
-            if (tried[0] < 1 || tried[1] < 1 || tried[2] < 1) { sVwsLine = "too few things to look at (" + tried[0] + ", " + tried[1] + ", " + tried[2] + ", stones laid " + made.Count + "); verdict: SETUP"; return; }
-            bool none = ok[0] == 0 && ok[1] == 0, most = ok[0] * 2 > tried[0] && ok[1] * 2 > tried[1], statue = ok[2] > 0;
-            sVwsLine = "a place to look at stones and gems from " + (ok[0] * 2 > tried[0]) + ", at wildflowers " + (ok[1] * 2 > tried[1]) + ", at a statue or fountain " + statue
+            if (tried[1] < 1 || tried[2] < 1) { sVwsLine = "too few things to look at (" + tried[0] + ", " + tried[1] + ", " + tried[2] + ", stones laid " + made.Count + "); verdict: SETUP"; return; }
+            bool none = ok[1] == 0, most = ok[1] * 2 > tried[1], statue = ok[2] > 0;
+            sVwsLine = "a place to look at wildflowers from " + (ok[1] * 2 > tried[1]) + ", at stones laid by the test " + (ok[0] * 2 > tried[0]) + ", at a statue or fountain " + statue
                 + "; verdict: " + (!statue || none == most ? "WRONG" : none ? "BROKEN" : "FIXED");
         }
 
