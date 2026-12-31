@@ -1,6 +1,6 @@
 # 12640. A pedestal in use changes its item; a video wall keeps a forgotten mood effect (2026-12-31)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/PedestalSwap.cs` and `VideoWallOnce.cs`, checks in `PedestalSwapChecks.cs` and `VideoWallOnceChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-31 (forced run solo-2344b). Sources `mods/ts3fixes/src/PedestalSwap.cs` and `VideoWallOnce.cs`, checks in `PedestalSwapChecks.cs` and `VideoWallOnceChecks.cs`. No tuning file changes, nothing new in a save.
 Two bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -31,3 +31,18 @@ Not covered: a forgotten broadcaster whose callback was lost in the save. It is 
 ## Test
 
 `pedestalswap-force` and `videowallonce-force`, both need Into the Future. The pedestal is used in two steps: `make` places it and gives the order, `force` rings the timer while the Sim walks. A Sim who has already arrived gives `verdict: SETUP`, not a result. The wall test tries `futuristicWall6x1` first, then `futuristicWall3x1`, and its line starts with the one it used. The object names come from the game's data; that they can be placed by these names has not been seen in game yet.
+
+## Result (2026-12-31, run solo-2344b)
+
+Sunset Valley, simler90's core in the game, switch off then on in one load, errors 0.
+
+| | Off | On |
+|---|---|---|
+| Pedestal timer rings while the buyer walks there | another item | the item stays |
+| Pedestal timer rings while the pedestal is in use | another item | the item stays |
+| The item still changes in the end (the 6 waits at most) | yes | yes |
+| Video wall turned on twice: mood effects | 2 | 1 |
+| Then turned off: effects left | 1 | 0 |
+| A leftover as in an old save, after the step that runs at load | stays | gone |
+
+The test rang the timer by hand and called the step that runs at load by hand. A whole purchase to the end and a real save and load were not tried.

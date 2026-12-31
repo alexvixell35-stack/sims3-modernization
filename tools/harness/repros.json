@@ -316930,7 +316930,7 @@
     "bug": "a shop pedestal changes its item while a Sim is buying from it (docs/12640)",
     "fix": "ts3fixes PedestalSwap.cs: pedestalswap (default on), docs/12640",
     "save": "Baseline-SV-Spring",
-    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2344b).",
     "expect": "Into the Future (EP11) installed. A shop pedestal and a purchase order; the timer of the pedestal rings while the order runs and while it is in use. off: another item each time, BROKEN. on: the item stays, the next alarm is set, and it still changes after 6 waits, FIXED.",
     "switches": [
       "pedestalswap"
@@ -317154,7 +317154,7 @@
     "bug": "a video wall turned on twice leaves a mood effect that never ends (docs/12640)",
     "fix": "ts3fixes VideoWallOnce.cs: videowallonce (default on), docs/12640",
     "save": "Baseline-SV-Spring",
-    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2344b).",
     "expect": "Into the Future (EP11) installed. A video wall turned on twice and off once, then a forgotten broadcaster as in an old save and the step that runs at load. off: one is left and stays, BROKEN. on: none is left, FIXED.",
     "switches": [
       "videowallonce"
