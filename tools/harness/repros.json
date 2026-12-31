@@ -316930,7 +316930,7 @@
     "bug": "every venue walks the played household again in one search (docs/12651)",
     "fix": "ts3fixes VenueAskOnce.cs: venueaskonce (default on, EA bug fix), docs/12651",
     "save": "any world",
-    "note": "A town with other households, game not paused. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A town with other households, game not paused. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2355a).",
     "expect": "All venues are asked with the game's code and with the set, also after a member or the household changes. off: the game walks each time, BROKEN. on: one set for a search and no different answer, FIXED.",
     "switches": [
       "venueaskonce"
