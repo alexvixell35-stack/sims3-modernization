@@ -35,3 +35,16 @@ Both on Baseline-BP-Spring, both need Seasons. Each command puts everything back
 
 - `holidaymidnight-force`: EA's own methods make one season of 14 days after another from day 340 on until a holiday comes out before midnight; the clock field is set to noon to ask "is today the holiday?". Off: the day before is the holiday, `verdict: BROKEN`. On: the day itself, `verdict: FIXED`. Control near day 20: right in both arms.
 - `ownholidayparty-force`: an own party in 8 hours, then EA's method plans the neighbours' party. Off: made, `verdict: BROKEN`. On: none, `verdict: FIXED`. Control, own party tomorrow: made in both arms.
+
+## Result (2026-12-31, run solo-2184d)
+
+Forced run in game, Sunset Valley, simler90's core installed, both switches off and on in one game. Both pass, no errors.
+
+| Switch | Off | On |
+|---|---|---|
+| `holidaymidnight`, season ends on day 353 | The date is 1 tick before midnight of Monday and reads Sunday; noon on Sunday counts as the holiday, noon on Monday does not | Put on midnight: Monday is the holiday, Sunday is not |
+| `holidaymidnight`, season ends on day 33 (control) | Right | Right, nothing changed |
+| `ownholidayparty`, own pool party the same day | The neighbours' party is made | It is not made |
+| `ownholidayparty`, own party the next day (control) | The neighbours' party is made | It is made |
+
+So the fault is there around day 350, as calculated for an exact tick count. The run starts at day 340, so the first possible day is not measured.
