@@ -731,13 +731,13 @@ namespace Ts3Fixes
         // it [inferred: a path that crosses the lot edge]. PlanOk is read by D only, never by SafeSpot or the watchdog.
         static bool? UfVerdict(Sim sim, Lot lot, RouteProfile prof, Vector3 pos)
         {
-            SpotVerdicts v = Verdicts(lot);
+            SpotVerdicts v = Verdicts(lot, sim);
             bool? ok = SpotVerdict(sim, lot, v, prof, pos, false, false, false);
             if (ok.HasValue) return ok;
             return v.PlanOk.ContainsKey(KeyOf(prof, pos)) ? (bool?)true : null;
         }
         // a D path skipped for a missing verdict: fill it from this route's own plan (UfPlan, after the plan)
-        struct UfFill { public object Route; public Lot GoalLot, StartLot; public Vector3 Goal, Start; public RouteProfile Prof; }
+        struct UfFill { public object Route; public Sim Who; public Lot GoalLot, StartLot; public Vector3 Goal, Start; public RouteProfile Prof; }
         static UfFill sUfFill;
         static void UfFillNote()
         {
@@ -747,7 +747,7 @@ namespace Ts3Fixes
             {
                 Lot lot = k == 0 ? f.GoalLot : f.StartLot;
                 if (lot == null || lot.IsWorldLot || (k == 1 && lot == f.GoalLot)) continue;
-                SpotVerdicts v = Verdicts(lot);
+                SpotVerdicts v = Verdicts(lot, f.Who);
                 if (v.PlanOk.Count >= 256) continue;  // shortcut: a full lot list stops growing until its verdicts expire (a sim-day)
                 v.PlanOk[KeyOf(f.Prof, k == 0 ? f.Goal : f.Start)] = true;
                 c[327]++;
@@ -1430,7 +1430,7 @@ namespace Ts3Fixes
                 {
                     // no verdict: no sim-thread routability plan; the normal plan runs and its success fills D's list
                     c[326]++;
-                    sUfFill = new UfFill { Route = this, GoalLot = gv.HasValue ? null : goalLot, StartLot = sv.HasValue ? null : startLot, Goal = dest, Start = start, Prof = prof };
+                    sUfFill = new UfFill { Route = this, Who = sim, GoalLot = gv.HasValue ? null : goalLot, StartLot = sv.HasValue ? null : startLot, Goal = dest, Start = start, Prof = prof };
                     return 0;
                 }
                 // §3.10 unseenfbghost: seen = the game plans (unknown scope included); medium = the hold is a ghost walk to H, 8-15 m before the goal,
@@ -1631,7 +1631,7 @@ namespace Ts3Fixes
                 {
                     bool? sv = UfVerdict(sim, sl, prof, start);
                     if (sv == false) { c[320]++; return 0; }
-                    if (!sv.HasValue) { c[326]++; sUfFill = new UfFill { Route = this, StartLot = sl, Start = start, Prof = prof }; return 0; }
+                    if (!sv.HasValue) { c[326]++; sUfFill = new UfFill { Route = this, Who = sim, StartLot = sl, Start = start, Prof = prof }; return 0; }
                 }
                 Vector3 h;
                 if (!UfColourA(start, sl) || UfColourB(dest, LotManager.GetLotAtPoint(dest)) != 1) { c[320]++; return UfRj(338); }
@@ -1689,7 +1689,7 @@ namespace Ts3Fixes
                 if (!IsPointRoutable(dest) || !prof.Ok) return UfNo(339);
                 bool? gv = UfVerdict(sim, goalLot, prof, dest);
                 if (gv == false) { c[322]++; return false; }
-                if (!gv.HasValue) { c[326]++; sUfFill = new UfFill { Route = this, GoalLot = goalLot, Goal = dest, Prof = prof }; return false; }
+                if (!gv.HasValue) { c[326]++; sUfFill = new UfFill { Route = this, Who = sim, GoalLot = goalLot, Goal = dest, Prof = prof }; return false; }
                 Vector3 h;
                 if (!UfColourA(start, sim.LotCurrent) || UfColourB(dest, goalLot) != 1) { c[322]++; return UfNo(338); }
                 if (!UfHandOff(start, dest, dist, out h)) { c[322]++; return false; }

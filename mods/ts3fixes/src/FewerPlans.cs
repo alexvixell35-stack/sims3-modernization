@@ -72,7 +72,7 @@ namespace Ts3Fixes
                 if (sInOwnCheck || lot == null || lot.IsWorldLot || !ShortcutOn("routablecache")) return SemRoutable(this, lot, pos);
                 RouteProfile p = ProfileOf(sim);
                 if (!p.Ok) return SemRoutable(this, lot, pos);
-                SpotVerdicts v = Verdicts(lot);
+                SpotVerdicts v = Verdicts(lot, sim);
                 VerdictKey key = KeyOf(p, pos);
                 int[] c = PatchCounters();
                 bool ok;

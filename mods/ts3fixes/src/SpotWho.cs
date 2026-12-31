@@ -1,0 +1,56 @@
+using System;
+using System.Collections.Generic;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+
+namespace Ts3Fixes
+{
+    // spotwho (docs/12623), ON by default (our own bug). No tuning change, nothing new in a save, no game method hooked.
+    // SpotVerdicts (Fixes.cs) remembers for a sim-day whether a Sim can walk away from a spot of a lot. The answer depends on who asks: a resident
+    // walks through the house, a visitor finds the same doors locked. The memory was one per lot, so a roof terrace approved for a resident was
+    // handed to a visitor as an arrival spot (ShortcutToLot), and the stuck watchdog believed the visitor could leave.
+    // Here: one memory per lot and kind of visitor. The active household's lot has one per Sim (the player locks doors per Sim), a lot with
+    // apartments one per household.
+    public static partial class Fixes
+    {
+        const int kSwoWould = 121040;  // asks that would read another visitor's answers (off) / kept apart (on) / errors
+        const ulong kSwoHome = 1, kSwoGreeted = 2, kSwoStranger = 3, kSwoStaff = 4, kSwoPublic = 5;
+        static readonly Dictionary<ulong, Dictionary<ulong, SpotVerdicts>> sSwo = new Dictionary<ulong, Dictionary<ulong, SpotVerdicts>>();  // who -> lot -> verdicts
+        static readonly Dictionary<ulong, ulong> sSwoFirst = new Dictionary<ulong, ulong>();  // lot -> who asked first (counting only)
+
+        static ulong SwoWho(Lot lot, Sim sim)
+        {
+            SimDescription d = sim.SimDescription;
+            if (d == null) return kSwoStranger;
+            if (lot == Household.ActiveHouseholdLot) return d.SimDescriptionId;
+            if (lot.HasVirtualResidentialSlots) return sim.Household != null ? sim.Household.HouseholdId : kSwoStranger;
+            if (lot.IsResidentialLot) return lot.CanSimTreatAsHome(sim) ? kSwoHome : sim.IsGreetedOnLot(lot) ? kSwoGreeted : kSwoStranger;
+            return d.AssignedRole != null || sim.Service != null ? kSwoStaff : kSwoPublic;
+        }
+
+        static Dictionary<ulong, SpotVerdicts> SwoMap(Lot lot, Sim sim)
+        {
+            if (sim == null || lot == null) return sSpotVerdicts;
+            try
+            {
+                ulong who = SwoWho(lot, sim), first;
+                bool on = ShortcutOn("spotwho");
+                if (!sSwoFirst.TryGetValue(lot.LotId, out first)) sSwoFirst[lot.LotId] = who;
+                else if (first != who) PatchCounters()[on ? kSwoWould + 1 : kSwoWould]++;
+                if (!on) return sSpotVerdicts;
+                Dictionary<ulong, SpotVerdicts> map;
+                if (sSwo.TryGetValue(who, out map)) return map;
+                if (sSwo.Count >= 256) sSwo.Clear();
+                return sSwo[who] = new Dictionary<ulong, SpotVerdicts>();
+            }
+            catch (Exception) { PatchCounters()[kSwoWould + 2]++; return sSpotVerdicts; }
+        }
+        static void SwoClear() { sSwo.Clear(); sSwoFirst.Clear(); }
+
+        static void ApplySpotWho()
+        {
+            AppliedLog().Add("spotwho: a spot a resident can leave is no longer taken for one a visitor can leave (docs/12623)");
+        }
+    }
+}
