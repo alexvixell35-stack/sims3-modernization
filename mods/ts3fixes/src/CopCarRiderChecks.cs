@@ -35,8 +35,20 @@ namespace Ts3Fixes
             bool seated = who.Parent == sit.CopCar && who.Posture is SittingInVehicle;
             if (!seated) return "not seated";
             sCcrSim = who; sCcrSit = sit;
-            sit.Cop.SetObjectToReset();
-            return "seated in the police car: True, officer reset";
+            // the stage in which the officer drives to the station with the arrested Sim; it is private in the game
+            Type stage = typeof(SimArrestSituation).GetNestedType("GetCulpritInCar", BindingFlags.NonPublic);
+            sit.SetState((Sims3.Gameplay.Autonomy.Situation)stage.GetConstructor(new Type[] { typeof(SimArrestSituation) }).Invoke(new object[] { sit }));
+            return "seated in the police car: True";
+        }
+
+        // once the officer carries out that order he is reset, as the game or the player may do at any time
+        static string CcrReset()
+        {
+            if (sCcrSim == null || sCcrSit == null || sCcrSit.Cop == null) return "nobody was seated";
+            Sims3.Gameplay.Interactions.InteractionInstance now = sCcrSit.Cop.CurrentInteraction;
+            bool busy = now is SimArrestSituation.GetInPoliceCar, seated = sCcrSim.Posture is SittingInVehicle && sCcrSim.Parent == sCcrSit.CopCar;
+            if (busy && seated) sCcrSit.Cop.SetObjectToReset();
+            return "officer busy with the drive: " + busy + ", arrested Sim in the car: " + seated + (busy ? "" : ", he does " + (now == null ? "nothing" : now.GetType().Name));
         }
 
         static string CcrForce()
@@ -62,6 +74,7 @@ namespace Ts3Fixes
                     for (int i = 0; i < 3; i++) c[kCcrWould + i] = 0;
                     line += CcrMake();
                 }
+                else if (what == "reset") line += CcrReset();
                 else line += CcrForce();
             }
             catch (Exception ex) { line += "failed: " + ex.GetType().Name + " " + ex.Message; }

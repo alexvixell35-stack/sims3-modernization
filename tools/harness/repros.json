@@ -317000,7 +317000,21 @@
         "mustMatch": "seated in the police car: True",
         "max": 900,
         "timeoutS": 60,
-        "note": "the arrest, the back seat, the reset of the officer",
+        "note": "the arrest, the back seat, the officer gets the order to drive",
+        "waitS": 5
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CopCarRiderCheck",
+          "args": [
+            "reset"
+          ]
+        },
+        "mustMatch": "officer busy with the drive: True, arrested Sim in the car: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "the officer is reset while he carries it out",
         "waitS": 6
       },
       {
@@ -317058,7 +317072,21 @@
         "mustMatch": "seated in the police car: True",
         "max": 900,
         "timeoutS": 60,
-        "note": "the arrest, the back seat, the reset of the officer",
+        "note": "the arrest, the back seat, the officer gets the order to drive",
+        "waitS": 5
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CopCarRiderCheck",
+          "args": [
+            "reset"
+          ]
+        },
+        "mustMatch": "officer busy with the drive: True, arrested Sim in the car: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "the officer is reset while he carries it out",
         "waitS": 6
       },
       {
@@ -317145,6 +317173,14 @@
         ],
         "noMatch": [
           "copcarrider make (switch off): not seated"
+        ]
+      },
+      "officer busy with the drive: True, arrested Sim in the car: True": {
+        "match": [
+          "copcarrider reset (switch off): officer busy with the drive: True, arrested Sim in the car: True"
+        ],
+        "noMatch": [
+          "copcarrider reset (switch off): officer busy with the drive: False, arrested Sim in the car: True, he does nothing"
         ]
       }
     }
