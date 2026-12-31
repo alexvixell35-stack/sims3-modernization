@@ -103,8 +103,11 @@ namespace Ts3Fixes
                 case "boobytrapsnitch": return EpLive(typeof(BoobyTrapSnitchHook), 1, "sBtsOwner", sBtsOwner, null, "sBtsCast", sBtsCast, null);
                 case "boobytrapsnitchhh": return EpLive(typeof(BoobyTrapSnitchHook), 1, "sBtsOwner", sBtsOwner, null, "sBtsCast", sBtsCast, null);
                 case "bookcarry": return EpLive(typeof(BookCarryHook), 1);
+                case "botchipslots": return EpJoin(EpJoin(EpLive(typeof(BtrChipHook), 1), EpLive(typeof(BtrMakerHook), 1)), EpLive(typeof(BtrWishHook), 0));
                 case "botcopyrules": return EpJoin(EpLive(typeof(BcrPickHook), 1), EpLive(typeof(BcrSaunaHook), 1));
+                case "botmaker": return EpJoin(EpJoin(EpLive(typeof(BtrChipHook), 1), EpLive(typeof(BtrMakerHook), 1)), EpLive(typeof(BtrWishHook), 0));
                 case "botrepaironce": return EpLive(typeof(HrpBotHook), 0);
+                case "botwishtrip": return EpJoin(EpJoin(EpLive(typeof(BtrChipHook), 1), EpLive(typeof(BtrMakerHook), 1)), EpLive(typeof(BtrWishHook), 0));
                 case "bouncermemo": return EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(VehicleLegHook), 1));
                 case "bouncerplace": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(BouncerHook), 1)), EpLive(typeof(BouncerRunHook), 1)), EpLive(typeof(VehicleLegHook), 1));
                 case "bouncerrole": return EpLive(typeof(B12BrHook), 3, "sBrDist", sBrDist, typeof(float), "sBrDist", sBrDist, "static");

@@ -316926,6 +316926,601 @@
     }
   },
   {
+    "id": "botchipslots-force",
+    "bug": "chip slots a Plumbot got on a trip are locked again at home, and chips from the second new slot on are gone (docs/12660)",
+    "fix": "ts3fixes PlumbotTrip.cs: botchipslots (default on, EA bug fix), docs/12660",
+    "save": "any world",
+    "note": "Into the Future (EP11) installed and a selected Sim. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A Plumbot with 3 slots is merged with its copy from the trip, which has 5 and a chip in the fifth. off: 3 slots, the chip gone, BROKEN. on: 5 slots, the chip in place 5, FIXED.",
+    "switches": [
+      "botchipslots"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botchipslots": false
+        },
+        "mustMatch": "\"botchipslots\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotChipSlotsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotChipSlotsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botchipslots": true
+        },
+        "mustMatch": "\"botchipslots\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotChipSlotsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotChipSlotsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "botchipslots": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "botchipslots force (switch off): 3 slots at home, 5 on the trip with a chip in place 5; after the merge 3 slots, that chip gone, the old chip in place 1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "botchipslots force (switch on): 3 slots at home, 5 on the trip with a chip in place 5; after the merge 5 slots, that chip in place 5, the old chip in place 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "botchipslots result (switch off): would 121420=1, done 121421=0, errors 121422=0"
+        ],
+        "noMatch": [
+          "botchipslots result (switch off): would 121420=0, done 121421=0, errors 121422=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "botchipslots force (switch on): 3 slots at home, 5 on the trip with a chip in place 5; after the merge 5 slots, that chip in place 5, the old chip in place 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "botchipslots force (switch on): 3 slots at home, 5 on the trip with a chip in place 5; after the merge 5 slots, that chip in place 5, the old chip in place 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "botchipslots result (switch on): would 121420=0, done 121421=1, errors 121422=0"
+        ],
+        "noMatch": [
+          "botchipslots result (switch on): would 121420=0, done 121421=1, errors 121422=2",
+          "botchipslots result (switch on): would 121420=0, done 121421=0, errors 121422=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "botmaker-force",
+    "bug": "after a trip a home-built Plumbot is no longer built by its maker (docs/12660)",
+    "fix": "ts3fixes PlumbotTrip.cs: botmaker (default on, EA bug fix), docs/12660",
+    "save": "any world",
+    "note": "Into the Future (EP11) installed and a selected Sim. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A Plumbot built by the selected Sim is merged with its copy from the trip. off: no maker, BROKEN. on: still the selected Sim, FIXED. A clone has no maker either way.",
+    "switches": [
+      "botmaker"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botmaker": false
+        },
+        "mustMatch": "\"botmaker\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotMakerCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotMakerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botmaker": true
+        },
+        "mustMatch": "\"botmaker\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotMakerCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotMakerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "botmaker": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "botmaker force (switch off): built by the selected Sim before the trip; after the merge no maker, quality came along True, a clone has no maker True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "botmaker force (switch on): built by the selected Sim before the trip; after the merge still so, quality came along True, a clone has no maker True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "botmaker result (switch off): would 121430=1, done 121431=0, errors 121432=0"
+        ],
+        "noMatch": [
+          "botmaker result (switch off): would 121430=0, done 121431=0, errors 121432=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "botmaker force (switch on): built by the selected Sim before the trip; after the merge still so, quality came along True, a clone has no maker True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "botmaker force (switch on): built by the selected Sim before the trip; after the merge still so, quality came along True, a clone has no maker True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "botmaker result (switch on): would 121430=0, done 121431=1, errors 121432=0"
+        ],
+        "noMatch": [
+          "botmaker result (switch on): would 121430=0, done 121431=1, errors 121432=2",
+          "botmaker result (switch on): would 121430=0, done 121431=0, errors 121432=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "botwishtrip-force",
+    "bug": "a sentient Plumbot loses its lifetime wish on its first trip to a destination (docs/12660)",
+    "fix": "ts3fixes PlumbotTrip.cs: botwishtrip (default on, EA bug fix), docs/12660",
+    "save": "any world",
+    "note": "Into the Future (EP11) installed and a selected Sim. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game restores a Plumbot as it does on a first arrival. Without a Sentience chip its lifetime wish ends either way. With the chip: off gone, BROKEN. on: still there, FIXED.",
+    "switches": [
+      "botwishtrip"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botwishtrip": false
+        },
+        "mustMatch": "\"botwishtrip\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotWishTripCheck",
+          "args": [
+            "prepare"
+          ]
+        },
+        "mustMatch": "Plumbot made: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotWishTripCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotWishTripCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "Plumbot taken away True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotWishTripCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botwishtrip": true
+        },
+        "mustMatch": "\"botwishtrip\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotWishTripCheck",
+          "args": [
+            "prepare"
+          ]
+        },
+        "mustMatch": "Plumbot made: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotWishTripCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotWishTripCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "Plumbot taken away True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotWishTripCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "botwishtrip": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "botwishtrip force (switch off): restored True; not sentient: wish ended True; sentient: wish gone, still chosen in the description True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "botwishtrip force (switch on): restored True; not sentient: wish ended True; sentient: wish still there, still chosen in the description True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "botwishtrip result (switch off): would 121440=1, done 121441=0, errors 121442=0"
+        ],
+        "noMatch": [
+          "botwishtrip result (switch off): would 121440=0, done 121441=0, errors 121442=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "botwishtrip force (switch on): restored True; not sentient: wish ended True; sentient: wish still there, still chosen in the description True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "botwishtrip force (switch on): restored True; not sentient: wish ended True; sentient: wish still there, still chosen in the description True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "botwishtrip result (switch on): would 121440=0, done 121441=1, errors 121442=0"
+        ],
+        "noMatch": [
+          "botwishtrip result (switch on): would 121440=0, done 121441=1, errors 121442=2",
+          "botwishtrip result (switch on): would 121440=0, done 121441=0, errors 121442=0"
+        ]
+      },
+      "Plumbot made: True": {
+        "match": [
+          "botwishtrip prepare (switch off): Plumbot made: True"
+        ],
+        "noMatch": [
+          "botwishtrip prepare (switch off): not found"
+        ]
+      },
+      "Plumbot taken away True": {
+        "match": [
+          "botwishtrip clean (switch off): Plumbot taken away True"
+        ],
+        "noMatch": [
+          "botwishtrip clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
