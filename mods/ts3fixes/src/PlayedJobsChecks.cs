@@ -36,6 +36,9 @@ namespace Ts3Fixes
             try
             {
                 List<Career> all = Career.ValidRabbitHoleCareers(false);
+                // the on arm takes the careers from the other end: the off arm has filled the workplaces of the first ones
+                all = new List<Career>(all);
+                if (ShortcutOn("playedjobs")) all.Reverse();
                 for (int i = 0; i < all.Count && jobs < 4; i++)
                 {
                     if (all[i].Locations.Count == 0) continue;
@@ -54,9 +57,9 @@ namespace Ts3Fixes
             }
             finally { for (int i = 0; i < marked.Count; i++) sPlayed.Remove(marked[i]); }
             bool any = hired + moved > 0;
-            DiagLine("playedjobs numbers: jobs " + jobs + ", coworkers " + mates + ", hired " + hired + ", moved " + moved + ", families " + marked.Count);
+            DiagLine("playedjobs numbers: jobs " + jobs + ", coworkers " + mates + ", hired " + hired + ", moved " + moved + ", families " + marked.Count + ", asked " + PatchCounters()[kPljWould]);
             return "the Sim starts jobs: " + (jobs == 4) + ", has coworkers: " + (mates > 0) + ", Sims of other played families hired or moved: " + any
-                + "; verdict: " + (jobs != 4 || marked.Count < 5 ? "SETUP" : mates == 0 ? "WRONG" : any ? "BROKEN" : "FIXED");
+                + "; verdict: " + (jobs != 4 || marked.Count < 5 ? "SETUP" : mates == 0 || PatchCounters()[kPljWould] == 0 ? "WRONG" : any ? "BROKEN" : "FIXED");
         }
 
         public static object PlayedJobsCheck(string what)
