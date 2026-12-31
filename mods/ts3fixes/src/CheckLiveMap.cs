@@ -388,6 +388,7 @@ namespace Ts3Fixes
                 case "firetrapcount": return EpJoin(EpLive(typeof(FtcJobHook), 1, "sFtcSpec", sFtcSpec, null, "sFtcPositions", sFtcPositions, null), EpLive(typeof(FtcSitHook), 2));
                 case "firewalkskill": return EpLive(typeof(FwsHook), 1);
                 case "fireworkswatchlate": return EpLive(typeof(FireworksWatchLateHook), 0);
+                case "firstromance": return EpLive(typeof(FrkHook), 1);
                 case "fishfeeder": return EpLive(typeof(FbfTestHook), 1);
                 case "flagwait": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FwBasketHook), 1), EpLive(typeof(FwDjHook), 1)), EpLive(typeof(FwOvenHook), 1)), EpLive(typeof(FwPingHook), 1)), EpLive(typeof(FwShowerHook), 1)), EpLive(typeof(FwTattooHook), 1));
                 case "flagwaithh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FwBasketHook), 1), EpLive(typeof(FwDjHook), 1)), EpLive(typeof(FwOvenHook), 1)), EpLive(typeof(FwPingHook), 1)), EpLive(typeof(FwShowerHook), 1)), EpLive(typeof(FwTattooHook), 1));
