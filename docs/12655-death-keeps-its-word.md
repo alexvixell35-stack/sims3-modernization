@@ -1,6 +1,6 @@
 # 12655. Death keeps its word (2026-12-31)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/ReapFair.cs`, checks in `ReapFairChecks.cs`. No tuning file changes, no new kind of thing in a save.
+Status: proven in game 2026-12-31 (forced run solo-2368a and solo-2368b). Source `mods/ts3fixes/src/ReapFair.cs`, checks in `ReapFairChecks.cs`. No tuning file changes, no new kind of thing in a save.
 Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -36,3 +36,15 @@ Not covered: a Sim with the Unlucky trait and a real Death Flower still uses up 
 `unluckydive-force` and `rantgrace-force`: one extra Sim in the active household is killed with the game's own call. The game's reaper comes, is sent to her at once, and reaps her in full. Forced: the diving posture on land, because the reaping asks only for the posture (Sunset Valley has no diving lot), and for the ranting an exit reason on the reaper when the scene is due. BROKEN and FIXED need the counter of the switch itself. If the game sent her back by its own way, or the scene did not fail, the line says SETUP and names the steps of the reaping. `deathreactionend-force`: one step with the game's own cleanup of a dying Sim, nobody dies.
 
 A death on a real diving lot is not tested.
+
+## Result (2026-12-31, runs solo-2368a and solo-2368b)
+
+Sunset Valley, simler90's core installed. No errors counted. In solo-2368a `deathreactionend` did not judge (the test asked the wrong thing); solo-2368b repeats it with a repaired test, the fix itself is unchanged.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `unluckydive` | An Unlucky Sim dies while diving; Death reaps her in full | Dead for good | Alive, no flower left behind |
+| `rantgrace` | First death by ranting, the scene with Death fails | Dead for good | Alive, with the warning moodlet, no flower left behind |
+| `deathreactionend` | A dying Sim is reset and lives | Others can still be made to mourn | The mourning has ended |
+
+Forced: the diver dies on land with the diving posture, the ranter's scene is made to fail, and the third Sim is reset by the test. Not tested: a real diving lot. Not seen in a natural run. A save in the middle of a reaping is still to be tested.

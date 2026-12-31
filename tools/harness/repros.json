@@ -316930,7 +316930,7 @@
     "bug": "an Unlucky Sim who dies while diving is dead for good (docs/12655)",
     "fix": "ts3fixes ReapFair.cs: unluckydive (default on, EA bug fix), docs/12655",
     "save": "any world",
-    "note": "Island Paradise (EP10) installed, a town with a sea, the selected Sim at home, a free place in the household, game not paused. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Island Paradise (EP10) installed, a town with a sea, the selected Sim at home, a free place in the household, game not paused. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2368a and solo-2368b).",
     "expect": "An extra Unlucky Sim in the diving posture is killed as by a shark and reaped. off: dead for good, BROKEN. on: alive and no longer under water, FIXED.",
     "switches": [
       "unluckydive"
@@ -317195,7 +317195,7 @@
     "bug": "the first death by ranting is final when the scene with Death fails (docs/12655)",
     "fix": "ts3fixes ReapFair.cs: rantgrace (default on, EA bug fix), docs/12655",
     "save": "any world",
-    "note": "University Life (EP9) installed, the selected Sim at home, a free place in the household, game not paused. Built 2026-12-31 from code, not yet run in game.",
+    "note": "University Life (EP9) installed, the selected Sim at home, a free place in the household, game not paused. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2368a and solo-2368b).",
     "expect": "An extra Sim dies by ranting, and the scene with the reaper fails. off: dead for good, BROKEN. on: alive with the warning, FIXED.",
     "switches": [
       "rantgrace"
@@ -317460,7 +317460,7 @@
     "bug": "others go on mourning a dying Sim who was reset and lives (docs/12655)",
     "fix": "ts3fixes ReapFair.cs: deathreactionend (default on, EA bug fix), docs/12655",
     "save": "any world",
-    "note": "A selected Sim and another human of the family on the same lot. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A selected Sim and another human of the family on the same lot. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2368a and solo-2368b).",
     "expect": "A family member starts to die and is reset. off: others still react, BROKEN. on: they do not, FIXED.",
     "switches": [
       "deathreactionend"
