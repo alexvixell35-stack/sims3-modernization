@@ -316926,6 +316926,501 @@
     }
   },
   {
+    "id": "matchsickday-force",
+    "bug": "a day off taken for a match also costs the next training day (docs/12657)",
+    "fix": "ts3fixes LeaveDays.cs: matchsickday (default on, EA bug fix), docs/12657",
+    "save": "any world",
+    "note": "Any town. Uses the career data of Professional Sports. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A stand-in athlete takes one paid day off three hours before a match. Then the next training day runs from start to end. off: the day is still there after the match, off for that training too, paid only at its end, BROKEN. on: used up and paid at the match, at the training, no second pay at its end, FIXED.",
+    "switches": [
+      "matchsickday"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "matchsickday": false
+        },
+        "mustMatch": "\"matchsickday\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MatchSickDayCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MatchSickDayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "matchsickday": true
+        },
+        "mustMatch": "\"matchsickday\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MatchSickDayCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MatchSickDayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "matchsickday": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "matchsickday force (switch off): one paid day off for the match on Wednesday: off during it True, days left after it 1, paid 0 of 420, off for the training on Friday too: True, paid at the end of that training 420; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "matchsickday force (switch on): one paid day off for the match on Wednesday: off during it True, days left after it 0, paid 420 of 420, off for the training on Friday too: False, paid at the end of that training 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "matchsickday result (switch off): would 121360=1, done 121361=0, errors 121362=0"
+        ],
+        "noMatch": [
+          "matchsickday result (switch off): would 121360=0, done 121361=0, errors 121362=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "matchsickday force (switch on): one paid day off for the match on Wednesday: off during it True, days left after it 0, paid 420 of 420, off for the training on Friday too: False, paid at the end of that training 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "matchsickday force (switch on): one paid day off for the match on Wednesday: off during it True, days left after it 0, paid 420 of 420, off for the training on Friday too: False, paid at the end of that training 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "matchsickday result (switch on): would 121360=0, done 121361=1, errors 121362=0"
+        ],
+        "noMatch": [
+          "matchsickday result (switch on): would 121360=0, done 121361=1, errors 121362=2",
+          "matchsickday result (switch on): would 121360=0, done 121361=0, errors 121362=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "weekendgraduation-force",
+    "bug": "a graduation at the weekend costs the family the next working or school day (docs/12657)",
+    "fix": "ts3fixes LeaveDays.cs: weekendgraduation (default on, EA bug fix), docs/12657",
+    "save": "any world",
+    "note": "Any town, a family. No graduation may be under way. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game graduates the selected Sim ten minutes into a Saturday and into a Wednesday, with a job from Monday to Friday. off: off on Monday too, BROKEN. on: at work on Monday, FIXED. Wednesday is the same in both.",
+    "switches": [
+      "weekendgraduation"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "weekendgraduation": false
+        },
+        "mustMatch": "\"weekendgraduation\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WeekendGraduationCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WeekendGraduationCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "weekendgraduation": true
+        },
+        "mustMatch": "\"weekendgraduation\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WeekendGraduationCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WeekendGraduationCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "weekendgraduation": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "weekendgraduation force (switch off): a job from Monday to Friday; graduation on Saturday: days off given 1, off on the next working day True, others of the family 2; on Wednesday: days off given 1, off on the next working day False, others 2; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "weekendgraduation force (switch on): a job from Monday to Friday; graduation on Saturday: days off given 0, off on the next working day False, others of the family 0; on Wednesday: days off given 1, off on the next working day False, others 2; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "weekendgraduation result (switch off): would 121365=1, done 121366=0, errors 121367=0"
+        ],
+        "noMatch": [
+          "weekendgraduation result (switch off): would 121365=0, done 121366=0, errors 121367=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "weekendgraduation force (switch on): a job from Monday to Friday; graduation on Saturday: days off given 0, off on the next working day False, others of the family 0; on Wednesday: days off given 1, off on the next working day False, others 2; verdict: FIXED"
+        ],
+        "noMatch": [
+          "weekendgraduation force (switch on): a job from Monday to Friday; graduation on Saturday: days off given 0, off on the next working day False, others of the family 0; on Wednesday: days off given 1, off on the next working day False, others 2; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "weekendgraduation result (switch on): would 121365=0, done 121366=1, errors 121367=0"
+        ],
+        "noMatch": [
+          "weekendgraduation result (switch on): would 121365=0, done 121366=1, errors 121367=2",
+          "weekendgraduation result (switch on): would 121365=0, done 121366=0, errors 121367=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "makeoverbirthday-force",
+    "bug": "the birthday of a makeover client ends the job (docs/12657)",
+    "fix": "ts3fixes MakeoverBirthday.cs: makeoverbirthday (default on, EA bug fix), docs/12657",
+    "save": "any world",
+    "note": "Ambitions (EP2) installed. A town with people out of the active lot. The birthday of the townsperson is made due for the length of the call. Nobody ages in the test. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The birthday alarm of a townsperson rings while he is the client of a makeover, and once more when the job is gone. off: the birthday begins during the job, BROKEN. on: only after it, FIXED.",
+    "switches": [
+      "makeoverbirthday"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "makeoverbirthday": false
+        },
+        "mustMatch": "\"makeoverbirthday\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MakeoverBirthdayCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MakeoverBirthdayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "makeoverbirthday": true
+        },
+        "mustMatch": "\"makeoverbirthday\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MakeoverBirthdayCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MakeoverBirthdayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "makeoverbirthday": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "makeoverbirthday force (switch off): the birthday of a townsperson begins while he is the client of a makeover: True, after the job: True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "makeoverbirthday force (switch on): the birthday of a townsperson begins while he is the client of a makeover: False, after the job: True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "makeoverbirthday result (switch off): would 121370=1, done 121371=0, errors 121372=0"
+        ],
+        "noMatch": [
+          "makeoverbirthday result (switch off): would 121370=0, done 121371=0, errors 121372=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "makeoverbirthday force (switch on): the birthday of a townsperson begins while he is the client of a makeover: False, after the job: True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "makeoverbirthday force (switch on): the birthday of a townsperson begins while he is the client of a makeover: False, after the job: True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "makeoverbirthday result (switch on): would 121370=0, done 121371=1, errors 121372=0"
+        ],
+        "noMatch": [
+          "makeoverbirthday result (switch on): would 121370=0, done 121371=1, errors 121372=2",
+          "makeoverbirthday result (switch on): would 121370=0, done 121371=0, errors 121372=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
