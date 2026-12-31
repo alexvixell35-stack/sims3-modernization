@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Miscellaneous.Shopping;
 using Sims3.Gameplay.Utilities;
@@ -11,7 +13,8 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // Harness check of PedestalSwap.cs (docs/12640). Real: a shop pedestal, EA's purchase order and EA's timer method. Forced: the moment of the alarm and
-    // its 50 % draw (100 % here, put back). make: pedestal and order. force: the alarm in use and with the order running. Nothing is bought.
+    // its 50 % draw (100 % here, put back), and the order counts as running without the walk. make: the pedestal, on the shape of an end table (its own model has
+    // no name to ask for); its item comes a moment later. force: the alarm with the order running and in use. Nothing is bought.
     public static partial class Fixes
     {
         static ObjectPedestal sPdsTest;
@@ -26,19 +29,28 @@ namespace Ts3Fixes
         {
             Vector3 a = me.LotHome.EntryPoint(), b = me.LotHome.Position;
             Vector3 at = (a - me.Position).LengthSqr() > (b - me.Position).LengthSqr() ? a : b;
-            sPdsTest = GlobalFunctions.CreateObject("ShoppingPedestalTall1x1", ProductVersion.EP11, at, 0, Vector3.UnitZ, null, null) as ObjectPedestal;
+            foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Objects.Tables.TableEnd>())
+            {
+                sPdsTest = GlobalFunctions.CreateObjectOutOfWorld(o.GetResourceKey(), typeof(ShoppingPedestalTall1x1).FullName, null) as ObjectPedestal;
+                break;
+            }
             if (sPdsTest == null) return "no pedestal; verdict: SETUP";
-            me.InteractionQueue.CancelAllInteractions();
-            InteractionInstance buy = ShoppingPedestal.Purchase.Singleton.CreateInstance(sPdsTest, me, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            return "pedestal with an item: " + (sPdsTest.CurrentObject() != null) + ", ordered: " + me.InteractionQueue.Add(buy);
+            sPdsTest.SetPosition(at);
+            sPdsTest.AddToWorld();
+            return "pedestal placed: " + sPdsTest.InWorld;
         }
         static string PdsForce(Sim me)
         {
             ObjectPedestal p = sPdsTest;
             if (p == null || p.CurrentObject() == null) return "no pedestal with an item; verdict: SETUP";
             FieldInfo chance = typeof(ObjectPedestal).GetField("kChanceToChangeObject", BindingFlags.Static | BindingFlags.NonPublic);
-            object old = chance.GetValue(null);
+            FieldInfo lf = typeof(InteractionQueue).GetField("mInteractionList", kInstAll), hf = typeof(InteractionQueue).GetField("mIsHeadInteractionActive", kInstAll);
+            List<InteractionInstance> list = (List<InteractionInstance>)lf.GetValue(me.InteractionQueue);
+            object head = hf.GetValue(me.InteractionQueue), old = chance.GetValue(null);
+            InteractionInstance buy = ShoppingPedestal.Purchase.Singleton.CreateInstance(p, me, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             chance.SetValue(null, 100f);
+            list.Insert(0, buy);
+            hf.SetValue(me.InteractionQueue, true);
             try
             {
                 if (!p.IsSafeToDelete() || !PdsOrdered(p)) return "free " + p.IsSafeToDelete() + ", order running " + PdsOrdered(p) + "; verdict: SETUP";
@@ -53,7 +65,8 @@ namespace Ts3Fixes
             finally
             {
                 chance.SetValue(null, old);
-                me.InteractionQueue.CancelAllInteractions();
+                list.Remove(buy);
+                hf.SetValue(me.InteractionQueue, head);
                 GameObject item = p.CurrentObject() as GameObject;
                 if (item != null) { item.UnParent(); item.Destroy(); }
                 p.Destroy();
