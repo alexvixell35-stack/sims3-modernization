@@ -148,6 +148,8 @@ static bool ApexStandsDown(int bits, const char* what, const char* site) {
     return true;
 }
 
+static bool g_sfReady;  // [SceneFind] installed (scenefind.cpp, docs/12637)
+
 // Apex switch bits that own a [Verify] probe site (docs/148 §6 #4-#6), 0 = none; TS3A: kVf[].at is this build's address (docs/260 §4.3)
 static int ApexVerifySite(DWORD at) {
     switch (at) {
@@ -180,6 +182,7 @@ static DWORD WINAPI ApexLateThread(LPVOID) {
         }
         const struct { bool on; int bit; const char* what; } late[] = {
             {ts3native_counters.idcReady != 0, AXF_OBJECT_INDEX, "[IdCache]"},
+            {g_sfReady, AXF_OBJECT_INDEX, "[SceneFind]"},
             {ts3native_counters.compressReady != 0, AXF_FAST_CACHE, "[SaveCompress]"},
             {ts3native_counters.lsReady != 0, AXF_LOT, "[LotStream]"},
             {(ts3native_counters.vfReady | ts3native_counters.vfReady2 | ts3native_counters.vfReady3) != 0,
