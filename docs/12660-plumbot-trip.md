@@ -1,6 +1,6 @@
 # 12660. What a Plumbot loses on a trip (2026-12-31)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/PlumbotTrip.cs`, checks in `PlumbotTripChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-31 (forced run solo-2370a). Source `mods/ts3fixes/src/PlumbotTrip.cs`, checks in `PlumbotTripChecks.cs`. No tuning file changes, nothing new in a save.
 Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -35,3 +35,15 @@ Not covered: what was lost on a trip that is over. NRaas Traveler calls the game
 ## Test
 
 `botchipslots-force` and `botmaker-force`: two Plumbots stand for the one at home and its travel copy, and go through the game's whole merge in one step. `botwishtrip-force`: a Plumbot made one step before gets a lifetime wish, its list of occult objects is emptied as reading in a copy leaves it, and the game's own restore runs as on a first arrival, first without and then with a Sentience chip. The trip itself is not made.
+
+## Result (2026-12-31, run solo-2370a)
+
+Sunset Valley, simler90's core installed. All checks passed, no errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `botchipslots` | A Plumbot with 3 chip slots gets 5 on a trip and a chip in the fifth | Back to 3 slots at home, the new chip is gone | 5 slots, the chip still in place |
+| `botmaker` | A Plumbot built by your Sim comes home | Nobody is known as its maker | Your Sim is still its maker |
+| `botwishtrip` | A Plumbot with a Sentience chip arrives in a world for the first time | Its lifetime wish is gone | The wish is still there |
+
+Without a Sentience chip the wish ends either way, as the game wants. Forced: the merge after a trip and the set-up on arrival are run by the test, not a whole trip. Not seen in a natural run.
