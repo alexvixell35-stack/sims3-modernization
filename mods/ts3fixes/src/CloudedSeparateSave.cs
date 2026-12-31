@@ -204,6 +204,10 @@ namespace Ts3Fixes
             copy = 0;
             List<ulong> lots = new List<ulong>();
             if (!sCbSaveHooked || !CbLive()) return lots;
+            // test only (saveguard-nopagein): this pass would page every lot in before the save that must leave them out. Under any other
+            // name the arm changes nothing here, and SgSampleWrite refuses the write
+            // mutant: ["a sample save pages its lots in", "if (sSgNoPageIn && CloudedSaveGuardCore.Bare(file).StartsWith(\"Repro-\", StringComparison.Ordinal)) return lots;", ""]
+            if (sSgNoPageIn && CloudedSaveGuardCore.Bare(file).StartsWith("Repro-", StringComparison.Ordinal)) return lots;
             int token = SaveGate.Enter(System.Environment.TickCount);
             try
             {

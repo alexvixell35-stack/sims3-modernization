@@ -25,7 +25,11 @@
     "repro": "clouded-save-nopagein-sample-sv"
    },
    "logRequire": {
-    "save-nopagein: TEST SAMPLE.* kind=save out=[1-9]": 1
+    "save-nopagein: TEST SAMPLE.* kind=save out=[1-9]": 1,
+    "clouded: save kept paged": 1
+   },
+   "neverLogControl": {
+    "clouded: save kept paged": "the sample keeps the lots out on purpose"
    },
    "logForbid": {
     "save-nopagein: refused": 0,
@@ -72,6 +76,14 @@
      ],
      "noMatch": [
       "cloudedborn: ok"
+     ]
+    },
+    "clouded: save kept paged": {
+     "match": [
+      "clouded: save kept paged lot=0x6C11001CBF267060 gen=1 (page-in before save did not run)"
+     ],
+     "noMatch": [
+      "clouded: in lot=0x6C11001CBF267060 io 0 load 0x1 ctx 1 objects 82 (vanilla 82) from its page"
      ]
     }
    }

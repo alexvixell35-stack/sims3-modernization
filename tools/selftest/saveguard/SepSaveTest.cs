@@ -80,7 +80,7 @@ namespace Ts3Fixes
         // the claim region itself is DisposeSpread.cs's (run.ts): owned at every SaveOrig as the worker sees it, given back on every exit
         public static void AtSaveOrig() { ObjectGuid me = Simulator.CurrentTask; Simulator.CurrentTask = new ObjectGuid { Value = 999 }; Ok(SbLent(), "SaveName is owned while EA saves"); Simulator.CurrentTask = me; }
         public static void AtReturn() { Ok(!sSbHeld && sSbReal == null, "the separate save gives SaveName back"); }
-        static void SbWait(string k, int t, bool q, string asked) { } static string SbTarget(bool useSaveName) { return null; } static string SbAsked() { return null; } static string SgNoPageInTake(string k, string n) { return null; }
+        static void SbWait(string k, int t, bool q, string asked) { } static string SbTarget(bool useSaveName) { return null; } static string SbAsked() { return null; } static string SgNoPageInTake(string k, string n) { return null; } static bool sSgNoPageIn;
         static ulong sSbRelisted; static bool SbQueueLater(string n, bool saveAs, bool newName) { return sCanList; } static Sims3.SimIFace.ObjectGuid sSbTask; static bool sCanList; static int sListed; static string sListTell; static bool SbListLost(string tell = null) { if (sCanList) { sListed++; sListTell = tell; } return sCanList; }
         static void SbQueue(string k, string asked) { sQueued++; if (sQueueEnds) sBusy = false; }
         static bool sQueueEnds;
@@ -515,6 +515,8 @@ namespace Ts3Fixes
             foreach (string why in new string[] { "lot", "throw", "busy" }) { New(why); Ok(SgBeforeDelete("Old"), why + ": the file is kept"); sBusy = false; Ok(!sSaveBarrier, why + ": no freeze after a kept file"); }
             // SgBeforeDelete, all lots in: the freeze holds until the save, then the lots are clouded again
             New(""); Ok(!SgBeforeDelete("Old") && sSaveBarrier && sSgPrePaged.Count == 1 && sNotice == null, "all in: EA may delete, the freeze holds");
+            int np; New(""); sSgNoPageIn = true; SgCopyFirst("Repro-x.sims3", out np); Ok(np == 0 && sSgPrePaged.Count == 0 && !sSaveBarrier, "a sample save: nothing is paged in before it");
+            SgCopyFirst("Old", out np); Ok(sSgPrePaged.Count == 1, "an armed sample under a player's name: the lots come in as always"); sSgNoPageIn = false; SgPreEnd(false);
             SgPreEnd(true); Ok(!sSaveBarrier && sReclouded == 1, "all in: ended after the save");
             New(""); new PassportEndHook().EndHook(); Ok(sSaveBarrier && sReclouded == 0, "passport: the freeze holds while the upload runs");
             PassportErrorHook.ErrorHook(1); Ok(!sSaveBarrier && sReclouded == 1, "passport: a failed upload ends it");

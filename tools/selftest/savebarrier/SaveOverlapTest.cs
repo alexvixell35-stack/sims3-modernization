@@ -152,6 +152,7 @@ namespace Ts3Fixes
         static uint SgManifestWrite(bool travel, string kind, SaveBarrierCore.Write w) { return w(); }
         static uint SgKeepWrite(bool travel, string kind, SaveBarrierCore.Write w) { return w(); }
         static uint FcL1SaveWrite(SaveBarrierCore.Write w) { return w(); }
+        static uint SgSampleWrite(bool travel, string kind, string name, SaveBarrierCore.Write w) { return w(); }
         static void RcSaveBegin() { sRcSaved.Clear(); }
         static void SmmSave(bool travel) { }
         static void SgBegin() { sSgT0 = 0; }

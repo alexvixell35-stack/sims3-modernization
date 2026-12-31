@@ -683,6 +683,8 @@ Reader rule added (2026-12-26, `feature/save-reader-1226` e147df2a9, `parentMove
 
 Test-only op `saveguard-nopagein` (`CloudedSaveGuard.cs`; default off, no ini key, cleared by `saveguard-on`). While on, the normal game save (never a trip, town move, hold or background save) skips the barrier's page-ins (deferred, re-cloud, complete mode), the retry and the out-lot refusal (refused all the same: a household or unknown-scope lot out, a lot half loaded or without scripts, guard off; short-lot and urn refusals and the full copy stay), and logs
 `save-nopagein: TEST SAMPLE, ... out=N`. The urn refusal and the save manifest stay.
+The pass that settles the lots before a save over an existing name (`SgCopyFirst`, added after the first run of this test) is skipped too, for a
+`Repro-*` name only. Before that it paged every lot in first and the sample came out complete (`out=0`) [verified: Steam run 2026-12-31].
 
 **Warning:** the written save lacks the contents of the lots that are out. It is a sample only: never load it for play, never copy it
 to a player's Saves.
@@ -722,6 +724,19 @@ full save (all lots in) picks records of the same size that differ only in class
 [inferred] (docs/51). It needs a live owner of the same class in the save; a subclass is recognised by its name prefix only. How many lots pass is not
 known: one page, one lot. The 11.12 ceiling of 66% (live native handle, non-empty `NOBJ`) still stands. docs/1005 §10.5 treats any referenced static as a
 blocker; that rule rests on the same premise and should be revisited [inferred].
+
+### 11.17 Second real sample, seven pages (Steam 1.67, 2026-12-31)
+
+Queue `save-nopagein-sample-1226`, Steam copy, this branch plus the cancelled-newspaper repair: written with `out=7`, `save_lot lost=yes objects=0 of 83`.
+The seven page files of that game against the sample, one at a time [measured]: **0 of 7 merged**, all refused, nothing written.
+
+| Pages | Refusal | Meaning |
+|---|---|---|
+| 5 (2 objects each) | `lot ... has 0 records in the save, 1 expected` | with its objects out, nothing in the save names the `Lot`, so the save has no record of it to point at; the full save has one |
+| `6c11001cbf267060` | `record 13596 holds a live native handle 0` | the known limit of 11.12; the 2026-12-27 page of the same lot had none |
+| `6c1100205aee57e0` | static `FireStationAlarm.kMaintenanceTuning`: 0 candidate records | its only holder went out with the lot |
+
+A merge at save time would have to add the missing `Lot` record. Not built.
 
 ## 12. Remaining steps to a live version (2026-12-31)
 
