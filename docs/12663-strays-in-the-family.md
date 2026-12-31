@@ -1,6 +1,6 @@
 # 12663. Strays in the family (2026-12-31)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/StrayFamily.cs`, checks in `StrayFamilyChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-31 (forced run solo-2373a). Source `mods/ts3fixes/src/StrayFamily.cs`, checks in `StrayFamilyChecks.cs`. No tuning file changes, nothing new in a save.
 Two bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -56,3 +56,16 @@ Two cases need care:
 - `ensorcelhome-force`: a local made for the test gets the moodlet. First he is put alone with a Sim nobody can select: the step must leave him there. Then, back in the family, he is the selected Sim and the genie is gone from the moodlet, and the step runs again.
   This shows the step only. With the switch off the step does nothing, so BROKEN means "nobody gave him back before the way home", not that the game was seen taking him along.
   That the game takes him home, and that the hook runs on a real way home, is read from the code.
+
+## Result (2026-12-31, run solo-2373a)
+
+Sunset Valley, simler90's core installed. All checks passed, no errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `roommatebin` | A family of two with an NPC roommate, stored for the library and read back | One member can never be selected, and nobody knows him as a roommate | All members can be selected |
+| `roommatebin` | The same family stored for a move to another town, from a house | Keeps the mark | The same |
+| `ensorcelhome` | A local under the spell on the way home, family of 6 | 7 go home, the local among them | 6 go home, the local is back with his own family |
+| `ensorcelhome` | Only the local is left to play | Nothing is changed | The same |
+
+The roommate at home stays a roommate in both. Forced: the family is stored and read back without a library file, and only the step that gives the local back is run, not a real way home. A move from an apartment is not tested. Not seen in a natural run.

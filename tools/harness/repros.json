@@ -316930,7 +316930,7 @@
     "bug": "an NPC roommate in a family saved to the library comes back as a member nobody can ever select (docs/12663)",
     "fix": "ts3fixes StrayFamily.cs: roommatebin (default on, EA bug fix), docs/12663",
     "save": "any world",
-    "note": "A selected Sim. The family is made for the test. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A selected Sim. The family is made for the test. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2373a).",
     "expect": "A family of two with a roommate is stored and read back. off: one member of the copy can never be selected, BROKEN. on: none, FIXED. A copy for a move to another town from a house keeps the flag in both.",
     "switches": [
       "roommatebin"
@@ -317095,7 +317095,7 @@
     "bug": "a local under Ensorcel is taken home from university or Oasis Landing and stays in the family (docs/12663)",
     "fix": "ts3fixes StrayFamily.cs: ensorcelhome (default on, EA bug fix), docs/12663",
     "save": "any world",
-    "note": "Showtime (EP6) installed, a selected Sim at home. The local is made for the test. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Showtime (EP6) installed, a selected Sim at home. The local is made for the test. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2373a).",
     "expect": "Shows only the step that gives the local back, not a real way home (that is read from the code). A local gets the moodlet, is the selected Sim and has no genie any more; then the step runs. off: nobody gave him back, BROKEN. on: back with his own family and one of the family selected, FIXED. Alone with a roommate he must stay in both. The family size depends on the save.",
     "switches": [
       "ensorcelhome"
