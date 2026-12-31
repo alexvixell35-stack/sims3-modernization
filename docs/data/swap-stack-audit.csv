@@ -756,6 +756,7 @@ DoorShareLotHook.HiddenHook,Lot,WorldBuilderSetHiddenRoom,DoorShare.cs,HiddenOri
 DoorShareLotHook.MarkersHook,Lot,UpdateRoomMarkers,DoorShare.cs,MarkersOrig,no,no path to a yield in 1 overload(s),DoorShare,keep
 DcHook.RemoveHook,DreamsAndPromisesManager,RemoveActiveNode,DreamCleanup.cs,RemoveOrig,yes,DreamsAndPromisesManager::RemoveActiveNode > DreamsAndPromisesManager::RemoveActiveNode > .. 9 .. > Simulator::Sleep,dreamcleanup (docs/580 §18): unfile a removed pet-subject wish node from the clean-up index,"keep, stub remap (SavedStacks.cs)"
 PreferredServiceHook.RemoveHook,Service,RemovePreferredSim,EaFixes.cs,RemoveOrig,no,no path to a yield in 1 overload(s),EaFixes,"keep, stub remap (SavedStacks.cs)"
+PgrHook.GetPromDateHook,PromSituation,GetPromDate,PromGrown.cs,GetPromDateOrig,no,no path to a yield in 2 overload(s),PromGrown,keep
 RxVampHook.EnterHook,OccultVampire,VampireOnEnterCallback,Reactions.cs,EnterOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"
 RxVampHook.ExitHook,OccultVampire,VampireOnExitCallback,Reactions.cs,ExitOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"
 RxShyHook.EnvHook,SimUpdate,CalculateSimEnvironmentBuffs,Reactions.cs,EnvOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"

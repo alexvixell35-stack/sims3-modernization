@@ -868,6 +868,7 @@ namespace Ts3Fixes
                 case "problemchildclearhh": return EpLive(typeof(Dcr15CleanupHook), 0, "sDcrId", sDcrId, typeof(ulong), "sDcrId", sDcrId, "static", "sDcrId", sDcrId, null);
                 case "professorterm": return EpLive(typeof(ProfessorTermHook), 1);
                 case "promcarpool": return EpLive(typeof(PromCarpoolHook), 0, "sPcCarpool", sPcCarpool, null);
+                case "promgrown": return EpLive(typeof(PgrHook), 1);
                 case "promoteshift": return EpLive(typeof(PromoteShiftHook), 2);
                 case "protestexit": return EpLive(typeof(B12PeHook), 1);
                 case "ptopayevent": return EpLive(typeof(PpeHook), 3);
