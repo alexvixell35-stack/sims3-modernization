@@ -1,6 +1,6 @@
 # 12642. A horse loan that never ends, a friendly brawl that rewards one side, a protest that sends its own protester away (2026-12-31)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/HorseLoanEnd.cs`, checks in `HorseLoanEndChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-31 (forced run solo-2346a). Source `mods/ts3fixes/src/HorseLoanEnd.cs`, checks in `HorseLoanEndChecks.cs`. No tuning file changes, nothing new in a save.
 Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -32,3 +32,20 @@ The fix: he stays when the number of protesters equals the limit. Above the limi
 ## Test
 
 `horseloanend-force` (Pets), `brawlboth-force` (Late Night), `protestsignagain-force` (University Life). The situations and the calls are the game's; only the moment is forced, and everything is put back in the same step. The horse is made one step earlier (`make`), because the game finds a new Sim only a moment later. "ended at load" runs the load step by hand, without a real load.
+
+## Result (2026-12-31, run solo-2346a)
+
+Sunset Valley, simler90's core in the game, each switch off then on in one load, errors 0.
+
+| Case | Off | On |
+|---|---|---|
+| Loan after the horse's family moved | goes on | ended |
+| Loan from an old save, checked as at loading | goes on | ended |
+| Loan after the horse joined the rider's family | goes on | ended |
+| Loan when only the rider moves, or the home is not known yet | goes on | goes on |
+| "Great Brawl" for the attacker / the attacked Sim | yes / no | yes / yes |
+| Loser of an ordinary brawl | unchanged | unchanged |
+| Protester who takes a new sign, protest exactly full | sent away | stays |
+| Outsider when it is full, protester above the limit | refused | refused |
+
+The situations and the calls are the game's own, only the moment was forced. The old save was imitated inside the running game, no save was loaded.

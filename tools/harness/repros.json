@@ -330015,7 +330015,7 @@
     "bug": "a horse loan never ends after the horse's family has moved or rider and horse became one family (docs/12642)",
     "fix": "ts3fixes HorseLoanEnd.cs: horseloanend (default on), docs/12642",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2346a).",
     "expect": "Pets (EP5) installed. A real loan of a townie household's horse; then the owners move, an old loan is there at load, the horse joins the rider's family. off: the loan stays each time, BROKEN. on: it ends each time and stays when only the rider moves, FIXED.",
     "switches": [
       "horseloanend"
@@ -330224,7 +330224,7 @@
     "bug": "a brawl that ends in friendship gives the Great Brawl moodlet to the attacker only (docs/12642)",
     "fix": "ts3fixes HorseLoanEnd.cs: brawlboth (default on), docs/12642",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2346a).",
     "expect": "Late Night (EP3) installed. EA's two calls at the end of a friendly brawl between two Sims. off: the attacked Sim gets no moodlet, BROKEN. on: he gets it, the liking is not given twice and a loser's brawl is unchanged, FIXED.",
     "switches": [
       "brawlboth"
@@ -330397,7 +330397,7 @@
     "bug": "a full protest sends a protester away when he picks up the next sign (docs/12642)",
     "fix": "ts3fixes HorseLoanEnd.cs: protestsignagain (default on), docs/12642",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2346a).",
     "expect": "University Life (EP9) installed. A protest that is exactly full asks one of its own protesters whether there is room. off: he is refused, BROKEN. on: he stays, an outsider and a protest above the limit are still refused, FIXED.",
     "switches": [
       "protestsignagain"
