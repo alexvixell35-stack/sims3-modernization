@@ -140,12 +140,41 @@ namespace Ts3Fixes
 
         static bool QcwBefore(OpportunityTargetTypes t) { return t == OpportunityTargetTypes.PreviousSource || t == OpportunityTargetTypes.PreviousTarget; }
 
+        // The requirements of the next step and of those after it (skill, career, steps before) are set aside for the time of the check: no Sim of a new game meets them.
+        static List<KeyValuePair<Opportunity.OpportunitySharedData, object[]>> QcwAside(OpportunityNames next)
+        {
+            List<KeyValuePair<Opportunity.OpportunitySharedData, object[]>> was = new List<KeyValuePair<Opportunity.OpportunitySharedData, object[]>>();
+            for (int i = 0; i < 30 && next != OpportunityNames.Undefined; i++)
+            {
+                Opportunity o = OpportunityManager.GetStaticOpportunity(next);
+                if (o == null) break;
+                Opportunity.OpportunitySharedData d = o.SharedData;
+                was.Add(new KeyValuePair<Opportunity.OpportunitySharedData, object[]>(d, new object[] { d.mRequirementList, d.mRequirementDelegate }));
+                d.mRequirementList = new System.Collections.ArrayList();
+                d.mRequirementDelegate = null;
+                next = d.mCompletionTriggerOpportunity;
+            }
+            return was;
+        }
+
+        static void QcwBack(List<KeyValuePair<Opportunity.OpportunitySharedData, object[]>> was)
+        {
+            for (int i = was.Count - 1; i >= 0; i--)
+            {
+                was[i].Key.mRequirementList = (System.Collections.ArrayList)was[i].Value[0];
+                was[i].Key.mRequirementDelegate = (Sims3.Gameplay.Opportunities.OpportunityRequirementDelegate)was[i].Value[1];
+            }
+        }
+
+        static string sQcwWhy = "";
+
         // Steps this Sim could finish without any effect, and whose next step the game would offer.
         static List<Opportunity> QcwPlans(Sim me, out int kinds)
         {
             OpportunityHistory hist = me.SimDescription.OpportunityHistory;
             List<Opportunity> plans = new List<Opportunity>();
             kinds = 0;
+            int plain = 0, open = 0;
             foreach (Opportunity o in QndQuests().Values)
             {
                 Opportunity.OpportunitySharedData d = o.SharedData;
@@ -154,14 +183,21 @@ namespace Ts3Fixes
                 if (o.GetType() != typeof(Opportunity) || o.RepeatLevel != Repeatability.Never || d.mCompletionWinChance < 100f || d.mWinCompletionDelegate != null || o.IsPrivateEyeCase
                     || (d.mWinRewardsList != null && d.mWinRewardsList.Count > 0) || o.TargetInteractionItemsDeleted
                     || !QndFree(me, o.OpportunityCategory) || hist.HasCompletedOpportunity(me, o.Guid)) continue;
+                plain++;
                 Opportunity n = OpportunityManager.GetStaticOpportunity(d.mCompletionTriggerOpportunity);
                 if (n == null || n.GetType() != typeof(Opportunity) || n.OpportunityCategory != o.OpportunityCategory || n.TargetWorldRequired != WorldName.Undefined || n.IsPrivateEyeCase
                     || QcwBefore(n.SharedData.mSourceType) || QcwBefore(n.SharedData.mTargetType) || hist.HasRejectedOpportunity(n.Guid)) continue;
+                open++;
                 OpportunityNames was = hist.GetLastOpportunity(o.OpportunityCategory);
-                hist.SetLastOpportunityGiven(o.Guid, o.OpportunityCategory);
-                if (n.IsAvailable(me)) plans.Add(o);
-                hist.SetLastOpportunityGiven(was, o.OpportunityCategory);
+                List<KeyValuePair<Opportunity.OpportunitySharedData, object[]>> aside = QcwAside(n.Guid);
+                try
+                {
+                    hist.SetLastOpportunityGiven(o.Guid, o.OpportunityCategory);
+                    if (n.IsAvailable(me)) plans.Add(o);
+                }
+                finally { QcwBack(aside); hist.SetLastOpportunityGiven(was, o.OpportunityCategory); }
             }
+            sQcwWhy = ", without effect " + plain + ", next step usable " + open + ", open for this Sim " + plans.Count;
             return plans;
         }
 
@@ -173,6 +209,7 @@ namespace Ts3Fixes
             OpportunityCategory cat = prev.OpportunityCategory;
             OpportunityNames next = prev.SharedData.mCompletionTriggerOpportunity, before = hist.GetLastOpportunity(cat);
             bool windows = ModalDialog.EnableModalDialogs;
+            List<KeyValuePair<Opportunity.OpportunitySharedData, object[]>> aside = QcwAside(next);
             try
             {
                 ModalDialog.EnableModalDialogs = false;  // EA's window then answers "no" at once
@@ -191,6 +228,7 @@ namespace Ts3Fixes
             }
             finally
             {
+                QcwBack(aside);
                 TravelUtil.PlayerMadeTravelRequest = false;
                 ModalDialog.EnableModalDialogs = windows;
                 if (m.HasOpportunity(prev.Guid)) QndRunning(m).Remove((ulong)cat);
@@ -219,7 +257,7 @@ namespace Ts3Fixes
                 return "next step offered: at a free moment " + now + ", with a trip ordered " + early + ", after that " + after + "; step finished " + over + ", still waiting " + sQcwHeld.Count
                     + "; verdict: " + (!now || !over || early ? "SETUP" : after ? "FIXED" : "BROKEN");
             }
-            return "steps at risk " + kinds + ", tried " + tried + ", none is offered to this Sim" + error + "; verdict: SETUP";
+            return "steps at risk " + kinds + sQcwWhy + ", tried " + tried + ", none is offered to this Sim" + error + "; verdict: SETUP";
         }
 
         public static object QuestChainWaitCheck(string what) { return QndCheck("questchainwait", what, kQcw, QcwForce); }
