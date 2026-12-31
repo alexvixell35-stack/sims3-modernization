@@ -162,6 +162,7 @@ const pins = (p: string, b: string): [string, boolean][] => [
   ['the gate state is reported after patching', p.includes('sRsGates = ok;') && p.includes('RsReportGates();   // now')],
   ['the stamp is nonzero only with every gate', p.includes('ViewerSend(39, sRsGates ? ') && p.includes('Substring(0, 8), 16) | 1u : 0u);')],
   ['the report is retried', /RsReportGates\(\);\r?\n\s+RsRefreshPaged/.test(sk)],
+  ['the load that marks the world skips no record', /ClReadList\(world\);[^\n]*\n\s*if \(RkMarkLoad\(g_rkPlayer, g_rkPickN, g_clSkipN\)\) [^\n]*g_rkPickN = 0, g_rkPlayer = false;/.test(rd('../../../native/ts3native/clouded-recskip-ops.inl'))],
   ['code 39 reaches recskip', rd('../../../native/ts3native/unseen.cpp').includes('if (code == 39) return RkGatesMsg(lo);')],
   ['nothing out: allowed without a page-in', p.includes('if (RecSkipNative.Stat(2) == 0 && RecSkipNative.Stat(3) == sRsPgJoined) {')],
   ['a block tells the player', p.includes('if (!allow && !quiet) RsTell(failed ? kRsFailText : kRsBlockText);') && p.includes('failed = RecSkipEnsureCore.Failed;')],

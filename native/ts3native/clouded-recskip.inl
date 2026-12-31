@@ -155,6 +155,9 @@ static int RkPlayerList(const char* p, size_t n, ClU64 exeSize, ClU64 exeTime, i
     }
     return !player ? 0 : stamp && end == rows ? 1 : -1;
 }
+// No lot list for this world (deleted, or refused for its version): this load is the mark's, which counts whole lots and writes the
+// counts down for every later game. A record left out now would be missing from them. The record list stays for the next load.
+static bool RkMarkLoad(bool player, int rows, int lots) { return player && rows > 0 && lots <= 0; }
 static bool g_rkPlayer;        // the list in g_rkPick is a player list: born decides first, only lots that load skip records
 static bool g_rkMeasuredNow;   // this world load was the measuring load (the only time the player list is written)
 static bool g_rkPageFail;      // a player page-in failed: the crash marker stays, the list is dropped at the next load

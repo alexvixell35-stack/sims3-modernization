@@ -62,6 +62,8 @@ static void RkLoadPick(const wchar_t* world) {
     const int pl = RkPlayerList((const char*)p, n, es, et, CL_IC_VERSION, g_rkPickN, g_rkGates);
     if (pl < 0 && g_rkPickN) Log("clouded: recskip player-list-rejected rows=%d gates=%lx (other game or mod build, incomplete, or the gates are not in this session)", g_rkPickN, g_rkGates), g_rkPickN = 0;
     if (pl == 1) g_rkPlayer = true;
+    ClReadList(world);  // once per world; EA's first lot comes through here before the lot list is asked
+    if (RkMarkLoad(g_rkPlayer, g_rkPickN, g_clSkipN)) Log("clouded: recskip mark-load rows=%d (no lot list for this world: nothing is skipped in this load)", g_rkPickN), g_rkPickN = 0, g_rkPlayer = false;
     wchar_t busy[MAX_PATH];
     if (g_rkPlayer && g_rkPickN && RkBusyPath(world, busy)) {
         if (GetFileAttributesW(busy) != INVALID_FILE_ATTRIBUTES) {

@@ -3060,6 +3060,22 @@ Job recskip-rec2-pickold and recskip-rec2-fixed (queue clouding-recskip-reconcil
 
 Pre-mortem: (1) the sliced lot's Done runs while recskip holds the mark: no, both on the sim thread and the recskip call is synchronous; (2) a hook inside the recskip layer load reads g_clReq as the sliced lot: it reads recskip's id, as before the change; (3) the sliced rc is lost: no, L.rc / rcReady are untouched and g_clReq is restored, so ClSliceImpl and ClDoneImpl see the same state as without recskip. Static review: only callers of RkPageInImpl are RkIcPageIn, RkExportPageIn and RkPageAllOut; ClPageInBusy itself is unchanged for every other page-in. Selftest: clouded-test.h race block asserts RkHeldReq for held, busy and free.
 
+### 57.12 The load that marks the world skipped records (2026-12-31, branch `clouding/recskip-mark`)
+
+The lot list (`lw/clouded/skip/<world>.txt`, written by the mark) and the record list (`lw/clouded/recskip/<world>.txt`, written after a measuring
+load) are two files. With the second there and the first gone (deleted, or refused because the world file changed its stamp), the next new game
+had no born lot, but the record list was still used: 244 records of Sunset Valley and 524 of Appaloosa Plains were left out of that load
+[verified, log: `recskip open rows=3538 measured=0 skipped=244` beside `born open guid=yes set=0`]. That same load marks the world. The mark
+counts what stands on each lot, so 8 community lots got too few objects (0x0908002170D57180: 9 instead of 106) and 6 lots got no row. Every
+later game then found healthy lots "different" from their mark: a bad-lot mark, a copy at the save and a notice to the player, all false.
+
+Rule: a load without a lot list skips no record (`RkMarkLoad`, asked in `RkLoadPick` after `ClReadList`; log line `clouded: recskip mark-load
+rows=N`). The record list file stays and is used again from the next load on, when the lot list exists. A list the harness wrote by hand
+(no `p` line) is not touched: its repros pick records on purpose and count them on their own.
+
+Not covered: a mark that an earlier build already wrote with records missing cannot be told from a good one. It goes away with the next change
+of the world file or when `lw/clouded/skip` is deleted.
+
 ## 58. First page-in at Play refused rc=-7 on every vacant lot; a lag now settles uncounted (2026-12-05, static, built, NOT RUN)
 
 Logs: `recloud-rc1i-1204-...-sv-recloud-rc1i-2330-ts3native.log` (re-cloud line) and `clouded-p2-rerun19-1205-...-sv-clouded-p2-2113`

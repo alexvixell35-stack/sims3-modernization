@@ -2542,6 +2542,8 @@ static void TestClouded() {
         assert(RkPlayerList(pv, strlen(pv), 0x10, 0x20, 19, 1, 0) == -1 && RkPlayerList(pv, strlen(pv), 0x10, 0x20, 19, 1, 0xAD) == -1);
         assert(RkPlayerList(p4, strlen(p4), 0x10, 0x20, 19, 1, 0xAB) == -1 && RkPlayerList(p4, strlen(p4), 0x10, 0x20, 19, 1, 0) == -1);
         assert(RkGatesMsg(0xAB) == 1 && g_rkGates == 0xAB);
+        // Sunset Valley, 244 records on the player list and no lot list: the mark counted 9 of a pool's 106 objects
+        assert(RkMarkLoad(true, 244, 0) && !RkMarkLoad(true, 67, 20) && !RkMarkLoad(false, 244, 0) && !RkMarkLoad(true, 0, 0));
         g_rkSkipped = 1;  // a skip load's count does not reach the next world's dead scan
         RkQuit();
         assert(!g_rkSkipped);
