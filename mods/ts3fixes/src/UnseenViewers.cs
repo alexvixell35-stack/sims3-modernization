@@ -204,8 +204,7 @@ namespace Ts3Fixes
         {
             sRideSeeded = false;  // docs/335: the hooks' set is not kept up on this path; walk again if it comes back
             sHeld.Clear();
-            Household h = Household.ActiveHousehold;  // docs/249: first, the table holds 32
-            if (h != null) foreach (Sim s in h.AllActors) HoldSim(s);
+            // docs/1024 §1: household Sims are no longer held at full rate (a throttle applies to all Sims); rides still are
             // LotManager.Actors: EA's list of Sims in the world (added on a lot, removed when destroyed). Queries.GetObjects<Sim>()
             // walked every world object every 5 ticks: ~5% of the sim thread on a 14,500-object save (issue #156 sampler).
             PatchCounters()[1581]++;
@@ -250,7 +249,6 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             sHeld.Clear();
             bool hhRide = false;
-            if (actors != null) foreach (Sim s in actors) HoldSim(s);
             // the household's own rides every wake (their other side may be an NPC horse); the ids join the walk's below
             // docs/335 viewerridehooks: the household's own rides are held from this list (not only from the hook set)
             bool hooks = sRideHooksIn && ShortcutOn("viewerridehooks");
@@ -333,7 +331,13 @@ namespace Ts3Fixes
 
         public class RideRunHook
         {
-            public bool MountHook() { RideNoteRun(this); return MountOrig(); }
+            public bool MountHook()
+            {
+                RideNoteRun(this);
+                if (PfMountBefore(this)) return false;  // docs/2038 horsemountltr (PetFix.cs): refused at the mount threshold
+                return MountOrig();
+            }
+
             public bool MountOrig() { return false; }  // receives Sim.Mount.Run
             public bool DismountHook() { RideNoteRun(this); return DismountOrig(); }
             public bool DismountOrig() { return false; }  // receives Sim.Dismount.Run
@@ -404,9 +408,7 @@ namespace Ts3Fixes
             try
             {
                 sHeld.Clear();
-                Household h = Household.ActiveHousehold;
-                if (h != null) foreach (Sim s in h.AllActors) HoldSim(s);
-                foreach (Sim s in Sims3.Gameplay.Core.LotManager.Actors)
+                foreach (Sim s in Sims3.Gameplay.Core.LotManager.Actors)  // no household loop: must match PushHeld (docs/1024)
                     if (s != null && RideCandidate(s) && !s.HasBeenDestroyed) HoldRide(s);
                 // a set compare below the table cap; at the cap the order picks who is cut, so it must match too
                 bool same = sHeld.Count < kHeldMax && sRideShadow.Count < kHeldMax ? LoopCostCore.SameIdSet(sRideShadow, sHeld) : LoopCostCore.SameIds(sRideShadow, sHeld);

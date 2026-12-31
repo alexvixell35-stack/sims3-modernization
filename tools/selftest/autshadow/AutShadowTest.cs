@@ -168,6 +168,11 @@ static class AutShadowTest
             cr = AutShadowCore.ContentAccepted(cn, new string[] { "ea-sc", null, "ea-sgo", "ea-ui" }, sets, other, out set);
             Check(cr == null && set == -1, "content: a module without a hash = no verdict (MVID gate)");
             Check(AutShadowCore.ContentAccepted(new string[0], new string[0], sets, other, out set) == null, "content: no modules = no verdict");
+            // docs/712 imageshaasync: wait while a hash runs, give up past the cap, check at once when none is pending
+            Check(AutShadowCore.ShaWait(false, 0, 30000) == 0 && AutShadowCore.ShaWait(false, 99999, 30000) == 0, "shawait: nothing pending = check now");
+            Check(AutShadowCore.ShaWait(true, 0, 30000) == 1 && AutShadowCore.ShaWait(true, 29999, 30000) == 1, "shawait: pending under the cap = wait");
+            Check(AutShadowCore.ShaWait(true, 30000, 30000) == 2, "shawait: pending at the cap = give up (MVID gate)");
+            Check(AutShadowCore.ShaWait(true, -5, 30000) == 1, "shawait: a negative wait (TickCount wrap) waits");
             Check(AutShadowCore.Hex(new byte[] { 0x00, 0x0f, 0xa5, 0xff }) == "000fa5ff", "content: hex is lower case, 2 digits a byte");
         }
 
@@ -264,10 +269,6 @@ static class AutShadowTest
         Check(AutShadowCore.T2Site(false, true, false) == 0 && AutShadowCore.T2Site(true, false, false) == 0
             && AutShadowCore.T2Site(true, false, true) == 0, "T2Site: sim thread or switch off runs the game's method");
         Check(AutShadowCore.T2Site(true, true, false) == 1 && AutShadowCore.T2Site(true, true, true) == 2, "T2Site: worker with the switch aborts (household: uncounted)");
-        Check(!AutShadowCore.T2Household(false, false, false, false, false), "T2Household: a non-selectable NPC outside the active household is not household");
-        Check(AutShadowCore.T2Household(true, false, false, false, false) && AutShadowCore.T2Household(false, true, false, false, false)
-            && AutShadowCore.T2Household(false, false, true, false, false) && AutShadowCore.T2Household(false, false, false, true, false)
-            && AutShadowCore.T2Household(false, false, false, false, true), "T2Household: null, destroyed, no description, selectable, active household = household");
         Check(AutShadowCore.kT2InUseTypes.Length == AutShadowCore.kT2Fire && AutShadowCore.kT2N == 7, "T2: six get_InUse types before the fire slot");
 
         // tier-2 H7-H10 (docs/126 §3): H8 no-op only for the request's autonomy with its cache on; H10 stale past 60 ticks

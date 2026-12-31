@@ -7,7 +7,8 @@
 // Config [verified apex_paths.cpp, apex_presets.cpp]: <Documents>\Electronic Arts\The Sims 3\Apex Radiance\ApexRadiance.toml,
 // one [patches.<Name>] table per switch with `enabled = true|false`; a missing table or key = the switch's default.
 
-enum { AXF_OBJECT_INDEX = 1, AXF_FAST_CACHE = 2, AXF_MEMORY_GUARD = 4, AXF_RES_LOOKUP = 8, AXF_FILE_LIST = 16, AXF_LOT = 32, AXF_FAST_MEMORY = 64 };
+enum { AXF_OBJECT_INDEX = 1, AXF_FAST_CACHE = 2, AXF_MEMORY_GUARD = 4, AXF_RES_LOOKUP = 8, AXF_FILE_LIST = 16, AXF_LOT = 32, AXF_FAST_MEMORY = 64,
+       AXF_FAST_TEXTURE = 128 };
 struct ApexSwitch { const char* name; int bit; bool def; };
 static const ApexSwitch kApexSwitch[] = {
     {"ObjectLookupIndex", AXF_OBJECT_INDEX, true}, {"FastCacheCompression", AXF_FAST_CACHE, true},
@@ -16,6 +17,7 @@ static const ApexSwitch kApexSwitch[] = {
     // the EA allocator (spin count, big-block release worker, trim): Apex owns it (docs/148 §6 #9, §7); enabledByDefault = true,
     // Steam only [verified apex-src-3.0.0 performance_patches.cpp FastMemoryPatch]
     {"FastMemory", AXF_FAST_MEMORY, true},
+    {"FastTextureCompression", AXF_FAST_TEXTURE, true},  // replaces 0x6152F0 / 0x6154B0, on by default (docs/187)
     // the lot streaming group: enabledByDefault = false in performance_patches.cpp [verified]
     {"LotLodStreaming", AXF_LOT, false},   {"LotObjectThrottle", AXF_LOT, false}, {"LotVisibilityOverride", AXF_LOT, false},
     {"LotActiveThreshold", AXF_LOT, false}, {"LotDetailRange", AXF_LOT, false}};
@@ -161,6 +163,7 @@ static int ApexVerifySite(DWORD at) {
 }
 
 static bool SaveWriteYieldToApex(DWORD site = TS3A(0x00AB12AF));  // savewrite.cpp
+static bool DxtBandsReady();  // dxtbands.cpp
 
 // Late check (zzApexRadiance.asi: its DllMain runs after ours). Apex installs its game code after the first Present + 1 s
 // [verified apex_main.cpp], so a site given back before then is seen as the game's. Only the [SaveWrite] timing call at
@@ -184,7 +187,8 @@ static DWORD WINAPI ApexLateThread(LPVOID) {
             {ts3native_counters.lsReady != 0, AXF_LOT, "[LotStream]"},
             {(ts3native_counters.vfReady | ts3native_counters.vfReady2 | ts3native_counters.vfReady3) != 0,
              AXF_OBJECT_INDEX | AXF_RES_LOOKUP | AXF_FILE_LIST | AXF_LOT, "[Verify]"},
-            {ts3native_counters.allocReady != 0, AXF_FAST_MEMORY, "[Alloc]"}};
+            {ts3native_counters.allocReady != 0, AXF_FAST_MEMORY, "[Alloc]"},
+            {DxtBandsReady(), AXF_FAST_TEXTURE, "[DxtBands]"}};
         for (const auto& l : late)
             if (l.on && (g_apexOn & l.bit)) Log("compat: Apex loaded after ts3native: %s stays installed; Apex's switch on the same site stays off", l.what);
         return 0;

@@ -1,0 +1,78 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Socializing;
+using Sims3.Gameplay.Utilities;
+
+namespace Ts3Fixes
+{
+    // Leftover EA fixes from two static audits (docs/2033). One fix is built; the doc gives the reasons the other four
+    // items were dropped or only documented. simler90's core has the same code [verified, decompiled]. Rules:
+    // LeftoversCore.cs, tools/selftest/leftovers. No counters, nothing saved; the numbers are statics read by LeftoversCheck.
+    //
+    // traitlearnempty: Relationship.ConsiderLearningAboutTargetSim (after every social of the active Sim) picks one arm of
+    //    an else-if chain: partner, target traits, target increased / reduced effectiveness, random trait. The target-trait
+    //    arm is taken whenever LHS.TargetTraits is not null and can teach only a positive entry. SocialRuleLHSBase's XML
+    //    loader gives every rule with a Trait element a list (empty for a missing `y`), and the shipped social XML writes a
+    //    Trait element in every rule, so the three later arms never run (Chat's 25% random trait included). For a rule whose
+    //    list has no positive entry the hook hides the list (null) for the length of EA's call, then puts it back; EA's
+    //    method does the rest. EA returns at once for a Sim that is not the active one, so only the hh switch reaches it.
+    public static partial class Fixes
+    {
+        static readonly FieldInfo sLftTargetTraits = typeof(SocialRuleLHSBase).GetField("mTargetTraits", kInstAll);
+        static int sLftLearn, sLftErrors;
+
+        static void ApplyLeftovers()
+        {
+            if (sLftTargetTraits == null) { AppliedLog().Add("traitlearnempty: not found: SocialRuleLHSBase.mTargetTraits"); return; }
+            Patch(typeof(Relationship), "ConsiderLearningAboutTargetSim", new Type[] { typeof(Sim), typeof(Sim), typeof(SocialRule) }, typeof(LftLearnHook), "LearnHook", "LearnOrig");
+        }
+
+        // ---- traitlearnempty ---------------------------------------------------------------------------------------
+        // The rule's LHS when its target-trait list is to be hidden for this call, else null. `saved` is the list to put back.
+        static SocialRuleLHS LftLearnLhs(Sim sim, Sim target, SocialRule rule, out List<Pair<TraitNames, bool>> saved)
+        {
+            saved = null;
+            if (rule == null || rule.LHS == null || sim == null || target == null || !ShortcutOn("traitlearnempty")) return null;
+            SocialRuleLHS lhs = rule.LHS;
+            List<Pair<TraitNames, bool>> list = lhs.TargetTraits;
+            int positives = 0;
+            if (list != null) foreach (Pair<TraitNames, bool> p in list) if (p.Second) positives++;
+            if (!LeftoversCore.SkipTargetArm(lhs.Partner == MaybeBool.True, list != null, positives)) return null;
+            if (!sim.IsActiveSim) return null;  // EA returns before the arms
+            if (!LeftoversCore.Applies(ShortcutOn("traitlearnempty"), ShortcutOn("traitlearnemptyhh"), IsPlayerSim(sim) || IsPlayerSim(target))) return null;
+            sLftLearn++;
+            saved = list;
+            return lhs;
+        }
+
+        public class LftLearnHook
+        {
+            public void LearnHook(Sim sim, Sim targetSim, SocialRule bestEffect)
+            {
+                SocialRuleLHS lhs = null;
+                List<Pair<TraitNames, bool>> saved = null;
+                try { lhs = LftLearnLhs(sim, targetSim, bestEffect, out saved); } catch (Exception) { sLftErrors++; lhs = null; saved = null; }
+                if (lhs == null) { LearnOrig(sim, targetSim, bestEffect); return; }
+                sLftTargetTraits.SetValue(lhs, null);  // shared rule object: EA's call does not yield, and it is put back below
+                try { LearnOrig(sim, targetSim, bestEffect); }
+                finally { sLftTargetTraits.SetValue(lhs, saved); }
+            }
+            public void LearnOrig(Sim sim, Sim targetSim, SocialRule bestEffect) { } // receives Relationship.ConsiderLearningAboutTargetSim(Sim, Sim, SocialRule)'s original header
+        }
+
+        // ---- check -------------------------------------------------------------------------------------------------
+        static string LftSw(string name) { return (ShortcutOn(name) ? "1" : "0") + (ShortcutOn(name + "hh") ? "1" : "0"); }
+
+        // 'status': hooks in place (1 on a full install) and how often the target-trait arm was skipped this session.
+        public static string LeftoversCheck(string op)
+        {
+            if (op != "status") return "leftovers <status>";
+            int hooks = EpSwapCount(typeof(LftLearnHook));
+            return "leftovers: status hooks=" + hooks + "/1 traitlearnempty=" + sLftLearn + " errors=" + sLftErrors
+                + " not-found=" + (sLftTargetTraits == null ? "SocialRuleLHSBase.mTargetTraits" : "none") + " switches=" + LftSw("traitlearnempty");
+        }
+    }
+}

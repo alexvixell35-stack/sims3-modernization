@@ -1,0 +1,1180 @@
+mods/ts3fixes/src/ActDelay.cs:121:                if (s == null || s.HasBeenDestroyed) return ActDelayCore.kHousehold;   // unknown counts as household
+mods/ts3fixes/src/ActDelay.cs:122:                if (s == PlumbBob.SelectedActor) return ActDelayCore.kSelected;
+mods/ts3fixes/src/ActDelay.cs:123:                return s.IsSelectable ? ActDelayCore.kHousehold : ActDelayCore.kNpc;
+mods/ts3fixes/src/ActDelay.cs:126:            catch (Exception) { return ActDelayCore.kHousehold; }
+mods/ts3fixes/src/ActDelay.cs:439:            Household h = Household.ActiveHousehold;
+mods/ts3fixes/src/ActDelayCore.cs:38:        public const int kSelected = 0, kHousehold = 1, kNpc = 2, kKinds = 3;   // row kKinds = every Sim
+mods/ts3fixes/src/ActDelayCore.cs:268:            r.Key = key; r.Type = type; r.Sim = sim; r.Kind = kind < 0 || kind >= kKinds ? kHousehold : kind; r.Auto = auto;
+mods/ts3fixes/src/ActDelayCore.cs:378:            if (kind < 0 || kind >= kKinds) kind = kHousehold;
+mods/ts3fixes/src/ActDelayCore.cs:623:            b.Append("actdelay minute: ").Append(mMinN).Append(" acted (selected ").Append(mMinByKind[kSelected]).Append(", household ").Append(mMinByKind[kHousehold])
+mods/ts3fixes/src/ActDelayCore.cs:646:            b.Append("actdelay: ").Append(Acted).Append(" acted (selected ").Append(ActedByKind[kSelected]).Append(", household ").Append(ActedByKind[kHousehold])
+mods/ts3fixes/src/AgeUpAbort.cs:46:                            + ", scope " + (sd == null ? "unknown" : sd.Household == null ? "no household" : sd.Household == Household.ActiveHousehold ? "household" : "townie"));
+mods/ts3fixes/src/AgeUpAbort.cs:120:                if (h == null || h == Household.ActiveHousehold) continue;
+mods/ts3fixes/src/AgeUpSwap.cs:91:                    if ((d.Household == Household.ActiveHousehold) != (pass == 1)) continue;
+mods/ts3fixes/src/AlarmSib1205.cs:108:                bool acts = AlarmSib1205Core.Acts(ShortcutOn("alarmteardown2"), ShortcutOn("alarmteardown2hh"), IsPlayerSim(a));
+mods/ts3fixes/src/AlarmSib1205.cs:135:                if (!AlarmSib1205Core.Acts(ShortcutOn("alarmteardown2"), ShortcutOn("alarmteardown2hh"), IsPlayerSim(me.InstanceActor))) { PatchCounters()[7521]++; return; }
+mods/ts3fixes/src/AlibiWalk.cs:19:    // Scope: never a household or selected Sim (IsPlayerSim, also with [Experimental] HouseholdToo: a teleport), never a
+mods/ts3fixes/src/AlibiWalk.cs:52:        static bool AlwActiveLot(Lot l) { return l != null && !l.IsWorldLot && (l == LotManager.ActiveLot || l == Household.ActiveHouseholdLot); }
+mods/ts3fixes/src/AlibiWalk.cs:65:                if (sim == null || sim.HasBeenDestroyed || r == null || !sim.IsHuman || IsPlayerSim(sim) || sim == PlumbBob.SelectedActor) return;
+mods/ts3fixes/src/AptLeave.cs:33:    //   NPCs (PlayerSims.cs IsNpcSim): skipped when it has a current interaction whose target lot is this lot and that is
+mods/ts3fixes/src/AptLeave.cs:277:                        player = IsPlayerSim(leavingSim);
+mods/ts3fixes/src/AptLeaveChecks.cs:123:            return s.FullName + " " + (IsNpcSim(s) ? "npc" : "household") + " " + (lot != null ? AlRoom(lot, s.RoomId) : "no lot") + " L" + s.Level
+mods/ts3fixes/src/AptLeaveChecks.cs:193:                if (!IsNpcSim(s) || !s.IsHuman || !s.SimDescription.YoungAdultOrAbove || s.Service != null || s.SimDescription.AssignedRole != null) continue;
+mods/ts3fixes/src/AptLeaveChecks.cs:255:            if (Household.ActiveHousehold == null || lot != Household.ActiveHousehold.LotHome) return "setup: N/A (EA's farewell only runs on the active household's home lot; " + lot.Name + " is not it)";
+mods/ts3fixes/src/AptLeaveChecks.cs:267:                    Sim host = PlumbBob.SelectedActor;
+mods/ts3fixes/src/AptLeaveChecks.cs:293:            Sim me = PlumbBob.SelectedActor;
+mods/ts3fixes/src/AptLeaveChecks.cs:301:                if (s == null || s.HasBeenDestroyed || !IsNpcSim(s) || !s.IsHuman || s.SimDescription == null || !s.SimDescription.YoungAdultOrAbove) continue;
+mods/ts3fixes/src/AptLeavePartyCheck.cs:51:            Sim host = PlumbBob.SelectedActor;
+mods/ts3fixes/src/AutLive.cs:427:            selectable = s.IsSelectable;
+mods/ts3fixes/src/AutLive.cs:466:            // docs/222 scope: the actor only; UfWhy 0 = unseen (never the active household or a selectable Sim)
+mods/ts3fixes/src/AutLive.cs:469:            int why0 = unseenOn ? SafeUfWhy(a.Actor) : -1;
+mods/ts3fixes/src/AutLive.cs:470:            // docs/271 [Experimental] HouseholdToo=1: a live household Sim takes the seen-NPC exact path (same pick, worker-helped);
+mods/ts3fixes/src/AutLive.cs:471:            // never the unseen direct path (AtPost reads why0, which stays kHousehold)
+mods/ts3fixes/src/AutLive.cs:472:            bool hhLift = unseenOn && !sLiveDry && why0 == UnseenFallbackCore.kHousehold && seenGame && HouseholdLift(a.Actor);
+mods/ts3fixes/src/AutLive.cs:481:                    HouseholdTooCore.SeenExactOk(why0, hhLift));
+mods/ts3fixes/src/AutLive.cs:534:                int whyR = why == 0 && L.SeenExact ? SafeUfWhy(a.Actor) : -1;
+mods/ts3fixes/src/AutLive.cs:535:                if (why == 0 && L.SeenExact && !AutLiveCore.Unseen.SeenKeep(UnseenFallbackCore.HouseholdScope(whyR) && !(hhLift && whyR == UnseenFallbackCore.kHousehold))) { uk[kCSeenHhResume]++; why = kSDropActor; }
+mods/ts3fixes/src/AutLive.cs:542:            if (L.Direct && !AutLiveCore.Unseen.Stay(SafeUfWhy(a.Actor))) { L.Direct = false; uk[kCUnSnapResume]++; }
+mods/ts3fixes/src/AutLive.cs:554:            L.CmpOn = L.UnseenDry && SwOn(kSwAutUnseenCmp) && AutLiveCore.Unseen.Stay(SafeUfWhy(a.Actor));
+mods/ts3fixes/src/AutLive.cs:1087:        // docs/222 §8 (fixes-661): the same by actor class at the push / no-pick (UfWhy 0 = unseen, else seen): searches (every
+mods/ts3fixes/src/AutLive.cs:1116:            int why = SafeUfWhy(s), b = why == 0 ? kCWorkUnseen : kCWorkSeen;
+mods/ts3fixes/src/AutLive.cs:1163:                foreach (Sim s in LotManager.Actors) if (s != null) { n++; int w = SafeUfWhy(s); if (w == 0) nu++; else if (w == UnseenFallbackCore.kHousehold) nh++; }
+mods/ts3fixes/src/AutLive.cs:1177:            int wc = SafeUfWhy(actor), cls = wc == 0 ? kCG8Unseen : kCG8Seen;
+mods/ts3fixes/src/AutLive.cs:1179:            if (wc == UnseenFallbackCore.kHousehold) { k[kCHousehold]++; if (pushed) k[kCHousehold + 1]++; }
+mods/ts3fixes/src/AutLive.cs:1184:                if (actor != null && !actor.HasBeenDestroyed && actor.LotCurrent != null && actor.Service == null && !actor.IsSelectable
+mods/ts3fixes/src/AutLive.cs:1305:        static int SafeUfWhy(Sim s)
+mods/ts3fixes/src/AutLive.cs:1307:            try { return s == null ? -1 : UfWhy(s); }
+mods/ts3fixes/src/AutLive.cs:1326:                if (!L.Snapped && f != L.ResumeFrame && !AutLiveCore.Unseen.Stay(SafeUfWhy(L.Actor))) { L.Snapped = true; k[kCUnSnapSlice]++; }
+mods/ts3fixes/src/AutLive.cs:1394:                    if (!L.CmpSnapped && !AutLiveCore.Unseen.Stay(SafeUfWhy(L.Actor))) { L.CmpSnapped = true; k[kCUnCmpSnapped]++; }
+mods/ts3fixes/src/AutLive.cs:1535:                    bool seen = !gone && inQ && !head && !AutLiveCore.Unseen.Stay(SafeUfWhy(s));
+mods/ts3fixes/src/AutLiveCore.cs:282:            // the search's path at the post: direct only with the switch on, not Dry, and the actor unseen (UfWhy 0: active
+mods/ts3fixes/src/AutLocalProbe.cs:19:    // i.e. unique pairs B9 scored. Class after the clock stops: SafeUfWhy (household, seen, unseen non-household).
+mods/ts3fixes/src/AutLocalProbe.cs:132:                int k = AutLocalProbeCore.Class(SafeUfWhy(s));
+mods/ts3fixes/src/AutLocalProbeCore.cs:17:        // UfWhy code -> class. Household, gone, not live and a failed check (-1) are household (unknown scope = household);
+mods/ts3fixes/src/AutLocalProbeCore.cs:72:        // UfWhy code (household class only) -> scope slot
+mods/ts3fixes/src/AutLocalProbeCore.cs:75:            if (why == UnseenFallbackCore.kHousehold) return kScopeHh;
+mods/ts3fixes/src/AutOffload.cs:249:                if (ShortcutOn("autofft2")) { T2Pick(sReqs[0].Actor); if (ShortcutOn("autofft2ic") && IcWorld()) { sIcN = sT2N; sIcHh = Household.ActiveHousehold; sIcSlots = AutShadowNative.Config(36) == 1; } }
+mods/ts3fixes/src/AutOffload.cs:281:            IActor sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/AutOffload.cs:335:                if (scoped && AutOffloadCore.Scope(SafeUfWhy(s)) != AutOffloadCore.kScopeApply) { PatchCounters()[cPickScope]++; continue; }
+mods/ts3fixes/src/AutOffload.cs:1577:        // docs/208 §10 autoffunseen, env: the actor by the go-live rule (SafeUfWhy 0 = unseen, not household, not selected,
+mods/ts3fixes/src/AutOffload.cs:1582:            int sc = AutOffloadCore.Scope(SafeUfWhy(s));
+mods/ts3fixes/src/AutOffload.cs:1586:                if (o != null && o != s) sc = AutOffloadCore.OtherScope(SafeUfWhy(o));
+mods/ts3fixes/src/AutOffload.cs:1593:        // broadcaster's lot and query circle unseen (UfLotSeen / UfPosUnseen, the checks inside UfWhy: a seen Sim in range must
+mods/ts3fixes/src/AutOffload.cs:1594:        // get the game's set), a Sim broadcaster and every candidate unseen by SafeUfWhy.
+mods/ts3fixes/src/AutOffload.cs:1601:            Sims3.Gameplay.CAS.Household h = Sims3.Gameplay.CAS.Household.ActiveHousehold;
+mods/ts3fixes/src/AutOffload.cs:1609:            int sc = os != null ? AutOffloadCore.Scope(SafeUfWhy(os)) : AutOffloadCore.kScopeApply;
+mods/ts3fixes/src/AutOffload.cs:1612:                if (w.Sims[i] != null && !w.Sims[i].HasBeenDestroyed) sc = AutOffloadCore.Scope(SafeUfWhy(w.Sims[i]));
+mods/ts3fixes/src/AutOffloadCore.cs:91:        // docs/208 §10 autoffunseen: scope of one Sim from its UfWhy code (UnseenFallbackCore.k*; -1 = UfWhy threw).
+mods/ts3fixes/src/AutOffloadCore.cs:98:            if (why == UnseenFallbackCore.kHousehold || why == UnseenFallbackCore.kGoalHousehold) return kScopeHousehold;
+mods/ts3fixes/src/AutonomyFailCooldown.cs:36:    //   changes. Household rule: it is still a skip, so household, selected and unknown-scope Sims (IsPlayerSim, not the
+mods/ts3fixes/src/AutonomyFailCooldown.cs:37:    //   HouseholdToo-liftable HouseholdExempt) are never recorded or refused; their failures are only counted [1364]
+mods/ts3fixes/src/AutonomyFailCooldown.cs:112:    //   sim-minutes; the next role pass retries. Household and selected Sims are never touched (IsPlayerSim); gated by this
+mods/ts3fixes/src/AutonomyFailCooldown.cs:276:                int v = AfcRow.Verdict(ShortcutOn("autonomyfailcooldown"), IsPlayerSim(s), ShortcutOn("autonomyfailcooldownhh"));
+mods/ts3fixes/src/AutonomyFailCooldown.cs:314:                AfcPusher imm = AfcRow.ImmGate(i.Autonomous, i.Hidden, IsPlayerSim(a), ShortcutOn("autonomyfailcooldownimm")) ? AfcImmOffer(i.InteractionDefinition, a) : null;  // an NPC's only with the switch
+mods/ts3fixes/src/AutonomyFailCooldown.cs:371:                bool hh = IsPlayerSim(a);
+mods/ts3fixes/src/AutonomyFailCooldown.cs:501:            if (!ShortcutOn("autonomyfailcooldown") || IsPlayerSim(a)) return;
+mods/ts3fixes/src/AutQueue.cs:86:        // household = household, selected or unknown scope (IsPlayerSim); a destroyed Sim's entry is skipped by EA: no turn for it
+mods/ts3fixes/src/AutQueue.cs:90:            return s != null && !s.HasBeenDestroyed && IsPlayerSim(s) ? AutQueueCore.kKindHousehold : AutQueueCore.kKindNpc;
+mods/ts3fixes/src/AutQueue.cs:211:            try { Sims3.Gameplay.CAS.Household h = Sims3.Gameplay.CAS.Household.ActiveHousehold; if (h != null) sims = h.CurrentMembers.Count; } catch (Exception) { }
+mods/ts3fixes/src/AutQueue.cs:250:            bool fixedNow = r == high && high.First.Value == h1 && moved && w == AutQueueCore.kHousehold && run == 1 && high.Count == 3 && low.Count == 2;
+mods/ts3fixes/src/AutQueue.cs:263:                && AutQueueCore.Decide(true, true, 2, 2) == AutQueueCore.kNpc && AutQueueCore.Decide(true, true, 1, 2) == AutQueueCore.kHousehold && AutQueueCore.MaxRun(0) == 1;
+mods/ts3fixes/src/AutQueueCore.cs:11:        public const int kEa = 0, kHousehold = 1, kNpc = 2;  // the pick: EA's head / the first household entry / the first NPC entry
+mods/ts3fixes/src/AutQueueCore.cs:21:            return run >= maxRun ? kNpc : kHousehold;
+mods/ts3fixes/src/AutQueueCore.cs:58:            LinkedListNode<T> pick = what == kHousehold ? hh : what == kNpc ? npc : head;
+mods/ts3fixes/src/AutQueueCore.cs:59:            LinkedList<T> list = what == kHousehold ? hhList : what == kNpc ? npcList : ea;
+mods/ts3fixes/src/AutShadow.cs:1027:            q.Id = ++sNextId; q.Mode = mode; q.Actor = actor; q.Aut = a; q.C = c; q.Hh = HouseholdExempt(actor);  // docs/271: IsPlayerSim unless [Experimental] HouseholdToo=1
+mods/ts3fixes/src/AutShadow.cs:2051:                q.T2Hh = HouseholdExempt(actor);  // household rule (PlayerSims.cs; docs/271 HouseholdToo); AutShadowCore.T2Household is its offline model
+mods/ts3fixes/src/AutShadowCore.cs:123:        // (household or selected) or in the active household = household. The live code calls Fixes.IsPlayerSim (PlayerSims.cs),
+mods/ts3fixes/src/AutShadowLists.cs:134:            "Sims3.Gameplay.Actors.Sim::get_IsActiveSim()",
+mods/ts3fixes/src/AutShadowLists.cs:140:            "Sims3.Gameplay.Actors.Sim::get_IsSelectable()",
+mods/ts3fixes/src/AutShadowLists.cs:235:            "Sims3.Gameplay.Autonomy.MetaAutonomyTuning::IsSomeActiveHouseholdSimAtTheVenue(Sims3.Gameplay.Interfaces.IMetaObject)",
+mods/ts3fixes/src/AutShadowLists.cs:236:            "Sims3.Gameplay.Autonomy.MetaAutonomyTuning::IsSomeActiveHouseholdSimAtTheVenueInternal(Sims3.Gameplay.Interfaces.IMetaObject)",
+mods/ts3fixes/src/AutShadowLists.cs:272:            "Sims3.Gameplay.CAS.Household::get_ActiveHousehold()",
+mods/ts3fixes/src/AutShadowLists.cs:450:            "Sims3.Gameplay.Core.PlumbBob::get_SelectedActor()",
+mods/ts3fixes/src/AutShadowLocal.cs:17:    // HouseholdToo local exact path, piece 3 (docs/276 rank 5, docs/data/tier2-local-phase-handoff.md §2 L2): the local
+mods/ts3fixes/src/AutShadowLocal.cs:20:    // Switch autt2local (default off) AND [Experimental] HouseholdToo=1 (default 0): off = AutShadowLocalCore.Post answers
+mods/ts3fixes/src/AutShadowLocal.cs:36:    // Household Sims: AutShadowLocalCore.Post lets a household-scope actor through only with HouseholdLift (switch on, live
+mods/ts3fixes/src/AutShadowLocal.cs:74:            sLocRec = HouseholdTooOn();  // piece 5: record the game's C2 only when a post can follow (flag off = nothing recorded)
+mods/ts3fixes/src/AutShadowLocal.cs:95:                bool hhToo = HouseholdTooOn();
+mods/ts3fixes/src/AutShadowLocal.cs:97:                int why = hhToo ? SafeUfWhy(actor) : -1;
+mods/ts3fixes/src/AutShadowLocal.cs:98:                bool lift = hhToo && why == UnseenFallbackCore.kHousehold && HouseholdLift(actor);
+mods/ts3fixes/src/AutShadowLocal.cs:99:                int code = AutShadowLocalCore.Post(ShortcutOn("autt2local"), hhToo, a.CurrentSearchType == AutonomySearchType.Autonomy,
+mods/ts3fixes/src/AutShadowLocal.cs:124:            q.Id = ++sNextId; q.Mode = mode; q.Actor = actor; q.Aut = a; q.C = sLocC; q.Hh = HouseholdExempt(actor);
+mods/ts3fixes/src/AutShadowLocal.cs:379:        // with HouseholdToo=1 at the open; the replay walks the live maps at the cut, so a map change between B9 and the cut
+mods/ts3fixes/src/AutShadowLocalCore.cs:3:    // HouseholdToo local exact path, piece 2 (docs/276 rank 5, docs/data/tier2-local-phase-handoff.md L1 + L2 pure part):
+mods/ts3fixes/src/AutShadowLocalCore.cs:6:    // [Experimental] HouseholdToo=1 (both default 0); flag off = Post never answers kPost.
+mods/ts3fixes/src/AutShadowLocalCore.cs:13:        // switchOn = autt2local; hhTooOn = [Experimental] HouseholdToo (Fixes.HouseholdTooOn); managerSearch = search type
+mods/ts3fixes/src/AutShadowLocalCore.cs:16:        // runsLocal = ShouldRunLocalAutonomy; busy = a request in flight; why = SafeUfWhy of the actor (-1 = failed check);
+mods/ts3fixes/src/AutShadowLocalCore.cs:17:        // lift = Fixes.HouseholdLift(actor). Household scope goes through only when lifted and the flag is on; not live, gone
+mods/ts3fixes/src/AutShadowLocalCore.cs:19:        public static int Post(bool switchOn, bool hhTooOn, bool managerSearch, bool forceLocal, bool overriddenLot, bool forceSolo,
+mods/ts3fixes/src/AutShadowLocalCore.cs:22:            if (!switchOn || !hhTooOn) return kOff;
+mods/ts3fixes/src/AutShadowLocalCore.cs:25:            if (why == UnseenFallbackCore.kHousehold) { if (!lift) return kScopeHh; }
+mods/ts3fixes/src/BarCloseOrphan.cs:23:    // staggered exit). Household, selected and unknown-scope Sims (IsPlayerSim) always run EA's body unchanged.
+mods/ts3fixes/src/BarCloseOrphan.cs:69:                if (IsPlayerSim(sim)) { c[4231]++; return false; }
+mods/ts3fixes/src/BarCloseOrphan.cs:84:                if (sBcoProbe && r && !IsPlayerSim(sim)) sBcoProbePushed++;
+mods/ts3fixes/src/BarCloseOrphan.cs:114:                    foreach (Sim s in lot.GetAllActors()) { if (IsPlayerSim(s)) hh = true; else npc++; }
+mods/ts3fixes/src/BarStaffCheck.cs:21:    // Nobody / SelectedHousehold / SelectedActor / OwnerList locks (velvet ropes do let Bartender roles through,
+mods/ts3fixes/src/BasementSweep.cs:115:                bool hh = IsPlayerSim(sim);
+mods/ts3fixes/src/BasementSweep.cs:209:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/Batch12Checks.cs:156:            Sim s = Sims3.Gameplay.Core.PlumbBob.SelectedActor;
+mods/ts3fixes/src/Batch12Checks.cs:226:            try { Sim s = Sims3.Gameplay.Core.PlumbBob.SelectedActor;  f = s == null || ReferenceEquals(LdTarget(true, s, null), s); c = s == null || LdTarget(false, s, null) == null; } catch (Exception) { }
+mods/ts3fixes/src/Batch13Checks.cs:47:            try { Sim s = PlumbBob.SelectedActor; f = HeExtra(false, true) == 1 && HeExtra(true, false) == 2 && (s == null || ReferenceEquals(HeCredit(true, s, null), s)); c = HeExtra(false, false) == 0 && HeCredit(false, s, null) == null; } catch (Exception) { }
+mods/ts3fixes/src/Batch582bChecks.cs:8:        // DoorLockOwnerCheck run: a SelectedActor lock to a gone owner opens; a SelectedHousehold lock to a gone owner is
+mods/ts3fixes/src/Batch582bChecks.cs:18:            bool fixedNow = on && DlDecide(CommonDoor.tLock.SelectedActor, false, true, 0, 0) == kDlAnybody
+mods/ts3fixes/src/Batch582bChecks.cs:23:            bool ctlResident = DlDecide(CommonDoor.tLock.SelectedActor, true, true, 0, 0) == kDlKeep && DlDecide(CommonDoor.tLock.SelectedHousehold, true, true, 0, 0) == kDlKeep;
+mods/ts3fixes/src/Batch582bLogic.cs:26:        // [verified, decompiled] CommonDoor keeps mLockOwner (SelectedActor / SelectedHousehold locks) after that Sim died or
+mods/ts3fixes/src/Batch582bLogic.cs:30:        // inherits every lock. Result: a door locked to a gone Sim admits nobody (SelectedActor), or only the gone Sim's new
+mods/ts3fixes/src/Batch582bLogic.cs:33:        // re-checked against the lot's current household: a SelectedActor lock whose owner is not a resident opens
+mods/ts3fixes/src/Batch582bLogic.cs:65:                case CommonDoor.tLock.SelectedActor: return ownerResident ? kDlKeep : kDlAnybody;
+mods/ts3fixes/src/Batch582bLogic.cs:91:                if (t != CommonDoor.tLock.SelectedActor && t != CommonDoor.tLock.SelectedHousehold && t != CommonDoor.tLock.OwnerList) continue;
+mods/ts3fixes/src/Batch582bLogic.cs:513:        // [verified, decompiled] StarLight.DoReset (lit light) clears its use list, then adds PlumbBob.SelectedActor and calls
+mods/ts3fixes/src/Batch582bLogic.cs:562:                        if (a == PlumbBob.SelectedActor)
+mods/ts3fixes/src/Batch582fLogic.cs:258:                if (s == null || !s.IsSelectable) return false;  // EA returns before the throw for these
+mods/ts3fixes/src/Batch582hLogic.cs:130:        // `(createdSim != null && createdSim.IsSelectable) || victimSim.IsSelectable`, then reads createdSim.IsFemale: with a
+mods/ts3fixes/src/Batch582hLogic.cs:156:                    if (victimSim != null && naughtySimDesc != null && BtThrows(naughtySimDesc.CreatedSim != null, victimSim.IsSelectable))
+mods/ts3fixes/src/Batch588Logic.cs:182:        // [verified, decompiled] HouseholdTooBigDemographic and HouseholdTooSmallDemographic copy constructors assign
+mods/ts3fixes/src/Batch588Logic.cs:188:        static readonly Type sCdBig = SpType("HouseholdTooBigDemographic"), sCdSmall = SpType("HouseholdTooSmallDemographic");
+mods/ts3fixes/src/Batch588Logic.cs:195:            sCdMissing = SpNames("HouseholdTooBigDemographic.mLotsOverfull", sCdBigDict, "HouseholdTooSmallDemographic.mLotsUnderfull", sCdSmallDict);
+mods/ts3fixes/src/Batch588Logic.cs:221:        // [verified, decompiled] HouseholdTooBig, HouseholdTooSmall and HorsePopulation Add(HouseholdCreationSpec) look the
+mods/ts3fixes/src/Batch588Logic.cs:238:            sLlMissing = SpNames("HouseholdTooBigDemographic.mLotsOverfull", sCdBigDict, "mSimsOver", sLlBigSims, "HouseholdTooSmallDemographic.mLotsUnderfull", sCdSmallDict,
+mods/ts3fixes/src/Batch588Logic.cs:735:            Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/Batch588Logic.cs:885:            bool selectable = sim != null && sim.IsSelectable;
+mods/ts3fixes/src/Batch593Logic.cs:75:                    bool hh = sim != null && sim.Household != null && sim.Household == Household.ActiveHousehold;
+mods/ts3fixes/src/Batch593Logic.cs:280:        // objects). HarvestPlant.UpdateGardeningSkillJournal credits mushroom collecting to PlumbBob.SelectedActor, not
+mods/ts3fixes/src/Batch593Logic.cs:392:                Sim credit = HeCredit(true, sHeActor, PlumbBob.SelectedActor);
+mods/ts3fixes/src/BathroomWait.cs:59:                DiagLine("bathroomwait: " + s.FullName + (s == PlumbBob.SelectedActor ? " (active)" : "") + ": " + what + ", speed " + GameUtils.GetGameTimeSpeedLevel());
+mods/ts3fixes/src/BathroomWait.cs:69:                Household h = Household.ActiveHousehold;
+mods/ts3fixes/src/BathroomWait.cs:146:            if (cur != null && PlumbBob.SelectedActor != null && s != PlumbBob.SelectedActor && cur.Target == PlumbBob.SelectedActor) return "with the active Sim";
+mods/ts3fixes/src/BathTwin.cs:57:                int d = BathTwinCore.Decide(ShortcutOn("bathtwin"), ShortcutOn("bathtwinhh") || !IsPlayerSim(sim), facility, human, auto, to != null);
+mods/ts3fixes/src/BirthRoute.cs:221:            bool npc = IsNpcSim(mom);
+mods/ts3fixes/src/BirthRouteChecks.cs:83:                sb.Append(s.FullName).Append(IsPlayerSim(s) ? " household" : " npc").Append(p is PetPregnancy ? " pet" : "")
+mods/ts3fixes/src/BlockedUse.cs:114:        static string BuWho(Sim s) { return s == PlumbBob.SelectedActor ? "selected" : IsPlayerSim(s) ? "household" : "npc"; }
+mods/ts3fixes/src/BlockedUse.cs:251:            int d = BlockedUseCore.Decide(kind, IsPlayerSim(sim), ShortcutOn("blockeduse"), ShortcutOn("blockedusehh"));
+mods/ts3fixes/src/BlockedUse.cs:359:            if (step == BlockedUseCore.kSnap && k.Seat && IsPlayerSim(sim) && !SrHhSnapOk(sim, s.Pos[pick])) step = BlockedUseCore.kKeep;  // seatsnaphh (DoorSeat.cs): household, selected and unknown-scope Sims snap only when unseen at the Sim and at the seat
+mods/ts3fixes/src/BlockedUse.cs:815:            Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/BoatGetOutDiag.cs:135:        static bool BgoNpc(Sim s) { return IsNpcSim(s); }
+mods/ts3fixes/src/BoatGetOutDiag.cs:137:        static string BgoScope(Sim s) { return IsPlayerSim(s) ? "household" : "npc"; }
+mods/ts3fixes/src/BoatPlace.cs:57:                if (oh == null || oh == Sims3.Gameplay.CAS.Household.ActiveHousehold) return false;
+mods/ts3fixes/src/BoatPlace.cs:80:                if (IsPlayerSim(sim) || sim.Household == null || !BoatTownie(boat)) return pos;
+mods/ts3fixes/src/BoatRoamCap.cs:28:    // Household rule: Fixes.HouseholdExempt, and IsPlayerSim as well since this cuts an interaction (HouseholdToo never lifts a
+mods/ts3fixes/src/BoatRoamCap.cs:29:    // cut, docs/271); unknown scope and the selected Sim count as household (IsPlayerSim), and so does a boat with any
+mods/ts3fixes/src/BoatRoamCap.cs:76:            if (HouseholdExempt(sim) || IsPlayerSim(sim)) return true;
+mods/ts3fixes/src/BoatRoamCap.cs:80:                    if (occ[i] != null && IsPlayerSim(occ[i])) return true;
+mods/ts3fixes/src/BoatRouteNull.cs:30:                        VlLog("boatroutenull", "boatroutenull: " + a.FullName + " (" + (IsPlayerSim(a) ? "household" : "npc") + ") seated in " + b.GetType().Name
+mods/ts3fixes/src/BoatTaxiMemo.cs:27:    // Any occupant household, selected or of unknown scope (IsPlayerSim, never lifted by HouseholdToo: a skip): untouched.
+mods/ts3fixes/src/BoatTaxiMemo.cs:105:                if (occ[i] == null || IsPlayerSim(occ[i])) return true;
+mods/ts3fixes/src/BoatTaxiMemo.cs:133:                        if (IsPlayerSim(sim)) { c[1269]++; return false; }
+mods/ts3fixes/src/BoatTrip.cs:102:        static bool BtTownie(Sim s) { return !IsPlayerSim(s) && s.Household != null; }
+mods/ts3fixes/src/BoatTrip.cs:217:                    if (lot != null && !lot.IsWorldLot && (lot.IsHouseboatLot() || sBtDeadLots.ContainsKey(lot.LotId) || lot.Household == Sims3.Gameplay.CAS.Household.ActiveHousehold)) continue;
+mods/ts3fixes/src/BoatTrip.cs:487:                        if (BtRealLot(start) && UfWhy(sim) == 0)
+mods/ts3fixes/src/BoatTrip.cs:539:                            if (sim.Posture is SittingInBoat && boat.Driver == sim && !boat.HasBeenDestroyed && UfWhy(sim) == 0)  // step 4 puts the Sim ashore up to 120 m on: unseen only
+mods/ts3fixes/src/BoatTrip.cs:649:                    if (UfWhy(sim) == 0 && Simulator.CurrentTask == sim.ObjectId && !(sim.RoutingComponent != null && sim.RoutingComponent.IsRouting)
+mods/ts3fixes/src/BookCarry.cs:244:                Household active = Household.ActiveHousehold;
+mods/ts3fixes/src/BookCarry.cs:255:                    if (IsPlayerSim(s) || home == null || home == activeLot) continue;  // household rule (PlayerSims.cs): sd != null after it
+mods/ts3fixes/src/BookHand.cs:96:            return sim.FullName + ", household " + (sim.Household != null && sim.Household == Household.ActiveHousehold ? "yes" : "no")
+mods/ts3fixes/src/BoxStallWait.cs:146:                    int d = BoxStallWaitCore.Decide(waited, BswHorseGone(w.Horse), HouseholdExempt(a), on, hh, Instantiator.kBoxStallWaitMinutes);
+mods/ts3fixes/src/BridgeGuard.cs:149:                + (sim.IsInActiveHousehold ? " (household)" : " (npc)") + ", bridge " + bo);
+mods/ts3fixes/src/BuffFix.cs:74:                if (want == passed || !BuffFixCore.Applies(ShortcutOn("fulfilledaxis"), ShortcutOn("fulfilledaxishh"), IsPlayerSim(bm.Actor))) return passed;
+mods/ts3fixes/src/BuffFix.cs:86:                if (bi == null || bi.mAxisEffected != MoodAxis.Fulfilled || !BuffFixCore.Applies(ShortcutOn("fulfilledaxis"), ShortcutOn("fulfilledaxishh"), IsPlayerSim(bm.Actor))) return;
+mods/ts3fixes/src/BuffFix.cs:118:                if (want == moodValue || !BuffFixCore.Applies(ShortcutOn("zeromoodbuffs"), ShortcutOn("zeromoodbuffshh"), IsPlayerSim(bm.Actor))) return moodValue;
+mods/ts3fixes/src/BuffFix.cs:134:            if (!BuffFixCore.Applies(ShortcutOn("meditatementalcat"), ShortcutOn("meditatementalcathh"), IsPlayerSim(bm.Actor))) return null;
+mods/ts3fixes/src/BuffFix.cs:166:                if (!BuffFixCore.Applies(true, hh, IsPlayerSim(s))) continue;
+mods/ts3fixes/src/BuffFix.cs:188:                if (!BuffFixCore.TravelSkip(true, BuffFixCore.Applies(ShortcutOn("travelbuffsideeffects"), ShortcutOn("travelbuffsideeffectshh"), IsPlayerSim(bm.Actor)))) return false;
+mods/ts3fixes/src/BuffSharedStateChecks.cs:37:                if (s == null || s.HasBeenDestroyed || s.IsSelectable || s.Household == Household.ActiveHousehold || s.BuffManager == null || s.SimDescription == null) continue;
+mods/ts3fixes/src/BuffUpdate.cs:89:                if (Household.ActiveHousehold != null)
+mods/ts3fixes/src/BuffUpdate.cs:90:                    foreach (Sim s in Household.ActiveHousehold.AllActors)
+mods/ts3fixes/src/BunkMakeBed.cs:76:            if (BlockedUseCore.Decide(true, IsPlayerSim(sim), ShortcutOn("bunkmakebed"), ShortcutOn("bunkmakebedhh")) != BlockedUseCore.kGo)
+mods/ts3fixes/src/BunkMakeBed.cs:178:            Sim sim = PlumbBob.SelectedActor;
+mods/ts3fixes/src/BurglarApt.cs:101:            Lot home = Household.ActiveHouseholdLot;
+mods/ts3fixes/src/CamSafe.cs:204:            if (s == null || s.HasBeenDestroyed || s == PlumbBob.SelectedActor) return false;
+mods/ts3fixes/src/CamSafe.cs:205:            bool npc = !IsPlayerSim(s);
+mods/ts3fixes/src/CamSafe.cs:218:        // (IsPlayerSim), seated in this vehicle, not in a hidden room, its camera half judged by CsTownieCamera (the Sim's
+mods/ts3fixes/src/CamSafe.cs:225:            if (s == null || s.HasBeenDestroyed || vehicle == null || s == PlumbBob.SelectedActor || IsPlayerSim(s) || s.Parent != vehicle) return false;
+mods/ts3fixes/src/CamSafe.cs:243:                bool npc = !IsPlayerSim(s);
+mods/ts3fixes/src/CandidateLoops.cs:74:                    if (sim == null || !sim.IsInActiveHousehold || sTraceLines >= 200 || !ShortcutOn("routefaillog")) return;
+mods/ts3fixes/src/CandidateLoops.cs:203:            Sim sim = PlumbBob.SelectedActor;
+mods/ts3fixes/src/Career2.cs:162:            bool household = BeeperEndCore.HouseholdScope(sim != null, sim != null && IsPlayerSim(sim));
+mods/ts3fixes/src/CarpetFailMemo.cs:41:                        if (HouseholdExempt(actor) && !ShortcutOn("carpetfailmemohh")) c[5738]++;
+mods/ts3fixes/src/CarTrip.cs:36:    // Scope (CarTripCore.Track): a human NPC (never household or selected: IsPlayerSim) driving a Car: an NPC car, a taxi with
+mods/ts3fixes/src/CarTrip.cs:101:                if (IsPlayerSim(sim)) { sCtHhLegs++; return null; }
+mods/ts3fixes/src/CarTrip.cs:137:        static bool CtActiveLot(Lot l) { return l != null && !l.IsWorldLot && (l == LotManager.ActiveLot || l == Household.ActiveHouseholdLot); }
+mods/ts3fixes/src/CarTrip.cs:143:                if (o != null && o != sim && (pool == null || !pool.IsNpcDriver(o) || IsPlayerSim(o))) return false;
+mods/ts3fixes/src/CarTrip.cs:328:            if (!sCtAny || sim == null || sim.SimDescription == null || IsPlayerSim(sim)) return;
+mods/ts3fixes/src/CasTrimKeep.cs:58:            Household active = Household.ActiveHousehold;
+mods/ts3fixes/src/CasTrimKeep.cs:60:            Sim selected = PlumbBob.SelectedActor;
+mods/ts3fixes/src/CasTrimKeep.cs:65:                if (IsPlayerSim(s)) CtKeepSim(s.SimDescription);  // household, selected, unknown scope (PlayerSims.cs)
+mods/ts3fixes/src/CelebrityFans.cs:64:            int scope = HhSharedCore.Scope(true, true, IsPlayerSim(a) || IsPlayerSim(b), on, on && hh);  // hh needs the base
+mods/ts3fixes/src/CelebrityFansChecks.cs:61:                && s.IsHuman && !IsPlayerSim(s) && s.InteractionQueue != null;
+mods/ts3fixes/src/CelebrityImpress.cs:46:            int s = CelebrityFansCore.ImpressScope(!(target.Posture is Sim.SocializingPosture), IsPlayerSim(actor) || IsPlayerSim(target),
+mods/ts3fixes/src/CleanDefer.cs:103:                int scope = HhSharedCore.Scope(true, LswHuman(a), IsPlayerSim(a), ShortcutOn("cleandefer"), ShortcutOn("cleandeferhh"));
+mods/ts3fixes/src/ClipWait.cs:283:            if (IsPlayerSim(sim)) c[kClwHousehold]++;
+mods/ts3fixes/src/CloudedBorn.cs:1025:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/CloudedBornUrn.cs:82:            try { player = d != null && CloudedIdentityCore.BornDescPlayer(Household.ActiveHousehold != null, d.IsDead, d.Household != null, d.CreatedSim != null, IsPlayerDesc(d)); }
+mods/ts3fixes/src/CloudedCatchUp.cs:95:            if (Household.ActiveHousehold == null) return "mechanisms=none " + head + " unknown-scope";
+mods/ts3fixes/src/CloudedCatchUp.cs:96:            if (lot.Household != null && lot.Household == Household.ActiveHousehold) return "mechanisms=none " + head + " household";
+mods/ts3fixes/src/CloudedCensus.cs:125:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/CloudedCore.cs:65:            kHouseholdProperty = 6, kHouseboat = 7, kSimsOn = 8, kHouseholdNear = 9, kCameraNear = 10, kSimRefers = 11,
+mods/ts3fixes/src/CloudedCore.cs:334:            int[] rule = { kActive, kHome, kHouseholdProperty, kHouseboat, kSimsOn, kHouseholdNear, kCameraNear, kSimRefers, kScriptRefers, kFutureWorld, kResidential, kOccupied, kPurchasable, kUntaggedVenue, kTombOrShell };
+mods/ts3fixes/src/CloudedCore.cs:363:            int[] rule = { kActive, kHome, kHouseholdProperty, kHouseboat, kOccupied, kSimsOn, kHouseholdNear, kSelectedNear, kSimRefers, kScriptRefers,
+mods/ts3fixes/src/CloudedCore.cs:388:            int[] rule = { kActive, kHome, kHouseholdProperty, kHouseboat, kSimsOn, kHouseholdNear, kCameraNear, kSimRefers, kScriptRefers, kFutureWorld, kResidential, kOccupied, kPurchasable, kUntaggedVenue, kTombOrShell };
+mods/ts3fixes/src/CloudedDayReplay.cs:67:            if (active == null || Household.ActiveHousehold == null) return "unknown-scope runs=" + runs;
+mods/ts3fixes/src/CloudedDayReplay.cs:68:            if (lot.Household != null && lot.Household == Household.ActiveHousehold) return "household runs=" + runs;
+mods/ts3fixes/src/CloudedHolderCheck.cs:31:                if (lot == null || (communityOnly && !lot.IsCommunityLot) || lot == Household.ActiveHouseholdLot) continue;
+mods/ts3fixes/src/CloudedHouseboats.cs:41:                Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/CloudedHouseboats.cs:56:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/CloudedHouseboatsCore.cs:18:        public const int kCandidate = 0, kHouseholdBoat = 1, kHouseholdSails = 2, kNoGangway = 3, kHullNotDocked = 4, kHullOffDock = 5,
+mods/ts3fixes/src/CloudedHouseboatsCore.cs:28:            if (householdSails) return kHouseholdSails;
+mods/ts3fixes/src/CloudedHouseboatsCore.cs:29:            if (hull && hullHousehold) return kHouseholdBoat;
+mods/ts3fixes/src/CloudedIdentity.cs:24:    // Household, selected and unknown-scope Sims: their holders are never released (IsPlayerDesc), so a lot they hold refuses.
+mods/ts3fixes/src/CloudedIdentity.cs:334:                    if (IsPlayerDesc(d)) return "household or unknown Sim works here";
+mods/ts3fixes/src/CloudedIdentityUrn.cs:182:                return CloudedIdentityCore.DeadDescPlayer(Household.ActiveHousehold != null, d.IsDead, d.Household != null, d.CreatedSim != null, IsPlayerDesc(d));
+mods/ts3fixes/src/CloudedMapTag.cs:85:            Patch(typeof(RabbitHoleMapTag), "get_ContainsNonActiveHouseholdSims", typeof(MtHooks), "OthersHook", "OthersOrig");
+mods/ts3fixes/src/CloudedMapTag.cs:99:            Patch(typeof(ShellMapTag), "get_ContainsNonActiveHouseholdSims", typeof(MtShellHooks), "OthersHook", "OthersOrig");
+mods/ts3fixes/src/CloudedMapTagCore.cs:21:                case "get_ContainsNonActiveHouseholdSims": case "get_SimsInside": case "get_LotAddress":
+mods/ts3fixes/src/CloudedRabbitHoleHousehold.cs:218:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/CloudedRabbitHoleHousehold.cs:270:                Household ah = Household.ActiveHousehold;
+mods/ts3fixes/src/CloudedRabbitHoleHousehold.cs:490:            if (!a.IsSelectable && Sims3.Gameplay.Situations.Party.IsGuestAtAParty(a)) return false;
+mods/ts3fixes/src/CloudedRabbitHoleHousehold.cs:498:            return !(auto && a.IsSelectable && c.CurLevel.HasCarpool && c.CarpoolEnabled && c.HoursUntilWork >= Career.kHoursBeforeStartCarpoolArrives);
+mods/ts3fixes/src/CloudedRabbitHoleLive.cs:62:                if (d == null) return CloudedRhLiveCore.kHousehold;
+mods/ts3fixes/src/CloudedRabbitHoleLive.cs:64:                if (h == null || h == Household.ActiveHousehold) return CloudedRhLiveCore.kHousehold;
+mods/ts3fixes/src/CloudedRabbitHoleLive.cs:67:                return s == Sim.ActiveActor ? CloudedRhLiveCore.kHousehold : CloudedRhLiveCore.kInstantiated;
+mods/ts3fixes/src/CloudedRabbitHoleLive.cs:69:            catch (Exception) { return CloudedRhLiveCore.kHousehold; }
+mods/ts3fixes/src/CloudedRabbitHoleLive.cs:351:            foreach (KeyValuePair<SimDescription, RhHeld> kv in sRhHeld) { held++; if (RhScope(kv.Key) == CloudedRhLiveCore.kHousehold) hhHeld++; }
+mods/ts3fixes/src/CloudedRecloud.cs:75:    // [5235] page rows paged in (page files read). Household Sims: never; [Experimental] HouseholdToo never applies (destroy +
+mods/ts3fixes/src/CloudedRecloud.cs:284:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/CloudedRecloud.cs:700:                case RecloudCore.kTokHousehold: k.Id = h.HouseholdId; sRcTokHh[k.Id] = o; break;
+mods/ts3fixes/src/CloudedRecloud.cs:721:                case RecloudCore.kTokHousehold:
+mods/ts3fixes/src/CloudedRecloud.cs:778:                if (!kinds.TryGetValue(o.ObjectId.Value, out kind)) kind = RecloudCore.kHousehold; // new since the page set was read
+mods/ts3fixes/src/CloudedRecloud.cs:1171:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/CloudedRecloud.cs:1186:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/CloudedReplay.cs:38:        // docs/370 §48 B1 (I-660-59): calls of EA's TreasureChestEP10.OnHouseholdChanged that passed its ActiveHousehold test this
+mods/ts3fixes/src/CloudedReplay.cs:82:                if (Household.ActiveHousehold != null)
+mods/ts3fixes/src/CloudedRhLiveCore.cs:33:        public const int kUnseen = 0, kInstantiated = 1, kHousehold = 2;
+mods/ts3fixes/src/CloudedTimeStatue.cs:81:            try { foreach (Sim s in g.ActorsUsingMe) if (IsPlayerSim(s)) { used = true; break; } } catch (Exception) { used = true; }
+mods/ts3fixes/src/CloudedVenues.cs:68:            if (household) who = Sims3.Gameplay.Core.PlumbBob.SelectedActor;
+mods/ts3fixes/src/CloudedWorldTypes.cs:219:                    int[] thr = (int[])ft.GetField("kHouseholdWorthUiThresholds", st).GetValue(null), idx = (int[])ft.GetField("kHouseholdWorthUiIndices", st).GetValue(null);
+mods/ts3fixes/src/ComboChecks.cs:292:                if (IsNpcSim(s) && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsServicePerson) { organizer = s; break; }
+mods/ts3fixes/src/ComboRabbitHole.cs:527:                    if (validate && (bool)sRhHouseholdJobOnLot.Invoke(occ, new object[] { Household.ActiveHousehold, lot })) return null;  // EA stops at the first valid lot
+mods/ts3fixes/src/Compaction.cs:322:            Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/Compaction.cs:325:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/Compaction.cs:424:                if (sel != null && PlumbBob.SelectedActor != sel) PlumbBob.ForceSelectActor(sel);
+mods/ts3fixes/src/CompatResolve.cs:29:    // for every Sim; stairwaitend keeps household and unknown-scope Sims waiting, HouseholdExempt).
+mods/ts3fixes/src/CompatResolve.cs:293:        // §7). Household, selected and unknown-scope moms (IsNpcSim false) keep the 1-minute re-have, as in BrHave.
+mods/ts3fixes/src/CompatResolve.cs:370:            bool current = mom.SimDescription.Pregnancy == p, npc = IsNpcSim(mom);
+mods/ts3fixes/src/CompatResolve.cs:412:            if (IsNpcSim(mom) && st.Attempts >= 2) BrPlaceNearHospital(mom, queued.Target as RabbitHole);
+mods/ts3fixes/src/CompatResolveChecks.cs:51:                    if (mom == null && s.IsFemale && s.SimDescription.Pregnancy == null && IsPlayerSim(s) == hh && s.InteractionQueue != null) { mom = s; continue; }
+mods/ts3fixes/src/CompatResolveChecks.cs:75:            bool on = ShortcutOn("birthroute"), npc = m != null && IsNpcSim(m);
+mods/ts3fixes/src/CompatResolveCore.cs:17:        //                copy puts in its own mSleepingTasks (SweTasksOf); household Sims keep the wait (HouseholdExempt).
+mods/ts3fixes/src/ConvTurn.cs:84:                if (Household.ActiveHousehold == null) throw new InvalidOperationException("convturn start: no active household");
+mods/ts3fixes/src/ConvTurn.cs:85:                foreach (Sim a in Household.ActiveHousehold.AllActors)
+mods/ts3fixes/src/ConvTurn.cs:87:                    foreach (Sim b in Household.ActiveHousehold.AllActors)
+mods/ts3fixes/src/ConvTurn.cs:119:                    if (Household.ActiveHousehold != null)
+mods/ts3fixes/src/ConvTurn.cs:120:                        foreach (Sim s in Household.ActiveHousehold.AllActors)
+mods/ts3fixes/src/ConvTurn.cs:182:            if (Household.ActiveHousehold != null)
+mods/ts3fixes/src/ConvTurn.cs:183:                foreach (Sim s in Household.ActiveHousehold.AllActors)
+mods/ts3fixes/src/CrowdPort.cs:50:    // only with crowdporthh (the experimental HouseholdToo flag does not lift this: these are teleports).
+mods/ts3fixes/src/CrowdPort.cs:90:        // Teleports: the household exemption is the plain player-Sim test, not the HouseholdToo-aware one.
+mods/ts3fixes/src/CrowdPort.cs:91:        static bool CpScope(Sim s) { return ShortcutOn("crowdporthh") || !IsPlayerSim(s); }
+mods/ts3fixes/src/CrowdPort.cs:414:            Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/DanceFloorDiag.cs:231:            bool hh = s.Household != null && s.Household == Household.ActiveHousehold;
+mods/ts3fixes/src/DanceFloorDiag.cs:232:            return s.FullName + " (household " + (hh ? "yes" : "no") + (s.IsSelectable ? ", selectable" : "") + ")";
+mods/ts3fixes/src/DatingProfile.cs:71:                if (h == null || h == Household.ActiveHousehold) continue;
+mods/ts3fixes/src/DeadRefs.cs:322:            Household active = Household.ActiveHousehold;
+mods/ts3fixes/src/DeadRefs.cs:1486:            Household active = Household.ActiveHousehold;
+mods/ts3fixes/src/DeadRefs.cs:1492:                if (IsPlayerSim(s) || s.IsPet || !d.IsValidDescription || !d.TeenOrAbove) continue;  // PlayerSims.cs: d != null after it
+mods/ts3fixes/src/DeadRefs.cs:1510:            Household active = Household.ActiveHousehold;
+mods/ts3fixes/src/DeadRefs.cs:1515:                if (IsPlayerSim(s) || s.IsPet || d == except || !d.IsValidDescription || !d.TeenOrAbove) continue;  // PlayerSims.cs: d != null after it
+mods/ts3fixes/src/DeadRefs.cs:1594:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/DeadRefsDescRev.cs:559:                        if (s == null || s.HasBeenDestroyed || !s.InWorld || IsPlayerSim(s) || s.IsPet || s.SimDescription == null) continue;
+mods/ts3fixes/src/DeadSimCount.cs:91:                Household act = Household.ActiveHousehold;
+mods/ts3fixes/src/DeadSimCount.cs:94:                IActor sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/DeadSimHolders.cs:45:                Household act = Household.ActiveHousehold;
+mods/ts3fixes/src/DeadSimHolders.cs:159:                if (Household.ActiveHousehold == null) return;
+mods/ts3fixes/src/DeadSimHolders.cs:206:                Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/DeadSimHolders.cs:208:                IActor sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/DeadSimHolders.cs:284:                Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/DeadSimHolders.cs:286:                IActor sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/DeadSimHolders.cs:315:        // Household rule for a gone Sim object: the scope of its description's live Sim (IsPlayerSim, or the selected Sim); with
+mods/ts3fixes/src/DeadSimHolders.cs:325:                if (now != null && now != s) return IsPlayerSim(now);
+mods/ts3fixes/src/DetailPrio603.cs:14:    // `foreach (Sim s in Household.ActiveHousehold.AllActors) if (s.LotCurrent == this && s.RabbitHoleCurrent == null)
+mods/ts3fixes/src/DetailPrio603.cs:33:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/DetailPrio603.cs:61:            Household activeHousehold = Household.ActiveHousehold;
+mods/ts3fixes/src/DetailPrio603.cs:65:                foreach (Sim allActor in Household.ActiveHousehold.AllActors)
+mods/ts3fixes/src/DetailPrio603.cs:86:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/DetailPrio603.cs:158:                Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/DishPileCap.cs:123:            Household act = Household.ActiveHousehold;
+mods/ts3fixes/src/DishPileCap.cs:131:                    bool activeHome = l == Household.ActiveHouseholdLot || (act != null && l.Household == act);
+mods/ts3fixes/src/DishPileCap.cs:134:                    foreach (Sim s in l.GetSims()) if (IsPlayerSim(s)) { player = true; break; }  // household rule: unknown scope counts
+mods/ts3fixes/src/DishPileCap.cs:162:            string kind = l == Household.ActiveHouseholdLot ? "ACTIVE HOUSEHOLD HOME" : l.IsWorldLot ? "world lot" : l.IsCommunityLot ? "community " + l.CommercialLotSubType : l.Household != null ? "residential, household " + l.Household.Name : "residential, empty";
+mods/ts3fixes/src/DishPileCapCore.cs:14:        // selected or unknown-scope Sim on it (IsPlayerSim), and a lot the camera can see (UfLotSeen) are never touched.
+mods/ts3fixes/src/DisposeSpread.cs:64:            if (s != null && IsPlayerSim(s)) return false;  // household rule (PlayerSims.cs)
+mods/ts3fixes/src/DnpRemovalKeys.cs:55:                    if (IsPlayerSim(s)) continue;  // townie Sims only (PlayerSims.cs: household, selected, unknown skipped)
+mods/ts3fixes/src/DoorMirror.cs:140:                return IsPlayerSim(s) ? f | DoorChannel.kActHousehold : f;
+mods/ts3fixes/src/DoorMirror.cs:152:                    return DoorChannel.kActNotSim | (s == null || IsPlayerSim(s) ? DoorChannel.kActHousehold : 0);
+mods/ts3fixes/src/DoorMirrorCore.cs:15:        public const uint kLockMax = 6;     // CommonDoor.tLock: Nobody 0, SelectedActor 1, SelectedHousehold 2, Anybody 3, Pets 4, OwnerList 5, VIPRoom 6
+mods/ts3fixes/src/DoorSeat.cs:110:                int d = DoorSeatCore.Decide(true, human, IsPlayerSim(s), ShortcutOn("doorseat"), ShortcutOn("doorseathh"));
+mods/ts3fixes/src/DoorSeat.cs:236:            return DoorSeatCore.Decide(true, human, IsPlayerSim(s), ShortcutOn("seatreach"), ShortcutOn("seatreachhh")) == DoorSeatCore.kGo;
+mods/ts3fixes/src/DoorSeat.cs:284:                bool srcSeen = sim == null || sim == PlumbBob.SelectedActor || UcOnScreen(sim) || !FarFromCamera(sim.Position);
+mods/ts3fixes/src/DoorSeat.cs:380:            Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/DoorSeat.cs:451:            Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/DoorSeat.cs:462:            Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/DoorSeat.cs:516:            Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/DoorSeat.cs:563:            Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/DoorSeat.cs:631:            Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/DoorSeat.cs:659:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/DoorShare.cs:108:                bool command = ia != null && DshIsPlayerCommand(cmdSim == PlumbBob.SelectedActor || cmdSim.IsSelectable, ia.Autonomous,
+mods/ts3fixes/src/DormantProbe.cs:20:    //   - no player Sim (IsPlayerSim) and no visitor is on it: every Sim on it lives there (LotHome == the lot);
+mods/ts3fixes/src/DormantProbe.cs:69:            Household h = lot.Household, act = Household.ActiveHousehold;
+mods/ts3fixes/src/DormantProbe.cs:77:                if (IsPlayerSim(s) || s.LotHome != lot) return false;  // player Sim or visitor
+mods/ts3fixes/src/DormantProbe.cs:86:            if (s == null || IsPlayerSim(s)) return 0;
+mods/ts3fixes/src/DormantProbe.cs:185:                if (lot == null || lot.IsWorldLot || !lot.IsResidentialLot || lot.Household == null || lot.Household == Household.ActiveHousehold) continue;
+mods/ts3fixes/src/EaBugs500b.cs:26:    //   so player Sims are left out (IsPlayerSim) and the off arm counts every prediction EA's plan proved wrong (4032).
+mods/ts3fixes/src/EaBugs500b.cs:41:                bool player = IsPlayerSim(actor);
+mods/ts3fixes/src/EaFixes.cs:207:                        if (IsPlayerDesc(d) || d.Household.IsSpecialHousehold) continue;  // townies only (PlayerSims.cs)
+mods/ts3fixes/src/EaNullGuards.cs:26:    // household or unknown-scope owner (IsPlayerDesc) runs EA's body unchanged, as does a level or skill manager EA's body
+mods/ts3fixes/src/EaNullGuards.cs:53:                if (IsPlayerDesc(d)) { PatchCounters()[4054]++; GiveOrig(); return; }
+mods/ts3fixes/src/EaSpread.cs:323:                if (!actor.IsSelectable)
+mods/ts3fixes/src/EaVacation.cs:500:                    Household h = Household.ActiveHousehold;
+mods/ts3fixes/src/EaVacation.cs:511:                    Household h = Household.ActiveHousehold;
+mods/ts3fixes/src/EaVacation.cs:521:                    Household h = Household.ActiveHousehold;
+mods/ts3fixes/src/EaVacation.cs:550:                    if (t.IsActiveSim) foreach (Sim o in t.Household.Sims) if (o != t) { PlumbBob.SelectActor(o); break; }
+mods/ts3fixes/src/ElevHold.cs:162:                if (sd == null || sd.CreatedSim == null || IsPlayerSim(sd.CreatedSim)) player++;  // unknown counts as household
+mods/ts3fixes/src/ElevParked.cs:73:                            int r = ElevParkedCore.Decide(ShortcutOn("elevparked"), ShortcutOn("elevparkedhh") || !IsPlayerSim(sim), d.mIsOpen, here, ep.IsElevatorEmpty());
+mods/ts3fixes/src/ElevSkip.cs:167:                bool npc = !IsPlayerSim(a);
+mods/ts3fixes/src/ElevSkip.cs:186:                bool selected = a == PlumbBob.SelectedActor;
+mods/ts3fixes/src/ElevSkip.cs:256:                    bool npc = !IsPlayerSim(s);
+mods/ts3fixes/src/EmptyPick2.cs:78:            bool acts = EmptyPick2Core.Acts(ShortcutOn("emptypick2"), ShortcutOn("emptypick2hh"), actor != null && IsPlayerSim(actor));
+mods/ts3fixes/src/EnvBcProbes.cs:100:        // not on the camera lot; IsPlayerSim as the explicit household / selected / unknown-scope exemption). HouseholdToo never
+mods/ts3fixes/src/EnvBcProbes.cs:131:            return !IsPlayerSim(o) && AutOffloadCore.Scope(SafeUfWhy(o)) == AutOffloadCore.kScopeApply;
+mods/ts3fixes/src/EnvListExact.cs:236:                    int sc = AutOffloadCore.Scope(SafeUfWhy(s));
+mods/ts3fixes/src/EnvListExact.cs:237:                    if (IsPlayerSim(s) || sc == AutOffloadCore.kScopeHousehold || sc == AutOffloadCore.kScopeUnknown) { c[cEx + 10]++; return false; }
+mods/ts3fixes/src/EnvListExact.cs:313:                int sc = AutOffloadCore.Scope(SafeUfWhy(s));
+mods/ts3fixes/src/EnvListExact.cs:314:                int k = IsPlayerSim(s) || sc == AutOffloadCore.kScopeHousehold || sc == AutOffloadCore.kScopeUnknown ? 0 : sc == AutOffloadCore.kScopeSeen ? 1 : 2;
+mods/ts3fixes/src/EpBatch1aLogic.cs:80:                        Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/EpBatch1bLogic.cs:131:        // pays, then `mCurrentPerformer.IsSelectable` throws. Fix: RouteToTipJar reports failure when the performer is gone
+mods/ts3fixes/src/EventChecks.cs:128:                if (IsNpcSim(s) && s.InWorld && s.LotCurrent != null && s.SimDescription.IsHuman && s.SimDescription.TeenOrAbove
+mods/ts3fixes/src/EventChecks.cs:255:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/EventRouteRetry.cs:44:    // untouched. The same anchor serves comboprotest's protest routes (docs/551). NPC scope everywhere: IsNpcSim.
+mods/ts3fixes/src/EventRouteRetry.cs:195:                bool npc = IsNpcSim(s);
+mods/ts3fixes/src/EventRouteRetry.cs:285:                    if (rung != 1 || !IsNpcSim(me)) return -1;
+mods/ts3fixes/src/EventRouteRetry.cs:290:                if (!IsNpcSim(partner)) return -1;  // the jig is re-placed only around an NPC mayor
+mods/ts3fixes/src/EventRouteRetry.cs:318:            if (mayor.HasBeenDestroyed || mayor.IsRouting || mayor.CurrentInteraction != link || !IsNpcSim(mayor)) return;
+mods/ts3fixes/src/EventRouteRetry.cs:355:                if (s != keepA && s != keepB && IsNpcSim(s)) list.Add(s);
+mods/ts3fixes/src/ExitCbSweep.cs:50:                    try { removed += ExitCbSweepSim(s, IsPlayerSim(s), ref longest); }  // player (PlayerSims.cs): killed actions only
+mods/ts3fixes/src/FacilityPlan.cs:623:            Sims3.Gameplay.CAS.Household h = Sims3.Gameplay.CAS.Household.ActiveHousehold;
+mods/ts3fixes/src/FacilitySlot.cs:129:                Lot lot = Sims3.Gameplay.CAS.Household.ActiveHousehold == null ? null : Sims3.Gameplay.CAS.Household.ActiveHousehold.LotHome;
+mods/ts3fixes/src/FailReplanBoat.cs:18:    // KindDeadlines rule (UfWhy kHeld = every camera test passed, UfVehicleNpcOnly = held only by the boat, no household or
+mods/ts3fixes/src/FailReplanBoat.cs:58:                    if (rider != null && flag) { why = SafeUfWhy(rider); npcOnly = why == UnseenFallbackCore.kHeld && UfVehicleNpcOnly(rider); }
+mods/ts3fixes/src/FailReplanBoatCore.cs:16:        // heldUnseen: UfWhy answered kHeld for the driver (every household and camera test passed; the Sim is held by something);
+mods/ts3fixes/src/FakeMetaSeen.cs:196:            Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/FakeMetaSeen.cs:198:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/FamilyBath.cs:135:            int scope = HhSharedCore.Scope(true, true, IsPlayerSim(sim) || IsPlayerSim(user), ShortcutOn("familybath"), ShortcutOn("familybathhh"));
+mods/ts3fixes/src/FarHold.cs:22:    // scope not readable) is asked on every Hook A call for a parked lot and by FarParkLot. [Experimental] HouseholdToo
+mods/ts3fixes/src/FarHold.cs:23:    // is not read: a hold is a skip (docs/346 §3.6), so the Sim test is IsPlayerSim, not HouseholdExempt.
+mods/ts3fixes/src/FarHold.cs:90:                Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/FarHold.cs:92:                Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/FarHold.cs:95:                foreach (Sim s in lot.GetAllActors()) if (IsPlayerSim(s)) return true;  // selectable or unknown-scope Sim on the lot
+mods/ts3fixes/src/FarHold.cs:183:                    Lot home = Household.ActiveHousehold == null ? null : Household.ActiveHousehold.LotHome;
+mods/ts3fixes/src/FarObj.cs:30:    // household, selected or unknown-scope Sim (IsPlayerSim, [Experimental] HouseholdToo not read: a skip) excludes its
+mods/ts3fixes/src/FarObj.cs:141:        // Sims outside the active household that count as the player's (IsPlayerSim: selectable, or scope unknown), as of
+mods/ts3fixes/src/FarObj.cs:155:                Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/FarObj.cs:156:                Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/FarObj.cs:363:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/FarObj.cs:364:            Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/FarObj.cs:378:                    if (!IsPlayerSim(s)) continue;
+mods/ts3fixes/src/FarObjModel.cs:18:        public const int kHouseholdRows = X1 | X2 | X3 | X4 | X6 | X8;
+mods/ts3fixes/src/FarObjModel.cs:88:                if ((excl & kHouseholdRows) != 0) ExclHousehold++; else ExclOther++;
+mods/ts3fixes/src/FarSimShadow.cs:30:    // FsInputs.Excl, the per-frame scope poll EP6, both ids of a drift pair EP7); the test is IsPlayerSim, so
+mods/ts3fixes/src/FarSimShadow.cs:31:    // [Experimental] HouseholdToo is not read (docs/345 §10). Counter householdInFar must stay 0.
+mods/ts3fixes/src/FarSimShadow.cs:255:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/FarSimShadow.cs:256:            Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/FarSimShadow.cs:290:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/FarSimShadow.cs:365:                Household act = Household.ActiveHousehold;
+mods/ts3fixes/src/FarSimShadow.cs:368:                if (s == PlumbBob.SelectedActor || s.IsSelectable) return FM.XSelected;
+mods/ts3fixes/src/FarSimShadow.cs:369:                if (IsPlayerSim(s)) return FM.XUnknownScope;  // the shared predicate exempts it for a reason not named above
+mods/ts3fixes/src/FarSimShadow.cs:419:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/FarSimShadow.cs:447:                Household act = Household.ActiveHousehold;
+mods/ts3fixes/src/FarSimShadow.cs:518:            Household act = Household.ActiveHousehold;
+mods/ts3fixes/src/FarSimShadow.cs:530:                if (o == null || rel.LTR == null || IsPlayerDesc(o) || IsPlayerDesc(d)) continue;  // EP7: never a pair with a household, selected or unknown-scope side
+mods/ts3fixes/src/FarSimShadow.cs:614:                if (IsPlayerSim(s) || !sFsSims.TryGetValue(other, out os) || IsPlayerSim(os)) { sFsDriftSkipped++; continue; }
+mods/ts3fixes/src/FewerPlans.cs:97:                    if (on != null && on.IsHouseboatLot() && on != Household.ActiveHouseholdLot)
+mods/ts3fixes/src/FewerPlans.cs:197:            if (lot == Household.ActiveHouseholdLot || sim.Position != (Vector3)sStuckLoc.GetValue(helper) || sim.SimInRabbitHolePosture) return true;
+mods/ts3fixes/src/FglFamily.cs:115:                    if (HouseholdExempt(FibTaskSim()) && !ShortcutOn("fglnmemohh")) c[kFgfMemoExempt]++;
+mods/ts3fixes/src/FglFamily.cs:219:            if (HouseholdExempt(FibTaskSim()) && !ShortcutOn("fglnsaneanyhh"))
+mods/ts3fixes/src/FglFamily.cs:274:                if (fix && HouseholdExempt(FibTaskSim()) && !ShortcutOn("fglnadjroomhh")) { c[kFgfAdjExempt]++; fix = false; }
+mods/ts3fixes/src/FglFamily.cs:373:                if ((HouseholdExempt(a) || HouseholdExempt(b)) && !ShortcutOn("fglsocialmidhh")) { c[kFgsExempt]++; return false; }
+mods/ts3fixes/src/FglFamily.cs:445:            Household h = Household.ActiveHousehold;
+mods/ts3fixes/src/FglFamily.cs:458:                    if ((HouseholdExempt(FibTaskSim()) || FgpHouseholdLot(lot)) && !ShortcutOn("fglropfloorhh")) c[kFgpFloorExempt]++;
+mods/ts3fixes/src/FglInBound.cs:213:            if (HouseholdExempt(FibTaskSim()) && !ShortcutOn("fglinboundhh")) { PatchCounters()[kFibExempt]++; return -1; }
+mods/ts3fixes/src/FieldTripAdult.cs:29:    //     sets mTriggeredCarpoolHome, then books the bus to `PlumbBob.SelectedActor.LotHome`: with no selected Sim at that
+mods/ts3fixes/src/FieldTripAdult.cs:170:                            Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/FieldTripAdult.cs:171:                            bool any = trip.Adult != null && trip.Adult.IsSelectable && trip.Adult.LotHome != null;
+mods/ts3fixes/src/FieldTripAdult.cs:173:                                if (s != null && s.IsSelectable && s.LotHome != null) any = true;
+mods/ts3fixes/src/FightOrphan.cs:29:    // are never touched (IsPlayerSim, not the HouseholdToo-liftable HouseholdExempt). Arenas are left alone (EA's arena
+mods/ts3fixes/src/FightOrphan.cs:49:                    if (w == null || IsPlayerSim(s) || !FightOrphaned(s, w.Target)) continue;
+mods/ts3fixes/src/FightStayCap.cs:24:    // (IsPlayerSim, also with HouseholdToo: a release is a cut); arenas are skipped; Sims in Throw / Catch are left alone (a pair is never broken mid-throw).
+mods/ts3fixes/src/FightStayCap.cs:63:                if (now - since <= kFightStayMinutes || IsPlayerSim(s) || s.HasExitReason()) continue;  // a release is a cut: never lifted by HouseholdToo
+mods/ts3fixes/src/FireClip.cs:204:            int d = FireClipCore.Decide(true, IsPlayerSim(actor), ShortcutOn("fireclip"), ShortcutOn("firecliphh"));
+mods/ts3fixes/src/FireClip.cs:225:            pol.Slack = kFcpSlack; pol.MaxDy = kFcpMaxDy; pol.ClipOk = true; pol.SnapOk = true; pol.SnapUnseenOnly = IsPlayerSim(actor); pol.RoomLocked = roomLocked;
+mods/ts3fixes/src/FireClip.cs:318:            int d = FireClipCore.Decide(true, IsPlayerSim(actor), ShortcutOn("fireclip"), ShortcutOn("firecliphh"));
+mods/ts3fixes/src/FireGreet.cs:17:    // UpdateVisibleLotsForActiveHousehold / UngreetLotIfNoOneIsInside drop the greeting as soon as no Sim of the household
+mods/ts3fixes/src/Fixes.cs:714:            ApplyPortalAsk();          // docs/987 §2 (PortalAsk.cs): portalask / portalaskhh / portalasklog, off by default; swaps Sim.OnPortalPathPlan only when the package has kPortalAsk, kPortalAskHousehold or kPortalAskLog True
+mods/ts3fixes/src/Fixes.cs:804:        // [302] overwatchstuckslice: longest stretch seen at the IsSelectable hook (us) (OverwatchStuck.cs, docs/145 §12).
+mods/ts3fixes/src/Fixes.cs:1794:        // [1057] householdtoo (PlayerSims.cs HouseholdExempt, docs/271, ts3native [Experimental] HouseholdToo=1): household, selected or
+mods/ts3fixes/src/Fixes.cs:2356:                case "autt2local": return false;  // docs/276 rank 5 piece 2+: HouseholdToo local exact path (AutShadowLocalCore.cs); nothing reads it before piece 3, and it also needs [Experimental] HouseholdToo=1
+mods/ts3fixes/src/Fixes.cs:2533:                case "goalhhexempt": return Instantiator.kGoalHouseholdExempt;
+mods/ts3fixes/src/Fixes.cs:2761:                case "portalaskhh": return Instantiator.kPortalAskHousehold;  // off (PortalAsk.cs: portalask for household, selected and unknown-scope Sims too)
+mods/ts3fixes/src/Fixes.cs:2862:                case "unstuckhh": return Instantiator.kUnstuckHousehold;  // Unstuck.cs: the same for household and selected Sims and pets (stands alone), off
+mods/ts3fixes/src/Fixes.cs:3854:                if (sim.LotHome != home || sim.LotCurrent == home || home == Household.ActiveHouseholdLot) return false;
+mods/ts3fixes/src/Fixes.cs:3933:            if (Household.ActiveHousehold == null) return;
+mods/ts3fixes/src/Fixes.cs:3934:            foreach (Sims3.Gameplay.Actors.Sim s in Household.ActiveHousehold.AllActors)
+mods/ts3fixes/src/Fixes.cs:4018:            bool noSpot = ShortcutOn("safespotnospot") && !HouseholdExempt(sim);  // household, selected and unknown-scope Sims keep EA's three fresh tries
+mods/ts3fixes/src/Fixes.cs:4110:        static bool SafeSpotRadiusOn(Sims3.Gameplay.Actors.Sim sim) { return FixGateCore.Cap(ShortcutOn("safespotradius"), HouseholdExempt(sim)); }
+mods/ts3fixes/src/Fixes.cs:4280:            bool household = IsPlayerSim(sim) || sim.SimDescription == null || UfWhy(sim) != 0;  // household rule: unknown scope counts as household
+mods/ts3fixes/src/Fixes.cs:4429:                    if (s == null || s.LotCurrent == null || s.LotCurrent.IsWorldLot || IsPlayerSim(s) || s.SimDescription == null || UfWhy(s) != 0) continue;
+mods/ts3fixes/src/Fixes.cs:4509:            if (IsPlayerSim(sim)) return false;  // household rule (PlayerSims.cs)
+mods/ts3fixes/src/Fixes.cs:4601:            if (!HouseboatOk(lot) || lot.BuildableShells.Length > 0 || lot == Household.ActiveHouseholdLot) return false;
+mods/ts3fixes/src/Fixes.cs:4764:                if (IsPlayerSim(sim) || sim.Household == null || lot == null || lot.IsWorldLot || lot.BuildableShells.Length > 0 || lot == Household.ActiveHouseholdLot) return false;
+mods/ts3fixes/src/FixGateCore.cs:7:        // selected or of unknown scope (docs/CLAUDE.md household rule). exempt = Fixes.HouseholdExempt(sim).
+mods/ts3fixes/src/FlagWait.cs:84:            if (HhSharedCore.Scope(true, true, IsPlayerSim(waiter), on, hh) == HhSharedCore.kGo) return true;
+mods/ts3fixes/src/FollowVeh.cs:80:            if (IsPlayerSim(leader)) return true;
+mods/ts3fixes/src/FollowVeh.cs:82:                if (!FvGone(followers[i]) && IsPlayerSim(followers[i])) return true;
+mods/ts3fixes/src/FollowVeh.cs:151:                    if (FvGone(s) || !s.IsHuman || !s.SimDescription.TeenOrAbove || IsPlayerSim(s) || s.SimRoutingComponent == null) continue;
+mods/ts3fixes/src/FridgeBusy.cs:142:                if (f == null || !object.ReferenceEquals(f.Line, q) || !ShortcutOn(IsPlayerSim(a) ? "fridgelinehh" : "fridgeline")) return;
+mods/ts3fixes/src/FridgeFf.cs:67:            bool npc = !IsPlayerSim(a);
+mods/ts3fixes/src/FridgeFf.cs:68:            if (!npc && a == PlumbBob.SelectedActor) return false;
+mods/ts3fixes/src/FridgeFf.cs:82:            bool npc = !IsPlayerSim(a);
+mods/ts3fixes/src/FridgeFf.cs:86:            bool selected = a == PlumbBob.SelectedActor;
+mods/ts3fixes/src/FridgeShare.cs:332:                bool unseen = !IsPlayerSim(w) && sN > 0 && lN == 0 && FfUnseen(f, w, slot, FrsSide(f, 1));  // household and selected Sims are never unseen: the on-screen (beside the slot) path
+mods/ts3fixes/src/FridgeShare.cs:364:            bool headGo = HhSharedCore.Scope(true, FrsHumanUser(head), IsPlayerSim(head), on, ShortcutOn("fridgesharehh")) == HhSharedCore.kGo;
+mods/ts3fixes/src/FridgeShare.cs:436:                bool unseen = !IsPlayerSim(a) && sN > 0 && lN == 0 && waiting == 0 && FfUnseen(f, a, FrsSlot(f), FrsSide(f, 1));  // household and selected Sims are never unseen: the on-screen (beside the slot) path
+mods/ts3fixes/src/FridgeShare.cs:525:            if (playRouteFail && !ShortcutOn(IsPlayerSim(a) ? "fridgelinehh" : "fridgeline")) a.PlayRouteFailure();
+mods/ts3fixes/src/FridgeSkip.cs:56:            Household h = Household.ActiveHousehold;
+mods/ts3fixes/src/FridgeSkip.cs:97:                        int d = TendSkipCore.Decide(ShortcutOn("fridgeskip"), ShortcutOn("fridgeskiphh"), IsPlayerSim(sim));
+mods/ts3fixes/src/FrontDoorNull.cs:53:            Household active = Household.ActiveHousehold;
+mods/ts3fixes/src/FrontDoorNull.cs:104:                        case FrontDoorNullCore.kHousehold:
+mods/ts3fixes/src/FrontDoorNullCore.cs:12:        public const int kHousehold = 4;  // the player's household lot without frontdoornullhh
+mods/ts3fixes/src/FrontDoorNullCore.cs:26:            if (householdLot && !hhOn) return kHousehold;
+mods/ts3fixes/src/FrontRoom.cs:67:            Household active = Household.ActiveHousehold;
+mods/ts3fixes/src/H4Core.cs:20:        // scope for the same message: 2 = unseen non-household (UfWhy 0 only), 1 = a seen NPC, 0 = household, selected or unknown
+mods/ts3fixes/src/HhSearchProbe.cs:45:                if (s == null || AutLocalProbeCore.Class(SafeUfWhy(s)) != AutLocalProbeCore.kHh) return;
+mods/ts3fixes/src/HhSearchProbe.cs:55:                int reason = HhSearchRec.Reason(a.IsRunningLocalAutonomy, s.Conversation != null && s.IsActiveSim && !auto, auto, ok, s.IsSelectable,
+mods/ts3fixes/src/HhSearchProbe.cs:101:                int why = SafeUfWhy(s);
+mods/ts3fixes/src/HhSearchProbe.cs:109:                    rec = new HhSearchRec(d != null ? d.FirstName : id.ToString("x"), d != null && d.IsPet, s.IsSelectable);
+mods/ts3fixes/src/HhSearchProbe.cs:121:                Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/HhShared.cs:25:        static bool HhPlayerOrder(InteractionInstance ii) { return ii != null && HhSharedCore.PlayerOrder(true, ii.Autonomous, IsPlayerSim(ii.InstanceActor)); }
+mods/ts3fixes/src/HhShared.cs:80:            Sims3.Gameplay.CAS.Household h = Sims3.Gameplay.CAS.Household.ActiveHousehold;
+mods/ts3fixes/src/HiddenRoom.cs:23:    // hiddenroomnpc (off by default): every 10 sim-minutes, an NPC (PlayerSims.cs IsNpcSim) standing in a hidden room on a
+mods/ts3fixes/src/HiddenRoom.cs:150:                    if (IsPlayerSim(s))
+mods/ts3fixes/src/HiddenRoomChecks.cs:124:            if (pick == null || pick == "active") probes.Add(new KeyValuePair<string, Sim>("selected", PlumbBob.SelectedActor));
+mods/ts3fixes/src/HiddenRoomChecks.cs:183:                if (resident ? lives : !lives && s.Service == null && IsNpcSim(s)) return s;
+mods/ts3fixes/src/HiddenRoomChecks.cs:358:                sb.Append("sim ").Append(s.FullName).Append(IsPlayerSim(s) ? " household" : " npc").Append(" lot ").Append(lot.LotId.ToString("X"))
+mods/ts3fixes/src/HiddenRoomChecks.cs:377:        // Places one adult NPC (never the active household or a selected Sim: IsNpcSim) directly inside the lot's first
+mods/ts3fixes/src/HiddenRoomChecks.cs:391:                if (!IsNpcSim(s) || !s.IsHuman || !s.SimDescription.TeenOrAbove || s.Service != null || s.SimDescription.IsTombMummy) continue;
+mods/ts3fixes/src/HiddenRoomChecks.cs:501:                    if (hid) HrEvent("in  " + s.FullName + (IsPlayerSim(s) ? " household" : " npc") + " room " + s.RoomId + " on " + LotName(lot) + " (first seen there), doing " + HrDoing(s));
+mods/ts3fixes/src/HiddenRoomChecks.cs:505:                    HrEvent("in  " + s.FullName + (IsPlayerSim(s) ? " household" : " npc") + " room " + s.RoomId + " on " + LotName(lot) + " from room " + st.Room + " on " + LotName(st.Lot)
+mods/ts3fixes/src/HiddenRoomChecks.cs:573:                return "sim " + hex + " = " + by + " of " + s.FullName + (IsPlayerSim(s) ? " (household)" : " (npc)") + " objectId " + s.ObjectId.Value.ToString("X")
+mods/ts3fixes/src/HiddenRoomChecks.cs:604:                if (cp != null) child = cp.Child != null ? cp.Child.FullName + (IsPlayerSim(cp.Child) ? " (household)" : " (npc)") + " objectId " + cp.Child.ObjectId.Value.ToString("X") : "posture without child";
+mods/ts3fixes/src/HiddenRoomChecks.cs:646:                if (s != null && !s.HasBeenDestroyed && s.SimDescription != null && s.InWorld && IsNpcSim(s) && s.IsHuman && s.SimDescription.TeenOrAbove
+mods/ts3fixes/src/HiddenSafeSpot.cs:93:                if (!IsNpcSim(s) || !s.IsHuman || !s.SimDescription.TeenOrAbove || s.SimDescription.IsTombMummy || s == sHssOwSim) continue;
+mods/ts3fixes/src/HiddenSafeSpot.cs:136:                if (s != null && !s.HasBeenDestroyed && s.SimDescription != null && s.IsHuman && s.SimDescription.TeenOrAbove && IsNpcSim(s)) return s;
+mods/ts3fixes/src/HiddenSafeSpot.cs:191:                if (!IsNpcSim(s) || !s.IsHuman || !s.SimDescription.TeenOrAbove || s.SimDescription.IsTombMummy) continue;
+mods/ts3fixes/src/Hitch622.cs:342:        // [verified, ilspycmd LifeEventManager::ProcessLifeEvent(Event)] after the enabled and ActiveHousehold tests EA builds
+mods/ts3fixes/src/Hitch622.cs:343:        // Household.ActiveHousehold.AllActors (Members.GetActorsOfType: two new lists, reads of SimDescription.mSim and age /
+mods/ts3fixes/src/Hitch622.cs:438:                Household h = Household.ActiveHousehold;
+mods/ts3fixes/src/Hitch622.cs:471:        static object sBseWorld;  // Household.ActiveHousehold of the last world-wide pass (new world or household: pass again)
+mods/ts3fixes/src/Hitch622.cs:481:                    object world = Household.ActiveHousehold;
+mods/ts3fixes/src/HitchCause.cs:37:    // unseen (UfWhy), why [UnseenFallback] did not take it, why the docs/176 job would refuse it (ts3native ArWould), route size.
+mods/ts3fixes/src/HitchCause.cs:282:                b.SimWhy = sim != null ? UfWhy(sim) : -1;
+mods/ts3fixes/src/HitchCause.cs:330:            b.SimWhy = UfWhy(sim);
+mods/ts3fixes/src/HorseshoeSolo.cs:26:    //       (IsPlayerSim: the shared HouseholdExempt without its HouseholdToo lift, since a cut is never lifted, CLAUDE.md) and
+mods/ts3fixes/src/HorseshoeSolo.cs:158:            if (!HsCore.Cut(q.Count, turn, IsPlayerSim(p), now - since, Instantiator.kHorseshoeSoloHours, HsWaiting(p))) return;
+mods/ts3fixes/src/HorseshoeSolo.cs:208:                        n = s.FullName + (IsPlayerSim(s) ? " (household)" : "");
+mods/ts3fixes/src/HouseboatGangwayRescue.cs:26:    // Household rule: Fixes.HouseholdExempt, and IsPlayerSim as well since this is a teleport (HouseholdToo never lifts one,
+mods/ts3fixes/src/HouseboatGangwayRescue.cs:27:    // docs/271); a Sim of unknown scope counts as household (IsPlayerSim).
+mods/ts3fixes/src/HouseboatGangwayRescue.cs:44:        static bool HgrExempt(Sim s) { return HouseholdExempt(s) || IsPlayerSim(s); }
+mods/ts3fixes/src/HouseboatLegMemo.cs:21:    // Household, selected or unknown-scope routers (Fixes.HouseholdExempt; a boat by every occupant, none aboard = unknown):
+mods/ts3fixes/src/HouseboatLegMemo.cs:72:                    if (HouseholdExempt(sim)) return 0;
+mods/ts3fixes/src/HouseboatLegMemo.cs:81:                    if (occ[i] == null || HouseholdExempt(occ[i])) return 0;
+mods/ts3fixes/src/HouseboatLegMemo.cs:129:                        + ", goal " + (HlmGoal() == Vector3.Origin ? "none" : "set") + ", follower " + (t != null ? t.GetType().Name : "null") + (sim != null ? " " + sim.FullName + (HouseholdExempt(sim) ? " exempt" : " npc") : "")
+mods/ts3fixes/src/HouseboatWait.cs:126:                bool npc = !IsPlayerSim(w.Driver), on = ShortcutOn("houseboatwait");
+mods/ts3fixes/src/HouseboatWait.cs:177:            string line = "houseboathelm: " + s.FullName + (IsPlayerSim(s) ? " household" : " npc") + ", Helm+ReturnToPort still "
+mods/ts3fixes/src/HouseboatWait.cs:226:                bool player = rtp != null && (IsPlayerSim(s) || HouseholdExempt(s));
+mods/ts3fixes/src/HouseboatWait.cs:242:                        if (o != null && !o.HasBeenDestroyed && object.ReferenceEquals(o.LotCurrent, boatLot) && (IsPlayerSim(o) || HouseholdExempt(o))) { aboard = true; break; }
+mods/ts3fixes/src/HouseboatWait.cs:243:                bool unseen = SafeUfWhy(s) == 0;
+mods/ts3fixes/src/HouseholdTooCore.cs:3:    // Game-independent part of docs/271 [Experimental] HouseholdToo (PlayerSims.cs HouseholdExempt, AutLive.cs LiveMeta), checked
+mods/ts3fixes/src/HouseholdTooCore.cs:5:    public static class HouseholdTooCore
+mods/ts3fixes/src/HouseholdTooCore.cs:7:        // true = keep the household exemption. player = IsPlayerSim (household, selected or unknown scope); live = the Sim object
+mods/ts3fixes/src/HouseholdTooCore.cs:12:        public static bool SeenExactOk(int why, bool lift) { return UnseenFallbackCore.SeenNpc(why) || (lift && why == UnseenFallbackCore.kHousehold); }
+mods/ts3fixes/src/HoverTrain598.cs:46:    // stations or not. Fix: the same answer from AtLeastMemo. EA's gate (`!isAutonomous || a.IsSelectable` -> false) runs
+mods/ts3fixes/src/HoverTrain598.cs:276:                if (!isAutonomous || a.IsSelectable) return false;  // EA's gate, unchanged
+mods/ts3fixes/src/HudSelectKeep.cs:39:        static FieldInfo sHskSaved, sHskHousehold, sHskList, sHskSimChanged, sHskHhChanged, sHskInvChanged, sHskListener;
+mods/ts3fixes/src/HudSelectKeep.cs:48:            sHskHousehold = t.GetField("mCurrentHousehold", kHskFlags);
+mods/ts3fixes/src/HudSelectKeep.cs:56:            bool members = sHskSaved != null && sHskSaved.FieldType == typeof(Sim) && sHskHousehold != null && sHskHousehold.FieldType == typeof(Household)
+mods/ts3fixes/src/HudSelectKeep.cs:109:            Household old = sHskHousehold.GetValue(m) as Household;
+mods/ts3fixes/src/HudSelectKeep.cs:116:            HskStep(delegate { sHskHousehold.SetValue(m, hh); }, "mCurrentHousehold", ref failed);
+mods/ts3fixes/src/HudSelectKeep.cs:154:                string name = handler != null ? handler : HskHouseholdHandler(ev);
+mods/ts3fixes/src/HudSelectKeep.cs:163:        static string HskHouseholdHandler(string ev)
+mods/ts3fixes/src/HudSelectKeep.cs:242:            Sim sim = PlumbBob.SelectedActor;
+mods/ts3fixes/src/IceCreamDirect.cs:91:                    bool hh = dl == Sims3.Gameplay.CAS.Household.ActiveHouseholdLot || dl == LotManager.ActiveLot;
+mods/ts3fixes/src/IceCreamDirect.cs:114:                bool hh = dl == Sims3.Gameplay.CAS.Household.ActiveHouseholdLot || dl == LotManager.ActiveLot;
+mods/ts3fixes/src/Instantiator.cs:174:        [Tunable] public static bool kGoalHouseholdExempt = true;  // on since 11-07 (sv-goal-household-exempt PASS): an unseen NPC whose route works for the household is not cut or shortcut (docs/197 §7)
+mods/ts3fixes/src/Instantiator.cs:758:        [Tunable] public static bool kUnstuckHousehold = true;  // ON since 2026-12-16, clip accepted (Rodney 12-16), household repro still wanted as proof (docs/handoff/household-on-1215.md); unstuckhh: unstuck for household and selected Sims and pets (stands alone)
+mods/ts3fixes/src/Instantiator.cs:1429:        [Tunable] public static bool kPortalAskHousehold = true;     // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); portalaskhh: portalask for household, selected and unknown-scope Sims too
+mods/ts3fixes/src/InstProbe.cs:160:                Household h = d.Household, act = Household.ActiveHousehold;
+mods/ts3fixes/src/InstProbe.cs:163:                if (s != null && (s == PlumbBob.SelectedActor || s.IsSelectable)) return "selected";
+mods/ts3fixes/src/InUseDirect.cs:97:            return HhSharedCore.Scope(true, true, s == null || IsPlayerSim(s), ShortcutOn(on), ShortcutOn(hh));
+mods/ts3fixes/src/InUseSweep.cs:167:            bool player = IsPlayerSim(s);
+mods/ts3fixes/src/InUseSweep.cs:182:                    + " held by " + s.FullName + (s == PlumbBob.SelectedActor ? " selected" : player ? " household" : " npc") + (young ? " (toddler or below)" : "")
+mods/ts3fixes/src/InUseSweep.cs:284:            Sim s = PlumbBob.SelectedActor;
+mods/ts3fixes/src/InvBuffSweep.cs:141:            bool scoped = InvBuffSweepCore.Scope(IsPlayerSim(s), true, hh) == InvBuffSweepCore.kScopeGo;
+mods/ts3fixes/src/InvBuffSweepChecks.cs:48:                // TryToAdd to an NPC's inventory (testPurge, Owner is Sim { IsNPC }, IsNPC = !IsSelectable), so an NPC never
+mods/ts3fixes/src/InvBuffSweepChecks.cs:54:                    if (s == null || s.HasBeenDestroyed || !s.IsSelectable || s.Inventory == null || s.BuffManager == null || !s.SimDescription.TeenOrAbove) continue;
+mods/ts3fixes/src/JazzParam.cs:52:            if (Household.ActiveHousehold != null)
+mods/ts3fixes/src/JazzParam.cs:53:                foreach (Sim s in Household.ActiveHousehold.AllActors)
+mods/ts3fixes/src/JobYieldRoad.cs:60:        static bool YieldTownie(Sim s) { return s != null && IsNpcSim(s) && s.Household != null; }
+mods/ts3fixes/src/JobYieldRoad.cs:123:        // such a Sim (YieldTownie, UfWhy 0; in a boat only when nobody of the household is in or on it, VlWho) gets EA's own
+mods/ts3fixes/src/JobYieldRoad.cs:139:                    if (!YieldTownie(s) || UfWhy(s) != 0) return false;
+mods/ts3fixes/src/JoyrideCostume.cs:67:                            AppliedLog().Add("joyridecostume build #" + n + ": " + (s != null && s.IsSelectable ? "household" : "townie") + " child, current " + cur + ", transition " + q + ", sJcNoBuild " + sJcNoBuild);
+mods/ts3fixes/src/LadderFoot.cs:39:    // household and selected Sims in either role need ladderfootshoohh as well (or [Experimental] HouseholdToo).
+mods/ts3fixes/src/LadderFoot.cs:145:                if (!on && !(sim.IsInActiveHousehold && ShortcutOn("routefaillog"))) return null;
+mods/ts3fixes/src/LadderFoot.cs:165:                int what = LadderFootCore.Decide(true, cs.Blockers.Count, on, hh, HouseholdExempt(sim));
+mods/ts3fixes/src/LadderFoot.cs:175:                    else if (LadderFootCore.MayAsk(hh, HouseholdExempt(o), false)) ask.Add(o);
+mods/ts3fixes/src/LadderFoot.cs:375:                Sim sim = PlumbBob.SelectedActor;
+mods/ts3fixes/src/LaneSnap.cs:19:    // With the switch, for an unseen townie (SafeUfWhy 0, a household, human, not held) the hooked PerformAction turns that result
+mods/ts3fixes/src/LaneSnap.cs:130:        static bool LaneSnapUnseen(Sim sim) { return !IsPlayerSim(sim) && sim.Household != null && SafeUfWhy(sim) == 0; }
+mods/ts3fixes/src/LaneSnapCore.cs:20:        // No distance, floor, room or lot limit: they would only keep a jump from being seen. With the Sim (UfWhy 0: screen,
+mods/ts3fixes/src/LaneSnapCore.cs:32:        // unseen: the Sim is an unseen townie (UfWhy 0, has a household).
+mods/ts3fixes/src/LeaveJobDispose.cs:61:                if (IsPlayerSim(s) || !s.SimDescription.IsValidDescription) continue;  // NPCs only (PlayerSims.cs)
+mods/ts3fixes/src/LeaveJobDispose.cs:78:                        if (IsPlayerSim(s) || s.InteractionQueue == null) continue;  // NPCs only (PlayerSims.cs)
+mods/ts3fixes/src/LevelPin.cs:66:                if (LevelPinCore.Scope(true, ShortcutOn("levelpinhh"), IsPlayerSim(sim)) != LevelPinCore.kGo) { c[8871]++; return; }
+mods/ts3fixes/src/LevelPin.cs:78:                    DiagLine("levelpin: " + sim.FullName + (IsPlayerSim(sim) ? " (household)" : " (npc)") + " at " + V(at) + ": engine level " + nLevel
+mods/ts3fixes/src/LineSwitch.cs:155:                if (w.Group == UnseenSkipCore.kGroupGym && q.MemberCount() > 0 && !IsPlayerSim(s)) w.Unseen = UnsScopeUnseen(s, t, Vector3.Invalid, true);
+mods/ts3fixes/src/LineSwitch.cs:275:            bool inScope = UnseenSkipCore.InScope(w.Group, !IsPlayerSim(sim), ShortcutOn("lineswitchhh"));
+mods/ts3fixes/src/LoopSkip632.cs:40:        // interaction (EA's own test), own task; tier 1 `unseenloopskip`: UfWhy 0; tier 2 `unseenloopskip_offscreen` (needs
+mods/ts3fixes/src/LoopSkip632.cs:41:        // tier 1 on): UfWhy says near viewers or on screen and ZoomHidden (docs/631: not on screen, or with `zoomtier` on too
+mods/ts3fixes/src/LoopSkip632.cs:47:        // UfWhy code 1-10 (3715 household, 3716 active lot, 3717 on screen, 3718 near viewers, 3719 held, 3720 social seen);
+mods/ts3fixes/src/LoopSkip632.cs:48:        // tier-2 reasons (`unseenloopskip_offscreen`'s own, live asks): [3723] near (UfWhy 5/6) but on screen now, kept EA,
+mods/ts3fixes/src/LoopSkip632.cs:63:        const int kLsWhyBase = 3712;  // 3712 + UfWhy code (1..10 -> 3713-3722) when the Sim is out of scope by UfWhy
+mods/ts3fixes/src/LoopSkip632.cs:168:        // Pure: 0 = EA, 1 = unseen tier, 2 = off-screen tier. why = UfWhy (0 unseen, 5 on screen, 6 near viewers).
+mods/ts3fixes/src/LoopSkip632.cs:193:            if (s == null || s.HasBeenDestroyed || IsPlayerSim(s)) { if (count) c[3709]++; return 0; }  // household / selectable / selected
+mods/ts3fixes/src/LoopSkip632.cs:197:            int why = UfWhy(s);
+mods/ts3fixes/src/LoopSkip632.cs:374:        // tier's Check, so its verdict followed unseenloopskip). Picks a non-household low-LOD NPC that UfWhy calls near
+mods/ts3fixes/src/LoopSkip632.cs:411:                    bool player = IsPlayerSim(s), hiddenNow = ZoomHidden(s);
+mods/ts3fixes/src/LoopSkip632.cs:418:                        else if (tBoth == 1) mainShown++;  // main tier (UfWhy table) on a Sim on screen now: reported, not this switch's
+mods/ts3fixes/src/LoopSkip632.cs:435:                    pickText = "picked " + (pick.SimDescription != null ? pick.SimDescription.FullName : "?") + " (UfWhy " + UfWhy(pick) + ", off screen now "
+mods/ts3fixes/src/MakeBedBoth.cs:77:        static string MbWho(Sim s) { return s == PlumbBob.SelectedActor ? "selected" : IsPlayerSim(s) ? "household" : "npc"; }
+mods/ts3fixes/src/MakeBedBoth.cs:129:            if (BlockedUseCore.Decide(true, IsPlayerSim(sim), ShortcutOn("makebedboth"), ShortcutOn("makebedbothhh")) != BlockedUseCore.kGo)
+mods/ts3fixes/src/MakeBedBoth.cs:282:            Sim sim = PlumbBob.SelectedActor;
+mods/ts3fixes/src/MenuMaven.cs:91:                if (Household.ActiveHousehold != null)
+mods/ts3fixes/src/MenuMaven.cs:92:                    foreach (SimDescription d in Household.ActiveHousehold.SimDescriptions)
+mods/ts3fixes/src/MiniHomeLot.cs:93:                Household h = Household.ActiveHousehold;
+mods/ts3fixes/src/MopClaim.cs:73:                    int scope = HhSharedCore.Scope(true, true, IsPlayerSim(a), ShortcutOn("mopclaim"), ShortcutOn("mopclaimhh"));
+mods/ts3fixes/src/MopClaim.cs:134:                int scope = HhSharedCore.Scope(true, true, IsPlayerSim(a), ShortcutOn("mopclaim"), ShortcutOn("mopclaimhh"));
+mods/ts3fixes/src/MopClaim.cs:157:                if (HhSharedCore.Scope(true, true, IsPlayerSim(a), ShortcutOn("mopclaim"), ShortcutOn("mopclaimhh")) == HhSharedCore.kGo
+mods/ts3fixes/src/MopClaim.cs:189:                bool hh = IsPlayerSim(a), failed = a.HasExitReason(ExitReason.RouteFailed);
+mods/ts3fixes/src/MoveInPartner.cs:9:    // already skips the active household, and MipExempt (IsPlayerDesc on both Sims; counter 1046) leaves any household, selected or unknown-scope Sim to EA.
+mods/ts3fixes/src/MoveInPartner.cs:45:        // Household rule (CLAUDE.md): a move-in that touches a household, selected or unknown-scope Sim (IsPlayerDesc) is left to EA.
+mods/ts3fixes/src/MoveInPartner.cs:68:                        if (partner != null && MipExempt(IsPlayerDesc(sd), IsPlayerDesc(partner))) PatchCounters()[1046]++;  // EA's move, untouched
+mods/ts3fixes/src/NearVenue.cs:108:            if (IsPlayerSim(sim) || sim.Household == null) return true;
+mods/ts3fixes/src/NearVenue.cs:129:            Lot home = Household.ActiveHouseholdLot;
+mods/ts3fixes/src/NewCar598.cs:78:    // Household rule: household, selected and unknown-scope actors (Fixes.HouseholdExempt) always run EA's test.
+mods/ts3fixes/src/NewCar598.cs:314:                return ShortcutOn("newcartest") && actor != null && !HouseholdExempt(actor);
+mods/ts3fixes/src/NextPlan.cs:130:            bool talkActive = me.Conversation != null && (me.IsActiveSim || (me.Conversation.WhoTalkedLast != null && me.Conversation.WhoTalkedLast.IsActiveSim));
+mods/ts3fixes/src/NextPlan.cs:134:            keepWindow = me.IsActiveSim || talkActive || mounted || exit == ExitReason.UserCanceled;
+mods/ts3fixes/src/NextPlan.cs:144:            g.Hh = IsPlayerSim(me);  // re-checked at the pass, not the value from when the queue ran empty (unknown scope = household)
+mods/ts3fixes/src/NextPlan.cs:232:            if (!NpOn(actor, IsPlayerSim(actor))) { c[kNpClaimWould]++; return m; }
+mods/ts3fixes/src/NextPlan.cs:265:            bool phh = IsPlayerSim(s);
+mods/ts3fixes/src/NextPlan.cs:286:            bool hh = IsPlayerSim(s);
+mods/ts3fixes/src/NpcBusyPartner.cs:18:    // when both Sims are NPCs (PlayerSims.IsNpcSim: a Sim of unknown scope counts as household) and the waiter's linked
+mods/ts3fixes/src/NpcBusyPartner.cs:47:                if (me.IsAtSynchronizationLevelWith(target, level) || !IsNpcSim(me) || !IsNpcSim(target)) return false;
+mods/ts3fixes/src/NpcLoopExit.cs:80:            int v = NpcLoopExitCore.Decide(true, true, HouseholdExempt(s) || IsPlayerSim(s), ShortcutOn("npcloopexit"));
+mods/ts3fixes/src/NpcPop.cs:36:    // Sim came back. NPC descriptions only; sendhomenullhh lets household ones (IsPlayerDesc) through too.
+mods/ts3fixes/src/NpcPop.cs:130:                        k = NpcPopCore.SendHome(true, !IsPlayerDesc(d) || ShortcutOn("sendhomenullhh"), home != null, d.CreatedSim != null);
+mods/ts3fixes/src/NpcPop.cs:257:                            if (IsPlayerDesc(d)) c[6829]++;
+mods/ts3fixes/src/NpcSpawnProbeForce.cs:48:            Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/NpcSpawnProbeForce.cs:52:                if (d == null || d.CreatedSim != null || d.Household == Household.ActiveHousehold || !d.IsHuman || !d.TeenOrAbove) continue;
+mods/ts3fixes/src/NpcStallEnd.cs:32:    // Household rule: HouseholdExempt and IsPlayerSim (household, selected, selectable, unknown scope) are never touched.
+mods/ts3fixes/src/NpcStallEnd.cs:114:            bool exempt = HouseholdExempt(s) || IsPlayerSim(s);  // household rule: unknown scope counts as household
+mods/ts3fixes/src/ObjectLeakChecks.cs:114:                if (s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.SimDescription.TeenOrAbove && IsNpcSim(s)) { npc = s; break; }
+mods/ts3fixes/src/ObjFailMemo.cs:35:    // Household, selected and unknown-scope Sims (HouseholdExempt or IsPlayerSim) are never recorded and never refused.
+mods/ts3fixes/src/ObjFailMemo.cs:50:        static bool OfmExempt(Sim s) { return HouseholdExempt(s) || IsPlayerSim(s); }
+mods/ts3fixes/src/ObjShare.cs:499:            Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/OldSib1205.cs:110:                bool acts = OldSib1205Core.Acts(ShortcutOn(sw), ShortcutOn("oldsibhh"), IsPlayerSim(a));
+mods/ts3fixes/src/OldSib1205.cs:149:            bool acts = a != null && OldSib1205Core.Acts(ShortcutOn("snoopleak"), ShortcutOn("oldsibhh"), IsPlayerSim(a));
+mods/ts3fixes/src/OneOffGuards.cs:54:            // household rule (CLAUDE.md): a household-less Sim is IsPlayerSim's unknown scope, so it needs a known scope here: an active
+mods/ts3fixes/src/OneOffGuards.cs:57:            try { return Household.ActiveHousehold != null && !sim.HasBeenDestroyed && sim != PlumbBob.SelectedActor && !sim.IsSelectable; }
+mods/ts3fixes/src/OutfitWait.cs:38:    // Household rule (docs/580 §15): a live player Sim (IsPlayerSim: household, selected, selectable, unknown) keeps EA's
+mods/ts3fixes/src/OutfitWait.cs:180:            return OutfitWaitCore.PollAllowed(live, live && IsPlayerSim(s));
+mods/ts3fixes/src/OutfitWait.cs:266:                bool npc = live && !IsPlayerSim(s);  // household rule (PlayerSims.cs): unknown scope counts as household
+mods/ts3fixes/src/OutfitWait.cs:491:                        if (dead && IsPlayerSim(c)) continue;  // the dead test only on NPCs (PlayerSims.cs)
+mods/ts3fixes/src/OutfitWait.cs:495:                            && (sim == null || (c.Household == Household.ActiveHousehold && sim.Household != Household.ActiveHousehold))) sim = c;
+mods/ts3fixes/src/OutfitWaitSaved.cs:70:                Sims3.Gameplay.CAS.Household hh = Sims3.Gameplay.CAS.Household.ActiveHousehold;
+mods/ts3fixes/src/OutfitWaitSaved.cs:72:                Sims3.Gameplay.Interfaces.IActor sel = Sims3.Gameplay.Core.PlumbBob.SelectedActor;
+mods/ts3fixes/src/OverwatchNotice.cs:254:                if (IsPlayerSim(s) || !s.InWorld) continue;  // NPCs only (PlayerSims.cs)
+mods/ts3fixes/src/OverwatchStuck.cs:22:    // on Overwatch's SimTypes.IsSelectable(Sim), the first call the walk makes per Sim, takes a tick there once the
+mods/ts3fixes/src/OverwatchStuck.cs:27:    // [259] stretch time summed (ms), [302] longest stretch seen at the IsSelectable hook (us; the slice check's own view).
+mods/ts3fixes/src/OverwatchStuck.cs:76:            MethodInfo sel = simTypes == null ? null : simTypes.GetMethod("IsSelectable", BindingFlags.Static | BindingFlags.Public, null, new Type[] { typeof(Sim) }, null);
+mods/ts3fixes/src/OverwatchStuck.cs:77:            if (sel == null || sel.ReturnType != typeof(bool)) AppliedLog().Add("Overwatch SimTypes.IsSelectable: signature differs, overwatchstuckslice off");
+mods/ts3fixes/src/OverwatchStuck.cs:78:            else Patch(simTypes, "IsSelectable", new Type[] { typeof(Sim) }, typeof(OverwatchSelectHook), "SelectHook", "SelectOrig");
+mods/ts3fixes/src/OverwatchStuck.cs:81:        // Overwatch's own SimTypes.IsSelectable(Sim) (its copy of NRaas Common; other NRaas mods have their own). Outside a
+mods/ts3fixes/src/OverwatchStuck.cs:106:            public static bool SelectOrig(Sim sim) { return false; } // receives SimTypes.IsSelectable(Sim)'s original header
+mods/ts3fixes/src/OwElevIdle.cs:28:    // Exempt Sims (IsPlayerSim: household, selected, unknown scope) keep Overwatch's reset. Switch off: the entries are only
+mods/ts3fixes/src/OwElevIdle.cs:89:                        int r = OwElevIdleCore.Decide(s != null, sleeping, live, routing, usingIt, inside, s != null && IsPlayerSim(s));
+mods/ts3fixes/src/OwIdleHome.cs:48:                int r = OwIdleHomeCore.Decide(true, atHome, idle, standing, safe, sim.InWorld, IsPlayerSim(sim));
+mods/ts3fixes/src/OwIdleHomeCore.cs:16:        // unknown-scope Sim (IsPlayerSim).
+mods/ts3fixes/src/PaparazziCooldown.cs:26:    // Household rule: a cut/skip, so HouseholdExempt || IsPlayerSim for both Sims. A household (or selected, or unknown-scope)
+mods/ts3fixes/src/PaparazziCooldown.cs:55:            return HouseholdExempt(pap) || IsPlayerSim(pap) || HouseholdExempt(celeb) || IsPlayerSim(celeb);
+mods/ts3fixes/src/PaparazziCooldown.cs:94:            // exempt Sims are never eligible: IsPlayerSim inside TownieUnseen for the paparazzo, explicitly for the celebrity
+mods/ts3fixes/src/PaparazziRadius.cs:46:                if (!ShortcutOn("paparazziradius") || fc.Actor == null || fc.Target == null || HouseholdExempt(fc.Actor)) return RouteOrig();
+mods/ts3fixes/src/PartnerPull.cs:41:    // keeps, 4586) when the partner or the Sim linked to the head is IsPlayerSim (household, selected or unknown scope;
+mods/ts3fixes/src/PartnerPull.cs:42:    // not HouseholdExempt, as StandWait's push). The waiter is not acted on. Off = compare mode: counted.
+mods/ts3fixes/src/PartnerPull.cs:166:            if (PartnerPullCore.Exempt(IsPlayerSim(partner), headLinkSim != null && IsPlayerSim(headLinkSim), ShortcutOn("partnerpullhh")))
+mods/ts3fixes/src/PartnerPullCore.cs:30:        // Sim (IsPlayerSim), unless partnerpullhh is on. The waiter is not acted on and is not checked.
+mods/ts3fixes/src/PartyFixChecks.cs:137:            Sim sel = Sims3.Gameplay.Core.PlumbBob.SelectedActor;
+mods/ts3fixes/src/PenWait.cs:98:            if (HhSharedCore.Scope(true, true, IsPlayerSim(toddler), on, hh) == HhSharedCore.kGo) return true;
+mods/ts3fixes/src/PetArrivePoint.cs:22:    // humans keep EA's body. Household, selected and unknown-scope animals (HouseholdExempt or IsPlayerSim) are never touched.
+mods/ts3fixes/src/PetArrivePoint.cs:68:                int d = PetArrivePointCore.Decide(true, HouseholdExempt(actor) || IsPlayerSim(actor), lot.IsWorldLot, lot.HasVirtualResidentialSlots,
+mods/ts3fixes/src/PetHomeCensus.cs:50:                    rows.Add(s.FullName + " " + s.SimDescription.Species + " " + s.SimDescription.Age + (IsNpcSim(s) ? " npc" : " household")
+mods/ts3fixes/src/PetIdle.cs:108:            Sim cat = null, sel = PlumbBob.SelectedActor;  // the selected cat first, so the player knows which one to watch
+mods/ts3fixes/src/PetLongHome.cs:24:    // keep the game's walk. Household, selected and unknown-scope pets (HouseholdExempt or IsPlayerSim) are never touched.
+mods/ts3fixes/src/PetLongHome.cs:81:                bool exempt = HouseholdExempt(sim) || IsPlayerSim(sim);
+mods/ts3fixes/src/PetLongHome.cs:88:                if (lot == Household.ActiveHouseholdLot) kind = "active household's lot";
+mods/ts3fixes/src/PetRelax.cs:115:        static bool PrxScope(Sim s, bool hhOn) { return hhOn || !HouseholdExempt(s); }
+mods/ts3fixes/src/PetRelax.cs:161:                Household = IsPlayerSim(walker);
+mods/ts3fixes/src/PetRelax.cs:172:                if (IsPlayerSim(b)) Household = true;
+mods/ts3fixes/src/PetRelax.cs:410:                if (IsPlayerSim(sim) || (pet != null && IsPlayerSim(pet))) PatchCounters()[kPrxHousehold]++;
+mods/ts3fixes/src/PetRelax.cs:506:                    if (IsPlayerSim(pet)) c[kPrxHousehold]++;
+mods/ts3fixes/src/PetStartleSkip.cs:21:    // selected and unknown-scope pets (HouseholdExempt or IsPlayerSim) are never recorded and never skipped. Rule:
+mods/ts3fixes/src/PetStartleSkip.cs:41:        static bool PssExempt(Sim s) { return HouseholdExempt(s) || IsPlayerSim(s); }
+mods/ts3fixes/src/PlaceholderUnseen.cs:28:    // (PrepareToBecomeActiveHousehold instantiates every description without a Sim), all untouched (they do not go through
+mods/ts3fixes/src/PlaceholderUnseen.cs:69:                if (h == null || h == Household.ActiveHousehold) return false;
+mods/ts3fixes/src/PlayedHouseholds.cs:17:    // household: all send EventTypeId.kHouseholdSelected from PlumbBob.CheckForChangeInActiveHousehold) is added. Without the
+mods/ts3fixes/src/PlayedHouseholds.cs:55:            sPlayedListener = EventTracker.AddListener(EventTypeId.kHouseholdSelected, delegate(Event e) { MarkPlayed(Household.ActiveHousehold); return ListenerAction.Keep; });
+mods/ts3fixes/src/PlayedHouseholds.cs:56:            MarkPlayed(Household.ActiveHousehold);
+mods/ts3fixes/src/PlayerSims.cs:10:    // These two checks are that exemption; call them instead of writing IsSelectable / Household.ActiveHousehold by hand.
+mods/ts3fixes/src/PlayerSims.cs:12:    //   IsPlayerSim(s) true = exempt: null, destroyed, no SimDescription, no household, no selected Sim (so no active
+mods/ts3fixes/src/PlayerSims.cs:15:    //   IsNpcSim(s) = !IsPlayerSim(s): a live Sim of a known other household; only those may be acted on.
+mods/ts3fixes/src/PlayerSims.cs:17:    // Game facts [verified, decompiled Sim.cs / Household.cs]: Household.ActiveHousehold = PlumbBob.SelectedActor?.Household;
+mods/ts3fixes/src/PlayerSims.cs:18:    // Sim.Household = SimDescription?.Household; Sim.IsSelectable = selected Sim exists, same household, has a description and
+mods/ts3fixes/src/PlayerSims.cs:19:    // is not IsNeverSelectable; Sim.IsInActiveHousehold compares households only, so with no selected Sim it is false for all.
+mods/ts3fixes/src/PlayerSims.cs:20:    // Hand-written checks such as `s.Household == Household.ActiveHousehold` therefore treat household-less Sims (or every
+mods/ts3fixes/src/PlayerSims.cs:28:        public static bool IsPlayerSim(Sim s)
+mods/ts3fixes/src/PlayerSims.cs:34:                if (d == null || s == PlumbBob.SelectedActor) return true;
+mods/ts3fixes/src/PlayerSims.cs:35:                return IsPlayerDesc(d) || s.IsSelectable;
+mods/ts3fixes/src/PlayerSims.cs:40:        public static bool IsNpcSim(Sim s) { return !IsPlayerSim(s); }
+mods/ts3fixes/src/PlayerSims.cs:42:        // docs/271 [Experimental] HouseholdToo (ts3native.ini, default 0, asked once a session through GetOption2 q 14 as replanlog's
+mods/ts3fixes/src/PlayerSims.cs:43:        // q 10; an older ts3native answers false). HouseholdExempt is the shared predicate for the sites where the visible result stays
+mods/ts3fixes/src/PlayerSims.cs:45:        // Teleports, fakes, skips, cuts, resets and save cleanups keep IsPlayerSim and never change. Flag on: a live household,
+mods/ts3fixes/src/PlayerSims.cs:47:        // New features whose household result stays realistic use this, not IsPlayerSim. Sim thread only (the first ask).
+mods/ts3fixes/src/PlayerSims.cs:49:        public static bool HouseholdTooOn()
+mods/ts3fixes/src/PlayerSims.cs:55:        public static bool HouseholdExempt(Sim s)
+mods/ts3fixes/src/PlayerSims.cs:57:            return IsPlayerSim(s) && !HouseholdLift(s);  // HouseholdTooCore.Exempt is its offline model
+mods/ts3fixes/src/PlayerSims.cs:60:        // the flag part alone, for a site that already knows the Sim is household scope (UfWhy kHousehold): true = let through, counted
+mods/ts3fixes/src/PlayerSims.cs:61:        public static bool HouseholdLift(Sim s)
+mods/ts3fixes/src/PlayerSims.cs:65:                if (s == null || s.HasBeenDestroyed || s.SimDescription == null || !HouseholdTooOn()) return false;
+mods/ts3fixes/src/PlayerSims.cs:74:        public static bool IsPlayerDesc(SimDescription d)
+mods/ts3fixes/src/PlayerSims.cs:79:                Household h = d.Household, act = Household.ActiveHousehold;
+mods/ts3fixes/src/PlayerSims.cs:82:                return c != null && (c == PlumbBob.SelectedActor || c.IsSelectable);
+mods/ts3fixes/src/PlayTrace.cs:47:            sPlayTraceListener = EventTracker.AddListener(EventTypeId.kLotChosenForActiveHousehold, OnLotChosenForActive);
+mods/ts3fixes/src/PlayTrace.cs:71:                    f = Household.ActiveHousehold;
+mods/ts3fixes/src/PlayTrace.cs:273:                if (Household.ActiveHousehold != null && Household.ActiveHousehold == hh)
+mods/ts3fixes/src/PlayTrace.cs:280:                StringBuilder b = new StringBuilder("play: still waiting after " + (System.Environment.TickCount - t0) + " ms, live " + GameStates.IsLiveState + ", active " + (Household.ActiveHousehold != null ? Household.ActiveHousehold.Name : "none") + ";");
+mods/ts3fixes/src/PoolFailMemo.cs:20:    // (HouseholdExempt or IsPlayerSim) are never recorded and never refused. Rule: PoolFailMemoCore.
+mods/ts3fixes/src/PoolFailMemo.cs:42:        static bool PfmExempt(Sim s) { return HouseholdExempt(s) || IsPlayerSim(s); }
+mods/ts3fixes/src/PoolNoLane.cs:27:    // unknown-scope Sims (IsPlayerSim, never lifted by HouseholdToo) keep EA's offer. A pool with one enabled lane is EA's
+mods/ts3fixes/src/PoolNoLane.cs:51:                return TestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback) && !(isAutonomous && !IsPlayerSim(a) && PoolNoLaneRefuse(target));
+mods/ts3fixes/src/PoolNoLane.cs:56:                return DTestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback) && !(isAutonomous && !IsPlayerSim(a) && PoolNoLaneRefuse(target));
+mods/ts3fixes/src/PortalAsk.cs:11:    // portalask / portalaskhh / portalasklog (docs/987 §2, tunings kPortalAsk / kPortalAskHousehold / kPortalAskLog, all off).
+mods/ts3fixes/src/PortalAsk.cs:29:    // with portalaskhh (HouseholdExempt; portalaskhh alone covers NPCs too). A player's order is not redirected: the refused crossing fails in vanilla too.
+mods/ts3fixes/src/PortalAsk.cs:40:        // Installed only when the package has kPortalAsk, kPortalAskHousehold or kPortalAskLog True: with all three off the
+mods/ts3fixes/src/PortalAsk.cs:44:            if (!Instantiator.kPortalAsk && !Instantiator.kPortalAskHousehold && !Instantiator.kPortalAskLog) return;
+mods/ts3fixes/src/PortalAsk.cs:84:                    bool exempt = on && PortalAskCore.ExemptFor(OnWorker(), OnWorker() ? IsPlayerSim(sim) : false, OnWorker() ? false : HouseholdExempt(sim));
+mods/ts3fixes/src/PortalAskCore.cs:20:        // selected or unknown-scope Sim (HouseholdExempt); on / hhOn: portalask / portalaskhh.
+mods/ts3fixes/src/PortalAskCore.cs:30:        // #923 review: the plan hook also runs on a route worker, where Fixes.HouseholdExempt (which asks native once and reads the
+mods/ts3fixes/src/PortalAskCore.cs:32:        // unknown scope), computed without the native ask; on the sim thread it is HouseholdExempt.
+mods/ts3fixes/src/PostureCastGuard.cs:70:                int v = NpcLoopExitCore.Scope(true, s == null || IsPlayerSim(s), ShortcutOn("posturecastguard"), ShortcutOn("posturecastguardhh"));
+mods/ts3fixes/src/PostureCastGuardForce.cs:45:                Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/PostureCastGuardForce.cs:60:                            return "go: queued=" + queued + " " + sPcgfSim.FullName + " (npc=" + !IsPlayerSim(sPcgfSim) + ", posture " + (sPcgfSim.Posture != null ? sPcgfSim.Posture.GetType().Name : "none")
+mods/ts3fixes/src/PostureCastGuardForce.cs:125:            return d != null && d.Household != null && d.Household != Household.ActiveHousehold && !d.Household.IsSpecialHousehold && d.AssignedRole == null
+mods/ts3fixes/src/PostureCastGuardForce.cs:140:                return "setup: " + s.FullName + " placed " + (s.Position - sel.Position).Length().ToString("0.0") + " m from " + sel.FullName + ", npc=" + !IsPlayerSim(s);
+mods/ts3fixes/src/PostureCastGuardForce.cs:144:                if (s == null || s == sel || s.HasBeenDestroyed || s.IsSelectable || IsPlayerSim(s) || !PcgfTownie(s.SimDescription, sel)) continue;
+mods/ts3fixes/src/PostureCastGuardForce.cs:148:                return "setup: " + s.FullName + " (in the world, borrowed) " + (s.Position - sel.Position).Length().ToString("0.0") + " m from " + sel.FullName + ", npc=" + !IsPlayerSim(s);
+mods/ts3fixes/src/PrivacyShoo.cs:23:    // privacyshoo: a shooer the player does not control; privacyshoohh adds household and selected shooers (HouseholdExempt).
+mods/ts3fixes/src/PrivacyShoo.cs:77:                bool act = PrivacyShooCore.Act(ShortcutOn("privacyshoo"), ShortcutOn("privacyshoohh"), HouseholdExempt(t));
+mods/ts3fixes/src/PrivacyShoo.cs:124:                                DiagLine("privacyshoo: " + (t == null ? "?" : t.FullName) + (t != null && HouseholdExempt(t) ? " (household)" : " (NPC)")
+mods/ts3fixes/src/PutDownPlace.cs:105:            bool npcPair = IsNpcSim(actor) && IsNpcSim(child);
+mods/ts3fixes/src/PutDownPlaceChecks.cs:50:                sb.Append(s.FullName).Append(IsPlayerSim(s) ? " household" : " npc").Append(" carries ").Append(cc.Child.FullName)
+mods/ts3fixes/src/QueueWake.cs:65:                if (q != null && q.Count == 0 && q.GetCurrentInteraction() == null && q.TransitionInteraction == null && Simulator.CurrentTask == me.ObjectId && IsPlayerSim(me))
+mods/ts3fixes/src/RabbitHoleDirect.cs:45:                if (IsPlayerSim(a) || a.Household == null || !TownieUnseen(a, null)) { c[1446]++; return kRhdPass; }
+mods/ts3fixes/src/ReachAssist.cs:113:            return ReachAssistCore.Scope(sim.IsHuman, IsPlayerSim(sim), p.Switch != null && ShortcutOn(p.Switch), p.HhSwitch != null && ShortcutOn(p.HhSwitch));
+mods/ts3fixes/src/ReachCache.cs:216:                bool hh = IsPlayerSim(sim);
+mods/ts3fixes/src/ReachCache.cs:284:                    if (lot != null) RcActed(r, p.Sim, ia, lot, IsPlayerSim(p.Sim), c, p.Text + " (verified " + res.mType + ")");
+mods/ts3fixes/src/ReachCache.cs:305:                if (!(IsPlayerSim(sim) ? ShortcutOn("reachcachehh") : ShortcutOn("reachcache"))) return false;
+mods/ts3fixes/src/ReachCache.cs:334:            Sim sim = PlumbBob.SelectedActor;
+mods/ts3fixes/src/ReachDoor.cs:219:            return ReachAssistCore.Scope(sim.IsHuman, IsPlayerSim(sim), on, hh);
+mods/ts3fixes/src/ReachMemo.cs:193:                        bool player = IsPlayerSim(actor);
+mods/ts3fixes/src/ReachMemo.cs:207:                    if (actor != null && !IsPlayerSim(actor)) sRmNpcCalls++;  // ReachMemoCheck state: the NPC's own share of the EA calls
+mods/ts3fixes/src/ReachMemo.cs:241:            return d != null && d.IsHuman && d.TeenOrAbove && !d.IsGhost && !d.IsServicePerson && d.AssignedRole == null && !IsPlayerSim(s);
+mods/ts3fixes/src/ReachMemo.cs:293:                Sim sim = PlumbBob.SelectedActor;
+mods/ts3fixes/src/ReachMemo.cs:372:                    if (pr.Succeeded() || IsPlayerSim(npc)) return RmGateOut("gatex", "reachmemo npc: NO CASE (" + npc.FullName + " probe " + pr.mType + ")");
+mods/ts3fixes/src/ReachMemoDish.cs:79:                bool player = IsPlayerSim(actor);
+mods/ts3fixes/src/ReachMemoDish.cs:193:                Sim sim = PlumbBob.SelectedActor;
+mods/ts3fixes/src/ReachUse.cs:197:            return BlockedUseCore.Decide(true, IsPlayerSim(sim), ShortcutOn("reachuse"), ShortcutOn("reachusehh")) == BlockedUseCore.kGo;
+mods/ts3fixes/src/ReachUse.cs:217:            int d = BlockedUseCore.Decide(true, IsPlayerSim(sim), ShortcutOn("reachuse"), ShortcutOn("reachusehh"));
+mods/ts3fixes/src/ReachUse.cs:270:            int d = BlockedUseCore.Decide(true, IsPlayerSim(sim), ShortcutOn("reachuse"), ShortcutOn("reachusehh"));
+mods/ts3fixes/src/ReachUse.cs:428:            Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/RecloudCore.cs:31:        public const int kOutside = 0, kPaged = 1, kKeptInventory = 2, kKeptSlotted = 3, kRiding = 4, kHousehold = 5;
+mods/ts3fixes/src/RecloudCore.cs:38:            if (!nodes.TryGetValue(id, out n)) return kHousehold; // unknown scope counts as household
+mods/ts3fixes/src/RecloudCore.cs:40:            if (n.IsSim) return kHousehold;
+mods/ts3fixes/src/RecloudCore.cs:48:                if (!nodes.TryGetValue(up, out u) || u.IsSim) return kHousehold;
+mods/ts3fixes/src/RecloudCore.cs:52:            return kHousehold; // chain too long or a cycle: unknown scope
+mods/ts3fixes/src/RecloudCore.cs:154:        public const int kTokObject = 1, kTokStatic = 2, kTokStaticKey = 3, kTokDescription = 4, kTokHousehold = 5, kTokSim = 6, kTokLot = 7, kTokStaticPath = 8;
+mods/ts3fixes/src/RecloudCore.cs:159:            if (household) return kTokHousehold;
+mods/ts3fixes/src/ReplanDefer.cs:84:            if (IsPlayerSim(rc.Owner as Sim)) { PatchCounters()[1737]++; return false; }
+mods/ts3fixes/src/ReplanLog.cs:16:    // unknown, from UfWhy), interaction and target, the managed caller (3 frames above Route.Replan), lot and goal lot, distance
+mods/ts3fixes/src/ReplanLog.cs:49:                c.Why = sim != null ? SafeUfWhy(sim) : -2;
+mods/ts3fixes/src/ReplanLogCore.cs:8:        public const int kHousehold = 0, kSelected = 1, kSeenNpc = 2, kUnseen = 3, kUnknown = 4;
+mods/ts3fixes/src/ReplanLogCore.cs:11:        // why = UfWhy (UnseenFallbackCore codes, -1 = the check threw, -2 = no Sim follower). Not live / gone / failed = unknown.
+mods/ts3fixes/src/ReplanLogCore.cs:15:            if (why == UnseenFallbackCore.kHousehold) return kHousehold;
+mods/ts3fixes/src/ResidentSpawnSlot.cs:19:    // NPC-door slot (and the elevator fallback spot) with PlumbBob.SelectedActor.IsPointInLotSafelyRoutable: a full plan
+mods/ts3fixes/src/ResidentSpawnSlot.cs:77:                case CommonDoor.tLock.SelectedActor: return ownerIsResident;
+mods/ts3fixes/src/ResidentSpawnSlot.cs:108:            if (ok || d == null || sim == null || sim != PlumbBob.SelectedActor || sRsMissing.Length > 0) return ok;
+mods/ts3fixes/src/ResidentSpawnSlot.cs:186:                bool household = d.Household != null && d.Household == Household.ActiveHousehold;
+mods/ts3fixes/src/ResidentSpawnSlot.cs:213:            if (sim == null || RsResident() == null || sim != PlumbBob.SelectedActor || sRsMissing.Length > 0 || !ShortcutOn("residentspawnslot")) return false;
+mods/ts3fixes/src/Responsive631.cs:35:            if (IsPlayerSim(s)) return true;  // household, selectable or selected
+mods/ts3fixes/src/Responsive631.cs:104:        // (switch on) on screen but too small. Never for a household or selected Sim (IsPlayerSim), which stays EA's.
+mods/ts3fixes/src/Responsive631.cs:133:                if (sim != null && IsPlayerSim(sim)) return false;
+mods/ts3fixes/src/RhEntry627.cs:20:        // PlanFromPoint is Sim.IsPointInLotSafelyRoutable (spot -> lot corners) run on PlumbBob.SelectedActor /
+mods/ts3fixes/src/RhEntry627.cs:71:                if (ShortcutOn("routefaillog") && sim.IsInActiveHousehold)
+mods/ts3fixes/src/RhEntry627.cs:196:                bool player = IsPlayerSim(a), selected = a == PlumbBob.SelectedActor;
+mods/ts3fixes/src/RhEntry627.cs:316:                    if (IsPlayerSim(s) || UcOnScreen(s)) seen++;
+mods/ts3fixes/src/RhExitShare.cs:245:            Household h = Household.ActiveHousehold;
+mods/ts3fixes/src/RouteBackoff.cs:623:                // too) for an unseen NPC (UfWhy 0: never household, selected or unknown scope); every other PlanFromPoint stays
+mods/ts3fixes/src/RouteBackoff.cs:629:                    if (!sInRoutableCheck || sInWdCheck || rs == null || rs.SimDescription == null || rs.SimDescription.IsPet || UfWhy(rs) != 0)
+mods/ts3fixes/src/RouteBackoff.cs:807:                if (sim == null || !IaFailMemo.Eligible(sim.IsSelectable, sim.Household != null, sim.Household == Household.ActiveHousehold)) return null;
+mods/ts3fixes/src/RouteBackoff.cs:890:            // For an unseen townie (UfWhy 0; never a selectable, active-household or no-household Sim; not a stuck-check, own-check,
+mods/ts3fixes/src/RouteBackoff.cs:903:                    if (sim == null || sim.IsSelectable || sim.Household == null || sim.Household == Household.ActiveHousehold) return 0;
+mods/ts3fixes/src/RouteBackoff.cs:904:                    if (sStuckIn || sInOwnCheck || sInRoutableCheck || sUfInLeg || UfWhy(sim) != 0) return 0;
+mods/ts3fixes/src/RouteCauseLog.cs:53:                if (!RclWants(true, IsNpcSim(sim), ia, res.mType)) return;
+mods/ts3fixes/src/RouteCauseLog.cs:64:                b.Append(sim.FullName).Append(IsNpcSim(sim) ? " npc" : " household").Append(", ").Append(ia ?? "none")
+mods/ts3fixes/src/RouteFailLog.cs:103:            bool seen = UfWhy(sim) != 0, hh = sim.IsInActiveHousehold;
+mods/ts3fixes/src/RouteFailLog.cs:165:            if (ia == null || ia.Autonomous || ia.GetPriority().Level != InteractionPriorityLevel.UserDirected || !sim.IsInActiveHousehold) return null;
+mods/ts3fixes/src/RouteFailLog.cs:247:            int why = UfWhy(sim);
+mods/ts3fixes/src/RouteFailLog.cs:249:                + ", household " + (h != null ? h.Name : "none") + (sim.IsInActiveHousehold ? " active" : "") + (sim == Sim.ActiveActor ? " selected" : ""
+mods/ts3fixes/src/RouteFailLog.cs:250:                ) + (sim.IsSelectable ? " selectable" : "") + ", why " + why + (why != 0 ? " seen" : " unseen") + ", interaction " + RflIa(ia)
+mods/ts3fixes/src/RouteFailLog.cs:370:                if (sim.IsInActiveHousehold) PatchCounters()[866]++;  // fails per plan: same four hooks as the routefail lines (issue #304, kd-household-ab.ts)
+mods/ts3fixes/src/RouteFailLog.cs:380:                if (!show && !sim.IsInActiveHousehold) return;
+mods/ts3fixes/src/RouteFailLog.cs:400:            if (!sim.IsInActiveHousehold && (sRflInMinute >= 30 || sRflTotal >= 400)) { c[689]++; return; }
+mods/ts3fixes/src/RouteFailLog.cs:406:                + " " + sim.SimDescription.Age + (sim.IsInActiveHousehold ? " active" : "") + ", " + RflIa(sim.CurrentInteraction) + ", " + what
+mods/ts3fixes/src/RouteFailLog.cs:408:                + ", " + (unchecked(SrcNowUs() - t0) / 1000) + " ms, " + (UfWhy(sim) != 0 ? "seen" : "unseen")
+mods/ts3fixes/src/RouteFailLog.cs:542:            Household h = Household.ActiveHousehold;
+mods/ts3fixes/src/RouteFixes.cs:383:                    bool household = IsPlayerSim(s);  // household rule (PlayerSims.cs), as the A1 gate
+mods/ts3fixes/src/RouteFixes.cs:483:                        bool household = IsPlayerSim(s);  // household rule (PlayerSims.cs)
+mods/ts3fixes/src/RouteFixes.cs:501:                            bool hh = IsPlayerSim(s);
+mods/ts3fixes/src/RouteLen.cs:9:    //      (Route.GetDistanceRemaining, whole metres) summed per class, seen / unseen (UfWhy == 0 = unseen; household and
+mods/ts3fixes/src/RouteLen.cs:29:                bool unseen = UfWhy(sim) == 0;
+mods/ts3fixes/src/RouteRelax.cs:31:    // the lot instead of a far room. Household and selected Sims keep EA's rule (Fixes.IsPlayerSim, never lifted by HouseholdToo; the Sim is the
+mods/ts3fixes/src/RouteRelax.cs:159:                // a relaxed rule (another spot than EA's): household, selected and unknown Sims keep EA's rule, HouseholdToo never lifts it
+mods/ts3fixes/src/RouteRelax.cs:160:                if (IsPlayerSim(RrTaskSim())) sFglnExempt++;
+mods/ts3fixes/src/RouteSources.cs:186:        // the wall clock). For an unseen townie (lane snap's rule: a household, SafeUfWhy 0) the Sim is put on path 1's start, where
+mods/ts3fixes/src/RouteSources.cs:257:        // Household and selected Sims and an unknown scope (IsNpcSim, a household) keep EA's loop. Counters [1376] loops skipped,
+mods/ts3fixes/src/RouteSources.cs:266:            if (actor == null || actor.Parent != null || !IsNpcSim(actor) || actor.Household == null) return null;
+mods/ts3fixes/src/RouteSources.cs:368:                bool player = IsPlayerSim(actor), selected = actor == Sims3.Gameplay.Core.PlumbBob.SelectedActor, parented = actor.Parent != null;
+mods/ts3fixes/src/RouteSources.cs:409:                        if (!IsPlayerSim(s) && TownieUnseen(s, null)) unseenN++; else seenN++;
+mods/ts3fixes/src/SaveCleanup.cs:96:            foreach (SimDescription d in Household.ActiveHousehold.AllSimDescriptions)
+mods/ts3fixes/src/SaveCleanup.cs:189:            if (Household.ActiveHousehold != null)
+mods/ts3fixes/src/SaveCleanup.cs:190:                foreach (SimDescription d in Household.ActiveHousehold.AllSimDescriptions)
+mods/ts3fixes/src/SaveCleanup.cs:261:            if (Household.ActiveHousehold == null) return "no active household";
+mods/ts3fixes/src/SaveCleanup.cs:332:            if (IsPlayerDesc(d) || !d.IsValidDescription || d.IsDead) return false;
+mods/ts3fixes/src/SaveCleanup.cs:382:            foreach (SimDescription d in Household.ActiveHousehold.AllSimDescriptions)
+mods/ts3fixes/src/SaveCleanupSpread.cs:59:            foreach (SimDescription d in Household.ActiveHousehold.AllSimDescriptions)
+mods/ts3fixes/src/SaveCleanupSpread.cs:123:                phases.Add(new CleanupPhase(delegate { return ToObjects(Household.ActiveHousehold.AllSimDescriptions); },
+mods/ts3fixes/src/SaveCleanupSpread.cs:127:                        if (d == null || d.Household != Household.ActiveHousehold) return; // the player switched households mid-pass
+mods/ts3fixes/src/SaveCleanupSpread.cs:214:            if (Household.ActiveHousehold == null || d.IsPlayableGhost) return false;
+mods/ts3fixes/src/SaveCleanupSpread.cs:216:            // is trimmed although its scope is "unknown"; an alive household-less one stays (IsPlayerDesc)
+mods/ts3fixes/src/SaveCleanupSpread.cs:217:            if (!(d.IsDead && d.Household == null) && IsPlayerDesc(d)) return false;
+mods/ts3fixes/src/SaveCleanupSpread.cs:218:            if (d.CreatedSim != null && (d.CreatedSim.IsSelectable || d.CreatedSim.HasBeenDestroyed)) return false;
+mods/ts3fixes/src/SaveCleanupSpread.cs:312:            Household active = Household.ActiveHousehold;
+mods/ts3fixes/src/SaveStackDump.cs:70:        // household = IsPlayerSim (selected, selectable, active household, or a Sim whose state cannot be read), other, or
+mods/ts3fixes/src/SaveStackDump.cs:79:            scope = IsPlayerSim(sim) ? "household" : "other";
+mods/ts3fixes/src/SaveStackHooks.cs:64:            // unseen Sims only (flagged with UfWhy 0, which IsPlayerSim never gives) and is emptied at each world load
+mods/ts3fixes/src/SaveStackHooks.cs:76:            // unseen NPCs only (VisitTripBegin returns null for IsPlayerSim) and its finally forgets our own trip records
+mods/ts3fixes/src/SaveStackHooks.cs:82:            // for IsPlayerSim); skipped = EA's own leg result, for every Sim
+mods/ts3fixes/src/SaveStackHooks.cs:95:            // rhentryrelax: after a failed body an unseen NPC's relaxed entry (Relaxed returns false for IsPlayerSim and the selected
+mods/ts3fixes/src/SaveStackHooks.cs:107:            // vhomewalk); GoHomeHook's HgrRun is houseboatgangwayrescue (never IsPlayerSim), VirtualHomeHook's VfwLeave forgets
+mods/ts3fixes/src/Scan84.cs:294:        // and its description stays in the pool for the next spawn. Household rule: a player Sim (IsPlayerSim) keeps EA's path.
+mods/ts3fixes/src/Scan84.cs:322:                    bool on = ShortcutOn("unicornspawnfail"), player = IsPlayerSim(a), alive = !a.HasBeenDestroyed;
+mods/ts3fixes/src/ScriptHotSpots.cs:264:                Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/SeasonImposter.cs:97:            Household h = Household.ActiveHousehold;
+mods/ts3fixes/src/SeatClash.cs:178:            return HhSharedCore.Scope(true, LswHuman(s), IsPlayerSim(s), ShortcutOn("seatclash"), ShortcutOn("seatclashhh"));
+mods/ts3fixes/src/SeatClash.cs:281:                bool hh = IsPlayerSim(s);
+mods/ts3fixes/src/SelectListenKeep.cs:82:                || !(SlgGone(e != null ? e.Actor as Sim : null) || SlgGone(PlumbBob.SelectedActor) || SlgGone(own))) { c[9091]++; return false; }
+mods/ts3fixes/src/SelectListenKeep.cs:182:            Sim sim = PlumbBob.SelectedActor;
+mods/ts3fixes/src/ServiceFadeWalkForce.cs:93:                Lot lot = Household.ActiveHouseholdLot;
+mods/ts3fixes/src/ServiceFadeWalkForce.cs:102:                sSfwfSeen = UfWhy(w) != 0;
+mods/ts3fixes/src/ServiceFadeWalkForce.cs:119:                Lot lot = Household.ActiveHouseholdLot;
+mods/ts3fixes/src/ServiceFadeWalkForce.cs:184:            Lot lot = Household.ActiveHouseholdLot;
+mods/ts3fixes/src/ServiceFix.cs:67:            Household act = Household.ActiveHousehold;
+mods/ts3fixes/src/ServiceFix.cs:89:            if (!ServiceFixCore.Applies(ShortcutOn("policeprank"), ShortcutOn("policeprankhh"), IsPlayerSim(rs) || SvfPlayerHh(parent.Lot.EffectiveHousehold))) return false;
+mods/ts3fixes/src/ServiceFix.cs:150:            Household h = lot.Household, act = Household.ActiveHousehold;
+mods/ts3fixes/src/ServiceFix.cs:222:            if (IsPlayerSim(me.Worker)) return false;
+mods/ts3fixes/src/ServiceFix.cs:244:            if (IsPlayerSim(w)) return;
+mods/ts3fixes/src/ShareLanes.cs:155:        static bool ShlScope(Sim s, bool hhOn) { return hhOn || !IsPlayerSim(s); }  // not HouseholdExempt: HouseholdToo never lifts lane skips, clip-through or path changes
+mods/ts3fixes/src/ShareLanes.cs:157:        static string ShlWho(Sim s) { return s == PlumbBob.SelectedActor ? "selected" : s.IsInActiveHousehold ? "household" : "npc"; }
+mods/ts3fixes/src/ShareLanes.cs:296:                if (s.IsInActiveHousehold) c[kShlWaitsHh]++;
+mods/ts3fixes/src/ShareLanes.cs:320:                bool hh = s.IsInActiveHousehold;
+mods/ts3fixes/src/ShareLanes.cs:740:            Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/ShoreMemo.cs:138:            if (!FixGateCore.Cap(true, HouseholdExempt(s))) return false;
+mods/ts3fixes/src/ShowerShare.cs:550:            if (!s.IsSelectable) return false;
+mods/ts3fixes/src/ShowerShare.cs:776:            Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/ShowStageRelease.cs:107:                bool household = !live || HouseholdExempt(actor);
+mods/ts3fixes/src/ShowStageRelease.cs:115:                bool markedHousehold = marked == null || marked.HasBeenDestroyed || marked.SimDescription == null || HouseholdExempt(marked);
+mods/ts3fixes/src/ShowtimeLogic.cs:219:                    flag, sim != null, off, sim != null && HouseholdExempt(sim));
+mods/ts3fixes/src/ShuffleboardNpcCap.cs:29:    // Household rule: a cut, so HouseholdExempt and IsPlayerSim; any household, selected or unknown-scope player keeps the
+mods/ts3fixes/src/ShuffleboardNpcCap.cs:64:        static bool SncExempt(Sim s) { return HouseholdExempt(s) || IsPlayerSim(s); }
+mods/ts3fixes/src/Sib1205.cs:76:            return Sib1205Core.Acts(on, ShortcutOn("sibstalehh"), IsPlayerSim(a));
+mods/ts3fixes/src/SibFixCheck.cs:53:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/SibFixCheck.cs:62:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/SibFixCheck.cs:105:            Sim a = PlumbBob.SelectedActor;
+mods/ts3fixes/src/SibFixCheck.cs:323:            Sim a = PlumbBob.SelectedActor;
+mods/ts3fixes/src/SibFixCheck.cs:379:                    case "reset": { Sim a = PlumbBob.SelectedActor; if (a != null) a.SetObjectToReset(); r = "reset " + (a == null ? "none" : a.FullName); break; }
+mods/ts3fixes/src/SibFixCheck.cs:390:                    case "hopcut": { Sim a = PlumbBob.SelectedActor; r = SfCut("hopcut", SfNested(typeof(HopscotchCourt), "TakeTurn"), a == null ? null : SfNear<HopscotchCourt>(a), ref sSfHopCut); break; }
+mods/ts3fixes/src/SibFixCheck.cs:391:                    case "hopstate": { Sim a = PlumbBob.SelectedActor; r = SfQueue("hopstate", a == null ? null : SfNear<HopscotchCourt>(a), sSfHopQueue); break; }
+mods/ts3fixes/src/SibFixCheck.cs:393:                    case "slidecut": { Sim a = PlumbBob.SelectedActor; r = SfCut("slidecut", SfNested(typeof(SlippySlide), "Slide"), a == null ? null : SfNear<SlippySlide>(a), ref sSfSlideCut); break; }
+mods/ts3fixes/src/SibFixCheck.cs:394:                    case "slidestate": { Sim a = PlumbBob.SelectedActor; r = SfQueue("slidestate", a == null ? null : SfNear<SlippySlide>(a), sSfSlideQueue); break; }
+mods/ts3fixes/src/SibHits.cs:115:                if (l == null || Household.ActiveHousehold == null || l == LotManager.ActiveLot) return true;
+mods/ts3fixes/src/SibHits.cs:116:                return l.Household != null && l.Household == Household.ActiveHousehold;
+mods/ts3fixes/src/SibHits.cs:157:                        bool hh = ShObjHousehold((GameObject)(object)this) || HouseholdExempt(e.Actor as Sim);
+mods/ts3fixes/src/SibHits.cs:198:                bool hh = d == null || IsPlayerDesc(d);
+mods/ts3fixes/src/SibHits.cs:258:                        && SibHitsCore.Free(ShortcutOn("buffstate")) && SibHitsCore.Gate(ShortcutOn("fertilitybuff"), ShortcutOn("fertilitybuffhh"), IsPlayerSim(a)))
+mods/ts3fixes/src/SimFrozen.cs:89:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/SimRefsDeadSim.cs:29:    // Household rule: household Sims, the selected Sim and Sims of unknown scope (IsPlayerSim) are skipped in the actor
+mods/ts3fixes/src/SimRefsDeadSim.cs:60:                Household act = Household.ActiveHousehold;
+mods/ts3fixes/src/SimRefsDeadSim.cs:62:                IActor sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/SimRefsDeadSim.cs:66:                    if (IsPlayerSim(s)) continue;  // null, destroyed, household, selected or unknown
+mods/ts3fixes/src/SimResetAlarms.cs:26:    //   NPCs only: household, selected and unknown-scope Sims keep what vanilla keeps (IsPlayerSim).
+mods/ts3fixes/src/SimResetAlarms.cs:150:                    bool npc = !IsPlayerSim(sim);  // unknown scope counts as household
+mods/ts3fixes/src/SimResetAlarms.cs:216:                    string head = "sim=\"" + sim.FullName + "\" lot=" + (global ? "world" : "other") + " hh=" + (IsPlayerSim(sim) ? 1 : 0) + " mode=" + mode
+mods/ts3fixes/src/SinkFree.cs:470:            Lot lot = Sims3.Gameplay.CAS.Household.ActiveHouseholdLot;
+mods/ts3fixes/src/SituWatch.cs:44:    // SwKeyPlayer checks the live key Sims; a household, selected or unknown-scope one (IsPlayerSim) stops the watch, [6392].
+mods/ts3fixes/src/SituWatch.cs:129:                    if (w != null) foreach (Sim s in w) if (!SwSimGone(s) && IsPlayerSim(s)) return true;
+mods/ts3fixes/src/SituWatch.cs:131:                case 2: case 3: { Sim s = ((BurglarSituation)parent).Worker; return !SwSimGone(s) && IsPlayerSim(s); }
+mods/ts3fixes/src/SituWatch.cs:132:                case 4: { Sim s = ((PoliceBreakTeenPartySituation)parent).Cop; return !SwSimGone(s) && IsPlayerSim(s); }
+mods/ts3fixes/src/SituWatch.cs:133:                case 5: { Sim s = ((PoliceBreakJuiceKeggerPartySituation)parent).Cop; return !SwSimGone(s) && IsPlayerSim(s); }
+mods/ts3fixes/src/SituWatch.cs:134:                case 6: { Sim s = ((TimeTravelerSituation)parent).Worker; return !SwSimGone(s) && IsPlayerSim(s); }
+mods/ts3fixes/src/SmartPhoneGive.cs:128:                        if (sim.IsActiveSim)
+mods/ts3fixes/src/SocialJigClip.cs:150:            int d = SocialJigClipCore.Scope(sim.IsHuman, IsPlayerSim(sim), ShortcutOn("socialjigclip"), ShortcutOn("socialjigcliphh"));
+mods/ts3fixes/src/SocialReach.cs:206:            int d = SocialReachCore.Decide(IsPlayerSim(sim), IsPlayerSim(partner), ShortcutOn("socialreach"), ShortcutOn("socialreachhh"));
+mods/ts3fixes/src/SocialReach.cs:281:            int d = SocialReachCore.Decide(IsPlayerSim(simA), IsPlayerSim(simB), ShortcutOn("socialreach"), ShortcutOn("socialreachhh"));
+mods/ts3fixes/src/SocialReach.cs:393:            Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/SocialReplanLog.cs:130:            return (IsPlayerSim(s) ? "HH " : "") + s.FirstName;
+mods/ts3fixes/src/SocialUnlinkEnd.cs:28:    // Household, selected and unknown-scope receivers (HouseholdExempt or IsPlayerSim) are counted and left to EA.
+mods/ts3fixes/src/SocialUnlinkEnd.cs:65:                if (HouseholdExempt(me) || IsPlayerSim(me)) { PatchCounters()[4141]++; return false; }
+mods/ts3fixes/src/SplashRoof.cs:25:    // The fix, NPC actors only (IsNpcSim): while their Run runs, IsPuddleValid also refuses a puddle that sits above the
+mods/ts3fixes/src/SplashRoof.cs:75:            if (actor == null || !ShortcutOn("splashroof") || !IsNpcSim(actor)) return false;
+mods/ts3fixes/src/SplashRoofCheck.cs:20:    //           with no solid floor); (2) one human NPC (IsNpcSim) placed directly in the room below that puddle with EA's
+mods/ts3fixes/src/SplashRoofCheck.cs:175:                if (!IsNpcSim(s) || !s.IsHuman || s.SimDescription.ToddlerOrBelow || s.Service != null) continue;
+mods/ts3fixes/src/SpreadGate.cs:105:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/SprinklerBasement.cs:183:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/Stab1205.cs:137:                        bool on = ShortcutOn("horsejumploop") && (ShortcutOn("horsejumploophh") || !IsPlayerSim(InstanceActor));
+mods/ts3fixes/src/Stab1205.cs:227:                        if (s == null || s.HasBeenDestroyed || IsPlayerSim(s) || !s.SimDescription.TeenOrAbove || !s.SimDescription.IsHuman) continue;
+mods/ts3fixes/src/StairDup82.cs:28:        // Household rule: household, selected, selectable and unknown-scope Sims keep EA's wait (HouseholdExempt).
+mods/ts3fixes/src/StairDup82.cs:115:                if (s != null && sSweMissing.Length == 0 && ShortcutOn("stairwaitend") && HouseholdExempt(s))
+mods/ts3fixes/src/StairDup82.cs:139:                    HouseholdExempt(s), waited, every);
+mods/ts3fixes/src/StairDup82.cs:170:                bool on = ShortcutOn("stairwaitend"), hh = HouseholdExempt(s);
+mods/ts3fixes/src/StairDup82.cs:204:                bool wasActive = s != null && s.IsActiveSim, normal = false;
+mods/ts3fixes/src/StairDup82.cs:233:                bool wasActive = s != null && s.IsActiveSim, normal = false;
+mods/ts3fixes/src/StairDup82.cs:420:                    if (npc == null && !IsPlayerSim(s) && ReferenceEquals(d.CreatedSim, s)) npc = s;
+mods/ts3fixes/src/StairNear.cs:72:            return StairNearCore.Decide(kind, speciesOk, IsPlayerSim(sim), ShortcutOn(sw), ShortcutOn(sw + "hh"));
+mods/ts3fixes/src/StairNear.cs:341:            Sim sim = PlumbBob.SelectedActor;
+mods/ts3fixes/src/StairStop.cs:144:                if (IsPlayerSim(sim)) c[kDstStopsHh]++;
+mods/ts3fixes/src/StairStop.cs:209:                if (IsPlayerSim(sim)) c[kStpStopsHh]++;
+mods/ts3fixes/src/StaleLevel.cs:94:                    bool hh = HouseholdExempt(sim) || IsPlayerSim(sim);
+mods/ts3fixes/src/StaleLevel.cs:134:                DiagLine("stalelevel: " + sim.FullName + (sim.IsInActiveHousehold ? " (household)" : " (npc)") + " #" + n + " at " + V(at)
+mods/ts3fixes/src/StandWait.cs:170:        static bool SwfInScope(Sim s, bool hhOn) { return hhOn || !IsPlayerSim(s); }  // not HouseholdExempt: HouseholdToo never lifts pass or push
+mods/ts3fixes/src/StandWait.cs:181:            return StandWaitCore.Rank((int)s.InheritedPriority().Level, s == PlumbBob.SelectedActor);
+mods/ts3fixes/src/StandWait.cs:377:                sSwfLast = "standwait: " + sim.FullName + (sim == PlumbBob.SelectedActor ? " selected" : sim.IsInActiveHousehold ? " household" : " npc")
+mods/ts3fixes/src/StandWaitLocked.cs:35:    // as well (or [Experimental] HouseholdToo). Off = compare mode: counts and the standwait: line say what it would do.
+mods/ts3fixes/src/StandWaitLocked.cs:192:                Sim sim = PlumbBob.SelectedActor;
+mods/ts3fixes/src/StrandLog.cs:49:                if (!noPath || !sim.IsInActiveHousehold || sStrandLines >= StrandCore.kMaxLines) return;
+mods/ts3fixes/src/StrayLeave.cs:24:    // what the buff's timeout does. A walk, no teleport. Household, selected and unknown-scope strays (HouseholdExempt or
+mods/ts3fixes/src/StrayLeave.cs:25:    // IsPlayerSim) are never touched. Rule: StrayLeaveCore. Counters [4174] strays sent home, [4175] strays seen without the
+mods/ts3fixes/src/StrayLeave.cs:78:                    int v = sSl.Step(s.ObjectId.Value, HouseholdExempt(s) || IsPlayerSim(s), buff, !buff && SlBusy(s), now, limit);
+mods/ts3fixes/src/StuckJobs83.cs:14:    // default off; EA bug fixes built from EA's own rule next to each bug. Household Sims keep EA's behaviour (IsPlayerSim:
+mods/ts3fixes/src/StuckJobs83.cs:15:    // these are skips/cuts, so the experimental HouseholdToo lift never applies).
+mods/ts3fixes/src/StuckJobs83.cs:23:        // RabbitHole::CanSimSkipExitWait] base answer is sim.IsSelectable; SchoolRabbitHole overrides it so pupils leaving
+mods/ts3fixes/src/StuckJobs83.cs:69:                    bool player = IsPlayerSim(sim), unseen = !player && RhxUnseen(sim);
+mods/ts3fixes/src/StuckJobs83.cs:108:                    bool npcUnseen = !IsPlayerSim(s) && RhxUnseen(s);
+mods/ts3fixes/src/StuckJobs83.cs:124:                    bool ea = npc.IsSelectable || hole is Sims3.Gameplay.Objects.RabbitHoles.SchoolRabbitHole;
+mods/ts3fixes/src/StuckJobs83.cs:125:                    Sim player = Sims3.Gameplay.Core.PlumbBob.SelectedActor;
+mods/ts3fixes/src/StuckJobs83.cs:126:                    bool playerOk = player == null || fn(player) == (player.IsSelectable || ea);
+mods/ts3fixes/src/StuckJobs83.cs:189:                            bool player = IsPlayerSim(a), unseen = !player && RhxUnseen(a);
+mods/ts3fixes/src/StuckJobs83.cs:227:                    bool unseen = !IsPlayerSim(s) && RhxUnseen(s);
+mods/ts3fixes/src/StuckJobs83.cs:234:                    bool end = TneEnd(on, RhxUnseen(npc), IsPlayerSim(npc), cap + 1f, cap);
+mods/ts3fixes/src/StuckJobs83.cs:235:                    bool keepUnder = !TneEnd(on, RhxUnseen(npc), IsPlayerSim(npc), cap - 1f, cap);
+mods/ts3fixes/src/SyncWaitLog.cs:242:            return (s.IsSelectable ? "HH " : "") + s.FirstName + (s.SimDescription != null && !s.SimDescription.IsHuman ? "(" + s.SimDescription.Species + ")" : "");
+mods/ts3fixes/src/TakeARiskGuard.cs:77:                if (IsPlayerSim(s) || s.SimDescription.CareerManager == null) continue;
+mods/ts3fixes/src/TendSkip.cs:94:            int d = TendSkipCore.Decide(ShortcutOn("tendskip"), ShortcutOn("tendskiphh"), IsPlayerSim(sim));
+mods/ts3fixes/src/TendSkip.cs:159:                return TendClipCore.Scope(sim.IsHuman, IsPlayerSim(sim), ShortcutOn("tendclip"), ShortcutOn("tendcliphh"));
+mods/ts3fixes/src/TrashOutsideFallback.cs:33:    // Household rule: Fixes.HouseholdExempt and IsPlayerSim (unknown scope = household; the selected Sim is never touched).
+mods/ts3fixes/src/TrashOutsideFallback.cs:49:        static bool TofExempt(Sim s) { return HouseholdExempt(s) || IsPlayerSim(s); }
+mods/ts3fixes/src/TripStage.cs:39:                if (IsPlayerSim(sim) || sim.Household == null || !TownieUnseen(sim, null)) { c[kCStScope]++; return false; }
+mods/ts3fixes/src/UniformBackup.cs:83:                if (Household.ActiveHousehold != null) cands.AddRange(Household.ActiveHousehold.SimDescriptions);
+mods/ts3fixes/src/UnloadDesim.cs:37:        static bool UdPlayer(Sim s) { try { return s == null || s.SimDescription == null || IsPlayerSim(s); } catch (Exception) { return true; } }
+mods/ts3fixes/src/UnloadDesimCore.cs:27:        // player: household (IsPlayerSim / IsPlayerDesc: active household, selectable, no active household, unknown) or selected.
+mods/ts3fixes/src/UnseenBoat.cs:94:                    c[UbCore.ReplanUnseen(UfWhy(sim), UfPosUnseen(boat.Position, kUbBoatRadiusM)) ? 838 : 837]++;
+mods/ts3fixes/src/UnseenBoat.cs:174:                if (UfWhy(sim) != 0 || !TownieUnseen(sim, null) || !UfGoalUnseen(dest) || !UbBoatUnseen(sim.LotCurrent) || !UbBoatUnseen(goal)) return UbNo(c, 846, "seen");
+mods/ts3fixes/src/UnseenBoat.cs:181:                if (goal != null && goal == Household.ActiveHouseholdLot)
+mods/ts3fixes/src/UnseenBoat.cs:229:                return UbCore.LeaveWhy(h != null, h != null && h.CurrentStatus == Houseboat.Status.Routing, h != null && h.GetDriver() == sim, lot == Household.ActiveHouseholdLot);
+mods/ts3fixes/src/UnseenBoat.cs:325:                if (!held || sim.HasBeenDestroyed || UfWhy(sim) != 0 || !TownieUnseen(sim, null) || !UfGoalUnseen(dest) || !UbBoatUnseen(from) || !UbBoatUnseen(goal)) { c[846]++; UbSample(sim, UbCore.LeaveReason(leave, "seen or ended in the wait"), goal, dest, start, colours, caller); return; }
+mods/ts3fixes/src/UnseenBoat.cs:390:                if (o == null || !o.GeneratedOwnableForNpc || !sim.IsNPC || sim.Household == null || HouseholdExempt(sim)) return true;
+mods/ts3fixes/src/UnseenBoatLand.cs:13:    // a full search. Household, selected and unknown-scope Sims (Fixes.HouseholdExempt, no household) are never touched.
+mods/ts3fixes/src/UnseenBoatLand.cs:98:                if (sim.Household == null || HouseholdExempt(sim)) return true;  // household, selected, unknown scope
+mods/ts3fixes/src/UnseenBoatLand.cs:99:                if (UfWhy(sim) != 0 || !TownieUnseen(sim, null)) return true;
+mods/ts3fixes/src/UnseenBoatWide.cs:69:                    e.Exempt = IsPlayerSim(m) || HouseholdExempt(m);
+mods/ts3fixes/src/UnseenBoatWide.cs:71:                    e.Seen = !e.Exempt && (UfWhy(m) != 0 || !TownieUnseen(m, null));
+mods/ts3fixes/src/UnseenBoatWide.cs:192:                    if (m == null || m.HasBeenDestroyed || m.SimDescription == null || UfHeld(m) || IsPlayerSim(m) || HouseholdExempt(m) || m.Household == null || UfWhy(m) != 0 || !TownieUnseen(m, null)) return false;
+mods/ts3fixes/src/UnseenCost.cs:20:            kUcDispose = 8, kUcGate = 9, kUcUfWhy = 10;
+mods/ts3fixes/src/UnseenFallback.cs:82:        static bool sUfWhyViewerOnly;
+mods/ts3fixes/src/UnseenFallback.cs:98:                    if (occ[i] != null && IsPlayerSim(occ[i])) { hh = true; break; }
+mods/ts3fixes/src/UnseenFallback.cs:109:        // is household (UnseenFallbackCore.kHousehold) and keeps its cuts off
+mods/ts3fixes/src/UnseenFallback.cs:115:                if (v == null || v is IOwnableVehicle) return UnseenFallbackCore.kHousehold;
+mods/ts3fixes/src/UnseenFallback.cs:119:                        if (occ[i] != null && IsPlayerSim(occ[i])) return UnseenFallbackCore.kHousehold;
+mods/ts3fixes/src/UnseenFallback.cs:122:            catch (Exception) { return UnseenFallbackCore.kHousehold; }
+mods/ts3fixes/src/UnseenFallback.cs:232:        static int UfWhy(Sim s)
+mods/ts3fixes/src/UnseenFallback.cs:234:            long t = UcBegin(kUcUfWhy, s != null ? s.ObjectId.Value : 0);  // docs/227 probe
+mods/ts3fixes/src/UnseenFallback.cs:235:            int r = UfWhyBody(s);
+mods/ts3fixes/src/UnseenFallback.cs:236:            UcEnd(kUcUfWhy, t);
+mods/ts3fixes/src/UnseenFallback.cs:239:        static int UfWhyBody(Sim s)
+mods/ts3fixes/src/UnseenFallback.cs:241:            sUfWhyViewerOnly = false;
+mods/ts3fixes/src/UnseenFallback.cs:244:            if (IsPlayerSim(s)) return UnseenFallbackCore.kHousehold;  // household rule (PlayerSims.cs)
+mods/ts3fixes/src/UnseenFallback.cs:255:                sUfWhyViewerOnly = w == UnseenFallbackCore.kNearViewers && (b & (kUtbOnScreen | kUtbReach)) == 0;
+mods/ts3fixes/src/UnseenFallback.cs:265:            return t != null && t != s && (IsPlayerSim(t) || UfSimSeen(t))
+mods/ts3fixes/src/UnseenFallback.cs:269:        // on screen or near the viewers: the Sim's table row (docs/227 §6, as UfWhy's own Sim above), else the old tests
+mods/ts3fixes/src/UnseenFallback.cs:322:            if (s == null || !UfGhostCore.UnseenForTier(s.IsSelectable, s.Household != null, s.Household == Household.ActiveHousehold)) return false;
+mods/ts3fixes/src/UnseenFallback.cs:324:            return lot != null && HbvCore.Applies(lot.IsHouseboatLot(), lot == Household.ActiveHouseholdLot, lot == UfCameraLot())
+mods/ts3fixes/src/UnseenFallback.cs:364:            if (gl == null || !HbvCore.Applies(gl.IsHouseboatLot(), gl == Household.ActiveHouseholdLot, gl == UfCameraLot()) || !World.GetWorldToHouseboatDisplayPosition(gl.LotId, goal, out shown)) return -1;
+mods/ts3fixes/src/UnseenFallback.cs:378:            if (lot == null || !HbvCore.Applies(lot.IsHouseboatLot(), lot == Household.ActiveHouseholdLot, lot == UfCameraLot())) return -1;
+mods/ts3fixes/src/UnseenFallback.cs:413:            if (lot == Household.ActiveHouseholdLot || lot == UfCameraLot()) return true;
+mods/ts3fixes/src/UnseenFallback.cs:511:        // docs/197 §7 KdExemptSeen: a held Sim (UfWhy kHeld, returned only after every camera test passed) that is held only by
+mods/ts3fixes/src/UnseenFallback.cs:519:            try { foreach (Sim o in v.Occupants) if (o != null && IsPlayerSim(o)) aboard = true; }
+mods/ts3fixes/src/UnseenFallback.cs:561:                    && !UfHeld(m) && UfWhy(m) == 0)) ok++;
+mods/ts3fixes/src/UnseenFallback.cs:572:            if (lot == null || lot.IsWorldLot || lot == Household.ActiveHouseholdLot) return false;
+mods/ts3fixes/src/UnseenFallback.cs:585:            if (lot == Household.ActiveHouseholdLot) return side + ":household lot";
+mods/ts3fixes/src/UnseenFallback.cs:906:                int act = UrCore.PlacedCheck(exists, exists && UfWhy(s) != 0);
+mods/ts3fixes/src/UnseenFallback.cs:938:            if (sim == null || !UfGhostCore.UnseenForTier(sim.IsSelectable, sim.Household != null, sim.Household == Household.ActiveHousehold)) return UfGhostCore.kSeen;
+mods/ts3fixes/src/UnseenFallback.cs:1030:                        : sim.HasExitReason() ? "exit reason" : !GameStates.IsLiveState ? "not live" : IsPlayerSim(sim) ? "family started" : null;
+mods/ts3fixes/src/UnseenFallback.cs:1040:                        if (moved || UfWhy(sim) != 0 || !TownieUnseen(sim, null) || !UfGoalUnseen(g.P[idx]))
+mods/ts3fixes/src/UnseenFallback.cs:1048:                    if ((sim.Position - at).LengthSqr() > 0.01f || UfWhy(sim) != 0 || !TownieUnseen(sim, null) || !UfGoalUnseen(dest)) { why = "seen or moved"; return false; }
+mods/ts3fixes/src/UnseenFallback.cs:1071:            if (UfWhy(sim) != 0 || !UfGoalUnseen(spot)) { c[345]++; return false; }
+mods/ts3fixes/src/UnseenFallback.cs:1073:            if (!UfHold(sim, spot, UfPreCore.HoldMinutes((spot - sim.Position).Length())) || sim.HasBeenDestroyed || UfWhy(sim) != 0
+mods/ts3fixes/src/UnseenFallback.cs:1085:            if (lot == null || lot.IsWorldLot || lot == Household.ActiveHouseholdLot || sim.Position != (Vector3)sStuckLoc.GetValue(helper) || sim.SimInRabbitHolePosture) return false;
+mods/ts3fixes/src/UnseenFallback.cs:1087:            if (UfWhy(sim) != 0) { c[304]++; return false; }
+mods/ts3fixes/src/UnseenFallback.cs:1206:                int why = who != null ? SafeUfWhy(who) : driverlessWhy;
+mods/ts3fixes/src/UnseenFallback.cs:1209:                if (sim != null && !ownCheck && sim.SimDescription != null && !sim.SimDescription.IsPet) last.ViewerOnly = sUfWhyViewerOnly;  // scope-gap counters: viewer-only 80 m
+mods/ts3fixes/src/UnseenFallback.cs:1290:            // target of the current interaction never does (UfWhy: kSocialSeen). A check that throws exempts.
+mods/ts3fixes/src/UnseenFallback.cs:1296:                    Household h = Household.ActiveHousehold;
+mods/ts3fixes/src/UnseenFallback.cs:1297:                    Lot home = Household.ActiveHouseholdLot;
+mods/ts3fixes/src/UnseenFallback.cs:1322:                return t != null && t != s && IsPlayerSim(t);  // a household, selected or unknown-scope target
+mods/ts3fixes/src/UnseenFallback.cs:1434:                if (!held || sim.HasBeenDestroyed || UfWhy(sim) != 0 || !TownieUnseen(sim, null) || !UfGoalUnseen(gl != null ? place : dest) || !IsPointRoutable(place))
+mods/ts3fixes/src/UnseenFallback.cs:1549:                if (sUfHoldWhy == "seen or moved" && !sim.HasBeenDestroyed && (sim.Position - start).LengthSqr() <= 0.01f && UfWhy(sim) == 0
+mods/ts3fixes/src/UnseenFallback.cs:1620:                if (!UfHold(sim, h, minutes, gl) || sim.HasBeenDestroyed || UfWhy(sim) != 0 || !TownieUnseen(sim, null) || !UfGoalUnseen(h) || !IsPointRoutable(h))
+mods/ts3fixes/src/UnseenFallback.cs:1676:                if (!walked || sim.HasBeenDestroyed || UfWhy(sim) != 0 || !TownieUnseen(sim, null) || !UfGoalUnseen(dest)) { c[316]++; return false; }
+mods/ts3fixes/src/UnseenFallback.cs:1678:                if (!UfHold(sim, dest, minutes) || sim.HasBeenDestroyed || UfWhy(sim) != 0 || !TownieUnseen(sim, null) || !UfGoalUnseen(dest) || !IsPointRoutable(dest))
+mods/ts3fixes/src/UnseenFallback.cs:1717:                    || !UfGhostCore.UnseenForTier(sim.IsSelectable, sim.Household != null, sim.Household == Household.ActiveHousehold)) return false;
+mods/ts3fixes/src/UnseenFallback.cs:1720:                if (!UfGhostCore.NoSyncTier(tier) || UfWhy(sim) != 0 || !MayYield() || !UfCutProof(sim, dest)) return false;
+mods/ts3fixes/src/UnseenFallback.cs:1816:                if (!UfHold(sim, h, minutes, gl) || sim.HasBeenDestroyed || UfWhy(sim) != 0 || !TownieUnseen(sim, null) || !UfGoalUnseen(h) || !IsPointRoutable(h))
+mods/ts3fixes/src/UnseenFallback.cs:1843:                    || UfWhy(sim) != 0 || !TownieUnseen(sim, null) || !UfGoalUnseen(dest) || !IsPointRoutable(dest))  // checked again here, right before the move
+mods/ts3fixes/src/UnseenFallback.cs:1858:                if (hold && (!UfHold(sim, dest, UfPreCore.HoldMinutes((dest - sim.Position).Length())) || sim.HasBeenDestroyed || UfWhy(sim) != 0
+mods/ts3fixes/src/UnseenFallbackCore.cs:10:        public const int kSeen = 0, kNotLive = 1, kGone = 2, kHousehold = 3, kActiveLot = 4, kOnScreen = 5, kNearViewers = 6, kHeld = 7, kSocialSeen = 8, kGoalHousehold = 9, kBirth = 10;  // 9: from UfGoalWhy only, 10: from UfBirthWhy only (birthroute, docs/558); never Why or UfWhy
+mods/ts3fixes/src/UnseenFallbackCore.cs:15:            if (household) return kHousehold;
+mods/ts3fixes/src/UnseenFallbackCore.cs:28:        public static bool HouseholdScope(int why) { return why != kSeen && why <= kHousehold; }
+mods/ts3fixes/src/UnseenFallbackCore.cs:96:        public static bool Eligible(bool selectable, bool hasHousehold, bool inActiveHousehold) { return !selectable && hasHousehold && !inActiveHousehold; }
+mods/ts3fixes/src/UnseenFallbackCore.cs:147:        public static bool UnseenForTier(bool selectable, bool hasHousehold, bool inActiveHousehold) { return !selectable && hasHousehold && !inActiveHousehold; }
+mods/ts3fixes/src/UnseenFallbackCore.cs:289:        public const int kLockNobody = 0, kLockSelectedActor = 1, kLockSelectedHousehold = 2, kLockAnybody = 3, kLockPets = 4, kLockOwnerList = 5, kLockVipRoom = 6;
+mods/ts3fixes/src/UnseenFallbackCore.cs:297:            bool shared = lockType == kLockSelectedActor || lockType == kLockSelectedHousehold || lockType == kLockOwnerList;
+mods/ts3fixes/src/UnseenFallbackCore.cs:594:        // only for the player's Sims, which the scope rule (UfWhy: household, selectable) never lets through; GoHereWith and NRaas
+mods/ts3fixes/src/UnseenFallbackCore.cs:615:        // UfWhy answer of a Sim in a boat: 0, or kHeld (the boat is a Vehicle), which UfWhyBody returns only after every camera test passed
+mods/ts3fixes/src/UnseenFallbackCore.cs:809:        // Sim side (motives, negative moodlets): live mode and UfWhy == 0 (unseen: not the household, not selected, not on a seen
+mods/ts3fixes/src/UnseenFallbackFinish.cs:17:    //   1. Flag (UfSitesPush, at most kUfFinishEvalMax new Sims per push, held Sims every push): an unseen (§2 UfWhy 0) routing Sim
+mods/ts3fixes/src/UnseenFallbackFinish.cs:147:            if (lot == null || lot.IsWorldLot || Household.ActiveHousehold == null) return true;
+mods/ts3fixes/src/UnseenFallbackFinish.cs:148:            foreach (Sim h in Household.ActiveHousehold.AllActors) if (h != null && h.LotCurrent == lot) return false;
+mods/ts3fixes/src/UnseenFallbackFinish.cs:219:            bool ok = same && UfWhy(s) == 0 && UfFinishEndOk(f.End);  // camera checks every push and right before the finish
+mods/ts3fixes/src/UnseenFallbackFinish.cs:253:            if (s == null || s.HasBeenDestroyed || !s.InWorld || UfWhy(s) != 0 || !UfFinishEndOk(f.End))
+mods/ts3fixes/src/UnseenFallbackLoop.cs:21:    //   unseenfbloopbreak (needs unseenfbloopdet): a flagged Sim that is unseen (UfWhy == 0) gets, spread over ticks: (1) motives
+mods/ts3fixes/src/UnseenFallbackLoop.cs:57:            int why = UfWhy(sim);
+mods/ts3fixes/src/UnseenFallbackLoop.cs:107:            if (sim == null || sim.HasBeenDestroyed || !UfLoopBreakCore.SimFix(UfLive(), UfWhy(sim))) { c[353]++; return; }
+mods/ts3fixes/src/UnseenFallbackLoop.cs:156:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/UnseenFallbackSites.cs:8:    // docs/202 §3.4 C1-C4 (switch unseenfbsites, off): the ids of the Sims that pass the unseen rule (UfWhy == 0: live mode,
+mods/ts3fixes/src/UnseenFallbackSites.cs:18:    // C3 / C4 owners run their own interaction), and a per-Sim verdict cache (UfWhy again only after a 1 m move, a 1 m camera
+mods/ts3fixes/src/UnseenFallbackSites.cs:23:    // UnseenFallbackCore.kSitesPerTick Sims per wake (round-robin cursor, UfSitesPass), cheap early-outs first, UfWhy again only
+mods/ts3fixes/src/UnseenFallbackSites.cs:120:            return e.Why = UfWhy(s);
+mods/ts3fixes/src/UnseenOutfitDefer.cs:19:    // live, unseen townie (not household, not selected, not unknown scope: IsPlayerSim; UfWhy 0: the unseen camera rule).
+mods/ts3fixes/src/UnseenOutfitDefer.cs:38:    // Not deferred (EA's call runs at once): household / selected / unknown-scope Sims (IsPlayerSim), seen townies, not live
+mods/ts3fixes/src/UnseenOutfitDefer.cs:242:            if (s.HasBeenDestroyed || s == PlumbBob.SelectedActor || IsPlayerSim(s)) return 1;  // household rule: unknown scope counts as household
+mods/ts3fixes/src/UnseenOutfitDefer.cs:248:            if (SafeUfWhy(s) != 0) return 1;
+mods/ts3fixes/src/UnseenOutfitDefer.cs:368:                    int why = flush ? kOdAppFlush : (s == PlumbBob.SelectedActor || IsPlayerSim(s)) ? kOdAppSel : SafeUfWhy(s) != 0 ? kOdAppSeen : 0;
+mods/ts3fixes/src/UnseenOutfitNoSpin.cs:51:    // [1489]. Household, selected and unknown-scope Sims are not counted (IsPlayerSim). [1482] taken, [1490] of those whose set
+mods/ts3fixes/src/UnseenOutfitNoSpin.cs:108:            if (s.HasBeenDestroyed || s == PlumbBob.SelectedActor || IsPlayerSim(s) || s.Household == null) return 1;
+mods/ts3fixes/src/UnseenOutfitNoSpin.cs:129:            if (SafeUfWhy(s) != 0 || OdNear(s)) return 1489;  // seen, or within the margin
+mods/ts3fixes/src/UnseenService88.cs:48:        // Scope: tier 1 `unseenservice`: customer and server both UfWhy 0 (unseen) and low LOD. Tier 2 `unseenservice_offscreen`
+mods/ts3fixes/src/UnseenService88.cs:141:            Household h = Household.ActiveHousehold;
+mods/ts3fixes/src/UnseenService88.cs:147:            return s == null || IsPlayerSim(s) || s.IsSelectable || s == PlumbBob.SelectedActor;
+mods/ts3fixes/src/UnseenService88.cs:163:            bool unseen = SafeUfWhy(c) == 0 && SafeUfWhy(b) == 0;
+mods/ts3fixes/src/UnseenSkip.cs:94:            if (self == null || !self.IsInActiveHousehold) return FarFromViewers(p);
+mods/ts3fixes/src/UnseenSkip.cs:134:            if (s == PlumbBob.SelectedActor || !UnsUnseenRaw(s, o)) return false;
+mods/ts3fixes/src/UnseenSkip.cs:168:                bool npc = !IsPlayerSim(s), selected = s == PlumbBob.SelectedActor;
+mods/ts3fixes/src/UnseenSkip.cs:208:            bool npc = !IsPlayerSim(a), selected = a == PlumbBob.SelectedActor;
+mods/ts3fixes/src/UnseenSkip.cs:229:            bool npc = !IsPlayerSim(a);
+mods/ts3fixes/src/UnseenSkip.cs:297:            bool npc = !IsPlayerSim(head);
+mods/ts3fixes/src/UnseenSkip.cs:298:            int d = UnseenSkipCore.Slide(ShortcutOn("slidehang"), ShortcutOn("slidehanghh"), true, npc, cur.Autonomous, head == PlumbBob.SelectedActor, held, cap);
+mods/ts3fixes/src/UnseenTable.cs:22:    // TownieUnseen, UfWhy, DisposeSpreadUnseen) read the Sim's row instead of World.IsObjectOnScreen + FarFromViewers (+ the
+mods/ts3fixes/src/UnseenTeleportGoal.cs:66:        // diving lots. Household, selected and unknown-scope Sims never get the room-only rule (IsPlayerSim: true on any doubt).
+mods/ts3fixes/src/UnseenTeleportGoal.cs:74:            bool home = hh != null && hh.LotHome == lot && !IsPlayerSim(sim);
+mods/ts3fixes/src/UnseenTeleportGoal.cs:100:        // cannot pass (no lock-free verdict upstream either). Only unseen NPCs reach this (UfTeleport's UfWhy / TownieUnseen).
+mods/ts3fixes/src/UnseenTeleportGoal.cs:134:            if (t == CommonDoor.tLock.SelectedActor || t == CommonDoor.tLock.SelectedHousehold)
+mods/ts3fixes/src/UnseenTeleportGoal.cs:208:                if (!HrJudgeable(s) || IsPlayerSim(s)) continue;  // household and selected Sims untouched (unknown scope counts as household)
+mods/ts3fixes/src/UnseenTeleportGoal.cs:249:                    if (s == null || s.HasBeenDestroyed || IsPlayerSim(s)) continue;
+mods/ts3fixes/src/UnseenTeleportGoal.cs:375:                if (s.LotHome == lot && !IsPlayerSim(s)) return s;
+mods/ts3fixes/src/UnseenThrottle.cs:75:            if (IsPlayerSim(s)) return false;  // household rule (PlayerSims.cs): never unseen
+mods/ts3fixes/src/UnseenThrottle.cs:192:                int why = SafeUfWhy(s);
+mods/ts3fixes/src/UnseenThrottle.cs:217:            // defensive: a household, selected or unknown-scope Sim (IsPlayerSim, true on any doubt) about to be held or deferred
+mods/ts3fixes/src/UnseenThrottle.cs:221:                if (!IsPlayerSim(s)) return false;
+mods/ts3fixes/src/UnseenThrottle.cs:248:                if (s != null && lot != null && !lot.IsWorldLot && s.Household != Household.ActiveHousehold && UfLotSeen(lot)) PatchCounters()[823]++;
+mods/ts3fixes/src/UnseenTraffic.cs:197:            Household hh = Household.ActiveHousehold;
+mods/ts3fixes/src/UnseenTraffic.cs:199:                if (s != null && (s.IsSelectable || (hh != null && s.Household == hh))) return true;
+mods/ts3fixes/src/UnseenViewers.cs:97:            Household h = Household.ActiveHousehold;
+mods/ts3fixes/src/UnseenViewers.cs:120:            Household h = Household.ActiveHousehold;
+mods/ts3fixes/src/UnseenViewers.cs:178:            Household h = Household.ActiveHousehold;
+mods/ts3fixes/src/UnseenViewers.cs:207:            Household h = Household.ActiveHousehold;  // docs/249: first, the table holds 32
+mods/ts3fixes/src/UnseenViewers.cs:407:                Household h = Household.ActiveHousehold;
+mods/ts3fixes/src/UnseenVisitTrip.cs:95:                if (!walk || IsPlayerSim(actor)) return null;  // household rule (PlayerSims.cs)
+mods/ts3fixes/src/UnseenVisitTrip.cs:139:            if (lot.IsWorldLot || s.LotCurrent == lot || !HouseboatOk(lot) || lot.BuildableShells.Length > 0 || lot == Household.ActiveHouseholdLot) return false;
+mods/ts3fixes/src/UnseenVisitTrip.cs:148:            bool other = lot.IsWorldLot || s.LotCurrent == lot || !HouseboatOk(lot) || lot.BuildableShells.Length > 0 || lot == Household.ActiveHouseholdLot;
+mods/ts3fixes/src/Unstuck.cs:189:            int d = BlockedUseCore.Decide(true, IsPlayerSim(sim), ShortcutOn("unstuck"), ShortcutOn("unstuckhh"));
+mods/ts3fixes/src/Unstuck.cs:273:            Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/UserDiag.cs:112:            Household ah = Household.ActiveHousehold;
+mods/ts3fixes/src/VehicleLeaks.cs:164:                if (IsPlayerSim(s)) hh = true;
+mods/ts3fixes/src/VehicleLeaks.cs:207:                Household act = Household.ActiveHousehold;
+mods/ts3fixes/src/VehicleLeaks.cs:333:            if (IsPlayerSim(s) || hh || other) { c[2208]++; act = "kept (household, selected or live Sim with it)"; }
+mods/ts3fixes/src/VehicleLeaks.cs:351:            if (!sVlGiArmed || v == null || IsPlayerSim(s)) return;
+mods/ts3fixes/src/VehicleLeaks.cs:453:                bool hh = IsPlayerSim(s);  // at the top of Sim.Destroy: not destroyed yet, so this is the Sim's real scope
+mods/ts3fixes/src/VenueIntensity.cs:21:    // active-Sim 2000) stays EA's. Household, selected and unknown-scope Sims (IsPlayerSim) get EA's value. Each venue
+mods/ts3fixes/src/VenueIntensity.cs:65:                        if (IsPlayerSim(sim)) c[4238]++;
+mods/ts3fixes/src/VenueIntensity.cs:99:                    if (s != null && !s.HasBeenDestroyed && s.SimDescription != null && s.SimDescription.IsHuman && !IsPlayerSim(s)) { npc = s; break; }
+mods/ts3fixes/src/VenuePickTime.cs:26:    // Sim (IsPlayerSim) keeps EA's single slice, because other tasks running between its searches could change what it picks). Why one pick can take seconds [verified,
+mods/ts3fixes/src/VenuePickTime.cs:115:            try { own = p.Sim != null && p.Task == p.Sim.ObjectId && !IsPlayerSim(p.Sim) && MayYield(); }
+mods/ts3fixes/src/VenuePickTime.cs:159:                string scope = IsPlayerSim(s) ? "hh" : UfWhy(s) == 0 ? "unseen" : "seen";
+mods/ts3fixes/src/VhomeFadeWalk.cs:25:    // Fix: when EA's route of that run fails for a Sim someone may see (UfWhy), the Sim first walks (an ordinary route, no
+mods/ts3fixes/src/VhomeFadeWalk.cs:86:                bool household = sim.IsInActiveHousehold || sim.IsSelectable || IsPlayerSim(sim);
+mods/ts3fixes/src/VhomeFadeWalk.cs:134:        // UfWhy calls a Sim seen when the game is not live (travel, shutdown, build mode): never walk then.
+mods/ts3fixes/src/VhomeFadeWalk.cs:137:            return GameStates.IsLiveState && !GameStates.IsTravelling && !GameStates.IsWorldShuttingDown && UfWhy(sim) != 0;
+mods/ts3fixes/src/VhomeFadeWalk.cs:177:                    + " level " + sim.Level + " at " + V(sim.Position) + ", " + (UfWhy(sim) != 0 ? "seen" : "unseen"));
+mods/ts3fixes/src/VhomeFadeWalk.cs:242:                bool household = sim.IsInActiveHousehold || sim.IsSelectable || IsPlayerSim(sim);
+mods/ts3fixes/src/VhomeFadeWalk.cs:305:                bool household = w.IsInActiveHousehold || w.IsSelectable || IsPlayerSim(w);
+mods/ts3fixes/src/VhomeFadeWalk.cs:313:                    live && fade && !household && UfWhy(w) != 0);
+mods/ts3fixes/src/VhomeFadeWalk.cs:472:                            return "go: queued=" + queued + " " + sVfwTest.FullName + " to " + VfwLotFacts(home) + ", seen=" + (UfWhy(sVfwTest) != 0) + "; " + counters;
+mods/ts3fixes/src/VhomeFadeWalk.cs:488:                            return "state: gone=" + gone + (gone ? "" : ", moved " + (sVfwTest.Position - sVfwStart).Length().ToString("0.0") + " m, seen=" + (UfWhy(sVfwTest) != 0)
+mods/ts3fixes/src/VhomeFadeWalk.cs:508:            Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/VhomeFadeWalk.cs:523:                if (d == null || d.CreatedSim != null || d.Household == null || d.Household == Household.ActiveHousehold || d.Household.IsSpecialHousehold
+mods/ts3fixes/src/VhomeFadeWalk.cs:543:                if (d == null || s == sel || s.HasBeenDestroyed || d.Household == null || d.Household == Household.ActiveHousehold || d.Household.IsSpecialHousehold
+mods/ts3fixes/src/VhomeFadeWalk.cs:545:                    || s.IsSelectable || IsPlayerSim(s)) continue;
+mods/ts3fixes/src/VhomeFadeWalkCore.cs:14:        // target lot; seen: UfWhy says someone may see it.
+mods/ts3fixes/src/VhomeFadeWalkCore.cs:25:        // special: the situation ends into a game-state change (GameEntry / MainMenu cleanup). seen: UfWhy.
+mods/ts3fixes/src/ViewLenient.cs:174:            int d = BlockedUseCore.Decide(true, IsPlayerSim(sim), ShortcutOn("viewlenient"), ShortcutOn("viewlenienthh"));
+mods/ts3fixes/src/ViewLenient.cs:295:            Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/VisitTooLate.cs:68:                    if (!VtlSendHome(true, current, !guest.IsSelectable, guest.Service != null, VtlAllOutside(guest, visit.Lot), VisitSituation.IsTooLateToVisit(),
+mods/ts3fixes/src/VisitTooLateChecks.cs:34:                    live += (live.Length > 0 ? "; " : "") + v.Guest.FullName + (v.Guest.IsOutside ? " outside" : " inside") + (v.Guest.IsSelectable ? " (selectable)" : "");
+mods/ts3fixes/src/WakePark.cs:18:    //   wakeprobe : counts those wake-ups per class (seen/unseen by the docs/202 rule UfWhy x EA's cached LOD), times 1 in 16
+mods/ts3fixes/src/WakePark.cs:27:    // the SimUpdate and IsActiveSim hooks add a call on every pass. Seen Sims run the game's code path unchanged.
+mods/ts3fixes/src/WakePark.cs:31:    // 16 by count), [517] timed samples dropped (the call yielded), [518] verdicts asked (UfWhy), [519] their timed us (1 in 16),
+mods/ts3fixes/src/WakePark.cs:64:            string late = NotPatchable(typeof(InteractionQueue), "UpdateTimer", f) ?? NotPatchable(typeof(Sim), "get_IsActiveSim", none)
+mods/ts3fixes/src/WakePark.cs:74:                & Patch(typeof(Sim), "get_IsActiveSim", none, typeof(WpSimHook), "ActiveHook", "ActiveOrig")
+mods/ts3fixes/src/WakePark.cs:104:        // UfWhy (docs/202 rule, 0 = unseen) cached per Sim: unseen verdicts for one park length, seen ones for 60 ticks.
+mods/ts3fixes/src/WakePark.cs:114:                v = UfWhy(s);
+mods/ts3fixes/src/WakePark.cs:117:            else v = UfWhy(s);
+mods/ts3fixes/src/WakePark.cs:141:            Household h = Household.ActiveHousehold;
+mods/ts3fixes/src/WakePark.cs:192:        // InteractionQueue.UpdateTimer: only caller is SimUpdate.Simulate, and the next call there is mSim.IsActiveSim.
+mods/ts3fixes/src/WakePark.cs:210:                if (!sWpPassEnd || OnWorker()) return r; // the [AutShadow] worker may score with IsActiveSim: never ours
+mods/ts3fixes/src/WakePark.cs:226:            public bool ActiveOrig() { return false; } // receives Sim.get_IsActiveSim's original header
+mods/ts3fixes/src/WalkHand.cs:134:            if (!WalkHandCore.Hand(before, now, run != null, styleSet, styleSet && WhHolds(run, sim, st), on, IsPlayerSim(sim))) return false;  // IsPlayerSim, not HouseholdExempt: a save change, which HouseholdToo never lifts (CLAUDE.md)
+mods/ts3fixes/src/WalkHandCore.cs:16:        // household = a household, selected or unknown-scope Sim (IsPlayerSim): never handed, its request stays where EA put it
+mods/ts3fixes/src/WildLotSkip.cs:35:    // Household rule: wild horses and NPC animals live in the pet household, never the player's; still Fixes.HouseholdExempt
+mods/ts3fixes/src/WildLotSkip.cs:36:    // and IsPlayerSim (a pet the household adopted, a selected one, or unknown scope = no Sim selected) keep EA. A horse with no
+mods/ts3fixes/src/WildLotSkip.cs:53:        static bool WlsExempt(Sim s) { return s == null || HouseholdExempt(s) || IsPlayerSim(s); }
+mods/ts3fixes/src/WindowReachMemo.cs:89:                        bool player = !probe && IsPlayerSim(actor);
+mods/ts3fixes/src/WindowReachMemo.cs:138:                    Lot home = Household.ActiveHousehold != null ? Household.ActiveHousehold.LotHome : null;
+mods/ts3fixes/src/WishContent.cs:1408:            Sim s = PlumbBob.SelectedActor;
+mods/ts3fixes/src/WishContent.cs:1541:            Sim s = PlumbBob.SelectedActor;
+mods/ts3fixes/src/WishContent.cs:1542:            if (s == null) return B582Line("wishphotosalehh", on, "photo sale", false, "no active Sim", false, "PlumbBob.SelectedActor", counters);
+mods/ts3fixes/src/WishContent.cs:1596:            Sim s = PlumbBob.SelectedActor;
+mods/ts3fixes/src/WishContent.cs:1598:            if (m == null) return B582Line("wishfullmoonhh", on, "moonrise reaches Is Full Moon", false, "no active Sim with wishes", false, "PlumbBob.SelectedActor", counters);
+mods/ts3fixes/src/WishContent.cs:1646:            Sim s = PlumbBob.SelectedActor;
+mods/ts3fixes/src/WishContent.cs:1648:            if (m == null || s.Household == null) return B582Line("wishpetgatehh", on, "pet gate thrown away", false, "no active Sim with wishes", false, "PlumbBob.SelectedActor", counters);
+mods/ts3fixes/src/WishContent.cs:1690:            Sim s = PlumbBob.SelectedActor;
+mods/ts3fixes/src/Wishes86.cs:104:            Sim s = PlumbBob.SelectedActor;
+mods/ts3fixes/src/Wishes86.cs:663:            Sim sim = PlumbBob.SelectedActor;
+mods/ts3fixes/src/WooHooSnap.cs:261:            int d = WooHooSnapCore.Decide(IsPlayerSim(sim), partner != null && IsPlayerSim(partner), ShortcutOn("woohoosnap"), ShortcutOn("woohoosnaphh"));
+mods/ts3fixes/src/WooHooSnap.cs:426:            int d = WooHooSnapCore.Decide(IsPlayerSim(sim), IsPlayerSim(partner), ShortcutOn("pairsnap"), ShortcutOn("pairsnaphh"));
+mods/ts3fixes/src/WooHooSnap.cs:495:                int d = WooHooSnapCore.Decide(IsPlayerSim(simA), IsPlayerSim(simB), ShortcutOn("pairsnap"), ShortcutOn("pairsnaphh"));
+mods/ts3fixes/src/WooHooSnap.cs:535:                int d = WooHooSnapCore.Decide(IsPlayerSim(sim), IsPlayerSim(other), ShortcutOn("pairsnap"), ShortcutOn("pairsnaphh"));
+mods/ts3fixes/src/WooHooSnap.cs:677:            Sim sel = PlumbBob.SelectedActor;
+mods/ts3fixes/src/WooHooSnap.cs:745:            Sim sel = PlumbBob.SelectedActor;
+native/ts3native/asklent-test.h:315:    // docs/271 [Experimental] HouseholdToo=1: household, selected and unknown scope take the memo as a seen NPC does, each counted
+native/ts3native/asklent-test.h:316:    // once (hhTooLift); unseen and seen-NPC asks are not counted; flag back off = live asks again (the stale-row case below)
+native/ts3native/asklent-test.h:317:    g_hhToo = 1;
+native/ts3native/asklent-test.h:318:    const LONG lift0 = k.hhTooLift;
+native/ts3native/asklent-test.h:324:    assert(k.hhTooLift == lift0 + 3 && k.dmxHit == hit0 + 5);
+native/ts3native/asklent-test.h:326:    assert(HcAsk(600) == 2 && k.hhTooLift == lift0 + 3);
+native/ts3native/asklent-test.h:327:    g_hhToo = 0;
+native/ts3native/asklent-test.h:328:    assert(HhExempt(true) && !HhExempt(false) && k.hhTooLift == lift0 + 3);
+native/ts3native/autshadow.cpp:2694:// shortcut: native rule only (no household, seen-lot or social-target test of ts3fixes UfWhy, no "near a visible Sim");
+native/ts3native/clouded.cpp:37:// at once by ts3fixes (CloudedCore.Decide on live facts). [Experimental] HouseholdToo has no effect.
+native/ts3native/doorshare-core.h:185:// [Experimental] HouseholdToo. A player command of the selected Sim always asks.
+native/ts3native/doorshare-host-test.cpp:80:static bool HhExempt(bool hh) { return hh; }  // [Experimental] HouseholdToo off
+native/ts3native/doorshare.cpp:29:// (or [Experimental] HouseholdToo); a route ts3fixes marked as the selected Sim's own command always asks live.
+native/ts3native/doorshare.cpp:164:    // household, selected and unknown scope: only with DoorShareHousehold, or where [Experimental] HouseholdToo lifts the rule
+native/ts3native/doorshare.cpp:165:    const bool hhOk = t_hcScope != 2 && t_hcScope != 3 && (c.household != 0 || !HhExempt(true));
+native/ts3native/fglprof.cpp:280:static bool g_fglMemoHhTest;       // selftest: [FglMemo] answers without [Experimental] HouseholdToo
+native/ts3native/fglprof.cpp:413:                    if (g_fglm.mode && !g_fglm.shadow && (g_fglMemoHhTest || !HhExempt(true))) { answer = true; g_fglm.hits++; }
+native/ts3native/fglprof.cpp:607:        Log("OK   fgl memo: Mode=%ld Shadow=%ld GapMs=%ld MaxMs=%ld (answers only with [Experimental] HouseholdToo=1; else it compares, as Shadow)",
+native/ts3native/hitchattr.cpp:158:// scope at START (ts3fixes UfWhy; household-or-seen and unknown are household, never cut), job ms split into plan / host / other,
+native/ts3native/hostcalls.cpp:351:        // docs/271 [Experimental] HouseholdToo=1 lets them take the memo too (same answer, cached; the 1-in-8 re-ask stays)
+native/ts3native/hostcalls.cpp:352:        const bool npc = t_hcScope == 2 || t_hcScope == 3 || ((xm == 1 || xm == 3) && !HhExempt(true));
+native/ts3native/plancand-rule.h:7:// be an NPC (2, 3) may be cut; unknown counts as household (AGENTS.md). Deliberately not HhExempt: [Experimental] HouseholdToo
+native/ts3native/plandeadline.cpp:108:// 6 of 12 active-Sim no-paths followed a cut). Scope = UfWhy: ts3fixes sends the answer per route right before START (UserDiag ops
+native/ts3native/routespeed-core.h:100:// router may take a served answer (NPC scope, or NeighbourMemoAll / HouseholdToo). cap = words of room in the out vector.
+native/ts3native/routespeed.cpp:32:// [RouteSpeed] NeighbourMemoAll=1 or [Experimental] HouseholdToo=1 (realistic-only: a cached exact answer). Other routers
+native/ts3native/routespeed.cpp:73:static bool g_nmAll;  // NeighbourMemoAll=1 (or HouseholdToo): every router takes served answers
+native/ts3native/routespeed.cpp:185:    g_nmAll = GetPrivateProfileIntW(L"RouteSpeed", L"NeighbourMemoAll", 0, ini) != 0 || g_hhToo == 1;
+native/ts3native/selftest.cpp:1289:    // [Experimental] HouseholdToo lifts the scope part only; KindsMode 0 (shadow) needs no guards
+native/ts3native/selftest.cpp:1325:        g_hhToo = 1;
+native/ts3native/selftest.cpp:1330:        g_hhToo = 0;
+native/ts3native/taskseam.cpp:84:static bool TskHouseholdId(DWORD lo, DWORD hi) {
+native/ts3native/taskseam.cpp:104:        if (tc && tc->sim && proxyKey && !TskHouseholdId(keyLo, keyHi)) e.scope = TS_SC_SIMCAND;
+native/ts3native/ts3native.cpp:671:// Counters for test tools: Frida `Module.findExportByName('ts3native.asi', 'ts3native_counters')`, read 6902 int32 (v229 [YieldRefuseDiag] yr* at 0x6BC8 (docs/537 §40); v228 [MonoJit] Count exit-site table jcs* at 0x6BB8 (docs/537 §38); v227 main-heap core reader mhc* at 0x6B90 (docs/362); v226 [Crash] HeapCall hcdAv656277 at 0x6B8C (docs/260 §9); v225 CullRaceWatch / CullDrainWait cr* / cdw* at 0x6B74 after v224 pause gate pg* at 0x6B60 (docs/338; docs/205 §2.3e); v223 CP-1 lot hub lh* at 0x6B48 (docs/321 §8); v222 [Diag] TaskSeam tsk* at 0x6AF8 after the v221 hold resV221 at 0x6A38 (docs/308); v220 [Diag] ModTime mdt* at 0x6A18 after v219 [EaCrashFixes] KeepOptionsOnGpuChange ko* at 0x6A08 (docs/37 §12) and the v215-v218 hold resV215_218[64] at 0x6908 (docs/298); v214 [GC] MarkHelpers g5* at 0x68A8 after v213 A10 own Kinds gate arScopeRefused / arPrereqRefused at 0x68A0 (docs/288 §4) (docs/287 §6); v212 [LotStream] Thumb thumb* at 0x6890 after v211 [GC] SubTimers gct* at 0x6850 (docs/287 §2); v210 unseen measure un/anx/aa/utRate at 0x6810 (docs/286 §5); v209 [AnimPhase] Split part 2 anx* at 0x6790; v208 [AnimPhase] Split anx* at 0x6590 (docs/22 §6.1); v207 [Startup] DxDiagCache ddc* at 0x6580 (docs/284); v206 [MonoJit] HotReserve jitHot* at 0x6578 (docs/537 §32); v205 [GC] IdleGate gcg* at 0x6538 (docs/281 §8); v204 [Experimental] HouseholdToo hhTooLift at 0x6534 (docs/271); v203 [MonoJit] FaultRecover fr* at 0x6524 after the v921 placeholder resV921[64] at 0x6424 (docs/537 §29); v201 [AnimPhase] an* at 0x63A4 and v202 [Compat] ap* / [StallWatch] ss* at 0x63E4 after v200 (lane L9, docs/22 §6, docs/148 §7, docs/67 §25); v200 [MemDiag] AllocSitesOwners ao* at 0x637C after v199 (docs/190 phase 3); v199 [MemDiag] Access ma* at 0x6354 after v919 (docs/190 phase 2); v919 [AudioStateDup] ad* / [PkgProbe] pp* at 0x6304 after v198, contributor block, docs/549; v198 [RouteAsync] KdUncutCeilMs kdUncut* at 0x62F4 after the v196/v197 placeholder resV196_197[10] at 0x62CC (docs/264); v918 [EaCrashFixes] BridgeHeightNaN bhnHits at 0x62C8 after the v195 placeholder, contributor block, version field stays 912; v195 placeholder resV195[8] at 0x62A8 after v194, held for [MonoJit] ClauseLazy guards (feature/monojit-clauselazy-guards); v194 [MonoJit] BoundCall bc* at 0x6278 after v193, v193 [Crash2Diag] c2* at 0x6258 after v192, v192 drain / LostRemovalFix waits by site ds* lrs* at 0x6178 after v191, v191 ReplanFromPosition START refusals arRf3 at 0x60C8 after v190, v190 FbApplyPending fbAp* at 0x60A8 after v189, v189 [GoalValidRO] UnseenDefer gvu* + gvattr diagnostics at 0x6018 after v188, v188 [MonoJit] R1 jitFull* / jitRegionKB and [Binder] TypeHandleDirect tdOn at 0x6008 after v187, v187 [AutShadow] Races R2c r2c* at 0x5FD0 after v186, v186 [EqualsFast] eq* at 0x5F90 after v185, v185 [AutShadow] Satb struct this sb* at 0x5F80 after v184, v184 [MonoSigGuard] msg* at 0x5F70 after v183, v183 [UafCheck] delayed-free quarantine uaf* at 0x5F58 after v182, v182 [CasTrim] realm shape check rl* at 0x5F48 after v181, v181 [CasTrim] WriteTrap tr* at 0x5F38 after v180, v180 [CasTrim] outfit save string check os* at 0x5F28 after v179, v179 watchdog-check job time wd* at 0x5F18 after v913, v913 [LotPool] Trim lp* at 0x5EF8 after v178, contributor block, v178 [CasTrim] ModelBuilder check mb* at 0x5EE8, v177 [PkgLock] pk* at 0x5EC8, v176 [CasTrim] CellGuard ctCellSeen / ctCellSkip at 0x5EC0 after v175, v175 [SteerRO] Retry srr* at 0x5E94, v174 [GoalValidRO] Attr gva* at 0x5E4C (docs/250 §7.0, §8), v173 [UnseenFallback] HostLate and [HitchAttr] JobNameMs at 0x5E38, v172 [Discourage] LostRemovalFix and GhostSweep at 0x5DE8, v171 [CasTrim] Mode 3 / 4 and docs/539 probes at 0x5D80, v169 [UnseenAnim] held table kdAaHeld* at 0x5D68 after the gap held for v167-v168, v165 [RouteAsync] KdExemptSeen kd* at 0x5D18, version field stays 912; v912 [CasTrim] ct* at 0x5CF0, v164 [MintFuse] Sub mf* at 0x5C98 in the block held for it, version field stays 912; v911 [MonoJit] Inline, Wide jitInlined at 0x5CE0, v910 [MonoJit] jit* at 0x5CA8, v909 [MonoJit] jitDirect at 0x5C6C, contributor block, docs/527, docs/537; v908 [MemDiag] RcRefCallers rrc* at 0x5C34 after v907, contributor block; v907 [IlPatch] ilp* at 0x5C14 after v906, contributor block; v906 [IdleCheckRO] SiteCLoopJump icJumpMode / icJumped at 0x5C0C after v905, contributor block; v905 [IdleCheckRO] SiteCLoop icLoop* at 0x5BD8 after v904, contributor block; v904 [Discourage] DestroyParkDx dx* at 0x5BCC after v903, contributor block; v903 [IdleCheckRO] SiteC ic* at 0x5B84 after v902, contributor block; v902 [RouteToObjRO] Tail rtoTail* at 0x5B78 after v901, contributor block; v901 [FootstepRO] fs* at 0x5B30 after v163, contributor block; v163 [GC] BlackListCapKB window gcLenientN / gcSwitchSec at 0x5B28 after v162, version field 163; v162 [GC] BlackListCapKB gc* at 0x5B10 after v161, version field 162; v161 [GcGrowLog] gw* at 0x5AE8 after v160, version field 161; v160 [SaveSlim] slimFails after v159, version field 160; v159 [UnseenRootMotion] Mode 2 SacsHold=3 bound-actor classes rm2SacsCls after v158, version field 159; v158 [UnseenRootMotion] Mode 1 walk-1 rescan rmSlW1Late after v157, version field 158; v157 [UnseenRootMotion] Mode 2 SacsHold + SACS driver / actor histograms after v156, version field 157; v156 [UnseenAnim] aaSlotReset / aaStale + [UnseenRootMotion] rmSlMissHold after v155, version field 156; v155 [UnseenRootMotion] Mode 2 script camera IC hooks after v154, version field 155; v154 [UnseenRootMotion] Mode 2 coarse unseen Sims after v153, version field 154; v153 [UnseenRootMotion] Mode 1 late starts after v152, version field 153; v152 [UnseenTable] lazy rows after v151, version field 152; v151 [UnseenRootMotion] after v150, version field 151; v147 [UnseenAnim] after v146, version field 147; v146 [EaCrashFixes] WorldAStarRefs + PortalFlagRefs after v145, version field 146; v145 [UnseenGhost] after v144; v144 [EaCrashFixes] MintDivGuard after v143, version field 144; v143 [MonoFast] CallPath after v142, version field 143; v142 [RouteAsync] WorkerWait after v141; v141 [EaCrashFixes] after v140, version field 141; v140 [UnseenFallback] FinishWalk holds after v139, version field 140; v139 [UnseenFallback] C1-C4 site fallbacks after v138, version field 139; v138 [UnseenFallback] after v137, version field 138; v137 [MemDiag] TypeGrowth + [GC] SqrtHeapLimit after v136 [ResourceCache] trim, version field 137; v135 PlanDeadlineMs sync-path exemptions after v134, version field 135; v134 [RouteAsync] KindDeadlines after v133; v133 [RouteSnap] LotUseReadout after v132; v132 [RouteSnap] PoolChunkMB / EpochHeap after v131; v129 [RouteSnap] StaleLotFp after reserved v126-v128, version field 129; v125 [RouteSnap] StaleLot after reserved v123 / v124, version field 125; v119 [IdleCheckRO] after v118, version field 119; v118 [GoalValidRO] slots kept, other branch; v117 CrashForensics ObjResLog after v116, version field 117; v116 CrashForensics EffectLog after v115, version field 116; v115 CrashForensics DrawGuards / OurEvents after v114, version field 115; v114 CrashForensics after v113, version field 114; v113 DeferPrivateFp after v112, version field 113; v112 P6 take kinds + Mode=2 cut sharing + per-job phase split after v111, version field 112; v111 watchpoint constructor-pair count + follow + replay audit rebase hold after v110, version field 111; v110 [Watchpoint] lot arm + child z / parent +0x30 writer probes after v109, version field 110; v109 job yield + sim job waits by site after v108, version field 109; v108 gate site 16 after v107; v107 PlanDrain after v106; v106 P5 steps 2-4 after v105 (layout of merge eaef8a1b; zeros without it); v105 RecsUnlocked after v104, version field 105; v104 refcount guard after v103; v103 job deadline + own waits + goal-step split after v102; v102 goal split + GoalGen D1 + H2 IC window after v101, version field 102; v101 foreign kinds after v100; v100 placement RO after v99; v99 plan deadline + fail memo after v98; v98 lock holders after v97; v97 sync plan phases after v96; v96 host-call split + DoorMemo after v93; v93 route-to-object RO appended after v95 at the 2026-10-22 0325 merge, version field stays 95; v95 F-G held-out count after v94, v94 design U phase 2 after v92, v92 route allocator sites after v91, v91 [Gate0RO] after v90, v90 replan dedupe after v88, all at the 2026-10-22 integration merge; version field 95; v88 cell memo probe appended after v89; v89 tail unlock; v87 route job phases; v86; v77 AvoidRO before v78, v79 unseen probe + throttle after v78, v80 unseen throttle phase 2, v81 foreign job cap, v83 unseen diagnostics, v84 foreign job split, v85 H2 counters, v86 acting early-out, no v52, v58 or v82 fields in this build).
+native/ts3native/ts3native.cpp:3399:    // v204 (householdtoo-1116, docs/271): [Experimental] HouseholdToo
+native/ts3native/ts3native.cpp:3400:    volatile LONG hhTooLift;               // +0x6534, household / selected / unknown-scope asks HhExempt let through (flag on)
+native/ts3native/ts3native.cpp:4235:    LONG kdScope;     // docs/197 §7: 0 unknown, 1 seen household side, 2 unseen (UfWhy 0), 3 seen NPC, from ts3fixes right before START
+native/ts3native/ts3native.cpp:4549:// DoorMemoX: the running job's scope (kdScope from ts3fixes UfWhy, 2 when marked uf): 0 unknown, 1 household or unknown, 2 unseen, 3 seen NPC
+native/ts3native/ts3native.cpp:4813:    // arm, scope (kdScope from ts3fixes UfWhy at START: 1 = household or another seen Sim, 3 = seen NPC, 0 = no answer) and
+native/ts3native/ts3native.cpp:6232:// docs/271 [Experimental] HouseholdToo (default 0): 1 = the realistic-only household exemptions (docs/271 rows marked yes) let a
+native/ts3native/ts3native.cpp:6234:// exemption (they never call HhExempt). Read once at start; ts3fixes asks it through q 14 (PlayerSims.cs HouseholdExempt).
+native/ts3native/ts3native.cpp:6235:static int g_hhToo;
+native/ts3native/ts3native.cpp:6238:static bool HhExempt(bool hh) {
+native/ts3native/ts3native.cpp:6240:    if (g_hhToo != 1) return true;
+native/ts3native/ts3native.cpp:6241:    InterlockedIncrement(&ts3native_counters.hhTooLift);
+native/ts3native/ts3native.cpp:6266:        case 14: return g_hhToo == 1;                  // docs/271 [Experimental] HouseholdToo (ts3fixes HouseholdTooOn)
+native/ts3native/ts3native.cpp:6286:// plan synchronously (vanilla). [Experimental] HouseholdToo lifts the scope part (the worker runs the game's own IC: realistic,
+native/ts3native/ts3native.cpp:6298:    if (KdScopePeek(handle) == 2 || !HhExempt(true)) return true;
+native/ts3native/ts3native.cpp:6836:static_assert(offsetof(Ts3nCounters, hhTooLift) == 0x6534 && sizeof(Ts3nCounters) == 6902 * 4, "v204 [Experimental] HouseholdToo layout (docs/registry.md)");
+native/ts3native/ts3native.cpp:7181:        g_hhToo = Clamp(GetPrivateProfileIntW(L"Experimental", L"HouseholdToo", 0, ini), 0, 1);  // docs/271
+native/ts3native/ts3native.cpp:7182:        if (g_hhToo) Log("EXPERIMENTAL HouseholdToo=1 (docs/271): memo / worker answers also for household, selected and unknown-scope Sims; teleports, cuts and fakes stay exempt");
+native/ts3native/unseenband.cpp:100:// household id test as taskseam.cpp TskHouseholdId (the held table ts3fixes PushHeld sends); no fresh table = household
+native/ts3native/unseenfbc.cpp:9:// Owner (who counts as unseen) = docs/202 §2, decided by ts3fixes (UnseenFallback.cs UfWhy, switch unseenfbsites): it pushes
+native/ts3native/unseentable.cpp:17://   bit 1  on screen with a sphere of RadiusM + 1 m 1 m above the position (default 3: UfWhy's kUfSimRadiusM; wider than the
+native/ts3native/userdiag.cpp:745:        case 10: case 11: KdScopeSet(lo, ((hi >> 16) & 0xFF) == 10 ? 1 : 2, hi & 0xFFFF); return 1;  // docs/197 §7: UfWhy of route lo, before its START or sync plan; hi 0-15: its routefail interaction id (docs/226)
+native/ts3native/worldpre-test.h:294:    // the scope gate: household, selected or unknown scope walks unless WaterScanAll / HouseholdToo
+native/ts3native/worldpre.cpp:110:static bool g_wxAll;                     // WaterScanAll=1 (or HouseholdToo): every router's searches take the table
+native/ts3native/worldpre.cpp:506:    g_wxAll = GetPrivateProfileIntW(L"WorldPrecompute", L"WaterScanAll", 0, ini) != 0 || g_hhToo == 1;

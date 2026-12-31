@@ -1,0 +1,250 @@
+{
+  "note": "v036-steam-0.3.6 rerun4 (2026-12-19, written, not started): only the jobs rerun2 left open: srm3-day-fix-removed-steam (census after the wait read platters [], diagnosis step added; SaveRm3-fix made by rerun2 srm3-make-fix-steam PASS), v036-showerpeeplan-steam (run-time pick household:1, was HOLLOW no Judy Bunch), v036-hh-stairlanding-steam (list_sims after switch_household, was HOLLOW). Same rc3 pins; agent = rc3 + pick_lot + household:N (v036rc3pk-steam167). bugfix/rerun4-hollow-pickers-1219. Update: agent pk2 = pk + add_platter home:true (day repro census reads the home lot); control job srm3-day-van-steam (SaveRm3-van, made without our mods 12-14) runs the same day repro to separate wrong expectation from a saved-state effect.",
+  "independentJobs": true,
+  "gateBranch": "release/0.3.6",
+  "gateWaived": "Rodney 2026-12-19, v0.3.6 rc3/rc4 only: incremental selftest (145 PASS, 0 FAIL, selftest-v036rc3-c.log) accepted in place of the full stamp, no mutation records; row build+queues waived only for the 7 old queues with missing packages (ntt-1213b, offload-a2-kinds-correct-1118, offload-a2-route-diag-1118, offload-a2-kinds-time-1118, offload-a2-kinds4-correct-1118, offload-a2-kinds4-time-1118, routableasync-ab-1119; still needed, not archived). Cites gate run gate-v036rc3-b.out at abbe7e8826: only FAIL rows selftest, mutation, build+queues. Nothing else waived.",
+  "agentPackage": "game-copy/ts3agent.package.v036rc3pk2-steam167",
+  "edition": "steam",
+  "rewind": "off",
+  "jobs": [
+    {
+      "id": "srm3-day-fix-removed-steam",
+      "note": "[est 8 min] fixed save without our mod: nothing missing, nothing late",
+      "asi": "none",
+      "ourMods": false,
+      "save": "SaveRm3-fix",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-removal-timers-day"
+      },
+      "timeoutMin": 18,
+      "agentArm": "sim_gone_load"
+    },
+    {
+      "id": "srm3-day-van-steam",
+      "note": "[est 8 min] CONTROL for srm3-day-fix-removed-steam: save made without our mods, same day repro, no mods; if the platter census also reads [] here the expectation or census is wrong, not the fixed save",
+      "asi": "none",
+      "ourMods": false,
+      "save": "SaveRm3-van",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-removal-timers-day"
+      },
+      "timeoutMin": 18,
+      "agentArm": "sim_gone_load"
+    },
+    {
+      "id": "v036-showerpeeplan-steam",
+      "note": "[est 6 min] showerpeeplan + showerpeeplanhh at the release defaults (Bunch house, Baseline-SV-Spring): Judy Bunch (household) Hygiene -50, Bladder -55, Take Shower on the tub. Pass: the settings-on line has kShowerPeePlan and kShowerPeePlanHh, and a \"showerpeeplan: ... fills the bladder too\" line appears; no such line = FAIL (plan never happened).",
+      "asi": "game-copy/ts3native.asi.v036rc3-steam167",
+      "iniBase": "game-copy/ts3native.ini.v036rc3-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.v036rc3-steam167",
+      "pinReason": "v0.3.6 release candidate, set v036rc3-steam167 (release/0.3.6): ts3native.asi / ini, ts3fixes, ts3agent .v036rc3-steam167 (docs/data/builds.json), clouding off, Born=0, kMoveFinishHh off",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "profile": {
+          "minutes": 5,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "showerpeeplan-fill"
+        }
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3native 0[.]36[.]372-v036rc3 ": 1,
+        "^showerpeeplan: .*fills the bladder too": 1,
+        "^ts3fixes: settings on: .*kShowerPeePlan(, |$)": 1,
+        "^ts3fixes: settings on: .*kShowerPeePlanHh(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^ts3fixes: settings on: .*kClouded": 0,
+        "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": 0,
+        "^ts3fixes: settings on: .*kSaveStackMap": 0
+      },
+      "regexCases": {
+        "^ts3native 0[.]36[.]372-v036rc3 ": {
+          "match": [
+            "ts3native 0.36.372-v036rc3 2026-12-19 12:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.350-v035rc1 2026-12-19 12:00:00",
+            "ts3native 0.36.372-v036rc3x 2026-12-19 12:00:00",
+            "ts3native 0.36.371-v036rc0 2026-12-19 12:00:00"
+          ]
+        },
+        "^showerpeeplan: .*fills the bladder too": {
+          "match": [
+            "showerpeeplan: Judy Bunch (household), bladder -55 (urgent in 20 sim-min), no toilet free: the shower in BathtubShowerModern fills the bladder too"
+          ],
+          "noMatch": [
+            "showerpee: Judy Bunch (household), none: no usable toilet, takes a shower in BathtubShowerModern",
+            "showerpeeplan: Judy Bunch, would not fill the bladder"
+          ]
+        },
+        "^ts3fixes: settings on: .*kShowerPeePlan(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kShowerPeePlan, kZ",
+            "ts3fixes: settings on: kShowerPeePlan"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kShowerPeePlanHh, kZ",
+            "ts3fixes: settings off: kShowerPeePlan"
+          ]
+        },
+        "^ts3fixes: settings on: .*kShowerPeePlanHh(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kShowerPeePlanHh",
+            "ts3fixes: settings on: kShowerPeePlanHh, kZ"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kShowerPeePlan, kZ",
+            "ts3fixes: settings off: kShowerPeePlanHh"
+          ]
+        },
+        "^ts3fixes: settings on: .*kClouded": {
+          "match": [
+            "ts3fixes: settings on: kAgeUpAbort, kCloudedBorn, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAgeUpAbort, kZzz",
+            "ts3fixes: settings off: kCloudedBorn"
+          ]
+        },
+        "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kMoveFinishHh, kZ",
+            "ts3fixes: settings on: kMoveFinishHh"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kMoveFinish, kZ",
+            "ts3fixes: settings off: kMoveFinishHh"
+          ]
+        },
+        "^ts3fixes: settings on: .*kSaveStackMap": {
+          "match": [
+            "ts3fixes: settings on: kA, kSaveStackMap"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kSaveStackDump"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "v036-hh-stairlanding-steam",
+      "note": "[est 14 min] household stair jam (Collins landing, the load of standwait-landing-crowd), stairwaitendhh off then on. Pass: on arm 9549 >= 1, errors 0, no Collins Sim reset; an off arm with 9550 = 0 is N/A (jam not formed), rerun.",
+      "asi": "game-copy/ts3native.asi.v036rc3-steam167",
+      "iniBase": "game-copy/ts3native.ini.v036rc3-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.v036rc3-steam167",
+      "pinReason": "v0.3.6 release candidate, set v036rc3-steam167 (release/0.3.6): ts3native.asi / ini, ts3fixes, ts3agent .v036rc3-steam167 (docs/data/builds.json), clouding off, Born=0, kMoveFinishHh off",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP",
+      "run": {
+        "profile": {
+          "minutes": 12,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "stairwaitendhh-landing"
+        }
+      },
+      "timeoutMin": 25,
+      "logRequire": {
+        "^ts3native 0[.]36[.]372-v036rc3 ": 1,
+        "^ts3fixes: settings on: (.*, )?kStairWaitEnd(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^ts3fixes: settings on: .*kClouded": 0,
+        "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": 0,
+        "^ts3fixes: settings on: .*kSaveStackMap": 0
+      },
+      "regexCases": {
+        "^ts3native 0[.]36[.]372-v036rc3 ": {
+          "match": [
+            "ts3native 0.36.372-v036rc3 2026-12-19 12:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.350-v035rc1 2026-12-19 12:00:00",
+            "ts3native 0.36.372-v036rc3x 2026-12-19 12:00:00",
+            "ts3native 0.36.371-v036rc0 2026-12-19 12:00:00"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kStairWaitEnd(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAgeUpAbort, kStairWaitEnd, kZzz",
+            "ts3fixes: settings on: kStairWaitEnd"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kStairWaitEndHh, kZzz",
+            "ts3fixes: settings off: kStairWaitEnd"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: settings on: .*kClouded": {
+          "match": [
+            "ts3fixes: settings on: kAgeUpAbort, kCloudedBorn, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAgeUpAbort, kZzz",
+            "ts3fixes: settings off: kCloudedBorn"
+          ]
+        },
+        "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kMoveFinishHh, kZ",
+            "ts3fixes: settings on: kMoveFinishHh"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kMoveFinish, kZ",
+            "ts3fixes: settings off: kMoveFinishHh"
+          ]
+        },
+        "^ts3fixes: settings on: .*kSaveStackMap": {
+          "match": [
+            "ts3fixes: settings on: kA, kSaveStackMap"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kSaveStackDump"
+          ]
+        }
+      }
+    }
+  ]
+}

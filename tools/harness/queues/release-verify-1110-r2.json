@@ -125,7 +125,7 @@
         },
         "[\\\\/]Users[\\\\/][^<]": {
           "match": [
-            "cas trim: write trap selftest ok; lines in C:\\Users\\<user>\\AppData\\Local\\Temp\\ts3native-castrim-trap-selftest.log"
+            "cas trim: write trap selftest ok; lines in C:\\Users\\someone\\AppData\\Local\\Temp\\ts3native-castrim-trap-selftest.log"
           ],
           "noMatch": [
             "ts3native 0.36.237 2026-11-09 21:00:00",
@@ -226,7 +226,7 @@
         },
         "[\\\\/]Users[\\\\/][^<]": {
           "match": [
-            "cas trim: write trap selftest ok; lines in C:\\Users\\<user>\\AppData\\Local\\Temp\\ts3native-castrim-trap-selftest.log"
+            "cas trim: write trap selftest ok; lines in C:\\Users\\someone\\AppData\\Local\\Temp\\ts3native-castrim-trap-selftest.log"
           ],
           "noMatch": [
             "ts3native 0.36.237 2026-11-09 21:00:00",

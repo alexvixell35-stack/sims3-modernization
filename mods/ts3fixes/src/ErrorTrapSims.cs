@@ -28,6 +28,8 @@ namespace Ts3Fixes
         // Called on every world load (Instantiator). NeverPersisted: not written into the save.
         public static void StartErrorTrapSims()
         {
+            sHourlyRunning = false;  // a spread task of the world before did not outlive it
+            OwcWorldLoad();
             if (AlarmManager.Global == null) return;
             if (sEtSimsAlarm != AlarmHandle.kInvalidHandle) AlarmManager.Global.RemoveAlarm(sEtSimsAlarm);
             sEtSimsAlarm = AlarmManager.Global.AddAlarmRepeating(1f, TimeUnit.Hours, HourlyPasses, 1f, TimeUnit.Hours, "Ts3Fixes.ErrorTrapSims", AlarmType.NeverPersisted, null);
@@ -54,17 +56,46 @@ namespace Ts3Fixes
             }
         }
 
+        // hourlyspread (docs/909, default off): the passes ran in one alarm callback, a 19-26 ms stop of the world
+        // lot's task once per sim hour. With the switch on the callback starts a task that runs the same passes in the
+        // same order, one a tick, so the longest stop is the longest pass. Each pass has its own switch and its own try and
+        // reads no state of another pass. If the task of the hour before is still going, the hour is left to it.
+        // Counters: [5494] spread runs, [5495] hours left to a run still going. With alarmtime on, either way one
+        // "hourlypasses:" line per hour gives the total, the longest pass and the ticks used.
+        const int kHsRuns = 5494, kHsBusy = 5495;
+        static bool sHourlyRunning;
+
         static void HourlyPasses()
         {
-            bool timed = ShortcutOn("alarmtime") && sHourlyLogged < 400;
-            foreach (AlarmTimerCallback pass in sHourlyPasses)
+            bool timed = ShortcutOn("alarmtime") && sHourlyLogged < 1500;  // 3 lines an hour: a 30-minute job at harness speed has about 350 sim hours
+            int start = HourlyCore.Start(ShortcutOn("hourlyspread"), sHourlyRunning);
+            if (start == HourlyCore.kInline) { HourlyAll(timed, false); return; }
+            if (start == HourlyCore.kBusy) { PatchCounters()[kHsBusy]++; return; }
+            sHourlyRunning = true;
+            PatchCounters()[kHsRuns]++;
+            Simulator.AddObject(new LoopTask(delegate { try { HourlyAll(timed, true); } finally { sHourlyRunning = false; } }));
+        }
+
+        static void HourlyAll(bool timed, bool spread)
+        {
+            uint totalUs = 0, maxUs = 0;
+            string maxName = "";
+            int tick = 0;
+            for (int i = 0; i < sHourlyPasses.Length; i++)
             {
+                AlarmTimerCallback pass = sHourlyPasses[i];
+                for (; tick < HourlyCore.Tick(spread, i); tick++) Simulator.Sleep(0);
                 if (!timed) { HourlyRun(pass); continue; }
                 DateTime t0 = DateTime.UtcNow;
+                uint u0 = SrcNowUs();
                 HourlyRun(pass);
+                uint us = unchecked(SrcNowUs() - u0);
                 double ms = (DateTime.UtcNow - t0).TotalMilliseconds;
+                totalUs += us;
+                if (us > maxUs) { maxUs = us; maxName = pass.Method.Name; }
                 if (ms >= 3) { sHourlyLogged++; HcLine("hourlypass: " + pass.Method.Name + " " + (int)ms + " ms, " + HcSimTime()); }
             }
+            if (timed) { sHourlyLogged++; HcLine("hourlypasses: " + (totalUs / 1000f).ToString("0.0") + " ms, longest " + maxName + " " + (maxUs / 1000f).ToString("0.0") + " ms, ticks " + (tick + 1) + ", " + HcSimTime()); }
         }
 
         static void ErrorTrapSimsPass()

@@ -1,0 +1,228 @@
+{
+  "note": "clouded-recskip-1205: docs/370 sec. 57 per-record skip, NOT ARMED, correctness only (BP 10 min not included: SV world-file loads only). native.clouded-recskip-1205 + ts3fixes.clouded-recskip-1205 (--on kCloudedBorn,kCloudedVacant,kCloudedRecordSkip). Load ms: the \"recskip open ... layer-ms=\" line of game 1 (measuring, all records) vs game 2 (subset skipped); compare the harness world-load time with clouded-all-gape3 sv by hand (that queue has no layer-ms line). scriptErrorsMax 0; household untouched: only community lots, never the active lot or a household lot, never a Sim, rabbit hole or object in use.",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.m1203n",
+  "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedRecordSkip, kCloudedVacant"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedRecordSkipX"
+      ]
+    },
+    "^OK   clouded: record skip \\(create 0x939B60 at 0xC71067 gated\\): 1 call sites": {
+      "match": [
+        "OK   clouded: record skip (create 0x939B60 at 0xC71067 gated): 1 call sites"
+      ],
+      "noMatch": [
+        "SKIP clouded: record skip (create 0x939B60 at 0xC71067 gated): 0 call sites"
+      ]
+    },
+    "^OK   clouded: record skip RecordSkip=1 version 1 ": {
+      "match": [
+        "OK   clouded: record skip RecordSkip=1 version 1 (world-file loads only; index lw/clouded/record-index-*.bin)"
+      ],
+      "noMatch": [
+        "clouded: record skip RecordSkip=0"
+      ]
+    },
+    "clouded: recskip index-written rows=[1-9]": {
+      "match": [
+        "clouded: recskip index-written rows=5120 lw/clouded/record-index-x-0123.bin"
+      ],
+      "noMatch": [
+        "clouded: recskip index-written rows=0 ",
+        "clouded: recskip index-fail rows=3 "
+      ]
+    },
+    "clouded: recskip open rows=[1-9][0-9]* measured=\\d+ skipped=[1-9]": {
+      "match": [
+        "clouded: recskip open rows=5120 measured=0 skipped=31 outstanding=31 mismatch=0 layer-ms=900"
+      ],
+      "noMatch": [
+        "clouded: recskip open rows=5120 measured=5120 skipped=0 outstanding=0 mismatch=0 layer-ms=900"
+      ]
+    },
+    "recskip: pick lots=3 skips=[1-9][0-9]* rabbithole=True written=[1-9]": {
+      "match": [
+        "[t] recskip: pick lots=3 skips=31 rabbithole=True written=31"
+      ],
+      "noMatch": [
+        "recskip: pick lots=3 skips=31 rabbithole=False written=31",
+        "recskip: pick lots=2 skips=9 rabbithole=True written=9"
+      ]
+    },
+    "recskip: census lots=3 equal=3 differs=0": {
+      "match": [
+        "recskip: census lots=3 equal=3 differs=0"
+      ],
+      "noMatch": [
+        "recskip: census lots=3 equal=2 differs=1"
+      ]
+    },
+    "recskip: pageout lot=0x[0-9A-F]{16} obj=0x[0-9A-F]{16} class \\S+ rc=1": {
+      "match": [
+        "recskip: pageout lot=0x0908001F397A8970 obj=0x00000000ABCD0001 class Bench rc=1"
+      ],
+      "noMatch": [
+        "recskip: pageout lot=0x0908001F397A8970 obj=0x00000000ABCD0001 class Bench rc=-3",
+        "recskip: pageout none"
+      ]
+    },
+    "clouded: recskip pagein lot=0x[0-9A-F]{16} io 0 load 0x1 ctx 1 created [1-9]": {
+      "match": [
+        "clouded: recskip pagein lot=0x0908001F397A8970 io 0 load 0x1 ctx 1 created 12 left 19"
+      ],
+      "noMatch": [
+        "clouded: recskip pagein lot=0x0908001F397A8970 io 0 load 0x1 ctx 1 created 0 left 31",
+        "clouded: recskip pagein lot=0x0908001F397A8970 io -10 load 0x0 ctx 0 created 0 left 31"
+      ]
+    },
+    "recskip: status rows [1-9][0-9]* .* outstanding 0 ": {
+      "match": [
+        "recskip: status rows 5120 skipped 31 outstanding 0 pagedin 32 seeked 40 refused 0 mismatch 0"
+      ],
+      "noMatch": [
+        "recskip: status rows 5120 skipped 31 outstanding 3 pagedin 28 seeked 40 refused 0 mismatch 0"
+      ]
+    },
+    "recskip: census lot=0x[0-9A-F]{16} .* differs": {
+      "match": [
+        "recskip: census lot=0x0908001F397A8970 objects=40 expect=41 differs"
+      ],
+      "noMatch": [
+        "recskip: census lot=0x0908001F397A8970 objects=41 expect=41 equal"
+      ]
+    },
+    "clouded: recskip (save-pagein|index|pick)-fail": {
+      "match": [
+        "clouded: recskip save-pagein-fail lot=0x1 rc=-2 left=3 (x)",
+        "clouded: recskip pick-fail rows=3 lots=3"
+      ],
+      "noMatch": [
+        "clouded: recskip pick-written rows=31 lots=3"
+      ]
+    },
+    "clouded: recskip open .* mismatch=[1-9]": {
+      "match": [
+        "clouded: recskip open rows=1 measured=0 skipped=1 outstanding=1 mismatch=2 layer-ms=9"
+      ],
+      "noMatch": [
+        "clouded: recskip open rows=1 measured=0 skipped=1 outstanding=1 mismatch=0 layer-ms=9"
+      ]
+    },
+    "recskip: REFUSED": {
+      "match": [
+        "recskip: REFUSED off"
+      ],
+      "noMatch": [
+        "recskip: status rows 1"
+      ]
+    },
+    "recskip: .* threw": {
+      "match": [
+        "recskip: pick threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "recskip: pick lots=3"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCastFill, kCloudedBorn, kCloudedVacant",
+        "ts3fixes: settings on: kCloudedBorn"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBornX"
+      ]
+    },
+    "^OK   clouded: born version 1 Born=1 ": {
+      "match": [
+        "OK   clouded: born version 1 Born=1 Verbose=0: lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok"
+      ],
+      "noMatch": [
+        "SKIP clouded: born version 1 Born=0 Verbose=0: off (Born=0)"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "clouded: fault in": {
+      "match": [
+        "clouded: fault in teardown (0x00AB5130)"
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "^ts3fixes: cloudedborn: household-born lot=0x": {
+      "match": [
+        "ts3fixes: cloudedborn: household-born lot=0x0908001F397A8970 tries=3"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001F397A8970 why=fill rc=0"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "sv-clouded-recskip",
+      "note": "docs/370 sec. 57 record skip on SV: measure, skip a subset on 3 lots (one rabbit-hole lot), page in, page out one + in; save with all records live",
+      "asi": "game-copy/ts3native.asi.clouded-recskip-1205",
+      "iniBase": "game-copy/ts3native.ini.clouded-p2-1204",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-recskip-1205",
+      "pinReason": "docs/370 sec. 57: cloudedborn + vacant + recordskip (builds native/ts3fixes.clouded-recskip-1205)",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0,
+        "Clouded.RecordSkip": 1
+      },
+      "run": {
+        "repro": "clouded-recskip-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedRecordSkip(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "^OK   clouded: record skip \\(create 0x939B60 at 0xC71067 gated\\): 1 call sites": 1,
+        "^OK   clouded: record skip RecordSkip=1 version 1 ": 1,
+        "clouded: recskip index-written rows=[1-9]": 1,
+        "clouded: recskip open rows=[1-9][0-9]* measured=\\d+ skipped=[1-9]": 1,
+        "recskip: pick lots=3 skips=[1-9][0-9]* rabbithole=True written=[1-9]": 1,
+        "recskip: census lots=3 equal=3 differs=0": 4,
+        "recskip: pageout lot=0x[0-9A-F]{16} obj=0x[0-9A-F]{16} class \\S+ rc=1": 1,
+        "clouded: recskip pagein lot=0x[0-9A-F]{16} io 0 load 0x1 ctx 1 created [1-9]": 2,
+        "recskip: status rows [1-9][0-9]* .* outstanding 0 ": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "recskip: .* threw": 0,
+        "recskip: REFUSED": 0,
+        "recskip: census lot=0x[0-9A-F]{16} .* differs": 0,
+        "clouded: recskip (save-pagein|index|pick)-fail": 0,
+        "clouded: recskip open .* mismatch=[1-9]": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "[/]Users[/][^<]": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded"
+      ]
+    }
+  ]
+}

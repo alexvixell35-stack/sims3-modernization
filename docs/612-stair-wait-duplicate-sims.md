@@ -86,3 +86,29 @@ Counters: [3450] links kept, [3451] unbound disposes with the switch off, [3452]
 Pairs (s82-pairs): `stairwaitend StairWaitEndCheck`, `simdisposelink SimDisposeLinkCheck`. Expect off BROKEN / on FIXED with
 controls ok. Package r70 (`ts3fixes-on-kHitchCauseHooks`). Not in `proven-fixes.txt` (in-game passes only); the
 proven-fixes self-check names both as unlisted until a run decides.
+
+## 5. v0.3.6 forced tests (2026-12-19, branch `bugfix/v036-forced-shower-stair-1219`, test-only, NOT RUN in game)
+
+Both v036rc3-rerun4 jobs were HOLLOW (no shower on the lot; no 5 sim-min stair wait ever formed).
+
+- **stairwaitendhh-hold** (repro, queue `v036-steam-v036rc3-rerun5sh-stair-1219`): the test-only agent command `hold_stair_wait {sim, release?}`
+  (`StairHoldHandlers.cs`, package `ts3agent.package.v036rc3sh-steam167`, builds.json) puts a sleeping wait entry for a household Sim into the
+  nearest staircase's `mSleepingTasks` and arms ts3fixes' own alarm (`Fixes.SweArmHh`). Off arm (stairwaitendhh off): fast speed, 200 s, counter 9550
+  must be >= 1 (else HOLLOW). On arm: release, hold again, 9549 >= 1, errors 9551 = 0. `armed:false` reads as HOLLOW, never PASS; cleanup always
+  releases. The command has never run in game: a missing or failing command FAILs or reads HOLLOW.
+- **Known limit [inferred]:** the held entry is artificial. It proves the alarm, the counters and the `StartIgnoringObstacles` call only. Whether the
+  timer frees a real native stair traversal is not shown; no stuck-on-stairs case is in any log.
+- **showerpeeplan** (`showerpeeplan-fill` on, new `showerpeeplan-off` off arm; queue `v036-steam-v036rc3-rerun5sh-shower-1219`): buys a `Shower` free on
+  the active lot (same catalogue type `showershare-force` orders `def:TakeShower` on, ShpNote is reached from the shower line hook, `ShowerShare.cs`
+  ShsLine) [inferred for IShowerable until run]. Off job FORBIDs the plan line; the on job proves the hook is reached (counter 4761 is not
+  read back). A PASS of the off job alone proves nothing about reach.
+- Pre-mortem: (1) no staircase on the lot, command throws, FAIL; (2) fast clock slower than 200 s = 6 sim-min, 9550 = 0, HOLLOW; (3) ShpNote
+  needs a real line wait, free shower may skip it, on job FAIL (then add a second Sim); (4) buy_object cannot place a Shower, HOLLOW/FAIL.
+- Static review: SweArmHh refuses non-household and stairwaitend off (household exemption is the arming condition); the command moves no Sim and
+  touches no save data; test-only, not registered anywhere in shipped inis.
+
+## 5.9 showerpeeplan regex VOID (2026-12-19, bugfix/v036-shower-regex-1219)
+
+Static review: `ShlWho` (ShareLanes.cs:157) prints `selected` or `household` or `npc`, never `(household)`; ShowerShare.cs:545 and :648 build the lines with it. The queue regexes wanted `\(household\)`, so the early log rule stopped the child, the game died, `asyncIdle` found no /native answer and voided the job as UNKNOWN. queue.ts `earlyStopKeepsFail` keeps the real FAIL; the regexes are now `(selected|household)` with cases from the real lines of rerun7sh.
+
+Pre-mortem: (1) the new regex accepts an npc line: no, `npc` is not in the group and has a noMatch case; (2) a real hang after an early stop is hidden: only `FAIL early:` rows with no /native answer skip the async check, every other no-answer still voids; (3) the OFF arm of rerun7sh forbade the same wrong regex, so it never proved zero lines: rerun8sh runs the ON arm only, the OFF arm needs its own rerun with the fixed regex.

@@ -1,0 +1,117 @@
+{
+  "note": "v0.3.6 rc4b Steam fire-clip proof (2026-12-20): pinned v036rc4b-steam167 (d928468ec0), tests only, no mod/switch/package change. kFireClip and kFireClipHh ship ON; the arms are the runtime toggle.",
+  "independentJobs": true,
+  "gateBranch": "test/v036rc4-riskfixes-1220",
+  "agentPackage": "game-copy/ts3agent.package.v036rc4b-steam167",
+  "edition": "steam",
+  "rewind": "off",
+  "jobs": [
+    {
+      "id": "v036-fireclip-arms-steam",
+      "note": "[est 20 min] fire-clip proof: does fireclip / firecliphh let household Sims burn or die who would not without it. One load of Baseline-BP, 5 rounds per arm alternating off/on (runtime patches toggle), the smallest indoor room (2..10 tiles) lit in full, household by the mailbox, fire department called. Per round: put-out, burn sample, deaths sample, stuck samples, FireClipCheck counters. Pass: on rounds handled cases (proof line in the last FireClipCheck result), errors 0, no on-only burn, death or stuck Sim, snaps faded 0. Room over 10 tiles or never full = HOLLOW (rerun, not a result). Nothing is saved.",
+      "asi": "game-copy/ts3native.asi.v036rc4b-steam167",
+      "iniBase": "game-copy/ts3native.ini.v036rc4b-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.v036rc4b-steam167",
+      "pinReason": "v0.3.6 release candidate, set v036rc4b-steam167 (release/0.3.6): ts3native.asi / ini, ts3fixes, ts3agent .v036rc4b-steam167 (docs/data/builds.json), clouding off, Born=0, kMoveFinishHh off",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP",
+      "run": {
+        "profile": {
+          "minutes": 20,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "fire-clip-arms",
+          "fixesReport": "fireclip",
+          "fixesRequire": "fireclip_react_repaired>=1,fireclip_errors<1"
+        }
+      },
+      "timeoutMin": 25,
+      "logRequire": {
+        "^ts3native 0[.]36[.]372-v036rc4 ": 1,
+        "^ts3fixes: settings on: (.*, )?kFireClip(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFireClipHh(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^ts3fixes: settings on: .*kClouded": 0,
+        "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": 0,
+        "^ts3fixes: settings on: .*kSaveStackMap": 0
+      },
+      "regexCases": {
+        "^ts3native 0[.]36[.]372-v036rc4 ": {
+          "match": [
+            "ts3native 0.36.372-v036rc4 2026-12-19 12:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.350-v035rc1 2026-12-19 12:00:00",
+            "ts3native 0.36.372-v036rc4x 2026-12-19 12:00:00",
+            "ts3native 0.36.371-v036rc0 2026-12-19 12:00:00",
+            "ts3native 0.36.372-v036rc3 2026-12-19 12:00:00"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: settings on: .*kClouded": {
+          "match": [
+            "ts3fixes: settings on: kAgeUpAbort, kCloudedBorn, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAgeUpAbort, kZzz",
+            "ts3fixes: settings off: kCloudedBorn"
+          ]
+        },
+        "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kMoveFinishHh, kZ",
+            "ts3fixes: settings on: kMoveFinishHh"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kMoveFinish, kZ",
+            "ts3fixes: settings off: kMoveFinishHh"
+          ]
+        },
+        "^ts3fixes: settings on: .*kSaveStackMap": {
+          "match": [
+            "ts3fixes: settings on: kA, kSaveStackMap"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kSaveStackDump"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kFireClip(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAgeUpAbort, kFireClip, kZzz",
+            "ts3fixes: settings on: kFireClip"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFireClipHh, kZzz",
+            "ts3fixes: settings off: kFireClip"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kFireClipHh(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAgeUpAbort, kFireClipHh, kZzz",
+            "ts3fixes: settings on: kFireClipHh"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFireClip, kZzz",
+            "ts3fixes: settings off: kFireClipHh"
+          ]
+        }
+      }
+    }
+  ]
+}

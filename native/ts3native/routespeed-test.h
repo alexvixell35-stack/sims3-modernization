@@ -72,7 +72,6 @@ static void TestNmHook() {
     const RouteSpeedCounters saved = c;
     const NmNbFn savedNext = g_nmNbNext;
     const NmRelFn savedRel = g_nmRel;
-    const bool savedAll = g_nmAll;
     if (!g_qpf.QuadPart) QueryPerformanceFrequency(&g_qpf);
     memset((void*)&c, 0, sizeof(c));
     memset(g_nmCells, 0, sizeof(g_nmCells));
@@ -89,7 +88,7 @@ static void TestNmHook() {
     NmNbHook(c0, NULL, q, out, NULL, NULL);
     assert(g_nmFakeRuns == 1 && c.nmCalls == 0 && out[1] - out[0] == 12);
     // mode 1, every router: the first call fills, the second is served with the same cells, order and references
-    c.nmMode = 1, g_nmAll = true;
+    c.nmMode = 1;
     NmNbHook(c0, NULL, q, out, NULL, NULL);
     assert(g_nmFakeRuns == 2 && c.nmStores == 1 && NmRef(1) == 2 && NmRef(2) == 2 && NmRef(3) == 2);
     NmNbHook(c0, NULL, q, out, NULL, NULL);
@@ -118,13 +117,13 @@ static void TestNmHook() {
     InterlockedIncrement(&g_snTreeSeq);
     NmNbHook(c0, NULL, q, out, NULL, NULL);
     assert(c.nmResets == r0 + 2 && g_nmFakeRuns == 7);
-    // household / unknown router (no session on this thread: scope 0) with NeighbourMemoAll=0: the game's function
-    g_nmAll = false;
+    // household / unknown router (no session on this thread: scope 0): served too (exact answer, Rodney 12-17)
     const LONG s0 = c.nmScopeMiss;
     NmNbHook(c0, NULL, q, out, NULL, NULL);
-    assert(c.nmScopeMiss == s0 + 1 && g_nmFakeRuns == 8);
+    assert(c.nmScopeMiss == s0 && g_nmFakeRuns == 7);
+    g_nmNbNext(c0, NULL, q, out, NULL, NULL);  // keeps the later absolute run counts
     // shadow: always the game's function; the same answer matches, a changed tree without a write counts a mismatch
-    c.nmMode = 2, g_nmAll = true;
+    c.nmMode = 2;
     NmNbHook(c0, NULL, q, out, NULL, NULL);
     assert(g_nmFakeRuns == 9 && c.nmChecks == 1 && c.nmMismatch == 0);
     g_nmFakeVariant = 1;
@@ -132,7 +131,7 @@ static void TestNmHook() {
     assert(g_nmFakeRuns == 10 && c.nmChecks == 2 && c.nmMismatch == 1);
     NmFakeRelease(out[0], out[1]);
     for (int i = 1; i < 4; i++) assert(NmRef(i) == 1);  // every reference the out vector took is back
-    g_nmNbNext = savedNext, g_nmRel = savedRel, g_nmAll = savedAll;
+    g_nmNbNext = savedNext, g_nmRel = savedRel;
     c = saved;
 }
 

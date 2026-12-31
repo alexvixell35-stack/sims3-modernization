@@ -25,7 +25,7 @@ namespace Ts3Fixes
     // ReceiveSocialInteraction's Committed wait stops on the SynchronizationFailed exit reason, Run adds RouteFailed, the
     // copy / master wait / sync-complete steps are no-ops without a link, the socializing posture was never entered, and the
     // social jig went with B.Cleanup. The partner is not touched (its SynchronizationTarget is not this Sim).
-    // Household, selected and unknown-scope receivers (HouseholdExempt or IsPlayerSim) are counted and left to EA.
+    // Household, selected and unknown-scope receivers get it too (docs/1024: a deadline on EA's failure path).
     // Rule: SocialUnlinkEndCore. Counters [4140] waits ended, [4141] exempt, [4142] errors. Log capped at 10 a minute.
     public static partial class Fixes
     {
@@ -62,7 +62,6 @@ namespace Ts3Fixes
                 bool aims = SueAims(target.CurrentInteraction, me) || (q != null && SueAims(q.TransitionInteraction, me));
                 int r = SocialUnlinkEndCore.Decide((int)level, true, inB, linked, syncsMe, aims, false);
                 if (r == SocialUnlinkEndCore.kNotCase) return false;
-                if (HouseholdExempt(me) || IsPlayerSim(me)) { PatchCounters()[4141]++; return false; }
                 me.SynchronizationSleeping = me.SynchronizationLevel >= level;  // as the vanilla wait sets it on entry
                 me.OnWaitForSynchronizationLevelWithSimFailed(target);
                 PatchCounters()[4140]++;

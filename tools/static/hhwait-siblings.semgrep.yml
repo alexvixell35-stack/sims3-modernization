@@ -1,0 +1,46 @@
+# Sibling rules for the post/hhwait-1204 fixes (docs/952, docs/953). Run over the decompiled gameplay code and mods/:
+#   semgrep --config tools/static/hhwait-siblings.semgrep.yml game-copy/decompiled mods --metrics=off
+# Hits are leads, each to be read: the rule finds the shape, not the bug.
+rules:
+  # elevhold (docs/952): a "called" flag set by a waiter that gives up later, cleared only by an alarm or by a
+  # rider arriving (ElevatorInterior.RequestElevator). A waiter that replans, is set through or gives up leaves it set.
+  - id: hhwait-request-flag-alarm-only
+    languages: [csharp]
+    severity: INFO
+    message: A request flag set together with a give-up alarm; check that a waiter that leaves also clears it.
+    patterns:
+      - pattern: |
+          if (!$F)
+          {
+            $F = true;
+            ...
+            $H = $O.AddAlarm(...);
+            ...
+          }
+      - metavariable-regex:
+          metavariable: $F
+          regex: (?i)^m?b?\w*(request|call|wait|summon)\w*$
+  # elevhold (docs/952): a hold timer "for more riders / guests / passengers" (a k*Hold* / k*Wait* tuning time) that
+  # runs to its end whether or not anybody can still come.
+  - id: hhwait-fixed-hold-for-joiners
+    languages: [csharp]
+    severity: INFO
+    message: A fixed hold alarm (tuning constant); check whether the hold asks if anybody can still join.
+    patterns:
+      - pattern-either:
+          - pattern: $O.AddAlarm(<... $K ...>, TimeUnit.Minutes, ...)
+          - pattern: $O.SetNewAlarmTime($H, <... $K ...>, TimeUnit.Minutes)
+      - metavariable-regex:
+          metavariable: $K
+          regex: ^k\w*(Hold|ToWait|WaitFor|Linger)\w*$
+  # bathtwin (docs/953) and lineswitch (docs/686 §25): a line wait with no substitution (EA's TryReplacementInteraction
+  # runs only for the TryAnotherObject* behaviours), so a free twin is never offered when the wait ends.
+  - id: hhwait-line-without-substitution
+    languages: [csharp]
+    severity: INFO
+    message: A line wait that never offers a free twin of the object.
+    patterns:
+      - pattern: $L.WaitForTurn($IA, SimQueue.WaitBehavior.$B, ...)
+      - metavariable-regex:
+          metavariable: $B
+          regex: ^(?!.*(Substitution|TryAnotherObject)).*$

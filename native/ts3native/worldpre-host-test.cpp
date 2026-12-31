@@ -76,7 +76,6 @@ static void ReleaseSRWLockExclusive(SRWLOCK* l) { assert(l->held); l->held = 0; 
 
 // what worldpre.cpp takes from the rest of ts3native.cpp
 static int Clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
-static LONG PccScopeNow(bool* worker) { return *worker = false, 0; }  // plancand.cpp
 static volatile LONG g_snWriteSeq, g_snOn;                            // routesnap.cpp
 
 #include "waterjps-core.h"

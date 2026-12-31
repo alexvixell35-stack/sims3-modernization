@@ -190,8 +190,6 @@ static void* WxtAlloc(size_t bytes) {
     g_wxtHeapAt += bytes;
     return p;
 }
-static LONG g_wxtScopeVal;
-static LONG WxtScope(bool* worker) { return *worker = true, g_wxtScopeVal; }
 static int g_wxtOrigCalls;
 static bool g_wxtOrigSawTab;
 static DWORD __cdecl WxtSearchOrig(const u8* const*, const u8* const*, DWORD, DWORD, DWORD, const DWORD*, const DWORD*, void*, void*) {
@@ -217,8 +215,6 @@ static void WxtJumpsThroughGate(const u8* g1, const u8* g2, DWORD w, DWORD h, in
 
 static void TestWxManager() {
     WorldPreCounters& k = ts3native_worldpre;
-    const bool savedAll = g_wxAll;
-    LONG (*const savedScope)(bool*) = g_wxScope;
     const WxSearchFn savedOrig = g_wxSearchOrig;
     const LONG savedSnOn = g_snOn, savedSeq = g_snWriteSeq;
     memset((void*)&k, 0, sizeof(k));
@@ -226,7 +222,7 @@ static void TestWxManager() {
     memset(g_wxRep, 0, sizeof(g_wxRep));
     memset(&t_wx, 0, sizeof(t_wx));
     g_wxAlloc = WxtAlloc, g_wxtHeapAt = 0, g_wxtAllocFail = false;
-    g_wxAll = true, k.wxSlots = 2;
+    k.wxSlots = 2;
     const DWORD w = 40, h = 30, cells = w * h;
     u8* const a1 = g_wxtG1;
     u8* const a2 = g_wxtG2;
@@ -291,18 +287,9 @@ static void TestWxManager() {
     WxTableEnd();
     assert(TryAcquireSRWLockExclusive(&g_wxLock));
     ReleaseSRWLockExclusive(&g_wxLock);
-    // the scope gate: household, selected or unknown scope walks unless WaterScanAll / HouseholdToo
-    g_wxAll = false, g_wxScope = WxtScope, g_wxtScopeVal = 0;
-    assert(!WxTableBegin(a1, a2, w, h, 1) && k.wxScope == 1 && !t_wx.held);
-    g_wxtScopeVal = 1;
-    assert(!WxTableBegin(a1, a2, w, h, 1) && k.wxScope == 2);
-    g_wxtScopeVal = 2;
-    assert(WxTableBegin(a1, a2, w, h, 1));
+    // no scope gate (Rodney 12-17): a router of unknown / household scope (none on this thread) takes the table
+    assert(WxTableBegin(a1, a2, w, h, 1) && k.wxScope == 0);
     WxTableEnd();
-    g_wxtScopeVal = 3;
-    assert(WxTableBegin(a1, a2, w, h, 1));
-    WxTableEnd();
-    g_wxAll = true;
     // a grid too large, a grid of one column, no memory: walked, the lock is free again
     assert(!WxTableBegin(a1, a2, 0x8001, 2, 1) && !WxTableBegin(a1, a2, 2048, 2048, 1) && !WxTableBegin(a1, a2, 1, 30, 1) && k.wxNoSlot == 3);
     g_wxtAllocFail = true;
@@ -456,7 +443,7 @@ static void TestWxManager() {
     memset(&t_wx, 0, sizeof(t_wx));
     memset(&t_wxPost, 0, sizeof(t_wxPost));
     memset(&t_wxWorld, 0, sizeof(t_wxWorld));
-    g_wxAlloc = NULL, g_wxAll = savedAll, g_wxScope = savedScope, g_wxSearchOrig = savedOrig, g_wxUse = 0, g_wxGridGen = 0;
+    g_wxAlloc = NULL, g_wxSearchOrig = savedOrig, g_wxUse = 0, g_wxGridGen = 0;
     g_snOn = savedSnOn, g_snWriteSeq = savedSeq;
 }
 

@@ -1,0 +1,810 @@
+{
+  "note": "rc-v034-onswitch-ea (2026-12-10): v0.3.4 RC ON-switch check on the EA laptop (TS3_MACHINE=ea-laptop TS3_LAUNCH=ea, EA app 1.69.47, DXVK, no Apex; correctness only, no timing): one job per forced repro of an RC default-ON ts3fixes switch (25 repros, 30 switches), proving each switch fired in game. Pins: asi game-copy/earc-v034-1210/ts3native.asi, iniBase game-copy/earc-v034-1210/ts3native.ini, ts3fixes game-copy/earc-v034-1210/ts3fixes.package, agent game-copy/ts3agent.package.earc-v034-1210 (EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)). Every job: releaseDefaults, version read-backs 0.36.338-rc1210 EA + host EA app 1.69.47, logForbid ^FAIL, 0 script errors, -disablestoryprogression. reuseSession (onFail restart): consecutive jobs on one save share a load; stopQueueOnFail false so one switch failing does not hide the rest. Saves: Baseline-BP (pure checks, flagwait, cast-quick, vhomefadewalk, fire-clip, owidlehome), Baseline-SV (reachuse2), Baseline-IP (sprinkler-basement, basement-sweep). Est total ~196 min (4 fresh loads ~9 min each: BP jobs 1 and 13 (maxJobs 12), SV, IP; reused window +2 min; each drift reload, e.g. after vhomefadewalk-force or fire-clip, adds ~9 min). rewind auto: the EA laptop has no apex-rewind Bin state, so queue.ts drops the rewind groups at the start and reuseSession decides (TS3_REWIND=off dry-run shows the plan). Fired-counter rules only for fireclip (fireclip_cases>=1, fireclip_put_out>=1, fireclip_errors<1) and owidlehome (owidlehome_skipped>=1, owidlehome_errors<1); errors-only rules slot4019<1 (playpenflags) and slot4022<1 (voodoobindwait). No fired-counter rule, verdict read from the repro jsonl by hand: playpenflags voodoobindwait saunawoohoopreg frontdoornull stairstop stairchain stairadj stairobjpass stairreset celebwaitreact autographfan celebimpress inusesweep siteatchair napseat tileguard showstagerelease npcshowautonomy penwait whackwatchnull horsejumploop flagwait castquick castcolornow vhomefadewalk reachuse2 sprinklerbasement randposbasement. Known test-side gaps: cast-quick's \"$on\" patches args become false outside a repro loop (both switches OFF during the bench); sprinkler-basement and basement-sweep need agent stair_force, absent from ts3agent earc-v034-1210 (expected FAIL at step 3). RC ON switches with no repro (not run; judged by offline selftests / earlier in-game evidence, 38): watchdogocean fakemetaseen modsubclass standwaitnodest alarmquitremove imageshaasync safespotradius shorememo portalask boxstallwait fglnmemo fglnadjroom fglnsaneany fglsocialmid fglropfloor elevhold bathtwin beeperend skipworkstale medalarmnull ladderkeep spiralkeep tvdisclisten fryertarget lineswitchaio weatherstonestuck fertilitybuff doorbumpdedup instnullguard servicesloopguard servicerobotnull sendhomenull portalbeamgone waterjumpgone watchfirefail linestale servicefadewalk autonomyfailcooldown. Dropped before the first run (2026-12-10): cast-quick (its \"$on\" step args only resolve inside a repro loop, so castquick / castcolornow would run OFF) and sprinkler-basement / basement-sweep (steps call agent command stair_force, which no agent source has): castquick, castcolornow, sprinklerbasement, randposbasement have no runnable repro on this agent and are judged by their offline selftests / PR evidence like the no-repro list.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "reuseSession": {
+    "maxJobs": 12,
+    "onFail": "restart"
+  },
+  "agentPackage": "game-copy/ts3agent.package.earc-v034-1210",
+  "jobs": [
+    {
+      "id": "bp-onsw-playpenflags-check-earc1210",
+      "note": "[est 11 min] ON-switch check (EA 1.69.47, correctness only) for playpenflags via repro playpenflags-check on Baseline-BP. pure rule check (Ep4Check, read-only): run/result do not move 4017-4018; slot4019 = playpenflags errors. playpenflags: no fired-counter rule: verdict read from the repro jsonl by hand. Pass: repro steps ok, fixesRequire slot4019<1, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/earc-v034-1210/ts3native.asi",
+      "iniBase": "game-copy/earc-v034-1210/ts3native.ini",
+      "fixesPackage": "game-copy/earc-v034-1210/ts3fixes.package",
+      "pinReason": "EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 2,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "playpenflags-check",
+          "fixesReport": "playpenflags,slot401",
+          "fixesRequire": "slot4019<1"
+        }
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1210 ": 1,
+        "^release: 0\\.36\\.338-rc1210 EA$": 1,
+        "^host build: EA app 1.69.47": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "bp-onsw-voodoobindwait-check-earc1210",
+      "note": "[est 4 min] ON-switch check (EA 1.69.47, correctness only) for voodoobindwait via repro voodoobindwait-check on Baseline-BP. pure rule check (Ep4Check, read-only): 4020-4021 not moved; slot4022 = voodoobindwait errors. voodoobindwait: no fired-counter rule: verdict read from the repro jsonl by hand. Pass: repro steps ok, fixesRequire slot4022<1, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/earc-v034-1210/ts3native.asi",
+      "iniBase": "game-copy/earc-v034-1210/ts3native.ini",
+      "fixesPackage": "game-copy/earc-v034-1210/ts3fixes.package",
+      "pinReason": "EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 2,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "voodoobindwait-check",
+          "fixesReport": "voodoobindwait,slot402",
+          "fixesRequire": "slot4022<1"
+        }
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1210 ": 1,
+        "^release: 0\\.36\\.338-rc1210 EA$": 1,
+        "^host build: EA app 1.69.47": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "bp-onsw-saunawoohoopreg-check-earc1210",
+      "note": "[est 4 min] ON-switch check (EA 1.69.47, correctness only) for saunawoohoopreg via repro saunawoohoopreg-check on Baseline-BP. pure rule check (Ep4Check, read-only), no errors slot (4025 unused). saunawoohoopreg: no fired-counter rule: verdict read from the repro jsonl by hand. Pass: repro steps ok, no fired-counter rule, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/earc-v034-1210/ts3native.asi",
+      "iniBase": "game-copy/earc-v034-1210/ts3native.ini",
+      "fixesPackage": "game-copy/earc-v034-1210/ts3fixes.package",
+      "pinReason": "EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 2,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "saunawoohoopreg-check",
+          "fixesReport": "saunawoohoopreg,slot402"
+        }
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1210 ": 1,
+        "^release: 0\\.36\\.338-rc1210 EA$": 1,
+        "^host build: EA app 1.69.47": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "bp-onsw-frontdoornull-check-earc1210",
+      "note": "[est 4 min] ON-switch check (EA 1.69.47, correctness only) for frontdoornull via repro frontdoornull-check on Baseline-BP. FrontDoorNullCheck run moves 8110 cached through EA's FindFrontDoor, but the agent exports no 8110-8115 key. frontdoornull: no fired-counter rule: verdict read from the repro jsonl by hand (on arm 'verdict: FIXED' or N/A when BP has no such lot). Pass: repro steps ok, no fired-counter rule, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/earc-v034-1210/ts3native.asi",
+      "iniBase": "game-copy/earc-v034-1210/ts3native.ini",
+      "fixesPackage": "game-copy/earc-v034-1210/ts3fixes.package",
+      "pinReason": "EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 2,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "frontdoornull-check",
+          "fixesReport": "frontdoornull"
+        }
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1210 ": 1,
+        "^release: 0\\.36\\.338-rc1210 EA$": 1,
+        "^host build: EA app 1.69.47": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "bp-onsw-stairstop-check-earc1210",
+      "note": "[est 4 min] ON-switch check (EA 1.69.47, correctness only) for stairstop via repro stairstop-check on Baseline-BP. pure rule check (read-only); 7880-7894 not exported. stairstop: no fired-counter rule: verdict read from the repro jsonl by hand ('rules ok' both arms). Pass: repro steps ok, no fired-counter rule, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/earc-v034-1210/ts3native.asi",
+      "iniBase": "game-copy/earc-v034-1210/ts3native.ini",
+      "fixesPackage": "game-copy/earc-v034-1210/ts3fixes.package",
+      "pinReason": "EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 2,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "stairstop-check",
+          "fixesReport": "stairstop"
+        }
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1210 ": 1,
+        "^release: 0\\.36\\.338-rc1210 EA$": 1,
+        "^host build: EA app 1.69.47": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "bp-onsw-stairchain-check-earc1210",
+      "note": "[est 4 min] ON-switch check (EA 1.69.47, correctness only) for stairchain via repro stairchain-check on Baseline-BP. pure rule check (read-only); 7800-7807 not exported. stairchain: no fired-counter rule: verdict read from the repro jsonl by hand ('rules ok' both arms). Pass: repro steps ok, no fired-counter rule, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/earc-v034-1210/ts3native.asi",
+      "iniBase": "game-copy/earc-v034-1210/ts3native.ini",
+      "fixesPackage": "game-copy/earc-v034-1210/ts3fixes.package",
+      "pinReason": "EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 2,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "stairchain-check",
+          "fixesReport": "stairchain,stairflow"
+        }
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1210 ": 1,
+        "^release: 0\\.36\\.338-rc1210 EA$": 1,
+        "^host build: EA app 1.69.47": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "bp-onsw-stairnear-check-earc1210",
+      "note": "[est 4 min] ON-switch check (EA 1.69.47, correctness only) for stairadj, stairobjpass, stairreset via repro stairnear-check on Baseline-BP. pure rule check + active lot stair scan; 7760-7779 not exported. stairadj, stairobjpass, stairreset: no fired-counter rule: verdict read from the repro jsonl by hand ('stairnear rules PASS' both arms). Pass: repro steps ok, no fired-counter rule, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/earc-v034-1210/ts3native.asi",
+      "iniBase": "game-copy/earc-v034-1210/ts3native.ini",
+      "fixesPackage": "game-copy/earc-v034-1210/ts3fixes.package",
+      "pinReason": "EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 2,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "stairnear-check",
+          "fixesReport": "stairadj,stairobjpass,stairreset"
+        }
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1210 ": 1,
+        "^release: 0\\.36\\.338-rc1210 EA$": 1,
+        "^host build: EA app 1.69.47": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "bp-onsw-celebrity-wait-stale-earc1210",
+      "note": "[est 4 min] ON-switch check (EA 1.69.47, correctness only) for celebwaitreact via repro celebrity-wait-stale on Baseline-BP. CelebrityFansCheck wait runs EA's method through the hook (8280 +1 on), but the agent exports no 8280 key. celebwaitreact: no fired-counter rule: verdict read from the repro jsonl by hand (on 'verdict: FIXED'). Pass: repro steps ok, no fired-counter rule, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/earc-v034-1210/ts3native.asi",
+      "iniBase": "game-copy/earc-v034-1210/ts3native.ini",
+      "fixesPackage": "game-copy/earc-v034-1210/ts3fixes.package",
+      "pinReason": "EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 2,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "celebrity-wait-stale",
+          "fixesReport": "celebwaitreact"
+        }
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1210 ": 1,
+        "^release: 0\\.36\\.338-rc1210 EA$": 1,
+        "^host build: EA app 1.69.47": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "bp-onsw-autograph-fan-test-earc1210",
+      "note": "[est 4 min] ON-switch check (EA 1.69.47, correctness only) for autographfan via repro autograph-fan-test on Baseline-BP. CelebrityFansCheck ask; no exported counter. autographfan: no fired-counter rule: verdict read from the repro jsonl by hand (on 'verdict: FIXED', VOID when no NPC can sign). Pass: repro steps ok, no fired-counter rule, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/earc-v034-1210/ts3native.asi",
+      "iniBase": "game-copy/earc-v034-1210/ts3native.ini",
+      "fixesPackage": "game-copy/earc-v034-1210/ts3fixes.package",
+      "pinReason": "EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 2,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "autograph-fan-test",
+          "fixesReport": "autographfan"
+        }
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1210 ": 1,
+        "^release: 0\\.36\\.338-rc1210 EA$": 1,
+        "^host build: EA app 1.69.47": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "bp-onsw-celebrity-impress-seated-earc1210",
+      "note": "[est 4 min] ON-switch check (EA 1.69.47, correctness only) for celebimpress via repro celebrity-impress-seated on Baseline-BP. CelebrityFansCheck impress (8289/8290 +1 on), not exported by the agent. celebimpress: no fired-counter rule: verdict read from the repro jsonl by hand (on 'verdict: FIXED', VOID when no NPC pair). Pass: repro steps ok, no fired-counter rule, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/earc-v034-1210/ts3native.asi",
+      "iniBase": "game-copy/earc-v034-1210/ts3native.ini",
+      "fixesPackage": "game-copy/earc-v034-1210/ts3fixes.package",
+      "pinReason": "EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 2,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "celebrity-impress-seated",
+          "fixesReport": "celebimpress"
+        }
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1210 ": 1,
+        "^release: 0\\.36\\.338-rc1210 EA$": 1,
+        "^host build: EA app 1.69.47": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "bp-onsw-inuse-sweep-earc1210",
+      "note": "[est 4 min] ON-switch check (EA 1.69.47, correctness only) for inusesweep via repro inuse-sweep on Baseline-BP. InUseSweepCheck run/force/pass; no exported counter. inusesweep: no fired-counter rule: verdict read from the repro jsonl by hand (on run + force 'verdict: FIXED'). Pass: repro steps ok, no fired-counter rule, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/earc-v034-1210/ts3native.asi",
+      "iniBase": "game-copy/earc-v034-1210/ts3native.ini",
+      "fixesPackage": "game-copy/earc-v034-1210/ts3fixes.package",
+      "pinReason": "EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 2,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "inuse-sweep",
+          "fixesReport": "inusesweep"
+        }
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1210 ": 1,
+        "^release: 0\\.36\\.338-rc1210 EA$": 1,
+        "^host build: EA app 1.69.47": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "bp-onsw-inuse-direct-earc1210",
+      "note": "[est 4 min] ON-switch check (EA 1.69.47, correctness only) for siteatchair, napseat, tileguard via repro inuse-direct on Baseline-BP. pure rule check (read-only); no exported counter. siteatchair, napseat, tileguard: no fired-counter rule: verdict read from the repro jsonl by hand (on 'verdict: FIXED'). Pass: repro steps ok, no fired-counter rule, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/earc-v034-1210/ts3native.asi",
+      "iniBase": "game-copy/earc-v034-1210/ts3native.ini",
+      "fixesPackage": "game-copy/earc-v034-1210/ts3fixes.package",
+      "pinReason": "EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 2,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "inuse-direct",
+          "fixesReport": "siteatchair,napseat,tileguard,resetcleanuplog"
+        }
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1210 ": 1,
+        "^release: 0\\.36\\.338-rc1210 EA$": 1,
+        "^host build: EA app 1.69.47": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "bp-onsw-showstagerelease-earc1210",
+      "note": "[est 11 min] ON-switch check (EA 1.69.47, correctness only) for showstagerelease via repro showstagerelease on Baseline-BP. pure rule check + stages list; no exported counter. showstagerelease: no fired-counter rule: verdict read from the repro jsonl by hand (on 'verdict: FIXED'; hooks installed since the switch is on in the RC package). Pass: repro steps ok, no fired-counter rule, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/earc-v034-1210/ts3native.asi",
+      "iniBase": "game-copy/earc-v034-1210/ts3native.ini",
+      "fixesPackage": "game-copy/earc-v034-1210/ts3fixes.package",
+      "pinReason": "EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 2,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "showstagerelease",
+          "fixesReport": "showstagerelease"
+        }
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1210 ": 1,
+        "^release: 0\\.36\\.338-rc1210 EA$": 1,
+        "^host build: EA app 1.69.47": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "bp-onsw-npcshowautonomy-earc1210",
+      "note": "[est 4 min] ON-switch check (EA 1.69.47, correctness only) for npcshowautonomy via repro npcshowautonomy on Baseline-BP. pure rule check (read-only); no exported counter. npcshowautonomy: no fired-counter rule: verdict read from the repro jsonl by hand (on 'verdict: FIXED'). Pass: repro steps ok, no fired-counter rule, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/earc-v034-1210/ts3native.asi",
+      "iniBase": "game-copy/earc-v034-1210/ts3native.ini",
+      "fixesPackage": "game-copy/earc-v034-1210/ts3fixes.package",
+      "pinReason": "EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 2,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "npcshowautonomy",
+          "fixesReport": "npcshowautonomy"
+        }
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1210 ": 1,
+        "^release: 0\\.36\\.338-rc1210 EA$": 1,
+        "^host build: EA app 1.69.47": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "bp-onsw-penwait-check-earc1210",
+      "note": "[est 4 min] ON-switch check (EA 1.69.47, correctness only) for penwait via repro penwait-check on Baseline-BP. hook + rule check (no playpen/walker in the save); no exported counter. penwait: no fired-counter rule: verdict read from the repro jsonl by hand ('hooks live True, rule ok'). Pass: repro steps ok, no fired-counter rule, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/earc-v034-1210/ts3native.asi",
+      "iniBase": "game-copy/earc-v034-1210/ts3native.ini",
+      "fixesPackage": "game-copy/earc-v034-1210/ts3fixes.package",
+      "pinReason": "EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 2,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "penwait-check",
+          "fixesReport": "penwait"
+        }
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1210 ": 1,
+        "^release: 0\\.36\\.338-rc1210 EA$": 1,
+        "^host build: EA app 1.69.47": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "bp-onsw-whackwatchnull-check-earc1210",
+      "note": "[est 4 min] ON-switch check (EA 1.69.47, correctness only) for whackwatchnull via repro whackwatchnull-check on Baseline-BP. pure rule check (read-only; the forced form needs a Supernatural world, not run); 7320-7321 not exported. whackwatchnull: no fired-counter rule: verdict read from the repro jsonl by hand (on 'verdict: FIXED'). Pass: repro steps ok, no fired-counter rule, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/earc-v034-1210/ts3native.asi",
+      "iniBase": "game-copy/earc-v034-1210/ts3native.ini",
+      "fixesPackage": "game-copy/earc-v034-1210/ts3fixes.package",
+      "pinReason": "EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 2,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "whackwatchnull-check",
+          "fixesReport": "whackwatchnull"
+        }
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1210 ": 1,
+        "^release: 0\\.36\\.338-rc1210 EA$": 1,
+        "^host build: EA app 1.69.47": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "bp-onsw-horsejumploop-check-earc1210",
+      "note": "[est 4 min] ON-switch check (EA 1.69.47, correctness only) for horsejumploop via repro horsejumploop-check on Baseline-BP. pure rule check (read-only); 7330 not exported. horsejumploop: no fired-counter rule: verdict read from the repro jsonl by hand (on 'verdict: FIXED'). Pass: repro steps ok, no fired-counter rule, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/earc-v034-1210/ts3native.asi",
+      "iniBase": "game-copy/earc-v034-1210/ts3native.ini",
+      "fixesPackage": "game-copy/earc-v034-1210/ts3fixes.package",
+      "pinReason": "EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 2,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "horsejumploop-check",
+          "fixesReport": "horsejumploop"
+        }
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1210 ": 1,
+        "^release: 0\\.36\\.338-rc1210 EA$": 1,
+        "^host build: EA app 1.69.47": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "bp-onsw-flagwait-check-earc1210",
+      "note": "[est 9 min] ON-switch check (EA 1.69.47, correctness only) for flagwait via repro flagwait-check on Baseline-BP. hook + rule check, then 300 s of play and a re-check; no exported counter. flagwait: no fired-counter rule: verdict read from the repro jsonl by hand ('hooks live True, rule ok'). Pass: repro steps ok, no fired-counter rule, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/earc-v034-1210/ts3native.asi",
+      "iniBase": "game-copy/earc-v034-1210/ts3native.ini",
+      "fixesPackage": "game-copy/earc-v034-1210/ts3fixes.package",
+      "pinReason": "EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 7,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "flagwait-check",
+          "fixesReport": "flagwait"
+        }
+      },
+      "timeoutMin": 26,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1210 ": 1,
+        "^release: 0\\.36\\.338-rc1210 EA$": 1,
+        "^host build: EA app 1.69.47": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "bp-onsw-vhomefadewalk-force-earc1210",
+      "note": "[est 10 min] ON-switch check (EA 1.69.47, correctness only) for vhomefadewalk via repro vhomefadewalk-force on Baseline-BP. forced RouteToLot failure, off then on; the repro's own mustMatch 'walked 8500=[1-9].*errors 8504=0' gates the on arm; 8500-8504 not exported by the agent. vhomefadewalk: no fired-counter rule: verdict read from the repro jsonl by hand (the step mustMatch is the in-game proof). Pass: repro steps ok, no fired-counter rule, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/earc-v034-1210/ts3native.asi",
+      "iniBase": "game-copy/earc-v034-1210/ts3native.ini",
+      "fixesPackage": "game-copy/earc-v034-1210/ts3fixes.package",
+      "pinReason": "EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 8,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "vhomefadewalk-force",
+          "fixesReport": "vhomefadewalk,vhomenodest"
+        }
+      },
+      "timeoutMin": 27,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1210 ": 1,
+        "^release: 0\\.36\\.338-rc1210 EA$": 1,
+        "^host build: EA app 1.69.47": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "bp-onsw-fire-clip-earc1210",
+      "note": "[est 12 min] ON-switch check (EA 1.69.47, correctness only) for fireclip via repro fire-clip on Baseline-BP. room fire on the household's bedroom, off arm then on arm (fireclip + firecliphh); put_out moves only through the on arm's fallback. Pass: repro steps ok, fixesRequire fireclip_cases>=1,fireclip_put_out>=1,fireclip_errors<1, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/earc-v034-1210/ts3native.asi",
+      "iniBase": "game-copy/earc-v034-1210/ts3native.ini",
+      "fixesPackage": "game-copy/earc-v034-1210/ts3fixes.package",
+      "pinReason": "EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 10,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "fire-clip",
+          "fixesReport": "fireclip",
+          "fixesRequire": "fireclip_cases>=1,fireclip_put_out>=1,fireclip_errors<1"
+        }
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1210 ": 1,
+        "^release: 0\\.36\\.338-rc1210 EA$": 1,
+        "^host build: EA app 1.69.47": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "bp-onsw-owidlehome-natural-earc1210",
+      "note": "[est 27 min] ON-switch check (EA 1.69.47, correctness only) for owidlehome via repro owidlehome-natural on Baseline-BP. natural: NRaas Overwatch installed on the EA laptop; ultra speed past Overwatch's 05:00 alarm hour in Bridgeport (docs/903: 13-16 min gave 2-4 nights). Baseline-BP has an active household, so fewer idle NPCs than the docs/903 no-household runs; a 0 skip with no StuckCheck line is not-triggered, not a fix FAIL. Pass: repro steps ok, fixesRequire owidlehome_skipped>=1,owidlehome_errors<1, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/earc-v034-1210/ts3native.asi",
+      "iniBase": "game-copy/earc-v034-1210/ts3native.ini",
+      "fixesPackage": "game-copy/earc-v034-1210/ts3fixes.package",
+      "pinReason": "EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 25,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "owidlehome-natural",
+          "fixesReport": "owidlehome",
+          "fixesRequire": "owidlehome_skipped>=1,owidlehome_errors<1"
+        }
+      },
+      "timeoutMin": 53,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1210 ": 1,
+        "^release: 0\\.36\\.338-rc1210 EA$": 1,
+        "^host build: EA app 1.69.47": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "sv-onsw-reachuse2-force-earc1210",
+      "note": "[est 25 min] ON-switch check (EA 1.69.47, correctness only) for reachuse2 via repro reachuse2-force on Baseline-SV. UNVERIFIED repro (never run): household made on a vacant 16x16 SV lot, build_layout (up to 300 s), ABBA arms on one fridge; reachassist 8000-8019 not exported. reachuse2: no fired-counter rule: verdict read from the repro jsonl by hand (on arms: hand-overs >= 1 in ReachUse2Check result). Pass: repro steps ok, no fired-counter rule, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/earc-v034-1210/ts3native.asi",
+      "iniBase": "game-copy/earc-v034-1210/ts3native.ini",
+      "fixesPackage": "game-copy/earc-v034-1210/ts3fixes.package",
+      "pinReason": "EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-SV",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 16,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "reachuse2-force",
+          "fixesReport": "reachuse2,reachassist"
+        }
+      },
+      "timeoutMin": 39,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1210 ": 1,
+        "^release: 0\\.36\\.338-rc1210 EA$": 1,
+        "^host build: EA app 1.69.47": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    }
+  ],
+  "regexCases": {
+    "^ts3native 0\\.36\\.338-rc1210 ": {
+      "match": [
+        "ts3native 0.36.338-rc1210 2026-12-10 12:30:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.309-m1203 2026-12-03 12:30:00",
+        "ts3native 0.36.305-eam1124d2 2026-11-25 00:30:00",
+        "ts3native 0.36.303-eam1124b2 2026-11-25 00:30:00",
+        "ts3native 0.36.308-m1201 2026-12-01 10:00:00",
+        "ts3native 0.36.309-m12031 2026-12-03 12:30:00"
+      ]
+    },
+    "^release: 0\\.36\\.338-rc1210 EA$": {
+      "match": [
+        "release: 0.36.338-rc1210 EA"
+      ],
+      "noMatch": [
+        "release: 0.36.309-m1203 EA",
+        "release: 0.36.338-rc1210 retail",
+        "release: 0.36.305-eam1124d2 EA",
+        "release: 0.36.303-eam1124b2 EA",
+        "release: 0.36.308-m1201 EA"
+      ]
+    },
+    "^host build: EA app 1.69.47": {
+      "match": [
+        "host build: EA app 1.69.47"
+      ],
+      "noMatch": [
+        "host build: Steam 1.67",
+        "host build: retail 1.67"
+      ]
+    },
+    "^FAIL\\b": {
+      "match": [
+        "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+        "FAIL uaf check: ring (err 8)"
+      ],
+      "noMatch": [
+        "OK   cas trim realm shape sites: 5 call sites",
+        "FAILED to open x",
+        "SKIP uaf check: EA heap Free not as expected"
+      ]
+    }
+  }
+}

@@ -6,6 +6,8 @@
 decompiled Sims3GameplaySystems (`ElevatorInterior`, `ElevatorDoors`). Built, default off, NOT RUN. Managed only (ts3fixes),
 slots 4150-4159, `kCounterSlots` 4160.
 
+> **2026-12-04 correction (docs/903 §2):** measured with a caller stack, the nightly Bridgeport resets come from StuckCheck's "Stationary" reset of NPCs idle at home (`owidlehome`), not from `CleanupElevators` (0-2 a run). §3 below is superseded; `owelevidle` stays as is.
+
 ## 1. Symptom [measured]
 
 - 858 `owreset: Perform` lines in the `ts3native.log` of the `phase-2026111*` runs with `owresettime` on. Each is one NRaas

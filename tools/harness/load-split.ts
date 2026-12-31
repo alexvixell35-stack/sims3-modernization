@@ -83,6 +83,6 @@ if (import.meta.main) {
   assert.ok(!atMenu({ ok: true, result: { in_world: false, load_file: 'Baseline-SV.sims3' } }), 'load started: not the menu');
   assert.equal(parseLoadSplit('nothing'), null);
   assert.equal(peakPrivateMB('ts3w-not-running-selfcheck'), null);
-  if (process.platform === 'win32') assert.ok((peakPrivateMB('node') ?? 0) > 0, 'reads a running process');
+  if (process.platform === 'win32') { let mb: number | null = null; for (let i = 0; i < 3 && !mb; i++) mb = peakPrivateMB('node'); assert.ok((mb ?? 0) > 0, 'reads a running process'); }   // retry: a 15 s powershell timeout under load returned null (flake 2026-12-11)
   console.log('self-check ok');
 }

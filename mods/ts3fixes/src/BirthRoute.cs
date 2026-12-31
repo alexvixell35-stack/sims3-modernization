@@ -218,7 +218,7 @@ namespace Ts3Fixes
                 c[2471]++;
                 return true;
             }
-            bool npc = IsNpcSim(mom);
+            bool npc = IsNpcSim(mom);  // docs/1024 §4: only the hospital placement (a jump, see IsPlayerSim below) keeps household moms out
             BrState st;
             if (!sBr.TryGetValue(id, out st))
             {
@@ -226,7 +226,7 @@ namespace Ts3Fixes
                 sBr[id] = st = new BrState();
             }
             long now = SimClock.CurrentTicks;
-            if (npc && st.Attempts > 0)
+            if (st.Attempts > 0)
             {
                 long wait = SimClock.ConvertToTicks(BirthRetryWaitMin(true, true, st.Attempts), TimeUnit.Minutes);
                 long left = st.Last + wait - now;
@@ -243,8 +243,8 @@ namespace Ts3Fixes
                 c[2472]++;
             }
             List<RabbitHole> hospitals = RabbitHole.GetRabbitHolesOfType(RabbitHoleType.Hospital);
-            int kind = BirthKind(true, npc, st.Attempts, st.LastKind, BrHomeOk(mom), hospitals.Count > 0);
-            if (npc && mom.LotHome == null && kind != 2)
+            int kind = BirthKind(true, true, st.Attempts, st.LastKind, BrHomeOk(mom), hospitals.Count > 0);
+            if (mom.LotHome == null && kind != 2)
             {
                 if (!BrQueueHospital(p, mom, hospitals)) { orig(); sBrOrigRan = true; }  // no hospital: EA's code
                 else c[2441]++;
@@ -346,7 +346,7 @@ namespace Ts3Fixes
         // the spot is unseen too.
         static void BrPlaceNearHospital(Sim mom, RabbitHole hospital)
         {
-            if (hospital == null || hospital.RabbitHoleProxy == null || mom.Posture != mom.Standing || !SimUnseen(mom)) return;
+            if (hospital == null || hospital.RabbitHoleProxy == null || mom.Posture != mom.Standing || IsPlayerSim(mom) || !SimUnseen(mom)) return;  // placement: household kept
             Vector3 at = hospital.RabbitHoleProxy.Position;
             if (!UfPosUnseen(at, 10f)) return;
             if (GlobalFunctions.PlaceAtGoodLocation(mom, new World.FindGoodLocationParams(at), false))

@@ -1,0 +1,29 @@
+# Sibling rule for autqueuehh (docs/983): a town-wide FIFO served a fixed few entries per pass of a script task, so an entry
+# of the active household waits behind every NPC's entry. Seed: AutonomyManager.Simulate (one Autonomy per pass from
+# mAutonomyQueueHighLOD / mAutonomyQueueLowLOD, then Simulator.Sleep(0)). Rules name EA types and members only; no EA code here.
+# Run: semgrep --config tools/static/autqueue-siblings.semgrep.yml <game-copy>/decompiled mods/
+rules:
+  - id: autqueue-one-per-pass-fifo
+    languages: [csharp]
+    severity: INFO
+    message: endless task loop takes the head of a shared list or queue ($Q) and yields; every entry waits for all entries before it
+    metadata:
+      shape: one-per-pass-fifo
+      seeds:
+        - autqueuehh AutonomyManager.Simulate
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              while (true) { ... }
+          - pattern-inside: |
+              for (;;) { ... }
+      - pattern-either:
+          - pattern: $Q.RemoveFirst()
+          - pattern: $Q.Dequeue()
+          - pattern: $Q.RemoveAt(0)
+      - pattern-not-inside: |
+          while ($Q.Count > 0) { ... }
+      - pattern-not-inside: |
+          while ($Q.Count != 0) { ... }
+      - pattern-not-inside: |
+          while (0 < $Q.Count) { ... }
