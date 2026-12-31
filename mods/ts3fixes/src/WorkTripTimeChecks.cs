@@ -25,13 +25,25 @@ namespace Ts3Fixes
             }
             return all;
         }
+        // one line per trip: did the shortcut take it, what was stored, what fits the distance
         static string WttForce()
         {
-            int stored = 0, none = 0; float sum = 0f;
-            List<float[]> all = WttAll();
-            foreach (float[] h in all) if (h[0] != -1f) { stored++; if (h[0] < 0.05f) none++; else sum += h[0]; }
-            DiagLine("worktriptime numbers: townies with a job " + all.Count + ", trips stored " + stored + ", of them under 3 minutes " + none + ", mean of the others " + (stored > none ? sum / (stored - none) : 0f) + " h, clock " + Sims3.Gameplay.Utilities.SimClock.CurrentTime());
-            return "trips to work stored: " + (stored > 0) + ", stored as no time at all: " + (none > 0) + "; verdict: " + (stored == 0 ? "SETUP" : none > 0 ? "BROKEN" : "FIXED");
+            int cut = 0, small = 0, real = 0; float stored = 0f, fits = 0f, realSum = 0f; string list = "";
+            foreach (Sim s in LotManager.Actors)
+            {
+                if (s == null || !s.IsNPC || s.SimDescription == null || s.SimDescription.TeenOrBelow) continue;
+                Career job = s.OccupationAsCareer;
+                float[] h = job == null ? null : fWttHours.GetValue(job) as float[];
+                if (h == null || h.Length == 0 || h[0] == -1f) continue;
+                float fit;
+                if (sWttTrips == null || !sWttTrips.TryGetValue(s.SimDescription.SimDescriptionId, out fit)) { real++; realSum += h[0]; continue; }
+                cut++; stored += h[0]; fits += fit;
+                if (h[0] < fit * 0.5f) small++;
+                if (list.Length < 260) list += " " + (int)(h[0] * 60f) + "/" + (int)(fit * 60f);
+            }
+            DiagLine("worktriptime numbers: shortcut trips " + cut + ", stored mean " + (cut > 0 ? (int)(stored / cut * 60f) : 0) + " min, fits the distance " + (cut > 0 ? (int)(fits / cut * 60f) : 0) + " min, under half " + small
+                + ", other trips " + real + " stored mean " + (real > 0 ? (int)(realSum / real * 60f) : 0) + " min; stored/fits in minutes:" + list);
+            return "shortcut trips to work stored: " + (cut > 0) + ", most stored under half of what fits the distance: " + (small * 2 > cut) + "; verdict: " + (cut == 0 ? "SETUP" : small * 2 > cut ? "BROKEN" : "FIXED");
         }
         public static object WorkTripTimeCheck(string what)
         {
@@ -43,6 +55,7 @@ namespace Ts3Fixes
                 else if (what == "make")
                 {
                     for (int i = 0; i < 3; i++) c[kWttWould + i] = 0;
+                    sWttTrips = new Dictionary<ulong, float>();
                     int n = 0;
                     foreach (float[] h in WttAll()) { h[0] = -1f; n++; }
                     line += "times of this shift emptied: " + (n > 0);

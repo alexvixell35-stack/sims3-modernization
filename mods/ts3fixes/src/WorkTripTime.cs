@@ -16,6 +16,9 @@ namespace Ts3Fixes
         const int kWttWould = 121060;  // trips that will be stored as no time (off) / stored with a time that fits (on) / errors
         const float kWttMaxHours = 1.5f;  // EA lets a Sim start up to 2 hours early
 
+        // only while the check runs: Sim id -> hours that fit the distance, for each trip the shortcut took
+        static System.Collections.Generic.Dictionary<ulong, float> sWttTrips;
+
         static void ApplyWorkTripTime()
         {
             AppliedLog().Add("worktriptime: a trip to work out of view counts with the time it would take (docs/12625)");
@@ -35,8 +38,10 @@ namespace Ts3Fixes
                 if (a == null || !(a.CurrentInteraction is WorkInRabbitHole)) return;
                 Career job = a.OccupationAsCareer;
                 if (job == null) return;
+                float fit = WttHours((goal - a.Position).Length());
+                if (sWttTrips != null) sWttTrips[a.SimDescription.SimDescriptionId] = fit;
                 if (!ShortcutOn("worktriptime")) { PatchCounters()[kWttWould]++; return; }
-                job.UpdateHistoryOfTimeTakeToReachWork(WttHours((goal - a.Position).Length()));
+                job.UpdateHistoryOfTimeTakeToReachWork(fit);
                 PatchCounters()[kWttWould + 1]++;
             }
             catch (ResetException) { throw; }

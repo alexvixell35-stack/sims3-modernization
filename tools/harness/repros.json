@@ -316931,7 +316931,7 @@
     "fix": "ts3fixes WorkTripTime.cs: worktriptime (default on), docs/12625",
     "save": "Baseline-SV-Spring",
     "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
-    "expect": "A real morning in town. off: trips to work are stored as taking no time, BROKEN. on: none is, FIXED.",
+    "expect": "A real morning in town. off: most trips the shortcut took are stored with less than half the time that fits the distance, BROKEN. on: not, FIXED.",
     "switches": [
       "worktriptime"
     ],
@@ -317143,10 +317143,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "worktriptime force (switch off): trips to work stored: True, stored as no time at all: True; verdict: BROKEN"
+          "worktriptime force (switch off): shortcut trips to work stored: True, most stored under half of what fits the distance: True; verdict: BROKEN"
         ],
         "noMatch": [
-          "worktriptime force (switch on): trips to work stored: True, stored as no time at all: False; verdict: FIXED"
+          "worktriptime force (switch on): shortcut trips to work stored: True, most stored under half of what fits the distance: False; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317159,10 +317159,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "worktriptime force (switch on): trips to work stored: True, stored as no time at all: False; verdict: FIXED"
+          "worktriptime force (switch on): shortcut trips to work stored: True, most stored under half of what fits the distance: False; verdict: FIXED"
         ],
         "noMatch": [
-          "worktriptime force (switch on): trips to work stored: True, stored as no time at all: False; verdict: WRONG"
+          "worktriptime force (switch on): shortcut trips to work stored: True, most stored under half of what fits the distance: False; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*errors \\d+=0\\b": {
