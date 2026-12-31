@@ -60,7 +60,7 @@ namespace Ts3Fixes
                     sPloLoaded.SetValue(this, entry != null && entry.IsLoaded());
                 }
                 PlacedOrig();
-                if (lot != null) lot.EnsureLotObjects(true);
+                if (lot != null) lot.EnsureLotObjects();   // not (true): that crashed a new game in Lot.GetObjects
             }
             public void PlacedOrig() { }  // receives EditTownModel.EndPlaceLotContents' original body
         }
@@ -71,7 +71,7 @@ namespace Ts3Fixes
             {
                 Lot lot = PloLot(this);
                 MovedOrig();
-                if (lot != null) lot.EnsureLotObjects(true);
+                if (lot != null) lot.EnsureLotObjects();   // not (true): that crashed a new game in Lot.GetObjects
             }
             public void MovedOrig() { }  // receives EditTownModel.EndMoveRotateLotContents' original body
         }

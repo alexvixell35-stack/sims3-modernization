@@ -20,8 +20,11 @@ The same flag decides whether the Library entry leaves memory after the placing.
 Fix:
 
 - no `EnsureLotObjects` from the import while the lot is the one Edit Town is placing and its type is still `kMisc_NoVisitors`;
-- `EndPlaceLotContents`: the flag says whether the entry is in memory now, so EA's own line frees it; then one `EnsureLotObjects(true)`;
-- `EndMoveRotateLotContents`: one `EnsureLotObjects(true)` at the end.
+- `EndPlaceLotContents`: the flag says whether the entry is in memory now, so EA's own line frees it; then one `EnsureLotObjects()`;
+- `EndMoveRotateLotContents`: one `EnsureLotObjects()` at the end.
+
+Not `EnsureLotObjects(true)`: a new game places its required venues with the same `EndPlaceLotContents`, and the placement re-check
+of `true` builds a list with `Lot.GetObjects`. There the game crashed (`0x00E56370`) at every start of a new Sunset Valley game.
 
 Only community lots, only in Edit Town. Nothing runs at other times. Existing saves: a lot that lost its trash can gets it back at the next load, as before. No saved data changes.
 
