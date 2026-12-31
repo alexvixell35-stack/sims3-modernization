@@ -316926,6 +316926,230 @@
     }
   },
   {
+    "id": "copcarrider-force",
+    "bug": "an arrested Sim is deleted together with the police car (docs/12624)",
+    "fix": "ts3fixes CopCarRider.cs: copcarrider (default on), docs/12624",
+    "save": "Baseline-SV-Spring",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A real arrest: officer and police car made by the game, the Sim in the back seat, then the officer is reset. off: the Sim is gone, BROKEN. on: he stands in the street, FIXED.",
+    "switches": [
+      "copcarrider"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "copcarrider": false
+        },
+        "mustMatch": "\"copcarrider\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "real time"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CopCarRiderCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "seated in the police car: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "the arrest, the back seat, the reset of the officer",
+        "waitS": 6
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CopCarRiderCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CopCarRiderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "copcarrider": true
+        },
+        "mustMatch": "\"copcarrider\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "real time"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CopCarRiderCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "seated in the police car: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "the arrest, the back seat, the reset of the officer",
+        "waitS": 6
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CopCarRiderCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CopCarRiderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "copcarrider": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "copcarrider force (switch off): police car removed: True, arrested Sim still in town: False, still in the car: False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "copcarrider force (switch on): police car removed: True, arrested Sim still in town: True, still in the car: False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "copcarrider result (switch off): would 121050=1, done 121051=0, errors 121052=0"
+        ],
+        "noMatch": [
+          "copcarrider result (switch off): would 121050=0, done 121051=0, errors 121052=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "copcarrider force (switch on): police car removed: True, arrested Sim still in town: True, still in the car: False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "copcarrider force (switch on): police car removed: True, arrested Sim still in town: True, still in the car: False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "copcarrider result (switch on): would 121050=1, done 121051=1, errors 121052=0"
+        ],
+        "noMatch": [
+          "copcarrider result (switch on): would 121050=1, done 121051=1, errors 121052=2"
+        ]
+      },
+      "seated in the police car: True": {
+        "match": [
+          "copcarrider make (switch off): seated in the police car: True, officer reset"
+        ],
+        "noMatch": [
+          "copcarrider make (switch off): not seated"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
