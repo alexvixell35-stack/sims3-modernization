@@ -45,7 +45,7 @@ namespace Ts3Fixes
         const int kDscWould = 46617, kDscFixed = 46618, kDscErrors = 46619;
         static readonly FieldInfo sCtdState = typeof(InteractionInstance).GetField("mInteractionState", kInstAll);
         static readonly MethodInfo sCtdLightOff = typeof(Computer).GetMethod("TurnOffLightEffect", kInstAll, null, new Type[] { typeof(VisualEffect.TransitionType) }, null);
-        static readonly MethodInfo sBbsStop = typeof(BubbleBar).GetMethod("StopBroadcaster", kInstAll, null, Type.EmptyTypes, null);
+        static readonly MethodInfo sBbsStop = typeof(BubbleBar).GetMethod("StopBroadcaster", kInstAll, null, Type.EmptyTypes, null);  // swapinvoke-ok: BubbleBar, the hooked one is FuturisticWall (VideoWallOnce.cs)
         static Type sBbsBlow, sDscExcavate;
 
         static void ApplyComputerTeardown()

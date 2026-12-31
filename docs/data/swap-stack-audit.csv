@@ -587,6 +587,7 @@ OccWolfRevertHook.RevertHook,OccultWerewolf.TransformationBase,RemoveWerewolfFor
 OccGoHomeHook.GoHomeHook,BuffTransformationCallback,OnRemovalOfZombification,OccultFix.cs,GoHomeOrig,?,not recomputed (no call graph here),OccultFix,"keep, stub remap (SavedStacks.cs)"
 OccFreezeHook.TimeoutHook,BuffZombieFreeze,OnTimeout,OccultFix.cs,TimeoutOrig,?,not recomputed (no call graph here),---- 6. brainfreezechance,"keep, stub remap (SavedStacks.cs)"
 OccMermaidHook.SetupHook,OccultMermaid,SetupSimHandlers,OccultFix.cs,SetupOrig,?,not recomputed (no call graph here),OccultFix,"keep, stub remap (SavedStacks.cs)"
+PdsHook.UpdateHook,ObjectPedestal,UpdateDisplayedObject,PedestalSwap.cs,UpdateOrig,yes,ObjectPedestal::UpdateDisplayedObject > ObjectPedestal::RequestNewProduct > .. 3 .. > StateMachineClient::RequestState,pedestalswap (docs/12640): a pedestal in use or with a purchase running keeps its item and sets the next alarm,"keep, stub remap (SavedStacks.cs)"
 PfThrowHook.MoodHook,BeingRiddenPosture,OnHorseMoodChanged,PetFix.cs,MoodOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
 PfSpotHook.SpotHook,PetManager,CheckForChangeOfFavoriteSleepingSpot,PetFix.cs,SpotOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
 PfShooHook.RunHook,sPfShooType,Run,PetFix.cs,RunOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
@@ -1328,6 +1329,8 @@ TrvVanHook.RunHook,van,Run,TravelFix1214.cs,RunOrig,?,not recomputed (no call gr
 TrvVanHook.TriggerHook,van,TriggerTravelToUniversityWorld,TravelFix1214.cs,TriggerOrig,?,not recomputed (no call graph here),TravelFix1214,"keep, stub remap (SavedStacks.cs)"
 TrvDayHook.DayHook,Household,OneDayPassedVacationUpdates,TravelFix1214.cs,DayOrig,?,not recomputed (no call graph here),TravelFix1214,"keep, stub remap (SavedStacks.cs)"
 TrvPortalHook.FutureHook,TimePortal,TravelToFuture,TravelFix1214.cs,FutureOrig,?,not recomputed (no call graph here),TravelFix1214,"keep, stub remap (SavedStacks.cs)"
+VwoHook.StartHook,FuturisticWall,StartBroadcaster,VideoWallOnce.cs,StartOrig,no,no path to a yield in 1 overload(s),videowallonce (docs/12640): the old broadcaster ends before a new one starts; forgotten ones end,keep
+VwoHook.StopHook,FuturisticWall,StopBroadcaster,VideoWallOnce.cs,StopOrig,yes,FuturisticWall::StopBroadcaster > ReactionBroadcaster::Dispose > .. 8 .. > StateMachineClient::RequestState,videowallonce (docs/12640): the old broadcaster ends before a new one starts; forgotten ones end,"keep, stub remap (SavedStacks.cs)"
 WrmHook.PlanHook,Windows,PlanRouteToExtinguish,WindowReachMemo.cs,PlanOrig,yes,Windows::PlanRouteToExtinguish > GameObject::CreateRoute > .. 8 .. > StateMachineClient::RequestState,windowreachmemo (docs/714),"keep, stub remap (SavedStacks.cs)"
 WrmHook.TestHook,Windows,TestCanBeSetOnFire,WindowReachMemo.cs,TestOrig,yes,Windows::TestCanBeSetOnFire > Windows::PlanRouteToExtinguish > .. 9 .. > StateMachineClient::RequestState,windowreachmemo (docs/714),"keep, stub remap (SavedStacks.cs)"
 NleLoopHook.LoopHook,InteractionInstance,UpdateLoop,NpcLoopExit.cs,LoopOrig,yes,InteractionInstance::UpdateLoop > AcademicCourse+FunAcademicTone::Update > .. 7 .. > StateMachineClient::RequestState,NpcLoopExit,"keep, stub remap (SavedStacks.cs)"
