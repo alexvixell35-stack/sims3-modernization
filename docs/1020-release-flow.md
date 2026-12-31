@@ -465,6 +465,8 @@ The session note puts publishing at "~06:45Z". The public API says 06:14Z, and t
 
 Branch `feature/release-queues-1230`: seven `tools/harness/queues/release-*-ea.json` queues for the clouding release, on the shipped EA rc ini with harness keys only. Details, pins and open items: `docs/handoff/release-queues-1230.md`.
 
+Ini rule (2026-12-30): preflight and `--dry-run` refuse a `release-*` queue whose job ini (`iniBase` or repo ini, plus overrides) differs from the ini players get (`ea-ini.ts` rc build for EA, the repo ini for Steam) in a key that the queue's `iniDiffOk` does not list with a reason (`queue.ts` `releaseIniDiffs`). Older `release-*` queues have no list, so they need one before a rerun. The final `iniBase` must be rebuilt from the final ini.
+
 ### Static review
 
 - Diff against `merge/clouding-final-1229` @ 9d798dd773: queues, harness (`save-matrix.ts`, `page-files.ts`, `repros.json`), `builds.json` ini row, docs. No product code.
@@ -580,3 +582,7 @@ Replaces the first pre-mortem point and the travel-away point of the section abo
 ### Static review
 
 - `save-matrix.ts` `recloudFirst`: first pick and later picks share `nextRound`; it ends when nothing but dropped lots was refused, or at the limit.
+
+## Smoke queues after the release ini rule (2026-12-31)
+
+Gate slot trip250 refused `release-0-trip-smoke-ea.json` and rerun1 to rerun3: their ini came from the older `v037rc3-1226` pins, not the shipped ini. `release-0-trip-smoke-ea.json` now has the same content as rerun6. Rerun1 to rerun3 ran, their results are in `docs/data/results`, and they are removed; the sections above name them as history.

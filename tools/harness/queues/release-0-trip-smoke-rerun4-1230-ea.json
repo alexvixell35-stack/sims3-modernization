@@ -6,12 +6,13 @@
  "rewind": "off",
  "rewindReason": "each job runs save-matrix.ts from a fresh load of its baseline save",
  "stopQueueOnFail": true,
+ "iniDiffOk": {"ProbeSnap.CallSites": "harness: call-site coverage count (docs/133 s7), added by queue.ts", "CrashReport.Enabled": "harness: crash record of a failed run, written only at a crash (docs/135), added by queue.ts", "UserDiag.LinesPerPrefix": "harness: the shipped cap of 400 log lines per prefix would cut the per-lot lines the checks read; logging only"},
  "jobs": [
   {
    "id": "release-matrix-trip-smoke-ea",
    "note": "[est 30 min] smoke before release-1: travel case only, a lot re-clouded before travel-start, away and home saves; each must log its own save page-in. --trip-reload: then loads travel-home and travel-away again, each against its own snapshot. timeoutMin 140 = worst case in minutes: first load 12 (cycle.ts waits 600 s + 120 s), first recloud-first 10 (600 s), travel case cap 60 (timeoutS 3600), two reload loads x (restart 5, estimated + load 12 + check 3) = 40; sum 122; the travel-home re-cloud has 900 s instead of 360 s: +9, sum 131.",
    "asi": "game-copy/ts3native.asi.stereo-keep-1229c-ea169",
-   "iniBase": "game-copy/ts3native.ini.v037rc3-1226-ea169",
+   "iniBase": "game-copy/ts3native.ini.release-queues-1230-ea169",
    "fixesPackage": "game-copy/ts3fixes.package.stereo-keep-1230-ea169",
    "pinReason": "interim pins: the EA set of matrix-pagein-count-1230-ea (game PASS 2026-12-30), it has the trip job log lines; the final release build gets its own pins later",
    "releaseDefaults": true,
@@ -22,7 +23,6 @@
    "noiseCheck": false,
    "rewind": false,
    "ini": {
-    "Clouded.Born": 1,
     "UserDiag.LinesPerPrefix": 8000,
     "Startup.DxDiagCache": 0
    },

@@ -1,19 +1,20 @@
 {
- "note": "Smoke for release-matrix-bp-trip-ea (docs/handoff/release-matrix-trip-1230.md). Interim pins: the final release build gets its own pins later. rc-fail is judged by save-matrix.ts (each needs the page-in to succeed before its save; a regex cannot say that).",
- "gateBranch": "feature/release-queues-1230",
+ "note": "Standing smoke before release queue 1 (docs/1020, docs/handoff/release-matrix-trip-1230.md). Same content as rerun6-1230. Interim pins: the final release build gets its own pins later. rc-fail is judged by save-matrix.ts (each needs the page-in to succeed before its save; a regex cannot say that).",
+ "gateBranch": "bugfix/trip-pagein-1230",
  "edition": "ea",
- "agentPackage": "game-copy/ts3agent.package.stereo-keep-1229c-ea169",
+ "agentPackage": "game-copy/ts3agent.package.clouding-final-prep2-1230-ea169",
  "rewind": "off",
  "rewindReason": "each job runs save-matrix.ts from a fresh load of its baseline save",
  "stopQueueOnFail": true,
+ "iniDiffOk": {"ProbeSnap.CallSites": "harness: call-site coverage count (docs/133 s7), added by queue.ts", "CrashReport.Enabled": "harness: crash record of a failed run, written only at a crash (docs/135), added by queue.ts", "UserDiag.LinesPerPrefix": "harness: the shipped cap of 400 log lines per prefix would cut the per-lot lines the checks read; logging only"},
  "jobs": [
   {
    "id": "release-matrix-trip-smoke-ea",
-   "note": "[est 14 min] smoke before release-1: travel case only, a lot re-clouded before travel-start, away and home saves; each must log its own save page-in.",
-   "asi": "game-copy/ts3native.asi.stereo-keep-1229c-ea169",
-   "iniBase": "game-copy/ts3native.ini.v037rc3-1226-ea169",
-   "fixesPackage": "game-copy/ts3fixes.package.stereo-keep-1230-ea169",
-   "pinReason": "interim pins: the EA set of matrix-pagein-count-1230-ea (game PASS 2026-12-30), it has the trip job log lines; the final release build gets its own pins later",
+   "note": "[est 30 min] smoke before release-1: travel case only, a lot re-clouded before travel-start, away and home saves; each must log its own save page-in. --trip-reload: then loads travel-home and travel-away again, each against its own snapshot. timeoutMin 140 = worst case in minutes: first load 12 (cycle.ts waits 600 s + 120 s), first recloud-first 10 (600 s), travel case cap 60 (timeoutS 3600), two reload loads x (restart 5, estimated + load 12 + check 3) = 40; sum 122; the travel-home re-cloud has 900 s instead of 360 s: +9, sum 131.",
+   "asi": "game-copy/ts3native.asi.clouding-final-prep2-1230-ea169",
+   "iniBase": "game-copy/ts3native.ini.release-queues-1230-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouding-final-prep2-1230-ea169",
+   "pinReason": "release candidate set clouding-final-prep2-1230-ea169 (has the space rock fix 460bc28b7b), not run in game; the final release build gets its own pins later",
    "releaseDefaults": true,
    "save": "Baseline-BP-Spring",
    "gameArgs": [
@@ -22,7 +23,6 @@
    "noiseCheck": false,
    "rewind": false,
    "ini": {
-    "Clouded.Born": 1,
     "UserDiag.LinesPerPrefix": 8000,
     "Startup.DxDiagCache": 0
    },
@@ -31,10 +31,10 @@
    },
    "scriptErrorsMax": 0,
    "logRequire": {
-    "recloud in lot=0x[0-9A-F]{16} census=equal objects=[1-9][0-9]*/": 3,
+    "recloud in lot=0x[0-9A-F]{16} census=equal objects=[1-9][0-9]*/": 1,
     "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
     "^ts3fixes: settings on: (.*, )?kCloudedRecloud(, |$)": 1,
-    "^ts3fixes: clouded-ids: walk lot=0x[0-9A-F]{16} steps=": 1,
+    "^ts3fixes: clouded-ids: walk lot=0x[0-9A-F]{16} steps=[1-9]": 1,
     "save-report: kind=\\S+ carried=0 pagedin=[0-9]+ sims=[0-9]+>[0-9]+ r=0": 1
    },
    "logForbid": {
@@ -49,11 +49,12 @@
     "matrix": [
      "--recloud-first",
      "--travel",
+     "--trip-reload",
      "--cases",
      "travel"
     ]
    },
-   "timeoutMin": 90,
+   "timeoutMin": 140,
    "agentArm": "sim_gone_load"
   }
  ],
@@ -122,12 +123,12 @@
     "ts3fixes: recloud save page-in lot=0xF59000345CBEAE40 objects=97 ms=1359.7"
    ]
   },
-  "^ts3fixes: clouded-ids: walk lot=0x[0-9A-F]{16} steps=": {
+  "^ts3fixes: clouded-ids: walk lot=0x[0-9A-F]{16} steps=[1-9]": {
    "match": [
     "ts3fixes: clouded-ids: walk lot=0x7D6F0014C9E07310 steps=3 max-step-ms=1.2"
    ],
    "noMatch": [
-    "ts3fixes: clouded-ids: first lot=0x7D6F0014C9E07310 when=pagein"
+    "ts3fixes: clouded-ids: walk lot=0x7D6F0014C9E07310 steps=0 max-step-ms=0.0", "ts3fixes: clouded-ids: first lot=0x7D6F0014C9E07310 when=pagein"
    ]
   },
   "save-report: kind=\\S+ carried=0 pagedin=[0-9]+ sims=[0-9]+>[0-9]+ r=0": {

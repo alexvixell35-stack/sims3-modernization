@@ -21,6 +21,7 @@
    ]
   }
  },
+ "edition": "ea",
  "iniDiffOk": {
   "CrashReport.Enabled": "harness: crash record of a failed run, written only at a crash (docs/135), added by queue.ts"
  },

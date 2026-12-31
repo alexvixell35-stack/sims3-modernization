@@ -1,4 +1,6 @@
 {
+  "edition": "steam",
+  "iniDiffOk": {"ProbeSnap.CallSites": "harness: call-site coverage count (docs/133 s7), added by queue.ts", "CrashReport.Enabled": "harness: crash record of a failed run, written only at a crash (docs/135), added by queue.ts"},
   "jobs": [
     {
       "id": "bp-rvb-rel015",
