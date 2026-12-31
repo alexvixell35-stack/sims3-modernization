@@ -316930,7 +316930,7 @@
     "bug": "a visitor out of view is put on a spot only the residents can leave (docs/12623)",
     "fix": "ts3fixes SpotWho.cs: spotwho (default on), docs/12623",
     "save": "Baseline-SV-Spring",
-    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2325b).",
     "expect": "A resident of a home gets a spot approved that visitors cannot leave; then a visitor asks for an arrival spot there. off: he gets the resident spot, BROKEN. on: he gets one he can leave, FIXED.",
     "switches": [
       "spotwho"
