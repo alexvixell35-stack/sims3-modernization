@@ -92,6 +92,7 @@ namespace Ts3Fixes
         static void SoOut() { Step("so-out"); }
         static void SoBack() { Step("so-back"); }
         // as DesimSave.cs: the flags are cleared, the drain yields, then only what this save needs is set
+        static void OsRhBeforeSave() { }   // docs/handoff/clouded-role-save-1228.md: not under test here
         static string DsBeforeSave(bool travel, string kind)
         {
             sCnCopy = sCnGo = false; sCnGoRes = 0; sCnWarn = null; Step("ds");

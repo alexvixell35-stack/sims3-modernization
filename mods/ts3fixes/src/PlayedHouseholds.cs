@@ -45,7 +45,7 @@ namespace Ts3Fixes
         // World load (StartSaveCleanup): open this save's file, then ask it about every household of the world.
         static void PlayedWorldLoad()
         {
-            if (sPlayedQuit == null) sPlayedQuit = delegate { sPlayed.Clear(); sPlayedStoreReady = sPlayedComplete = sPlayedKnown = false; sPlayedKey = null; sPlayedNear = null; };
+            if (sPlayedQuit == null) sPlayedQuit = delegate { sPlayed.Clear(); sPlayedStoreReady = sPlayedComplete = sPlayedKnown = false; sPlayedKey = null; sPlayedNear = null; sRows.Quit(); };
             World.OnWorldQuitEventHandler -= sPlayedQuit;
             World.OnWorldQuitEventHandler += sPlayedQuit;
             sPlayed.Clear();
@@ -67,6 +67,7 @@ namespace Ts3Fixes
             MarkPlayed(Household.ActiveHousehold);
             PatchCounters()[423] = sPlayed.Count;
             DiagLine("savecleanup: played households " + sPlayed.Count + " at load (" + sPlayedKey + (sPlayedKnown ? ", read from the store" : sPlayedStoreReady ? ", played file not readable: aggressive tier off" : ", store unavailable: aggressive tier off") + ")");
+            try { RowsOpened(sPlayedStoreReady); } catch (Exception) { }   // SimRows.cs
         }
 
         // Save As or the first save of a new game changes the save's key: the set is copied to the new key's file. Called after
@@ -84,6 +85,7 @@ namespace Ts3Fixes
         static void PlayedSeal()
         {
             if (sPlayedComplete) DiagLine("played: seal " + SimClock.CurrentTicks);
+            try { RowsSave(); } catch (Exception) { }   // SimRows.cs; before HmSave, whose "ownend" uses the save mark up
         }
 
         static void MarkPlayed(Household h)

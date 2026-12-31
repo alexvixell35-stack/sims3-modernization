@@ -173,6 +173,7 @@ namespace Ts3Fixes
             foreach (Lot lot in LotManager.AllLotsWithoutCommonExceptions)
             {
                 if (lot.CommercialLotSubType == CommercialLotSubType.kEP10_Port) continue;
+                if (Instantiator.kCloudedOtherSims && OsLotOut(lot)) continue;  // docs/12392: no horse to a clouded lot, the fallback included
                 if (!on) fallback.Add(lot);  // EA: before the gnome test
                 IStrayWildlifeGnome[] g = lot.GetObjects<IStrayWildlifeGnome>();
                 if (g != null && g.Length > 0 && g[0].DoesGnomeDisallowWildlifeType(horse)) continue;

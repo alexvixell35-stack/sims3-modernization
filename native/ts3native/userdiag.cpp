@@ -757,7 +757,7 @@ static u8 UdTextMsg(DWORD lo, DWORD hi) {
     switch ((hi >> 16) & 0xFF) {
         case 61: return MdtOp(lo, hi);  // docs/298 [Diag] ModTime: on? / sim hour starts / world quit / notice ready? / notice bit
         case 3: case 4: case 5: return MsOp((hi >> 16) & 0xFF);
-        case 6: return PlAnswer();  // played.cpp: store ready / household played (docs/14 section 8.6)
+        case 6: return lo ? PlRowBit(lo - 1) : PlAnswer();  // played.cpp: store ready / household played (docs/14 section 8.6); lo = a row's bit
         case 51: return FscOp(lo);  // farsidecar.cpp: open / commit accepted, block used, seed bits (docs/343 §9)
         case 52: return FrecOp(lo);  // farsidecar.cpp: DT-2 replay record loaded / complete / next bit / writer open (docs/921 §8.4)
         case 7: return CpOp(lo);    // compaction.cpp: [Compaction] verdict and steps (docs/204)

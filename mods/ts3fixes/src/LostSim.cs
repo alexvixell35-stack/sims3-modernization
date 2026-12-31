@@ -32,6 +32,7 @@ namespace Ts3Fixes
             sLsEpoch++;
             sLsFault.Load();
             sLsTravel = GameStates.IsTravelling; sLsMoving = GameStates.MovingWorldName != null;
+            sRows.Noted(sLsTravel, sLsMoving);   // SimRows.cs
             if (!sLsTravel && !sLsMoving) sLsWarned.Clear();
             if (ShortcutOn("lostsimkeep")) Simulator.AddObject(new LoopTask(LsRun));
         }

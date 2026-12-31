@@ -15441,7 +15441,7 @@ int main(int argc, char** argv) {
     if (argc > 1 && !strcmp(argv[1], "--jitnorm")) return JnCli(argc, argv);
     if (argc > 2 && !strcmp(argv[1], "--savekeep")) return TestSaveKeep(atoi(argv[2])), 0;
     if (argc > 1 && !strcmp(argv[1], "--monojit")) return TestMonoJit(), 0;  // docs/396: the [MonoJit] checks alone (tools/selftest/cloudwarm/covmut.ts)
-    if (argc > 1 && !strcmp(argv[1], "--played")) return TestPlayed(), puts("played ok"), 0;  // the played file and lost-Sim list checks alone
+    if (argc > 1 && !strcmp(argv[1], "--played")) return TestPlayed(), TestSimRows(), puts("played ok"), 0;  // the played file, lost-Sim list and rows checks alone
     if (argc > 1 && !strcmp(argv[1], "--saveslim")) return TestSaveSlim(), 0;  // the [SaveSlim] checks alone
     if (argc > 1 && !strcmp(argv[1], "--clouded")) return TestClouded(), 0;  // docs/370 P2: the clouded checks alone (no timing asserts)  // docs/537 §34: the CoreModMatch rows (tools/jit-hot.ts)
     SetUnhandledExceptionFilter([](EXCEPTION_POINTERS* e) -> LONG {
@@ -15608,6 +15608,7 @@ int main(int argc, char** argv) {
     TestSwarmGuardStub();
     TestDirWatchGuard();    // docs/890
     TestPlayed();
+    TestSimRows();
     TestFarSidecar();
     TestMemDiag();
     TestMemAccess();

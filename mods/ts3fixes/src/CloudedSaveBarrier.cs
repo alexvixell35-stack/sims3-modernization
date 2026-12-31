@@ -718,6 +718,7 @@ namespace Ts3Fixes
             catch (Exception x) { noSim = DsCheckThrew("DsBeforeSave", x, false) ? "?" : null; sCnCopy = sCnGo = false; sCnWarn = null; try { LsRecordThrown(); } catch (Exception) { } DsThrowCleanup(); }
             finally { sDsInSave = false; }
             bool there = !CloudedSaveGuardCore.TargetGone, copy = there && kind != CloudedSaveGuardCore.kMove && noSim != null && sCnCopy, go = there && noSim != null && sCnGo, asked = false;   // kClearLostNpc: refused as well, but the old save is copied first
+            OsRhBeforeSave();   // docs/handoff/clouded-role-save-1228.md: after DsBeforeSave, which ends fading bodies; catches its own errors
             int saves = SaveRun.Saves;
             // a town move's write is never refused for good: the old save stays and the redo writes under a new name
             // mutant: ["a move with a lost Sim writes over the old save", "noSim != null && !go && SbMoveLost(noSim, there)", "false"]

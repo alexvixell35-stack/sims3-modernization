@@ -1,3 +1,10 @@
+## 2026-12-30T09:06 UTC NewDowntownWorld, start save null, build 16e98d136f+dirty
+| 09:06:01 | other-left | **FAIL** |  |  | case ran: FAIL: hollow repro: other-left: no other Sim left a lot in 180 s after the 120 s harness quiet; other-sims lines in the log: 11, last: ts3fixes: other-sims: type=none sim=Jett Atkins id=F1B500F43F9960A0 lot=6C110033E84B4190 act=pass why=not one of these types |
+| 09:06:05 | tunables-end | **FAIL** |  |  | case ran: not on at the end: kCloudedOtherSims, kCloudedOtherSimsOwnPass |
+2 cases, 0 passed, 2 failed (other-left, tunables-end)
+## 2026-12-30T12:25 UTC NewDowntownWorld, start save null, build d6933c2ee4+dirty
+| 12:25:24 | other-place | **FAIL** |  |  | case ran: FAIL: hollow repro: other-place: no answer from os_role : hollow: os_role: no Sim for tourist |
+1 cases, 0 passed, 1 failed (other-place)
 # Save matrix 2026-12-30
 
 Tool: `tools/harness/save-matrix.ts` (docs/TESTING.md). Times UTC. Save ms = ts3native `save:` total per save.

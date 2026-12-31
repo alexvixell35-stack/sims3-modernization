@@ -114,10 +114,13 @@ if (!check(pa, ALLOW + 'allow Ts3Fixes.Nope::X T # a stale entry that matches no
 // the lot's group walks, ScriptObjectGroup.PreSave -> ISaveScriptObjectStack). Only the listed test logic is allowed.
 // mutant: add 'class ZzMut : IScriptLogic {}' to any ts3fixes source other than ErrorTrapLoop.cs -> the check above must fail (killed 2026-12-20)
 {
-  const SAVED_KIND = /:\s*(?:[\w.]+\s*,\s*)*(?:IScriptLogic|ISaveScriptObjectStack|ScriptObject)\b|new\s+(?:Sims3\.Gameplay\.)?OneShotFunction\s*\(/;
+  const SAVED_KIND = /:\s*(?:[\w.]+\s*,\s*)*(?:IScriptLogic|ISaveScriptObjectStack|ScriptObject)\b|new\s+(?:Sims3\.Gameplay\.)?OneShotFunction(?:WithName)?\s*\(|\bStartOneShotFunction\s*\(/;
   const OK = new Set(['ErrorTrapLoop.cs']); // ErrLoopTestLogic: test-only (errortraploop), never attached to a lot group
+  // read 2026-12-28: each delegate is an EA method on an EA object, nothing of ours captured (EA writes the one-shot with it)
+  const SHOTS = ['owner.StartOneShotFunction(pc.TriggerLeaveEffect, GameObject.OneShotFunctionDisposeFlag.OnReset);',
+    'Simulator.AddObject(new OneShotFunction((Function)Fixes.Bind(typeof(Function), r, BodyOn(r.GetType(), end))));', 'Simulator.AddObject(new OneShotFunction(new Function(ss.Exit)));'];
   const src = join(ROOT, 'mods', 'ts3fixes', 'src');
-  const bad = readdirSync(src).filter((f) => f.endsWith('.cs') && !OK.has(f) && readFileSync(join(src, f), 'utf8').split(/\r?\n/).some((l) => !/^\s*\/\//.test(l) && SAVED_KIND.test(l)));
+  const bad = readdirSync(src).filter((f) => f.endsWith('.cs') && !OK.has(f) && readFileSync(join(src, f), 'utf8').split(/\r?\n/).some((l) => !/^\s*\/\//.test(l) && SAVED_KIND.test(l) && !SHOTS.includes(l.split('//')[0].trim())));
   if (bad.length) fail('a class of ours the game can SAVE (IScriptLogic / ScriptObject / OneShotFunction) in ' + bad.join(', ') + ': its sleeping frames are written, so every value in them must be saveable (plain Tasks are never saved, docs/1043 G5); fix like the SaveHold hooks or extend this check with the reason');
 }
 

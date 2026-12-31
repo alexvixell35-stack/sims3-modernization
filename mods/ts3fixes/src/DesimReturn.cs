@@ -8,6 +8,7 @@ using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using UD = Ts3Fixes.UnloadDesimCore;
+using PG = Ts3Fixes.OtherSimsPregnantCore;
 
 namespace Ts3Fixes
 {
@@ -48,7 +49,7 @@ namespace Ts3Fixes
 
         static void DrReset()
         {
-            sDrTries.Clear(); sDrDue.Clear(); sKoKept.Clear(); sDrMaking = 0; sDrPageAt = 0; sDrLast = null; sDrLines = 0; sDrRecover.Clear(); sDrRecoverHits = sDrRecoverBody = 0;
+            sDrTries.Clear(); sDrDue.Clear(); sOppHot.Clear(); sKoKept.Clear(); sOsPreg.Clear(); sDrMaking = 0; sDrPageAt = 0; sDrLast = null; sDrLines = 0; sDrRecover.Clear(); sDrRecoverHits = sDrRecoverBody = 0;
             VstReset();
             Array.Clear(sDrN, 0, sDrN.Length); PatchCounters()[kDr + kDrWaiting] = 0;
         }
@@ -60,7 +61,7 @@ namespace Ts3Fixes
             try
             {
                 return UD.RetDecide(hasSim, IsPlayerDesc(d), clouded, !d.IsValidDescription || (d.IsDead && !d.IsPlayableGhost),
-                    d.AssignedRole != null || d.IsGenie || d.IsImaginaryFriend);
+                    d.AssignedRole != null || (d.IsGenie && !OsFreeGenie(d)) || d.IsImaginaryFriend);
             }
             catch (Exception) { return UD.kRsScope; }   // unreadable = unknown scope = household: EA's
         }
@@ -110,6 +111,7 @@ namespace Ts3Fixes
             long us = CbNowUs();
             if (us - sUdRsLaterUs < 1000000 || DrHeld()) return;
             sUdRsLaterUs = us;
+            OsPregTick();
             Dictionary<ulong, bool> listed = new Dictionary<ulong, bool>();
             foreach (KeyValuePair<SimDescription, Lot> e in sUdRsLater) listed[e.Key.SimDescriptionId] = true;
             foreach (KeyValuePair<ulong, DsRec> e in sDs)
@@ -117,7 +119,7 @@ namespace Ts3Fixes
                 SimDescription d = e.Value.D; ulong id = e.Key;
                 if (d.CreatedSim != null) continue;   // still fading
                 int n; sDrTries.TryGetValue(id, out n);
-                if (!UD.RetClaim(DrFar(e.Value), listed.ContainsKey(id), n, DrReturnable(d))) continue;
+                if (!UD.RetClaim(DrFar(e.Value) && !OppWaits(d), listed.ContainsKey(id), n, DrReturnable(d))) continue;
                 UdReinstateLater(d, DsHome(d));
             }
             VstFront();
@@ -158,7 +160,8 @@ namespace Ts3Fixes
             long due; sDrDue.TryGetValue(id, out due);
             int rs = DrDecide(d, d.CreatedSim != null, CbIndex(hid) >= 0);
             bool busy = DrHomeBusy(hid), ready = UD.LaterReady(CbLive(), SpiPipeline(hid), sCbChecks.Exists(k => k.Id == hid)), rate = !made && us >= due;
-            int s = UD.RetStep(rs, busy, ready, rate && rs == UD.kRsYes && !busy && ready && (FrbOn() ? !FrbWaits(d, home.EntryPoint(), true) : DrUnseen(home)), rate, UD.RetLoadsHome(KoOn(), sDs.ContainsKey(id)) || VstKeeps(d, hid), us >= sDrPageAt && !CbBackedOff(hid) && !SpiPipeline(hid));
+            bool late = OsPregLate(d) || OppWaits(d);   // a pregnant NPC in the last hours before a step of EA's: seen or not, and her home comes in for her
+            int s = UD.RetStep(rs, busy, ready, rate && rs == UD.kRsYes && !busy && ready && PG.MayStart(late, (FrbOn() ? !FrbWaits(d, home.EntryPoint(), true) : DrUnseen(home))), rate, PG.LoadsHome(late, UD.RetLoadsHome(KoOn(), sDs.ContainsKey(id)) || VstKeeps(d, hid)), us >= sDrPageAt && !CbBackedOff(hid) && !SpiPipeline(hid));
             if ((s == UD.kRetPageIn || s == UD.kRetMake) && UdAway(d, home)) return UD.kRetAway;
             if (s == UD.kRetPageIn)
             {
@@ -188,7 +191,8 @@ namespace Ts3Fixes
         static int DrFail(SimDescription d, long us, string why)
         {
             ulong id = d.SimDescriptionId;
-            int n; sDrTries.TryGetValue(id, out n); sDrTries[id] = ++n;
+            int n; sDrTries.TryGetValue(id, out n); sDrTries[id] = n = OsPregTries(d, n + 1);
+            if (n >= UD.kRetMaxTries && OppWaits(d)) sDrTries[id] = n = UD.kRetMaxTries - 1;   // never given up
             sDrDue[id] = us + UD.kRetRetryS * 1000000L;
             bool end = n >= UD.kRetMaxTries;
             if (end) { DrAdd(kDrGaveUp); sDrRecover.Remove(id); }

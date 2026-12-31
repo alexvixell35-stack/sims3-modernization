@@ -84,14 +84,14 @@ Left: docs/12387 design corrections (above); docs/index.md line; queue (2x30 min
 dry-run, pick saves); build + builds.json row; selftest-all; ts3-rule-reviewer; gate; PLAN.md.
 
 ## Agent 4 (2026-12-27): queue and repros written, WIP (context cap)
-Done: repros `visitor-count-ap` / `-bp` (repros.json), queue tools/harness/queues/clouded-lot-visitors-1227.json (new games, no save
+Done: repros `visitor-count-ap` / `-bp` (repros.json), queue tools/harness/queues/archive/clouded-lot-visitors-1227.json (new games, no save
 used), queue.ts prints the last `visitor-count:` line as REPORT (harness change). Not dry-run, not selftested.
 Left, in order: docs/12387 corrections (above; no slots, log lines only, quiet mode sRvQuiet) + docs/index.md + PLAN.md line;
 `node tools/setup/build-fixes.ts --tag clouded-lot-visitors-1227`, copy to game-copy/ts3fixes.package.clouded-lot-visitors-1227
 (the queue names that path), builds.json row `fixes.clouded-lot-visitors-1227` (switch OFF); `queue.ts --dry-run` and read the text;
 selftest-all; ts3-rule-reviewer (CloudedRecloudTrigger.cs: switch off = unchanged, no path leaves sRvQuiet set); gate.
 Asi/ini/agent are the follow-up-fold-1224 set (patches passes the unlisted switch through, no agent build needed).
-Start: `cd C:/ts3wt/clouded-lot-visitors-1227 && TS3_PROPAGATE=0 node tools/harness/chain.ts start clv1227 C:/ts3wt/clouded-lot-visitors-1227/tools/harness/queues/clouded-lot-visitors-1227.json`
+Start: `cd C:/ts3wt/clouded-lot-visitors-1227 && TS3_PROPAGATE=0 node tools/harness/chain.ts start clv1227 C:/ts3wt/clouded-lot-visitors-1227/tools/harness/queues/archive/clouded-lot-visitors-1227.json`
 
 ## Agent 5 (2026-12-27): package, dry run, selftests, review
 Done: package `ts3fixes.package.clouded-lot-visitors-1227` (builds.json, kCloudedVisitorCensus OFF, built from 35c3e3fe12); queue dry run clean; selftest-all incremental 184 PASS 0 FAIL at the b638bfe8e2 tree; visitorcount mutants 33/33. Rule review PASS on 405179f4bb with 5 minors: task-walk counters, resort mark counters/log and max-us fixed; ownhas cache/log and slice bound documented (docs/12387).

@@ -1,0 +1,312 @@
+{
+ "note": "Clouded lots P1: a death on a far unseen lot (CloudedOtherSimsDeathTest driver). NOT RUN, NOT dry-run. Run order: the control first; if it is HOLLOW or FAIL, stop. Each job starts a new Sunset Valley game twice (the second is born clouded). Switches are built into the package (--on kCloudedOtherSims,kCloudedOtherSimsDeath); the driver refuses with them off. Saves written: Repro-OsDeath-* only, deleted before and after. Package not yet staged or registered.",
+ "gateBranch": "feature/clouded-death-1228",
+ "rewind": "off",
+ "rewindReason": "each job starts a new game",
+ "independentJobs": true,
+ "rewindGroupBySave": true,
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/ts3agent.package.follow-up-fold-1224-ea169",
+ "regexCases": {
+  "^ts3native 0[.]36[.]376-followfold1224b ": {
+   "match": [
+    "ts3native 0.36.376-followfold1224b 2026-12-24 00:00:00"
+   ],
+   "noMatch": [
+    "ts3native 0.0.0 2026-12-24 00:00:00"
+   ]
+  },
+  "other-sims: death .*threw": {
+   "match": [
+    "other-sims: death act=hold why=read threw X"
+   ],
+   "noMatch": [
+    "other-sims: death act=cleanup why=reaper on the lot"
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault at 0x1"
+   ],
+   "noMatch": [
+    "clouded: native ok"
+   ]
+  },
+  "clouded-desim: household-touched": {
+   "match": [
+    "ts3fixes: clouded-desim: household-touched sim=X"
+   ],
+   "noMatch": [
+    "ts3fixes: clouded-desim: far gate open"
+   ]
+  },
+  "other-sims: death act=cleanup ": {
+   "match": [
+    "ts3fixes: other-sims: death act=cleanup why=reaper on the lot sim=1 lot=2"
+   ],
+   "noMatch": [
+    "ts3fixes: other-sims: death act=hold why=x sim=1 lot=2"
+   ]
+  },
+  "other-sims: death act=direct ": {
+   "match": [
+    "ts3fixes: other-sims: death act=direct why=no reaper sim=1 lot=2"
+   ],
+   "noMatch": [
+    "ts3fixes: other-sims: death act=hold why=x sim=1 lot=2"
+   ]
+  },
+  "other-sims: death act=reset ": {
+   "match": [
+    "ts3fixes: other-sims: death act=reset why=scene running sim=1 lot=2"
+   ],
+   "noMatch": [
+    "ts3fixes: other-sims: death act=hold why=x sim=1 lot=2"
+   ]
+  },
+  "other-sims: death act=live ": {
+   "match": [
+    "ts3fixes: other-sims: death act=live why=death flower sim=1 lot=2"
+   ],
+   "noMatch": [
+    "ts3fixes: other-sims: death act=hold why=x sim=1 lot=2"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "osd-control-1228",
+   "note": "CONTROL + SMOKE: lot picked, death made, result read back; EA alone (~15 min, estimate).",
+   "asi": "game-copy/ts3native.asi.follow-up-fold-1224-ea169",
+   "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-death-1228-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "rewind": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 60,
+   "recloudAuto": true,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Far.Surface": 1
+   },
+   "run": {
+    "repro": "othersims-death-control"
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "logRequire": {
+    "^ts3native 0[.]36[.]376-followfold1224b ": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "other-sims: death .*threw": 0,
+    "clouded-desim: household-touched": 0
+   }
+  },
+  {
+   "id": "osd-cleanup-1228",
+   "note": "CORRECTNESS case C (~18 min, estimate).",
+   "asi": "game-copy/ts3native.asi.follow-up-fold-1224-ea169",
+   "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-death-1228-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "rewind": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 60,
+   "recloudAuto": true,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Far.Surface": 1
+   },
+   "run": {
+    "repro": "othersims-death-cleanup"
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "logRequire": {
+    "other-sims: death act=cleanup ": 1,
+    "^ts3native 0[.]36[.]376-followfold1224b ": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "other-sims: death .*threw": 0,
+    "clouded-desim: household-touched": 0
+   }
+  },
+  {
+   "id": "osd-direct-1228",
+   "note": "CORRECTNESS case D (~18 min, estimate).",
+   "asi": "game-copy/ts3native.asi.follow-up-fold-1224-ea169",
+   "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-death-1228-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "rewind": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 60,
+   "recloudAuto": true,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Far.Surface": 1
+   },
+   "run": {
+    "repro": "othersims-death-direct"
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "logRequire": {
+    "other-sims: death act=direct ": 1,
+    "^ts3native 0[.]36[.]376-followfold1224b ": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "other-sims: death .*threw": 0,
+    "clouded-desim: household-touched": 0
+   }
+  },
+  {
+   "id": "osd-reset-1228",
+   "note": "CORRECTNESS case R (~18 min, estimate).",
+   "asi": "game-copy/ts3native.asi.follow-up-fold-1224-ea169",
+   "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-death-1228-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "rewind": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 60,
+   "recloudAuto": true,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Far.Surface": 1
+   },
+   "run": {
+    "repro": "othersims-death-reset"
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "logRequire": {
+    "other-sims: death act=reset ": 1,
+    "^ts3native 0[.]36[.]376-followfold1224b ": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "other-sims: death .*threw": 0,
+    "clouded-desim: household-touched": 0
+   }
+  },
+  {
+   "id": "osd-flower-1228",
+   "note": "CORRECTNESS death flower, the Sim lives (~18 min, estimate).",
+   "asi": "game-copy/ts3native.asi.follow-up-fold-1224-ea169",
+   "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-death-1228-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "rewind": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 60,
+   "recloudAuto": true,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Far.Surface": 1
+   },
+   "run": {
+    "repro": "othersims-death-flower"
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "logRequire": {
+    "other-sims: death act=live ": 1,
+    "^ts3native 0[.]36[.]376-followfold1224b ": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "other-sims: death .*threw": 0,
+    "clouded-desim: household-touched": 0
+   }
+  },
+  {
+   "id": "osd-houseurn-1228",
+   "note": "CORRECTNESS household test on the urn of a dead test Sim (~14 min, estimate).",
+   "asi": "game-copy/ts3native.asi.follow-up-fold-1224-ea169",
+   "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-death-1228-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "rewind": false,
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 60,
+   "recloudAuto": true,
+   "ini": {
+    "Clouded.Born": 1,
+    "Startup.DxDiagCache": 1,
+    "Clouded.Verbose": 0,
+    "UserDiag.LinesPerPrefix": 8000,
+    "Far.Surface": 1
+   },
+   "run": {
+    "repro": "othersims-death-houseurn"
+   },
+   "clearUserDirs": [
+    "ts3native/lw/clouded/skip"
+   ],
+   "logRequire": {
+    "other-sims: death act=direct ": 1,
+    "^ts3native 0[.]36[.]376-followfold1224b ": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "other-sims: death .*threw": 0,
+    "clouded-desim: household-touched": 0
+   }
+  }
+ ],
+ "edition": "ea"
+}

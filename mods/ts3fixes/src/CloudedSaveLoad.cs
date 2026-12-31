@@ -590,7 +590,9 @@ namespace Ts3Fixes
             // or opportunity whose object is missing. No household or an incomplete walk = unknown: no new lot is listed.
             bool hwOn = ShortcutOn("householdtargets"), hwKnown = false; int hwKept = 0;
             Dictionary<object, bool> hwLots = null;
+            sOppWalkKeep = true;   // clouddesimopp's walk exception would drop a lot from the save's load list
             if (hwOn && hh != null) try { hwLots = RcHouseLots(hh, out hwKnown); } catch (Exception) { hwKnown = false; }
+            sOppWalkKeep = false;
             foreach (Lot lot in LotManager.AllLots)
             {
                 if (lot == null || lot.IsWorldLot) continue;

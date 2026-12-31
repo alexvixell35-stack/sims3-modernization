@@ -1,0 +1,205 @@
+{
+  "note": "Clouded other Sims part R, roles. NOT run, NOT dry-run. Smoke first: on FAIL or HOLLOW stop. Pins (asi, iniBase, fixesPackage, agentPackage) must be added after the compile: the agent package needs os_role, the fixes package this branch. Saves written: OsRoleOut-sv-1228 (fails if it exists).",
+  "gateBranch": "feature/clouded-other-r-1228",
+  "edition": "steam",
+  "rewind": "off",
+  "regexCases": {
+    "^FAIL\\b": {
+      "match": [
+        "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+        "FAIL uaf check: ring (err 8)"
+      ],
+      "noMatch": [
+        "OK   cas trim realm shape sites: 5 call sites",
+        "FAILED to open x",
+        "SKIP uaf check: EA heap Free not as expected"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "clouded: fault in": {
+      "match": [
+        "clouded: fault in teardown (0x00AB5130)"
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "cloudedborn: step threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0"
+      ]
+    },
+    "^OK   clouded: born version 1 Born=1 ": {
+      "match": [
+        "OK   clouded: born version 1 Born=1 Verbose=0: lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok"
+      ],
+      "noMatch": [
+        "SKIP clouded: born version 1 Born=0 Verbose=0: off (Born=0)"
+      ]
+    },
+    "^save: end #[0-9]+ result 0 after ": {
+      "match": [
+        "save: end #2 result 0 after 8123 ms"
+      ],
+      "noMatch": [
+        "save: end #2 result 11 after 40 ms"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0
+      },
+      "id": "clouded-other-r-smoke",
+      "note": "[est 12 min] the op places a role Sim and the rule answers leave",
+      "save": "Baseline-SV-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "ini": {
+        "Clouded.Verbose": 1
+      },
+      "run": {
+        "repro": "clouded-other-r-smoke-sv"
+      },
+      "timeoutMin": 36
+    },
+    {
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0
+      },
+      "id": "clouded-other-r-return",
+      "note": "[est 20 min] a role Sim with start items leaves and comes back with the same items and role",
+      "save": "Baseline-SV-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "ini": {
+        "Clouded.Verbose": 1
+      },
+      "run": {
+        "repro": "clouded-other-r-return-sv"
+      },
+      "timeoutMin": 60
+    },
+    {
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0
+      },
+      "id": "clouded-other-r-item",
+      "note": "[est 13 min] one item too many holds the lot",
+      "save": "Baseline-SV-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "ini": {
+        "Clouded.Verbose": 1
+      },
+      "run": {
+        "repro": "clouded-other-r-item-sv"
+      },
+      "timeoutMin": 39
+    },
+    {
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0
+      },
+      "id": "clouded-other-r-birthday",
+      "note": "[est 20 min] a queued birthday keeps the body; one age-up",
+      "save": "Baseline-SV-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "ini": {
+        "Clouded.Verbose": 1
+      },
+      "run": {
+        "repro": "clouded-other-r-birthday-sv"
+      },
+      "timeoutMin": 60
+    },
+    {
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0
+      },
+      "id": "clouded-other-r-save",
+      "note": "[est 28 min] save and load while the lot is out",
+      "save": "Baseline-SV-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "ini": {
+        "Clouded.Verbose": 1
+      },
+      "run": {
+        "repro": "clouded-other-r-save-sv"
+      },
+      "timeoutMin": 84
+    },
+    {
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0
+      },
+      "id": "clouded-other-r-off",
+      "note": "[est 13 min] control, switch off: the same Sim is not asked and stays on the lot",
+      "save": "Baseline-SV-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "ini": {
+        "Clouded.Verbose": 1
+      },
+      "run": {
+        "repro": "clouded-other-r-off-sv"
+      },
+      "timeoutMin": 39
+    }
+  ]
+}

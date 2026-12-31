@@ -51,14 +51,14 @@ namespace Ts3Fixes
             catch (Exception) { return true; }
         }
 
-        // role Sims, genies and imaginary friends: our return and the save never make their body again (UdRsDecide, DrReturnable, DsDecide),
+        // role Sims, genies (but a free one, OsFreeGenie) and imaginary friends: our return and the save never make their body again (UdRsDecide, DrReturnable, DsDecide),
         // so nothing of ours fades one. Unreadable = keeps its body. No save hook (sCbSaveHooked, set in Fixes.Apply before any world): the
         // save makes nobody again, so every Sim. Asked live each time, never remembered: a refusal is not for good
         static bool UdNoReturn(Sim s)
         {
             // mutant: ["unload keeps nobody without the save hook", "if (!sCbSaveHooked) return true;", ""]
             if (!sCbSaveHooked) return true;
-            try { SimDescription d = s.SimDescription; return d.AssignedRole != null || d.IsGenie || d.IsImaginaryFriend; }
+            try { SimDescription d = s.SimDescription; return d.AssignedRole != null || (d.IsGenie && !OsFreeGenie(d)) || d.IsImaginaryFriend; }
             catch (Exception) { return true; }
         }
 
@@ -508,7 +508,7 @@ namespace Ts3Fixes
             try
             {
                 return UnloadDesimCore.Reinstate(d == null || d.CreatedSim != null, IsPlayerDesc(d), CbIndex(home.LotId) >= 0, UdAway(d, home),
-                    !d.IsValidDescription || (d.IsDead && !d.IsPlayableGhost), d.AssignedRole != null || d.IsGenie || d.IsImaginaryFriend);
+                    !d.IsValidDescription || (d.IsDead && !d.IsPlayableGhost), d.AssignedRole != null || (d.IsGenie && !OsFreeGenie(d)) || d.IsImaginaryFriend);
             }
             catch (Exception) { return UnloadDesimCore.kRsScope; }   // unreadable = unknown scope = household: EA's
         }
@@ -516,7 +516,11 @@ namespace Ts3Fixes
         static Sim UdRsInstantiate(SimDescription d, Lot home)
         {
             if (sRpNoRepair && d.SimDescriptionId == sRpTestId) return null;   // test only (RepairLostSimTest): stays lost
-            try { Vector3 at; return d.VirtualLotHome != null ? d.Instantiate(home) : d.Instantiate(FrbAt(d, home.EntryPoint(), true, "return", out at) ? at : home.EntryPoint()); } catch (Exception) { return null; }
+            OsPregCount(d);
+            Sim s;
+            try { Vector3 at; s = d.VirtualLotHome != null ? d.Instantiate(home) : d.Instantiate(FrbAt(d, home.EntryPoint(), true, "return", out at) ? at : home.EntryPoint()); } catch (Exception) { return null; }
+            OppResume(d, s);
+            return s;
         }
         static bool UdRsMake(SimDescription d, Lot home, int tries)
         {
@@ -562,7 +566,7 @@ namespace Ts3Fixes
             try
             {
                 int rs = UnloadDesimCore.Reinstate(d.CreatedSim != null, IsPlayerDesc(d), false, UdAway(d, home),
-                    !d.IsValidDescription || (d.IsDead && !d.IsPlayableGhost), d.AssignedRole != null || d.IsGenie || d.IsImaginaryFriend);
+                    !d.IsValidDescription || (d.IsDead && !d.IsPlayableGhost), d.AssignedRole != null || (d.IsGenie && !OsFreeGenie(d)) || d.IsImaginaryFriend);
                 if (!UnloadDesimCore.HoldAtLoad(true, rs, ShortcutOn("cloudedsaveloadnpc"), UhOn(), Ft4AgeOk(d) && Ft4CareerOk(d))) return false;
                 return UhHoldAtLoad(d, home);
             }

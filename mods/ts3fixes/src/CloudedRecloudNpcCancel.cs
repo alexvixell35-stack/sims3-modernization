@@ -52,8 +52,8 @@ namespace Ts3Fixes
                 if (unknown) block = RecloudCore.NpcCancelBlock(true, false, false, false, false, false, false);
                 else
                 {
-                    bool guest = TieGuest(s, d, hh) || TiePhone(hh);
-                    tied = d.IsPregnant || guest || TieRomance(d);
+                    bool guest = TieGuest(s, d, hh) || TiePhone(hh) || FqOppTie(hh, s), pregnant = OsPregHolds(d);
+                    tied = pregnant || guest || TieRomance(d);
                     bool with = false, act = false, other = false;
                     foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
                     {
@@ -73,7 +73,7 @@ namespace Ts3Fixes
                     RtNcSituations(s, players, ref situation, ref with, ref other);
                     if (RtNcShares(s, players)) with = true;
                     bool role = d.AssignedRole != null || d.IsGenie || d.IsImaginaryFriend || d.CreatedByService != null || s.Parent != null;
-                    block = RecloudCore.NpcCancelBlock(false, !TownieUnseen(s, null), role, d.IsPregnant || guest, with, act, other);
+                    block = RecloudCore.NpcCancelBlock(false, !TownieUnseen(s, null), role, pregnant || guest, with, act, other);
                 }
             }
             catch (Exception) { block = "unreadable"; }

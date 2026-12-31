@@ -708,9 +708,9 @@ static class RecloudTest
         RecloudCore.FieldScan scan = new RecloudCore.FieldScan();
         Predicate<FieldInfo> strings = delegate(FieldInfo f) { return f.FieldType == typeof(string); };
         System.Reflection.Assembly[] one = { typeof(RecloudTest).Assembly };
-        List<FieldInfo> s1 = scan.Get(one, strings), s2 = scan.Get(one, strings);
-        Chk(scan.Builds == 1 && ReferenceEquals(s1, s2), "statics scanned once, reused at the next re-cloud");
-        Chk(s1.Exists(delegate(FieldInfo f) { return f.Name == "sScanProbe"; }) && !s1.Exists(delegate(FieldInfo f) { return f.Name == "kScanConst"; }), "scan keeps static fields, skips literals");
+        List<FieldInfo> sc1 = scan.Get(one, strings), sc2 = scan.Get(one, strings);
+        Chk(scan.Builds == 1 && ReferenceEquals(sc1, sc2), "statics scanned once, reused at the next re-cloud");
+        Chk(sc1.Exists(delegate(FieldInfo f) { return f.Name == "sScanProbe"; }) && !sc1.Exists(delegate(FieldInfo f) { return f.Name == "kScanConst"; }), "scan keeps static fields, skips literals");
         scan.Get(new System.Reflection.Assembly[] { typeof(RecloudTest).Assembly, typeof(object).Assembly }, strings);
         Chk(scan.Builds == 2, "a new assembly set rescans");
         // rc1k root cause (docs/370 §78): EA writer model. Records sit at 0-based slots; mVisited (TryAdd) gives 1-based indexes; an

@@ -179,6 +179,7 @@ const SCAN_GLOBS: Record<string, string[]> = {
   'tools/selftest/desimrefs/run.ts': ['mods/ts3fixes/src/**/*.cs'],
   'tools/selftest/farobj/run.ts': ['mods/ts3fixes/src/**/*.cs'],
   'tools/selftest/hookbodies/run.ts': ['mods/ts3fixes/src/**/*.cs'],
+  'tools/selftest/othersims-service/run.ts': ['mods/ts3fixes/src/*.cs'],
   'tools/selftest/householdexempt/sweep.ts': ['mods/ts3fixes/src/**/*.cs'],
   'tools/selftest/icguard/run.ts': ['mods/ts3fixes/src/**/*.cs'],
   'tools/selftest/savebarrier/run.ts': ['mods/ts3fixes/src/**/*.cs'],

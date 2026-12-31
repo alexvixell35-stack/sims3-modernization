@@ -249,7 +249,7 @@ for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
     const why = await untilMenuSettled(ag, { sleep, now: Date.now, log: l => console.log(`${stamp()} ${l}`) });
     if (why) await bad(s, stepNo, why);
   }
-  const gone = s.cmd === 'load_save' ? missingSave(args?.file) : ''; // a hard stop, soft or not: every later step would run in the wrong world
+  const gone = s.cmd === 'load_save' ? missingSave(args?.file) : s.freeSave && !missingSave(`${args?.name}.sims3`) ? `${args?.name}: the save name exists` : ''; // a hard stop, soft or not: every later step would run in the wrong world
   if (gone) await fail(`${stamp()} FAIL: step ${stepNo} load_save: ${gone}`);
   const menu = await menuReload(ag, s.cmd, args, { sleep, now: Date.now, log: l => console.log(`${stamp()} ${l}`) });
   if (menu.why) await fail(`${stamp()} FAIL: step ${stepNo} load_save: ${menu.why}`); // as a missing save: later steps would run in the wrong world
@@ -335,11 +335,11 @@ for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
   if (s.expectError) { if (res.ok || !String(res.error).includes(s.expectError)) await bad(s, stepNo, `FAIL: step should fail with '${s.expectError}'`); continue; }
   // walk_target's own "hollow: ..." (no routable target, not the made lot): the FAIL says hollow, as an until's hollow does; so does
   // clouded_sweep's (sweep-venues.ts: a required venue with 0 swept lots), unless a lot FAILed: verdict.ts puts a hollow line before every FAIL
-  // mutant: ["walk_target's hollow reads as a plain step failure", "const walkHollow = ((s.cmd === 'walk_target' || s.cmd === 'recloud_free' || sweepHollow) && /^hollow: /.test(String(res.error))) || (!!s.tiers && TIER_HOLLOW.test(String(res.error)));", "const walkHollow = false;"]
+  // mutant: ["walk_target's hollow reads as a plain step failure", "const walkHollow = ((s.cmd === 'walk_target' || s.cmd === 'recloud_free' || s.cmd === 'os_role' || sweepHollow) && /^hollow: /.test(String(res.error))) || (!!s.tiers && TIER_HOLLOW.test(String(res.error)));", "const walkHollow = false;"]
   // mutant: ["a hollow far repro check reads as a plain step failure", "else if (/(far repro check: WRONG|farwalk check): HOLLOW: /.test(String(res.error)))", "else if (false)"]
   // mutant: ["a lot FAIL under a missing venue reads hollow", "!res.rows?.some((x: any) => x.kind === 'FAIL')", "true"]
   const sweepHollow = s.cmd === 'clouded_sweep' && !res.rows?.some((x: any) => x.kind === 'FAIL');
-  const walkHollow = ((s.cmd === 'walk_target' || s.cmd === 'recloud_free' || sweepHollow) && /^hollow: /.test(String(res.error))) || (!!s.tiers && TIER_HOLLOW.test(String(res.error)));
+  const walkHollow = ((s.cmd === 'walk_target' || s.cmd === 'recloud_free' || s.cmd === 'os_role' || sweepHollow) && /^hollow: /.test(String(res.error))) || (!!s.tiers && TIER_HOLLOW.test(String(res.error)));
   if (!res.ok && (!s.optional || s.tiers) && !s.until) { if ((s.cmd === 'value_check' || s.cmd === 'save_lot' || s.cmd === 'camera_away') && /^hollow repro: /.test(String(res.error))) await bad(s, stepNo, `FAIL: ${res.error}`); else if (walkHollow) await bad(s, stepNo, s.tiers ? `FAIL: ${String(res.error)}` : `FAIL: hollow repro: ${String(res.error).slice(8)}`); else if (/(far repro check: WRONG|farwalk check): HOLLOW: /.test(String(res.error))) await bad(s, stepNo, `FAIL: hollow repro: ${String(res.error).replace(/^.*?HOLLOW: /, '')}`); else await bad(s, stepNo, stepFailText(s, res.error)); }
   if (!res.ok && !s.optional && s.until && saveRefused(s, res)) await bad(s, stepNo, 'FAIL: step failed'); // a refused save is not waited for (setup-retry.ts)
   // "mustMatch": the answer must match (as profile-world.ts), e.g. a read-back of a value

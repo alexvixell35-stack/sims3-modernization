@@ -45,6 +45,7 @@ namespace Ts3Agent
             RegisterForceStageChatCooldown(); // ForceStageChatCooldownHandlers.cs, repro stagechatcooldown-force (docs/2136)
             RegisterHoldSims(); // HoldSimsHandlers.cs
             RegisterNpcRecords(); // NpcRecordsHandlers.cs
+            RegisterOsRole(); // OsRoleHandlers.cs
             RegisterBelongings(); // BelongingsHandlers.cs
             RegisterDesimSave(); // DesimSaveHandlers.cs
             RegisterRecSkipGate(); // RecSkipGateHandlers.cs, repro clouded-recskip-gates

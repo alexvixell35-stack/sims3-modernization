@@ -1,0 +1,203 @@
+{
+ "note": "Rerun 5 of othersims-savematrix (rerun4 HOLLOW in chain208: os_role found no tourist in town; not run again). The placed Sim is now an off-hours staff role Sim, a tourist only when no such Sim passes; os_role takes a skip list and save-matrix.ts asks OtherSimsCheck before accepting a candidate, logging each refused one. THE HOLD LIST IS CHANGED FOR THE TEST: tourist and staff are taken out of kCloudedOtherSimsHold before placing and restored after the cases, so this run is not the shipped hold list. Proves the role-Sim exit only; plain residents of another household are held by the test pass and stay unproven. The travel case is not in this queue (release-0-trip-smoke covers it). New agent package; asi and fixes package as rerun4. INI: game-copy/ts3native.ini.othersims-tie-1230-ea169 = the shipped set (ini.release-queues-1230-ea169) plus one line, [Compaction] Route=0 (read by the pinned asi, absent from the release ini; 0 is also its code default, so no behaviour change). The job still differs from a player in: Clouded.Born=1 (same as release), UserDiag.LinesPerPrefix=8000 (keeps proof lines from the print cap), CrashReport.Enabled=1 and Startup.DxDiagCache=1 (queue.ts adds both to releaseDefaults jobs), kCloudedOtherSims and ...OwnPass set for the test, the hold list above. The pinned asi is older than the release ini: it does not read [Clouded] PageCopy, so that shipped key has no effect in this run. Before every save the camera goes 700 m from the recloud-first and placed lots, a lot that is back is re-clouded, and a lot not out at the save is HOLLOW; all jobs require SaveLoad=1 on the born version line. NOT run.",
+ "gateBranch": "bugfix/othersims-tie-1230",
+ "edition": "ea",
+ "agentPackage": "game-copy/ts3agent.package.othersims-tie-1230-ea169",
+ "rewind": "off",
+ "rewindReason": "each job runs save-matrix.ts from a fresh load of its baseline save",
+ "stopQueueOnFail": true,
+ "iniDiffOk": {
+  "UserDiag.LinesPerPrefix": "keeps the proof lines from the print cap (log only)",
+  "Compaction.Route": "read by the pinned asi, absent from the release ini; 0 is its code default",
+  "Clouded.StaleRestore": "newer shipped key, not in the ini.release-queues-1230-ea169 set this test ini copies; its default is not tested here",
+  "Clouded.OlderPage": "newer shipped key, not in the ini.release-queues-1230-ea169 set this test ini copies; its default is not tested here"
+ },
+ "jobs": [
+  {
+   "id": "smoke-savematrix-othersims-ea-1229-r5",
+   "note": "[est 10 min] SMOKE, case reload only: save off and on, load each.",
+   "asi": "game-copy/ts3native.asi.clouded-sims-join-1228r2-ea169",
+   "iniBase": "game-copy/ts3native.ini.othersims-tie-1230-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-sims-join-1228r4-ostest-ea169",
+   "releaseDefaults": true,
+   "save": "Baseline-BP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "rewind": false,
+   "ini": {
+    "Clouded.Born": 1,
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "saveMatrix": {
+    "fixes": "shipped"
+   },
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "recloud save page-in lot=0x[0-9A-F]{16} objects=[1-9][0-9]* ms=[0-9.]+$": 4,
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "^ts3native 0[.]36[.]376-followfold1224b ": 1,
+    
+    "clouded: born version \\d+ Born=1 SaveLoad=1 ": 1,"other-sims: type=\\S+ .* act=left ": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedOtherSims(, |$)": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "recloud save page-in lot=0x[0-9A-F]{16} .*(threw|rc-fail)": 0
+   },
+   "run": {
+    "matrix": [
+     "--set",
+     "kCloudedOtherSims,kCloudedOtherSimsOwnPass",
+     "--recloud-first",
+     "--cases",
+     "reload",
+     "--case-timeout",
+     "1800"
+    ]
+   },
+   "timeoutMin": 80,
+   "pinReason": "test package with kCloudedOtherSims and ...OwnPass True in tuning (on from the first load and every reload); never repin to a normal build",
+   "agentArm": "sim_gone_load"
+  },
+  {
+   "id": "bp-savematrix-othersims-ea-1229-r5",
+   "note": "[est 25 min] control and identical.",
+   "asi": "game-copy/ts3native.asi.clouded-sims-join-1228r2-ea169",
+   "iniBase": "game-copy/ts3native.ini.othersims-tie-1230-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-sims-join-1228r4-ostest-ea169",
+   "releaseDefaults": true,
+   "save": "Baseline-BP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "rewind": false,
+   "ini": {
+    "Clouded.Born": 1,
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "saveMatrix": {
+    "fixes": "shipped"
+   },
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "recloud save page-in lot=0x[0-9A-F]{16} objects=[1-9][0-9]* ms=[0-9.]+$": 8,
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+    "^ts3native 0[.]36[.]376-followfold1224b ": 1,
+    
+    "clouded: born version \\d+ Born=1 SaveLoad=1 ": 1,"other-sims: type=\\S+ .* act=left ": 1,
+    "^ts3fixes: settings on: (.*, )?kCloudedOtherSims(, |$)": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "clouded: native fault": 0,
+    "clouded: fault in": 0,
+    "recloud save page-in lot=0x[0-9A-F]{16} .*(threw|rc-fail)": 0
+   },
+   "run": {
+    "matrix": [
+     "--set",
+     "kCloudedOtherSims,kCloudedOtherSimsOwnPass",
+     "--recloud-first",
+     "--cases",
+     "control,identical",
+     "--case-timeout",
+     "1800"
+    ]
+   },
+   "timeoutMin": 105,
+   "pinReason": "test package with kCloudedOtherSims and ...OwnPass True in tuning (on from the first load and every reload); never repin to a normal build",
+   "agentArm": "sim_gone_load"
+  }
+ ],
+ "regexCases": {
+  "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kA, kCloudedBorn, kZ"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedBornUrns",
+    "ts3fixes: settings off: kCloudedBorn"
+   ]
+  },
+  "^ts3native 0[.]36[.]376-followfold1224b ": {
+   "match": [
+    "ts3native 0.36.376-followfold1224b 2026-12-24 00:00:00"
+   ],
+   "noMatch": [
+    "ts3native 0.0.0 2026-12-24 00:00:00"
+   ]
+  },
+  "clouded: born version \\d+ Born=1 SaveLoad=1 ": {
+   "match": [
+    "OK   clouded: born version 1 Born=1 SaveLoad=1 Verbose=0 KeepObjects=0: lot vtable ok"
+   ],
+   "noMatch": [
+    "OK   clouded: born version 1 Born=1 SaveLoad=0 Verbose=0 KeepObjects=0: lot vtable ok",
+    "SKIP clouded: born version 1 Born=0 SaveLoad=1 Verbose=0"
+   ]
+  },
+  "^FAIL\\b": {
+   "match": [
+    "FAIL uaf check: ring (err 8)"
+   ],
+   "noMatch": [
+    "FAILED to open x"
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1"
+   ]
+  },
+  "clouded: fault in": {
+   "match": [
+    "clouded: fault in teardown (0x00AB5130)"
+   ],
+   "noMatch": [
+    "clouded: born list x lots=1"
+   ]
+  },
+  "other-sims: type=\\S+ .* act=left ": {
+   "match": [
+    "other-sims: type=staff sim=Ann Lee id=1F lot=6C11001CBF267060 act=left why=far",
+    "ts3fixes: other-sims: type=staff sim=Ann Lee id=1F lot=6C11001CBF267060 act=left why=off the lot"
+   ],
+   "noMatch": [
+    "other-sims: type=staff sim=Ann Lee id=1F lot=6C11001CBF267060 act=hold why=tied"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kCloudedOtherSims(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kA, kCloudedOtherSims, kZ"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kCloudedOtherSimsDeath",
+    "ts3fixes: settings off: kCloudedOtherSims"
+   ]
+  },
+  "recloud save page-in lot=0x[0-9A-F]{16} objects=[1-9][0-9]* ms=[0-9.]+$": {
+   "match": [
+    "ts3fixes: recloud save page-in lot=0xF59000345CBEAE40 objects=97 ms=1359.7"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud save page-in lot=0xF5900033BA9E8C60 objects=1 ms=2.0 rc-fail"
+   ]
+  },
+  "recloud save page-in lot=0x[0-9A-F]{16} .*(threw|rc-fail)": {
+   "match": [
+    "ts3fixes: recloud save page-in lot=0xF5900033BA9E8C60 objects=1 ms=2.0 rc-fail"
+   ],
+   "noMatch": [
+    "ts3fixes: recloud save page-in lot=0xF59000345CBEAE40 objects=97 ms=1359.7"
+   ]
+  }
+ }
+}

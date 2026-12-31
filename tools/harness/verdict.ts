@@ -178,6 +178,14 @@ export function judge(queue: string, row: any, job?: any, log?: string): JobVerd
   // mutant: ["a hollow run hides a forbidden line", "if (forbidden.length) return mk('FAIL'", "if (false) return mk('FAIL'"]
   const forbidden = failLines.filter(l => /^FAIL: forbidden (apex )?log lines: /.test(l));
   if (forbidden.length) return mk('FAIL', forbidden.join('; '));
+  // save-matrix's end-of-run row for a switch read back off is a real FAIL: a hollow case in the same run does not hide it
+  // mutant: ["a hollow run hides a switch off at the end", "if (tunablesOff) return mk('FAIL'", "if (false) return mk('FAIL'"]
+  const tunablesOff = lines.find(l => /^(reload \w+: )?tunables-end: FAIL\b/.test(l));
+  if (tunablesOff) return mk('FAIL', tunablesOff);
+  // save-matrix's reload case labelled FAIL (not HOLLOW) has a real failed check, e.g. of the OFF save, whose own line carries no FAIL word
+  // mutant: ["a hollow run hides a failed save-off check","if (reloadFail) return mk('FAIL'","if (false) return mk('FAIL'"]
+  const reloadFail = lines.find(l => /^(reload \w+: )?reload: FAIL\b/.test(l));
+  if (reloadFail) return mk('FAIL', reloadFail);
   // the autopilot would not answer an unknown dialog (queue.ts mode guard stopped the job): nothing was tested, VOID with a look, not a switch FAIL
   const noRule = lines.find(l => /autopilot: dialog with no safe button/.test(l));
   if (noRule) return mk('VOID', noRule.replace(/^FAIL: /, ''), { voidErr: true });
@@ -411,6 +419,9 @@ function selfTest() {
   assert.equal(J({ pass: false, verdict: ['PASS: profile 10 min', 'FAIL: events not fired: log /^a/ 0 lines (want >= 1)'] }).kind, 'FAIL', 'a real miss stays FAIL');
   const fh = J({ pass: false, verdict: ['FAIL: hollow repro: h; x until [] not met in 60 s', 'HOLLOW: events not fired: log /^a/ 0 lines (want >= 1) (hollow run: FAIL: hollow repro: h)', 'FAIL: forbidden log lines: log /^HOUSEHOLD CHECK MISSED/ 2 lines (max 0)'] });
   assert.deepEqual([fh.kind, fh.why], ['FAIL', 'FAIL: forbidden log lines: log /^HOUSEHOLD CHECK MISSED/ 2 lines (max 0)'], 'a forbidden line is FAIL even in a hollow run');
+  assert.equal(J({ pass: false, verdict: ['FAIL: hollow repro: h', 'tunables-end: FAIL'] }).kind, 'FAIL', 'a switch off at the end wins over hollow');
+  assert.equal(J({ pass: false, verdict: ['reload: FAIL', 'case ran: FAIL: hollow repro: h'] }).kind, 'FAIL', 'a failed save-off check wins over hollow');
+  assert.equal(J({ pass: false, verdict: ['reload: HOLLOW', 'case ran: FAIL: hollow repro: h'] }).kind, 'HOLLOW');
   assert.equal(J({ pass: false, verdict: ['FAIL: hollow repro: h', 'FAIL: forbidden apex log lines: apex log /x/ 1 lines (max 0)'] }).kind, 'FAIL');
   assert.equal(J({ pass: true, verdict: ['PASS: failed as expected (expectFail): FAIL: forbidden log lines: x', '(failed as expected) FAIL: forbidden log lines: x'] }, { id: 'a', expectFail: true }).kind, 'PASS', 'an expectFail arm keeps its PASS');
   assert.equal(J({ pass: true, verdict: ['marriage-move-off: PASS: steps done (expected: OFF ... FAIL/HOLLOW if the flag was never clear)'] }).kind, 'PASS', 'advice text with HOLLOW is not a hollow verdict');

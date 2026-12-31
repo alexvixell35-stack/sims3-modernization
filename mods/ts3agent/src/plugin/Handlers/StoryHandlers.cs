@@ -35,6 +35,7 @@ namespace Ts3Agent
             Dispatcher.Register("make_occult", MakeOccult);
             Dispatcher.Register("make_celebrity", MakeCelebrity);
             Dispatcher.Register("throw_party", ThrowParty);
+            Dispatcher.Register("npc_visit", NpcVisit);
             Dispatcher.Register("move_household", MoveHousehold);
             Dispatcher.Register("vacate_home", VacateHome);
             Dispatcher.Register("story_days", StoryDays);
@@ -238,6 +239,69 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj();
             r["queued"] = actor.InteractionQueue.Add(i);
             r["sim"] = actor.FullName; r["target"] = target.FullName; r["social"] = name;
+            return r;
+        }
+
+        // npc_visit {}: EA's VisitSituation.Create sends one townie to another townie home; never a Sim or home of the active
+        // household (unknown scope refuses). may_go = what ts3fixes' cloudedossituations says of that event for the guest's body.
+        static object NpcVisit(Args a)
+        {
+            RequireLive();
+            Household act = Household.ActiveHousehold;
+            Type t = FindType("Ts3Fixes.Fixes");
+            if (act == null || t == null) throw new McpException("npc_visit: no active household or no ts3fixes");
+            string guest = a.Str("guest", null);   // read only: the running visit that names this Sim, started by an earlier call
+            if (guest != null)
+            {
+                foreach (Situation x in Situation.sAllSituations)
+                {
+                    VisitSituation v = x as VisitSituation;
+                    if (v != null && v.Guest != null && v.Guest.SimDescription != null && Util.Id(v.Guest.SimDescription.SimDescriptionId).ToString() == guest)
+                        return NpcVisitState(t, x, v.Guest);
+                }
+                throw new McpException("npc_visit: no running VisitSituation names " + guest);
+            }
+            List<Sim> visiting = new List<Sim>();
+            foreach (Situation x in Situation.sAllSituations)
+            {
+                VisitSituation v = x as VisitSituation;
+                if (v != null) visiting.Add(v.Guest);
+            }
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                Household h = s.SimDescription == null ? null : s.SimDescription.Household;
+                if (s.HasBeenDestroyed || s.IsSelectable || h == null || h == act || h.LotHome == null || !s.SimDescription.IsHuman
+                    || !s.SimDescription.TeenOrAbove || s.SimDescription.AssignedRole != null || visiting.Contains(s)) continue;
+                foreach (Household other in new List<Household>(Household.sHouseholdList))
+                {
+                    Lot lot = other == null || other == act || other == h ? null : other.LotHome;
+                    if (lot == null || lot == act.LotHome) continue;
+                    bool player = false;
+                    foreach (SimDescription d in act.SimDescriptions) if (d.CreatedSim != null && d.CreatedSim.LotCurrent == lot) player = true;
+                    if (player) continue;
+                    VisitSituation.Create(s, lot);
+                    foreach (Situation x in Situation.sAllSituations)
+                    {
+                        VisitSituation v = x as VisitSituation;
+                        if (v == null || v.Guest != s) continue;
+                        Dictionary<string, object> r = NpcVisitState(t, x, s);
+                        r["lot"] = lot.Name;
+                        return r;
+                    }
+                    throw new McpException("npc_visit: EA made no VisitSituation for " + s.FullName);
+                }
+            }
+            throw new McpException("npc_visit: no townie with another townie home to visit");
+        }
+
+        // home = the guest's home lot, the lot a repro clouds (never the household's: its own households are skipped above)
+        static Dictionary<string, object> NpcVisitState(Type t, Situation x, Sim s)
+        {
+            Dictionary<string, object> r = Util.Obj();
+            Household h = s.SimDescription.Household;
+            r["guest"] = s.FullName; r["guestId"] = Util.Id(s.SimDescription.SimDescriptionId).ToString();
+            if (h != null && h != Household.ActiveHousehold && h.LotHome != null) r["home"] = "0x" + h.LotHome.LotId.ToString("X16");
+            r["may_go"] = (bool)t.GetMethod("OsSitMayGo", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { x, s });
             return r;
         }
 

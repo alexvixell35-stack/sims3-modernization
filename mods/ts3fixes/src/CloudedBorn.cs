@@ -369,6 +369,7 @@ namespace Ts3Fixes
             return cloud;
         }
 
+        static bool sCbNpcPickHooked;
         static void ApplyCloudedBorn()
         {
             World.OnWorldLoadFinishedEventHandler -= CbWorldLoaded;
@@ -380,7 +381,7 @@ namespace Ts3Fixes
             // live-swaps: CbLotHook 2   (the checker skips the assigned MoveIn result)
             sRsMoveInGate = Patch(typeof(Lot), "MoveIn", new Type[] { typeof(Household), typeof(bool) }, typeof(CbLotHook), "MoveInHook", "MoveInOrig");
             Patch(typeof(Lot), "MoveOut", new Type[] { typeof(Household) }, typeof(CbLotHook), "MoveOutHook", "MoveOutOrig");
-            Patch(typeof(LotManager), "SelectRandomLotForNPCMoveIn", typeof(CbHooks), "NpcPickHook", "NpcPickOrig");
+            sCbNpcPickHooked = Patch(typeof(LotManager), "SelectRandomLotForNPCMoveIn", new Type[] { typeof(LotManager.LotPredicate) }, typeof(CbHooks), "NpcPickHook", "NpcPickOrig");
             Patch(typeof(RealEstateManager), "ChooseLot", typeof(CbHooks), "ChooseLotHook", "ChooseLotOrig");
             Patch(typeof(Sims3.Gameplay.UI.MovingDialog), "Show", typeof(CbHooks), "MovingShowHook", "MovingShowOrig");
             Patch(typeof(Sims3.Gameplay.Moving.GameplayMovingModel), "Apply", Type.EmptyTypes, typeof(CmiModelHook), "ApplyHook", "CmiApplyOrig");   // CloudedMoveIn.cs: after ApplyMoveFix, so a refused move skips its work too
@@ -2284,6 +2285,7 @@ namespace Ts3Fixes
                 if (!judged) continue;
                 MpQueue(k.Id, lot);   // docs/376 §11.12 GC-11: mods see the paged-in objects, spread over ticks (off unless kCloudedModPlaced)
                 SmLateRun(k.Id, "finish");   // docs/370 sec. 200: M18 again once the lot's script objects exist (after MpQueue: cloudedmodplaced selftest pins CbFinish then MpQueue)
+                MuDue();   // a mummy row of this lot can be given back now
             }
             PcChecks(pk, pt);
             CxAdd("checks-wbd", sCbChecks.Count, 0, 0, CbNowUs() - wbdT0);
@@ -2651,6 +2653,7 @@ namespace Ts3Fixes
             try { CbJudge(k, lot, t, t); } catch (Exception x) { SgFinishThrew(k, x); }
             MpQueue(k.Id, lot);
             SmLateRun(k.Id, "finish");
+            MuDue();   // a mummy row of this lot can be given back now
         }
 
         // the born judge: census against the mark, save guard, then the catch-up (CbFinish now, or CbEnsureLate for a held lot)
@@ -3071,6 +3074,8 @@ namespace Ts3Fixes
             RcStep();   // a queued harness re-cloud (docs/370 §29), before the fill: it needs no born lot left
             if (rt0 != 0) RtJobCost(CbNowUs() - rt0); ScCost(sc0);
             RtStep();   // docs/416: the in-play re-cloud trigger reads its ended job, else may queue the next one
+            OsStep();   // docs/12392: the other Sims leave a far unseen lot (off: one bool)
+            MuStep();   // tomb mummies waiting in a row come back; not under the other-Sims switch
             RvStep();   // docs/12387: visitor counter, read-only (off: one bool)
             if (sCiScan != null && RecloudCore.StepRuns(true, RcPaused(), sSaveBarrier || SaveInProgress())) CiStaticStep();   // triage 1209: the deferred static scan, 10 ms a step
             PcFrame(tickMs);   // docs/384 §7: frame times for the f0 window and the 10 frames after a finished page-in
@@ -3755,6 +3760,16 @@ namespace Ts3Fixes
             static bool NpcCandidate(Lot l) { return !l.IsWorldLot && !l.IsReservedForPlayer && !l.IsApartmentLot && !l.IsDormitoryLot; }
 
             public static Lot NpcPickHook(LotManager.LotPredicate predicate)
+            {
+                Lot loaded = OsRolePick(predicate);   // CloudedOtherSimsRole.cs: a role Sim that left a far lot starts on a lot that is in
+                if (loaded != null) return loaded;
+                try { CbPageAll("npc move-in pick", true, NpcCandidate); } catch (Exception x) { ShortcutLog("cloudedborn: npc pick threw " + x.GetType().Name); }
+                Lot r = NpcPickOrig(predicate);
+                CbFirst(r, "npc move-in lot");   // a null-predicate caller may get a born community lot
+                return r;
+            }
+            // NpcPickHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (docs/1021). Do not change.
+            public static Lot NpcPickHook_v035(LotManager.LotPredicate predicate)
             {
                 try { CbPageAll("npc move-in pick", true, NpcCandidate); } catch (Exception x) { ShortcutLog("cloudedborn: npc pick threw " + x.GetType().Name); }
                 Lot r = NpcPickOrig(predicate);

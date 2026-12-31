@@ -435,6 +435,7 @@ namespace Ts3Fixes
             ApplyPushWaitSkip();   // docs/604 §2 (PushWait604.cs)
             ApplyTreasureSpawnInvDup();   // docs/607 §2 (TreasureSpawn74.cs)
             ApplySarcMummyNpc();   // docs/607 §3 (TreasureSpawn74.cs)
+            ApplyMuCreateGuard();   // tomb mummy rows: no second mummy while a row waits (CloudedOtherSimsMummy.cs)
             ApplySpeedSkipLevel();   // docs/609 §2-3 (GameSpeed78.cs): speedskiplevel, speedskipnoactor
             ApplySpeedRecalcLock();   // docs/609 §4 (GameSpeed78.cs)
             ApplySpeedLockOwner();   // docs/609 §5 (GameSpeed78.cs)
@@ -567,6 +568,8 @@ namespace Ts3Fixes
             ApplyDaycareFix1215();  // docs/2065 (DaycareFix1215.cs): problemchildclear, ON (EA bug, hh twin ON)
             ApplyGhostHunterFix1215();  // docs/2069 (GhostHunterFix1215.cs): ghosthunterscan, ON (EA bug, hh twin ON)
             ApplyPerformerFix1216();  // docs/2073 (PerformerFix1216.cs): performernoshow, ON (EA bug, hh twin ON)
+            OsBuPatch();          // docs/handoff/clouded-butler-1228.md
+            ApplyOsFv();          // docs/12392: homeless visitors (CloudedOtherSimsVisitor.cs)
             ApplyFakeMetaSeen();  // docs/854: fakemetaseen / fakemetabackoff (ON since the 2026-12-10 import): fake meta-autonomy NPCs only onto seen / not failing lots
             ApplyPlaceholderUnseen();  // docs/854: placeholderunseen (opt-in, NPC households): children stay placeholders on unseen home lots
             ApplyDeadTuning();  // docs/2024: consignskillcurve, studybuffbonus, geniusiqboost, lunacychance (+ hh)
@@ -888,6 +891,7 @@ namespace Ts3Fixes
             ApplyCloudedCreate();      // docs/370 §49 (CloudedCreate.cs): cloudedcreatedetect, off; swaps Simulator.CreateObject (3-arg) and Objects.Clone
             ApplyBasementSweep();      // docs/728 (BasementSweep.cs): randposbasement / sprinklersnowshelter, off by default (counts either way); swaps Lot.GetRandomPosition and Sprinkler.TurnOnUpgradedSprinkler
             ApplyWildLotSkip();        // docs/656 §8.3 (WildLotSkip.cs; FindGoodLot rides wildhorselot's BEp4WhHook), off by default
+            ApplyOtherSimsRole();      // docs/12392 section 3 (CloudedOtherSimsRole.cs): with kCloudedOtherSims, off by default
             ApplyFarCareerCreation();            // docs/406 §9.7 (FarCareer.cs): far career hand-back at every Sim.OnCreation, with farcareer (ON); shares RhGateSimHook
             ApplyLiveness();    // docs/1002 G3 (Liveness.cs): npcpartyhost, off; post-hook NpcParty.ChooseHostAndGuests (G1/G2/G5 run from the far frame, no hooks)
             ApplyCloudedRabbitHoleHousehold();   // docs/370 sec. 74 (CloudedRabbitHoleHousehold.cs): job-building reader guards + on-demand page-in, kCloudedRabbitHoleHousehold, off (inert while nothing is parked); here, not in Apply: Apply saw the C# default false, so no guard went in and readers stayed FAIL (2026-12-08 sv-clouded-rhhh)
@@ -3016,6 +3020,7 @@ namespace Ts3Fixes
                 case "cloudedrecloudmarkerlast": return Instantiator.kCloudedRecloudMarkerLast;  // CloudedRecloud.cs
                 case "clouddesimtied": return Instantiator.kCloudedDesimTied;  // FarSimRebuild.cs
                 case "desimrefs": return Instantiator.kDesimRefs;  // DesimRefs.cs: removed NPC bodies leave EA's exited situations and ownerless wish timers
+                case "cloudedossituations": return Instantiator.kCloudedOsSituations;  // CloudedOtherSimsSituationScope.cs, DhKeeps
                 case "desimsitkeep": return Instantiator.kDesimSitKeep;  // DesimRefs.cs: an NPC in a running party or welcome wagon keeps its body
                 case "clouddesimkeep": return Instantiator.kCloudedHomesKeepOccupied;  // DesimReturn.cs: our own re-clouds leave occupied homes loaded
                 case "unloaddesimfar": return Instantiator.kUnloadDesimFar;  // UnloadDesim.cs UdHandOff + FarTake.cs: far-Sim takes non-household Sims before an unload (docs/385), off

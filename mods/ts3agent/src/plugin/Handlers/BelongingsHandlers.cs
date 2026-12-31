@@ -28,6 +28,7 @@ namespace Ts3Agent
             Dispatcher.Register("belong_home", BelongHome);
             Dispatcher.Register("belong_opp", BelongOpp);
             Dispatcher.Register("belong_opp_state", BelongOppState);
+            Dispatcher.Register("opp_target", OppTarget);
         }
 
         static Household BoHousehold(Args a)
@@ -172,6 +173,36 @@ namespace Ts3Agent
 
         // belong_opp_state {npc?: id, default the one belong_opp found}: read only; named = an opportunity of the active household names the
         // NPC now, bodies = its Sims in the world. npc is given after a load.
+        // opp_target {npc: id, default the one belong_opp found}: read only; what ts3fixes' clouddesimopp says of the household
+        // opportunity that names the NPC. may_leave = its hold predicate (false with the fix off), hot = a recent click or resume.
+        static object OppTarget(Args a)
+        {
+            RequireLive();
+            string id = a.Str("npc", null) ?? (sBoNpc == null ? null : Util.Id(sBoNpc.SimDescriptionId).ToString());
+            const System.Reflection.BindingFlags f = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
+            Type t = FindType("Ts3Fixes.Fixes");
+            if (id == null || t == null || Household.ActiveHousehold == null) throw new McpException("opp_target: no npc, no ts3fixes or no active household");
+            foreach (SimDescription d in Household.ActiveHousehold.SimDescriptions)
+            {
+                Sim s = d == null ? null : d.CreatedSim;
+                if (s == null || s.OpportunityManager == null) continue;
+                foreach (Opportunity o in s.OpportunityManager.List)
+                {
+                    SimDescription n = o == null ? null : o.TargetSimDescription;
+                    if (n == null || Util.Id(n.SimDescriptionId).ToString() != id) continue;
+                    Dictionary<string, object> r = Util.Obj();
+                    r["npc"] = id; r["name"] = n.FullName; r["body"] = n.CreatedSim != null;
+                    // the NPC's home, the lot a repro clouds; left out when it is the household's
+                    if (n.LotHome != null && n.LotHome != Household.ActiveHousehold.LotHome) r["lot"] = "0x" + n.LotHome.LotId.ToString("X16");
+                    r["hooks"] = (bool)t.GetField("sOppHooks", f).GetValue(null);
+                    r["hot"] = (bool)t.GetMethod("OppHot", f).Invoke(null, new object[] { n.SimDescriptionId });
+                    r["may_leave"] = n.CreatedSim != null && (bool)t.GetMethod("OppMayLeave", f).Invoke(null, new object[] { o, n.CreatedSim });
+                    return r;
+                }
+            }
+            throw new McpException("opp_target: no opportunity of the household names " + id);
+        }
+
         static object BelongOppState(Args a)
         {
             string id = a.Str("npc", null) ?? (sBoNpc == null ? null : Util.Id(sBoNpc.SimDescriptionId).ToString());

@@ -33,6 +33,7 @@ export const NEEDS: Record<string, { where: 'offline+ingame' | 'ingame'; why: st
   homesBornAtArrival: { where: 'ingame', why: 'homes still born (clouded) when the first arrival hook of kCloudedHomesAtLoad meets candidates (arrival line born=N)' },
   targetLotClouded: { where: 'ingame', why: 'the picked lot is still clouded at the step (1 = yes)' },
   quitMidSlice: { where: 'ingame', why: 'the world quit cancelled a sliced page-in that had already made objects' },
+  deathMade: { where: 'ingame', why: 'the test driver made a death on a far lot while other lots are clouded' },
 };
 export type Need = { name: string; op: '>=' | '='; n: number; raw: string };
 export function parseNeed(raw: unknown): Need {

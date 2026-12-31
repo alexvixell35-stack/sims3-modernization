@@ -86,6 +86,7 @@ namespace Ts3Fixes
             m.State = -1; m.Loads++; sCbChecks.Add(new CbCheck { Id = id });
             return true;
         }
+        static void MuDue() { }   // the mummy rows are not under test here
         static void CbFinish(CbCheck k, Lot lot)
         {
             M m = W[k.Id];

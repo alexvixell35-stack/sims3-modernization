@@ -1,0 +1,123 @@
+{
+  "note": "On-arm jobs (all but the switch-off control) pin the TEST package with kCloudedOtherSims and ...OwnPass True, so every load and reload runs with the feature on. Part 2 of othersims-kinds-ea169-1228: the two hold repros (opportunity target, visit guest), EA 1.69. NOT run. Run after part 1 passes. Saves written: none.",
+  "gateBranch": "feature/clouded-sims-join-1228",
+  "agentPackage": "game-copy/ts3agent.package.clouded-sims-join-1228r3-ea169",
+  "edition": "ea",
+  "rewind": "off",
+  "rewindReason": "each job starts a new game",
+  "independentJobs": true,
+  "stopQueueOnFail": false,
+  "regexCases": {
+    "^FAIL\\b": {
+      "match": [
+        "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+        "FAIL uaf check: ring (err 8)"
+      ],
+      "noMatch": [
+        "OK   cas trim realm shape sites: 5 call sites",
+        "FAILED to open x",
+        "SKIP uaf check: EA heap Free not as expected"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "clouded: fault in": {
+      "match": [
+        "clouded: fault in teardown (0x00AB5130)"
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "cloudedborn: step threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0"
+      ]
+    },
+    "^OK   clouded: born version 1 Born=1 ": {
+      "match": [
+        "OK   clouded: born version 1 Born=1 Verbose=0: lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok"
+      ],
+      "noMatch": [
+        "SKIP clouded: born version 1 Born=0 Verbose=0: off (Born=0)"
+      ]
+    },
+    "^save: end #[0-9]+ result 0 after ": {
+      "match": [
+        "save: end #2 result 0 after 8123 ms"
+      ],
+      "noMatch": [
+        "save: end #2 result 11 after 40 ms"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "releaseDefaults": true,
+      "recloudAuto": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0
+      },
+      "id": "osk-opp-hold-ea-1228",
+      "note": "HOLD opportunity: NPC home re-clouded and loaded back, opportunity still names him (~15 min)",
+      "save": "Baseline-SV-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "ini": {
+        "Clouded.Verbose": 1
+      },
+      "run": {
+        "repro": "clouddesimopp-hold-sv"
+      },
+      "timeoutMin": 45,
+      "asi": "game-copy/ts3native.asi.clouded-sims-join-1228r2-ea169",
+      "iniBase": "game-copy/ts3native.ini.clouded-sims-join-1228-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-sims-join-1228r4-ostest-ea169",
+      "pinReason": "test package with kCloudedOtherSims and ...OwnPass True in tuning (on from the first load and every reload); never repin to a normal build"
+    },
+    {
+      "releaseDefaults": true,
+      "recloudAuto": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0
+      },
+      "id": "osk-visit-hold-ea-1228",
+      "note": "HOLD visit: guest home re-clouded and loaded back, visit still names him (~15 min)",
+      "save": "Baseline-SV-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "ini": {
+        "Clouded.Verbose": 1
+      },
+      "run": {
+        "repro": "cloudedossituations-visit-sv"
+      },
+      "timeoutMin": 45,
+      "asi": "game-copy/ts3native.asi.clouded-sims-join-1228r2-ea169",
+      "iniBase": "game-copy/ts3native.ini.clouded-sims-join-1228-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-sims-join-1228r4-ostest-ea169",
+      "pinReason": "test package with kCloudedOtherSims and ...OwnPass True in tuning (on from the first load and every reload); never repin to a normal build"
+    }
+  ]
+}

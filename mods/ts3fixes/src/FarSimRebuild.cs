@@ -138,7 +138,12 @@ namespace Ts3Fixes
         static readonly Dictionary<ulong, int> sTieLots = new Dictionary<ulong, int>();   // lot -> the reasons counted for it (bits)
         static readonly int[] sTieN = new int[UD.kTies];   // lots kept, per reason, this world
 
-        static bool UdTied(Sim s) { return UdTieWhy(s) != 0; }
+        // every caller takes a body or clouds: the opportunity tie holds whatever clouddesimtied says
+        static bool UdTied(Sim s)
+        {
+            try { return FqOppTie(Household.ActiveHousehold, s) || UdTieWhy(s) != 0; }
+            catch (Exception) { return true; }
+        }
 
         // the one predicate for "must not lose its body"
         static int UdTieWhy(Sim s)
@@ -149,7 +154,7 @@ namespace Ts3Fixes
                 SimDescription d = s.SimDescription;
                 Household hh = Household.ActiveHousehold;
                 if (d == null || hh == null) return UD.kTieUnknown;
-                return UD.TieWhy(d.IsPregnant, TieRomance(d), TieGuest(s, d, hh), TiePhone(hh));
+                return UD.TieWhy(OsPregHolds(d), TieRomance(d), TieGuest(s, d, hh), TiePhone(hh));
             }
             catch (Exception) { return UD.kTieUnknown; }
         }
@@ -236,6 +241,7 @@ namespace Ts3Fixes
                 if (!FrbAt(d, Vector3.Zero, false, "claim wake", out at)) at = Service.GetPositionInRandomLot(home);
                 sDrMaking = id;
                 s = d.Instantiate(at);
+                OppResume(d, s);
             }
             catch (Exception) { }
             finally { sDrMaking = was; sNoYield--; DsKeep(d, had); }

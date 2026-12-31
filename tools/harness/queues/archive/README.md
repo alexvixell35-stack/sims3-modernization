@@ -35,3 +35,4 @@ Finished, replaced or old-build queues. Table with class and proof: docs/data/qu
 | hhnull-early-1230-ea | passed 12-30, both jobs (chain145-hhnull) | none; the run is the proof |
 | quit-reload-join-1229-quit-ea | passed 12-29, 4 of 4 jobs | `docs/data/results/2026-12-29-queue-quit-reload-join-1229-quit-ea.ea-laptop.md` |
 | quit-reload-join-1229-reload-ea-rerun3-1230 | passed 12-30, both jobs (chain139-compaction) | none; the run is the proof |
+- `clouded-lot-visitors-1227.json` (2026-12-29): replaced by `../clouded-lot-visitors-ea-1228-ea169.json` (same repros `visitor-count-ap` / `-bp`, same ini and log rules, EA 1.69). Its pin `ts3fixes.package.clouded-lot-visitors-1227c` is not on the test PC. It was never run; a Steam 1.67 run needs a new queue file.

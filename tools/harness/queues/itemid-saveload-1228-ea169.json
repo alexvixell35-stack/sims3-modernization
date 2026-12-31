@@ -1,0 +1,110 @@
+{
+ "note": "RUN FIRST. EA 1.69. Do items in a shared family inventory keep their object id over save, load, save, load (docs/12392 section 14)? THE ANSWER is the end of the two itemid: result lines: \"ids stable\" or \"ids changed\"; both are a pass. Not run.",
+ "gateBranch": "feature/clouded-held-i-1228",
+ "edition": "ea",
+ "rewind": "off",
+ "rewindReason": "the job loads its own saves",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/ts3agent.package.follow-up-fold-1224-ea169",
+ "regexCases": {
+  "^ts3native 0[.]36[.]376-followfold1224b ": {
+   "match": [
+    "ts3native 0.36.376-followfold1224b 2026-12-24 00:00:00"
+   ],
+   "noMatch": [
+    "ts3native 0.0.0 2026-12-24 00:00:00"
+   ]
+  },
+  "^ts3fixes: itemid: result load=1 items=5 kept=[0-5] lost=[0-5] new=[0-5] control=3/3 reloaded=yes: ids (stable|changed)$": {
+   "match": [
+    "ts3fixes: itemid: result load=1 items=5 kept=5 lost=0 new=0 control=3/3 reloaded=yes: ids stable",
+    "ts3fixes: itemid: result load=1 items=5 kept=0 lost=5 new=5 control=3/3 reloaded=yes: ids changed"
+   ],
+   "noMatch": [
+    "ts3fixes: itemid: result load=1 items=5 kept=0 lost=5 new=0 control=3/3 reloaded=yes: no answer (items gone)",
+    "ts3fixes: itemid: result load=1 items=5 kept=0 lost=5 new=0 control=2/3 reloaded=yes: no answer (control ids changed)",
+    "ts3fixes: itemid: result load=1 items=5 kept=0 lost=5 new=0 control=3/3 reloaded=no: no answer (world was not loaded again)",
+    "ts3fixes: itemid: result load=2 items=5 kept=5 lost=0 new=0 control=3/3 reloaded=yes: ids stable"
+   ]
+  },
+  "^ts3fixes: itemid: result load=2 items=5 kept=[0-5] lost=[0-5] new=[0-5] control=3/3 reloaded=yes: ids (stable|changed)$": {
+   "match": [
+    "ts3fixes: itemid: result load=2 items=5 kept=5 lost=0 new=0 control=3/3 reloaded=yes: ids stable",
+    "ts3fixes: itemid: result load=2 items=5 kept=0 lost=5 new=5 control=3/3 reloaded=yes: ids changed"
+   ],
+   "noMatch": [
+    "ts3fixes: itemid: result load=2 items=5 kept=0 lost=5 new=0 control=3/3 reloaded=yes: no answer (items gone)",
+    "ts3fixes: itemid: result load=2 items=5 kept=0 lost=5 new=0 control=2/3 reloaded=yes: no answer (control ids changed)",
+    "ts3fixes: itemid: result load=2 items=5 kept=0 lost=5 new=0 control=3/3 reloaded=no: no answer (world was not loaded again)",
+    "ts3fixes: itemid: result load=1 items=5 kept=5 lost=0 new=0 control=3/3 reloaded=yes: ids stable"
+   ]
+  },
+  "^ts3fixes: itemid: item phase=(put|load1|load2) id=0x[0-9A-F]+ class=[^ ]+ household=0x[0-9A-F]+$": {
+   "match": [
+    "ts3fixes: itemid: item phase=load1 id=0x1A2B class=Sims3.Gameplay.Objects.Fishing.Fish household=0x9F"
+   ],
+   "noMatch": [
+    "ts3fixes: itemid: control phase=load1 id=0x1A2B class=X lot=0x9F"
+   ]
+  },
+  "^ts3fixes: itemid: control phase=(put|load1|load2) id=0x[0-9A-F]+ class=[^ ]+ lot=0x[0-9A-F]+$": {
+   "match": [
+    "ts3fixes: itemid: control phase=put id=0x1A2B class=Sims3.Gameplay.Abstracts.Door lot=0x9F"
+   ],
+   "noMatch": [
+    "ts3fixes: itemid: item phase=put id=0x1A2B class=X household=0x9F"
+   ]
+  },
+  "clouded: native fault": {
+   "match": [
+    "clouded: native fault at 0x1"
+   ],
+   "noMatch": [
+    "clouded: native ok"
+   ]
+  },
+  "cloudedborn: .* threw": {
+   "match": [
+    "ts3fixes: cloudedborn: pagein threw NullReferenceException"
+   ],
+   "noMatch": [
+    "ts3fixes: cloudedborn: pagein ok"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "itemid-saveload-ea-1228",
+   "note": "[est 10 min, not measured] CORRECTNESS / measurement, writes and deletes two scratch saves (Repro-ItemId1, Repro-ItemId2).",
+   "asi": "game-copy/ts3native.asi.follow-up-fold-1224-ea169",
+   "iniBase": "game-copy/ts3native.ini.follow-up-fold-1224-ea169",
+   "fixesPackage": "game-copy/ts3fixes.package.clouded-held-i-1228-ea169",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "Baseline-BP",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "timeoutMin": 40,
+   "ini": {
+    "Clouded.Verbose": 0,
+    "UserDiag.LinesPerPrefix": 8000
+   },
+   "run": {
+    "repro": "itemid-saveload-bp"
+   },
+   "logRequire": {
+    "^ts3native 0[.]36[.]376-followfold1224b ": 1,
+    "^ts3fixes: itemid: item phase=(put|load1|load2) id=0x[0-9A-F]+ class=[^ ]+ household=0x[0-9A-F]+$": 15,
+    "^ts3fixes: itemid: control phase=(put|load1|load2) id=0x[0-9A-F]+ class=[^ ]+ lot=0x[0-9A-F]+$": 9,
+    "^ts3fixes: itemid: result load=1 items=5 kept=[0-5] lost=[0-5] new=[0-5] control=3/3 reloaded=yes: ids (stable|changed)$": 1,
+    "^ts3fixes: itemid: result load=2 items=5 kept=[0-5] lost=[0-5] new=[0-5] control=3/3 reloaded=yes: ids (stable|changed)$": 1
+   },
+   "logForbid": {
+    "clouded: native fault": 0,
+    "cloudedborn: .* threw": 0
+   }
+  }
+ ]
+}

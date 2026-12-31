@@ -412,3 +412,128 @@ static void TestPlayed() {
     RemoveDirectoryW(base);
     g_lsN = 0;
 }
+
+// Per-save rows (simrows.cpp) through the real channel lines and real files, in a folder of its own
+static int g_rowFullLines;
+static void TestSimRows() {
+#if !defined(TS3A_RETAIL)
+    wchar_t dir[MAX_PATH], tmp[MAX_PATH], sv[MAX_PATH], one[MAX_PATH], two[MAX_PATH], f1[MAX_PATH], f2[MAX_PATH];
+    GetTempPathW(MAX_PATH, tmp);
+    swprintf_s(dir, L"%sts3rows-%lu", tmp, GetCurrentProcessId());
+    g_plTestBase = dir;
+    swprintf_s(sv, L"%s\\Saves", dir);
+    swprintf_s(one, L"%s\\My Town.sims3", sv), swprintf_s(two, L"%s\\Two.sims3", sv);
+    CreateDirectoryW(dir, NULL), CreateDirectoryW(sv, NULL), CreateDirectoryW(one, NULL), CreateDirectoryW(two, NULL);
+    swprintf_s(f1, L"%s\\W.nhd", one), swprintf_s(f2, L"%s\\W.nhd", two);
+    auto put = [](const wchar_t* f, const char* body, size_t len) {
+        HANDLE h = CreateFileW(f, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, 0, NULL);
+        DWORD w = 0;
+        assert(h != INVALID_HANDLE_VALUE && WriteFile(h, body, (DWORD)len, &w, NULL)), CloseHandle(h);
+    };
+    auto ok = [](const char* l) { PlLine(l); return PlAnswer() == 1; };
+    auto val = [](int field) { u64 v = 0; for (int b = 0; b < 64; b++) v |= (u64)PlRowBit(field * 64 + b) << b; return v; };
+    auto saved = [&](const wchar_t* f, const char* bytes) { put(f, bytes, strlen(bytes)), wcscpy_s(g_swDone, f); };
+    auto load = [&](const char* key, const wchar_t* f, const char* rowload) {
+        char l[160];
+        wcscpy_s(g_clLoadNhd, f), SFmt(l, "open %s 1", key), PlLine(l);
+        return ok(rowload);
+    };
+    const bool open0 = g_plOpen;
+    g_plOpen = g_rowReady = false, g_swDone[0] = g_clLoadNhd[0] = 0;
+    assert(!ok("rowload 0 W.world") && !ok("rowput butler 1 2"));  // no store open
+    assert(ok("open unsaved_1 1") && !ok("rowput butler 1 2") && !ok("rowload 1 W.world") && !ok("rowload 2 W.world"));
+    assert(ok("rowload 0 W.world"));
+    // put, get, replace, remove, keys by owner, bad lines
+    assert(ok("rowput butler 5 0 18446744073709551615 3") && ok("rowget butler 5") && val(0) == 5 && val(1) == 3 && !val(2) && val(3) == ~0ULL && val(4) == 3);
+    assert(!ok("rowget mummy 5") && val(1) == 0 && !ok("rowget butler 6"));
+    assert(ok("rowput butler 5 9") && g_rowLiveN == 1 && ok("rowget butler 5") && val(1) == 1 && val(2) == 9 && val(3) == 0);
+    assert(ok("rowput butler 0") && ok("rowput mummy 5 1 2 3 4 5 6 7 8") && !ok("rowput mummy 6 1 2 3 4 5 6 7 8 9"));
+    assert(!ok("rowput Butler 1 1") && !ok("rowput a_b 1 1") && !ok("rowput abcdefghijklmnop 1 1") && !ok("rowput butler x") && !ok("rowput butler"));
+    assert(ok("rowat butler 0") && ok("rowat butler 1") && !ok("rowat butler 2") && ok("rowat mummy 0") && val(9) == 8);
+    assert(ok("rowdel butler 0") && ok("rowdel butler 0") && !ok("rowget butler 0") && g_rowLiveN == 2);
+    // a failed save, a folder that is no save: nothing written, live stays. First save: the name comes from the written file
+    assert(!ok("rowsave") && g_rowSavedN == 0 && PlUnsaved(g_plKey));
+    saved(f1, "town 1");
+    wchar_t odd[MAX_PATH];
+    swprintf_s(odd, L"%s\\W.nhd", sv), saved(odd, "town 1");
+    assert(!ok("rowsave") && g_rowLiveN == 2);
+    saved(f1, "town 1");
+    assert(ok("rowsave") && !strcmp(g_plKey, "My_Town.sims3") && g_swDone[0]);
+    // not saved yet: an "add" writes the file without them, and a second "open" leaves live alone
+    assert(ok("rowput butler 7 1")), PlLine("add 77");
+    assert(ok("open My_Town.sims3 1") && g_rowSavedN == 2 && g_rowLiveN == 3 && ok("ask 77"));
+    // Save As while ts3fixes still sends the old name: the old file keeps its rows, the new one gets all
+    saved(f2, "town 2");
+    assert(ok("rowsave") && !strcmp(g_plKey, "Two.sims3"));
+    assert(load("My_Town.sims3", f1, "rowload 0 W.world") && g_rowLiveN == 2 && !ok("rowget butler 7"));
+    assert(load("Two.sims3", f2, "rowload 0 w.WORLD") && g_rowLiveN == 3 && ok("rowget butler 7") && ok("ask 77"));
+    // travel: live stays, another world's rows are not shown
+    assert(ok("rowload 1 Egypt.world") && !ok("rowget butler 7") && !ok("rowat butler 0") && ok("rowput butler 7 2") && g_rowLiveN == 4);
+    assert(ok("rowload 1 W.world") && ok("rowget butler 7") && val(2) == 1);
+    // the save's file with other bytes (an older backup), or an unreadable one: no rows
+    put(f2, "town 0", 6), assert(load("Two.sims3", f2, "rowload 0 W.world") && g_rowLiveN == 0 && g_rowSavedN == 3);
+    assert(load("Two.sims3", L"C:\\no\\such.nhd", "rowload 0 W.world") && g_rowLiveN == 0);
+    // the same save loaded again: a mark that a load left over (it was not ready) is not this load's
+    put(f2, "town 2", 6), assert(!load("Two.sims3", f2, "rowload 2 W.world") && ok("rowload 0 W.world") && g_rowLiveN == 0 && g_rowSavedN == 3);
+    // not sure = not ready, and a save then writes no rows over the file's
+    assert(!ok("rowload 2 W.world") && !ok("rowget butler 7"));
+    saved(f2, "town 3"), assert(!ok("rowsave") && g_rowSavedN == 3);
+    // the limit: one log line, a row it has can still change; a full store of the longest rows loads again
+    put(f2, "town 2", 6), assert(load("Two.sims3", f2, "rowload 0 W.world") && g_rowLiveN == 3);
+    g_rowLiveN = 0, g_rowFullLines = 0;
+    auto tap = g_logTap;
+    g_logTap = [](const char* l) { g_rowFullLines += strstr(l, "rows: full") != NULL; };
+    for (int i = 0; i < kRowMax + 3; i++) {
+        char l[300], *e = l + sprintf_s(l, "rowput abcdefghijklmno %llu", ~0ULL - i);
+        for (int k = 0; k < kRowVals; k++) e += sprintf_s(e, l + sizeof(l) - e, " %llu", ~0ULL);
+        assert(ok(l) == (i < kRowMax));
+    }
+    assert(g_rowFullLines == 1 && ok("rowput abcdefghijklmno 18446744073709551615 4") && g_rowLiveN == kRowMax);
+    g_logTap = tap;
+    saved(f2, "town 4");
+    assert(ok("rowsave") && load("Two.sims3", f2, "rowload 0 W.world") && g_rowLiveN == kRowMax);
+    // damaged, cut, second and too many lines
+    PlRow r = {5, 6, "butler", 7, 1, {8}};
+    char good[300], text[700];
+    const int n = sprintf_s(good, "# row butler 5 6 7 8 %llu\r\n", LsCheck((const u64*)&r, kRowWords));
+    RowParse(good, n), assert(g_rowSavedN == 1 && !memcmp(&g_rowSaved[0], &r, sizeof(r)));
+    for (int cut = 0; cut < n - 3; cut++) RowParse(good, cut), assert(g_rowSavedN == 0);
+    sprintf_s(text, "%s%s# row butler 5 6 9 8 1\r\n# row\r\n# row butler\r\n12\r\n", good, good);
+    RowParse(text, strlen(text)), assert(g_rowSavedN == 1);
+    int bad = 0;
+    u64 ids[4];
+    assert(PlParse(text, strlen(text), ids, 4, &bad) == 1 && !bad);  // the ids do not see them, as in older builds
+    static char many[(kRowMax + 1) * kRowLine];
+    int mn = 0;
+    for (r.key = 1; r.key <= kRowMax + 1; r.key++)
+        mn += sprintf_s(many + mn, sizeof(many) - mn, "# row butler 5 6 %llu 8 %llu\n", r.key, LsCheck((const u64*)&r, kRowWords));
+    RowParse(many, mn), assert(g_rowSavedN == kRowMax);
+    // the store cannot be written: 0, nothing else happens
+    assert(load("Two.sims3", f2, "rowload 0 W.world"));
+    wchar_t file[MAX_PATH];
+    g_plTestBase = L"C:\\no\\such", saved(f2, "town 5");
+    assert(!ok("rowsave") && g_rowLiveN == kRowMax);
+    g_plTestBase = dir;
+    // an unreadable played file: not ready, its rows stay in it; readable again = the next line reads it, the next load has them
+    PlLine("open Two.sims3 1");
+    const int had = g_rowSavedN;
+    swprintf_s(file, L"%s\\ts3native\\played\\Two.sims3.txt", dir);
+    HANDLE lock = CreateFileW(file, GENERIC_READ, 0, NULL, OPEN_EXISTING, 0, NULL);
+    assert(had > 0 && lock != INVALID_HANDLE_VALUE);
+    assert(!load("Two.sims3", f2, "rowload 0 W.world") && g_plBlind && !g_rowSavedN && !ok("rowput butler 1 1"));
+    saved(f1, "town 6"), assert(!ok("rowsave") && !strcmp(g_plKey, "Two.sims3"));
+    CloseHandle(lock);
+    assert(!ok("rowget butler 1") && !g_plBlind && g_rowSavedN == had && load("Two.sims3", f2, "rowload 0 W.world"));
+    // Save As of a ready set while the list could not be read again: the old key is owed, not lost
+    g_plBlind = true;
+    saved(f1, "town 7"), assert(RowSave() && !strcmp(g_plKey, "My_Town.sims3") && !strcmp(g_plFrom, "Two.sims3") && !g_plBlind);
+    g_plFrom[0] = 0;
+    for (const wchar_t* k : {L"My_Town", L"Two"}) swprintf_s(file, L"%s\\ts3native\\played\\%s.sims3.txt", dir, k), DeleteFileW(file), wcscat_s(file, L".add"), DeleteFileW(file);
+    DeleteFileW(f1), DeleteFileW(f2), DeleteFileW(odd);
+    for (const wchar_t* d : {L"Saves\\My Town.sims3", L"Saves\\Two.sims3", L"Saves", L"ts3native\\played", L"ts3native"})
+        swprintf_s(file, L"%s\\%s", dir, d), RemoveDirectoryW(file);
+    RemoveDirectoryW(dir);
+    PlLine("open unsaved_1 1");
+    g_plTestBase = NULL, g_swDone[0] = g_clLoadNhd[0] = g_plKey[0] = 0, g_plOpen = open0, g_rowReady = false, g_rowLiveN = 0;
+#endif
+}

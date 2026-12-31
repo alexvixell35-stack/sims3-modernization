@@ -388,6 +388,7 @@ namespace Ts3Fixes
                     Situation c = root;
                     for (int i = 0; i < 16 && c != null && n == 0; i++) { DH.Scrub(c, hit, false, ref n, ref none, null); c = c.Child; }
                     if (!DH.KeepsBody(true, false, !root.SituationExited, root is GroupInteractionSituation, n > 0)) continue;
+                    if (OsSitMayGo(root, s)) continue;   // cloudedossituations, off: always false
                     return DhKept(s, now, root.GetType().Name);
                 }
                 return false;

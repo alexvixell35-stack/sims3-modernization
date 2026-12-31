@@ -109,7 +109,7 @@ One line per sample, each column as now/average/peak (`sample`, `clouded`, `cand
 handles animals heading to an unseen clouded lot without a body; those with a household relationship keep theirs.
 
 Test: 2 jobs of 30 min from new games (repros `visitor-count-ap`, Appaloosa Plains, and `visitor-count-bp`, Bridgeport),
-queue `tools/harness/queues/clouded-lot-visitors-1227.json`. A job without samples or without clouded lots is HOLLOW.
+queue `tools/harness/queues/clouded-lot-visitors-ea-1228-ea169.json`. A job without samples or without clouded lots is HOLLOW.
 **No game run yet.**
 
 ## 1. Part 1: today, per class

@@ -102,7 +102,8 @@ function shapes(S: Record<string, string>): [string, boolean][] { const { rt, nc
   ['job answer read with SaveAllCore.After', /SaveAllCore\.After\(own, sRtFirst, now\)/.test(rt)],
   ['harness ops mark the quiet time (not recloud-auto)', /if \(!op\.StartsWith\("recloud-auto:"\)\) sRtHarnessAt = CbNowUs\(\);/.test(rcl)],
   ['harness dispatch', /if \(op\.StartsWith\("recloud-auto:"\)\) return RtHarness\(op\.Substring\(13\)\);/.test(rcl)],
-  ['world load resets the clocks', /sRcNative = -1;\s*\n\s*CbWarpWorldReset\(\);[^\n]*\n\s*RtReset\(\);/.test(rcl)],
+  // other packages add their own world resets to the same list, so only whole-line calls may stand before ours
+  ['world load resets the clocks', /RcWorldLoaded\(\)\s*\{\s*sRcNative = -1;[^\n]*\n(?=(?:[ \t]*\w+\(\);[^\n]*\n)*?[ \t]*CbWarpWorldReset\(\);)(?:[ \t]*\w+\(\);[^\n]*\n)*?[ \t]*RtReset\(\);/.test(rcl)],
   // docs/416 §5 stutter: sliced round, sliced job walk, stale abort, 1 ms budget for our jobs
   ['round: one slice per step, the scan reads the clock every 4 lots, after a home gate every lot', /long until = now \+ RecloudTriggerCore\.kSliceUs;/.test(rt) && /if \(\(gated \|\| \(p\.At & 3\) == 0\) && p\.At > 0 && CbNowUs\(\) >= until\) return;/.test(rt) && /\n\s*gated = true;   \/\/ the gate walks/.test(rt)],
   ['round: a household walk past its cap = no lot this round', /if \(!p\.Complete\) \{ c\[kRt2 \+ 2\]\+\+; RtEnd\(/.test(rt) && /if \(st == 0\) p\.Complete = false;/.test(rt)],
@@ -138,7 +139,7 @@ function shapes(S: Record<string, string>): [string, boolean][] { const { rt, nc
   ['harness status: hh-out counts re-clouded household-scope lots (FarLotExempt)', /" hh-out=" \+ RtHhOut\(\)/.test(rt) && /RcIsOut\(l\.LotId\) && FarLotExempt\(l\)\) n\+\+;/.test(rt)],
   ['Drive: a step that yields false ends the sim step', /if \(!it\.MoveNext\(\)\) return kRunDone;\s*\n\s*if \(!it\.Current\) return kRunMore;/.test(fpoc)],
   ['npc cancel: household, selected, unknown scope is never asked further', /bool unknown = UdPlayer\(s\) \|\| hh == null \|\| [^\n]*;\s*\n\s*if \(unknown\) block = RecloudCore\.NpcCancelBlock\(true,/.test(nc)],
-  ['npc cancel: seen Sims blocked (TownieUnseen), a block answers null', /NpcCancelBlock\(false, !TownieUnseen\(s, null\), role, d\.IsPregnant \|\| guest, with, act, other\);/.test(nc) && /if \(block == null\) return c;[^\n]*\n[^\n]*\n\s*return null;/.test(nc)],
+  ['npc cancel: seen Sims blocked (TownieUnseen), a block answers null', /NpcCancelBlock\(false, !TownieUnseen\(s, null\), role, pregnant \|\| guest, with, act, other\);/.test(nc) && /if \(block == null\) return c;[^\n]*\n[^\n]*\n\s*return null;/.test(nc)],
   ['npc cancel: a shared object or linked interaction with the household blocks', /if \(RtNcShares\(s, players\)\) with = true;/.test(nc) && /if \(HhLinkedNpc\(s, i\)\) with = true;/.test(nc)],
   ['npc cancel: every entry checked before the first send, one blocker = nobody', /if \(UdPlayer\(c\.S\)\) \{ DiagLine\([^\n]*late\+\+; continue; \}\s*int step = [^\n]*\n[^\n]*\n\s*else if \(step == RecloudCore\.kNcTimedOut\) \{ late\+\+;[^\n]*\n\s*else send\.Add\(c\);\s*\}\s*if \(late == 0\)\s*foreach \(RtNc c in send\)/.test(nc) && nc.split('CancelAllInteractions();').length === 2],
   ['npc cancel: a send that throws ends the sending and blocks later tries', /catch \(Exception\) \{ c\.At = now - RecloudCore\.kNcCeilingUs; c\.Sent = c\.TimedOut = true; late\+\+; break; \}/.test(nc)],
@@ -255,6 +256,8 @@ if (process.argv.includes('--mutate')) {
     ['rt', 'scan uses a fixed distance', 'CldDist(p.Eye, lot), outM, camM)', 'CldDist(p.Eye, lot), 370f, 390f)'],
     ['rt', 'out line without the distances', ' + (a == 0 ? RtDistText() : "")', ''],
     ['rt', 'status without the distances', 'sRtCapped + RtDistText() + " round="', 'sRtCapped + " round="'],
+    ['rcl', 'world load keeps the trigger clocks', 'RtReset();   // docs/416', '// docs/416'],
+    ['rcl', 'world load keeps the warp links', 'CbWarpWorldReset();   //', '//'],
     ['rcl', 'stamp: camera band from a fixed distance', 'lot), RtCamM()) ? 1 : 0', 'lot), 390f) ? 1 : 0'],
     ['inst', 'default household distance changed', 'kCloudedRecloudDistance = 370f;', 'kCloudedRecloudDistance = 300f;'],
     ['xml', 'default camera distance changed in the tuning', '<kCloudedRecloudCamDistance value="390" />', '<kCloudedRecloudCamDistance value="300" />'],

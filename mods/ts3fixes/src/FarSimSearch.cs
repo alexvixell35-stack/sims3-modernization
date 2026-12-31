@@ -324,16 +324,160 @@ namespace Ts3Fixes
 
         // FsExcl's tie rule (FarSimShadow.cs) and the stub's (UdOdd, UnloadDesim.cs), whatever the switch says: an accepted
         // opportunity of the household names this Sim. EA suspends one whose Sim is gone; TargetSimDescription still names it then.
+        // A member without a body (boarding school, a trip) has no manager: SimDescription.OpportunityHistory keeps the current ones.
         static bool FqOppTie(Household act, Sim s)
         {
             if (act == null) return true;   // unknown scope
             foreach (SimDescription h in act.SimDescriptions)
             {
-                Sim hs = h != null ? h.CreatedSim : null;
-                if (hs == null || hs.OpportunityManager == null) continue;
-                foreach (Opportunity o in hs.OpportunityManager.List) if (o != null && (o.TargetSimDescription == s.SimDescription || FS.Named(true, o.TargetObject, o.SourceObject, s))) return true;
+                if (h == null) continue;
+                Sim hs = h.CreatedSim;
+                try
+                {
+                    if (hs != null && hs.OpportunityManager != null && hs.OpportunityManager.List != null)
+                    {
+                        foreach (Opportunity o in hs.OpportunityManager.List) if (o != null && (o.TargetSimDescription == s.SimDescription || FS.Named(true, o.TargetObject, o.SourceObject, s)) && !OppMayLeave(o, s)) return true;
+                        continue;
+                    }
+                    if (hs != null && !h.ToddlerOrBelow) OppNote(h.FullName + " has a body and no opportunity list, history read");
+                }
+                catch (Exception e) { OppNote(e.GetType().Name + " in the opportunity list of " + h.FullName + ", history read"); }
+                try
+                {
+                    if (h.OpportunityHistory == null) continue;
+                    OpportunityHistory.OpportunityExportInfo[] current = h.OpportunityHistory.GetCurrentOpportunities();
+                    if (current == null) continue;
+                    ulong id = s.SimDescription.SimDescriptionId;
+                    foreach (OpportunityHistory.OpportunityExportInfo i in current) if (i != null && (i.TargetSimDescriptionId == id || i.SourceSimDescriptionId == id)) return true;
+                }
+                catch (Exception e) { OppNote(e.GetType().Name + " in the opportunity history of " + h.FullName + ", every Sim held"); return true; }
             }
             return false;
+        }
+
+        static long sOppNoted = -1;
+
+        // clouddesimopp: the target of a household opportunity holds only while hot (clicked or resumed lately), else EA's own
+        // suspend and resume carry the opportunity. Off until CloudedOppTarget.cs (map tag, click wake) has installed its hooks:
+        // without them a clouded target has no tag and no way to be reached.
+        static bool sOppHooks = false;
+        const int kOppHotHours = 3, kOppHotMax = 64;
+        static readonly Dictionary<ulong, long> sOppHot = new Dictionary<ulong, long>();   // memory only; DrReset clears it
+
+        static bool OppNarrow() { return sOppHooks && ShortcutOn("clouddesimopp"); }
+
+        static bool OppHot(ulong id)
+        {
+            long at, now = SimClock.CurrentTicks;
+            return sOppHot.TryGetValue(id, out at) && now >= at && now - at < SimClock.ConvertToTicks(kOppHotHours, TimeUnit.Hours);
+        }
+
+        static void OppMarkHot(ulong id)
+        {
+            if (!sOppHot.ContainsKey(id) && sOppHot.Count >= kOppHotMax)
+            {
+                ulong old = 0; long at = long.MaxValue;
+                foreach (KeyValuePair<ulong, long> e in sOppHot) if (e.Value < at) { at = e.Value; old = e.Key; }
+                sOppHot.Remove(old);
+            }
+            sOppHot[id] = SimClock.CurrentTicks;
+        }
+
+        // Only the live Sim held as the target of this opportunity, with a home; a source, a CustomTarget (MiniSimDescription), a
+        // homeless or a player Sim holds as before. Unreadable holds.
+        static bool OppMayLeave(Opportunity o, Sim s)
+        {
+            try
+            {
+                if (!OppNarrow()) return false;
+                SimDescription d = s.SimDescription;
+                return d != null && o.TargetSimDescription == d && o.SourceObject != s && o.CustomTarget == null && d.LotHome != null
+                    && !IsPlayerDesc(d) && !OppHot(d.SimDescriptionId);
+            }
+            catch (Exception) { return false; }
+        }
+
+        // clouddesimopp: the household walk does not follow an accepted opportunity (EA's target-deleted listener is on, so EA can
+        // suspend it) to a target who may leave: the target and the opportunity's own id copy of him are taken out of its children,
+        // so neither is marked seen. Every other reference still holds. Off in the save's walk: what a save lists does not change.
+        static bool sOppWalkKeep = false;
+        static readonly System.Reflection.FieldInfo sOppListener = typeof(Opportunity).GetField("mTargetDeletedListener", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+        static void OppWalkDrop(object node, List<object> kids)
+        {
+            Opportunity o = node as Opportunity;
+            if (o == null || sOppWalkKeep || !OppNarrow()) return;
+            try
+            {
+                Sim s = o.TargetObject as Sim;
+                if (s == null || sOppListener == null || sOppListener.GetValue(o) == null || !OppMayLeave(o, s)) return;
+                Opportunity.SourceOrTargetInfo id = o.OriginalTarget;
+                if (id != null && id.ObjectId != s.ObjectId) id = null;
+                OppDropOne(kids, s);
+                if (id != null) OppDropOne(kids, id);
+            }
+            catch (Exception) { }   // unreadable: holds
+        }
+
+        static void OppDropOne(List<object> kids, object x)
+        {
+            for (int i = 0; i < kids.Count; i++) if (ReferenceEquals(kids[i], x)) { kids.RemoveAt(i); return; }
+        }
+
+        // One line per sim-hour, so that a hold from an unreadable member is seen.
+        static void OppNote(string why)
+        {
+            try
+            {
+                long now = SimClock.CurrentTicks;
+                if (sOppNoted >= 0 && now >= sOppNoted && now - sOppNoted < SimClock.ConvertToTicks(1, TimeUnit.Hours)) return;
+                sOppNoted = now;
+                DiagLine("tie:opportunity unreadable: " + why);
+            }
+            catch (Exception) { }
+        }
+
+        // The household's opportunities that EA suspended for d (its Sim went away): no target object, the description stays.
+        static List<Opportunity> OppSuspended(SimDescription d)
+        {
+            List<Opportunity> found = new List<Opportunity>();
+            Household act = Household.ActiveHousehold;
+            if (act == null || d == null) return found;
+            foreach (SimDescription h in act.SimDescriptions)
+            {
+                Sim hs = h != null ? h.CreatedSim : null;
+                if (hs == null || hs.OpportunityManager == null || hs.OpportunityManager.List == null) continue;
+                foreach (Opportunity o in hs.OpportunityManager.List) if (o != null && o.TargetSimDescription == d && o.TargetObject == null) found.Add(o);
+            }
+            return found;
+        }
+
+        // the desim return brings an NPC back at once for one (clouddesimopp: only while hot); unreadable = no early return
+        static bool OppWaits(SimDescription d)
+        {
+            try
+            {
+                if (d == null || IsPlayerDesc(d) || OppSuspended(d).Count == 0) return false;
+                // narrowed: hot only. "Home loaded" would bring back a Sim a mover just took, again and again; the tag click wakes him
+                return !OppNarrow() || OppHot(d.SimDescriptionId);
+            }
+            catch (Exception) { return false; }
+        }
+
+        // EA resumes from kSimInstantiated (SimCreated); this is for a make where that was missed. EA's own public call, which checks
+        // the description itself and does not sleep [inferred]. A throw leaves the opportunity as it was.
+        static void OppResume(SimDescription d, Sim s)
+        {
+            if (s == null) return;
+            try
+            {
+                foreach (Opportunity o in OppSuspended(d))
+                {
+                    try { if (o.TryResumeOpportunity(s)) { OppMarkHot(d.SimDescriptionId); DiagLine("opportunity: resumed sim=" + d.FullName); } }
+                    catch (Exception x) { DiagLine("opportunity: resume threw " + x.GetType().Name + " sim=" + d.FullName); }
+                }
+            }
+            catch (Exception x) { DiagLine("opportunity: resume unreadable " + x.GetType().Name); }
         }
 
         // ---- harness check: reflect_call Ts3Fixes.Fixes.FarSimSearchCheck (repros farsim-search, farsim-search-off) --------

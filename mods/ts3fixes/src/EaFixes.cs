@@ -118,6 +118,7 @@ namespace Ts3Fixes
             ApplyFarHoldSims();  // FarHoldSims.cs, FS-8 (farhold): Sim hold, level-change guard
             ApplyFarSimLive();  // FarSimLive.cs, FS-9: observation hooks, travel flush (far machine only)
             ApplyFarSimSearch();  // FarSimSearch.cs (farsimsearch): opportunity searches find far Sims
+            ApplyCloudedOppTarget();  // CloudedOppTarget.cs (clouddesimopp): map tag and click wake for an opportunity target without a body
             ApplyFarSimNraas();  // FarSimNraas.cs, FS-14 (farsimnraas): story entry points wake a far Sim first
             ApplyFarObj();   // FarObj.cs, docs/358 (farobj / farobjlight, off): after doorprivacynull, so a skipped door update skips its copy too
             ApplyPoolNoLane();  // PoolNoLane.cs
@@ -129,6 +130,7 @@ namespace Ts3Fixes
             Patch(typeof(Sim), "SetObjectToReset", typeof(OverwatchResetGoneHook), "ResetHook", "ResetOrig");  // OneOffGuards.cs (Sim's own override, DeclaredOnly)
             if (sFwWatch != null) Patch(sFwWatch, "Run", Type.EmptyTypes, typeof(FireworksWatchLateHook), "RunHook", "RunOrig");  // FireworksWatchLate.cs
             Patch(typeof(Sims3.Gameplay.Roles.RoleManager), "VerifyRoleGivingObjectRoles", typeof(RoleNullPurgeHook), "VerifyHook", "VerifyOrig");  // RoleNullPurge.cs
+            Patch(typeof(Sims3.Gameplay.Roles.Role), "get_IsTryingToStartRole", typeof(OsRhTryingHook), "TryingHook", "TryingOrig");  // CloudedOtherSimsRoleHours.cs
             Patch(typeof(Sims3.Gameplay.Objects.Misc.FrontStageKit), "GetOwner", typeof(FrontStageOwnerHook), "GetOwnerHook", "GetOwnerOrig");  // EaNullGuards.cs, frontstageowner
             Patch(typeof(Sims3.Gameplay.Careers.Career), "GiveCareerLevelSkills", typeof(CareerSkillNullHook), "GiveHook", "GiveOrig");  // EaNullGuards.cs, careerskillnull
             Patch(typeof(ScriptCore.ScriptProxy), "OnScriptError", typeof(ErrorTrapLoopHook), "ErrHook", "ErrOrig");  // ErrorTrapLoop.cs

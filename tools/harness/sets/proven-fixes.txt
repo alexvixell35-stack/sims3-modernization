@@ -624,6 +624,8 @@ reachmemofirehh
 #   overwatchshim storyprogressionshim
 # set integration-1212d, default off, not yet proven in game: the stub return and homes kept (docs/416 §6, queues desim-return-1212 and integration-1212d-recloud-auto):
 #   clouddesimkeep
+# clouded other Sims (docs/12392), default off, not yet proven in game:
+#   cloudedossituations cloudedvisitorcount
 # set integration-1212d, default off, not yet proven in game: far-Sim rebuild, search, buffs, occults, event crowds (queues far-smoke-1212, event-crowds-1212, liveness-visible-1212):
 #   farsimoccult
 # the household, selected-Sim and unknown-scope exemption of owresethidden (OverwatchNotice.cs, review 2026-12-03), off:

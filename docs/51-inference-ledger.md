@@ -10967,3 +10967,26 @@ Addresses are Steam 1.67; EA 1.69 in brackets, matched by a unique masked 32-byt
 - Guard added after I-887-3 (pagein-guard-1231, offline only): every replay that runs before the lot is ready (hold ceiling, or a save that cannot wait) sets the bad mark at once (`SgReplayUnbound`, called from `CbDropArchTwins`); the judge clears it on a whole verdict only, and a born lot with the right count and another class census keeps it and gets a full copy (`SgUnsure`). Corrections to I-887-3 [verified, source]: a travel save does copy (`SgKeepWrite`, lots written as they are); a failed copy fails a normal save's write, while a trip, a town move and an unproven lot are written and the copy is tried again at the next save, the lot's pages staying under the mark.
 - Join (pagein-join-1231, offline): the "failed copy is not retried" rule is replaced. A failed copy of an unproven lot is retried at each save until a write of that name returned 0; only then is it left alone, and it never reads as a copy.
 - Step 3 (pagein-step3-1231, offline): `[Clouded] UnboundHoldSteps` (60..600, default 60) sets the hold ceiling for NPC lots; the log line `clouded: hold end` gives age, lastbound and the unbound product keys, to size it and to test I-887-2.
+
+## 885. Clouded lots, the other Sims (2026-12-28; static only, managed code, no game run; docs/12392)
+- [verified, EA 1.69 and 1.67 IL, agent read] `ServiceSituation.EndService()` does not remove the worker: `mDestroyWorkerOnExit` is set to false (S:2100850-2100863). The body goes only through `Service.OnAssignmentFinished`, for a worker in the NPC household, `DeathStyle` 0, not socializing (S:404006-404164).
+- [verified, EA 1.69 IL] Urn ghosts and lamp genies are in the NPC household (S:1292501, S:552485).
+- [inferred] A butler ended early either loops (recurrent request) or is lost for good (none); `kIsRecurrent` is not read. Held as `service.butler`. Check: read the tuning XML.
+- [inferred] EA removes a description from its household at death before the ghost body is destroyed. Check: `KillSimExecute` (sleeps after `Remove`).
+- [inferred] Birth and moves change households inside one call without a yield; not true for death and `NeighborAdoption.FinishAdoption`. Check: `cloudscope:` lines in a birth and a move repro.
+- [inferred] `StartSpawnAlarm` runs from the initializer data at every world load and its alarms repeat daily (unicorn, deer, raccoon). Check: bodies after a load in Appaloosa Plains.
+- [inferred] `FadeOut(false, true)` destroys the body for all types; until then the body counts as on the lot. Check: `act=left why=body gone` in the role and mover queues.
+- [inferred] Items in an NPC's inventory go with the body; EA keeps none. Check: inventory before and after a return.
+- [inferred] EA instantiates homeless townies again by itself. Check: mover game gate (docs/12392 5.2).
+- [inferred] The base role restore at load can throw on a null body. Check: role game gate (docs/12392 3.3).
+- [inferred] Maid, butler, repairman and pizza run on NPC lots only after a family switch. Check: `OtherSimsCheck services` in a long run.
+- [inferred] The phone path makes a body for a called Sim without one. Check: O:664095, S:46109.
+- [verified, Steam 1.67] A `Threaded` task that never started has no script context (made at its first run in `0xD7F8B0`), so a save writes it as "no state" (offset -1) and a load runs it from the top; only a failed write (offset 0) is invalid. docs/handoff/clouded-role-save-1228.md.
+- [inferred] No simulation step runs between `OsRhBeforeSave` and the write of the global object group, and the loaded one-shot is in the ThreadedObjects map before the first step. Check: save with a pending role start, load without the mod, the Sim comes to work.
+
+## 886. A plain Task's stack is never saved (clouded other Sims join, 12-28)
+
+| id | doc § | claim | how to test | repro | expected if true | rule | verdict |
+|---|---|---|---|---|---|---|---|
+| I-886-1 | handoff clouded-sims-join-1228 | A save writes no stack of a plain `Task` (`CbTask`, `OneShotFunctionTask`): only `AddTaskState` fills `mTasks` (callers `SaveObjectStack`, `TestTaskSave`); `SaveObjectStack` returns -1 when `Simulator.GetProxy(id)` is null (`isinst IScriptProxy`); `AddObject` wraps only `IScriptLogic`. Native `0xD74540`, `0xD83DD0`. `OneShotFunction` (no "Task") is a `ScriptObject` with `ISaveScriptObjectStack` and is saved with its delegate. | save with `CbTask` asleep, read the saved task list | - | no entry for `CbTask` | static | verified in the 1.67 IL; the native call site and the frame copier `0xD74940` inferred |
+| I-886-2 | handoff clouded-sims-join-1228 | [inferred] Our InternalCall natives `CloudedNative::Version`, `CloudedNative::LodDist` and `UnseenTableNative::PosUnseen` never yield the calling task (the `OsFvFindHook::FindHook` allow lines of 32d6299cc rest on this). Version returns a constant and LodDist reads one float [verified in source]. PosUnseen ends in `UfSphereUnseen` (unseenfb.cpp), which calls the game camera and frustum natives through pointers; those were not read. | read `UfCamFresh`, `g_unFrustum` and `g_unInFrustum` targets for any scheduler call | - | no path to a task switch | static | open |
