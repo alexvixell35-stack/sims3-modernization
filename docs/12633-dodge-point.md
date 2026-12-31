@@ -1,6 +1,6 @@
 # 12633. The way round another Sim that passed the test is the one that is walked (`[DodgePoint]`, 2026-12-31)
 
-Status: **built, not yet run in game.** Native only (`ts3native.asi`), default on. Origin: a read of the engine's walking code for wrong answers (not speed).
+Status: **proven in game (2026-12-31).** Native only (`ts3native.asi`), default on. Origin: a read of the engine's walking code for wrong answers (not speed).
 
 ## The mistake [verified disassembly, Steam 1.67]
 
@@ -39,6 +39,18 @@ Addresses for the EA 1.69 and retail 1.67 builds follow from the constant offset
 
 - `0x85C590` returns after the first Sim that gives an answer, so a point moved away from one Sim can end inside the circle of another.
 - After a footprint hit the half turn is not tested again.
+
+## Result (2026-12-31, run ar-ef1)
+
+Isla Paradiso with all fixes, a natural run in test mode: the fix is switched off and on in turns of about a minute. Counted is every point the function gave.
+
+| | Dodge points | Still inside the other Sim |
+|---|---|---|
+| Off | 2,367 | 181 (7.6 %) |
+| On | 1,218 | 0 |
+
+Off turns: 683/31, 360/60, 230/36, 1094/54 (points/inside). On turns: 354/0, 294/0, 570/0. The turns are natural play, so the number of meetings differs.
+Not measured: how often two Sims are then seen walking through each other; `0x85C590` still looks at one other Sim per point.
 
 ## Tests
 
