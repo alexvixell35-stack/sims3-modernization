@@ -330011,6 +330011,274 @@
     "cleanup": []
   },
   {
+    "id": "boardreload-force",
+    "bug": "A boarding school car on its way at the save is gone after the load; the child is out of the school and the tuition is lost (docs/2292)",
+    "fix": "ts3fixes BoardingReload.cs: boardreload (default on), docs/2292",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "boardreload"
+    ],
+    "note": "One save with the car on its way, loaded with the switch off and then on.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED', and the pupil gets to the school.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "boardreload_force",
+        "args": {
+          "op": "call"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "boardreload_force",
+        "args": {
+          "op": "look"
+        },
+        "until": {
+          "cmd": "boardreload_force",
+          "args": {
+            "op": "look"
+          },
+          "all": [
+            {
+              "path": "driving",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 180
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-BoardReload"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boardreload": false
+        },
+        "waitS": 1,
+        "note": "the switch off"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-BoardReload.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-BoardReload.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "boardreload_force",
+        "args": {
+          "op": "look"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 30
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoardingReloadState",
+          "args": []
+        }
+      },
+      {
+        "cmd": "boardreload_force",
+        "args": {
+          "op": "verdict"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boardreload": true
+        },
+        "waitS": 1,
+        "note": "the switch on"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-BoardReload.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-BoardReload.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "boardreload_force",
+        "args": {
+          "op": "look"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 30
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoardingReloadState",
+          "args": []
+        }
+      },
+      {
+        "cmd": "boardreload_force",
+        "args": {
+          "op": "verdict"
+        }
+      },
+      {
+        "cmd": "boardreload_force",
+        "args": {
+          "op": "look"
+        },
+        "until": {
+          "cmd": "boardreload_force",
+          "args": {
+            "op": "look"
+          },
+          "all": [
+            {
+              "path": "atschool",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 300
+        },
+        "note": "the new car takes the pupil to the school"
+      },
+      {
+        "cmd": "boardreload_force",
+        "args": {
+          "op": "verdict"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 1
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
