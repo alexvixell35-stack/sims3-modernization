@@ -27,8 +27,9 @@ When a world is up, rides under way are noted. Every five sim minutes, six times
 A ride the player cancelled is not sent again: the car had come, and no household Sim was in it or had "get in" queued. This is judged per car:
 with two riders and one cancelled, both are asked again. With no ride under way at the load there is no alarm.
 
-Not covered: one-shot rides (`CreateOneShotCarpool`: a visit after school, field trips, the prom limousine). They are not in
-`sScheduledCarpools`.
+One-shot rides (`CreateOneShotCarpool`: a visit to a friend after school, a field trip) are not in `sScheduledCarpools`. The driver's interaction
+knows them, and they cannot be sent again. When such a bus is gone, each rider gets the ride's own arrival action (`mArrivedDelegate`), which is
+what EA does with a Sim who missed the car: they go to the friend's home or on the field trip on their own.
 
 ## Test
 
@@ -40,6 +41,15 @@ Repro `carpoolreload-force` (`Baseline-BP-Spring`, Steam 1.67): EA's own bus, tw
 | the bus is on its way | on | child at school, `verdict: FIXED` |
 | the bus waits at the lot | off | child at home, `verdict: BROKEN` |
 | the bus waits at the lot | on | child at school, `verdict: FIXED` |
+
+Repro `carpoolreload-oneshot-force`, same save: a one-shot bus waits at the school at the save.
+
+| Ride | Switch | After the load | Verdict |
+|---|---|---|---|
+| visit to a friend | off | pupil goes home | `verdict: BROKEN` |
+| visit to a friend | on | pupil arrives at the friend's home | `verdict: FIXED` |
+| field trip | off | pupil goes home, the trip never starts | `verdict: BROKEN` |
+| field trip | on | pupil and chaperone start the trip | `verdict: FIXED` |
 
 Not run: the "too late" branch, a cancelled ride, a job carpool, the ride home, EA 1.69.
 

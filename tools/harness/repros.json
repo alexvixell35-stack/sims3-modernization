@@ -330573,6 +330573,816 @@
     ]
   },
   {
+    "id": "carpoolreload-oneshot-force",
+    "bug": "A one-shot school bus (friend visit, field trip) under way when the game was saved is gone after the load, and its riders miss the visit or trip (docs/2287)",
+    "fix": "ts3fixes CarpoolReload.cs: carpoolreload (default on), docs/2287",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "carpoolreload"
+    ],
+    "note": "Two saves with the bus waiting at the school: a friend visit and a field trip. Each is loaded twice, first with the switch off.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "mustMatch": "\"pupils\":[1-9]"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 15
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "visit"
+        },
+        "waitS": 1,
+        "mustMatch": "\"ride\":[0-9]"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "visitlook"
+        },
+        "note": "EA's own bus: the bus is on its way",
+        "until": {
+          "cmd": "carpoolreload_force",
+          "args": {
+            "op": "visitlook"
+          },
+          "all": [
+            {
+              "path": "ride",
+              "equals": 2
+            }
+          ],
+          "everyS": 1,
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-Crlvisit"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carpoolreload": false
+        },
+        "note": "the switch off",
+        "waitS": 1
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-Crlvisit.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-Crlvisit.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "visitlook"
+        },
+        "note": "right after the load, the bus is on its way"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "visitlook"
+        },
+        "note": "the clock runs"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarpoolReloadState",
+          "args": []
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "visitlook"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "visitlook"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "visitlook"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "visitlook"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "visitlook"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "visitlook"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "visitlook"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "visitlook"
+        }
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "visitverdict"
+        },
+        "waitS": 1,
+        "note": "mid-morning: at school, or on the way"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarpoolReloadState",
+          "args": []
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carpoolreload": true
+        },
+        "note": "the switch on",
+        "waitS": 1
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-Crlvisit.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-Crlvisit.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "visitlook"
+        },
+        "note": "right after the load, the bus is on its way"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "visitlook"
+        },
+        "note": "the clock runs"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarpoolReloadState",
+          "args": []
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "visitlook"
+        },
+        "note": "does the pupil get there",
+        "until": {
+          "cmd": "carpoolreload_force",
+          "args": {
+            "op": "visitlook"
+          },
+          "all": [
+            {
+              "path": "there",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "visitverdict"
+        },
+        "waitS": 1,
+        "note": "mid-morning: at school, or on the way"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarpoolReloadState",
+          "args": []
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 9
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "trip"
+        },
+        "waitS": 1,
+        "mustMatch": "\"ride\":[0-9]"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "triplook"
+        },
+        "note": "EA's own bus: the bus is on its way",
+        "until": {
+          "cmd": "carpoolreload_force",
+          "args": {
+            "op": "triplook"
+          },
+          "all": [
+            {
+              "path": "ride",
+              "equals": 2
+            },
+            {
+              "path": "trip",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-Crltrip"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carpoolreload": false
+        },
+        "note": "the switch off",
+        "waitS": 1
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-Crltrip.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-Crltrip.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "triplook"
+        },
+        "note": "right after the load, the bus is on its way"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "triplook"
+        },
+        "note": "the clock runs"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarpoolReloadState",
+          "args": []
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "triplook"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "triplook"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "triplook"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "triplook"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "triplook"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "triplook"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "triplook"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "triplook"
+        }
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "tripverdict"
+        },
+        "waitS": 1,
+        "note": "mid-morning: at school, or on the way"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarpoolReloadState",
+          "args": []
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carpoolreload": true
+        },
+        "note": "the switch on",
+        "waitS": 1
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-Crltrip.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-Crltrip.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "triplook"
+        },
+        "note": "right after the load, the bus is on its way"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "triplook"
+        },
+        "note": "the clock runs"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarpoolReloadState",
+          "args": []
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "triplook"
+        },
+        "note": "does the pupil get there",
+        "until": {
+          "cmd": "carpoolreload_force",
+          "args": {
+            "op": "triplook"
+          },
+          "all": [
+            {
+              "path": "there",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        }
+      },
+      {
+        "cmd": "carpoolreload_force",
+        "args": {
+          "op": "tripverdict"
+        },
+        "waitS": 1,
+        "note": "mid-morning: at school, or on the way"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarpoolReloadState",
+          "args": []
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 1
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
