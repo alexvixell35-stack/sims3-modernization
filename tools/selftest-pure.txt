@@ -158,7 +158,6 @@ tools/selftest/savestackb/run.ts
 tools/selftest/fireleftover/run.ts
 tools/selftest/firenre/run.ts
 tools/selftest/focusrules/run.ts
-tools/selftest/acceptall/run.ts
 tools/selftest/switchdialog/run.ts TIMING
 tools/selftest/fooddata/run.ts
 tools/selftest/foodfix/run.ts

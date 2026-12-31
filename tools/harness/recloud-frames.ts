@@ -142,7 +142,7 @@ if (process.argv[2] === '--self-check') {
   assert.deepStrictEqual(arm([on, s('ids-walk'), commitLine].join('\n')).fail, ['a lot has no commit frame', 'no compared commit', '1 commit(s) without a stamp line']);
   assert.deepStrictEqual(arm([s('ids-walk'), commitLine, 'recloud-stamp: disagreement', s('destroy'), 'stage-frame: 1 ms'].join('\n')).fail, ['1 missed hit(s)']);
   const tmp = join(mkdtempSync(join(tmpdir(), 'recloud-frames-')), 'empty.log'); writeFileSync(tmp, '');
-  try { assert.strictEqual(spawnSync(process.execPath, [import.meta.filename, tmp], { windowsHide: true, timeout: 60000 }).status, 1); }
+  try { assert.strictEqual(spawnSync(process.execPath, [import.meta.filename, tmp], { windowsHide: true, timeout: 60000 }).status, 1); }   // selftest-pure-ok: only the limit of a child run, no timing is judged
   finally { rmSync(dirname(tmp), { recursive: true, force: true }); }
   console.log('recloud-frames self-check ok');
 } else if (process.argv.length > 2) {

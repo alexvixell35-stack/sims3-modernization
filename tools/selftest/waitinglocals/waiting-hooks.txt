@@ -106,6 +106,7 @@ allow Ts3Fixes.Fixes+RouteBackoffHook::LfsAfterPlan_v035( Ts3Fixes.Fixes+LfsCase
 allow Ts3Fixes.Fixes+ThVisaHook::DaysHook(Sims3.SimIFace.WorldName,int) Ts3Fixes.Fixes+ThDay # no-sleep da39a3ee5e: no call in the live range
 allow Ts3Fixes.Fixes::SmLateRun(ulong,string) Ts3Fixes.Fixes+SmPend # save path or CbTask: plain Task, never written (SaveObjectStack needs a ScriptProxy)
 allow Ts3Fixes.Fixes::CbRunChecks() Ts3Fixes.Fixes+CbCheck # save path or CbTask: plain Task, never written (SaveObjectStack needs a ScriptProxy)
+allow Ts3Fixes.Fixes::CbRunChecks() Ts3Fixes.Fixes+CbCheck[] # save path or CbTask: plain Task, never written (SaveObjectStack needs a ScriptProxy)
 allow Ts3Fixes.Fixes::CbJudgeLateRun(Ts3Fixes.Fixes+CbCheck,Sims3.Gameplay.Core.Lot) Ts3Fixes.Fixes+CbCheck # save path or CbTask: plain Task, never written (SaveObjectStack needs a ScriptProxy)
 allow Ts3Fixes.Fixes::RcSaveFinish(Ts3Fixes.Fixes+RcSaveIn) Ts3Fixes.Fixes+CbCheck # save path or CbTask: plain Task, never written (SaveObjectStack needs a ScriptProxy)
 allow Ts3Fixes.Fixes::RcSaveFinish(Ts3Fixes.Fixes+RcSaveIn) Ts3Fixes.Fixes+RcLot # save path or CbTask: plain Task, never written (SaveObjectStack needs a ScriptProxy)
