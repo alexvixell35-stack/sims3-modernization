@@ -260,6 +260,7 @@ namespace Ts3Fixes
                     foreach (GameObject x in objs)
                     {
                         if (x == null || x.HasBeenDestroyed || !x.InWorld) continue;
+                        if (FbrSkip(x)) continue;  // facilitybroken (docs/12626)
                         bool join; Sim user;
                         float busy = FpBusy(x, actor, kind, out join, out user);
                         float walk = FpTravel(actor, x);
