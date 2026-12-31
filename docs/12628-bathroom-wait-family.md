@@ -18,3 +18,7 @@ The game's own autonomy could still send the Sim in the meantime, so not every s
 ## The fix
 
 `FpBwPick` treats the room as open when the family rule opens it, and tells that rule when the Sim is sent (as `BwFree` does). Shy and Never Nude Sims, guests and rooms the player locked stay refused: the rule itself decides that.
+
+## Result (2026-12-31, run solo-2332c)
+
+Not proven after three runs. A family member took a bath in the room with the toilet, but the room was not held for them, so the wait offered the toilet with the switch off as well (verdict SETUP). When the room is held was not settled. Not to be merged on this evidence.
