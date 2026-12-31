@@ -7,7 +7,7 @@ static float* __fastcall LwtPos(u8* obj, void*, float* out) {
     return out;
 }
 static void __fastcall LwtWalk(u8* self, void*, DWORD, void*, void*, void*, DWORD, DWORD) { ++*(DWORD*)(self + 0x1C); ++g_lwtWalks; }
-__declspec(naked) static float* __cdecl LwtCall(u8* obj, DWORD idx, void** block, DWORD no, DWORD count, float* /*out*/) {
+__declspec(naked) static float* __cdecl LwtCall(u8* /*obj*/, DWORD /*idx*/, void** /*block*/, DWORD /*no*/, DWORD /*count*/, float* /*out*/) {
     __asm {
         push ebp
         mov ebp, esp
