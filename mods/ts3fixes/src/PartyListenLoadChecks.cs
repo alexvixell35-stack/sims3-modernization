@@ -30,6 +30,7 @@ namespace Ts3Fixes
         // "ok" fresh, then the count after the load step (0 = dead, 1 = added once), then whether an ended one stays out.
         static string PtlOne(string name, Situation s, Sim me, RabbitHole hole, ref int dead, ref int alive, ref int wrong)
         {
+            if (s.SituationExited) return name + ": ended at once; ";
             EventListener l = PtlOf(s);
             bool fresh = l != null && EventTracker.ContainsListener(l), entries = false;
             int n = 0;
@@ -65,8 +66,16 @@ namespace Ts3Fixes
                     RabbitHole hole = null;
                     foreach (RabbitHole r in Sims3.Gameplay.Queries.GetObjects<RabbitHole>()) if (r.LotCurrent != null && r.LotCurrent.IsCommunityLot) { hole = r; break; }
                     if (hole == null) return "no building; verdict: SETUP";
+                    if (what == "go")
+                    {
+                        World.FindGoodLocationParams spot = new World.FindGoodLocationParams(hole.Position);
+                        me.InteractionQueue.CancelAllInteractions();
+                        return "put beside the building: " + GlobalFunctions.PlaceAtGoodLocation(me, spot, false);
+                    }
                     if (what == "star")
                     {
+                        // from another lot the game sends the star on a trip first, and the session can end in the same step
+                        if (me.LotCurrent != hole.LotCurrent) return "the star is not on the building's lot; verdict: SETUP";
                         int bring = AutographSessionSituation.NumSimsToInitiallyBring;
                         AutographSessionSituation.NumSimsToInitiallyBring = 0;
                         try { line = PtlOne("autographs", AutographSessionSituation.Create(me, hole), me, hole, ref dead, ref alive, ref wrong); }

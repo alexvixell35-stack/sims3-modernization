@@ -317312,6 +317312,35 @@
         "note": "arm off"
       },
       {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the clock runs"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyListenLoadCheck",
+          "args": [
+            "go"
+          ]
+        },
+        "mustMatch": "put beside the building: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "the star goes to the building"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time to arrive"
+      },
+      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.PartyListenLoadCheck",
@@ -317388,6 +317417,35 @@
         "waitS": 1,
         "timeoutS": 60,
         "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the clock runs"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyListenLoadCheck",
+          "args": [
+            "go"
+          ]
+        },
+        "mustMatch": "put beside the building: True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "the star goes to the building"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time to arrive"
       },
       {
         "cmd": "reflect_call",
