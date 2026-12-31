@@ -316930,7 +316930,7 @@
     "bug": "a talk that moves to a free spot mixes up the places (docs/12656)",
     "fix": "ts3fixes GroupPlace.cs: groupcentre (default on, EA bug fix), docs/12656",
     "save": "any world",
-    "note": "A family with three or more Sims, child or older, together on one lot and not talking. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A family with three or more Sims, child or older, together on one lot and not talking. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2365b).",
     "expect": "EA places a circle of three round the Sim spoken to, the second in the talk. off: that Sim gets place 1 and the other member place 0, BROKEN, 121340 goes up. on: 0 and 1, FIXED, 121341 goes up. 121342 is unused and always 0.",
     "switches": [
       "groupcentre"

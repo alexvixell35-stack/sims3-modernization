@@ -1,6 +1,6 @@
 # 12656. A talk that moves to a free spot mixes up the places (2026-12-31)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/GroupPlace.cs`, `GroupPlaceChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-31 (forced run solo-2365b). Sources `mods/ts3fixes/src/GroupPlace.cs`, `GroupPlaceChecks.cs`. No tuning file changes, nothing new in a save.
 A bug of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -40,3 +40,15 @@ In one case EA's second try makes the result worse with this switch on. Take a t
 ## Test
 
 `groupcentre-force`: three Sims made for the test by the entrance of the home lot, taken away again afterwards. The check asks the engine for the circle round B, twice, and goes on only when both answers are the same and the places are apart. Then it makes a talk of A and B with C joining and calls EA's `CalcSocialPlacement(B)`. It reads which numbered place each Sim got: B should get 0, A 1 and C 2. The first placement and the order of the talk are read too. Nobody walks, and the talk is closed in the same step.
+
+## Result (2026-12-31, run solo-2365b)
+
+Sunset Valley, simler90's core installed. Passed, no errors counted. An earlier run (solo-2365a) did not test anything: only two Sims of the family were free.
+
+| Who, when a third Sim joins a talk of two | Place meant for them | Off | On |
+|---|---|---|---|
+| The Sim spoken to (the circle is built round them) | 0 | 1 | 0 |
+| The other one in the talk | 1 | 0 | 1 |
+| The newcomer | 2 | 2 | 2 |
+
+The order of the talk itself stays as it was in both runs. The test calls the game's own placement with three Sims made for it; nobody walked. Not seen in a natural run.
