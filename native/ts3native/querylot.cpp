@@ -21,20 +21,20 @@ typedef u8*(__cdecl* QlIsInstFn)(u8* obj, u8* klass);
 typedef int(__cdecl* QlLotFn)(DWORD lo, DWORD hi, DWORD room, QlVec* v);
 typedef void*(__fastcall* QlFindFn)(u8* map, void* edx, void* out, const DWORD* id);
 typedef void(__fastcall* QlWalkFn)(u8* self, void* edx, u8* map, u8* klass, QlVec* v);
-static QlLotByIdFn g_qlLotById = (QlLotByIdFn)(uintptr_t)TS3A(0x00C62D40);
-static QlReserveFn g_qlReserve = (QlReserveFn)(uintptr_t)TS3A(0x00749950);
-static QlGrowFn g_qlGrow8 = (QlGrowFn)(uintptr_t)TS3A(0x00D53FA0), g_qlGrow4 = (QlGrowFn)(uintptr_t)TS3A(0x00B7B1E0);
-static QlIsInstFn g_qlIsInst = (QlIsInstFn)(uintptr_t)TS3A(0x00EA3820);  // through the entry: a detour there still runs
-static QlLotFn g_qlLotOrig = (QlLotFn)(uintptr_t)QL_LOT;
-static QlFindFn g_qlFindOrig = (QlFindFn)(uintptr_t)QL_FIND;
-static QlWalkFn g_qlWalkOrig = (QlWalkFn)(uintptr_t)QL_WALK;
-static u8* const* g_qlMgr = (u8* const*)(uintptr_t)TS3A(0x011ECBC4);
-static const DWORD* g_qlBit = (const DWORD*)(uintptr_t)TS3A(0x011ECF08);
-static const DWORD* g_qlProxy = (const DWORD*)(uintptr_t)QL_PROXY;
-static volatile LONG g_qlOn, g_qlShadow, g_qlTime;
-static volatile LONG g_qlLots, g_qlWalks, g_qlBad;
+static QlLotByIdFn g_qylLotById = (QlLotByIdFn)(uintptr_t)TS3A(0x00C62D40);
+static QlReserveFn g_qylReserve = (QlReserveFn)(uintptr_t)TS3A(0x00749950);
+static QlGrowFn g_qylGrow8 = (QlGrowFn)(uintptr_t)TS3A(0x00D53FA0), g_qylGrow4 = (QlGrowFn)(uintptr_t)TS3A(0x00B7B1E0);
+static QlIsInstFn g_qylIsInst = (QlIsInstFn)(uintptr_t)TS3A(0x00EA3820);  // through the entry: a detour there still runs
+static QlLotFn g_qylLotOrig = (QlLotFn)(uintptr_t)QL_LOT;
+static QlFindFn g_qylFindOrig = (QlFindFn)(uintptr_t)QL_FIND;
+static QlWalkFn g_qylWalkOrig = (QlWalkFn)(uintptr_t)QL_WALK;
+static u8* const* g_qylMgr = (u8* const*)(uintptr_t)TS3A(0x011ECBC4);
+static const DWORD* g_qylBit = (const DWORD*)(uintptr_t)TS3A(0x011ECF08);
+static const DWORD* g_qylProxy = (const DWORD*)(uintptr_t)QL_PROXY;
+static volatile LONG g_qylOn, g_qylShadow, g_qylTime;
+static volatile LONG g_qylLots, g_qylWalks, g_qylBad;
 struct QlClock { unsigned __int64 cyc; DWORD calls, items; };
-static QlClock g_qlClk[2][2];  // [off / on][lot, class walk]; sim thread only
+static QlClock g_qylClk[2][2];  // [off / on][lot, class walk]; sim thread only
 
 #define QL_PF(p) _mm_prefetch((const char*)(p), _MM_HINT_T0)
 static __forceinline DWORD QlD(const void* p, DWORD off) { return *(const DWORD*)((const u8*)p + off); }
@@ -69,14 +69,14 @@ static __forceinline u8* QlComp(const u8* obj, DWORD bit) {
 
 static DWORD QlLotRun(DWORD lo, DWORD hi, DWORD room, QlOut& o) {
     DWORD items = 0;
-    u8* const mgr = *g_qlMgr;
-    u8* const lot = mgr ? g_qlLotById(mgr, NULL, lo, hi, 0) : NULL;
+    u8* const mgr = *g_qylMgr;
+    u8* const lot = mgr ? g_qylLotById(mgr, NULL, lo, hi, 0) : NULL;
     if (!lot) return 0;
     u8* const* p = *(u8* const**)(lot + 0x14);
     u8* const* e = *(u8* const**)(lot + 0x18);
-    if (!o.shadow) g_qlReserve(o.v, NULL, (DWORD)(e - p));
+    if (!o.shadow) g_qylReserve(o.v, NULL, (DWORD)(e - p));
     p = *(u8* const**)(lot + 0x14), e = *(u8* const**)(lot + 0x18);
-    const DWORD bit = *g_qlBit;
+    const DWORD bit = *g_qylBit;
     items += (DWORD)(e - p);
     for (; p != e; p++) {
         if (e - p > 8) QL_PF(p[8] + 8);
@@ -85,7 +85,7 @@ static DWORD QlLotRun(DWORD lo, DWORD hi, DWORD room, QlOut& o) {
             if (e - p > 8) QL_PF(p[8] + 0x38);
             if (QlD(QlComp(obj, bit), 0x20) != room) continue;  // no component = the game's own null read
         }
-        QlPut(o, obj + 8, 8, g_qlGrow8);
+        QlPut(o, obj + 8, 8, g_qylGrow8);
     }
     u8* const world = QlP(mgr, 0xB0);
     if (!world) return items;
@@ -106,32 +106,32 @@ static DWORD QlLotRun(DWORD lo, DWORD hi, DWORD room, QlOut& o) {
         for (DWORD k = 0; k < n; k++) {
             if (!c[k] || QlD(c[k], 8) != lo || QlD(c[k], 0xC) != hi) continue;
             if (room != 0xFFFFFFFF && (DWORD)(QlD(c[k], 0x20) == room) != room) continue;  // EA's test, kept
-            QlPut(o, p[i + k] + 8, 8, g_qlGrow8);
+            QlPut(o, p[i + k] + 8, 8, g_qylGrow8);
         }
     }
     return items;
 }
 
 static int __cdecl QlLot(DWORD lo, DWORD hi, DWORD room, QlVec* v) {
-    if (g_qlShadow) {
+    if (g_qylShadow) {
         const DWORD had = (DWORD)(v->e - v->b);
-        const int r = g_qlLotOrig(lo, hi, room, v);
+        const int r = g_qylLotOrig(lo, hi, room, v);
         QlOut o = {v, v->b + had, v->e, true, false};
         QlLotRun(lo, hi, room, o);
-        g_qlLots++;
-        if ((o.bad || o.at != o.end) && ++g_qlBad <= 20)
+        g_qylLots++;
+        if ((o.bad || o.at != o.end) && ++g_qylBad <= 20)
             Log("querylot: MISMATCH lot 0x%08lX%08lX room %ld: the game has %d ids, ours differs at %d", hi, lo, (LONG)room, r, (int)(o.at - v->b) / 8);
         return r;
     }
-    const LONG on = g_qlOn;
-    const unsigned __int64 t0 = g_qlTime ? __rdtsc() : 0;
+    const LONG on = g_qylOn;
+    const unsigned __int64 t0 = g_qylTime ? __rdtsc() : 0;
     int r;
     if (on) {
         QlOut o = {v, NULL, NULL, false, false};
         QlLotRun(lo, hi, room, o);
         r = (int)(v->e - v->b) >> 3;
-    } else r = g_qlLotOrig(lo, hi, room, v);
-    if (g_qlTime) g_qlClk[on ? 1 : 0][0].cyc += __rdtsc() - t0, g_qlClk[on ? 1 : 0][0].calls++, g_qlClk[on ? 1 : 0][0].items += r;
+    } else r = g_qylLotOrig(lo, hi, room, v);
+    if (g_qylTime) g_qylClk[on ? 1 : 0][0].cyc += __rdtsc() - t0, g_qylClk[on ? 1 : 0][0].calls++, g_qylClk[on ? 1 : 0][0].items += r;
     return r;
 }
 
@@ -147,8 +147,8 @@ static __forceinline void QlAhead(const u8* map, const DWORD* id, DWORD left) {
 }
 // The call at 0xD79990; the caller's count of ids left is its [esp+14h], +0x20 from our return address slot.
 static __declspec(noinline) void* __fastcall QlFind(u8* map, void* edx, void* out, const DWORD* id) {
-    if (g_qlOn) QlAhead(map, id, *(const DWORD*)((const u8*)_AddressOfReturnAddress() + 0x20));
-    return g_qlFindOrig(map, edx, out, id);
+    if (g_qylOn) QlAhead(map, id, *(const DWORD*)((const u8*)_AddressOfReturnAddress() + 0x20));
+    return g_qylFindOrig(map, edx, out, id);
 }
 
 static DWORD QlWalkRun(u8* self, u8* map, u8* klass, QlOut& o) {
@@ -171,52 +171,52 @@ static DWORD QlWalkRun(u8* self, u8* map, u8* klass, QlOut& o) {
             DWORD yes;
             if (vt && memo[h].vt == vt) yes = memo[h].yes;
             else {
-                yes = g_qlIsInst(obj, klass) != NULL;
-                if (vt && QlD((const void*)(uintptr_t)vt, 0) != *g_qlProxy) memo[h].vt = vt, memo[h].yes = yes;
+                yes = g_qylIsInst(obj, klass) != NULL;
+                if (vt && QlD((const void*)(uintptr_t)vt, 0) != *g_qylProxy) memo[h].vt = vt, memo[h].yes = yes;
             }
             if (!yes) continue;
             const u8* g = first;
             while (g != gone && (QlD(g, 8) != QlD(nd, 0) || QlD(g, 0xC) != QlD(nd, 4))) g = QlP(g, 0);
-            if (g == gone) QlPut(o, nd + 0xC, 4, g_qlGrow4);
+            if (g == gone) QlPut(o, nd + 0xC, 4, g_qylGrow4);
         }
     }
     return items;
 }
 
 static void __fastcall QlWalk(u8* self, void* edx, u8* map, u8* klass, QlVec* v) {
-    if (g_qlShadow) {
+    if (g_qylShadow) {
         const DWORD had = (DWORD)(v->e - v->b);
-        g_qlWalkOrig(self, edx, map, klass, v);
+        g_qylWalkOrig(self, edx, map, klass, v);
         QlOut o = {v, v->b + had, v->e, true, false};
         QlWalkRun(self, map, klass, o);
-        g_qlWalks++;
-        if ((o.bad || o.at != o.end) && ++g_qlBad <= 20)
+        g_qylWalks++;
+        if ((o.bad || o.at != o.end) && ++g_qylBad <= 20)
             Log("querylot: MISMATCH class walk 0x%08lX: the game has %d objects, ours differs at %d", (DWORD)(uintptr_t)klass, (int)(v->e - v->b) / 4, (int)(o.at - v->b) / 4);
         return;
     }
-    const LONG on = g_qlOn;
-    const unsigned __int64 t0 = g_qlTime ? __rdtsc() : 0;
+    const LONG on = g_qylOn;
+    const unsigned __int64 t0 = g_qylTime ? __rdtsc() : 0;
     if (on) {
         QlOut o = {v, NULL, NULL, false, false};
         QlWalkRun(self, map, klass, o);
-    } else g_qlWalkOrig(self, edx, map, klass, v);
-    if (g_qlTime) g_qlClk[on ? 1 : 0][1].cyc += __rdtsc() - t0, g_qlClk[on ? 1 : 0][1].calls++;
+    } else g_qylWalkOrig(self, edx, map, klass, v);
+    if (g_qylTime) g_qylClk[on ? 1 : 0][1].cyc += __rdtsc() - t0, g_qylClk[on ? 1 : 0][1].calls++;
 }
 
-static DWORD g_qlTick;
-static LONG g_qlLines;
+static DWORD g_qylTick;
+static LONG g_qylLines;
 static void __cdecl QlPump() {
     const DWORD now = GetTickCount();
-    if (now - g_qlTick < (g_qlTime ? 60000u : 600000u)) return;
-    g_qlTick = now;
-    if (g_qlTime) {
-        QlClock* const c = g_qlClk[g_qlOn ? 1 : 0];
-        if (++g_qlLines <= 400)
-            Log("querylot: %s: lot lists %lu, %lu cycles each; class walks %lu, %lu cycles each", g_qlOn ? "on" : "off", c[0].calls,
+    if (now - g_qylTick < (g_qylTime ? 60000u : 600000u)) return;
+    g_qylTick = now;
+    if (g_qylTime) {
+        QlClock* const c = g_qylClk[g_qylOn ? 1 : 0];
+        if (++g_qylLines <= 400)
+            Log("querylot: %s: lot lists %lu, %lu cycles each; class walks %lu, %lu cycles each", g_qylOn ? "on" : "off", c[0].calls,
                 (DWORD)(c[0].calls ? c[0].cyc / c[0].calls : 0), c[1].calls, (DWORD)(c[1].calls ? c[1].cyc / c[1].calls : 0));
-        memset(c, 0, sizeof(g_qlClk[0]));
-        g_qlOn = !g_qlOn;
-    } else if (++g_qlLines <= 400) Log("querylot: shadow: lot lists %ld, class walks %ld, mismatches %ld", g_qlLots, g_qlWalks, g_qlBad);
+        memset(c, 0, sizeof(g_qylClk[0]));
+        g_qylOn = !g_qylOn;
+    } else if (++g_qylLines <= 400) Log("querylot: shadow: lot lists %ld, class walks %ld, mismatches %ld", g_qylLots, g_qylWalks, g_qylBad);
 }
 
 static bool ApplyQueryLot(const wchar_t* ini) {
@@ -225,7 +225,7 @@ static bool ApplyQueryLot(const wchar_t* ini) {
     const CallSite s[] = {{TS3A(0x00749C09), QL_LOT, (void*)QlLot},   {TS3A(0x00749D7B), QL_LOT, (void*)QlLot},
                           {TS3A(0x00D79990), QL_FIND, (void*)QlFind}, {TS3A(0x00D79A61), QL_WALK, (void*)QlWalk},
                           {TS3A(0x00D79A75), QL_WALK, (void*)QlWalk}};
-    g_qlShadow = mode == 2, g_qlTime = mode == 3, g_qlOn = mode == 1, g_qlTick = GetTickCount();
+    g_qylShadow = mode == 2, g_qylTime = mode == 3, g_qylOn = mode == 1, g_qylTick = GetTickCount();
     if (!PatchCalls("querylot", s, 5)) return false;
     if (mode != 1) SimPumpAdd(QlPump, "querylot: count line");
     return true;

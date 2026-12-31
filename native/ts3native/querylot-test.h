@@ -22,15 +22,15 @@ static void QltPush(QlVec* v, const void* val, DWORD n) {
     memcpy(v->e, val, n), v->e += n;
 }
 static int __cdecl QltLotRef(DWORD lo, DWORD hi, DWORD room, QlVec* v) {
-    u8* const lot = *g_qlMgr ? QltLotById(*g_qlMgr, NULL, lo, hi, 0) : NULL;
+    u8* const lot = *g_qylMgr ? QltLotById(*g_qylMgr, NULL, lo, hi, 0) : NULL;
     for (int w = 0; lot && w < 2; w++) {
-        const u8* const box = w ? QlP(*g_qlMgr, 0xB0) : lot;
+        const u8* const box = w ? QlP(*g_qylMgr, 0xB0) : lot;
         if (!box) break;
         for (u8** p = *(u8***)(box + 0x14); p != *(u8***)(box + 0x18); p++) {
             const u8* c = NULL;
-            if (*p && QlD(*p, 0x2C) & *g_qlBit) {
+            if (*p && QlD(*p, 0x2C) & *g_qylBit) {
                 DWORD k = 0;
-                for (DWORD b = 1; b < *g_qlBit; b <<= 1) k += (QlD(*p, 0x2C) & b) != 0;
+                for (DWORD b = 1; b < *g_qylBit; b <<= 1) k += (QlD(*p, 0x2C) & b) != 0;
                 c = QlP(*p, 0x34 + 4 * k);
             }
             if (!w && room != 0xFFFFFFFF && QlD(c, 0x20) != room) continue;
@@ -77,14 +77,14 @@ static u8* QltBox(DWORD n, bool world) {
 }
 static void QltSame(const QlVec& a, const QlVec& b) { assert(a.e - a.b == b.e - b.b && (a.e == a.b || !memcmp(a.b, b.b, a.e - a.b))); }
 static void TestQueryLot() {
-    g_qlLotById = QltLotById, g_qlReserve = QltReserve, g_qlGrow8 = QltGrow8, g_qlGrow4 = QltGrow4, g_qlIsInst = QltIsInst;
-    g_qlLotOrig = QltLotRef, g_qlWalkOrig = QltWalkRef;
-    g_qlMgr = &g_qltMgr, g_qlBit = &g_qltBitV, g_qlProxy = &g_qltProxyV;
+    g_qylLotById = QltLotById, g_qylReserve = QltReserve, g_qylGrow8 = QltGrow8, g_qylGrow4 = QltGrow4, g_qylIsInst = QltIsInst;
+    g_qylLotOrig = QltLotRef, g_qylWalkOrig = QltWalkRef;
+    g_qylMgr = &g_qltMgr, g_qylBit = &g_qltBitV, g_qylProxy = &g_qltProxyV;
     static const DWORD kN[] = {0, 1, 7, 8, 9, 15, 16, 17, 31, 32, 33, 100};
     static const DWORD kRoom[] = {0xFFFFFFFF, 0, 1, 2};
     LONG found = 0;
     for (int t = 0; t < 400; t++) {
-        g_qltUsed = 0, g_qlOn = 1, g_qlShadow = 0;
+        g_qltUsed = 0, g_qylOn = 1, g_qylShadow = 0;
         g_qltMgr = t == 5 ? NULL : QltNew(0xC0);
         g_qltLot = QltBox(kN[QltRnd(12)], false);
         if (g_qltMgr && t % 10) QltSet(g_qltMgr, 0xB0, QltA(QltBox(kN[t % 12], true)));
@@ -92,13 +92,13 @@ static void TestQueryLot() {
         QlVec a = {0, 0, 0}, b = {0, 0, 0};
         assert(QlLot(lo, 0, room, &a) == QltLotRef(lo, 0, room, &b));
         QltSame(a, b), found += (LONG)(a.e - a.b);
-        g_qlShadow = 1, QlLot(lo, 0, room, &a);  // appends to what is there; equal
-        assert(!g_qlBad);
+        g_qylShadow = 1, QlLot(lo, 0, room, &a);  // appends to what is there; equal
+        assert(!g_qylBad);
     }
     assert(found > 1000);
     static const DWORD kB[] = {1, 2, 6, 7, 12, 13, 14, 97};
     for (int t = 0; t < 400; t++) {
-        g_qltUsed = 0, g_qlOn = 1, g_qlShadow = 0;
+        g_qltUsed = 0, g_qylOn = 1, g_qylShadow = 0;
         const DWORD nb = kB[t % 8], cnt = QltRnd(150);
         u8 *const self = QltNew(0xC10), *const map = QltNew(0x20), *const bk = QltNew(nb * 4 + 4), *const klass = QltNew(0x70), *vt[90];
         QltSet(map, 4, QltA(bk)), QltSet(map, 8, nb), QltSet(bk, nb * 4, 0xFFFFFFFF), QltSet(self, 0xC04, QltA(self + 0xC04));
@@ -118,8 +118,8 @@ static void TestQueryLot() {
         QlVec a = {0, 0, 0}, b = {0, 0, 0};
         QlWalk(self, NULL, map, klass, &a), QltWalkRef(self, NULL, map, klass, &b);
         QltSame(a, b);
-        g_qlShadow = 1, QlWalk(self, NULL, map, klass, &a);
-        assert(!g_qlBad);
+        g_qylShadow = 1, QlWalk(self, NULL, map, klass, &a);
+        assert(!g_qylBad);
         DWORD ids[26];  // look-ahead at every distance from the end: never past the last id, the map unchanged
         for (int i = 0; i < 26; i++) ids[i] = QltRnd(200);
         for (DWORD l = 1; l <= 13; l++) QlAhead(map, ids + 26 - 2 * l, l);
@@ -130,7 +130,7 @@ static void TestQueryLot() {
     v.b = (u8*)two, v.e = v.cap = (u8*)(two + 2);
     QlOut o = {&v, v.b, v.e, true, false};
     const DWORD wrong[2] = {1, 3};
-    QlPut(o, wrong, 8, g_qlGrow8);
+    QlPut(o, wrong, 8, g_qylGrow8);
     assert(o.bad && o.at == v.b);
-    g_qlOn = g_qlShadow = 0, g_qlLots = g_qlWalks = 0;
+    g_qylOn = g_qylShadow = 0, g_qylLots = g_qylWalks = 0;
 }
