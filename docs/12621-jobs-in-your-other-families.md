@@ -1,6 +1,6 @@
 # 12621. Jobs in your other families (2026-12-31)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/PlayedJobs.cs`, checks in `PlayedJobsChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-31 (forced run solo-2322b). Source `mods/ts3fixes/src/PlayedJobs.cs`, checks in `PlayedJobsChecks.cs`. No tuning file changes, nothing new in a save.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 | Switch | Default | Counters (would / kept / errors) |
@@ -26,3 +26,17 @@ While EA fills a workplace, a Sim of a household the player has played, and does
 The list of played households is the one of the save clean-up (`PlayedHouseholds.cs`). A Sim who already works at the same place may still become a coworker or the boss: that changes nothing about the job.
 
 Jobs given by story progression are not touched.
+
+## Result (2026-12-31, run solo-2322b)
+
+Sunset Valley, simler90's core in the game, switch off then on in one load, errors 0. All 30 other families of the town were marked as played.
+
+| An adult of the active family starts four jobs | Off | On (four other careers) |
+|---|---|---|
+| Sims of played families asked | 12 | 9 |
+| of these hired | 12 | 0 |
+| Coworkers of the new worker, all four jobs together | 14 | 9 |
+
+Real: EA's job start and its search for coworkers and a boss. Simulated: the mark "played". Not seen in either arm: a Sim with a job who is moved to another workplace; the same hook answers there. Not tested: the police stations of a private eye.
+
+The first run (solo-2322a) proved nothing with the switch on: the first arm had filled the same workplaces.

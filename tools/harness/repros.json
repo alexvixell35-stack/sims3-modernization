@@ -316930,7 +316930,7 @@
     "bug": "a Sim of another played family is given a job as a coworker (docs/12621)",
     "fix": "ts3fixes PlayedJobs.cs: playedjobs (default on), docs/12621",
     "save": "Baseline-SV-Spring",
-    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2322b).",
     "expect": "the other families of the town are marked as played; an adult of the active family starts four jobs, and EA looks for coworkers and a boss each time. off: Sims of the marked families are hired or moved, BROKEN. on: none is, and the Sim still has coworkers, FIXED.",
     "switches": [
       "playedjobs"
