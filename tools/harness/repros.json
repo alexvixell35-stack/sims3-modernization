@@ -316930,7 +316930,7 @@
     "bug": "a prom date who grew up before the prom still counts (docs/12632)",
     "fix": "ts3fixes PromGrown.cs: promgrown (default on), docs/12632",
     "save": "Baseline-SV-Spring",
-    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2335a).",
     "expect": "A prom with two pairs: two teens, and a teen with a young adult. off: both pairs count, BROKEN. on: only the teens, FIXED.",
     "switches": [
       "promgrown"
