@@ -1,6 +1,6 @@
 # 12659. A second home sold at its old price, and a payout that stops at the resort (2026-12-31)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/SecondHomeValue.cs` and `ResortPayout.cs`, checks in `SecondHomeValueChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-31 (forced run solo-2369a). Sources `mods/ts3fixes/src/SecondHomeValue.cs` and `ResortPayout.cs`, checks in `SecondHomeValueChecks.cs`. No tuning file changes, nothing new in a save.
 Two bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -42,3 +42,15 @@ Not covered: money lost in earlier sales or weeks, a second home that two famili
 
 - `secondhomevalue-force`: an empty house becomes the family's second home at today's price and gets a stereo. A step later the game's end of a build visit and its fix-up after a load run. Then the stereo leaves the house, and the game's sum for moving away and its sale run. If the stereo makes no difference to the lot's worth in the same step, the test puts 500 on the stored value instead and says so. Money, house and stereo are put back. The packing for another town itself is not run, it uses the same look at the house.
 - `resortpayout-force`: the game's Monday payout for a venue alone, then for a venue behind a resort. Forced: both properties exist only for the call, and the resort's missing lot is a made-up number, not a journey to Oasis Landing.
+
+## Result (2026-12-31, run solo-2369a)
+
+Sunset Valley, simler90's core installed. All checks passed, no errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `secondhomevalue` | Second home bought for 16,230, then a stereo bought there (worth 16,380) | Value stays 16,230 after a build visit and after a load | 16,380 both times |
+| `secondhomevalue` | The stereo is taken away again, then the house is sold | Sold for 16,230 | The same: no money for things that are gone |
+| `resortpayout` | Monday's pay of 3,650 for a venue behind a resort in another world | 0 paid, the payout ends with an error | 3,650 paid, no error |
+
+Forced: the end of a build visit, the step after a load and the Monday payout are called by the test, and the resort has a made-up lot number in place of a trip to Oasis Landing. Not seen in a natural run.

@@ -316930,7 +316930,7 @@
     "bug": "a second home sells for the price of the day it was bought (docs/12659)",
     "fix": "ts3fixes SecondHomeValue.cs: secondhomevalue (default on, EA bug fix), docs/12659",
     "save": "any world",
-    "note": "A selected Sim and an empty house for sale in the home town. The numbers depend on the house. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A selected Sim and an empty house for sale in the home town. The numbers depend on the house. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2369a).",
     "expect": "A second home gets a stereo, then the end of a build visit and the fix-up after a load run; the stereo is taken away and the house is sold. off: the old price each time, BROKEN. on: the new worth, and at the sale the worth without the stereo, FIXED.",
     "switches": [
       "secondhomevalue"
@@ -317145,7 +317145,7 @@
     "bug": "a resort in another world ends the weekly payout (docs/12659)",
     "fix": "ts3fixes ResortPayout.cs: resortpayout (default on, EA bug fix), docs/12659",
     "save": "any world",
-    "note": "A town with a venue that can be bought. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A town with a venue that can be bought. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2369a).",
     "expect": "The Monday payout runs for a venue alone and for a venue behind a resort whose lot is missing. off: the second gets nothing, BROKEN. on: both get the weekly income, FIXED.",
     "switches": [
       "resortpayout"
