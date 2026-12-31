@@ -1,6 +1,6 @@
 # 12636. The search for a way over water keeps its queue in order (`[WaterQueue]`, 2026-12-31)
 
-Status: **built, not yet run in game.** Native only (`ts3native.asi`), default on. Origin: a read of the engine's path search for wrong answers.
+Status: **run in game (2026-12-31), very small gain.** Native only (`ts3native.asi`), default on. Origin: a read of the engine's path search for wrong answers.
 
 ## The mistake [verified disassembly, Steam 1.67]
 
@@ -36,3 +36,15 @@ same function and shares no bytes with this.
 
 - `waterqueue-test.h` (`TestWaterQueue`): the old and the new bytes run on a stand-in stack frame with a heap and its copy.
 - In game: the length of the same ways over the sea, off and on.
+
+## Result (2026-12-31, runs ar-ef0 off, ar-ef4 on)
+
+| 60 ways over the sea, same start and end | Off | On |
+|---|---|---|
+| Swimming, all together | 71,724 m | 71,709 m |
+| By boat, all together | 71,714 m | 71,700 m |
+| Shorter / same / longer (swimming) | | 9 / 46 / 5 |
+| Largest differences | | 17.7 m shorter, 6.6 m longer |
+| Failed | 0 | 0 |
+
+One run each. The mistake in the code is certain, but on open sea it hardly shows. Narrow water with many obstacles was not measured.
