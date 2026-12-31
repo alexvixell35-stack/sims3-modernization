@@ -177,6 +177,8 @@ namespace Ts3Fixes
         static int sCiUrnOut, sCiUrnIn, sCiUrnDangling;
 
         static bool CiUrnsHeld(ulong lot) { return sCiUrns.ContainsKey(lot); }
+        // a held urn that is not live: its dead Sim cannot go back. Held alone proves nothing at a page-in's check, which runs before CiLotIn
+        static bool CiUrnsLost(ulong lot) { List<CiUrn> l; return sCiUrns.TryGetValue(lot, out l) && l.Exists(e => CiUrnLive(e.UrnId) == null); }
         static List<ulong> CiUrnLots() { return new List<ulong>(sCiUrns.Keys); }
         // right before EA's write (SgGraves): urns only, a career finds its building again by itself (EA's Career.OnLoadFixup)
         static void CiUrnsBack(ulong lot, bool isIn) { if (isIn) { CiResPageIn(lot); RsfPageIn(lot, false); } CiUrnsReattach(lot); }   // collision pairs first, as CiLotIn

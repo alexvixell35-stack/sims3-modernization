@@ -222,6 +222,7 @@ namespace Ts3Fixes
         static bool SimOn, SimHome; static bool RkExemptSimOn(Lot lot, bool homeOnly = false) { return SimHome || !homeOnly && SimOn; }
         static bool SaveInProgress() { return Saving; }
         static bool CiUrnsHeld(ulong id) { return Graves.Contains(id); }
+        static bool CiUrnsLost(ulong id) { return Graves.Contains(id) && Stuck.Contains(id); }
         static void CiUrnsBack(ulong id, bool isIn) { if (GraveThrows) { GraveThrows = false; throw new InvalidOperationException(); } Back.Add(isIn ? id : id + 1000); if (!Stuck.Contains(id)) Graves.Remove(id); }
         static string GravesAt(bool travel, string kind) { Back.Clear(); Log.Clear(); SgRefuse(travel, kind); Back.Sort(); return string.Join(",", Back.ConvertAll(v => v.ToString()).ToArray()); }
         static long CbNowUs() { return DateTime.UtcNow.Ticks / 10; }
@@ -361,6 +362,10 @@ namespace Ts3Fixes
             CloudedSaveGuardCore.MoveCancels = true; Ok(GravesAt(false, CloudedSaveGuardCore.kMove) == "", "graves: a move save that is refused"); CloudedSaveGuardCore.MoveCancels = false;
             Stuck.Add(10); Ok(GravesAt(true, "travel save") == "1010" && Logged("ERROR graves lot=0x000000000000000A") && Logged("in no save"), "graves: a Sim without a live grave is named"); Stuck.Clear();
             Graves.Clear(); Graves.AddRange(Us(10, 20)); GraveThrows = true; Ok(GravesAt(true, "travel save") == "20" && Logged("graves threw"), "graves: a throw does not stop the next lot");
+            // a re-clouded lot is judged before its dead Sims go back (RcFinish)
+            Graves.Clear(); Back.Clear(); Reset(); CloudedIc.Marks.Clear(); Graves.Add(10); Live = Ls(L(1, "A"));
+            SgJudge(K(10, 1), Ls(L(1, "A")), null, 0); Ok(sSgShort.Count == 0 && string.Join(",", CloudedIc.Marks.ToArray()) == "-10", "graves: a whole lot whose Sims are still to go back is not short");
+            Stuck.Add(10); SgJudge(K(10, 1), Ls(L(1, "A")), null, 0); Ok(sSgShort.Count == 1 && string.Join(",", CloudedIc.Marks.ToArray()) == "-10,+10", "graves: a grave that did not come back is short"); Stuck.Clear();
             Graves.Clear(); Back.Clear(); Reset();
         }
 
