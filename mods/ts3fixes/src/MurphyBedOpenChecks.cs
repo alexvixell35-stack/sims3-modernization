@@ -21,7 +21,7 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         static MurphyBed sMboBed; static Sim sMboWho, sMboOther; static InteractionInstance sMboRun; static Vector3 sMboSpot;
-        static bool sMboHold, sMboFound; static readonly Dictionary<FieldInfo, object> sMboTuned = new Dictionary<FieldInfo, object>();
+        static bool sMboHold, sMboFound, sMboAlone, sMboWay; static readonly Dictionary<FieldInfo, object> sMboTuned = new Dictionary<FieldInfo, object>();
 
         static void MboTune(Type t, string field, object v)
         {
@@ -42,7 +42,7 @@ namespace Ts3Fixes
         static string MboPlace(Sim me)
         {
             MboBack();
-            sMboWho = me; sMboFound = false;
+            sMboWho = me; sMboFound = false; sMboWay = false;
             foreach (object o in UserToolUtils.GetObjectProductListFiltered(3221225471u, 4026531839u, ulong.MaxValue, ulong.MaxValue, ulong.MaxValue, 0, uint.MaxValue, 0, 0))
             {
                 BuildBuyProduct p = o as BuildBuyProduct;
@@ -57,25 +57,79 @@ namespace Ts3Fixes
                 if (go != null) go.Destroy();
             }
             if (sMboBed == null) return "no Murphy bed in the catalogue";
-            // a new bed is open, so the search finds room for the whole of it
-            Vector3 pos = me.Position, fwd = Vector3.UnitZ;
-            if (!GlobalFunctions.FindGoodLocationNearby(sMboBed, ref pos, ref fwd)) return "no room for the bed";
+            return MboPut(0) ? null : "no room for the bed";
+        }
+
+        // the bed near its puller, closed; k turns it and moves the search a little further away each time
+        static bool MboPut(int k)
+        {
+            double a = k * Math.PI / 6;
+            Vector3 fwd = new Vector3((float)Math.Sin(a), 0f, (float)Math.Cos(a)), pos = sMboWho.Position + fwd * (k % 3 * 2f);
+            uint hash = (uint)sMboHash.GetValue(null);
+            sMboBed.SetGeometryState("bedOpened"); sMboBed.EnableFootprint(hash); // open, so the search finds room for the whole of it
+            if (!GlobalFunctions.FindGoodLocationNearby(sMboBed, ref pos, ref fwd)) return false;
             sMboBed.SetPosition(pos); sMboBed.SetForward(fwd); sMboBed.AddToWorld();
-            sMboBed.IsOpen = false; sMboBed.SetGeometryState("bedClosed"); sMboBed.DisableFootprint((uint)sMboHash.GetValue(null));
-            return null;
+            sMboBed.IsOpen = false; sMboBed.SetGeometryState("bedClosed"); sMboBed.DisableFootprint(hash);
+            return true;
         }
 
         static void MboOrder(bool alone)
         {
             InteractionDefinition d = (InteractionDefinition)sMboPull.GetField("Singleton", kMboAny).GetValue(null);
             sMboRun = d.CreateInstance(sMboBed, sMboWho, new InteractionPriority(InteractionPriorityLevel.UserDirected), alone, true);
-            sMboWho.InteractionQueue.CancelAllInteractions();
             sMboWho.InteractionQueue.Add(sMboRun);
+        }
+
+        // The puller first looks for a place of the bed whose pulling spot he can walk to (the game's own question), then gets his order.
+        [DoesntRequireTuning]
+        public class MboFindWay : Interaction<Sim, Sim>
+        {
+            public static readonly InteractionDefinition Singleton = new Definition();
+
+            [DoesntRequireTuning]
+            public sealed class Definition : InteractionDefinition<Sim, Sim, MboFindWay>
+            {
+                protected override string GetInteractionName(Sim a, Sim target, InteractionObjectPair iop) { return "Find a way (test)"; }
+                protected override bool Test(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return true; }
+            }
+
+            protected override bool Run()
+            {
+                for (int k = 0; k < 12 && !sMboWay; k++)
+                {
+                    if (sMboBed == null) return false;
+                    bool room = MboPut(k);
+                    Simulator.Sleep(10u);
+                    if (sMboBed == null) return false;
+                    string why = "no room";
+                    if (room)
+                    {
+                        Route route = Actor.CreateRoute();
+                        route.PlanToSlot(sMboBed, Slot.RoutingSlot_5);
+                        sMboWay = route.PlanResult.Succeeded();
+                        why = route.PlanResult.mType.ToString();
+                    }
+                    Vector3 at = sMboBed.GetPositionOfSlot(Slot.RoutingSlot_5);
+                    DiagLine("murphybed way " + k + ": " + why + ", from the Sim " + (at - Actor.Position).Length() + " m, room of the spot " + sMboBed.RoomId + ", of the Sim " + Actor.RoomId);
+                }
+                if (!sMboWay) return true;
+                if (sMboAlone) MboOrder(true);
+                else if (sMboOther != null) sMboOther.InteractionQueue.Add(MboStand.Singleton.CreateInstance(sMboOther, sMboOther, new InteractionPriority(InteractionPriorityLevel.MaxDeath), false, false));
+                return true;
+            }
+        }
+
+        static void MboSend(bool alone)
+        {
+            sMboAlone = alone;
+            sMboWho.InteractionQueue.CancelAllInteractions();
+            sMboWho.InteractionQueue.Add(MboFindWay.Singleton.CreateInstance(sMboWho, sMboWho, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
         }
 
         // null when the order is over, else why not
         static string MboEnded()
         {
+            if (sMboBed != null && !sMboWay) return "no place found whose pulling spot can be reached";
             if (sMboBed == null || sMboRun == null || sMboWho == null || sMboWho.HasBeenDestroyed) return "nothing was started";
             foreach (InteractionInstance i in sMboWho.InteractionQueue.InteractionList) if (i == sMboRun) return "the order is still running";
             return null;
@@ -153,15 +207,15 @@ namespace Ts3Fixes
             {
                 MboTune(typeof(MurphyBed), "kChanceOfDeathWhenFalling", 1000);
                 MboTune(typeof(MurphyBed), "kBaseChanceOfGettingClinophobiaBuff", 1000);
-                MboOrder(true);
-                return "closed bed placed, Sim sent on his own: " + sMboRun.Autonomous;
+                MboSend(true);
+                return "closed bed placed, Sim sent on his own: " + sMboAlone;
             }
             MboTune(sMboPull, "kShooRetries", 1);
             foreach (Sim s in me.Household.Sims) if (s != me && s.IsHuman && s.SimDescription.TeenOrAbove && s.LotCurrent == me.LotCurrent) sMboOther = s;
             if (sMboOther == null) { MboBack(); return "no second Sim at home"; }
             sMboHold = true;
             sMboOther.InteractionQueue.CancelAllInteractions();
-            sMboOther.InteractionQueue.Add(MboStand.Singleton.CreateInstance(sMboOther, sMboOther, new InteractionPriority(InteractionPriorityLevel.MaxDeath), false, false));
+            MboSend(false);
             return "closed bed placed, second Sim sent under it: True";
         }
 
