@@ -7,7 +7,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Harness check of SpotWho.cs (docs/12623). Real: the game's own routability plan, SafeSpot and its memory. Nobody is moved.
+    // Harness check of SpotWho.cs (docs/12623). Real: the game's own routability plan, SafeSpot and its memory. For "arrive" the visitor stands on the spot for one question and is put back in the same step.
     public static partial class Fixes
     {
         static bool SwoReal(Sim s, Lot lot, Vector3 p)
@@ -78,6 +78,47 @@ namespace Ts3Fixes
             return "a spot only the resident can leave: False; verdict: SETUP";
         }
 
+        // the natural case: the visitor himself is asked while he is elsewhere and gets a yes; standing there he gets a no
+        static bool SwoThere(Sim s, Lot lot, Vector3 p)
+        {
+            Vector3 was = s.Position; s.SetPosition(p);
+            try { return SwoReal(s, lot, p); } finally { s.SetPosition(was); }
+        }
+        static string SwoArrive()
+        {
+            int lots = 0, asked = 0, t0 = System.Environment.TickCount;
+            foreach (Lot lot in LotManager.AllLots)
+            {
+                if (lot.IsWorldLot || !lot.IsResidentialLot || lot.Household == null || lot.HasVirtualResidentialSlots || lot.IsHouseboatLot() || lot == Household.ActiveHouseholdLot) continue;
+                if (System.Environment.TickCount - t0 > 25000) break;
+                Sim guest = null;
+                foreach (Sim s in LotManager.Actors)
+                    if (SwoAsk(s) && s.Household != lot.Household && s.LotCurrent != lot && !s.IsGreetedOnLot(lot) && !lot.CanSimTreatAsHome(s) && s.Posture == s.Standing && ProfileOf(s).Ok) { guest = s; break; }
+                if (guest == null) continue;
+                lots++;
+                foreach (Vector3 p in SwoTerrace(lot))
+                {
+                    asked++;
+                    if (!SwoReal(guest, lot, p) || SwoThere(guest, lot, p)) continue;
+                    sSpotVerdicts.Clear(); SwoClear();
+                    long h = SaveHold.Put(new SpotHold(Verdicts(lot, guest), ProfileOf(guest)));
+                    bool stored;
+                    try { sSpotCheckTick = -1; stored = SpotVerdictH(guest, lot, h, p, true, false, true) == true; SsStoreFwd(h, p, guest.ForwardVector); }
+                    finally { SaveHold.Drop(h); }
+                    if (!stored) continue;
+                    sSpotCheckTick = -1;
+                    Vector3 pos, fwd;
+                    if (!SafeSpot(guest, lot, lot.EntryPoint(), out pos, out fwd, "spotwho check", false)) continue;
+                    bool leave = SwoThere(guest, lot, pos);
+                    sSpotVerdicts.Clear(); SwoClear();
+                    DiagLine("spotwho arrive numbers: lots " + lots + ", spots asked " + asked + ", arrival spot " + (int)(pos - p).Length() + " m from the terrace, height over ground " + (pos.y - World.GetTerrainHeight(pos.x, pos.z)) + ", ms " + (System.Environment.TickCount - t0));
+                    return "terrace says yes from afar and no on the spot: True, visitor gets an arrival spot: True, visitor can leave it: " + leave + "; verdict: " + (leave ? "FIXED" : "BROKEN");
+                }
+            }
+            DiagLine("spotwho arrive numbers: lots " + lots + ", spots asked " + asked + ", nothing usable, ms " + (System.Environment.TickCount - t0));
+            return "terrace says yes from afar and no on the spot: False; verdict: SETUP";
+        }
+
         public static object SpotWhoCheck(string what)
         {
             string line = "spotwho " + what + " (switch " + (ShortcutOn("spotwho") ? "on" : "off") + "): ";
@@ -88,7 +129,7 @@ namespace Ts3Fixes
                 else
                 {
                     for (int i = 0; i < 3; i++) c[kSwoWould + i] = 0;
-                    line += SwoRun();
+                    line += what == "arrive" ? SwoArrive() : SwoRun();
                 }
             }
             catch (Exception ex) { line += "failed: " + ex.GetType().Name + " " + ex.Message; }

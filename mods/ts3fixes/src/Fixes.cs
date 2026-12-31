@@ -5114,6 +5114,7 @@ namespace Ts3Fixes
                 if (!SsAlive(h)) break;
                 if (!found) continue;
                 if (noPool && BelowGroundOutdoors(pos)) { c[2700]++; continue; }
+                if (SwoTrap(lot, sim, pos)) continue;  // spotwho (docs/12623)
                 if (verify && (pos - start).Length() > 0.5f) c[92]++;
                 int plans0 = c[39];
                 long tk = Sims3.Gameplay.Utilities.SimClock.CurrentTicks;

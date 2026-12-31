@@ -316931,7 +316931,7 @@
     "fix": "ts3fixes SpotWho.cs: spotwho (default on), docs/12623",
     "save": "Baseline-SV-Spring",
     "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2325b).",
-    "expect": "A resident of a home gets a spot approved that visitors cannot leave; then a visitor asks for an arrival spot there. off: he gets the resident spot, BROKEN. on: he gets one he can leave, FIXED.",
+    "expect": "A resident of a home gets a spot approved that visitors cannot leave; then a visitor asks for an arrival spot there. off: he gets the resident spot, BROKEN. on: he gets one he can leave, FIXED. Then a visitor who is still elsewhere is asked himself about such a terrace: yes from afar, no when he stands there. off: he arrives there. on: he does not.",
     "switches": [
       "spotwho"
     ],
@@ -317008,6 +317008,32 @@
         "note": "off arm counters"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpotWhoCheck",
+          "args": [
+            "arrive"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): terrace.*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 90,
+        "note": "off arm: the visitor himself, asked while he was elsewhere"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpotWhoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
         "cmd": "patches",
         "args": {
           "spotwho": true
@@ -317037,6 +317063,32 @@
         },
         "waitS": 2,
         "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpotWhoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpotWhoCheck",
+          "args": [
+            "arrive"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): terrace.*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 90,
+        "note": "on arm: the visitor himself, asked while he was elsewhere"
       },
       {
         "cmd": "reflect_call",
@@ -317093,6 +317145,22 @@
         ],
         "noMatch": [
           "spotwho result (switch on): would 121040=1, done 121041=1, errors 121042=2"
+        ]
+      },
+      "\\(switch off\\): terrace.*verdict: BROKEN": {
+        "match": [
+          "spotwho arrive (switch off): terrace says yes from afar and no on the spot: True, visitor gets an arrival spot: True, visitor can leave it: False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "spotwho arrive (switch on): terrace says yes from afar and no on the spot: True, visitor gets an arrival spot: True, visitor can leave it: True; verdict: FIXED"
+        ]
+      },
+      "\\(switch on\\): terrace.*verdict: FIXED": {
+        "match": [
+          "spotwho arrive (switch on): terrace says yes from afar and no on the spot: True, visitor gets an arrival spot: True, visitor can leave it: True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "spotwho arrive (switch off): terrace says yes from afar and no on the spot: True, visitor gets an arrival spot: True, visitor can leave it: False; verdict: BROKEN"
         ]
       }
     }

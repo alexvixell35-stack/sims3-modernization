@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
+using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
@@ -10,12 +11,14 @@ namespace Ts3Fixes
     // SpotVerdicts (Fixes.cs) remembers for a sim-day whether a Sim can walk away from a spot of a lot. The answer depends on who asks: a resident
     // walks through the house, a visitor finds the same doors locked. The memory was one per lot, so a roof terrace approved for a resident was
     // handed to a visitor as an arrival spot (ShortcutToLot), and the stuck watchdog believed the visitor could leave.
-    // Here: one memory per lot and kind of visitor. The active household's lot has one per Sim (the player locks doors per Sim), a lot with
+    // The answer also depends on where he stands: EA forbids every front door of a home to an uninvited visitor who stands outside on that lot
+    // (SimRoutingComponent, before each plan), and a roof terrace is outside. Asked while he is still elsewhere, the plan goes through the doors.
+    // Here: an uninvited visitor gets no raised outdoor spot (SwoTrap), and one memory per lot and kind of visitor. The active household's lot has one per Sim (the player locks doors per Sim), a lot with
     // apartments one per household.
     public static partial class Fixes
     {
         const int kSwoWould = 121040;  // asks that would read another visitor's answers (off) / kept apart (on) / errors
-        const ulong kSwoHome = 1, kSwoGreeted = 2, kSwoStranger = 3, kSwoStaff = 4, kSwoPublic = 5;
+        const ulong kSwoHome = 1, kSwoGreeted = 2, kSwoStranger = 3, kSwoStaff = 4, kSwoPublic = 5, kSwoOnLot = 6;
         static readonly Dictionary<ulong, Dictionary<ulong, SpotVerdicts>> sSwo = new Dictionary<ulong, Dictionary<ulong, SpotVerdicts>>();  // who -> lot -> verdicts
         static readonly Dictionary<ulong, ulong> sSwoFirst = new Dictionary<ulong, ulong>();  // lot -> who asked first (counting only)
 
@@ -25,7 +28,7 @@ namespace Ts3Fixes
             if (d == null) return kSwoStranger;
             if (lot == Household.ActiveHouseholdLot) return d.SimDescriptionId;
             if (lot.HasVirtualResidentialSlots) return sim.Household != null ? sim.Household.HouseholdId : kSwoStranger;
-            if (lot.IsResidentialLot) return lot.CanSimTreatAsHome(sim) ? kSwoHome : sim.IsGreetedOnLot(lot) ? kSwoGreeted : kSwoStranger;
+            if (lot.IsResidentialLot) return lot.CanSimTreatAsHome(sim) ? kSwoHome : sim.IsGreetedOnLot(lot) ? kSwoGreeted : sim.LotCurrent == lot ? kSwoOnLot : kSwoStranger;
             return d.AssignedRole != null || sim.Service != null ? kSwoStaff : kSwoPublic;
         }
 
@@ -45,6 +48,19 @@ namespace Ts3Fixes
                 return sSwo[who] = new Dictionary<ulong, SpotVerdicts>();
             }
             catch (Exception) { PatchCounters()[kSwoWould + 2]++; return sSpotVerdicts; }
+        }
+        // an arrival spot an uninvited visitor could not leave: outdoors above the ground on somebody's home
+        static bool SwoTrap(Lot lot, Sim sim, Vector3 pos)
+        {
+            try
+            {
+                if (!lot.IsResidentialLot || lot.CanSimTreatAsHome(sim) || sim.IsGreetedOnLot(lot)) return false;
+                if (Sims3.Gameplay.GlobalFunctions.IsInside(pos.x, pos.y, pos.z, 0f) || pos.y - World.GetTerrainHeight(pos.x, pos.z) < 1.5f) return false;
+                bool on = ShortcutOn("spotwho");
+                PatchCounters()[on ? kSwoWould + 1 : kSwoWould]++;
+                return on;
+            }
+            catch (Exception) { PatchCounters()[kSwoWould + 2]++; return false; }
         }
         static void SwoClear() { sSwo.Clear(); sSwoFirst.Clear(); }
 
