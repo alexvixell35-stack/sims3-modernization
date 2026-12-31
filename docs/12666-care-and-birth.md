@@ -1,6 +1,6 @@
 # 12666. Sitter, litter and alien baby: three things that never come to an end (2026-12-31)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/CareBirth.cs` and `CareBirthChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: proven in game 2026-12-31 (forced run solo-2376d). Sources `mods/ts3fixes/src/CareBirth.cs` and `CareBirthChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
 Three bugs of the game.
 
 | Switch | Default | Counters |
@@ -46,3 +46,20 @@ From the code the repo man looked as if he could teleport to the same object for
 - `sitterchat-force`: a sitter, a lonely toddler and a lonely child made for the test, looked at one after the other as the game does. The rest of the look round, with the rule about rooms without a child, is not part of this test. With a core mod that has the rule already, the check says so and works the game's rule out itself; only our part answers then, which is a SIMULATED proof. It also makes sure that the real method leaves her alone there. For a real proof the test must run without that mod.
 - `litterbroken-force`: two dogs, the game's own pregnancy and litter, then the clean-up of a birth whose animation has not run. A real pregnancy must be left alone by the repair after a load.
 - `alienbabyback-force`: one refused baby not in his arms, one whose put-down is cancelled, and one of his own household, which must stay. Some seconds later the test reads who is still there.
+
+## Result (2026-12-31, run solo-2376d)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `sitterchat` | The sitter looks at a lonely toddler (simulated, see below) | Work broken off, no chat can be ordered | Work goes on |
+| `sitterchat` | The lonely older child further down the list | Gets no turn | Gets a turn |
+| `litterbroken` | A dog's birth is broken off | Not pregnant, still looks pregnant, also after a load | Neither |
+| `litterbroken` | A real pregnancy | Kept | Kept |
+| `alienbabyback` | Refused baby that is not in his arms | Not sent back | Sent back |
+| `alienbabyback` | Refused baby whose put-down is cancelled | Not sent back | Sent back |
+| `alienbabyback` | 20 seconds later | Both still there | Both gone, also from his family tree |
+| `alienbabyback` | His own baby | Stays | Stays |
+
+`sitterchat` is a simulated proof: simler90's core has this rule already, so the check works out the game's own rule and only our part answers. The broken-off birth is the game's own clean-up, called directly. The repair after a load is the same step, called by the check, not a real load. Not seen in a natural run.

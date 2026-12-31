@@ -316930,7 +316930,7 @@
     "bug": "a lonely baby or toddler makes the sitter drop her work for a chat it cannot have, and older children get no turn (docs/12666)",
     "fix": "ts3fixes CareBirth.cs: sitterchat (default on, EA bug fix), docs/12666",
     "save": "any world",
-    "note": "A selected Sim at home. The sitter and the children are made for the test. With simler90's core mod the line reads \"a core mod has the rule already True\": the game's rule is then a stand-in, only our part is real. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A selected Sim at home. The sitter and the children are made for the test. With simler90's core mod the line reads \"a core mod has the rule already True\": the game's rule is then a stand-in, only our part is real. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2376d).",
     "expect": "A sitter looks at a lonely toddler and then at a lonely child. off: her work is broken off, no chat can be ordered and the child gets no turn, BROKEN. on: her work is not broken off for the toddler and the child gets the turn, FIXED. The child alone is talked to in both.",
     "switches": [
       "sitterchat"
@@ -317145,7 +317145,7 @@
     "bug": "a pet counts as visibly pregnant for good after a birth that was broken off (docs/12666)",
     "fix": "ts3fixes CareBirth.cs: litterbroken (default on, EA bug fix), docs/12666",
     "save": "any world",
-    "note": "Pets (EP5) installed, a selected Sim at home. The dogs are made for the test. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, a selected Sim at home. The dogs are made for the test. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2376d).",
     "expect": "A dog has her litter and the birth is broken off before its animation. off: no pregnancy, but she still looks pregnant, also after a load, BROKEN. on: neither, FIXED. A real pregnancy is left alone in both.",
     "switches": [
       "litterbroken"
@@ -317360,7 +317360,7 @@
     "bug": "a refused alien baby is not sent back when the father cannot put it down (docs/12666)",
     "fix": "ts3fixes CareBirth.cs: alienbabyback (default on, EA bug fix), docs/12666",
     "save": "any world",
-    "note": "Seasons (EP8) installed, a selected Sim at home. The man and the babies are made for the test. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Seasons (EP8) installed, a selected Sim at home. The man and the babies are made for the test. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2376d).",
     "expect": "Two refused babies: one not in his arms, one whose put-down is cancelled. off: neither is sent back and both are still there 20 seconds later, BROKEN. on: both are gone, also from his family tree, FIXED. The baby of his own household stays in both.",
     "switches": [
       "alienbabyback"
