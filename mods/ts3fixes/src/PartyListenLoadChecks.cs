@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
@@ -73,8 +74,18 @@ namespace Ts3Fixes
                     }
                     else
                     {
-                        line = PtlOne("vaccination", VaccinationSessionSituation.Create(me, hole.LotCurrent), me, null, ref dead, ref alive, ref wrong);
-                        line += PtlOne("clinic", FreeClinicSessionSituation.Create(me, hole.LotCurrent), me, null, ref dead, ref alive, ref wrong);
+                        // on the lot she stands on: elsewhere the game cancels the second action of the queue first, which throws when there is none (cancelindexguard, #1553)
+                        FieldInfo v = typeof(VaccinationSessionSituation).GetField("kNumSimsToInitiallyBring", BindingFlags.Static | BindingFlags.NonPublic), f = typeof(FreeClinicSessionSituation).GetField("kFreeClinicNumSimsToInitiallyBring", BindingFlags.Static | BindingFlags.NonPublic);
+                        if (v == null || f == null || me.LotCurrent == null) return "a field or the lot is missing; verdict: SETUP";
+                        object vOld = v.GetValue(null), fOld = f.GetValue(null);
+                        try
+                        {
+                            v.SetValue(null, 0);
+                            f.SetValue(null, 0);
+                            line = PtlOne("vaccination", VaccinationSessionSituation.Create(me, me.LotCurrent), me, null, ref dead, ref alive, ref wrong);
+                            line += PtlOne("clinic", FreeClinicSessionSituation.Create(me, me.LotCurrent), me, null, ref dead, ref alive, ref wrong);
+                        }
+                        finally { v.SetValue(null, vOld); f.SetValue(null, fOld); }
                     }
                 }
             }
