@@ -49,6 +49,12 @@ namespace Ts3Fixes
         {
             public bool RunHook()
             {
+                bool ok = RunHook_v037();
+                Fixes.PplAfter(this, ok);  // picnicplate, Treats.cs (docs/12671)
+                return ok;
+            }
+            public bool RunHook_v037()
+            {
                 try { return RunOrig(); }
                 finally
                 {

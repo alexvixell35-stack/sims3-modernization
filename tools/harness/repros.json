@@ -316926,6 +316926,789 @@
     }
   },
   {
+    "id": "juicepaid-force",
+    "bug": "the proprietor of a show venue is paid by customers who never got a glass (docs/12671)",
+    "fix": "ts3fixes Treats.cs: juicepaid (default on, EA bug fix), docs/12671",
+    "save": "any world",
+    "note": "Showtime (EP6) and Late Night (EP3) installed, any town, the selected Sim is on its home lot. Without Late Night the off line says glasses taken 2, still BROKEN. Steps \"make\" and \"start\" stand apart because the tray must be in the hand first. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Three drinks, two glasses, the selected Sim cancels its own while it is still in the queue. off: paid for 3 with 1 glass taken, BROKEN. on: paid for 2 with 2 taken, FIXED.",
+    "switches": [
+      "juicepaid"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "juicepaid": false
+        },
+        "mustMatch": "\"juicepaid\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JuicePaidCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "proprietor and three customers ready, glasses on the tray 2, tray in hand True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JuicePaidCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "the round is in the proprietor's queue True, orders 3",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 60,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.JuicePaidCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JuicePaidCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JuicePaidCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "Sims taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JuicePaidCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "juicepaid": true
+        },
+        "mustMatch": "\"juicepaid\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JuicePaidCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "proprietor and three customers ready, glasses on the tray 2, tray in hand True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JuicePaidCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "the round is in the proprietor's queue True, orders 3",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 60,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.JuicePaidCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JuicePaidCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JuicePaidCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "Sims taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JuicePaidCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "juicepaid": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "juicepaid look (switch off): called off True, its wait gone before the tray came True, that customer Juiced True, still on the list False, glasses taken 1, paid for 3 (False/True/False); verdict: BROKEN"
+        ],
+        "noMatch": [
+          "juicepaid look (switch on): called off True, its wait gone before the tray came True, that customer Juiced False, still on the list False, glasses taken 2, paid for 2 (False/True/True); verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "juicepaid result (switch off): would 121720=1, done 121721=0, errors 121722=0"
+        ],
+        "noMatch": [
+          "juicepaid result (switch off): would 121720=0, done 121721=0, errors 121722=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "juicepaid look (switch on): called off True, its wait gone before the tray came True, that customer Juiced False, still on the list False, glasses taken 2, paid for 2 (False/True/True); verdict: FIXED"
+        ],
+        "noMatch": [
+          "juicepaid look (switch on): called off True, its wait gone before the tray came True, that customer Juiced False, still on the list False, glasses taken 2, paid for 2 (False/True/True); verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "juicepaid result (switch on): would 121720=0, done 121721=1, errors 121722=0"
+        ],
+        "noMatch": [
+          "juicepaid result (switch on): would 121720=0, done 121721=1, errors 121722=2",
+          "juicepaid result (switch on): would 121720=0, done 121721=0, errors 121722=0"
+        ]
+      },
+      "proprietor and three customers ready, glasses on the tray 2, tray in hand True": {
+        "match": [
+          "juicepaid make (switch off): proprietor and three customers ready, glasses on the tray 2, tray in hand True"
+        ],
+        "noMatch": [
+          "juicepaid make (switch off): not found"
+        ]
+      },
+      "the round is in the proprietor's queue True, orders 3": {
+        "match": [
+          "juicepaid start (switch off): the round is in the proprietor's queue True, orders 3"
+        ],
+        "noMatch": [
+          "juicepaid start (switch off): not found"
+        ]
+      },
+      "Sims taken away": {
+        "match": [
+          "juicepaid clean (switch off): Sims taken away"
+        ],
+        "noMatch": [
+          "juicepaid clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "breathend-force",
+    "bug": "the winner of a breath-holding contest is reset when the loser has left the pool (docs/12671)",
+    "fix": "ts3fixes Treats.cs: breathend (default on, EA bug fix), docs/12671",
+    "save": "any world",
+    "note": "Any town, no pool needed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The winner's turn ends beside a loser who stands on the ground. off: NullReferenceException, BROKEN. on: done, with the moodlet of a Daredevil, FIXED.",
+    "switches": [
+      "breathend"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "breathend": false
+        },
+        "mustMatch": "\"breathend\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BreathEndCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BreathEndCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "Sims taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BreathEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "breathend": true
+        },
+        "mustMatch": "\"breathend\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BreathEndCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BreathEndCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "Sims taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BreathEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "breathend": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "breathend force (switch off): the loser stands on the ground: winner who asked done, moodlet True; winner who was asked NullReferenceException, moodlet False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "breathend force (switch on): the loser stands on the ground: winner who asked done, moodlet True; winner who was asked done, moodlet True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "breathend result (switch off): would 121730=1, done 121731=0, errors 121732=0"
+        ],
+        "noMatch": [
+          "breathend result (switch off): would 121730=0, done 121731=0, errors 121732=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "breathend force (switch on): the loser stands on the ground: winner who asked done, moodlet True; winner who was asked done, moodlet True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "breathend force (switch on): the loser stands on the ground: winner who asked done, moodlet True; winner who was asked done, moodlet True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "breathend result (switch on): would 121730=0, done 121731=1, errors 121732=0"
+        ],
+        "noMatch": [
+          "breathend result (switch on): would 121730=0, done 121731=1, errors 121732=2",
+          "breathend result (switch on): would 121730=0, done 121731=0, errors 121732=0"
+        ]
+      },
+      "Sims taken away": {
+        "match": [
+          "breathend clean (switch off): Sims taken away"
+        ],
+        "noMatch": [
+          "breathend clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "picnicplate-force",
+    "bug": "a hungry Sim who serves a picnic basket on a picnic table takes no plate (docs/12671)",
+    "fix": "ts3fixes Treats.cs: picnicplate (default on, EA bug fix), docs/12671",
+    "save": "any world",
+    "note": "Any town, the selected Sim has a home. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's own plate is taken on the blanket and refused on the table. off: no plate in the queue, BROKEN. on: the plate of the table, FIXED.",
+    "switches": [
+      "picnicplate"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "picnicplate": false
+        },
+        "mustMatch": "\"picnicplate\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PicnicPlateCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PicnicPlateCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "Sims taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PicnicPlateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "picnicplate": true
+        },
+        "mustMatch": "\"picnicplate\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PicnicPlateCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PicnicPlateCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "Sims taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PicnicPlateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "picnicplate": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "picnicplate force (switch off): hungry True, stands on the table True, the game's plate taken on the blanket True, on the table False; plate in the queue at the end False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "picnicplate force (switch on): hungry True, stands on the table True, the game's plate taken on the blanket True, on the table False; plate in the queue at the end True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "picnicplate result (switch off): would 121740=1, done 121741=0, errors 121742=0"
+        ],
+        "noMatch": [
+          "picnicplate result (switch off): would 121740=0, done 121741=0, errors 121742=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "picnicplate force (switch on): hungry True, stands on the table True, the game's plate taken on the blanket True, on the table False; plate in the queue at the end True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "picnicplate force (switch on): hungry True, stands on the table True, the game's plate taken on the blanket True, on the table False; plate in the queue at the end True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "picnicplate result (switch on): would 121740=0, done 121741=1, errors 121742=0"
+        ],
+        "noMatch": [
+          "picnicplate result (switch on): would 121740=0, done 121741=1, errors 121742=2",
+          "picnicplate result (switch on): would 121740=0, done 121741=0, errors 121742=0"
+        ]
+      },
+      "Sims taken away": {
+        "match": [
+          "picnicplate clean (switch off): Sims taken away"
+        ],
+        "noMatch": [
+          "picnicplate clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
