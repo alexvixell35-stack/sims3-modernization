@@ -774,6 +774,8 @@ static u8* __cdecl ArFakePt3D(u8* out, DWORD h, float x, float y, float z) { g_a
 #include "dodgepoint-test.h"  // TestDodgePoint (docs/12633)
 ||||||| 06b8637bdc
 #include "frontdoorkeep-test.h"  // TestFrontDoorKeep (docs/12634)
+||||||| 06b8637bdc
+#include "pondedge-test.h"  // TestPondEdge (docs/12635)
 #include "jobyield-test.h"  // TestJobYield (docs/183, JOBBUSY step-aside + sim job waits by site)
 #include "rwait-test.h"  // TestRouteWorkerWait (docs/203 §6, [RouteAsync] WorkerWait)
 static void TestA10() {
@@ -2254,6 +2256,8 @@ static void TestRouteAsync() {
     TestDodgePoint();  // docs/12633: stubs and patch
 ||||||| 06b8637bdc
     TestFrontDoorKeep();  // docs/12634
+||||||| 06b8637bdc
+    TestPondEdge();  // docs/12635
     TestJobYield();    // docs/183: JOBBUSY + sim job waits by site
     TestRouteWorkerWait();  // docs/203 §6: job-start wait, no lost wake-ups
     ts3native_counters.rgEnforce = 0;
