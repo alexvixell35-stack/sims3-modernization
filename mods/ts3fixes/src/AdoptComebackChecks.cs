@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
@@ -40,6 +41,11 @@ namespace Ts3Fixes
             object service = typeof(SocialWorkerAdoptionSituation).Assembly.GetType("Sims3.Gameplay.Services.SocialWorkerAdoption").GetProperty("Instance").GetValue(null, null);
             if (service == null) return "no adoption service";
             ((Service)service).MakeServiceRequest(h.LotHome, true, me.ObjectId, true);
+            // the game hands out waiting calls only every so often; this is that step, called at once
+            MethodInfo give = typeof(Service).GetMethod("CheckForAssignment", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.DeclaredOnly);
+            if (give == null) return "CheckForAssignment not found";
+            ((AlarmTimerCallback)Bind(typeof(AlarmTimerCallback), service, give))();
+            DiagLine("adoptcomeback numbers: worker sent at once " + (AcFind(h.LotHome) != null));
             return "adoption asked for: True";
         }
         static string AcStart(Sim me)
