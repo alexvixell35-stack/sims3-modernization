@@ -287,6 +287,7 @@ BrcRunHook.RunHook,Boat.BoatAround,Run,BoatRoamCap.cs,RunOrig,yes,Boat+BoatAroun
 BrcShoreHook.RunHook,Boat.ReturnToShore,Run,BoatRoamCap.cs,RunOrig,yes,Boat+ReturnToShore::Run > Vehicle::GetOut > .. 2 .. > StateMachineClient::RequestState,boatroamcap (docs/853 §4),"keep, stub remap (SavedStacks.cs)"
 BfRunHook.RunHook,BonFire.SpiceItUp,Run,BonfireSpice.cs,RunOrig,yes,BonFire+SpiceItUp::Run > InteractionInstance::AnimateSim > StateMachineClient::RequestState,BonfireSpice,"keep, stub remap (SavedStacks.cs)"
 BfFireHook.HitHook,BonFire,SpiceHitFire,BonfireSpice.cs,HitOrig,no,no path to a yield in 1 overload(s),BonfireSpice,keep
+BclHook.RunHook,sBclRun,Run,BoothClosed.cs,RunOrig,?,not found in the index: sBclRun::Run,BoothClosed,"keep, stub remap (SavedStacks.cs)"
 BrHook.ChargeHook,VelvetRopes,ChargeSimForBribe,BouncerBribeGuard.cs,ChargeOrig,yes,VelvetRopes::ChargeSimForBribe > Sim::ModifyFunds > .. 11 .. > Simulator::Sleep,BouncerBribeGuard,"keep, stub remap (SavedStacks.cs)"
 BlLaneHook.ReadyHook,BowlingLane,ReadyToStart,BowlingLane.cs,ReadyOrig,no,no path to a yield in 1 overload(s),---------- bowlinglane,keep
 BlLaneHook.RouteHook,BowlingLane,RouteToBowl,BowlingLane.cs,RouteOrig,yes,BowlingLane::RouteToBowl > Sim::RouteToSlot > .. 5 .. > StateMachineClient::RequestState,---------- bowlinglane,"keep, stub remap (SavedStacks.cs)"
@@ -516,6 +517,8 @@ FfmBirthHook.BirthHook,Pregnancy,CreateNewborns,FamilyFix.cs,BirthOrig,?,not rec
 FfmPapHook.PickHook,RolePaparazzi,GetRandomHighCelebrityLevelLot,FamilyFix.cs,PickOrig,?,not recomputed (no call graph here),FamilyFix,"keep, stub remap (SavedStacks.cs)"
 FfmPapHook.LevelHook,RolePaparazzi,CalculateLotCelebrityLevel,FamilyFix.cs,LevelOrig,?,not recomputed (no call graph here),FamilyFix,"keep, stub remap (SavedStacks.cs)"
 FfmFundsHook.FundsHook,GameplayMovingModel,GetHouseholdFunds,FamilyFix.cs,FundsOrig,?,not recomputed (no call graph here),Derives from EA's base class for its protected fields; `this` is the,"keep, stub remap (SavedStacks.cs)"
+FwtHook.InsideHook,CityHall.ScheduleFireworkShow,InRabbitHole,FireworkToday.cs,InsideOrig,yes,CityHall+ScheduleFireworkShow::InRabbitHole > Sims3.Gameplay.Interactions.Interaction`2::DoLoop > .. 2 .. > Simulator::Sleep,FireworkToday,"keep, stub remap (SavedStacks.cs)"
+FwtHook.NoticeHook,CityHall.ScheduleFireworkShow,SendFireworkTNS,FireworkToday.cs,NoticeOrig,yes,CityHall+ScheduleFireworkShow::SendFireworkTNS > Localization::LocalizeString > .. 8 .. > Simulator::Sleep,FireworkToday,"keep, stub remap (SavedStacks.cs)"
 FddBuyHook.BuyHook,ShoppingRegister,BuyAndEatFood,FoodData.cs,BuyOrig,?,not recomputed (no call graph here),FoodData,"keep, stub remap (SavedStacks.cs)"
 FddStoreHook.DictHook,FoodStoreRegister,ItemDictionary,FoodData.cs,DictOrig,?,not recomputed (no call graph here),FoodData,"keep, stub remap (SavedStacks.cs)"
 FddFridgeHook.PutHook,Fridge,PutServingContainerInFridge,FoodData.cs,PutOrig,?,not recomputed (no call graph here),FoodData,"keep, stub remap (SavedStacks.cs)"
@@ -798,6 +801,7 @@ FtrUnicornHook.AddHook,UnicornCreator,AddCharacteristics,SimbotWater.cs,AddOrig,
 FtrMaidHook.InitHook,MaidSituation.HangAroundBeforeLeaving,Init,SimbotWater.cs,InitOrig,?,not recomputed (no call graph here),SimbotWater,"keep, stub remap (SavedStacks.cs)"
 XmhHook.AddHook,OccultMermaid,OnAddition,SimbotWater.cs,AddOrig,?,not recomputed (no call graph here),---- 4. mermaidhydrophobic,"keep, stub remap (SavedStacks.cs)"
 XwgPoolHook.TestHook,pool,Test,SimbotWater.cs,TestOrig,?,not recomputed (no call graph here),SimbotWater,"keep, stub remap (SavedStacks.cs)"
+SgsHook.EventHook,sSgsListener,ProcessEvent,SingagramSoon.cs,EventOrig,?,not found in the index: sSgsListener::ProcessEvent,SingagramSoon,"keep, stub remap (SavedStacks.cs)"
 SavGetHook.GetHook,ActionAvailabilityData,GetInternal,SocialAvail.cs,GetOrig,?,not recomputed (no call graph here),SocialAvail,"keep, stub remap (SavedStacks.cs)"
 SavJuicedHook.KissHook,SocialTest,TestJuicedKiss,SocialAvail.cs,KissOrig,?,not recomputed (no call graph here),SocialAvail,"keep, stub remap (SavedStacks.cs)"
 SavJuicedHook.MakeOutHook,SocialTest,TestJuicedMakeOut,SocialAvail.cs,MakeOutOrig,?,not recomputed (no call graph here),SocialAvail,"keep, stub remap (SavedStacks.cs)"

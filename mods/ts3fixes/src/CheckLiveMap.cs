@@ -103,6 +103,7 @@ namespace Ts3Fixes
                 case "boobytrapsnitch": return EpLive(typeof(BoobyTrapSnitchHook), 1, "sBtsOwner", sBtsOwner, null, "sBtsCast", sBtsCast, null);
                 case "boobytrapsnitchhh": return EpLive(typeof(BoobyTrapSnitchHook), 1, "sBtsOwner", sBtsOwner, null, "sBtsCast", sBtsCast, null);
                 case "bookcarry": return EpLive(typeof(BookCarryHook), 1);
+                case "boothclosed": return EpLive(typeof(BclHook), 1);
                 case "botcopyrules": return EpJoin(EpLive(typeof(BcrPickHook), 1), EpLive(typeof(BcrSaunaHook), 1));
                 case "botrepaironce": return EpLive(typeof(HrpBotHook), 0);
                 case "bouncermemo": return EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(VehicleLegHook), 1));
@@ -388,6 +389,7 @@ namespace Ts3Fixes
                 case "firetrapcount": return EpJoin(EpLive(typeof(FtcJobHook), 1, "sFtcSpec", sFtcSpec, null, "sFtcPositions", sFtcPositions, null), EpLive(typeof(FtcSitHook), 2));
                 case "firewalkskill": return EpLive(typeof(FwsHook), 1);
                 case "fireworkswatchlate": return EpLive(typeof(FireworksWatchLateHook), 0);
+                case "fireworktoday": return EpLive(typeof(FwtHook), 0);
                 case "fishfeeder": return EpLive(typeof(FbfTestHook), 1);
                 case "flagwait": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FwBasketHook), 1), EpLive(typeof(FwDjHook), 1)), EpLive(typeof(FwOvenHook), 1)), EpLive(typeof(FwPingHook), 1)), EpLive(typeof(FwShowerHook), 1)), EpLive(typeof(FwTattooHook), 1));
                 case "flagwaithh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FwBasketHook), 1), EpLive(typeof(FwDjHook), 1)), EpLive(typeof(FwOvenHook), 1)), EpLive(typeof(FwPingHook), 1)), EpLive(typeof(FwShowerHook), 1)), EpLive(typeof(FwTattooHook), 1));
@@ -1026,6 +1028,7 @@ namespace Ts3Fixes
                 case "simresetalarmprobe": return EpLive(typeof(SraHook), 1, "sSraType", sSraType, "get", "sSraIndex", sSraIndex, null);
                 case "simresetalarms": return EpLive(typeof(SraHook), 1, "sSraType", sSraType, "get", "sSraIndex", sSraIndex, null);
                 case "simulonvload": return EpLive(typeof(SvlHook), 1);
+                case "singagramsoon": return EpLive(typeof(SgsHook), 1);
                 case "singedreact": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BfxLoadHook), 1), EpLive(typeof(BfxMentalHook), 1)), EpLive(typeof(BfxNapHook), 1)), EpLive(typeof(BfxPlantHook), 1)), EpLive(typeof(BfxSingedHook), 1)), EpLive(typeof(BfxStoreHook), 1));
                 case "singedreacthh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BfxLoadHook), 1), EpLive(typeof(BfxMentalHook), 1)), EpLive(typeof(BfxNapHook), 1)), EpLive(typeof(BfxPlantHook), 1)), EpLive(typeof(BfxSingedHook), 1)), EpLive(typeof(BfxStoreHook), 1));
                 case "singedtwin": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(M4dFightHook), 0), EpLive(typeof(M4dMirrorHook), 0)), EpLive(typeof(M4dRoutineHook), 0)), EpLive(typeof(M4dSonicHook), 0)), EpLive(typeof(M4dSwagHook), 0, "sM4dSwagSoh", sM4dSwagSoh, null)), EpLive(typeof(M4dWolfHook), 0));

@@ -316926,6 +316926,501 @@
     }
   },
   {
+    "id": "fireworktoday-force",
+    "bug": "a show at Oasis Landing booked too late comes a week later (docs/12648)",
+    "fix": "ts3fixes FireworkToday.cs: fireworktoday (default on, EA bug fix), docs/12648",
+    "save": "any world",
+    "note": "Needs a city hall, any town. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game books a show for 20:00 at 18.17, 19.50 and 20.33. off: the last one is 167.7 hours away, BROKEN. on: 23.7 hours, FIXED.",
+    "switches": [
+      "fireworktoday"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireworktoday": false
+        },
+        "mustMatch": "\"fireworktoday\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireworkTodayCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireworkTodayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireworktoday": true
+        },
+        "mustMatch": "\"fireworktoday\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireworkTodayCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireworkTodayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fireworktoday": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "fireworktoday force (switch off): at 18.17: show in 1.8 h, reminder in 0.8 h, notices now 0; at 19.50: show in 0.5 h, reminder in 0.0 h, notices now 1; at 20.33: show in 167.7 h, reminder in 0.0 h, notices now 1; in time as before: True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "fireworktoday force (switch on): at 18.17: show in 1.8 h, reminder in 0.8 h, notices now 0; at 19.50: show in 0.5 h, reminder in 0.0 h, notices now 1; at 20.33: show in 23.7 h, reminder in 22.7 h, notices now 0; in time as before: True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fireworktoday result (switch off): would 121206=1, done 121207=0, errors 121208=0"
+        ],
+        "noMatch": [
+          "fireworktoday result (switch off): would 121206=0, done 121207=0, errors 121208=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "fireworktoday force (switch on): at 18.17: show in 1.8 h, reminder in 0.8 h, notices now 0; at 19.50: show in 0.5 h, reminder in 0.0 h, notices now 1; at 20.33: show in 23.7 h, reminder in 22.7 h, notices now 0; in time as before: True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "fireworktoday force (switch on): at 18.17: show in 1.8 h, reminder in 0.8 h, notices now 0; at 19.50: show in 0.5 h, reminder in 0.0 h, notices now 1; at 20.33: show in 23.7 h, reminder in 22.7 h, notices now 0; in time as before: True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "fireworktoday result (switch on): would 121206=0, done 121207=1, errors 121208=0"
+        ],
+        "noMatch": [
+          "fireworktoday result (switch on): would 121206=0, done 121207=1, errors 121208=2",
+          "fireworktoday result (switch on): would 121206=0, done 121207=0, errors 121208=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "singagramsoon-force",
+    "bug": "a sing-a-gram job comes a week late (docs/12648)",
+    "fix": "ts3fixes SingagramSoon.cs: singagramsoon (default on, EA bug fix), docs/12648",
+    "save": "any world",
+    "note": "Showtime (EP6) installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The event comes 2 hours before, half an hour after and 1.5 hours after 18:00. off: the second job is 167.5 hours away, BROKEN. on: 23.5 hours, FIXED.",
+    "switches": [
+      "singagramsoon"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singagramsoon": false
+        },
+        "mustMatch": "\"singagramsoon\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SingagramSoonCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SingagramSoonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singagramsoon": true
+        },
+        "mustMatch": "\"singagramsoon\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SingagramSoonCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SingagramSoonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "singagramsoon": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "singagramsoon force (switch off): hours until the job for 18:00: event 2 h before 2.0, half an hour after 167.5, 1.5 h after 22.5; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "singagramsoon force (switch on): hours until the job for 18:00: event 2 h before 2.0, half an hour after 23.5, 1.5 h after 22.5; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "singagramsoon result (switch off): would 121210=1, done 121211=0, errors 121212=0"
+        ],
+        "noMatch": [
+          "singagramsoon result (switch off): would 121210=0, done 121211=0, errors 121212=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "singagramsoon force (switch on): hours until the job for 18:00: event 2 h before 2.0, half an hour after 23.5, 1.5 h after 22.5; verdict: FIXED"
+        ],
+        "noMatch": [
+          "singagramsoon force (switch on): hours until the job for 18:00: event 2 h before 2.0, half an hour after 23.5, 1.5 h after 22.5; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "singagramsoon result (switch on): would 121210=0, done 121211=1, errors 121212=0"
+        ],
+        "noMatch": [
+          "singagramsoon result (switch on): would 121210=0, done 121211=1, errors 121212=2",
+          "singagramsoon result (switch on): would 121210=0, done 121211=0, errors 121212=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "boothclosed-force",
+    "bug": "a Sim who reaches the kissing booth after closing stays there (docs/12648)",
+    "fix": "ts3fixes BoothClosed.cs: boothclosed (default on, EA bug fix), docs/12648",
+    "save": "any world",
+    "note": "Seasons (EP8) installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A Sim takes the booth 2 hours before and half an hour after closing. off: sent off after 167.5 hours, BROKEN. on: after a minute, FIXED.",
+    "switches": [
+      "boothclosed"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boothclosed": false
+        },
+        "mustMatch": "\"boothclosed\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoothClosedCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoothClosedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boothclosed": true
+        },
+        "mustMatch": "\"boothclosed\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoothClosedCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoothClosedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "boothclosed": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "boothclosed force (switch off): closes at 18: sent off after 2.00 h when there 2 h before, 167.50 h when there half an hour after; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "boothclosed force (switch on): closes at 18: sent off after 2.00 h when there 2 h before, 0.02 h when there half an hour after; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "boothclosed result (switch off): would 121214=1, done 121215=0, errors 121216=0"
+        ],
+        "noMatch": [
+          "boothclosed result (switch off): would 121214=0, done 121215=0, errors 121216=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "boothclosed force (switch on): closes at 18: sent off after 2.00 h when there 2 h before, 0.02 h when there half an hour after; verdict: FIXED"
+        ],
+        "noMatch": [
+          "boothclosed force (switch on): closes at 18: sent off after 2.00 h when there 2 h before, 0.02 h when there half an hour after; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "boothclosed result (switch on): would 121214=0, done 121215=1, errors 121216=0"
+        ],
+        "noMatch": [
+          "boothclosed result (switch on): would 121214=0, done 121215=1, errors 121216=2",
+          "boothclosed result (switch on): would 121214=0, done 121215=0, errors 121216=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
