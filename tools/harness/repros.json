@@ -316926,6 +316926,482 @@
     }
   },
   {
+    "id": "loadmenus-force",
+    "bug": "menu entries added while the game runs are gone after loading (docs/12652)",
+    "fix": "ts3fixes LoadMenus.cs: loadmenus (default on, EA bug fix), docs/12652",
+    "save": "any world",
+    "note": "A selected Sim with a home and a town with a hospital, who gets the medical job. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The entries are taken out as a load does, then the step after a load runs. off: they stay out, BROKEN. on: they are back, FIXED.",
+    "switches": [
+      "loadmenus"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loadmenus": false
+        },
+        "mustMatch": "\"loadmenus\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadMenusCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadMenusCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "Sims taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadMenusCheck",
+          "args": [
+            "patient"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadMenusCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loadmenus": true
+        },
+        "mustMatch": "\"loadmenus\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadMenusCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadMenusCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "Sims taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadMenusCheck",
+          "args": [
+            "patient"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoadMenusCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "loadmenus": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "loadmenus force (switch off): pizza: EA 1, loaded 0, after the step 0; handed over stays out True; bonehilda: EA 1/1/1, loaded 0/0/0, after the step 0/0/0; street performer: EA 1, loaded 0, after the step 0; family Sim stays out True; no Watch before the show True; show: EA 1, loaded 0, after the step 0; verdict: BROKEN",
+          "loadmenus patient (switch off): patient: EA 1, loaded 0, after the step 0; doctor: EA 1, loaded 0, after the step 0; examined stays out True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "loadmenus force (switch on): pizza: EA 1, loaded 0, after the step 1; handed over stays out True; bonehilda: EA 1/1/1, loaded 0/0/0, after the step 1/1/1; street performer: EA 1, loaded 0, after the step 1; family Sim stays out True; no Watch before the show True; show: EA 1, loaded 0, after the step 1; verdict: FIXED",
+          "loadmenus patient (switch on): patient: EA 1, loaded 0, after the step 1; doctor: EA 1, loaded 0, after the step 1; examined stays out True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "loadmenus result (switch off): would 121280=1, done 121281=0, errors 121282=0"
+        ],
+        "noMatch": [
+          "loadmenus result (switch off): would 121280=0, done 121281=0, errors 121282=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "loadmenus force (switch on): pizza: EA 1, loaded 0, after the step 1; handed over stays out True; bonehilda: EA 1/1/1, loaded 0/0/0, after the step 1/1/1; street performer: EA 1, loaded 0, after the step 1; family Sim stays out True; no Watch before the show True; show: EA 1, loaded 0, after the step 1; verdict: FIXED",
+          "loadmenus patient (switch on): patient: EA 1, loaded 0, after the step 1; doctor: EA 1, loaded 0, after the step 1; examined stays out True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "loadmenus force (switch on): pizza: EA 1, loaded 0, after the step 1; handed over stays out True; bonehilda: EA 1/1/1, loaded 0/0/0, after the step 1/1/1; street performer: EA 1, loaded 0, after the step 1; family Sim stays out True; no Watch before the show True; show: EA 1, loaded 0, after the step 1; verdict: WRONG",
+          "loadmenus patient (switch on): patient: EA 1, loaded 0, after the step 1; doctor: EA 1, loaded 0, after the step 1; examined stays out True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "loadmenus result (switch on): would 121280=0, done 121281=1, errors 121282=0"
+        ],
+        "noMatch": [
+          "loadmenus result (switch on): would 121280=0, done 121281=1, errors 121282=2",
+          "loadmenus result (switch on): would 121280=0, done 121281=0, errors 121282=0"
+        ]
+      },
+      "Sims taken away": {
+        "match": [
+          "loadmenus clean (switch off): Sims taken away"
+        ],
+        "noMatch": [
+          "loadmenus clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bonehildaspawn-force",
+    "bug": "Bonehilda, saved just after she left her coffin, never starts to work (docs/12652)",
+    "fix": "ts3fixes BonehildaSpawn.cs: bonehildaspawn (default on, EA bug fix), docs/12652",
+    "save": "any world",
+    "note": "A selected Sim with a home. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Her first step without its alarm, then the step after a load. off: she stays there with her autonomy off, BROKEN. on: she works, FIXED.",
+    "switches": [
+      "bonehildaspawn"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonehildaspawn": false
+        },
+        "mustMatch": "\"bonehildaspawn\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonehildaSpawnCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonehildaSpawnCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "Sims taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonehildaSpawnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonehildaspawn": true
+        },
+        "mustMatch": "\"bonehildaspawn\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonehildaSpawnCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonehildaSpawnCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "Sims taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonehildaSpawnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bonehildaspawn": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "bonehildaspawn force (switch off): alarm at first True, left alone while it runs True, autonomy off True; after the load works False, autonomy on False, Dismiss entries 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "bonehildaspawn force (switch on): alarm at first True, left alone while it runs True, autonomy off True; after the load works True, autonomy on True, Dismiss entries 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bonehildaspawn result (switch off): would 121290=1, done 121291=0, errors 121292=0"
+        ],
+        "noMatch": [
+          "bonehildaspawn result (switch off): would 121290=0, done 121291=0, errors 121292=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "bonehildaspawn force (switch on): alarm at first True, left alone while it runs True, autonomy off True; after the load works True, autonomy on True, Dismiss entries 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "bonehildaspawn force (switch on): alarm at first True, left alone while it runs True, autonomy off True; after the load works True, autonomy on True, Dismiss entries 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "bonehildaspawn result (switch on): would 121290=0, done 121291=1, errors 121292=0"
+        ],
+        "noMatch": [
+          "bonehildaspawn result (switch on): would 121290=0, done 121291=1, errors 121292=2",
+          "bonehildaspawn result (switch on): would 121290=0, done 121291=0, errors 121292=0"
+        ]
+      },
+      "Sims taken away": {
+        "match": [
+          "bonehildaspawn clean (switch off): Sims taken away"
+        ],
+        "noMatch": [
+          "bonehildaspawn clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
