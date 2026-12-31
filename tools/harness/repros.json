@@ -330011,6 +330011,199 @@
     "cleanup": []
   },
   {
+    "id": "sessionlisten-force",
+    "bug": "After a load an autograph session gets no more fans into the building, and a genie goes back into the lamp during a talk (docs/2289)",
+    "fix": "ts3fixes SessionListeners.cs: sessionlisten (default on), docs/2289",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "sessionlisten"
+    ],
+    "note": "One save with a summoned genie and an autograph session, loaded with the switch off and then on.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "sessionlisten_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "sessionlisten_force",
+          "args": {
+            "op": "look"
+          },
+          "all": [
+            {
+              "path": "genie",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180,
+          "hollow": "the genie did not come out"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "sessionlisten_force",
+        "args": {
+          "op": "session"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-SessionListen"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sessionlisten": false
+        },
+        "waitS": 1,
+        "note": "the switch off"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-SessionListen.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-SessionListen.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "sessionlisten_force",
+        "args": {
+          "op": "verdict"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SessionListenState",
+          "args": []
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sessionlisten": true
+        },
+        "waitS": 1,
+        "note": "the switch on"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-SessionListen.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-SessionListen.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "sessionlisten_force",
+        "args": {
+          "op": "verdict"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SessionListenState",
+          "args": []
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
