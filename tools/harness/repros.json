@@ -316930,7 +316930,7 @@
     "bug": "a won protest rewards nobody who comes after a household member without a body (docs/12643)",
     "fix": "ts3fixes ProtestRewardAll.cs: protestrewardall (default on), docs/12643",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2347a).",
     "expect": "University Life (EP9) installed. EA's three reward methods run on the active household, once with everybody at home and once with a member without a body first in the list. off: an exception and no moodlet, BROKEN. on: everybody with a body has it, FIXED.",
     "switches": [
       "protestrewardall"

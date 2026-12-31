@@ -1,6 +1,6 @@
 # 12643. A won protest does not reward the whole household (2026-12-31)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/ProtestRewardAll.cs`, check in `ProtestRewardAllChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: proven in game 2026-12-31 (forced run solo-2347a). Source `mods/ts3fixes/src/ProtestRewardAll.cs`, check in `ProtestRewardAllChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -23,3 +23,14 @@ Accepting the loan there is not enough. The same method also wants the partner i
 ## Test
 
 `protestrewardall-force`, needs University Life. EA's three methods run on the active household, first with everybody at home, then with a new member without a body put first in the list for the length of one call. The victory state has no organizer, so the test shows no message.
+
+## Result (2026-12-31, run solo-2347a)
+
+Sunset Valley, simler90's core in the game, switch off then on in one load, errors 0.
+
+| Rewarded, of the 6 members at home | Off | On |
+|---|---|---|
+| Everybody at home (happiness, skills, grades) | 6 / 6 / 6 | 6 / 6 / 6 |
+| One more member away, first in the list | 0 / 0 / 0, script error each time | 6 / 6 / 6 |
+
+The three reward methods are the game's own. No whole protest was played, and the absent member was put first in the list, which is the worst case: with the bug, everybody after such a member gets nothing.
