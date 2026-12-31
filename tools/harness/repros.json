@@ -316926,6 +316926,701 @@
     }
   },
   {
+    "id": "unluckydive-force",
+    "bug": "an Unlucky Sim who dies while diving is dead for good (docs/12655)",
+    "fix": "ts3fixes ReapFair.cs: unluckydive (default on, EA bug fix), docs/12655",
+    "save": "any world",
+    "note": "Island Paradise (EP10) installed, a town with a sea, the selected Sim at home, a free place in the household, game not paused. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "An extra Unlucky Sim in the diving posture is killed as by a shark and reaped. off: dead for good, BROKEN. on: alive and no longer under water, FIXED.",
+    "switches": [
+      "unluckydive"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unluckydive": false
+        },
+        "mustMatch": "\"unluckydive\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnluckyDiveCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "test Sim made, unlucky True, first rant True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 150,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnluckyDiveCheck",
+          "args": [
+            "after"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnluckyDiveCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sim and reaper taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnluckyDiveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "unluckydive": true
+        },
+        "mustMatch": "\"unluckydive\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnluckyDiveCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "test Sim made, unlucky True, first rant True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 150,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnluckyDiveCheck",
+          "args": [
+            "after"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnluckyDiveCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sim and reaper taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UnluckyDiveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "unluckydive": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "unluckydive after (switch off): reaped by ReapSoulDiving; alive False, dead for good True; way None>GraveCreated>GravePlaced>NormalStarted>Complete, at: reaping over, would 1, done 0, errors 0, still lent 0, brought up 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "unluckydive after (switch on): reaped by ReapSoulDiving; alive True, dead for good False, under water False, flower left False; way None>GraveCreated>GravePlaced>DeathFlowerStarted>UnluckyPostEvent>Complete, at: reaping over, would 0, done 1, errors 0, still lent 0, brought up 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "unluckydive result (switch off): would 121320=1, done 121321=0, errors 121322=0"
+        ],
+        "noMatch": [
+          "unluckydive result (switch off): would 121320=0, done 121321=0, errors 121322=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "unluckydive after (switch on): reaped by ReapSoulDiving; alive True, dead for good False, under water False, flower left False; way None>GraveCreated>GravePlaced>DeathFlowerStarted>UnluckyPostEvent>Complete, at: reaping over, would 0, done 1, errors 0, still lent 0, brought up 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "unluckydive after (switch on): reaped by ReapSoulDiving; alive True, dead for good False, under water False, flower left False; way None>GraveCreated>GravePlaced>DeathFlowerStarted>UnluckyPostEvent>Complete, at: reaping over, would 0, done 1, errors 0, still lent 0, brought up 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "unluckydive result (switch on): would 121320=0, done 121321=1, errors 121322=0"
+        ],
+        "noMatch": [
+          "unluckydive result (switch on): would 121320=0, done 121321=1, errors 121322=2",
+          "unluckydive result (switch on): would 121320=0, done 121321=0, errors 121322=0"
+        ]
+      },
+      "test Sim made, unlucky True, first rant True": {
+        "match": [
+          "unluckydive force (switch off): test Sim made, unlucky True, first rant True"
+        ],
+        "noMatch": [
+          "unluckydive force (switch off): not found"
+        ]
+      },
+      "test Sim and reaper taken away": {
+        "match": [
+          "unluckydive clean (switch off): test Sim and reaper taken away"
+        ],
+        "noMatch": [
+          "unluckydive clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "rantgrace-force",
+    "bug": "the first death by ranting is final when the scene with Death fails (docs/12655)",
+    "fix": "ts3fixes ReapFair.cs: rantgrace (default on, EA bug fix), docs/12655",
+    "save": "any world",
+    "note": "University Life (EP9) installed, the selected Sim at home, a free place in the household, game not paused. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "An extra Sim dies by ranting, and the scene with the reaper fails. off: dead for good, BROKEN. on: alive with the warning, FIXED.",
+    "switches": [
+      "rantgrace"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rantgrace": false
+        },
+        "mustMatch": "\"rantgrace\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RantGraceCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "test Sim made, unlucky False, first rant True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 150,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RantGraceCheck",
+          "args": [
+            "after"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RantGraceCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sim and reaper taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RantGraceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rantgrace": true
+        },
+        "mustMatch": "\"rantgrace\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RantGraceCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "test Sim made, unlucky False, first rant True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 150,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RantGraceCheck",
+          "args": [
+            "after"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RantGraceCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sim and reaper taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RantGraceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rantgrace": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "rantgrace after (switch off): reaped by ReapSoul; alive False, dead for good True; way None>GraveCreated>GravePlaced>NormalStarted>Complete, at: reaping over, would 1, done 0, errors 0, still lent 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "rantgrace after (switch on): reaped by ReapSoul; alive True, dead for good False, warned True, flower left False; way None>GraveCreated>GravePlaced>DeathFlowerStarted>UnluckyPostEvent>Complete, at: reaping over, would 0, done 1, errors 0, still lent 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rantgrace result (switch off): would 121326=1, done 121327=0, errors 121328=0"
+        ],
+        "noMatch": [
+          "rantgrace result (switch off): would 121326=0, done 121327=0, errors 121328=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "rantgrace after (switch on): reaped by ReapSoul; alive True, dead for good False, warned True, flower left False; way None>GraveCreated>GravePlaced>DeathFlowerStarted>UnluckyPostEvent>Complete, at: reaping over, would 0, done 1, errors 0, still lent 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "rantgrace after (switch on): reaped by ReapSoul; alive True, dead for good False, warned True, flower left False; way None>GraveCreated>GravePlaced>DeathFlowerStarted>UnluckyPostEvent>Complete, at: reaping over, would 0, done 1, errors 0, still lent 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "rantgrace result (switch on): would 121326=0, done 121327=1, errors 121328=0"
+        ],
+        "noMatch": [
+          "rantgrace result (switch on): would 121326=0, done 121327=1, errors 121328=2",
+          "rantgrace result (switch on): would 121326=0, done 121327=0, errors 121328=0"
+        ]
+      },
+      "test Sim made, unlucky False, first rant True": {
+        "match": [
+          "rantgrace force (switch off): test Sim made, unlucky False, first rant True"
+        ],
+        "noMatch": [
+          "rantgrace force (switch off): not found"
+        ]
+      },
+      "test Sim and reaper taken away": {
+        "match": [
+          "rantgrace clean (switch off): test Sim and reaper taken away"
+        ],
+        "noMatch": [
+          "rantgrace clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "deathreactionend-force",
+    "bug": "others go on mourning a dying Sim who was reset and lives (docs/12655)",
+    "fix": "ts3fixes ReapFair.cs: deathreactionend (default on, EA bug fix), docs/12655",
+    "save": "any world",
+    "note": "A selected Sim and another human of the family on the same lot. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A family member starts to die and is reset. off: others still react, BROKEN. on: they do not, FIXED.",
+    "switches": [
+      "deathreactionend"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deathreactionend": false
+        },
+        "mustMatch": "\"deathreactionend\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathReactionEndCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathReactionEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deathreactionend": true
+        },
+        "mustMatch": "\"deathreactionend\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathReactionEndCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathReactionEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "deathreactionend": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "deathreactionend force (switch off): others react before False, while he dies True; after the reset alive True, others react True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "deathreactionend force (switch on): others react before False, while he dies True; after the reset alive True, others react False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "deathreactionend result (switch off): would 121332=1, done 121333=0, errors 121334=0"
+        ],
+        "noMatch": [
+          "deathreactionend result (switch off): would 121332=0, done 121333=0, errors 121334=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "deathreactionend force (switch on): others react before False, while he dies True; after the reset alive True, others react False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "deathreactionend force (switch on): others react before False, while he dies True; after the reset alive True, others react False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "deathreactionend result (switch on): would 121332=0, done 121333=1, errors 121334=0"
+        ],
+        "noMatch": [
+          "deathreactionend result (switch on): would 121332=0, done 121333=1, errors 121334=2",
+          "deathreactionend result (switch on): would 121332=0, done 121333=0, errors 121334=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

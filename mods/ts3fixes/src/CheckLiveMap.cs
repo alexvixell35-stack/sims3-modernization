@@ -258,6 +258,7 @@ namespace Ts3Fixes
                 case "deadrefguards": return EpJoin(EpLive(typeof(AgingValidHook), 1, "sAgingDesc", sAgingDesc, null), EpLive(typeof(RelGetHook), 1));
                 case "deadrefperlot": return EpJoin(EpLive(typeof(DrPlDestroyHook), 0), EpLive(typeof(DrPlLotHook), 1));
                 case "deadrefslimuse": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DrBirdRelHook), 1), EpLive(typeof(DrCarRelHook), 1)), EpLive(typeof(DrCookAddHook), 1)), EpLive(typeof(DrOwnerImportHook), 1)), EpLive(typeof(DrRefAddHook), 1)), EpLive(typeof(DrRelDecayHook), 1, "sRelDesc", sRelDesc, null)), EpLive(typeof(DrRouteRefAddHook), 1)), EpLive(typeof(DrServeUseAddHook), 1)), EpLive(typeof(DrStealHook), 1)), EpLive(typeof(DrUseAddHook), 1));
+                case "deathreactionend": return EpLive(typeof(DreHook), 1);
                 case "decayfreezerestore": return EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxPickHook), 1));
                 case "decayfreezerestorehh": return EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxPickHook), 1));
                 case "decaymemo": return EpJoin(EpLive(typeof(BuffAddHook), 0), EpLive(typeof(DecayMultHook), 0));
@@ -889,6 +890,7 @@ namespace Ts3Fixes
                 case "rakepickhh": return EpLive(typeof(RkpHook), 1);
                 case "randomcallrecheck": return EpLive(typeof(RandomCallRecheckHook), 1);
                 case "randposbasement": return EpJoin(EpLive(typeof(RandPosBasementHook), 1), EpLive(typeof(SprinklerSnowHook), 1));
+                case "rantgrace": return EpJoin(EpLive(typeof(DreHook), 1), EpLive(typeof(RprHook), 2));
                 case "reachmemodish": return EpLive(typeof(RmdHook), 0);
                 case "reachmemodishhh": return EpLive(typeof(RmdHook), 0);
                 case "reachmemofire": return EpLive(typeof(RmFireHook), 0);
@@ -1214,6 +1216,7 @@ namespace Ts3Fixes
                 case "uniformbackup": return EpLive(typeof(UniformBackupHook), 1);
                 case "unigradkeep": return EpJoin(EpLive(typeof(HsGradKeepHook), 0), EpLive(typeof(UniGradKeepHook), 0));
                 case "unitravelflag": return EpLive(typeof(UniTravelFlagHook), 0);
+                case "unluckydive": return EpJoin(EpLive(typeof(DreHook), 1), EpLive(typeof(RprDiveHook), 1));
                 case "unseenboat": return EpLive(typeof(RouteBackoffHook), 4);
                 case "unseenboatland": return EpLive(typeof(RouteBackoffHook), 4);
                 case "unseenboatstart": return EpLive(typeof(RouteBackoffHook), 4);
