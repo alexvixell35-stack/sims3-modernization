@@ -1,6 +1,6 @@
 # 12634. A lot keeps its front door when another door is removed (`[FrontDoorKeep]`, 2026-12-31)
 
-Status: **built, not yet run in game.** Native only (`ts3native.asi`), default on. Origin: a read of the engine's door and stair ("portal") code for wrong answers.
+Status: **proven in game (2026-12-31).** Native only (`ts3native.asi`), default on. Origin: a read of the engine's door and stair ("portal") code for wrong answers.
 
 ## The mistake [verified disassembly, Steam 1.67]
 
@@ -46,3 +46,12 @@ A front door that was lost before this fix does not come back by itself: choose 
 - `frontdoorkeep-test.h` (`TestFrontDoorKeep`): stand-ins that remove as the game does; the front door last, removed, in every place
   of a five-portal list; unknown lot and busy flag untouched.
 - In game: choose the last door of a lot as front door, remove and add the portals of an earlier door, ask for the front door.
+
+## Result (2026-12-31, runs ar-ef0 off, ar-ef4 on)
+
+| All 49 lots with several doors: a door is chosen as front door, an earlier door is removed and put back | Off | On |
+|---|---|---|
+| Front door still the chosen one | 27 | 49 |
+| Another door in its place | 22 | 0 |
+
+Not tested: how Sims then walk in play.
