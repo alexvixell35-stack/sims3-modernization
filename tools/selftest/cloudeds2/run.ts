@@ -50,7 +50,7 @@ const shape: [string, boolean][] = [
     && /else if \(GameStates\.IsEditTownState\) wbdNote = false;/.test(born)],
   ['services: verdict per type = ServiceCounts with explicit true, answer false; both reads kept in order',
     /ServiceCounts\(chain\.ToArray\(\), true, false\)/.test(census) && /bool expl = CldExplicitRequest\(s, lot\), answer = s\.IsServiceRequested\(lot\);/.test(census)
-    && /if \(ignored \? expl : answer\) return CloudedCore\.kYes;/.test(census)],
+    && /if \(ignored \? expl && answer : answer\) return CloudedCore\.kYes;/.test(census)],
   ['services: key lookup only for Dictionary<ulong, non-bool struct>', /sCldLotsReqByKey = ga != null && ga\[0\] == typeof\(ulong\) && ga\[1\]\.IsValueType && ga\[1\] != typeof\(bool\);/.test(census)],
   ['LotObjects callers: CbStateMk, FpPageIn, RcFxOnList use CbLotIds, the per-index loops left elsewhere only',
     /ulong\[\] vids = CbLotIds\(id, out vn\);[^\n]*\n\s*for \(int i = 0; i < vn; i\+\+\)\n\s*\{\n\s*ObjectGuid o = new ObjectGuid\(vids\[i\]\);\n\s*string key; uint kt = 0;/.test(born)

@@ -152,7 +152,7 @@ need.push(
   [cen, 'if (!CldKnownAsm(g.GetType())) { key =', 'S3 CldPinOf assembly verdict per type'],
   [cen, 'sCldKnownAsm[t] = k = Array.IndexOf(kCldGameplay, t.Assembly.GetName().Name) >= 0;', 'S3 same assembly rule'],
   // merged with S2: S2's per-type verdict cache (sCldSvcIgnored) replaces r1's per-type chain cache; cloudeds2 proves it equal
-  [cen, 'if (ignored ? expl : answer) return CloudedCore.kYes;', 'S3 service chain per type (S2 verdict form)'],
+  [cen, 'if (ignored ? expl && answer : answer) return CloudedCore.kYes;', 'S3 service chain per type (S2 verdict form)'],
   [bu, 'if (claimed != null) isClaimed = claimed.ContainsKey(p.Guid);', 'S3 claimed graves read once'],
   [bu, 'catch (Exception) { claimed = null; }', 'S3 claimed set throw = per-urn read as before'],
   [bu, 'if (!parkedSet.ContainsKey(u)) live[u.DeadSimsDescription.SimDescriptionId] = true;', 'S3 parked urns by set'],

@@ -93,7 +93,8 @@ namespace Ts3Fixes
         public static bool ServiceDefaultIgnored(string typeName) { return typeName == "MailCarrier" || typeName == "NewspaperDelivery"; }
 
         // Does one service make the lot "requested"? typeChain = the service's type name and its base type names. The default
-        // answer of MailCarrier / NewspaperDelivery is skipped (explicitRequest still counts); every other service answers as is.
+        // answer of MailCarrier / NewspaperDelivery is skipped (explicitRequest = an entry for this lot that asks still counts; one that
+        // was switched off does not); every other service answers as is.
         public static bool ServiceCounts(string[] typeChain, bool explicitRequest, bool answer)
         {
             if (typeChain != null) foreach (string t in typeChain) if (ServiceDefaultIgnored(t)) return explicitRequest;

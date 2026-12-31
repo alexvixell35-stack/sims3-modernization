@@ -98,7 +98,8 @@ namespace Ts3Fixes
             return d;
         }
 
-        // explicit per-lot request of a service (not its DefaultIsRequested answer); a missing or unexpected field = none
+        // per-lot entry of a service (not its DefaultIsRequested answer); a missing or unexpected field = none. An entry can also say
+        // "no" (EA: ServiceRequest.mbRequested, false after MakeServiceRequest(lot, false, ..)): IsServiceRequested tells which
         // docs/389 S2 (row 8): the field is looked up once; EA's Dictionary<ulong, ServiceRequest> answers by key (its keys are lot
         // ids and its values never bool, so the entry walk below matched exactly the key); any other shape keeps the walk
         static System.Reflection.FieldInfo sCldLotsReq; static bool sCldLotsReqRead, sCldLotsReqByKey;
@@ -143,7 +144,7 @@ namespace Ts3Fixes
                         sCldSvcIgnored[st] = ignored = CloudedCore.ServiceCounts(chain.ToArray(), true, false);   // true only when the default is skipped
                     }
                     bool expl = CldExplicitRequest(s, lot), answer = s.IsServiceRequested(lot);   // both read, in this order, as before
-                    if (ignored ? expl : answer) return CloudedCore.kYes;
+                    if (ignored ? expl && answer : answer) return CloudedCore.kYes;
                 }
                 return CloudedCore.kNo;
             }

@@ -80,7 +80,8 @@ namespace Ts3Fixes
                 if (s == null) continue;
                 List<string> chain = new List<string>();
                 for (Type t = s.GetType(); t != null && t != typeof(object); t = t.BaseType) chain.Add(t.Name);
-                if (CloudedCore.ServiceCounts(chain.ToArray(), OldExplicit(s, lot), s.IsServiceRequested(lot))) return CloudedCore.kYes;
+                bool entry = OldExplicit(s, lot), answer = s.IsServiceRequested(lot);   // an entry that was switched off answers no
+                if (CloudedCore.ServiceCounts(chain.ToArray(), entry && answer, answer)) return CloudedCore.kYes;
             }
             return CloudedCore.kNo;
         }

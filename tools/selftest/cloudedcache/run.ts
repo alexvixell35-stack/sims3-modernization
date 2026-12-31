@@ -65,6 +65,7 @@ if (process.argv.includes('--mutate')) {
     ['S2', 'verdict cached with explicit false', m('svcRefers', 'CloudedCore.ServiceCounts(chain.ToArray(), true, false);', 'CloudedCore.ServiceCounts(chain.ToArray(), false, true);')],
     ['S2', 'verdict chain stops at the first type', m('svcRefers', 'for (Type t = st; t != null && t != typeof(object); t = t.BaseType) chain.Add(t.Name);', 'chain.Add(st.Name);')],
     ['S2', 'answer read only when it decides', m('svcRefers', 'bool expl = CldExplicitRequest(s, lot), answer = s.IsServiceRequested(lot);', 'bool expl = CldExplicitRequest(s, lot), answer = !ignored && s.IsServiceRequested(lot);')],
+    ['S2', 'a switched-off entry counts as a request', m('svcRefers', 'ignored ? expl && answer : answer', 'ignored ? expl : answer')],
     ['S2', 'verdict cache keyed by the base type', m('svcRefers', 'Type st = s.GetType();', 'Type st = s.GetType().BaseType ?? s.GetType();')],
     ['S1a', 'OneShot verdict from Excluded', m('sgVerdict', 'if (!sSgVerdict.TryGetValue(t, out v)) sSgVerdict[t] = v = CloudedSpawnGateCore.Of(SgChain(g));',
       'if (!sSgVerdict.TryGetValue(t, out v)) { sSgVerdict[t] = v = CloudedSpawnGateCore.Of(SgChain(g)); v.OneShot = v.Excluded; }')],
