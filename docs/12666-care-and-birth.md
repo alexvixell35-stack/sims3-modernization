@@ -1,12 +1,11 @@
-# 12666. Sitter, repo man, litter and alien baby: four things that never come to an end (2026-12-31)
+# 12666. Sitter, litter and alien baby: three things that never come to an end (2026-12-31)
 
 Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/CareBirth.cs` and `CareBirthChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
-Four bugs of the game.
+Three bugs of the game.
 
 | Switch | Default | Counters |
 |---|---|---|
 | `sitterchat` | on | 121580-121582: sitter called away for the impossible chat (off) / not called away for it (on) / errors |
-| `repostuck` | on | 121584-121587: object not taken (off) / taken or given up (on) / errors / of these given up |
 | `litterbroken` | on | 121589-121592: mark left behind (off) / taken away (on) / errors / of these after a load |
 | `alienbabyback` | on | 121594-121596: refused baby not sent back (off) / its way back made sure (on) / errors |
 
@@ -17,12 +16,6 @@ Every few minutes the sitter looks at the children of the house, one after the o
 A baby or toddler is now passed over in that place, where this chat is all there is for them. So the look round goes on to the next child, and it now also reaches its end, as it always does when no child needs her. There the game has one more rule (see "Not covered"). Everything else that brings the sitter to a baby stays: her own choice of actions still looks for the best care. The same method serves the butler and Bonehilda. `butlercookpath` (docs/2493) hooks it too, for the butler's cooking; the two work side by side.
 
 simler90's core mod has the same rule already. Beside it nothing is left to do here, and our part does nothing twice.
-
-## repostuck
-
-The repo man walks to an object, then walks through walls, and at last is put next to it. After that he still tries a short walk to between 2 and 4 metres from it. In a very small room there is no such spot. The failed walk stays on him as a reason to stop, and `RepossessTeleport.GetValidExitReasons` counts it. So he stops before he takes anything, reports success, and the same object is chosen again without any limit.
-
-In this last way the failed walk is no reason to stop any more: he stands beside the object and takes it. If he leaves the same object behind twice in a row for some other reason, it goes on the game's own list of objects that could not be taken, and he goes on to the next one or leaves.
 
 ## litterbroken
 
@@ -44,9 +37,12 @@ The game's own order is now given in these cases too. Only for a baby of the ali
 - An alien baby that already stays behind in an existing save, and one whose father's order is lost by a load.
 - A father who can't put the baby down and still holds it: the baby gets the order, but must first be put down. The game then tries that again by itself.
 
+## Looked at and left out: the repo man
+
+From the code the repo man looked as if he could teleport to the same object for ever: a failed walk is a reason to stop, and he reports success. In the game it does not happen. With the walk made impossible (runs solo-2376b and c, no fix in effect) he had no reason to stop on him when he began, took the object, the debt was paid and he left. The switch for it was taken out again.
+
 ## Test
 
 - `sitterchat-force`: a sitter, a lonely toddler and a lonely child made for the test, looked at one after the other as the game does. The rest of the look round, with the rule about rooms without a child, is not part of this test. With a core mod that has the rule already, the check says so and works the game's rule out itself; only our part answers then, which is a SIMULATED proof. It also makes sure that the real method leaves her alone there. For a real proof the test must run without that mod.
-- `repostuck-force`: the game's own repo man situation with an object of the family. The walk to the object is made to fail by setting the game's two distances to 60 metres for the time of the test. The car trip with which the game sends him to the lot is taken back before it begins, because he stands there already. All the rest is the game's, in its own time. While he is still busy with his first try, the test gives no verdict and is asked again for up to two minutes. The object is really taken with the switch on. The second way out is tried at the start, on another object: the game's own end of a try is called twice, directly, and the object must be on the list of failed ones with the switch on and not without it. That is part of the verdict. If the test stops early, the distances, the debt and the repo man are put back all the same.
 - `litterbroken-force`: two dogs, the game's own pregnancy and litter, then the clean-up of a birth whose animation has not run. A real pregnancy must be left alone by the repair after a load.
 - `alienbabyback-force`: one refused baby not in his arms, one whose put-down is cancelled, and one of his own household, which must stay. Some seconds later the test reads who is still there.

@@ -1155,7 +1155,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSpOccultPick value="True" />
     <kTownMatch value="True" />
     <kSitterChat value="True" />
-    <kRepoStuck value="True" />
     <kLitterBroken value="True" />
     <kAlienBabyBack value="True" />
     <kTownJobs value="True" />

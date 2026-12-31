@@ -17520,7 +17520,7 @@
       "from": 12666,
       "to": 12666,
       "by": "carebirth",
-      "what": "sitterchat, repostuck, litterbroken, alienbabyback",
+      "what": "sitterchat, litterbroken, alienbabyback",
       "at": "2026-12-31T12:00:00.000Z",
       "worktree": "<worktree>"
     },
@@ -17530,7 +17530,7 @@
       "from": 121580,
       "to": 121609,
       "by": "carebirth",
-      "what": "sitterchat 121580-121582, repostuck 121584-121586, litterbroken 121589-121591, alienbabyback 121594-121596",
+      "what": "sitterchat 121580-121582, litterbroken 121589-121591, alienbabyback 121594-121596",
       "at": "2026-12-31T12:00:00.000Z",
       "worktree": "<worktree>"
     }
