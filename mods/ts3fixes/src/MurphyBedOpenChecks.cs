@@ -197,6 +197,9 @@ namespace Ts3Fixes
 
         static string MboMake(Sim me, bool clear)
         {
+            // the selected Sim can be a child, and the bed is for grown-ups
+            foreach (Sim s in me.Household.Sims) if (s.IsHuman && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant && s.LotCurrent == s.LotHome) { me = s; break; }
+            if (!me.SimDescription.YoungAdultOrAbove) return "no grown-up at home";
             if (me.SimDescription.IsPregnant) return "the Sim is pregnant, no roll";
             string no = MboPlace(me);
             if (no != null) { MboBack(); return no; }
