@@ -138,6 +138,9 @@ namespace Ts3Fixes
 
         // ---- questchainwait ----
 
+        // Nearly every step is an OrderedOpportunity; with nothing left to wait for, both kinds are complete. The others count something.
+        static bool QcwPlain(Opportunity o) { return o.GetType() == typeof(Opportunity) || o.GetType() == typeof(OrderedOpportunity); }
+
         static bool QcwBefore(OpportunityTargetTypes t) { return t == OpportunityTargetTypes.PreviousSource || t == OpportunityTargetTypes.PreviousTarget; }
 
         // The requirements of the next step and of those after it (skill, career, steps before) are set aside for the time of the check: no Sim of a new game meets them.
@@ -182,14 +185,14 @@ namespace Ts3Fixes
                 if (d.mCompletionTriggerOpportunity == OpportunityNames.Undefined || o.TriggerQuietly) continue;
                 kinds++;
                 // Each reason counts the steps it stops, so an empty list says why. What the step itself gives (rewards, own end) is set aside in the round.
-                if (o.GetType() != typeof(Opportunity) || o.IsPrivateEyeCase) { why[0]++; continue; }
+                if (!QcwPlain(o) || o.IsPrivateEyeCase) { why[0]++; continue; }
                 if (o.RepeatLevel == Repeatability.OncePerHousehold) { why[1]++; continue; }
                 if (d.mCompletionWinChance < 100f) { why[2]++; continue; }
                 if (o.TargetInteractionItemsDeleted) { why[3]++; continue; }
                 if (!QndFree(me, o.OpportunityCategory) || hist.HasCompletedOpportunity(me, o.Guid)) { why[4]++; continue; }
                 plain++;
                 Opportunity n = OpportunityManager.GetStaticOpportunity(d.mCompletionTriggerOpportunity);
-                if (n == null || n.GetType() != typeof(Opportunity) || n.OpportunityCategory != o.OpportunityCategory || (n.TargetWorldRequired != WorldName.Undefined && n.TargetWorldRequired != GameUtils.GetCurrentWorld()) || n.IsPrivateEyeCase
+                if (n == null || !QcwPlain(n) || n.OpportunityCategory != o.OpportunityCategory || (n.TargetWorldRequired != WorldName.Undefined && n.TargetWorldRequired != GameUtils.GetCurrentWorld()) || n.IsPrivateEyeCase
                     || QcwBefore(n.SharedData.mSourceType) || QcwBefore(n.SharedData.mTargetType) || hist.HasRejectedOpportunity(n.Guid)) continue;
                 open++;
                 OpportunityNames was = hist.GetLastOpportunity(o.OpportunityCategory);
