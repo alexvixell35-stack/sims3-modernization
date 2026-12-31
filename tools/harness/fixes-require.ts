@@ -217,6 +217,8 @@ export function verdictFail(expect: string | undefined, r: { ok?: boolean; resul
 }
 
 // repro.ts logMatch answer: only the matched text (its last line), so an until or mustMatch on it never sees text outside args.match
+// step "native_log" {match}: the last 20 lines of this run's ts3native.log that match, oldest first
+export const nativeLogAnswer = (text: string, match: string): string[] => { const re = new RegExp(match); return text.replace(/\r/g, '').split('\n').filter(l => re.test(l)).slice(-20); };
 export const logMatchAnswer = (text: string, match: string): string => `log_match: ${text.replace(/\r/g, '').match(new RegExp(match, 'm'))?.[0].split('\n').at(-1) ?? 'none'}`;
 
 // repros.json regex lint (2026-11-24 bp-dmx2s-venueclock-1 FAILed twice on an unescaped mustMatch /"adopted":[{/): every
@@ -320,6 +322,7 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
   // a log_match until / mustMatch is checked on the logMatch answer of its args.match cases (the rerun6 ts3fixes: prefix form is caught)
   const ev = 'cloudedborn: ep-venue recloud lot=0x7D6F001A00D62480 (out|stays in: )', evLine = 'ts3fixes: cloudedborn: ep-venue recloud lot=0x7D6F001A00D62480 stays in: recloud: refused';
   const evStep = (u: string, cases = true) => [{ id: 'x', regexCases: cases ? { [ev]: { match: [evLine], noMatch: ['ts3fixes: other'] } } : undefined, steps: [{ cmd: 'log_match', args: { match: ev }, until: { cmd: 'log_match', args: { match: ev }, all: [{ path: '', matches: u }] } }] }];
+  assert.deepEqual(nativeLogAnswer('a 1\r\nb\r\na 2\r\n', '^a \\d$'), ['a 1', 'a 2']); assert.deepEqual(nativeLogAnswer('b\n', '^a'), []);
   assert.equal(logMatchAnswer(`a\r\n${evLine}\r\n`, ev), 'log_match: cloudedborn: ep-venue recloud lot=0x7D6F001A00D62480 stays in: ');
   assert.deepEqual(reproRegexErrors(evStep('^log_match: cloudedborn: ep-venue recloud lot=0x7D6F001A00D62480 (out|stays in: )')), []);
   assert.match(reproRegexErrors(evStep('^log_match: ts3fixes: cloudedborn: ep-venue recloud lot=0x7D6F001A00D62480 (out|stays in: )')).join('\n'), /matches no logMatch answer/);
