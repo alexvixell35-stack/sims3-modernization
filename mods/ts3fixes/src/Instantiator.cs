@@ -1459,9 +1459,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
         [Tunable] public static bool kFloorServo = true;  // ON by default (EA bug fix); floorservo (docs/12669): a Plumbot told to use a servo juice on the floor walks to it and uses it
         [Tunable] public static bool kWallMailReturn = true;  // ON by default (EA bug fix); wallmailreturn (docs/12669): returning a stolen item at the wall mailbox of a building the Sim does not live in works
-        [Tunable] public static bool kSprayHuman = true;  // ON by default (EA bug fix); sprayhuman (docs/12669): the mosquito spray offers only Sims it can spray
+        [Tunable] public static bool kSprayGuest = true;  // ON by default (EA bug fix); sprayguest (docs/12669): the mosquito spray offers only Sims it can spray
         [Tunable] public static bool kTubeQueue = true;  // ON by default (EA bug fix); tubequeue (docs/12669): an ordered tube elevator ride is kept when another order waits behind it
-        [Tunable] public static bool kGiftWho = true;  // ON by default (EA bug fix); giftwho (docs/12669): Give Gift on an item lists only Sims the game allows a gift to
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)

@@ -505,8 +505,6 @@ DfCallHook.AlarmHook,AttractionNPCBehaviorController,AttractionDateAlarm,DatingF
 DfNemesisHook.TestHook,SocialTest,TestDeclareNemesis,DatingFix.cs,TestOrig,?,not recomputed (no call graph here),DatingFix,"keep, stub remap (SavedStacks.cs)"
 DfPhoneHook.TestHook,sDfPhoneDef,Test,DatingFix.cs,TestOrig,?,not recomputed (no call graph here),DatingFix,"keep, stub remap (SavedStacks.cs)"
 DfCeremonyHook.PostLoadHook,WeddingCeremony,PostLoad,DatingFix.cs,PostLoadOrig,?,not recomputed (no call graph here),DatingFix,"keep, stub remap (SavedStacks.cs)"
-GwhHook.ListHook,Sim.GiveGiftObjectVersion.Definition,GetSimsCanGiveGiftTo,DeadOrders.cs,ListOrig,yes,Sim+GiveGiftObjectVersion+Definition::GetSimsCanGiveGiftTo > Inventory::CanAdd > .. 8 .. > StateMachineClient::RequestState,DeadOrders,"keep, stub remap (SavedStacks.cs)"
-GwhExistHook.ExistHook,Sim.GiveGiftObjectVersion.Definition,DoesSimExistCanGiveGiftTo,DeadOrders.cs,ExistOrig,yes,Sim+GiveGiftObjectVersion+Definition::DoesSimExistCanGiveGiftTo > Inventory::CanAdd > .. 8 .. > StateMachineClient::RequestState,DeadOrders,"keep, stub remap (SavedStacks.cs)"
 TbqHook.TestHook,sTbqDef,Test,DeadOrders.cs,TestOrig,?,not found in the index: sTbqDef::Test,DeadOrders,"keep, stub remap (SavedStacks.cs)"
 SphTestHook.TestHook,sSphDef,Test,DeadOrders.cs,TestOrig,?,not found in the index: sSphDef::Test,DeadOrders,"keep, stub remap (SavedStacks.cs)"
 SphPickHook.PickHook,sSphDef,PopulatePieMenuPicker,DeadOrders.cs,PickOrig,?,not found in the index: sSphDef::PopulatePieMenuPicker,DeadOrders,"keep, stub remap (SavedStacks.cs)"

@@ -1156,9 +1156,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTownMatch value="True" />
     <kFloorServo value="True" />
     <kWallMailReturn value="True" />
-    <kSprayHuman value="True" />
+    <kSprayGuest value="True" />
     <kTubeQueue value="True" />
-    <kGiftWho value="True" />
     <kTownJobs value="True" />
     <kSpJobAtWork value="True" />
     <kSpRecheck value="True" />

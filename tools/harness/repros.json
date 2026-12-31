@@ -316926,283 +316926,6 @@
     }
   },
   {
-    "id": "giftwho-force",
-    "bug": "Give Gift on an inventory item lists pets (docs/12669)",
-    "fix": "ts3fixes DeadOrders.cs: giftwho (default on, EA bug fix), docs/12669",
-    "save": "any world",
-    "note": "Pets (EP5) and Generations (EP4) installed, a selected Sim of child age or older on a lot. Built 2026-12-31 from code, not yet run in game.",
-    "expect": "A woman and a dog whom the selected Sim has just met stand on the lot. off: both are in the list, BROKEN. on: only the woman, FIXED.",
-    "switches": [
-      "giftwho"
-    ],
-    "steps": [
-      {
-        "cmd": "make_household",
-        "args": {
-          "name": "Vale",
-          "funds": 32000,
-          "sims": [
-            {
-              "key": "a",
-              "first": "Ada",
-              "last": "Vale",
-              "age": "YoungAdult",
-              "gender": "Female",
-              "traits": [
-                "Artistic",
-                "Virtuoso"
-              ]
-            },
-            {
-              "key": "b",
-              "first": "Ben",
-              "last": "Vale",
-              "age": "YoungAdult",
-              "gender": "Male",
-              "traits": [
-                "Artistic",
-                "Virtuoso"
-              ]
-            }
-          ]
-        },
-        "setup": true,
-        "timeoutS": 300,
-        "waitS": 8,
-        "note": "a selected Sim; a fresh town has none"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "giftwho": false
-        },
-        "mustMatch": "\"giftwho\":false",
-        "waitS": 1,
-        "timeoutS": 60,
-        "note": "arm off"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GiftWhoCheck",
-          "args": [
-            "make"
-          ]
-        },
-        "mustMatch": "woman True, dog True",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "off arm set-up"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 6,
-        "note": "time for it to happen"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GiftWhoCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "off arm"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "note": "time for it to happen"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GiftWhoCheck",
-          "args": [
-            "clean"
-          ]
-        },
-        "mustMatch": "test Sims and things taken away, failed 0",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "off arm set-up"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GiftWhoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "off arm counters"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "giftwho": true
-        },
-        "mustMatch": "\"giftwho\":true",
-        "waitS": 1,
-        "timeoutS": 60,
-        "note": "arm on"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GiftWhoCheck",
-          "args": [
-            "make"
-          ]
-        },
-        "mustMatch": "woman True, dog True",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "on arm set-up"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 6,
-        "note": "time for it to happen"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GiftWhoCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "on arm"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "note": "time for it to happen"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GiftWhoCheck",
-          "args": [
-            "clean"
-          ]
-        },
-        "mustMatch": "test Sims and things taken away, failed 0",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "on arm set-up"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GiftWhoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "on arm counters"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GiftWhoCheck",
-          "args": [
-            "clean"
-          ]
-        },
-        "max": 400,
-        "waitS": 3,
-        "note": "puts the forced state back"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "giftwho": true
-        },
-        "waitS": 1,
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "giftwho force (switch off): entry offered True, may get a gift: woman True, dog False; listed: woman 1, dog 1; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "giftwho force (switch on): entry offered True, may get a gift: woman True, dog False; listed: woman 1, dog 0; verdict: FIXED"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "giftwho result (switch off): would 121640=1, done 121641=0, errors 121642=0"
-        ],
-        "noMatch": [
-          "giftwho result (switch off): would 121640=0, done 121641=0, errors 121642=0"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "giftwho force (switch on): entry offered True, may get a gift: woman True, dog False; listed: woman 1, dog 0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "giftwho force (switch on): entry offered True, may get a gift: woman True, dog False; listed: woman 1, dog 0; verdict: WRONG"
-        ]
-      },
-      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
-        "match": [
-          "giftwho result (switch on): would 121640=0, done 121641=1, errors 121642=0"
-        ],
-        "noMatch": [
-          "giftwho result (switch on): would 121640=0, done 121641=1, errors 121642=2",
-          "giftwho result (switch on): would 121640=0, done 121641=0, errors 121642=0"
-        ]
-      },
-      "woman True, dog True": {
-        "match": [
-          "giftwho make (switch off): woman True, dog True"
-        ],
-        "noMatch": [
-          "giftwho make (switch off): not found"
-        ]
-      },
-      "test Sims and things taken away, failed 0": {
-        "match": [
-          "giftwho clean (switch off): test Sims and things taken away, failed 0"
-        ],
-        "noMatch": [
-          "giftwho clean (switch off): not found"
-        ]
-      }
-    }
-  },
-  {
     "id": "tubequeue-force",
     "bug": "an ordered tube elevator ride disappears when another order waits behind it (docs/12669)",
     "fix": "ts3fixes DeadOrders.cs: tubequeue (default on, EA bug fix), docs/12669",
@@ -317480,14 +317203,14 @@
     }
   },
   {
-    "id": "sprayhuman-force",
-    "bug": "the mosquito spray lists pets and guests in the garden, whom it cannot spray (docs/12669)",
-    "fix": "ts3fixes DeadOrders.cs: sprayhuman (default on, EA bug fix), docs/12669",
+    "id": "sprayguest-force",
+    "bug": "the mosquito spray lists guests in the garden, whom it cannot spray (docs/12669)",
+    "fix": "ts3fixes DeadOrders.cs: sprayguest (default on, EA bug fix), docs/12669",
     "save": "any world",
-    "note": "Island Paradise (EP10) and Pets (EP5) installed. The selected Sim is on a home lot (not a flat) with a furnished room and a thing in the garden on the ground. Built 2026-12-31 from code, not yet run in game.",
-    "expect": "A woman and a dog stand in a room, a guest in the garden. The game only lets the woman be sprayed. off: all three are in the list, BROKEN. on: only the woman, FIXED.",
+    "note": "Island Paradise (EP10) installed. The selected Sim is on a home lot (not a flat) with a furnished room and a thing in the garden on the ground. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "One woman stands in a room, another in the garden. The game only lets the first be sprayed. off: both are in the list, BROKEN. on: only the first, FIXED.",
     "switches": [
-      "sprayhuman"
+      "sprayguest"
     ],
     "steps": [
       {
@@ -317528,9 +317251,9 @@
       {
         "cmd": "patches",
         "args": {
-          "sprayhuman": false
+          "sprayguest": false
         },
-        "mustMatch": "\"sprayhuman\":false",
+        "mustMatch": "\"sprayguest\":false",
         "waitS": 1,
         "timeoutS": 60,
         "note": "arm off"
@@ -317538,12 +317261,12 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SprayHumanCheck",
+          "path": "Ts3Fixes.Fixes.SprayGuestCheck",
           "args": [
             "make"
           ]
         },
-        "mustMatch": "woman in a room True, dog in a room True, guest in the garden True",
+        "mustMatch": "woman in a room True, guest in the garden True",
         "max": 900,
         "timeoutS": 60,
         "note": "off arm set-up"
@@ -317559,7 +317282,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SprayHumanCheck",
+          "path": "Ts3Fixes.Fixes.SprayGuestCheck",
           "args": [
             "force"
           ]
@@ -317580,7 +317303,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SprayHumanCheck",
+          "path": "Ts3Fixes.Fixes.SprayGuestCheck",
           "args": [
             "clean"
           ]
@@ -317593,7 +317316,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SprayHumanCheck",
+          "path": "Ts3Fixes.Fixes.SprayGuestCheck",
           "args": [
             "result"
           ]
@@ -317606,9 +317329,9 @@
       {
         "cmd": "patches",
         "args": {
-          "sprayhuman": true
+          "sprayguest": true
         },
-        "mustMatch": "\"sprayhuman\":true",
+        "mustMatch": "\"sprayguest\":true",
         "waitS": 1,
         "timeoutS": 60,
         "note": "arm on"
@@ -317616,12 +317339,12 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SprayHumanCheck",
+          "path": "Ts3Fixes.Fixes.SprayGuestCheck",
           "args": [
             "make"
           ]
         },
-        "mustMatch": "woman in a room True, dog in a room True, guest in the garden True",
+        "mustMatch": "woman in a room True, guest in the garden True",
         "max": 900,
         "timeoutS": 60,
         "note": "on arm set-up"
@@ -317637,7 +317360,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SprayHumanCheck",
+          "path": "Ts3Fixes.Fixes.SprayGuestCheck",
           "args": [
             "force"
           ]
@@ -317658,7 +317381,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SprayHumanCheck",
+          "path": "Ts3Fixes.Fixes.SprayGuestCheck",
           "args": [
             "clean"
           ]
@@ -317671,7 +317394,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SprayHumanCheck",
+          "path": "Ts3Fixes.Fixes.SprayGuestCheck",
           "args": [
             "result"
           ]
@@ -317686,7 +317409,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.SprayHumanCheck",
+          "path": "Ts3Fixes.Fixes.SprayGuestCheck",
           "args": [
             "clean"
           ]
@@ -317698,7 +317421,7 @@
       {
         "cmd": "patches",
         "args": {
-          "sprayhuman": true
+          "sprayguest": true
         },
         "waitS": 1,
         "note": "switch back to the default"
@@ -317707,51 +317430,51 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "sprayhuman force (switch off): can be sprayed: woman in a room True, guest in the garden False, dog False; entry offered True, listed: woman 1, guest 1, dog 1; verdict: BROKEN"
+          "sprayguest force (switch off): can be sprayed: woman in a room True, guest in the garden False; entry offered True, listed: woman 1, guest 1; verdict: BROKEN"
         ],
         "noMatch": [
-          "sprayhuman force (switch on): can be sprayed: woman in a room True, guest in the garden False, dog False; entry offered True, listed: woman 1, guest 0, dog 0; verdict: FIXED"
+          "sprayguest force (switch on): can be sprayed: woman in a room True, guest in the garden False; entry offered True, listed: woman 1, guest 0; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
         "match": [
-          "sprayhuman result (switch off): would 121660=1, done 121661=0, errors 121662=0"
+          "sprayguest result (switch off): would 121660=1, done 121661=0, errors 121662=0"
         ],
         "noMatch": [
-          "sprayhuman result (switch off): would 121660=0, done 121661=0, errors 121662=0"
+          "sprayguest result (switch off): would 121660=0, done 121661=0, errors 121662=0"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "sprayhuman force (switch on): can be sprayed: woman in a room True, guest in the garden False, dog False; entry offered True, listed: woman 1, guest 0, dog 0; verdict: FIXED"
+          "sprayguest force (switch on): can be sprayed: woman in a room True, guest in the garden False; entry offered True, listed: woman 1, guest 0; verdict: FIXED"
         ],
         "noMatch": [
-          "sprayhuman force (switch on): can be sprayed: woman in a room True, guest in the garden False, dog False; entry offered True, listed: woman 1, guest 0, dog 0; verdict: WRONG"
+          "sprayguest force (switch on): can be sprayed: woman in a room True, guest in the garden False; entry offered True, listed: woman 1, guest 0; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
         "match": [
-          "sprayhuman result (switch on): would 121660=0, done 121661=1, errors 121662=0"
+          "sprayguest result (switch on): would 121660=0, done 121661=1, errors 121662=0"
         ],
         "noMatch": [
-          "sprayhuman result (switch on): would 121660=0, done 121661=1, errors 121662=2",
-          "sprayhuman result (switch on): would 121660=0, done 121661=0, errors 121662=0"
+          "sprayguest result (switch on): would 121660=0, done 121661=1, errors 121662=2",
+          "sprayguest result (switch on): would 121660=0, done 121661=0, errors 121662=0"
         ]
       },
-      "woman in a room True, dog in a room True, guest in the garden True": {
+      "woman in a room True, guest in the garden True": {
         "match": [
-          "sprayhuman make (switch off): woman in a room True, dog in a room True, guest in the garden True"
+          "sprayguest make (switch off): woman in a room True, guest in the garden True"
         ],
         "noMatch": [
-          "sprayhuman make (switch off): not found"
+          "sprayguest make (switch off): not found"
         ]
       },
       "test Sims and things taken away, failed 0": {
         "match": [
-          "sprayhuman clean (switch off): test Sims and things taken away, failed 0"
+          "sprayguest clean (switch off): test Sims and things taken away, failed 0"
         ],
         "noMatch": [
-          "sprayhuman clean (switch off): not found"
+          "sprayguest clean (switch off): not found"
         ]
       }
     }

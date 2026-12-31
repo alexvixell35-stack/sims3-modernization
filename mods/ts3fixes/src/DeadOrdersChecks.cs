@@ -20,14 +20,14 @@ using Sims3.UI;
 
 namespace Ts3Fixes
 {
-    // Harness checks of DeadOrders.cs (docs/12669). Real: EA's menus, tests, queue and orders. Forced: a woman, a dog or a Plumbot of our own beside the selected
+    // Harness checks of DeadOrders.cs (docs/12669). Real: EA's menus, tests, queue and orders. Forced: a woman or a Plumbot of our own beside the selected
     // Sim ("make", one step before, as EA's searches don't know a Sim made in the same step), and the thing the order is about. "clean" takes it all away.
     // Test game only, never saved.
     public static partial class Fixes
     {
         static readonly List<Sim> sDodSims = new List<Sim>();
         static readonly List<GameObject> sDodThings = new List<GameObject>();
-        static Sim sDodWoman, sDodGuest, sDodDog, sDodBot;
+        static Sim sDodWoman, sDodGuest, sDodBot;
         static InteractionInstance sDodOrder;
         static MailboxWall sDodBox;
         static GameObject sDodItem;
@@ -61,22 +61,14 @@ namespace Ts3Fixes
 
         static string DodMakeOne(Sim me) { return "woman " + (DodMakeWoman(me) != null); }
 
-        static string DodMakeTwo(Sim me)
-        {
-            DodMakeWoman(me);
-            sDodDog = GameUtils.IsInstalled(ProductVersion.EP5) ? DodPlace(GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, CASAgeGenderFlags.Dog), me, false) : null;
-            foreach (Sim s in new Sim[] { sDodWoman, sDodDog }) if (s != null) Relationship.Get(me, s, true).WhenLastGreeted = SimClock.CurrentTime();  // EA's list leaves out who still has to be greeted
-            return "woman " + (sDodWoman != null) + ", dog " + (sDodDog != null) + ", still to be greeted: woman " + (sDodWoman != null && me.NeedsToBeGreeted(sDodWoman)) + ", dog " + (sDodDog != null && me.NeedsToBeGreeted(sDodDog));
-        }
-
-        // The spray's rule minds the place on a home lot, so the places are fixed: a woman and the dog in a room, a second woman in the garden.
+        // The spray's rule minds the place on a home lot, so the places are fixed: a woman in a room, a second one in the garden.
         static string SphMake(Sim me)
         {
             if (!me.LotCurrent.IsResidentialLot) return "the selected Sim is not on a home lot; verdict: SETUP";
-            DodMakeTwo(me);
+            DodMakeWoman(me);
             sDodGuest = DodNewWoman(me);
-            if (sDodWoman == null || sDodDog == null || sDodGuest == null) return "woman, dog or guest not made (the dog needs Pets); verdict: SETUP";
-            return "woman in a room " + SphSpot(sDodWoman, me.LotCurrent, false) + ", dog in a room " + SphSpot(sDodDog, me.LotCurrent, false) + ", guest in the garden " + SphSpot(sDodGuest, me.LotCurrent, true);
+            if (sDodWoman == null || sDodGuest == null) return "woman or guest not made; verdict: SETUP";
+            return "woman in a room " + SphSpot(sDodWoman, me.LotCurrent, false) + ", guest in the garden " + SphSpot(sDodGuest, me.LotCurrent, true);
         }
 
         // Puts the Sim near a thing of this lot that stands outside on the ground, or in a room of any floor (a house on a foundation has none at level 0). False when no such place was found.
@@ -99,11 +91,10 @@ namespace Ts3Fixes
             return false;
         }
 
-        static string DodReady(Sim me, bool dog)
+        static string DodReady(Sim me)
         {
-            if (sDodWoman == null || sDodWoman.HasBeenDestroyed || (dog && (sDodDog == null || sDodDog.HasBeenDestroyed))) return "the test Sims are not there (run make first; the dog needs Pets)";
-            if (sDodWoman.LotCurrent != me.LotCurrent || (dog && sDodDog.LotCurrent != me.LotCurrent)) return "the test Sims stand on another lot";
-            return null;
+            if (sDodWoman == null || sDodWoman.HasBeenDestroyed) return "the test Sim is not there (run make first)";
+            return sDodWoman.LotCurrent != me.LotCurrent ? "the test Sim stands on another lot" : null;
         }
 
         static GameObject DodThing(string name, ProductVersion v)
@@ -131,47 +122,28 @@ namespace Ts3Fixes
             return n;
         }
 
-        static string GwhForce(Sim me)
-        {
-            string wrong = DodReady(me, true);
-            if (wrong != null) return wrong + "; verdict: SETUP";
-            GameObject gift = null;
-            foreach (GameObject o in me.Inventory.FindAll<GameObject>(true)) if (Sim.GiveGift.CanObjectBeGivenAsGift(me, null, o, true)) { gift = o; break; }
-            if (gift == null)
-            {
-                gift = DodThing("mosquitoRepellent", ProductVersion.EP10);
-                if (gift == null || !me.Inventory.TryToAdd(gift) || !Sim.GiveGift.CanObjectBeGivenAsGift(me, null, gift, true)) return "nothing to give; verdict: SETUP";
-            }
-            InteractionDefinition d = Sim.GiveGiftObjectVersion.Singleton;
-            bool offered = DodPasses(d, me, gift), womanOk = GwhAllowed(sDodWoman), dogOk = GwhAllowed(sDodDog);  // the game's rule on who may get one
-            List<ObjectPicker.RowInfo> rows = DodRows(d, me, gift);
-            int woman = DodCount(rows, sDodWoman), dog = DodCount(rows, sDodDog);
-            string line = "entry offered " + offered + ", may get a gift: woman " + womanOk + ", dog " + dogOk + "; listed: woman " + woman + ", dog " + dog;
-            return line + "; verdict: " + (!offered || !womanOk || dogOk || woman != 1 ? "SETUP" : dog == 1 ? "BROKEN" : dog == 0 ? "FIXED" : "WRONG");
-        }
-
         static string SphForce(Sim me)
         {
-            string wrong = DodReady(me, true);
+            string wrong = DodReady(me);
             if (wrong != null) return wrong + "; verdict: SETUP";
             GameObject can = DodThing("mosquitoRepellent", ProductVersion.EP10);
             if (!(can is MosquitoRepellent)) return "no repellent (Island Paradise not installed?); verdict: SETUP";
             if (sSphHalf == null || sSphDef == null) return "EA's order was not found; verdict: SETUP";
             if (sDodGuest == null || sDodGuest.HasBeenDestroyed || sDodGuest.LotCurrent != me.LotCurrent || !me.LotCurrent.IsResidentialLot) return "the guest is not on this home lot; verdict: SETUP";
-            if (sDodWoman.IsOutside || sDodDog.IsOutside || !sDodGuest.IsOutside) return "a test Sim left the place (woman and dog in a room, guest outside); verdict: SETUP";
-            bool womanOk = SphCan(me, sDodWoman), guestOk = SphCan(me, sDodGuest), dogOk = SphCan(me, sDodDog);  // EA's test of the half the sprayed Sim must do
+            if (sDodWoman.IsOutside || !sDodGuest.IsOutside) return "a test Sim left the place (woman in a room, guest outside); verdict: SETUP";
+            bool womanOk = SphCan(me, sDodWoman), guestOk = SphCan(me, sDodGuest);  // EA's test of the half the sprayed Sim must do
             InteractionDefinition d = (InteractionDefinition)Activator.CreateInstance(sSphDef, true);
             bool offered = DodPasses(d, me, can);
             List<ObjectPicker.RowInfo> rows = DodRows(d, me, can);
-            int woman = DodCount(rows, sDodWoman), guest = DodCount(rows, sDodGuest), dog = DodCount(rows, sDodDog);
-            string line = "can be sprayed: woman in a room " + womanOk + ", guest in the garden " + guestOk + ", dog " + dogOk
-                + "; entry offered " + offered + ", listed: woman " + woman + ", guest " + guest + ", dog " + dog;
-            return line + "; verdict: " + (!womanOk || guestOk || dogOk || !offered || woman != 1 ? "SETUP" : guest == 1 && dog == 1 ? "BROKEN" : guest == 0 && dog == 0 ? "FIXED" : "WRONG");
+            int woman = DodCount(rows, sDodWoman), guest = DodCount(rows, sDodGuest);
+            string line = "can be sprayed: woman in a room " + womanOk + ", guest in the garden " + guestOk
+                + "; entry offered " + offered + ", listed: woman " + woman + ", guest " + guest;
+            return line + "; verdict: " + (!womanOk || guestOk || !offered || woman != 1 ? "SETUP" : guest == 1 ? "BROKEN" : guest == 0 ? "FIXED" : "WRONG");
         }
 
         static string TbqForce(Sim me)
         {
-            string wrong = DodReady(me, false);
+            string wrong = DodReady(me);
             if (wrong != null) return wrong + "; verdict: SETUP";
             if (sTbqDef == null) return "EA's order was not found; verdict: SETUP";
             TubeElevator tube = null;
@@ -205,7 +177,10 @@ namespace Ts3Fixes
         static string WmrMake(Sim me)
         {
             if (DodMakeWoman(me) == null) return "no test Sim; verdict: SETUP";
-            sDodBox = GlobalFunctions.CreateObjectOutOfWorld("Mailbox", typeof(MailboxWall)) as MailboxWall;  // EA's wall mailbox on the street mailbox's model
+            Mailbox street = null;
+            foreach (Mailbox m in Sims3.Gameplay.Queries.GetObjects<Mailbox>()) if (m.GetType() == typeof(Mailbox)) { street = m; break; }
+            if (street == null) return "no street mailbox in this town; verdict: SETUP";
+            sDodBox = GlobalFunctions.CreateObjectOutOfWorld(street.GetResourceKey(), typeof(MailboxWall).FullName, null) as MailboxWall;  // EA's wall mailbox on its model
             if (sDodBox == null) return "no wall mailbox; verdict: SETUP";
             sDodThings.Add(sDodBox);
             typeof(MailboxWall).GetField("mDoors", kInstAll).SetValue(sDodBox, new MailboxDoor[] { new MailboxDoor(Slots.Hash("Front")) });  // that model has one place to stand
@@ -219,7 +194,7 @@ namespace Ts3Fixes
 
         static string WmrForce(Sim me)
         {
-            string wrong = DodReady(me, false);
+            string wrong = DodReady(me);
             if (wrong == null && (sDodBox == null || sDodItem == null || sDodBox.LotCurrent != me.LotCurrent || sDodItem.Thief != sDodWoman || !sDodWoman.Inventory.Contains(sDodItem))) wrong = "mailbox or stolen item not ready";
             if (wrong != null) return wrong + "; verdict: SETUP";
             if (sDodWoman.LotHome == sDodBox.LotCurrent || sDodBox.GetDoorOfSim(sDodWoman) != null) return "she has a door here; verdict: SETUP";
@@ -287,7 +262,7 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception) { bad++; }
             sDodSims.Clear(); sDodThings.Clear();
-            sDodWoman = null; sDodGuest = null; sDodDog = null; sDodBot = null; sDodOrder = null; sDodBox = null; sDodItem = null; sDodJuice = null;
+            sDodWoman = null; sDodGuest = null; sDodBot = null; sDodOrder = null; sDodBox = null; sDodItem = null; sDodJuice = null;
             return "test Sims and things taken away, failed " + bad;
         }
 
@@ -318,9 +293,8 @@ namespace Ts3Fixes
             return line;
         }
 
-        public static object GiftWhoCheck(string what) { return DodCheck("giftwho", what, kGwh, DodMakeTwo, GwhForce, null); }
         public static object TubeQueueCheck(string what) { return DodCheck("tubequeue", what, kTbq, DodMakeOne, TbqForce, null); }
-        public static object SprayHumanCheck(string what) { return DodCheck("sprayhuman", what, kSph, SphMake, SphForce, null); }
+        public static object SprayGuestCheck(string what) { return DodCheck("sprayguest", what, kSph, SphMake, SphForce, null); }
         public static object WallMailReturnCheck(string what) { return DodCheck("wallmailreturn", what, kWmr, WmrMake, WmrForce, WmrLook); }
         public static object FloorServoCheck(string what) { return DodCheck("floorservo", what, kFsv, FsvMake, FsvForce, FsvLook); }
     }
