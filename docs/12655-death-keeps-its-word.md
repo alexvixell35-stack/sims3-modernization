@@ -47,4 +47,6 @@ Sunset Valley, simler90's core installed. No errors counted. In solo-2368a `deat
 | `rantgrace` | First death by ranting, the scene with Death fails | Dead for good | Alive, with the warning moodlet, no flower left behind |
 | `deathreactionend` | A dying Sim is reset and lives | Others can still be made to mourn | The mourning has ended |
 
-Forced: the diver dies on land with the diving posture, the ranter's scene is made to fail, and the third Sim is reset by the test. Not tested: a real diving lot. Not seen in a natural run. A save in the middle of a reaping is still to be tested.
+Forced: the diver dies on land with the diving posture, the ranter's scene is made to fail, and the third Sim is reset by the test. Not tested: a real diving lot. Not seen in a natural run.
+
+Real save and load (run tl-reap1): saved while one Sim held the lent flower and another an ordinary one. After the load the lent flower was still known as lent, and some minutes later it was gone. The ordinary flower stayed. No errors.
