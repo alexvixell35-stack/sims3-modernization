@@ -1,6 +1,6 @@
 # 12667. Three quests that end wrongly (2026-12-31)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/QuestEnd.cs` (checks: `QuestEndChecks.cs`); the first two run from the hook in `OppUpdateFast.cs` (docs/3506). No tuning file changes, nothing new in a save.
+Status: proven in game 2026-12-31 (forced run solo-2377a and solo-2377d). Source `mods/ts3fixes/src/QuestEnd.cs` (checks: `QuestEndChecks.cs`); the first two run from the hook in `OppUpdateFast.cs` (docs/3506). No tuning file changes, nothing new in a save.
 Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -31,3 +31,19 @@ Three bugs of the game. Mutation run: skipped.
 ## Test
 
 `questgonefinal-force`, `questchainwait-force` and `powercellroom-force`, each in one step, with everything put back. For `questchainwait` the requirements of the next step (skill, career, steps before) are set aside during the check, because no Sim of a new game meets them. The rewards of the finished step are set aside too, so the check gives nothing. No trip is made: that a next step waits through a real trip is not tested.
+
+## Result (2026-12-31, runs solo-2377a and solo-2377d)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `questgonefinal` | The giver of a quest taken along does not exist any more | Still in the list, closed for the rest of the family | Gone from the list, open for the family |
+| `questgonefinal` | The giver was taken out of this world | Still in the list | Gone from the list |
+| `questgonefinal` | The giver is alive (with a target, without one, or living in France) | Stays | Stays |
+| `questchainwait` | A step is finished while a trip is ordered, then the order is taken back | The next step is never offered | It is offered |
+| `powercellroom` | Every power cell finds a place | Quest runs, 10 cells | The same |
+| `powercellroom` | One finds none | Quest cancelled, 7 cells stay | Quest runs with 9 cells |
+| `powercellroom` | Seven find none | Quest cancelled, 2 cells stay | Quest does not start, no cells stay |
+
+Forced: no real trip was made. For `questchainwait` the requirements of the next step and the rewards of the finished one were set aside, because no Sim of a new game meets them. Not seen in a natural run.

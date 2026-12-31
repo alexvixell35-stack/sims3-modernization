@@ -316930,7 +316930,7 @@
     "bug": "a quest whose target is gone after a trip comes back (docs/12667)",
     "fix": "ts3fixes QuestEnd.cs: questgonefinal (default on, EA bug fix), docs/12667",
     "save": "any world",
-    "note": "World Adventures (EP1) installed: quests given once per household and France come with it. A family of at least 2, the selected Sim without a quest and with a free slot for one that nobody in the family has done. The line names the quest. Built 2026-12-31 from code, not yet run in game.",
+    "note": "World Adventures (EP1) installed: quests given once per household and France come with it. A family of at least 2, the selected Sim without a quest and with a free slot for one that nobody in the family has done. The line names the quest. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2377a and solo-2377d).",
     "expect": "A quest is noted as taken along with a giver who does not exist, then the game runs its arrival step and its update; then the same with a giver who is alive, without and with a target that is there, with one who lives in France, and with one who was taken out of this world and of whom the game only has a note. The world this quest asks for is set aside during the check, no trip is made. off: the quest stays in the list, BROKEN. on: it is gone and open for the family, also with the giver taken out, and the three with a living giver stay, FIXED.",
     "switches": [
       "questgonefinal"
@@ -317095,7 +317095,7 @@
     "bug": "the next step of a quest is lost when no window may open (docs/12667)",
     "fix": "ts3fixes QuestEnd.cs: questchainwait (default on, EA bug fix), docs/12667",
     "save": "any world",
-    "note": "The selected Sim without a quest, no trip ordered. Built 2026-12-31 from code, not yet run in game.",
+    "note": "The selected Sim without a quest, no trip ordered. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2377a and solo-2377d).",
     "expect": "A step is finished at a free moment, then once more while a trip is ordered, and that mark is taken away. off: the next step is never offered the second time, BROKEN. on: it is offered afterwards, FIXED.",
     "switches": [
       "questchainwait"
@@ -317260,7 +317260,7 @@
     "bug": "Helping the Time Traveler ends at once and leaves power cells (docs/12667)",
     "fix": "ts3fixes QuestEnd.cs: powercellroom (default on, EA bug fix), docs/12667",
     "save": "any world",
-    "note": "Into the Future (EP11) installed. The home lot of the selected Sim needs free ground and a house on it. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future (EP11) installed. The home lot of the selected Sim needs free ground and a house on it. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2377a and solo-2377d).",
     "expect": "The quest starts three times: every cell finds a place (o), one finds none (x), 7 find none. off: the last two are cancelled and 7 and 2 cells stay, BROKEN. on: the second runs with 9 cells, the third is cancelled and no cell stays, FIXED.",
     "switches": [
       "powercellroom"
