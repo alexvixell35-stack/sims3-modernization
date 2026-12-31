@@ -5425,7 +5425,7 @@ for (const [n, j] of jobs.entries()) {
     const c1 = afterRun?.native ?? await get('native');
     if (j.nativeRequire) row.nativeDelta = nSegs.length ? sumDeltas([...nSegs, flatDelta(nFrom, c1)]) : flatDelta(c0, c1);
     // no world loaded (save "menu", e.g. the dxdiag-cache menu arms 11-17): no route plan can run, so 0 async jobs is no void
-    const idle = j.run.menuMemory || j.run.matrix || noOurs(j) || !j.save || j.save === 'menu' || earlyStopKeepsFail(row.verdict, c1) ? '' : asyncIdle(jobIniText, c0, c1, !!j.quitsGame); // the hook can still fail after the check: plans prove it ran
+    const idle = j.run.menuMemory || j.run.matrix || noOurs(j) || j.pairMismatch /* ts3fixes turned itself off, nothing plans async */ || !j.save || j.save === 'menu' || earlyStopKeepsFail(row.verdict, c1) ? '' : asyncIdle(jobIniText, c0, c1, !!j.quitsGame); // the hook can still fail after the check: plans prove it ran
     if (idle) { row.verdict.push(`FAIL: ${idle}`); row.selfCheckFail = idle; }
     // forced repro loops exercise one path: a default-on feature the job's own ini does not name may idle there (2026-10-25:
     // DeferFootprint voided the boat and Overwatch verify jobs), so it is a note; natural and bundle runs keep the void
