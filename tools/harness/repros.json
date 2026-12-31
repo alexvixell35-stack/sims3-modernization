@@ -317587,10 +317587,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "deathreactionend force (switch off): others react before False, while he dies True; after the reset alive True, others react True; verdict: BROKEN"
+          "deathreactionend force (switch off): mourning round him before False, while he dies True (another Sim may react: Pass); after the reset alive True, mourning True; verdict: BROKEN"
         ],
         "noMatch": [
-          "deathreactionend force (switch on): others react before False, while he dies True; after the reset alive True, others react False; verdict: FIXED"
+          "deathreactionend force (switch on): mourning round him before False, while he dies True (another Sim may react: Pass); after the reset alive True, mourning False; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317603,10 +317603,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "deathreactionend force (switch on): others react before False, while he dies True; after the reset alive True, others react False; verdict: FIXED"
+          "deathreactionend force (switch on): mourning round him before False, while he dies True (another Sim may react: Pass); after the reset alive True, mourning False; verdict: FIXED"
         ],
         "noMatch": [
-          "deathreactionend force (switch on): others react before False, while he dies True; after the reset alive True, others react False; verdict: WRONG"
+          "deathreactionend force (switch on): mourning round him before False, while he dies True (another Sim may react: Pass); after the reset alive True, mourning False; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {

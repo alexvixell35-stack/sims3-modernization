@@ -191,9 +191,13 @@ namespace Ts3Fixes
             return line;
         }
 
-        static bool DreStarts(Sim dying, Sim other)
+        // The game's answer to "may this Sim react to the dying one now", in its own words. Only printed: it depends on where and who the other Sim is.
+        static string DreAnswer(Sim dying, Sim other)
         {
-            return Sim.DeathReaction.Singleton.CreateInstance(dying, other, new InteractionPriority(InteractionPriorityLevel.High), false, true).Test();
+            InteractionInstance i = Sim.DeathReaction.Singleton.CreateInstance(dying, other, new InteractionPriority(InteractionPriorityLevel.High), false, true);
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            return i.InteractionDefinition.Test(ref p, ref tip).ToString();
         }
 
         // EA's order in KillSim.Run up to the reaction, then what a reset does with a running KillSim: its Cleanup.
@@ -204,7 +208,7 @@ namespace Ts3Fixes
                 if (o != me && o.IsHuman && RprAlive(o) && !o.SimDescription.IsGhost && o.LotCurrent == me.LotCurrent && o.DeathReactionBroadcast == null) { s = o; break; }
             if (s == null) return "nobody of the family is here; verdict: SETUP";
             SimDescription d = s.SimDescription;
-            bool aging = d.AgingEnabled, before = DreStarts(s, me);
+            bool aging = d.AgingEnabled, before = s.DeathReactionBroadcast != null;
             try
             {
                 Urnstone.KillSim kill = (Urnstone.KillSim)Urnstone.KillSim.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.MaxDeath, 0f), false, false);
@@ -212,11 +216,12 @@ namespace Ts3Fixes
                 s.Autonomy.IncrementAutonomyDisabled();
                 d.IsNeverSelectable = true;
                 Urnstone.CreateDeathReactionBroadcaster(s);
-                bool dying = DreStarts(s, me), cancel = kill.CancelDeath;
+                bool dying = s.DeathReactionBroadcast != null, cancel = kill.CancelDeath;
+                string says = DreAnswer(s, me);
                 kill.Cleanup();
-                bool alive = RprAlive(s), after = DreStarts(s, me);
+                bool alive = RprAlive(s), after = s.DeathReactionBroadcast != null;
                 int[] c = PatchCounters();
-                return "others react before " + before + ", while he dies " + dying + "; after the reset alive " + alive + ", others react " + after + "; verdict: "
+                return "mourning round him before " + before + ", while he dies " + dying + " (another Sim may react: " + says + "); after the reset alive " + alive + ", mourning " + after + "; verdict: "
                     + (before || !dying || !cancel || !alive ? "SETUP" : after ? (c[kDre] == 1 ? "BROKEN" : "WRONG") : c[kDre + 1] == 1 ? "FIXED" : "SETUP, not ended by the switch");
             }
             finally
