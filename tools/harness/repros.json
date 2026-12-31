@@ -316930,7 +316930,7 @@
     "bug": "a random spot outside a house is in the air (docs/12622)",
     "fix": "ts3fixes OutsideFloor.cs: outsidefloor (default on), docs/12622",
     "save": "Baseline-SV-Spring",
-    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Sunset Valley, simler90's core installed. Built 2026-12-31 from code, proven in game 2026-12-31 (solo-2323a).",
     "expect": "15 random outside spots on each of up to 40 lots. off: more than one in four is in the air above the lot, BROKEN. on: none is, FIXED.",
     "switches": [
       "outsidefloor"
