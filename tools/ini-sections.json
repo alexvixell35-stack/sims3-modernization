@@ -107,6 +107,7 @@
  "UnseenRootMotion": ["unseenanim.cpp", "unseenrm.cpp"],
  "UnseenTable": ["unseentable.cpp"],
  "LevelPin": ["levelpin.cpp"],
+ "DrawAhead": ["drawahead.cpp"],
  "PausedFx": ["pausedfx.cpp"],
  "UiBlock": ["uiblock.cpp"],
  "ObjectPoseCache": ["objpose.cpp"],
