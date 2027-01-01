@@ -110,7 +110,7 @@ namespace Ts3Fixes
                 else if (me == null || me.LotHome == null || me.LotCurrent != me.LotHome) line += "no selected Sim on its home lot; verdict: SETUP";
                 else
                 {
-                    if (what == "make") { HthClean(); sHthSaid = null; sHthStage = 0; for (int i = 0; i < 4; i++) c[slot + i] = 0; }
+                    if (what == "make") { HthClean(); sHthSaid = null; sHthStage = 0; sHthWas = 0; for (int i = 0; i < 4; i++) c[slot + i] = 0; }
                     else if (sHthSims.Count == 0) { line += "no test Sims, run make first; verdict: SETUP"; DiagLine(line); return line; }
                     line += step(what, me);
                 }
@@ -236,6 +236,13 @@ namespace Ts3Fixes
 
         // ---- nectartaste
 
+        static int HthBottles(NectarRack rack)
+        {
+            int n = 0;
+            foreach (IGameObject o in rack.Inventory.FindAll<IGameObject>(false)) if (o is NectarBottle) n++;
+            return n;
+        }
+
         static string HthTaste(string what, Sim me)
         {
             NectarRack rack = null;
@@ -261,7 +268,7 @@ namespace Ts3Fixes
                 if (full.HasBeenDestroyed) return "the new bottle is gone; verdict: SETUP";
                 if (!rack.Inventory.Contains(full) && !rack.Inventory.TryToAdd(full)) return "the rack did not take the bottle; verdict: SETUP";
                 rack.Tasteable = true;
-                if (her.IsSelectable || !rack.Tasteable || rack.Inventory.AmountIn<NectarBottle>() < 1) return "townie " + her.IsNPC + ", tasting rack " + rack.Tasteable + ", no bottle in it; verdict: SETUP";
+                if (her.IsSelectable || !rack.Tasteable || HthBottles(rack) < 1) return "townie " + her.IsNPC + ", tasting rack " + rack.Tasteable + ", bottles found " + HthBottles(rack) + ", ours in it " + rack.Inventory.Contains(full) + ", things in it " + rack.Inventory.NumItemsStored + ", counted " + rack.Inventory.AmountIn<NectarBottle>() + ", ours gone " + full.HasBeenDestroyed + ", class " + full.GetType().Name + "; verdict: SETUP";
                 sHthWas = me.LotHome.GetObjects<NectarBottle.NectarGlass>().Length;
                 return "order taken " + HthOrder(her, NectarRack.TasteNectar.Singleton, rack, false, out sHthOne);
             }
@@ -270,7 +277,7 @@ namespace Ts3Fixes
             foreach (InteractionInstance i in her.InteractionQueue.InteractionList) if (i is NectarRack.TasteNectar || i is NectarBottle.ServeNectar) return "still at it; verdict: SETUP";
             foreach (NectarBottle b in her.Inventory.FindAll<NectarBottle>(false)) held = true;
             if (poured) foreach (NectarBottle.NectarGlass g in glasses) { sHthThings.Add(g); if (g.Parent is BarTray) sHthThings.Add((GameObject)g.Parent); }
-            return "nectar poured " + poured + ", a bottle left in her pocket " + held + ", bottles in the rack " + rack.Inventory.AmountIn<NectarBottle>() + "; verdict: " + (held ? "WRONG" : poured ? "FIXED" : "BROKEN");
+            return "nectar poured " + poured + ", a bottle left in her pocket " + held + ", bottles in the rack " + HthBottles(rack) + "; verdict: " + (held ? "WRONG" : poured ? "FIXED" : "BROKEN");
         }
 
         // ---- foodwaiter
@@ -343,7 +350,11 @@ namespace Ts3Fixes
             }
             if (sHthStage == 0)
             {
-                if (her.RidingPosture == null || her.InteractionQueue.Count > 0 || horse.InteractionQueue.Count > 0) return "on the horse " + (her.RidingPosture != null) + ", her orders " + her.InteractionQueue.Count + ", the horse's " + horse.InteractionQueue.Count + "; verdict: SETUP";
+                if (her.RidingPosture != null && her.CurrentInteraction != null) her.InteractionQueue.CancelAllInteractions();  // somebody spoke to her
+                if (her.RidingPosture == null || her.InteractionQueue.Count > 0 || horse.InteractionQueue.Count > 0) return "on the horse " + (her.RidingPosture != null) + ", her orders " + her.InteractionQueue.Count + ", the horse's " + horse.InteractionQueue.Count + ", doing " + (her.CurrentInteraction == null ? "nothing" : her.CurrentInteraction.GetType().Name) + "; verdict: SETUP";
+                // another way round at every try: behind her may be a wall of the house
+                if (sHthWas++ > 0) { Vector3 f = horse.ForwardVector; horse.SetForward(new Vector3(0.7071f * (f.x - f.z), 0f, 0.7071f * (f.x + f.z))); }
+                other.GreetSimOnLot(me.LotHome);
                 // Put there now, asked a step later: the game may not know her new room in the same step.
                 Vector3 back = horse.Position - 4f * horse.ForwardVector;
                 back.y = World.GetTerrainHeight(back.x, back.z);
