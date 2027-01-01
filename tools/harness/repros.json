@@ -317693,6 +317693,16 @@
       {
         "cmd": "patches",
         "args": {
+          "scubalotskip": false
+        },
+        "mustMatch": "\"scubalotskip\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "the lot only counts as a diving spot for the check; in a town without one this skip leaves the game's water test out"
+      },
+      {
+        "cmd": "patches",
+        "args": {
           "paradoxdive": false
         },
         "mustMatch": "\"paradoxdive\":false",
@@ -317925,6 +317935,16 @@
         "max": 900,
         "timeoutS": 60,
         "note": "on arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scubalotskip": true
+        },
+        "mustMatch": "\"scubalotskip\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "skip back to the default"
       }
     ],
     "cleanup": [
@@ -317947,6 +317967,14 @@
         },
         "waitS": 1,
         "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scubalotskip": true
+        },
+        "waitS": 1,
+        "note": "skip back to the default"
       }
     ],
     "regexCases": {
