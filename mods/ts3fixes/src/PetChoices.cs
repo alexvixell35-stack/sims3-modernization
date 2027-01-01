@@ -376,6 +376,17 @@ namespace Ts3Fixes
             sPetChTestEnd = "waits";
         }
 
+        static string sPetChTestSaid = "";
+        static readonly FieldInfo sPetChResult = typeof(SocialInteraction).GetField("mResultCode", kInstAll);
+
+        static void PetChTestNote(SocialInteraction b)
+        {
+            if (b != sPetChTestTalk) return;
+            Sim her = b.InstanceActor;
+            sPetChTestSaid = "EA's answer " + sPetChResult.GetValue(b) + ", she is at " + her.SynchronizationLevel + " with exit reason " + her.ExitReason + ", the starter at " + sPetChPet.SynchronizationLevel + " with "
+                + sPetChPet.ExitReason + " doing " + (sPetChPet.CurrentInteraction == null ? "nothing" : sPetChPet.CurrentInteraction.GetType().Name) + ", still linked " + (b.LinkedInteractionInstance != null);
+        }
+
         static bool PetChTestDone(SocialInteraction b, bool met)
         {
             if (b == sPetChTestTalk && sPetChTestEnd == "waits") sPetChTestEnd = met ? "met" : "given up";
@@ -394,6 +405,7 @@ namespace Ts3Fixes
                 {
                     met = RecvOrig();
                     PetChJigCount(how, met);
+                    if (sPetChTest != null) PetChTestNote((SocialInteraction)(object)this);
                 }
                 return PetChTestDone((SocialInteraction)(object)this, met);
             }

@@ -272,9 +272,15 @@ namespace Ts3Fixes
                 PetChZero(kPetChFloor);
                 bool free = PetChChooses(sPetChPet, sPetChB, AutonomySearchType.Autonomy);
                 sPetChOrder = PetChFollow().CreateInstance(sPetChA, sPetChPet, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
-                InteractionInstanceParameters asked = sPetChOrder.GetInteractionParameters();
                 GreyedOutTooltipCallback tip = null;
+                InteractionInstanceParameters asked = sPetChOrder.GetInteractionParameters();
                 InteractionTestResult answer = sPetChOrder.InteractionDefinition.Test(ref asked, ref tip);
+                if (!IUtil.IsPass(answer))  // a horse is not allowed in most rooms, then it has no free choice there: as an order, which the fix remembers the same way
+                {
+                    sPetChOrder = new Sim.PetFollow.Definition(1.2f, 2f, 60f, null, false, null).CreateInstance(sPetChA, sPetChPet, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    asked = sPetChOrder.GetInteractionParameters();
+                    answer = sPetChOrder.InteractionDefinition.Test(ref asked, ref tip);
+                }
                 bool may = IUtil.IsPass(answer), put = sPetChPet.InteractionQueue.Add(sPetChOrder);
                 return "the horse may choose the second woman before " + free + ", walk to the first begun " + put + (may ? "" : " (the game's own test refuses it: " + answer + ", horse on lot " + PetChLot(sPetChPet) + ", she on " + PetChLot(sPetChA) + ", asleep " + sPetChA.IsSleeping + ", may be asked " + sPetChA.SimDescription.ShowSocialsOnSim + ")") + (free && put ? "" : "; verdict: SETUP");
             }
@@ -397,6 +403,7 @@ namespace Ts3Fixes
                 if (plain != null) plain.Destroy();
                 sPetChTestEnd = null;
                 sPetChTestHow = kPetChNoCase;
+                sPetChTestSaid = "";
                 sPetChTest = sPetChA;
                 sPetChOrder = Sim.BottleFeedFoal.FoalActor_Singleton.CreateInstance(sPetChA, sPetChPet, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                 bool put = sPetChPet.InteractionQueue.Add(sPetChOrder);
@@ -407,7 +414,7 @@ namespace Ts3Fixes
                 return (sPetChTestEnd == null ? "she has not begun her half" : "they have not met and not given up yet") + ", the foal is at it " + PetChWaits(sPetChPet) + "; verdict: SETUP";
             int how = sPetChTestHow;
             bool met = sPetChTestEnd == "met", beside = (sPetChA.Position - sPetChPet.Position).Length() < 4f;
-            return (met || how == kPetChOff ? "" : "second try ended with " + how + ", starter " + sPetChPet.Position + " partner " + sPetChA.Position + "; ") + "the first spot had no way True; they met " + met + ", stand together " + (met && beside) + "; helped by the second plan " + (met && how == kPetChByPlan) + ", by the second place " + (met && how == kPetChByPlace) + "; the spot of a kick or one brought along stays where it is " + sPetChKickStays
+            return (met || how == kPetChOff ? "" : "second try ended with " + how + ", " + sPetChTestSaid + ", starter " + sPetChPet.Position + " partner " + sPetChA.Position + "; ") + "the first spot had no way True; they met " + met + ", stand together " + (met && beside) + "; helped by the second plan " + (met && how == kPetChByPlan) + ", by the second place " + (met && how == kPetChByPlace) + "; the spot of a kick or one brought along stays where it is " + sPetChKickStays
                 + PetChVerdict("jigsecond", kPetChJig, !met && how == kPetChOff && sPetChKickStays, met && beside && how == kPetChByPlace && sPetChKickStays);
         }
 
