@@ -316930,7 +316930,7 @@
     "bug": "after a reset the stadium plays no new games and fish are not fed until the next load (docs/12728)",
     "fix": "ts3fixes KeepAlive.cs: keeptimers (default on, EA bug fix), docs/12728",
     "save": "any world",
-    "note": "A home town. A building that is in use or has a show on is left alone and the line says so; the check asks again for up to four minutes until the bowl and at least one of the stadium and the school are free. What the off arm deletes is added again in the same step. The numbers depend on the tuning. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A home town. A building that is in use or has a show on is left alone and the line says so; the check asks again for up to four minutes until the bowl and at least one of the stadium and the school are free. What the off arm deletes is added again in the same step. The numbers depend on the tuning. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-05a and multi-03a).",
     "expect": "A bought fish bowl and at least one of the stadium and the school (the line names which, after \"tested:\") are reset by the game. off: their daily timers are gone, BROKEN. on: all are there, FIXED. Both arms: the look changes are not doubled, and the owner index has one entry per timer.",
     "switches": [
       "keeptimers"
@@ -317224,7 +317224,7 @@
     "bug": "a bought horse, an invited unicorn and a neighbour's pet keep a stranger's surname (docs/12728)",
     "fix": "ts3fixes KeepAlive.cs: newpetname (default on, EA bug fix), docs/12728",
     "save": "any world",
-    "note": "Pets (EP5) installed. Two people and five animals are made for the test. The purchase itself is not made, only our step after it is called. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed. Two people and five animals are made for the test. The purchase itself is not made, only our step after it is called. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-05a and multi-03a).",
     "expect": "A unicorn and a cat join a test family by the game's own last steps. off: both keep Stranger, BROKEN. on: both are called Family, FIXED. Both arms: a pet with the surname of another adult of the family and one that did not join stay as they are.",
     "switches": [
       "newpetname"
@@ -317485,7 +317485,7 @@
     "bug": "a Plumbot doctor may not vaccinate, diagnose or treat anyone (docs/12728)",
     "fix": "ts3fixes KeepAlive.cs: botdoctor (default on, EA bug fix), docs/12728",
     "save": "any world",
-    "note": "Into the Future (EP11) and Ambitions (EP2) installed. Two Plumbots and two people are made for the test. No clinic is running, so the game tells the human that it is not the time for it; the Plumbot must get the same answer. Run multi-03a (2027-01-01) stopped at the set-up: the test family was not on the game's list of households, so the chip did not find its Plumbot. The family is on the list now and the set-up names each part; that is not yet run in game.",
+    "note": "Into the Future (EP11) and Ambitions (EP2) installed. Two Plumbots and two people are made for the test. No clinic is running, so the game tells the human that it is not the time for it; the Plumbot must get the same answer. Run multi-03a (2027-01-01) stopped at the set-up: the test family was not on the game's list of households, so the chip did not find its Plumbot. The family is on the list now and the set-up names each part; that is proven in game 2027-01-01 (multi-05a and multi-03a).",
     "expect": "The game's own test of the four talks is asked. off: the Plumbot with the chip misses a trait, BROKEN. on: he gets the same answer as the human, FIXED. Both arms: a Plumbot without the chip is refused, and the human's answer does not change.",
     "switches": [
       "botdoctor"

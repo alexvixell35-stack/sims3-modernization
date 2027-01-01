@@ -1,6 +1,6 @@
 # 12728. Timers that survive a reset, a new pet's surname, and a Plumbot doctor (2027-01-01)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/KeepAlive.cs` and `KeepAliveChecks.cs`; `keeptimers` works inside the existing hook of `SimResetAlarms.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-05a and multi-03a). Sources `mods/ts3fixes/src/KeepAlive.cs` and `KeepAliveChecks.cs`; `keeptimers` works inside the existing hook of `SimResetAlarms.cs`. No tuning file changes, nothing new in a save.
 Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -49,3 +49,15 @@ Left out on purpose: the look changes of all buildings (`ChangeVisualState`), th
 ## Test
 
 `keeptimers-force`, `newpetname-force`, `botdoctor-force`. The first resets a bought fish bowl and the stadium and the school with the game's own `SetObjectToReset`, and counts the timers and their entries in the owner index. A building in use or with a show on is not reset; the check waits up to four minutes until the bowl and at least one of the two buildings are free, and its line names what was tested. An idle building without its timers gives WRONG. What was deleted is added again in the same step. Each forced step also says WRONG when a hook of its switch is not in place. No Sim is reset inside: that the building follows him is read from the code. The second calls the game's own last step of a unicorn's invitation and of an adoption. The purchase of a horse needs two windows of the player, so only our step after them is called. The third asks the game's own test of the four talks for a Plumbot with the chip, one without, and a human. No clinic is held.
+
+## Result (2027-01-01, run multi-05a, the first two multi-03a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `keeptimers` | A reset takes the school from 15 timers to 0 and a fish bowl from 3 to 0 | 15 stay and 3 stay |
+| `newpetname` | A unicorn and a neighbour's pet that join keep the surname Stranger | They get the family's. A pet with the partner's surname keeps it |
+| `botdoctor` | The four medical talks are refused to a Plumbot with the chip because a trait is missing | He gets the same answer as a human doctor. Without the chip they stay refused |
+
+Forced: the game's own code was called. The stadium was in use, so the school was tested in its place. No clinic was played.
