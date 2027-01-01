@@ -18,6 +18,8 @@ A move with furniture, a trip and the library do not carry the things themselves
 
 ## `phoneskinkeep` (118374-118376)
 
+**Correction (1 Jan 2027):** for a phone in a pocket this works only together with `phonekeeps` (docs/12703, #2424). The game makes a new phone for the new place and never reads back what the phone in the pocket wrote, so our skin data is not read either. The forced check read the data itself and could not show that.
+
 - **Player sees:** the phone has its default look again after a trip to another world. Skins earned with Social Networking are missing until the next skill level or load.
 - **Cause:** `PhoneSmart` writes neither the skin nor the list of unlocked ones.
 - **Fix:** both are written; the skin is set with EA's own `SetPhoneSkin`.
