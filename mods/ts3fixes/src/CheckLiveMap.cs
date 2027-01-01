@@ -195,6 +195,8 @@ namespace Ts3Fixes
                 case "chessdefeated": return EpLive(typeof(B12CdHook), 1, "sCdRank", sCdRank, typeof(int), "sCdBest", sCdBest, typeof(int), "sCdWho", sCdWho, null, "sCdBest", sCdBest, null);
                 case "chestuselist": return EpLive(typeof(ChestUseListHook), 0);
                 case "childleavestalk": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TkmByeHook), 0, "sTkmSim", sTkmSim, null), EpLive(typeof(TkmCleanHook), 0)), EpLive(typeof(TkmEndHook), 0)), EpLive(typeof(TkmIconHook), 0)), EpLive(typeof(TkmLeaveHook), 0)), EpLive(typeof(TkmPlayHook), 0));
+                case "childorderseat": return EpJoin(EpJoin(EpJoin(EpLive(typeof(CsoOrderHook), 1), EpLive(typeof(CsoWaitHook), 1)), EpLive(typeof(CthListHook), 0)), EpLive(typeof(CthTestHook), 0));
+                case "childtiehorse": return EpJoin(EpJoin(EpLive(typeof(CsoOrderHook), 1), EpLive(typeof(CthListHook), 0)), EpLive(typeof(CthTestHook), 0));
                 case "cleandefer": return EpLive(typeof(CdHook), 1);
                 case "cleandeferhh": return EpLive(typeof(CdHook), 1);
                 case "cleandeferlog": return EpLive(typeof(CdHook), 1);
@@ -854,6 +856,7 @@ namespace Ts3Fixes
                 case "preferredservice": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatParkGoneHook), 1), EpLive(typeof(BookHandPutDownHook), 1)), EpLive(typeof(BookHandQueueHook), 1, "sBhActor", sBhActor, null)), EpLive(typeof(BribeHook), 1, "sBribeTable", sBribeTable, null)), EpLive(typeof(CarryHook), 1)), EpLive(typeof(ConvTurnHook), 1)), EpLive(typeof(FireworksFizzleHook), 0)), EpLive(typeof(GraduationAttendHook), 1)), EpLive(typeof(GraduationCityHallHook), 1)), EpLive(typeof(OutfitClearHook), 2)), EpLive(typeof(PreferredServiceHook), 1, "sPrefNpc", sPrefNpc, null)), EpLive(typeof(ThrowHook), 3)), EpLive(typeof(TopicHook), 4));
                 case "pregleaverefill": return EpLive(typeof(PlrHook), 2);
                 case "pregmoodunsub": return EpLive(typeof(PmuHook), 1, "sPmuMom", sPmuMom, null);
+                case "pregnantstage": return EpJoin(EpJoin(EpJoin(EpLive(typeof(CsoOrderHook), 1), EpLive(typeof(CthListHook), 0)), EpLive(typeof(CthTestHook), 0)), EpLive(typeof(PgsHook), 0));
                 case "pregreveal": return EpLive(typeof(PrevHook), 2);
                 case "preplancb": return EpLive(typeof(RouteBackoffHook), 4);
                 case "preplancbgreet": return EpLive(typeof(RouteBackoffHook), 4);

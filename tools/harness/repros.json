@@ -316926,6 +316926,1038 @@
     }
   },
   {
+    "id": "childorderseat-force",
+    "bug": "a child who ordered from the waiter of a food synthesizer does not wait for the meal and does not eat it (docs/12686)",
+    "fix": "ts3fixes ChildStage.cs: childorderseat (default on, EA bug fix), docs/12686",
+    "save": "any world",
+    "note": "Into the Future (EP11) installed. Any town with a dining table that has a chair (the family's will do) and an open community lot with room, so by day. The check switches synthwaiter off (if the build has it) until \"clean\", because no waiter is there. Source ChildStage.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A test child sits at a table on a community lot and gets the order to wait as the game gives it. Then a meal is put in front of her. off: the order is refused and she does not eat, BROKEN. on: she waits and eats it, FIXED.",
+    "switches": [
+      "childorderseat"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "childorderseat": false
+        },
+        "mustMatch": "\"childorderseat\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildOrderSeatCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 45,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildOrderSeatCheck",
+          "args": [
+            "sat"
+          ]
+        },
+        "mustMatch": "sits at the table True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildOrderSeatCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "the order to wait is taken",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildOrderSeatCheck",
+          "args": [
+            "serve"
+          ]
+        },
+        "mustMatch": "meal on the table True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ChildOrderSeatCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildOrderSeatCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildOrderSeatCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildOrderSeatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "childorderseat": true
+        },
+        "mustMatch": "\"childorderseat\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildOrderSeatCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 45,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildOrderSeatCheck",
+          "args": [
+            "sat"
+          ]
+        },
+        "mustMatch": "sits at the table True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildOrderSeatCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "the order to wait is taken",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildOrderSeatCheck",
+          "args": [
+            "serve"
+          ]
+        },
+        "mustMatch": "meal on the table True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ChildOrderSeatCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildOrderSeatCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildOrderSeatCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildOrderSeatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildOrderSeatCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "childorderseat": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "childorderseat look (switch off): order to wait taken False, eats the meal False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "childorderseat look (switch on): order to wait taken True, eats the meal True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "childorderseat result (switch off): would 122480=1, done 122481=0, errors 122482=0"
+        ],
+        "noMatch": [
+          "childorderseat result (switch off): would 122480=0, done 122481=0, errors 122482=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "childorderseat look (switch on): order to wait taken True, eats the meal True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "childorderseat look (switch on): order to wait taken True, eats the meal True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "childorderseat result (switch on): would 122480=0, done 122481=1, errors 122482=0"
+        ],
+        "noMatch": [
+          "childorderseat result (switch on): would 122480=0, done 122481=1, errors 122482=2",
+          "childorderseat result (switch on): would 122480=0, done 122481=0, errors 122482=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "childorderseat make (switch off): ready True"
+        ],
+        "noMatch": [
+          "childorderseat make (switch off): not found"
+        ]
+      },
+      "sits at the table True": {
+        "match": [
+          "childorderseat sat (switch off): sits at the table True"
+        ],
+        "noMatch": [
+          "childorderseat sat (switch off): not found"
+        ]
+      },
+      "the order to wait is taken": {
+        "match": [
+          "childorderseat force (switch off): the order to wait is taken"
+        ],
+        "noMatch": [
+          "childorderseat force (switch off): not found"
+        ]
+      },
+      "meal on the table True": {
+        "match": [
+          "childorderseat serve (switch off): meal on the table True"
+        ],
+        "noMatch": [
+          "childorderseat serve (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "childorderseat clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "childorderseat clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pregnantstage-force",
+    "bug": "a visibly pregnant Sim sets up a whole stage and the show never starts (docs/12686)",
+    "fix": "ts3fixes ChildStage.cs: pregnantstage (default on, EA bug fix), docs/12686",
+    "save": "any world",
+    "note": "Showtime (EP6) installed. An open community lot with room for a stage, so by day. Source ChildStage.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's menu test and its test of the show, before and after the test Sim gets the mark \"visibly pregnant\". off: the stage is offered though the show is refused, BROKEN. on: greyed out with the game's text, FIXED. Both arms: offered when she is not pregnant.",
+    "switches": [
+      "pregnantstage"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pregnantstage": false
+        },
+        "mustMatch": "\"pregnantstage\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregnantStageCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregnantStageCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregnantStageCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregnantStageCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pregnantstage": true
+        },
+        "mustMatch": "\"pregnantstage\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregnantStageCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregnantStageCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregnantStageCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregnantStageCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PregnantStageCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pregnantstage": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "pregnantstage force (switch off): not pregnant: Set Up Stage offered True, greyed with the game's text False, the show itself allowed True; visibly pregnant: Set Up Stage offered True, greyed with the game's text False, the show itself allowed False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "pregnantstage force (switch on): not pregnant: Set Up Stage offered True, greyed with the game's text False, the show itself allowed True; visibly pregnant: Set Up Stage offered False, greyed with the game's text True, the show itself allowed False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pregnantstage result (switch off): would 122490=1, done 122491=0, errors 122492=0"
+        ],
+        "noMatch": [
+          "pregnantstage result (switch off): would 122490=0, done 122491=0, errors 122492=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "pregnantstage force (switch on): not pregnant: Set Up Stage offered True, greyed with the game's text False, the show itself allowed True; visibly pregnant: Set Up Stage offered False, greyed with the game's text True, the show itself allowed False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "pregnantstage force (switch on): not pregnant: Set Up Stage offered True, greyed with the game's text False, the show itself allowed True; visibly pregnant: Set Up Stage offered False, greyed with the game's text True, the show itself allowed False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "pregnantstage result (switch on): would 122490=0, done 122491=1, errors 122492=0"
+        ],
+        "noMatch": [
+          "pregnantstage result (switch on): would 122490=0, done 122491=1, errors 122492=2",
+          "pregnantstage result (switch on): would 122490=0, done 122491=0, errors 122492=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "pregnantstage make (switch off): ready True"
+        ],
+        "noMatch": [
+          "pregnantstage make (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "pregnantstage clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "pregnantstage clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "childtiehorse-force",
+    "bug": "a child told to tie up a horse without a bridle drops the order (docs/12686)",
+    "fix": "ts3fixes ChildStage.cs: childtiehorse (default on, EA bug fix), docs/12686",
+    "save": "any world",
+    "note": "Pets (EP5) installed. Room at home for a hitching post, two Sims and a horse. Source ChildStage.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's menu test and list for a child and a woman with a horse that wears no bridle, and for the child when it wears one. off: the horse without a bridle is offered to the child, BROKEN. on: greyed out with the game's text, FIXED. Both arms: the woman may, and the child may when the horse wears a bridle.",
+    "switches": [
+      "childtiehorse"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "HitchingPost",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a hitching post on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "childtiehorse": false
+        },
+        "mustMatch": "\"childtiehorse\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildTieHorseCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildTieHorseCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildTieHorseCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildTieHorseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "childtiehorse": true
+        },
+        "mustMatch": "\"childtiehorse\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildTieHorseCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildTieHorseCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildTieHorseCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildTieHorseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChildTieHorseCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "childtiehorse": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "childtiehorse force (switch off): no bridle, child: offered True, greyed with the game's text False, horses to choose 1; no bridle, woman: offered True, greyed with the game's text False, horses to choose 1; with a bridle, child: offered True, greyed with the game's text False, horses to choose 1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "childtiehorse force (switch on): no bridle, child: offered False, greyed with the game's text True, horses to choose 0; no bridle, woman: offered True, greyed with the game's text False, horses to choose 1; with a bridle, child: offered True, greyed with the game's text False, horses to choose 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "childtiehorse result (switch off): would 122500=1, done 122501=0, errors 122502=0"
+        ],
+        "noMatch": [
+          "childtiehorse result (switch off): would 122500=0, done 122501=0, errors 122502=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "childtiehorse force (switch on): no bridle, child: offered False, greyed with the game's text True, horses to choose 0; no bridle, woman: offered True, greyed with the game's text False, horses to choose 1; with a bridle, child: offered True, greyed with the game's text False, horses to choose 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "childtiehorse force (switch on): no bridle, child: offered False, greyed with the game's text True, horses to choose 0; no bridle, woman: offered True, greyed with the game's text False, horses to choose 1; with a bridle, child: offered True, greyed with the game's text False, horses to choose 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "childtiehorse result (switch on): would 122500=0, done 122501=1, errors 122502=0"
+        ],
+        "noMatch": [
+          "childtiehorse result (switch on): would 122500=0, done 122501=1, errors 122502=2",
+          "childtiehorse result (switch on): would 122500=0, done 122501=0, errors 122502=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "childtiehorse make (switch off): ready True"
+        ],
+        "noMatch": [
+          "childtiehorse make (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "childtiehorse clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "childtiehorse clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

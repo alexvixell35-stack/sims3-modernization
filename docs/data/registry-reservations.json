@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12686",
+      "kind": "doc",
+      "from": 12686,
+      "to": 12686,
+      "by": "childstage",
+      "what": "childorderseat, pregnantstage, childtiehorse",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-122480",
+      "kind": "fixes",
+      "from": 122480,
+      "to": 122509,
+      "by": "childstage",
+      "what": "childorderseat 122480-122482, pregnantstage 122490-122492, childtiehorse 122500-122502",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
