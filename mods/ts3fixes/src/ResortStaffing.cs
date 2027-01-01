@@ -13,6 +13,7 @@ using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects.Miscellaneous.Shopping;
 using Sims3.Gameplay.Services;
+using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 
@@ -330,6 +331,16 @@ namespace Ts3Fixes
             public bool RunOrig() { return false; }
         }
 
+        // An order of the player? EA's flag UserDirected is on all he picks in a pie menu and on what follows from it. The home button and
+        // a yes to an invitation lack it, but have the level UserDirected. The reactions of EA have neither, though they are not
+        // autonomous. A talk that another Sim begins gives him the other half of it, of the same level.
+        internal static bool ZcsPlayers(bool autonomous, bool flag, bool level, bool otherHalf) { return !autonomous && (flag || level && !otherHalf); }
+
+        // Did somebody cancel it? EA's queue marks it cancelled too when it takes it off for something more important, and a sale does that
+        // (RemoveLowerPriorityInteractions, HigherPriorityNext). The reason is only the last one; a cancel by the player before the sale is
+        // still among the exit reasons of the Sim.
+        internal static bool ZcsCancelled(bool cancelled, ExitReason why, bool byPlayer) { return byPlayer || cancelled && why != ExitReason.HigherPriorityNext; }
+
         // A sale ends "Do it yourself" (EA pushes it in front of the seller): queue it again behind the sale.
         static void ZcsGoOn(InteractionInstance self)
         {
@@ -341,9 +352,9 @@ namespace Ts3Fixes
             {
                 if (i == null || i == self || i.Cancelled) continue;
                 if (sZcsSale.IsInstanceOfType(i)) sale = true;
-                else if (!i.Autonomous) other++;
+                else if (ZcsPlayers(i.Autonomous, i.GetInteractionParameters().UserDirected, i.GetPriority().Level == InteractionPriorityLevel.UserDirected, i is SocialInteractionB)) other++;
             }
-            if (!ZcsBack(sale, self.Cancelled, other)) return;
+            if (!ZcsBack(sale, ZcsCancelled(self.Cancelled, self.CancelledReason, s.HasExitReason(ExitReason.UserCanceled)), other)) return;
             InteractionInstance again = self.InteractionDefinition.CreateInstance(self.Target, s, self.GetPriority(), self.Autonomous, self.CancellableByPlayer);
             s.InteractionQueue.Add(again);
         }

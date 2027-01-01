@@ -43,7 +43,9 @@ otherwise.
 
 - Cause: both tests of a sale ask for the hired clerk (ResortWorker.GetWorker), and "Do it yourself" has just sent him home. The front desk asks for the working owner first, and the bar keeps its own barman.
 - When: The player's Sim stands behind his food stand for hours and not one guest comes.
-- Fix: a sale takes the owner who works there as the seller, for both halves of EA's own sale. The sale ends "Do it yourself", so it is queued again behind the sale; not if the player cancelled it or gave the Sim something else to do.
+- Fix: a sale takes the owner who works there as the seller, for both halves of EA's own sale. The sale ends "Do it yourself", so it is queued again behind the sale; not if the player cancelled it or gave the Sim something else to do (what EA marks `UserDirected`, by its flag or its priority level).
+- Repair: "Do it yourself" never came back after a sale. EA's queue takes it off for the sale (`RemoveLowerPriorityInteractions`, reason `HigherPriorityNext`) and marks it cancelled, and that was read as a cancel by the player. So the owner served one guest and then stood idle. Now only a real cancel counts (1 Jan 2027, not yet run in game).
+- Repair: a reaction of EA in the queue (to a SimBot, mummy, ghost or death; not autonomous either) counted as something else to do, and "Do it yourself" did not come back after the sale. Now only an order of the player ends it (1 Jan 2027, not yet run in game).
 
 ## resortstandfood
 
@@ -69,7 +71,9 @@ otherwise.
 ## Repros
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
-`verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+`verdict: BROKEN`, on `verdict: FIXED`, errors 0. `resortstandowner-force` also has, with the switch on, op `marks` (EA's queue ends "Do it
+yourself" for a sale; it comes back behind a reaction, not behind a click or the home button, nor after a cancel) and op `sale` (an owner of the played family at the
+stand, a guest who buys with EA's own action, and the owner back at the stand afterwards).
 
 Soak of 2026-12-22: `resortuniformheir` counted 2 errors right after the load. The cause is not known; since then each kind of error is
 written to ts3native.log once, with its text.

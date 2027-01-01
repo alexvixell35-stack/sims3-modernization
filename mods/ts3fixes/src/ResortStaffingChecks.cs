@@ -1,3 +1,5 @@
+using Sims3.Gameplay.Actors;
+
 namespace Ts3Fixes
 {
     // Harness checks of ResortStaffing.cs (docs/9801). Read-only.
@@ -25,8 +27,9 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = ZcsKeeps(0UL, 5UL, true, true) && !ZcsKeeps(7UL, 5UL, true, true) && !ZcsKeeps(0UL, 0UL, true, true) && !ZcsKeeps(0UL, 5UL, false, true) && !ZcsKeeps(0UL, 5UL, true, false)
-                && ZcsBack(true, false, 0) && !ZcsBack(true, true, 0) && !ZcsBack(true, false, 1) && !ZcsBack(false, false, 0);
+            bool rows = ZcsKeeps(0UL, 5UL, true, true) && !ZcsKeeps(7UL, 5UL, true, true) && !ZcsKeeps(0UL, 0UL, true, true) && !ZcsKeeps(0UL, 5UL, false, true) && !ZcsKeeps(0UL, 5UL, true, false) && ZcsPlayers(false, true, true, false) && !ZcsPlayers(false, false, false, false) && ZcsPlayers(false, false, true, false) && !ZcsPlayers(false, false, true, true) && !ZcsPlayers(true, false, true, false)
+                && ZcsBack(true, false, 0) && !ZcsBack(true, true, 0) && !ZcsBack(true, false, 1) && !ZcsBack(false, false, 0)
+                && !ZcsCancelled(true, ExitReason.HigherPriorityNext, false) && ZcsCancelled(true, ExitReason.HigherPriorityNext, true) && ZcsCancelled(true, ExitReason.UserCanceled, false) && !ZcsCancelled(false, ExitReason.None, false);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }

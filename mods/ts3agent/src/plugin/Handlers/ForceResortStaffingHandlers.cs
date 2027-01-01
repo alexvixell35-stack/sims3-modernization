@@ -143,6 +143,195 @@ namespace Ts3Agent
         delegate bool FzbRunFn();
         delegate bool FzbTestFn(Sim a, ResortFoodStand target, bool isAutonomous, ref GreyedOutTooltipCallback tip);
 
+        // EA's own reaction to a strange Sim, as EA makes it (not autonomous, level High) or, for the other cases, with what a click in the
+        // pie menu (flag and level) or the home button (level only) gives an order. Only the marks matter: it is taken back before it runs.
+        static InteractionInstance FzbQueue(Sim s, Sim other, string kind)
+        {
+            InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(OccultFrankenstein.FrankensteinReaction.Singleton, other), s, new InteractionPriority(kind == "reaction" ? InteractionPriorityLevel.High : InteractionPriorityLevel.UserDirected),
+                AutonomySearchType.None, kind == "click" ? InteractionFlags.UserDirected : InteractionFlags.None);
+            InteractionInstance i = OccultFrankenstein.FrankensteinReaction.Singleton.CreateInstanceFromParameters(ref p);
+            if (!s.InteractionQueue.Add(i) || !s.InteractionQueue.HasInteraction(i)) throw new McpException("EA's queue refused the " + kind);
+            if (i.Autonomous || i.GetInteractionParameters().UserDirected != (kind == "click")) throw new McpException("the " + kind + " has the wrong marks");
+            return i;
+        }
+
+        // The seller's household owns the resort of the stand for the test: only the entry in its list, no event, no money.
+        static Sims3.Gameplay.RealEstate.PropertyData sFzbLent;
+        static List<Sims3.Gameplay.RealEstate.PropertyData> sFzbLentIn;
+        static void FzbLend()
+        {
+            Lot l = sFzbStand.LotCurrent;
+            Sim s = sFzbSims[0];
+            if (!l.IsCommunityLotOfType(CommercialLotSubType.kEP10_Resort)) throw new McpException("the food stand is not on a resort");
+            if (s.LotCurrent != l) throw new McpException("the seller is not on the lot of the stand");
+            Sims3.Gameplay.RealEstate.RealEstateManager m = s.Household.RealEstateManager;
+            if (m == null) throw new McpException("the household of the seller has no list of properties");
+            if (m.FindProperty(l) != null) return;
+            sFzbLentIn = (List<Sims3.Gameplay.RealEstate.PropertyData>)FzbGet(m, typeof(Sims3.Gameplay.RealEstate.RealEstateManager), "mAllProperties");
+            sFzbLent = new Sims3.Gameplay.RealEstate.PropertyData.Venue(l, m);
+            sFzbLentIn.Add(sFzbLent);
+            if (m.FindProperty(l) == null) throw new McpException("the household of the seller does not own the resort");
+        }
+
+        static void FzbUnlend()
+        {
+            if (sFzbLent != null) sFzbLentIn.Remove(sFzbLent);
+            sFzbLent = null; sFzbLentIn = null;
+        }
+
+        static Type FzbNested(string name)
+        {
+            Type t = typeof(ResortFoodStand).GetNestedType(name, kFzbAll);
+            if (t == null) throw new McpException("not found: ResortFoodStand." + name);
+            return t;
+        }
+
+        // op marks, kind reaction|click|home|cancel (after op setup), one command: a sale ends "Do it yourself" of the owner while that is in
+        // his queue. First the same without it: then it has to come back, or the rest proves nothing. It has to come back behind a
+        // reaction, not behind an order, and not when the player has cancelled it.
+        static string FzbMarks(string kind)
+        {
+            if (ModOn("resortstandowner") != true) throw new McpException("marks needs the switch on");
+            ExitReason why;
+            bool back;
+            try
+            {
+                FzbLend();
+                if (!FzbSale("nothing", out why)) throw new McpException("marks: without anything else \"Do it yourself\" does not come back after a sale (taken off for " + why + ")");
+                back = FzbSale(kind, out why);
+            }
+            finally { FzbUnlend(); }
+            return "resortstandowner marks (switch on): a sale has taken \"Do it yourself\" off for " + why + "; with nothing else it is queued again True; with a " + kind + " it is queued again " + back + "; verdict: " + (back == (kind == "reaction") ? "FIXED" : "BROKEN");
+        }
+
+        static bool FzbSale(string kind, out ExitReason why)
+        {
+            Sim s = sFzbSims[0], guest = sFzbSims[1];
+            Type sale = FzbNested("BuyFoodWithResortFoodStand");
+            MethodInfo step = FzbFixes("ZcsGoOn");
+            ResortStaffedObjectComponent c = sFzbStand.ResortStaffedObjectComponent;
+            FieldInfo working = typeof(ResortStaffedObjectComponent).GetField("mMoonlightingSim", kFzbAll);
+            foreach (InteractionInstance i in new List<InteractionInstance>(s.InteractionQueue.InteractionList)) s.InteractionQueue.RemoveInteractionByRef(i);
+            List<InteractionInstance> before = new List<InteractionInstance>(s.InteractionQueue.InteractionList);
+            foreach (InteractionInstance i in before) if (!i.Autonomous) throw new McpException("marks: the seller still has an order: " + i.GetType().Name);
+            if (before.Count == 0) s.ClearExitReasons();  // of what ran before the test
+            object had = working.GetValue(c);
+            try
+            {
+                working.SetValue(c, s);  // as BeginMoonlightingUse does
+                InteractionInstance own = FzbMake(FzbNested("DoItYourself"), sFzbStand, s);
+                if (!s.InteractionQueue.Add(own) || !s.InteractionQueue.HasInteraction(own)) throw new McpException("marks: EA's queue refused \"Do it yourself\"");
+                // The owner's half as BuyWithRegister.Run makes it. In one command nothing runs yet, so it is added behind; in the game AddNext
+                // puts it behind the running "Do it yourself". EA's queue takes that off by the same method.
+                InteractionDefinition d = (InteractionDefinition)Activator.CreateInstance(sale.GetNestedType("BuyFoodDefinition", kFzbAll), new object[] { sFzbStand });
+                InteractionInstance sells = d.CreateInstance(guest, s, new InteractionPriority(InteractionPriorityLevel.CriticalNPCBehavior), false, true);
+                if (!sale.IsInstanceOfType(sells) || !s.InteractionQueue.Add(sells) || !s.InteractionQueue.HasInteraction(sells)) throw new McpException("marks: EA's queue refused the sale");
+                if (!own.Cancelled || own.CancelledReason != ExitReason.HigherPriorityNext || s.InteractionQueue.HasInteraction(own)) throw new McpException("marks: the sale did not take \"Do it yourself\" off: cancelled " + own.Cancelled + ", reason " + own.CancelledReason);
+                if (kind == "cancel") own.CancelledReason = ExitReason.UserCanceled;  // what CancelInteraction writes when the player clicks it away
+                else if (kind != "nothing") FzbQueue(s, guest, kind);
+                if (!s.InteractionQueue.HasInteraction(sells)) throw new McpException("marks: the sale is no longer in the queue");
+                why = own.CancelledReason;
+                working.SetValue(c, s);  // the Cleanup of "Do it yourself" has cleared it
+                step.Invoke(null, new object[] { own });
+                foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i != own && i.InteractionDefinition == own.InteractionDefinition && !i.Cancelled) return true;
+                return false;
+            }
+            finally
+            {
+                foreach (InteractionInstance i in new List<InteractionInstance>(s.InteractionQueue.InteractionList)) if (!before.Contains(i)) s.InteractionQueue.RemoveInteractionByRef(i);
+                working.SetValue(c, had);
+            }
+        }
+
+        // ops sale_setup and sale (after op setup): the real thing. The owner does "Do it yourself", a guest buys with EA's own action, and after
+        // the sale the owner has to stand there again. One look a minute, by an alarm.
+        static AlarmHandle sFzbSaleAlarm = AlarmHandle.kInvalidHandle;
+        static InteractionInstance sFzbOwn;
+        static int sFzbSaleStep, sFzbSaleLooks, sFzbSaleIdle;
+        static string sFzbSaleEnd;
+        static bool sFzbSold;  // his half of the sale has really run: it was his current action, past its start
+        static object FzbSaleSetup(Dictionary<string, object> r)
+        {
+            if (ModOn("resortstandowner") != true) throw new McpException("sale needs the switch on");
+            // The owner is one of the played family: EA gives the sale to a worker of the resort only, and the fix lets it through for an owner the player can select.
+            Sim mine = null;
+            foreach (Sim s in Household.ActiveHousehold.Sims)
+                if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant && s.Parent == null && !s.IsSleeping) { mine = s; break; }
+            if (mine == null) throw new McpException("sale: no grown Sim of the played family is free");
+            sFzbSims[0].SetPosition(sFzbHome);
+            sFzbSims[0] = mine;
+            sFzbHome = mine.Position;
+            mine.InteractionQueue.CancelAllInteractions();
+            mine.Posture = mine.Standing;
+            mine.SetPosition(sFzbStand.GetPositionOfSlot(Slot.RoutingSlot_1));
+            foreach (Sim s in sFzbSims) s.Motives.MaxEverything();
+            sFzbOwn = null; sFzbSaleEnd = null; sFzbSold = false;
+            sFzbSaleStep = -1;  // his lot is the stand's only after this step
+            sFzbSaleLooks = sFzbSaleIdle = 0;
+            sFzbSaleAlarm = AlarmManager.Global.AddAlarmRepeating(0.25f, TimeUnit.Minutes, FzbSaleLook, 0.25f, TimeUnit.Minutes, "Ts3Agent.standsale", AlarmType.NeverPersisted, null);
+            r["started"] = true;
+            return r;
+        }
+
+        static void FzbSaleLook()
+        {
+            if (sFzbSaleEnd != null) return;
+            try
+            {
+                Sim s = sFzbSims[0], guest = sFzbSims[1];
+                if (s == null || guest == null || s.HasBeenDestroyed || guest.HasBeenDestroyed) { sFzbSaleEnd = "NOBUG (a test Sim is gone)"; return; }
+                if (++sFzbSaleLooks > 720) { sFzbSaleEnd = "NOBUG (it took too long)"; return; }
+                Type self = FzbNested("DoItYourself"), sale = FzbNested("BuyFoodWithResortFoodStand");
+                InteractionInstance now = s.CurrentInteraction;
+                bool works = self.IsInstanceOfType(now) && !now.Cancelled && sFzbStand.ResortStaffedObjectComponent.MoonlightingSim == s && sFzbStand.ActorsUsingMe.Contains(s), sells = false;
+                foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (sale.IsInstanceOfType(i)) sells = true;
+                if (sale.IsInstanceOfType(now) && now.StandardEntryCalled) sFzbSold = true;
+                if (sFzbSaleStep == -1)
+                {
+                    if (s.LotCurrent != sFzbStand.LotCurrent && sFzbSaleLooks < 20) return;
+                    FzbLend();
+                    if (!s.InteractionQueue.Add(FzbMake(self, sFzbStand, s))) { sFzbSaleEnd = "NOBUG (EA's queue refused \"Do it yourself\")"; return; }
+                    sFzbSaleStep = 0;
+                }
+                else if (sFzbSaleStep == 0)
+                {
+                    if (!works) return;
+                    sFzbOwn = now;
+                    guest.InteractionQueue.CancelAllInteractions();
+                    if (!guest.InteractionQueue.Add(FzbMake(FzbNested("Buy_FoodFromResortFoodStand"), sFzbStand, guest))) { sFzbSaleEnd = "NOBUG (EA's queue refused the purchase)"; return; }
+                    sFzbSaleStep = 1;
+                }
+                else if (sFzbSaleStep == 1) { if (sells || sFzbSold) sFzbSaleStep = 2; }
+                else if (sells) sFzbSaleIdle = 0;
+                else if (!sFzbOwn.Cancelled || sFzbOwn.CancelledReason != ExitReason.HigherPriorityNext) sFzbSaleEnd = "NOBUG (the sale did not end \"Do it yourself\": cancelled " + sFzbOwn.Cancelled + ", reason " + sFzbOwn.CancelledReason + ")";
+                else if (works && now != sFzbOwn) sFzbSaleEnd = sFzbSold ? "FIXED" : "NOBUG (the sale was in his queue and never ran)";
+                else if (++sFzbSaleIdle >= 60) sFzbSaleEnd = sFzbSold ? "BROKEN" : "NOBUG (the sale was in his queue and never ran)";
+            }
+            catch (Sims3.SimIFace.ResetException) { throw; }
+            catch (Exception e) { sFzbSaleEnd = "NOBUG (" + e.GetType().Name + ": " + e.Message + ")"; }
+        }
+
+        static object FzbSaleRead(Dictionary<string, object> r)
+        {
+            string q = "";
+            if (sFzbSims[0] != null && !sFzbSims[0].HasBeenDestroyed) foreach (InteractionInstance i in sFzbSims[0].InteractionQueue.InteractionList) q += " " + i.GetType().Name + (i.Cancelled ? " cancelled" : "");
+            r["finished"] = sFzbSaleEnd != null;
+            r["line"] = "resortstandowner sale (switch " + (ModOn("resortstandowner") == true ? "on" : "off") + "): looks " + sFzbSaleLooks + ", " + "the sale ran " + sFzbSold + ", " + (sFzbSaleStep <= 0 ? "the owner is not behind the stand yet" : sFzbSaleStep == 1 ? "the guest was sent, no sale yet" : "a sale was seen") + ", queue of the owner:" + q + "; verdict: " + (sFzbSaleEnd ?? "NOT YET");
+            return r;
+        }
+
+        static void FzbSaleUndo()
+        {
+            if (sFzbSaleAlarm != AlarmHandle.kInvalidHandle)
+            {
+                AlarmManager.Global.RemoveAlarm(sFzbSaleAlarm);
+                foreach (Sim s in sFzbSims) if (s != null && !s.HasBeenDestroyed) s.InteractionQueue.CancelAllInteractions();
+            }
+            sFzbSaleAlarm = AlarmHandle.kInvalidHandle;
+            sFzbOwn = null;
+            FzbUnlend();
+        }
+
         static object FzbRun(Args a, int part)
         {
             RequireLive();
@@ -150,6 +339,9 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj();
             if (op == "setup") { FzbUndo(); sFzbSet = true; FzbSetup(part, r); return r; }
             if (op == "undo") { r["undone"] = sFzbSet; FzbUndo(); return r; }
+            if (part == 4 && op == "marks" && sFzbSet) { r["line"] = FzbMarks(a.Str("kind", "reaction")); return r; }
+            if (part == 4 && op == "sale_setup" && sFzbSet) return FzbSaleSetup(r);
+            if (part == 4 && op == "sale" && sFzbSet) return FzbSaleRead(r);
             if (!sFzbSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 85047) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
@@ -335,6 +527,7 @@ namespace Ts3Agent
 
         static void FzbUndo()
         {
+            FzbSaleUndo();
             if (sFzbMenu != null && sFzbStand != null) FzbSet(sFzbStand, typeof(ResortFoodStand), "mFoodDrinkQuality", sFzbMenu);
             if (sFzbSims[1] != null && !sFzbSims[0].HasBeenDestroyed) sFzbSims[0].SetPosition(sFzbHome);
             foreach (GameObject g in sFzbMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();

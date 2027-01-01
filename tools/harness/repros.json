@@ -330831,7 +330831,7 @@
     "bug": "both tests of a sale ask for the hired clerk (ResortWorker.GetWorker), and \"Do it yourself\" has just sent him home. The front desk asks for the working owner first, and the bar keeps its own barman (docs/9801)",
     "fix": "ts3fixes ResortStaffing.cs: resortstandowner (default on, EA bug fix), docs/9801",
     "save": "Baseline-IP-Spring",
-    "note": "Case trace: The player's Sim stands behind his food stand for hours and not one guest comes. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: The player's Sim stands behind his food stand for hours and not one guest comes. Built 2026-12-22 from code, not yet run in game. Repair of 1 Jan 2027, switch on only: marks = a sale ends \"Do it yourself\" through EA's queue, with a reaction of EA, a click, the home button or a cancel; sale = a whole sale to a guest, then the owner is back at the stand. Not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 85042 up). on: 'verdict: FIXED' (fixed 85043 up). errors 85044 = 0.",
     "switches": [
       "resortstandowner"
@@ -330951,6 +330951,171 @@
         "note": "on arm: undo the setup"
       },
       {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "repair, reaction: an NPC as the owner behind a food stand and another one as a guest"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "marks",
+          "kind": "reaction"
+        },
+        "mustMatch": "marks \\(switch on\\): .*with a reaction it is queued again.*verdict: FIXED",
+        "note": "a reaction behind the sale: \"Do it yourself\" comes back"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "repair, reaction: undo the setup"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "repair, click: an NPC as the owner behind a food stand and another one as a guest"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "marks",
+          "kind": "click"
+        },
+        "mustMatch": "marks \\(switch on\\): .*with a click it is queued again.*verdict: FIXED",
+        "note": "a click: \"Do it yourself\" does not come back"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "repair, click: undo the setup"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "repair, home: an NPC as the owner behind a food stand and another one as a guest"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "marks",
+          "kind": "home"
+        },
+        "mustMatch": "marks \\(switch on\\): .*with a home it is queued again.*verdict: FIXED",
+        "note": "a home: \"Do it yourself\" does not come back"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "repair, home: undo the setup"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "repair, cancel: an NPC as the owner behind a food stand and another one as a guest"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "marks",
+          "kind": "cancel"
+        },
+        "mustMatch": "marks \\(switch on\\): .*with a cancel it is queued again.*verdict: FIXED",
+        "note": "a cancel: \"Do it yourself\" does not come back"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "repair, cancel: undo the setup"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "sale: an NPC as the owner behind a food stand and another one as a guest"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "sale_setup"
+        },
+        "waitS": 2,
+        "note": "the owner starts \"Do it yourself\" with EA's own action"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "sale"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "resortstandowner_force",
+          "args": {
+            "op": "sale"
+          },
+          "all": [
+            {
+              "path": "finished",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        },
+        "note": "one look a minute until a guest has bought and the owner is back at the stand"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "sale"
+        },
+        "mustMatch": "sale \\(switch on\\): .*a sale was seen.*verdict: FIXED",
+        "note": "the sale ended \"Do it yourself\", and a new one runs"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "sale: undo the setup"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortstandownerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters after the repaired cases: no errors"
+      },
+      {
         "cmd": "patches",
         "args": {
           "resortstandowner": true
@@ -331026,6 +331191,51 @@
           "resortstandowner result (switch off): would 85042=1, fixed 85043=0, errors 85044=0",
           "resortstandowner result (switch on): would 85042=1, fixed 85043=1, errors 85044=2",
           "resortstandowner result (switch on): would 85042=1, fixed 85043=0, errors 85044=0"
+        ]
+      },
+      "marks \\(switch on\\): .*with a reaction it is queued again.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortstandowner marks (switch on): a sale has taken \\\"Do it yourself\\\" off for HigherPriorityNext; with nothing else it is queued again True; with a reaction it is queued again True; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortstandowner marks (switch on): a sale has taken \\\"Do it yourself\\\" off for HigherPriorityNext; with nothing else it is queued again True; with a reaction it is queued again True; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resortstandowner marks (switch off): a sale has taken \\\"Do it yourself\\\" off for HigherPriorityNext; with nothing else it is queued again True; with a reaction it is queued again True; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "marks \\(switch on\\): .*with a click it is queued again.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortstandowner marks (switch on): a sale has taken \\\"Do it yourself\\\" off for HigherPriorityNext; with nothing else it is queued again True; with a click it is queued again False; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortstandowner marks (switch on): a sale has taken \\\"Do it yourself\\\" off for HigherPriorityNext; with nothing else it is queued again True; with a click it is queued again False; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resortstandowner marks (switch off): a sale has taken \\\"Do it yourself\\\" off for HigherPriorityNext; with nothing else it is queued again True; with a click it is queued again False; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "marks \\(switch on\\): .*with a home it is queued again.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortstandowner marks (switch on): a sale has taken \\\"Do it yourself\\\" off for HigherPriorityNext; with nothing else it is queued again True; with a home it is queued again False; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortstandowner marks (switch on): a sale has taken \\\"Do it yourself\\\" off for HigherPriorityNext; with nothing else it is queued again True; with a home it is queued again False; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resortstandowner marks (switch off): a sale has taken \\\"Do it yourself\\\" off for HigherPriorityNext; with nothing else it is queued again True; with a home it is queued again False; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "marks \\(switch on\\): .*with a cancel it is queued again.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortstandowner marks (switch on): a sale has taken \\\"Do it yourself\\\" off for UserCanceled; with nothing else it is queued again True; with a cancel it is queued again False; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortstandowner marks (switch on): a sale has taken \\\"Do it yourself\\\" off for UserCanceled; with nothing else it is queued again True; with a cancel it is queued again False; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resortstandowner marks (switch off): a sale has taken \\\"Do it yourself\\\" off for UserCanceled; with nothing else it is queued again True; with a cancel it is queued again False; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "sale \\(switch on\\): .*a sale was seen.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortstandowner sale (switch on): looks 20, a sale was seen, queue of the owner: DoItYourself; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortstandowner sale (switch on): looks 20, a sale was seen, queue of the owner: DoItYourself; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resortstandowner sale (switch off): looks 20, a sale was seen, queue of the owner: DoItYourself; verdict: NOBUG\", \"x\": 1}"
         ]
       }
     }
