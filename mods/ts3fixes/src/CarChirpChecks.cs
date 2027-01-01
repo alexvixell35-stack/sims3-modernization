@@ -12,7 +12,7 @@ namespace Ts3Fixes
         public static object CarChirpCheck(string what)
         {
             int[] c = PatchCounters();
-            string counters = "carchirp: made 10048=" + c[10048] + ", already there 10049=" + c[10049] + ", errors 10050=" + c[10050];
+            string counters = "carchirp: made 10048=" + c[10048] + ", number cleared 10049=" + c[10049] + ", errors 10050=" + c[10050];
             if (what == "result") return counters;
             if (what != "run") return "carchirp <run|result>";
             bool on = ShortcutOn("carchirp");

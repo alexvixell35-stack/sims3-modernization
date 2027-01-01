@@ -724,7 +724,7 @@ namespace Ts3Agent
             if (c.Length > 1048) { r["autoff_env_pick_scoped"] = c[1047]; r["autoff_bcast_pick_scoped"] = c[1048]; } // AutOffload.cs autoffunseen pick scope (docs/208 §12)
             if (c.Length > 14131) { r["lettermailnull_would"] = c[14130]; r["lettermailnull_would_kraken"] = c[14131]; r["lettermailnull_fixed"] = c[13360]; r["lettermailnull_fixed_kraken"] = c[13361]; r["lettermailnull_errors"] = c[13362]; } // LetterMailNull.cs
             if (c.Length > 9979) { r["traitweights_reordered"] = c[9977]; r["traitweights_would"] = c[9978]; r["traitweights_errors"] = c[9979]; } // TraitWeights.cs (docs/2092)
-            if (c.Length > 16090) { r["carchirp_made"] = c[10048]; r["carchirp_already"] = c[10049]; r["carchirp_errors"] = c[10050]; r["carchirp_would"] = c[16090]; } // CarChirp.cs (docs/2101)
+            if (c.Length > 16090) { r["carchirp_made"] = c[10048]; r["carchirp_cleared"] = c[10049]; r["carchirp_errors"] = c[10050]; r["carchirp_would"] = c[16090]; } // CarChirp.cs (docs/2101)
             if (c.Length > 1114) // EnvBcProbes.cs (docs/274 R1 envlistmemo, R2 bcposdry): dry probes, counts only
             {
                 string[] el = { "envlistmemo_calls", "envlistmemo_first", "envlistmemo_hit", "envlistmemo_hit_wrong", "envlistmemo_miss_same", "envlistmemo_miss_diff",

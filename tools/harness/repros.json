@@ -330089,7 +330089,7 @@
     "save": "Baseline-BP (any world with a household Sim; own_vehicle makes the car)",
     "note": "repro-1221 forced repro. Case trace (decompiled Sims3GameplaySystems): own_vehicle creates a purchasable car (CarOwnable subclass) with CreateObjectOutOfWorld; CarOwnable.OnStartup -> CreateSound sees a valid ObjectId, so mGetOutChirpSound stays null (the bug state). The trigger is EA's Car.ReleaseSim(Sim, false) on that car (vehicle_release, a delegate) with the selected Sim, who is not in it: ReleaseSimRef removes nothing (Driver is null, Sim not a passenger), OnRemoveSimFromVehicle only touches the use list / NPC drivers / map tags of a Sim using it (none), PlayerSimCount is 0, then CarOwnable.ShouldRelease (no driver, no passengers) is true, so EA calls Release(true) compiled, which runs the ts3fixes Release hook. OFF: the hook counts would (16090) and EA's Release finds null. ON: a second fresh car, the hook makes the chirp sound (10048) and EA's Release starts it. The cars are destroyed in cleanup.",
     "expect": "off: carchirp_would +1, carchirp_made unchanged. on: carchirp_made +1. carchirp_errors 0.",
-    "fixesRequire": "carchirp_would>=1,carchirp_made>=1,carchirp_errors<1",
+    "fixesRequire": "carchirp_would>=1,carchirp_made>=1,carchirp_cleared>=1,carchirp_errors<1",
     "regexCases": {
       "\"carchirp\":false": {
         "match": [
@@ -330101,10 +330101,10 @@
       },
       "\"carchirp_would\":[1-9]": {
         "match": [
-          "{\"carchirp\":false,\"carchirp_made\":0,\"carchirp_already\":3,\"carchirp_errors\":0,\"carchirp_would\":1}"
+          "{\"carchirp\":false,\"carchirp_made\":0,\"carchirp_cleared\":3,\"carchirp_errors\":0,\"carchirp_would\":1}"
         ],
         "noMatch": [
-          "{\"carchirp\":false,\"carchirp_made\":0,\"carchirp_already\":3,\"carchirp_errors\":0,\"carchirp_would\":0}"
+          "{\"carchirp\":false,\"carchirp_made\":0,\"carchirp_cleared\":3,\"carchirp_errors\":0,\"carchirp_would\":0}"
         ]
       },
       "\"carchirp\":true": {
@@ -330117,10 +330117,10 @@
       },
       "\"carchirp_made\":[1-9]": {
         "match": [
-          "{\"carchirp\":true,\"carchirp_made\":1,\"carchirp_already\":3,\"carchirp_errors\":0,\"carchirp_would\":1}"
+          "{\"carchirp\":true,\"carchirp_made\":1,\"carchirp_cleared\":3,\"carchirp_errors\":0,\"carchirp_would\":1}"
         ],
         "noMatch": [
-          "{\"carchirp\":true,\"carchirp_made\":0,\"carchirp_already\":3,\"carchirp_errors\":0,\"carchirp_would\":1}"
+          "{\"carchirp\":true,\"carchirp_made\":0,\"carchirp_cleared\":3,\"carchirp_errors\":0,\"carchirp_would\":1}"
         ]
       },
       "\"carchirp_errors\":0[,}]": {

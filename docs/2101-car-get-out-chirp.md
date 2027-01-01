@@ -23,7 +23,11 @@ valid, make `new ObjectSound(ObjectId, GetOutChirpSoundName)` (what `CreateSound
 starts it. EA's `Dispose` stops and frees it as before. `Release` is the only reader, so cars loaded before the switch
 was read are covered too. Sound only: no Sim, household or save data changes, so there is no `hh` variant.
 
-Counters: 10048 chirp sounds made, 10049 already there, 10050 errors.
+After EA's body the sound's number (`Sound.mHandle`) is cleared (2027-01-01). The sound object is saved with the car, and at
+loading the game starts every saved sound that has a number again (`Sound.PersistPostLoad`), so with the first version every
+owned car that had been used once chirped at each load. The object stays, because its finalizer would stop the chirp.
+
+Counters: 10048 chirp sounds made, 10049 numbers cleared after the chirp was started, 10050 errors.
 
 ## Check and repro
 

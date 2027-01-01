@@ -14,16 +14,19 @@ namespace Ts3Fixes
     // sound is never made and Release finds null: the chirp never plays. EA's sibling Car.CreateSound (the base class, same
     // name) tests `Objects.IsValid(ObjectId)` and works (engine sounds play).
     // Fix: when Release runs, the car's chirp sound is still null and its ObjectId is valid, make it the way CreateSound
-    // meant to (new ObjectSound(ObjectId, GetOutChirpSoundName)); EA's Release then starts it and EA's Dispose stops and
-    // frees it. Release is the only reader, so this covers cars loaded before the switch was read too. Sound only: no Sim,
+    // meant to (new ObjectSound(ObjectId, GetOutChirpSoundName)); EA's Release then starts it and EA's Dispose frees it.
+    // After that the sound's number (Sound.mHandle) is cleared: the sound object is saved with the car, and the game starts every
+    // saved sound that has a number again at loading (Sound.PersistPostLoad), so each owned car chirped at every load. The object
+    // itself stays: dropping it would let its finalizer stop the chirp half way. Release is the only reader, so this covers cars loaded before the switch was read too. Sound only: no Sim,
     // household or save data changes, so no hh variant.
     //
-    // Counters: [10048] chirp sounds made, [10049] already there (EA path or made earlier), [10050] errors,
+    // Counters: [10048] chirp sounds made, [10049] sounds whose number was cleared after Release, [10050] errors,
     // [16090] would-fix (switch off: sound missing and ObjectId valid at Release, EA's silent path kept).
     // Check: CarChirpChecks.cs.
     public static partial class Fixes
     {
         static readonly FieldInfo sCchSound = typeof(CarOwnable).GetField("mGetOutChirpSound", BindingFlags.Instance | BindingFlags.NonPublic);
+        static readonly FieldInfo sCchNumber = typeof(Sound).GetField("mHandle", BindingFlags.Instance | BindingFlags.NonPublic);
         static readonly PropertyInfo sCchName = typeof(CarOwnable).GetProperty("GetOutChirpSoundName", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
 
         static void ApplyCarChirp()
@@ -46,12 +49,7 @@ namespace Ts3Fixes
         static bool CchEnsure(CarOwnable car)
         {
             if (car == null) return false;
-            bool missing = sCchSound.GetValue(car) == null;
-            if (!missing)
-            {
-                PatchCounters()[10049]++;
-                return false;
-            }
+            if (sCchSound.GetValue(car) != null) return false;  // EA's own, or made earlier
             if (!CchMake(true, true, Sims3.SimIFace.Objects.IsValid(car.ObjectId))) return false;
             string name = sCchName.GetValue(car, null) as string;
             if (string.IsNullOrEmpty(name)) return false;
@@ -60,11 +58,21 @@ namespace Ts3Fixes
             return true;
         }
 
+        // The chirp goes on sounding: only the number in the object goes, so that a save holds no started sound.
+        static void CchQuiet(CarOwnable car)
+        {
+            object sound = car == null || sCchNumber == null ? null : sCchSound.GetValue(car);
+            if (sound == null || (uint)sCchNumber.GetValue(sound) == 0) return;
+            sCchNumber.SetValue(sound, 0u);
+            PatchCounters()[10049]++;
+        }
+
         public class CchHook
         {
             public void ReleaseHook(bool fadeOut)
             {
-                if (ShortcutOn("carchirp"))
+                bool on = ShortcutOn("carchirp");
+                if (on)
                 {
                     try
                     {
@@ -85,6 +93,13 @@ namespace Ts3Fixes
                     catch (Exception) { PatchCounters()[10050]++; }
                 }
                 ReleaseOrig(fadeOut);
+                if (!on) return;
+                try
+                {
+                    object st = this;
+                    CchQuiet(st as CarOwnable);
+                }
+                catch (Exception) { PatchCounters()[10050]++; }
             }
             public void ReleaseOrig(bool fadeOut) { } // receives CarOwnable.Release's original body
         }
