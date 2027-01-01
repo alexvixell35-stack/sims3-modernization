@@ -331124,6 +331124,154 @@
     ]
   },
   {
+    "id": "groupfollowback-force",
+    "bug": "a rider who loses a group trip stays behind for good; the fix sends him after the group, but not when the player has given him another order since (docs/9300)",
+    "fix": "ts3fixes CarSeats.cs: groupfollowback (default on), docs/9300",
+    "save": "Baseline-BP-Spring",
+    "note": "Cases in one command with the same two Sims: no other order, an order older than the trip, an order with the priority and flags of EA's fright (not autonomous, at the level of a player's order, cannot be clicked away), one with those of EA's meteor reaction (the same, but can be clicked away), a newer order of the player made as the pie menu makes it, and the order of the home button (only tried when that Sim is away from home; the line says so). SIMULATED: the note of the trip, the fright, the meteor and the five minutes; the looks, the orders and the queue are the real ones. Each order is taken out of the queue again in the same command. NO CASE names the premise that failed. Built 2027-01-01 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (nobody is told to come, would 80009 up). on: 'verdict: FIXED': told to come in the first four cases, not after the newer order or the home button. errors 80011 = 0.",
+    "switches": [
+      "groupfollowback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": false
+        },
+        "mustMatch": "\"groupfollowback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupfollowbackCheck",
+          "args": [
+            "newer"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: he stays behind"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupfollowbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": true
+        },
+        "mustMatch": "\"groupfollowback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupfollowbackCheck",
+          "args": [
+            "newer"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: told to come without a newer order, left alone with one"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupfollowbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "groupfollowback": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "groupfollowback newer (switch off): A lost the trip of B, who is at the goal; told to come: without another order False, after a newer order of the player False (still looked after during it False), would 3, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "groupfollowback newer (switch on): A lost the trip of B, who is at the goal; told to come: without another order True, after a newer order of the player False (still looked after during it False), would 0, errors 0; verdict: FIXED",
+          "groupfollowback newer (switch off): A lost the trip of B, who is at the goal; told to come: without another order False, after a newer order of the player False (still looked after during it False), would 0, errors 0; verdict: NO CASE"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "groupfollowback newer (switch on): A lost the trip of B, who is at the goal; told to come: without another order True, after a newer order of the player False (still looked after during it False), would 0, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "groupfollowback newer (switch off): A lost the trip of B, who is at the goal; told to come: without another order False, after a newer order of the player False (still looked after during it False), would 3, errors 0; verdict: BROKEN",
+          "groupfollowback newer (switch on): A lost the trip of B, who is at the goal; told to come: without another order True, after a newer order of the player False (still looked after during it False), would 0, errors 0; verdict: BROKEN"
+        ]
+      },
+      "\"groupfollowback\":false": {
+        "match": [
+          "{\"groupfollowback\":false}"
+        ],
+        "noMatch": [
+          "{\"groupfollowback\":true}"
+        ]
+      },
+      "\"groupfollowback\":true": {
+        "match": [
+          "{\"groupfollowback\":true}"
+        ],
+        "noMatch": [
+          "{\"groupfollowback\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "groupfollowback result (switch off): would 80009=3, fixed 80010=0, errors 80011=0"
+        ],
+        "noMatch": [
+          "groupfollowback result (switch on): would 80009=3, fixed 80010=3, errors 80011=0",
+          "groupfollowback result (switch off): would 80009=0, fixed 80010=0, errors 80011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "groupfollowback result (switch on): would 80009=0, fixed 80010=3, errors 80011=0"
+        ],
+        "noMatch": [
+          "groupfollowback result (switch off): would 80009=3, fixed 80010=0, errors 80011=0",
+          "groupfollowback result (switch on): would 80009=0, fixed 80010=3, errors 80011=2",
+          "groupfollowback result (switch on): would 80009=0, fixed 80010=0, errors 80011=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "grouptrip-lost-force",
     "bug": "a group trip: a rider who loses his order on the way stays behind (docs/9300)",
     "fix": "ts3fixes CarSeats.cs: groupcarsecond, groupfollowback, groupcarseats (default on), docs/9300",

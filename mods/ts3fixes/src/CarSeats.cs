@@ -5,11 +5,14 @@ using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.Objects.Island;
 using Sims3.Gameplay.Objects.Vehicles;
+using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
 using Sims3.Gameplay.Visa;
 using Sims3.SimIFace;
@@ -596,6 +599,8 @@ namespace Ts3Fixes
             public GoHereWithSituation Sit;
             public Lot To;
             public int Tries;
+            public ulong Since;  // EA numbers the orders in the order they are given: a later one than the trip has a higher number
+            public float Next;   // sim-minutes: not told to come before then
             public InteractionInstance Order;
             public InteractionInstance Trip, Carried;  // the leader's and the owner's order for the trip itself
         }
@@ -611,6 +616,7 @@ namespace Ts3Fixes
             World.OnWorldQuitEventHandler += delegate { sCstLost.Clear(); sCstPlans.Clear(); sCstLook = AlarmHandle.kInvalidHandle; };
         }
         const float kCstLookEvery = 5f;  // sim-minutes, as EA's own look at a trip (GoHereWithSituation's alarm)
+        const float kCstSeeEvery = 1f;   // sim-minutes: a short order of the player must not come and go unseen
 
         // Pure (also used by the check). What to do for a lost rider: 0 = nothing yet, 1 = tell him to come, 2 = forget him.
         internal static int CstLostStep(bool alive, bool there, bool groupOnWay, bool leaderThere, bool cancelled, bool orderOpen, bool busy, int tries, int most)
@@ -627,12 +633,55 @@ namespace Ts3Fixes
             return false;
         }
 
+        // Did the player give him another order after the one for the trip? That one counts, he is left alone then. Not the player's: what belongs
+        // to the trip or to our order, what somebody else does with him, and EA's own reactions. Those are not autonomous either and take the level of
+        // the order they interrupt (a fright; a meteor, which he can even click away). What tells a player's order from them is the flag the pie
+        // menu gives it, and it stays on what EA makes of that order.
+        static bool CstNewer(CstLost l)
+        {
+            foreach (InteractionInstance i in l.Who.InteractionQueue.InteractionList)
+            {
+                if (i == null || i.Hidden || i.GroupId <= l.Since || l.Order != null && PlcSame(i.Id, i.GroupId, l.Order.Id, l.Order.GroupId)) continue;
+                InteractionInstanceParameters p = i.GetInteractionParameters();
+                if (p.EffectivelyAutonomous || i.Autonomous || i is SocialInteractionB || i is Sim.WaitToBeTalkedTo) continue;
+                bool level = i.GetPriority().Level == InteractionPriorityLevel.UserDirected;
+                FollowerMeetUpAtPoint.Definition along = i.InteractionDefinition as FollowerMeetUpAtPoint.Definition;
+                if (along != null && along.ParentSituation != l.Sit && level) return true;  // he was picked for the next trip: a newer order too
+                if (along != null || i.PartOfGoHereSituation) continue;
+                if (p.UserDirected || level && i.CancellableByPlayer && !p.SituationSpecificInteraction && CstButton(i, l.To)) return true;
+            }
+            return false;
+        }
+
+        // The buttons for home, work and school (HudModel.PushGoHome, PushGoWork, PushGoSchool) and the opportunity panel give orders without the flag. They are known by
+        // what they are: home, work, or the way to another place. The same order from EA (time for work) counts too: it takes him elsewhere.
+        static bool CstButton(InteractionInstance i, Lot to)
+        {
+            InteractionDefinition d = i.InteractionDefinition;
+            if (d == Sims3.Gameplay.Core.GoHome.Singleton || d == InsideShellGoHome.Singleton || d == Helm.ReturnToPort.Singleton || i is ICountsAsWorking) return true;
+            if (i is ITakeSimToWorkLocation && !(i is Sim.Dismount) && i.Target != to) return true;
+            // A click in the opportunity or the relationship panel; some of these classes are not public
+            string n = i.GetType().Name;
+            return n == "DeliverOpportunity" || n == "AskToRepairTimePortal" || n == "CallTurnInOpportunity" || n == "CallInviteOverFromRelationPanel";
+        }
+
+        // EA's own order to come to the place the group went to
+        static InteractionInstance CstCome(Sim who, Lot to)
+        {
+            InteractionDefinition d = to == who.LotHome ? Sims3.Gameplay.Core.GoHome.Singleton : to.IsCommunityLot ? VisitCommunityLot.Singleton : VisitLot.Singleton;
+            return d.CreateInstance(to, who, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+        }
+
         static void CstLook()
         {
+            float now = SimClock.ElapsedTime(TimeUnit.Minutes);
             foreach (CstLost l in sCstLost.ToArray())
                 try
                 {
                     bool alive = l.Who != null && !l.Who.HasBeenDestroyed && l.Who.InWorld && !l.Who.IsDying() && l.Leader != null && !l.Leader.HasBeenDestroyed && l.To != null;
+                    if (alive && CstNewer(l)) { CstSay(CstName(l.Who) + ": has a newer order from the player, not looked after any more"); sCstLost.Remove(l); continue; }
+                    if (now < l.Next) continue;
+                    l.Next = now + kCstLookEvery;
                     bool open = false;
                     if (alive && l.Order != null) foreach (InteractionInstance i in l.Who.InteractionQueue.InteractionList) open |= i == l.Order;
                     int step = CstLostStep(alive, alive && l.Who.LotCurrent == l.To, l.Sit.IsRunning, alive && l.Leader.LotCurrent == l.To, PlcByPlayer(l.Order) || PlcByPlayer(l.Trip) || PlcByPlayer(l.Carried), open, alive && CstBusy(l.Who), l.Tries, GoHereWithSituation.NumberOfTimesToRoute);
@@ -640,8 +689,7 @@ namespace Ts3Fixes
                     if (step == 2) { CstSay(CstName(l.Who) + ": not looked after any more" + (alive && l.Who.LotCurrent == l.To ? ", he is there" : "")); sCstLost.Remove(l); continue; }
                     l.Tries++;
                     if (!CstTry("groupfollowback", kCstBack)) { sCstLost.Remove(l); continue; }
-                    InteractionDefinition d = l.To == l.Who.LotHome ? Sims3.Gameplay.Core.GoHome.Singleton : l.To.IsCommunityLot ? VisitCommunityLot.Singleton : VisitLot.Singleton;
-                    l.Order = d.CreateInstance(l.To, l.Who, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    l.Order = CstCome(l.Who, l.To);
                     bool taken = l.Who.InteractionQueue.Add(l.Order);
                     CstSay(CstName(l.Who) + ": told to come after the group, try " + l.Tries + (taken ? "" : ", EA refuses"));
                     if (l.Tries == 1 || taken) CstDone(taken, kCstBack);
@@ -658,6 +706,12 @@ namespace Ts3Fixes
             CstLost l = new CstLost();
             l.Who = s; l.Leader = sit.Leader; l.Sit = sit; l.To = to;
             l.Trip = sit.LeaderInteraction; l.Carried = sit.OwnerInteraction;
+            l.Next = SimClock.ElapsedTime(TimeUnit.Minutes) + kCstLookEvery;
+            FollowerMeetUpAtPoint along;
+            InteractionInstance first = l.Trip ?? l.Carried;
+            if (first == null && sit.FollowerInteractions.TryGetValue(s, out along)) first = along;
+            if (first != null) l.Since = first.GroupId;
+            else foreach (InteractionInstance i in s.InteractionQueue.InteractionList) l.Since = Math.Max(l.Since, i.GroupId);
             sCstLost.Add(l);
         }
 
@@ -684,7 +738,7 @@ namespace Ts3Fixes
                         {
                             CstLostNote(s, sit, to);
                             AlarmManager.Global.RemoveAlarm(sCstLook);
-                            sCstLook = AlarmManager.Global.AddAlarmRepeating(kCstLookEvery, TimeUnit.Minutes, CstLook, kCstLookEvery, TimeUnit.Minutes, "Lost rider", AlarmType.NeverPersisted, null);
+                            sCstLook = AlarmManager.Global.AddAlarmRepeating(kCstSeeEvery, TimeUnit.Minutes, CstLook, kCstSeeEvery, TimeUnit.Minutes, "Lost rider", AlarmType.NeverPersisted, null);
                         }
                     }
                 }
