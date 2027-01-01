@@ -316926,6 +316926,742 @@
     }
   },
   {
+    "id": "chipsstay-force",
+    "bug": "a Plumbot who comes home from a trip loses what his chips give (docs/12701)",
+    "fix": "ts3fixes ChipsStay.cs: chipsstay (default on, EA bug fix), docs/12701",
+    "save": "any world",
+    "note": "Into the Future (EP11) installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A Plumbot with the chips Cleaner, Ability to Learn and Sentience, a cooking skill, a lifetime wish and a new name; a copy with the same number is thrown away. off: all five are gone, BROKEN. on: all five are there, FIXED. Then his wish is ended as in an older save: off it stays gone, on the same wish is back. Both arms: his own chips still take their effects along when they are thrown away with him.",
+    "switches": [
+      "chipsstay"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chipsstay": false
+        },
+        "mustMatch": "\"chipsstay\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChipsStayCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChipsStayCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChipsStayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chipsstay": true
+        },
+        "mustMatch": "\"chipsstay\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChipsStayCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChipsStayCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChipsStayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChipsStayCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chipsstay": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "chipsstay force (switch off): after the copy is gone: chips inside 3, cleaning False, sentience False, learned skill False, wish False, name False; copy's chips gone True, own removal still works True; older save: same wish back after loading False, without the chip False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "chipsstay force (switch on): after the copy is gone: chips inside 3, cleaning True, sentience True, learned skill True, wish True, name True; copy's chips gone True, own removal still works True; older save: same wish back after loading True, without the chip False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "chipsstay result (switch off): would 123020=1, done 123021=0, errors 123022=0"
+        ],
+        "noMatch": [
+          "chipsstay result (switch off): would 123020=0, done 123021=0, errors 123022=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "chipsstay force (switch on): after the copy is gone: chips inside 3, cleaning True, sentience True, learned skill True, wish True, name True; copy's chips gone True, own removal still works True; older save: same wish back after loading True, without the chip False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "chipsstay force (switch on): after the copy is gone: chips inside 3, cleaning True, sentience True, learned skill True, wish True, name True; copy's chips gone True, own removal still works True; older save: same wish back after loading True, without the chip False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "chipsstay result (switch on): would 123020=0, done 123021=1, errors 123022=0"
+        ],
+        "noMatch": [
+          "chipsstay result (switch on): would 123020=0, done 123021=1, errors 123022=2",
+          "chipsstay result (switch on): would 123020=0, done 123021=0, errors 123022=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "chipsstay make (switch off): ready True"
+        ],
+        "noMatch": [
+          "chipsstay make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "splitrelic-force",
+    "bug": "moving a part of the family out breaks off when a claimed Pangu's Axe stands in the world (docs/12701)",
+    "fix": "ts3fixes ChipsStay.cs: splitrelic (default on, EA bug fix), docs/12701",
+    "save": "any world",
+    "note": "World Adventures (EP1) installed. The selected family has two Sims or more, one of them grown, and no Pangu's Axe; another household is in town. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The owner of an axe on the home lot moves out. off: the event ends with NullReferenceException, BROKEN. on: it goes on, and a Sim who stays owns the axe, FIXED. Both arms: an axe in the pocket goes to the family inventory.",
+    "switches": [
+      "splitrelic"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "splitrelic": false
+        },
+        "mustMatch": "\"splitrelic\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SplitRelicCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SplitRelicCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "splitrelic": true
+        },
+        "mustMatch": "\"splitrelic\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SplitRelicCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SplitRelicCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "splitrelic": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "splitrelic force (switch off): axe in the world, its owner moves out: the move breaks off: NullReferenceException, family still has it False, axe still there True; axe in the pocket: put True, goes on, to the family inventory True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "splitrelic force (switch on): axe in the world, its owner moves out: the move goes on, family still has it True, axe still there True; axe in the pocket: put True, goes on, to the family inventory True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "splitrelic result (switch off): would 123030=1, done 123031=0, errors 123032=0"
+        ],
+        "noMatch": [
+          "splitrelic result (switch off): would 123030=0, done 123031=0, errors 123032=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "splitrelic force (switch on): axe in the world, its owner moves out: the move goes on, family still has it True, axe still there True; axe in the pocket: put True, goes on, to the family inventory True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "splitrelic force (switch on): axe in the world, its owner moves out: the move goes on, family still has it True, axe still there True; axe in the pocket: put True, goes on, to the family inventory True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "splitrelic result (switch on): would 123030=0, done 123031=1, errors 123032=0"
+        ],
+        "noMatch": [
+          "splitrelic result (switch on): would 123030=0, done 123031=1, errors 123032=2",
+          "splitrelic result (switch on): would 123030=0, done 123031=0, errors 123032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "soccertickets-force",
+    "bug": "a shoot-out that was cancelled pays festival tickets (docs/12701)",
+    "fix": "ts3fixes ChipsStay.cs: soccertickets (default on, EA bug fix), docs/12701",
+    "save": "any world",
+    "note": "Seasons (EP8) installed. Two Sims of the selected family are in the world with room in the inventory. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Four scores are paid out. off: 0:0 pays like a draw and 1:0 like a win, BROKEN. on: both pay nothing, FIXED. Both arms: full matches pay as before.",
+    "switches": [
+      "soccertickets"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "SoccerGoal",
+          "name": "soccer",
+          "max_tries": 20000,
+          "free": true,
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "one real soccer goal on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "soccertickets": false
+        },
+        "mustMatch": "\"soccertickets\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SoccerTicketsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SoccerTicketsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "soccertickets": true
+        },
+        "mustMatch": "\"soccertickets\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SoccerTicketsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SoccerTicketsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "soccertickets": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "soccertickets force (switch off): tickets: broken off before the first kick 10/10, at 1:0 25/5; full match 4:4 10/10, 5:3 25/5; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "soccertickets force (switch on): tickets: broken off before the first kick 0/0, at 1:0 0/0; full match 4:4 10/10, 5:3 25/5; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "soccertickets result (switch off): would 123040=1, done 123041=0, errors 123042=0"
+        ],
+        "noMatch": [
+          "soccertickets result (switch off): would 123040=0, done 123041=0, errors 123042=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "soccertickets force (switch on): tickets: broken off before the first kick 0/0, at 1:0 0/0; full match 4:4 10/10, 5:3 25/5; verdict: FIXED"
+        ],
+        "noMatch": [
+          "soccertickets force (switch on): tickets: broken off before the first kick 0/0, at 1:0 0/0; full match 4:4 10/10, 5:3 25/5; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "soccertickets result (switch on): would 123040=0, done 123041=1, errors 123042=0"
+        ],
+        "noMatch": [
+          "soccertickets result (switch on): would 123040=0, done 123041=1, errors 123042=2",
+          "soccertickets result (switch on): would 123040=0, done 123041=0, errors 123042=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "contestlist-force",
+    "bug": "a Sim who was called away from a contest stays on its list (docs/12701)",
+    "fix": "ts3fixes ChipsStay.cs: contestlist (default on, EA bug fix), docs/12701",
+    "save": "any world",
+    "note": "Supernatural (EP7) installed. Two Sims of the selected family are in the world. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Two Sims on the list, one inside and one cancelled; then the contest closes while the cancelled one is still walking out; then a day later. off: the cancelled one is still listed, the other is second, and the next day both are still listed, BROKEN. on: he is off the list, the other is first, and the next day the list is empty, FIXED.",
+    "switches": [
+      "contestlist"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "contestlist": false
+        },
+        "mustMatch": "\"contestlist\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContestListCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContestListCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "contestlist": true
+        },
+        "mustMatch": "\"contestlist\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContestListCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContestListCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "contestlist": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "contestlist force (switch off): arboretum: cancelled Sim still listed True, the other listed True in place 2, at the closing just cancelled True place 2, walking out True place 2, who finished is counted True, next day both free to enter False; vault: cancelled Sim still listed True, the other listed True, at the closing just cancelled True, walking out True, who finished is counted True, next day both free to enter False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "contestlist force (switch on): arboretum: cancelled Sim still listed False, the other listed True in place 1, at the closing just cancelled False place 1, walking out False place 1, who finished is counted True, next day both free to enter True; vault: cancelled Sim still listed False, the other listed True, at the closing just cancelled False, walking out False, who finished is counted True, next day both free to enter True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "contestlist result (switch off): would 123050=1, done 123051=0, errors 123052=0"
+        ],
+        "noMatch": [
+          "contestlist result (switch off): would 123050=0, done 123051=0, errors 123052=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "contestlist force (switch on): arboretum: cancelled Sim still listed False, the other listed True in place 1, at the closing just cancelled False place 1, walking out False place 1, who finished is counted True, next day both free to enter True; vault: cancelled Sim still listed False, the other listed True, at the closing just cancelled False, walking out False, who finished is counted True, next day both free to enter True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "contestlist force (switch on): arboretum: cancelled Sim still listed False, the other listed True in place 1, at the closing just cancelled False place 1, walking out False place 1, who finished is counted True, next day both free to enter True; vault: cancelled Sim still listed False, the other listed True, at the closing just cancelled False, walking out False, who finished is counted True, next day both free to enter True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "contestlist result (switch on): would 123050=0, done 123051=1, errors 123052=0"
+        ],
+        "noMatch": [
+          "contestlist result (switch on): would 123050=0, done 123051=1, errors 123052=2",
+          "contestlist result (switch on): would 123050=0, done 123051=0, errors 123052=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

@@ -378,6 +378,11 @@ CasTintHook.SetStateHook,CASClickOnSim,SetState,CasTintReset.cs,SetStateOrig,no,
 CtKeepSaveHook.SaveHook,OptionsModel,SaveGameSynchronous,CasTrimKeep.cs,SaveOrig,yes,OptionsModel::SaveGameSynchronous > Simulator::Sleep,CasTrimKeep,"keep, stub remap (SavedStacks.cs)"
 CastFillHook.FillHook,CASCompositorController,PopulateMaterialsBinGridTimeslicedTask,CastFill.cs,FillOrig,yes,CASCompositorController::PopulateMaterialsBinGridTimeslicedTask > Simulator::Sleep,CastFill,"keep, stub remap (SavedStacks.cs)"
 CastColorHook.FinalHook,CASCompositorController,OnColorFinalized,CastFill.cs,FinalOrig,no,no path to a yield in 1 overload(s),CastFill,keep
+ChstHook.GoneHook,TraitChipManager,Dispose,ChipsStay.cs,GoneOrig,yes,TraitChipManager::Dispose > TraitChipManager::CleanupTraitChips > .. 3 .. > StateMachineClient::RequestState,ChipsStay,"keep, stub remap (SavedStacks.cs)"
+SrlcHook.SplitHook,UniqueObject,GameEntryMovingModel_SplitMergeHouseholds,ChipsStay.cs,SplitOrig,yes,UniqueObject::GameEntryMovingModel_SplitMergeHouseholds > Kraken::Destroy > .. 2 .. > StateMachineClient::RequestState,ChipsStay,"keep, stub remap (SavedStacks.cs)"
+StktHook.PayHook,sStktRun,CheckForGiveFestivalTickets,ChipsStay.cs,PayOrig,?,not found in the index: sStktRun::CheckForGiveFestivalTickets,ChipsStay,"keep, stub remap (SavedStacks.cs)"
+ClstHook.ArbHook,Arboretum,IsAGardeningCompetitionInProgressAndIfNecessaryStartOne,ChipsStay.cs,ArbOrig,no,no path to a yield in 1 overload(s),ChipsStay,keep
+ClstHook.VaultHook,VaultOfAntiquity,IsACompetitionInProgressAndIfNecessaryStartOne,ChipsStay.cs,VaultOrig,no,no path to a yield in 1 overload(s),ChipsStay,keep
 CdHook.RunHook,Toilet.Clean,Run,CleanDefer.cs,RunOrig,yes,Toilet+Clean::Run > StateMachineClient::RequestState,cleandefer (docs/686 §45): a Sim's own pick to clean a toilet ends before its walk while other Sims wait for the toilet; otherwise the game's body,"keep, stub remap (SavedStacks.cs)"
 CfPitHook.RunHook,FirePit+PutAway,Run,CleanFlag.cs,RunOrig,yes,FirePit+PutAway::Run > InteractionInstance::AnimateSim > StateMachineClient::RequestState,---------- cleanflag,"keep, stub remap (SavedStacks.cs)"
 CfBasketHook.RunHook,PicnicBasket.CleanUp,Run,CleanFlag.cs,RunOrig,yes,PicnicBasket+CleanUp::Run > InteractionInstance::AnimateSim > StateMachineClient::RequestState,GameplayLogic559b,"keep, stub remap (SavedStacks.cs)"
