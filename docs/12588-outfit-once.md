@@ -15,7 +15,7 @@ Code claims are [verified, decompiled] unless marked. Mutation run: skipped.
 
 `ClearOutfits(bool)`, `ClearOutfitsExcept` and `ClearMaternityOutfits` note the outfits of the Sim first. The first question walks the town once and marks which of them somebody else wears. The Sim's own lists are the only ones that change in between, so they are looked at again at each question. Outside these three functions (growing up or getting younger ask for one outfit) EA's walk stays. The functions do not pause, so nobody else can change clothes in between.
 
-Each outfit of the town is looked up in a Dictionary by its instance id, and the full key is compared afterwards; one bit per id turns most of them away before that. The first version compared it with every outfit of the removed Sim one after the other, which grew with the size of the wardrobe (1 Jan 2027, not yet run in game). Listing the town's Sims is the other part of a walk and stays as it was.
+Each outfit of the town is looked up in a Dictionary by its instance id, and the full key is compared afterwards; one bit per id turns most of them away before that. The first version compared it with every outfit of the removed Sim one after the other, which grew with the size of the wardrobe (1 Jan 2027, proven in game, run solo-2229w). Listing the town's Sims is the other part of a walk and stays as it was.
 
 ## Test
 
