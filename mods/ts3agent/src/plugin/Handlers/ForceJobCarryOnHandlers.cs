@@ -365,10 +365,11 @@ namespace Ts3Agent
             if (s.InteractionQueue.HasInteraction(i)) throw new McpException("the " + kind + " could not be taken back");
             FcyOurs("CryStep", s);
             bool after = FcyTakes(), good = !during && after == (kind == "reaction");
+            string why = kind == "reaction" && !after ? FcyWhy(0) : "";
             FcyEmpty(s);
             Dictionary<string, object> r = Util.Obj();
             bool on = ModOn("doctorcarryon") == true;
-            r["line"] = "doctorcarryon marks (switch " + (on ? "on" : "off") + "): " + kind + " in the queue, flag UserDirected " + (kind == "click") + ", level " + (kind == "reaction" ? "High" : "UserDirected") + "; takes the patient during it " + during + ", after it " + after
+            r["line"] = "doctorcarryon marks (switch " + (on ? "on" : "off") + "): " + kind + " in the queue, flag UserDirected " + (kind == "click") + ", level " + (kind == "reaction" ? "High" : "UserDirected") + "; takes the patient during it " + during + ", after it " + after + why
                 + "; verdict: " + (!on ? "NOBUG" : good ? "FIXED" : "BROKEN");
             return r;
         }
@@ -792,10 +793,17 @@ namespace Ts3Agent
             if (c.IsDayOff || !c.IsWorkHour(now)) throw new McpException("no working hours: now " + now.DayOfWeek + " " + now.Hour + ", work " + c.DaysOfWeekToWork + " " + c.StartTime + " to " + c.FinishTime + ", day off " + c.IsDayOff);
         }
 
-        // They stay where they are until the undo.
+        // They stay where they are until the undo. Free will that is only switched off is not enough: EA's search then finds nothing and sends a
+        // townsperson home. A Sim who counts as waiting for the search is left alone by it.
         static void FcyStill(params Sim[] sims)
         {
-            foreach (Sim s in sims) { s.Autonomy.IncrementAutonomyDisabled(); sFcyStill.Add(s); }
+            foreach (Sim s in sims) 
+            {
+                s.Autonomy.IncrementAutonomyDisabled();
+                Sims3.Gameplay.Autonomy.AutonomyManager.RemoveActor(s);
+                s.Autonomy.InAutonomyManagerQueue = true;
+                sFcyStill.Add(s);
+            }
         }
 
         static void FcySetup(int part, Dictionary<string, object> r)
@@ -889,7 +897,7 @@ namespace Ts3Agent
             sFcyWayAlarm = AlarmHandle.kInvalidHandle;
             if (sFcyWayLot != null && sFcyJob != null && sFcyJob.HasBeenSetup) sFcyJob.Cleanup();  // EA set this one up: its situation, music and callbacks
             FcyUnshift();
-            foreach (Sim s in sFcyStill) if (s != null && !s.HasBeenDestroyed && s.Autonomy != null) s.Autonomy.DecrementAutonomyDisabled();
+            foreach (Sim s in sFcyStill) if (s != null && !s.HasBeenDestroyed && s.Autonomy != null) { s.Autonomy.InAutonomyManagerQueue = false; s.Autonomy.DecrementAutonomyDisabled(); }
             sFcyStill.Clear();
             if (sFcySet) FcyAhead(0f);
             sFcyWayLot = null; sFcyWayEnd = null; sFcyWayNote = null;
