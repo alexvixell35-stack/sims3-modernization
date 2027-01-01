@@ -1,6 +1,6 @@
 # 12705. A trip that ends for a stranger, and two more things that are not your family's (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/TripGoesOn.cs` (checks: `TripGoesOnChecks.cs`). No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2423a). Source `mods/ts3fixes/src/TripGoesOn.cs` (checks: `TripGoesOnChecks.cs`). No tuning file changes, nothing new in a save.
 Three bugs of the game, all of one kind: nobody asks whether the Sim is one of the player's. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -30,3 +30,15 @@ Not covered: a played Sim who only listens at the club does not see the notices 
 - The trip: the state "on a trip" is set for the length of the call and the test parent is marked as dead. The reaper in the test has no Sim, so the game's last question before it ends the trip, whether another dead Sim waits here, stops with an error. Reaching that question means that the trip would end. The same call with the parent alive and the call without a trip must not get there, and for the last grown Sim of the played family it must. That another dead Sim may wait on the lot is not tried. The test family gets an empty house for the length of the call, so that the order of the social worker can be read; the order is taken back. The pet itself is not played: the call is the one that comes after a pet has failed.
 - The DJ: the booth is on but has no animation, so the game's step stops right after the place of the notice. The notices are counted where the game asks for them.
 - The birth: the game's windows are shut for the call, so a question is answered with "no" at once. A baby who goes to the aliens although there is room at home shows that the question was asked. The same is asked for a man of the family who is marked as never selectable, as a roommate is. The animation of the birth is not run.
+
+## Result (2027-01-01, run solo-2423a)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `tripgoeson` | On a trip a local parent with a child dies, and the game is about to end your trip. The social worker is not asked for | The trip goes on and the social worker is asked for. The last grown Sim of your own family still ends the trip |
+| `djnotice` | A townswoman asks for a song and says thanks elsewhere: two notices | None. When your Sim asks, or at your home, there is still one |
+| `alienbabyquiet` | A father you don't play gets an alien baby: the game asks you, and the baby goes to the aliens | No question, the baby stays with him. With eight at home it still goes to the aliens. Your own Sim and your roommate are still asked |
+
+Forced: the game's own steps were called. No real trip, club evening or whole birth was played. Not seen in a natural run.
