@@ -418,6 +418,19 @@ namespace Ts3Fixes
         {
             public bool YieldHook()
             {
+                if (sHcDue != null && SwOn(kSwAlarmTime)) HcAlarmDue(this);   // HitchCause stamp (test packages only)
+                if (SwOn(kSwAlarmZero))
+                {
+                    try { AzFix(this, SimClock.CurrentTime().Ticks); }
+                    catch (ResetException) { throw; }
+                    catch (Exception) { PatchCounters()[3420]++; }
+                }
+                return YieldOrig();
+            }
+
+            // the released body, kept for saves made inside it
+            public bool YieldHook_v037()
+            {
                 if (sHcDue != null && ShortcutOn("alarmtime")) HcAlarmDue(this);   // HitchCause stamp (test packages only)
                 if (ShortcutOn("alarmzeroperiod"))
                 {

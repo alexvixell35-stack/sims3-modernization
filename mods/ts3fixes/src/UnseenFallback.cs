@@ -251,7 +251,7 @@ namespace Ts3Fixes
             if (!GameStates.IsLiveState || GameStates.IsTravelling || GameStates.IsWorldShuttingDown) return UnseenFallbackCore.kNotLive;
             if (s == null || s.HasBeenDestroyed || s.SimDescription == null) return UnseenFallbackCore.kGone;
             if (UnseenFallbackCore.HouseholdLine(cut, IsPlayerSim(s))) return UnseenFallbackCore.kHousehold;  // household rule (PlayerSims.cs)
-            int hb = ShortcutOn("unseenhouseboatview") ? UfHbvSeen(s) : -1;  // docs/202 §3.10: -1 = not a foreign houseboat Sim, 0 = unseen, else a seen reason
+            int hb = SwOn(kSwHbView) ? UfHbvSeen(s) : -1;  // docs/202 §3.10: -1 = not a foreign houseboat Sim, 0 = unseen, else a seen reason
             if (hb > 0) return hb;
             if (hb < 0 && UfLotSeen(s.LotCurrent)) return UnseenFallbackCore.kActiveLot;
             // docs/227 §6 central table: on screen (bit 1) = kOnScreen, reach or household (bits 2, 3) = kNearViewers; the map
@@ -279,7 +279,7 @@ namespace Ts3Fixes
         static bool UfSimSeen(Sim t)
         {
             bool hbSeen;
-            if (ShortcutOn("unseenhouseboatview") && UfHbvSimSeen(t, out hbSeen)) return hbSeen;  // docs/202 §3.10
+            if (SwOn(kSwHbView) && UfHbvSimSeen(t, out hbSeen)) return hbSeen;  // docs/202 §3.10
             int b = CameraController.IsMapViewModeEnabled() ? -1 : UtbBits(t);
             if (b < 0) return UcOnScreen(t) || !UfPosUnseen(t.Position, kUfSimRadiusM);
             bool seen = (b & (kUtbOnScreen | kUtbReach | kUtbViewer)) != 0;
@@ -429,7 +429,7 @@ namespace Ts3Fixes
             UfLotShape(lot, now, out c, out r);
             Vector3 shown;
             // unseenhouseboatview: a houseboat lot's circle is at the hidden spot; the position test is asked where the boat shows
-            if (lot.IsHouseboatLot() && ShortcutOn("unseenhouseboatview") && World.GetWorldToHouseboatDisplayPosition(lot.LotId, c, out shown)) seen = !UfPosUnseen(shown, r);
+            if (lot.IsHouseboatLot() && SwOn(kSwHbView) && World.GetWorldToHouseboatDisplayPosition(lot.LotId, c, out shown)) seen = !UfPosUnseen(shown, r);
             else seen = !UfPosUnseen(c, r);
             sUfLotSeen[lot.LotId] = seen;
             return seen;
@@ -490,7 +490,7 @@ namespace Ts3Fixes
         }
         static bool UfGoalUnseenCalc(Vector3 goal)
         {
-            if (ShortcutOn("unseenhouseboatview")) { int g = UfHbvGoal(goal); if (g >= 0) return g == 1; }  // docs/202 §3.10: a goal on a houseboat lot is judged where the boat shows
+            if (SwOn(kSwHbView)) { int g = UfHbvGoal(goal); if (g >= 0) return g == 1; }  // docs/202 §3.10: a goal on a houseboat lot is judged where the boat shows
             if (!UfPosUnseen(goal, kUfSimRadiusM)) return false;
             Lot lot = LotManager.GetLotAtPoint(goal);
             return !UfLotSeen(lot);

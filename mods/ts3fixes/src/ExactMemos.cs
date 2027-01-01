@@ -98,7 +98,24 @@ namespace Ts3Fixes
 
         public class PermaMemoHook
         {
+            // About 1,800 asks a second (docs/12707): the switches by slot. An answer that is not kept yet goes through the released body.
             public bool PermaHook(BuffNames name)
+            {
+                if (!sPermaReady || OnWorker() || !SwOn(kSwPermaMemo)) return PermaOrig(name);
+                int[] c = PatchCounters();
+                if (sPerma.Stamp(sBuffTable.Count, sBuffParseGen)) c[1017]++;
+                object kept, buff;
+                bool ans;
+                if (!sPerma.TryGet((ulong)name, out kept, out buff, out ans) || (kept != null && !ReferenceEquals(((BuffInstance)kept).mBuff, buff))) return PermaHook_v037(name);
+                c[1014]++;
+                if (!VerifyNow(kSwPermaVerify)) return ans;
+                bool g = PermaOrig(name);
+                if (g != ans) c[1016]++;
+                return g;
+            }
+
+            // the released body, kept for saves made inside it
+            public bool PermaHook_v037(BuffNames name)
             {
                 if (!sPermaReady || OnWorker() || !ShortcutOn("permamemo")) return PermaOrig(name);
                 int[] c = PatchCounters();

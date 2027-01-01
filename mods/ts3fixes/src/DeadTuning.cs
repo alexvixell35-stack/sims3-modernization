@@ -76,7 +76,14 @@ namespace Ts3Fixes
             }
         }
 
-        static bool DtnOn(string name, bool player) { return DeadTuningCore.Applies(ShortcutOn(name), ShortcutOn(name + "hh"), player); }
+        // The household name as a literal: a name put together while the game runs is never found in the switch cache. Chosen here, so the released hook bodies stay as they are.
+        static string DtnHh(string name)
+        {
+            return name == "consignskillcurve" ? "consignskillcurvehh" : name == "studybuffbonus" ? "studybuffbonushh" : name == "geniusiqboost" ? "geniusiqboosthh"
+                : name == "lunacychance" ? "lunacychancehh" : name + "hh";
+        }
+
+        static bool DtnOn(string name, bool player) { return DeadTuningCore.Applies(ShortcutOn(name), ShortcutOn(DtnHh(name)), player); }
 
         static FieldInfo DtnStatic(Type t, string name) { return t.GetField(name, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic); }
 

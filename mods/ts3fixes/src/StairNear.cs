@@ -67,9 +67,15 @@ namespace Ts3Fixes
             if (sSnrMissing.Length > 0) AppliedLog().Add("stairnear: not found: " + sSnrMissing);
         }
 
+        // The household name as a literal: a name put together while the game runs is never found in the switch cache. Chosen here, so the released hook bodies stay as they are.
+        static string SnrHh(string sw)
+        {
+            return sw == "stairadj" ? "stairadjhh" : sw == "stairobjpass" ? "stairobjpasshh" : sw == "stairreset" ? "stairresethh" : sw + "hh";
+        }
+
         static int SnrDecide(string sw, Sim sim, bool kind, bool speciesOk)
         {
-            return StairNearCore.Decide(kind, speciesOk, sw == "stairreset" && IsPlayerSim(sim), ShortcutOn(sw), ShortcutOn(sw + "hh"));  // docs/1024: stairreset relocates, so it keeps the exemption
+            return StairNearCore.Decide(kind, speciesOk, sw == "stairreset" && IsPlayerSim(sim), ShortcutOn(sw), ShortcutOn(SnrHh(sw)));  // docs/1024: stairreset relocates, so it keeps the exemption
         }
 
         static void SnrLine(string text)

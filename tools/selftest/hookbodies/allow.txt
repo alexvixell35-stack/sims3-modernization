@@ -28,6 +28,7 @@ TofPutHook.PutHook  household-exemption audit, docs/1024: exemption test dropped
 TofTestHook.TestHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
 UnseenParkHook.AddHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
 NpcExitHook.ExitHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
+VenueIntensityHook.IntensityHook#locals  docs/12707: the usual path needs no locals and hands the rest to IntensityHook_v037 (the v0.3.7 body); no frame of the old body is expected (GetIntensity does not sleep)
 VenueIntensityHook.IntensityHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
 WrmHook.PlanHook  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load
 RouteBackoffHook.BtmPre  household-exemption audit, docs/1024: exemption test dropped or moved to UfWhyCut/SafeUfWhyCut; a Sim asleep in it resets once on load

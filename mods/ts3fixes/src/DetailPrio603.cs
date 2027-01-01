@@ -21,6 +21,8 @@ namespace Ts3Fixes
     // so calling them in another interleaving cannot change anything. Throws: EA's list build throws on a null member list
     // (AddRange) or a null description (HasSameCASAGSFlags) before any test, so the whole scan runs first and either case
     // returns -1 = "EA's own body" (which throws as before). Household Sims: the answer is EA's for everyone.
+    // With detailpriotick on (the default, OwnSpeed.cs, docs/12707) the walk is done once per tick and the other lots read that list: the
+    // answer is then EA's as of up to one tick ago (100 ms in the pause). The lines above hold for DpWalk, the walk for one lot.
     // Counters: [2793] exact answers, [2794] EA's body (a null list or description, or an error), [2795] check mismatches,
     // [2796] errors.
     public static partial class Fixes
@@ -35,6 +37,14 @@ namespace Ts3Fixes
             if (hh.LotHome == lot) return (int)LotDetailPriority.Home;
             List<SimDescription> humans = hh.SimDescriptions, pets = hh.PetSimDescriptions;
             if (humans == null || pets == null) return -1;
+            if (SwOn(kSwDpTick)) return DpTick(hh, humans, pets, lot);  // OwnSpeed.cs: the household once per tick
+            DpTickOff(hh);
+            return DpWalk(humans, pets, lot);
+        }
+
+        // The household gone through for this one lot.
+        static int DpWalk(List<SimDescription> humans, List<SimDescription> pets, Lot lot)
+        {
             bool hit = false;
             if (!DpScan(humans, lot, ref hit) || !DpScan(pets, lot, ref hit)) return -1;
             return (int)(hit ? LotDetailPriority.PlayerSim : LotDetailPriority.None);
@@ -153,7 +163,15 @@ namespace Ts3Fixes
                 uint t0 = SrcNowUs();
                 for (int r = 0; r < 10; r++) foreach (Lot l in lots) DpEaReference(l);
                 uint t1 = SrcNowUs();
-                for (int r = 0; r < 10; r++) foreach (Lot l in lots) DpExact(l);
+                // the walk itself, also when detailpriotick answers from its list (its time: detailpriotick force); the home lot and no household as in DpExact
+                for (int r = 0; r < 10; r++)
+                    foreach (Lot l in lots)
+                    {
+                        Household h = Household.ActiveHousehold;
+                        if (h == null || h.LotHome == l) continue;
+                        List<SimDescription> humans = h.SimDescriptions, pets = h.PetSimDescriptions;
+                        if (humans != null && pets != null) DpWalk(humans, pets, l);
+                    }
                 uint t2 = SrcNowUs();
                 Household hh = Household.ActiveHousehold;
                 uint n = (uint)(10 * lots.Count);

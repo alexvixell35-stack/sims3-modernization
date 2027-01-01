@@ -25,6 +25,26 @@ namespace Ts3Fixes
                 RwIdleBefore(me);
                 if (!NpIdleBefore(me))
                 {
+                    if (me.BridgeOrigin != null) BgLoopIdle(me, SwOn(kSwBridgeGuard));  // BridgeGuard.cs, before the bridge is read
+                    PiIdleBefore(me);  // petidlerearm (PetIdle.cs): a pet's standing machine fixed before the idle asks for its clip
+                    BridgeOrigin bo = me.BridgeOrigin;  // read after the steps above, as the bridge hook did
+                    if (bo == null) IdleOrig();
+                    else
+                    {
+                        try { IdleOrig(); }
+                        catch (SacsErrorException e) { if (!LiDropped(me, bo, e)) throw; }
+                    }
+                }
+                QwIdleAfter(me);
+            }
+
+            // the released body, kept for saves made inside it
+            public void IdleHook_v037()
+            {
+                Sim me = (Sim)(object)this;
+                RwIdleBefore(me);
+                if (!NpIdleBefore(me))
+                {
                     if (me.BridgeOrigin != null) BgLoopIdle(me, ShortcutOn("bridgeguard"));  // BridgeGuard.cs, before the bridge is read
                     PiIdleBefore(me);  // petidlerearm (PetIdle.cs): a pet's standing machine fixed before the idle asks for its clip
                     BridgeOrigin bo = me.BridgeOrigin;  // read after the steps above, as the bridge hook did

@@ -65,15 +65,18 @@ namespace Ts3Fixes
             while (gen == sBwGen)
             {
                 Simulator.Sleep(kBwSleepTicks);
-                if (!ShortcutOn("bathroomwait")) { wait.Clear(); continue; }
+                if (!SwOn(kSwBathroomWait)) { wait.Clear(); continue; }
                 Household h = Household.ActiveHousehold;
                 if (h == null || h.LotHome == null) continue;
                 try
                 {
                     Toilet[] toilets = null;
                     float now = SimClock.ElapsedTime(TimeUnit.Minutes);
-                    bool plan = ShortcutOn("facilityplan") && ShortcutOn("facilityplanhh");
-                    List<Sim> order = new List<Sim>(h.AllActors);
+                    bool plan = SwOn(kSwFacPlan) && SwOn(kSwFacPlanHh);
+                    List<Sim> all = h.AllActors;
+                    PatchCounters()[kOspBwPass]++;
+                    if (!BwAnyOpen(all, wait, plan)) { PatchCounters()[kOspBwQuick]++; continue; }  // OwnSpeed.cs: the usual pass, nobody of this household waits and nobody has to go
+                    List<Sim> order = new List<Sim>(all);
                     if (plan) order.Sort(BwByBladder);  // the most urgent first
                     foreach (Sim s in order)
                     {
@@ -81,6 +84,8 @@ namespace Ts3Fixes
                         ulong id = s.ObjectId.Value;
                         BwWait w;
                         bool waiting = wait.TryGetValue(id, out w);
+                        if (!waiting && !BwNeeds(s, plan)) continue;  // the bladder first: the reasons below cost far more
+                        PatchCounters()[kOspBwAsked]++;
                         string skip = BwSkip(s, h.LotHome);
                         float need = skip == null ? s.Motives.GetMotiveValue(CommodityKind.Bladder) : 0f;
                         if (skip != null || (need > kBwNeed && !(plan && FpBwSoon(s))))

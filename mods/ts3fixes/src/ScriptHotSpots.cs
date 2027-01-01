@@ -22,6 +22,7 @@ namespace Ts3Fixes
         const int kVerifyEvery = 8;
         static int sVerifyCalls;
         static bool VerifyNow(string name) { return (++sVerifyCalls % kVerifyEvery) == 0 && ShortcutOn(name); }
+        static bool VerifyNow(int slot) { return (++sVerifyCalls % kVerifyEvery) == 0 && SwOn(slot); }
 
         static bool Paused() { return Sims3.Gameplay.Gameflow.CurrentGameSpeed == Sims3.Gameplay.Gameflow.GameSpeed.Pause; }
 

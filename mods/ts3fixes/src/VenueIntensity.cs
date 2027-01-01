@@ -44,7 +44,16 @@ namespace Ts3Fixes
         {
             VenueIntensityHook() : base(MetaAutonomyVenueType.Restaurant) { }  // never constructed: the class only lends `this`
 
+            // Nothing to swap for this kind of place and it has been noted once: EA's answer. All else goes through the released body.
             public float IntensityHook(IMetaObject metaObject, Sim sim)
+            {
+                if (sViBypass || sim == null || !SwOn(kSwVenueIntensity)) return IntensityOrig(metaObject, sim);
+                if (sViLogged.ContainsKey((int)Type) && !LotGameplayCore.ShouldSwap(GameUtils.IsDowntownWorld(), Intensity, Intensity_Downtown)) return IntensityOrig(metaObject, sim);
+                return IntensityHook_v037(metaObject, sim);
+            }
+
+            // the released body, kept for saves made inside it
+            public float IntensityHook_v037(IMetaObject metaObject, Sim sim)
             {
                 if (sViBypass || !ShortcutOn("venueintensity") || sim == null) return IntensityOrig(metaObject, sim);  // sViBypass: VenueIntensityCheck's EA reference calls
                 bool swap = false;

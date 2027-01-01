@@ -81,6 +81,7 @@ namespace Ts3Fixes
             try { FglFamilyWorldLoad(); } catch (Exception) { }  // FglFamily.cs (docs/931): fglnmemo entries
             try { LaneAWorldLoad(); } catch (Exception) { }  // LaneA.cs (docs/321 §10, CP-3/CP-4): lot hub consumers, all switches off by default
             sFglWaits.Clear();  // FridgeBusy.cs: fridgeline's open waits of the world just left
+            DpTickWorldLoad();  // OwnSpeed.cs (docs/12707): detailpriotick's list of lots
             sFglFills.Clear();  // FridgeBusy.cs: fridgelinefill's per-Sim fill counts
             // settings in effect: every tunable of Instantiator (the player's tuning), then any runtime test switch
             try { BathroomWaitWorldLoad(); } catch (Exception) { }  // BathroomWait.cs: toilet retrigger when switch bathroomwait is on
