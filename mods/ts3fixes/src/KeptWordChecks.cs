@@ -139,9 +139,42 @@ namespace Ts3Fixes
             return n;
         }
 
+        static Sim sKwHeld;  // a Sim of the family who stands still for the test
+        static bool sKwThanked;  // the moodlet came from the test
+
+        static void KwHold(Sim s, bool on)
+        {
+            if (!on && sKwHeld == null) return;
+            if (on)
+            {
+                sKwHeld = s;
+                s.InteractionQueue.CancelAllInteractions();
+                s.Autonomy.IncrementAutonomyDisabled();
+                Sims3.Gameplay.Autonomy.AutonomyManager.RemoveActor(s);
+                s.Autonomy.InAutonomyManagerQueue = true;
+                return;
+            }
+            Sim was = sKwHeld;
+            sKwHeld = null;
+            if (was.HasBeenDestroyed) return;
+            was.Autonomy.DecrementAutonomyDisabled();
+            was.Autonomy.InAutonomyManagerQueue = false;
+        }
+
+        // Why the game takes an order or not.
+        static InteractionTestResult KwWhy(InteractionInstance i)
+        {
+            GreyedOutTooltipCallback tip = null;
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            return i.InteractionDefinition.Test(ref p, ref tip);
+        }
+
         static int KwClean()
         {
             int bad = 0;
+            try { KwHold(null, false); } catch (ResetException) { throw; } catch (Exception) { bad++; }
+            if (sKwThanked && sKwGiver != null && !sKwGiver.HasBeenDestroyed) sKwGiver.BuffManager.RemoveElement(BuffNames.HonoredPhilanthropist);
+            sKwThanked = false;
             try { if (sKwPrey != null && !sKwPrey.HasBeenDestroyed) sKwPrey.Destroy(); } catch (ResetException) { throw; } catch (Exception) { bad++; }
             foreach (Sim s in sKwSims)
                 try { if (!s.HasBeenDestroyed) s.Destroy(); }
@@ -239,6 +272,7 @@ namespace Ts3Fixes
             if (what == "make")
             {
                 if (grown.Count == 0) return "no grown Sim of the family at home; verdict: SETUP";
+                KwHold(grown[0], true);
                 return "test Sims ready " + (KwNpc(grown[0]) != null && KwNpc(grown[0]) != null);
             }
             if (what != "force") return "not found; verdict: SETUP";
@@ -249,7 +283,7 @@ namespace Ts3Fixes
             {
                 InteractionTestResult r = KwGreetRule(s, sKwSims[0], social), r2 = KwGreetRule(s, sKwSims[1], social);
                 bool busy = KwStarBusy(s);
-                rules += (rules.Length == 0 ? "" : ", ") + r + (r2 == r ? "" : "/" + r2) + (busy ? " busy" : "");
+                rules += (rules.Length == 0 ? "" : ", ") + r + (r2 == r ? "" : "/" + r2) + (!busy ? "" : " busy (talks " + (s.Conversation != null) + ", at work " + (s.Occupation != null && s.Occupation.IsAtWork) + ", " + (s.InteractionQueue.GetHeadInteraction() == null ? "no order" : s.InteractionQueue.GetHeadInteraction().GetType().Name) + ")");
                 if (!busy && r == InteractionTestResult.Social_AD_Autonomous && r2 == r) { star = s; break; }
             }
             line += "the game's answer to its own greeting: " + (star == null ? rules : InteractionTestResult.Social_AD_Autonomous.ToString());
@@ -304,6 +338,8 @@ namespace Ts3Fixes
                 sKwPrey.AddToWorld();
                 KwPlace(sKwPrey, human);
                 feather.CatHuntingComponent.SetCatcher(pet);
+                feather.CatHuntingComponent.IsUnconscious = true;
+                pet.SkillManager.AddElement(Sims3.Gameplay.Skills.SkillNames.CatHunting);  // the tuning asks for level 1
                 KwLiking(pet, human, 20f);
                 for (int i = 0; i < 2; i++) human.InteractionQueue.Add(KwWait.Singleton.CreateInstance(human, human, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
                 return "test Sims ready " + (KwCount(human, typeof(KwWait.Definition)) == 2);
@@ -316,8 +352,8 @@ namespace Ts3Fixes
             {
                 InteractionInstance i = ((InteractionDefinition)sKwPresent.GetField("Singleton", kKwStatic).GetValue(null)).CreateInstance(prey, cat, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                 sKwPresent.GetField("mSimToPresent", kInstAll).SetValue(i, who);  // the Sim the player chose
-                bool test = i.Test();
-                return "her orders " + orders + ", the cat's order taken " + (test && cat.InteractionQueue.Add(i));
+                InteractionTestResult why = KwWhy(i);
+                return "her orders " + orders + ", the cat's order taken " + cat.InteractionQueue.Add(i) + " (" + why + ")";
             }
             if (what != "look") return "not found; verdict: SETUP";
             int[] c = PatchCounters();
@@ -396,13 +432,18 @@ namespace Ts3Fixes
                 sKwLikedBefore = sKwLikedOnce = Relationship.Get(sKwGiver, other, true).LTR.Liking;
                 sKwGiver.InteractionQueue.CancelAllInteractions();
                 sKwGiver.Household.SetFamilyFunds(cost, false);
+                // the game offers the gift only with this moodlet
+                if (!sKwGiver.BuffManager.HasElement(BuffNames.HonoredPhilanthropist)) sKwThanked = sKwGiver.BuffManager.AddElement(BuffNames.HonoredPhilanthropist, Origin.None);
                 int n = 0;
+                string why = "";
                 for (int i = 0; i < 2; i++)
                 {
-                    if (sKwGiver.InteractionQueue.Add(KwSum(sKwGiveDef, cost).CreateInstance(other, sKwGiver, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) n++;
+                    InteractionInstance gift = KwSum(sKwGiveDef, cost).CreateInstance(other, sKwGiver, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    why = " (" + KwWhy(gift) + ")";
+                    if (sKwGiver.InteractionQueue.Add(gift)) n++;
                     if (i == 0 && !sKwGiver.InteractionQueue.Add(KwNote.Singleton.CreateInstance(sKwGiver, sKwGiver, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) return "the note between the gifts was refused; verdict: SETUP";
                 }
-                return "the family has one gift of " + cost + ", gifts ordered " + n;
+                return "the family has one gift of " + cost + ", gifts ordered " + n + why;
             }
             if (what != "look" || sKwHad < 0) return "not found; verdict: SETUP";
             int[] all = (int[])sKwSums.GetValue(null);
