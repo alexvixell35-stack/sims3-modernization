@@ -316987,6 +316987,20 @@
         "args": {
           "path": "Ts3Fixes.Fixes.VehResetPocketCheck",
           "args": [
+            "enginemake"
+          ]
+        },
+        "mustMatch": "engine made True",
+        "setup": true,
+        "waitS": 3,
+        "timeoutS": 60,
+        "note": "one step before: the game's search does not know it at once"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VehResetPocketCheck",
+          "args": [
             "engine"
           ]
         },
@@ -316997,6 +317011,17 @@
       }
     ],
     "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VehResetPocketCheck",
+          "args": [
+            "engineclean"
+          ]
+        },
+        "waitS": 1,
+        "note": "the test engine"
+      },
       {
         "cmd": "patches",
         "args": {
@@ -317013,6 +317038,14 @@
         ],
         "noMatch": [
           "vehresetpocket engine (switch on): crew on the way back: engine stays False; call over True: engine freed True, errors 0; verdict: BROKEN"
+        ]
+      },
+      "engine made True": {
+        "match": [
+          "vehresetpocket enginemake (switch on): engine made True"
+        ],
+        "noMatch": [
+          "vehresetpocket enginemake (switch on): no fire engine (Ambitions); verdict: SETUP"
         ]
       }
     }

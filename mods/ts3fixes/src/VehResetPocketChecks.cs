@@ -22,6 +22,31 @@ namespace Ts3Fixes
         //                     sweep        one hourly pass now (acts as the hourly alarm does)
         //                     engine       an empty fire engine with the flag on, two hourly passes: it stays while a firefighter's way back is
         //                                  still set, and is freed when it is not. The job is put on a Sim for this call only.
+        //                     enginemake   makes that engine, one step earlier: the game's search does not know it in the step that makes it
+        //                     engineclean  takes it away
+        static FireEngine sVrpEngine;
+
+        static string VrpEngineMake()
+        {
+            VrpEngineClean();
+            Sim me = Sim.ActiveActor;
+            if (me == null) return "no selected Sim; verdict: SETUP";
+            sVrpEngine = GlobalFunctions.CreateObjectOutOfWorld("carFireEngine", ProductVersion.EP2, null, null) as FireEngine;
+            if (sVrpEngine == null) return "no fire engine (Ambitions); verdict: SETUP";
+            sVrpEngine.SetPosition(me.Position);
+            sVrpEngine.SetForward(me.ForwardVector);
+            sVrpEngine.AddToWorld();
+            return "engine made True";
+        }
+
+        static string VrpEngineClean()
+        {
+            FireEngine e = sVrpEngine;
+            sVrpEngine = null;
+            if (e != null && !e.HasBeenDestroyed) e.Destroy();
+            return "engine taken away";
+        }
+
         static string VrpEngine()
         {
             Sim me = Sim.ActiveActor;
@@ -29,18 +54,16 @@ namespace Ts3Fixes
             BindingFlags any = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
             FieldInfo job = typeof(CareerManager).GetField("mJob", any), alarm = typeof(ActiveFireFighter).GetField("mReturnToStationAlarm", any);
             if (job == null || alarm == null) return "EA's fields not found; verdict: SETUP";
-            FireEngine e = GlobalFunctions.CreateObjectOutOfWorld("carFireEngine", ProductVersion.EP2, null, null) as FireEngine;
-            if (e == null) return "no fire engine (Ambitions); verdict: SETUP";
+            FireEngine e = sVrpEngine;
+            bool known = false;
+            foreach (Vehicle v in Sims3.Gameplay.Queries.GetObjects<Vehicle>()) if (v == e) known = true;
+            if (e == null || !known) return "the engine is not in the world; verdict: SETUP";
             object had = job.GetValue(me.CareerManager);
             List<ulong> seen = new List<ulong>(sVrpSeen.Keys);
             int[] c = PatchCounters();
             int err = c[kVrpErrors];
             try
             {
-                Vector3 pos = me.Position, fwd = me.ForwardVector;
-                e.SetPosition(pos);
-                e.SetForward(fwd);
-                e.AddToWorld();
                 ActiveFireFighter f = new ActiveFireFighter();
                 f.OwnerDescription = me.SimDescription;
                 f.mEmergencyVehicleGuid = e.ObjectId;
@@ -60,7 +83,6 @@ namespace Ts3Fixes
             finally
             {
                 job.SetValue(me.CareerManager, had);
-                e.Destroy();
                 sVrpSeen.Clear();
                 foreach (ulong id in seen) sVrpSeen[id] = true;
             }
@@ -80,13 +102,13 @@ namespace Ts3Fixes
                 return line;
             }
             if (what == "sweep") { VrpSweep(); return "vehresetpocket sweep: healed " + c[kVrpSweep] + ", would " + c[kVrpSweepWould] + ", remembered " + sVrpSeen.Count; }
-            if (what == "engine")
+            if (what == "engine" || what == "enginemake" || what == "engineclean")
             {
-                string line = "vehresetpocket engine (switch " + (ShortcutOn("vehresetpocket") ? "on" : "off") + "): " + VrpEngine();
+                string line = "vehresetpocket " + what + " (switch " + (ShortcutOn("vehresetpocket") ? "on" : "off") + "): " + (what == "engine" ? VrpEngine() : what == "enginemake" ? VrpEngineMake() : VrpEngineClean());
                 DiagLine(line);
                 return line;
             }
-            if (what != "run") return "vehresetpocket <run|engine|result|hhresult|ageupresult|sweep>";
+            if (what != "run") return "vehresetpocket <run|enginemake|engine|engineclean|result|hhresult|ageupresult|sweep>";
             // VrpAction(ownable, gone, othersInIt, loose, flagged, driverHasInventory, driversOwn)
             bool rows = VrpAction(true, false, false, true, true, true, true) == 2 && VrpAction(true, false, false, true, false, true, true) == 2
                 && VrpAction(true, false, false, false, true, true, true) == 1 && VrpAction(true, false, false, false, false, true, true) == 0
