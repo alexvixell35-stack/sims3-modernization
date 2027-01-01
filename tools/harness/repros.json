@@ -316937,6 +316937,32 @@
     ],
     "steps": [
       {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "after another test the Grim Reaper can still be at the home: the game lets no family move in until it has left",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.TripHousesCheck",
+            "args": [
+              "ready"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "a family can move in True"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "the game lets no family move in"
+        }
+      },
+      {
         "cmd": "make_household",
         "args": {
           "name": "Vale",
@@ -317057,10 +317083,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "triphouses force (switch off): at home: houses for sale True, other places 12, owned house to move to 1; on a trip True, family from elsewhere True: houses for sale True, other places as before True, owned house to move to 1; verdict: BROKEN"
+          "triphouses force (switch off): at home: houses for sale 31, other places 12, owned house to move to 1; on a trip True, family from elsewhere True: houses for sale 31, other places 12, owned house to move to 1; verdict: BROKEN"
         ],
         "noMatch": [
-          "triphouses force (switch on): at home: houses for sale True, other places 12, owned house to move to 1; on a trip True, family from elsewhere True: houses for sale False, other places as before True, owned house to move to 0; verdict: FIXED"
+          "triphouses force (switch on): at home: houses for sale 31, other places 12, owned house to move to 1; on a trip True, family from elsewhere True: houses for sale 0, other places 12, owned house to move to 0; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317073,10 +317099,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "triphouses force (switch on): at home: houses for sale True, other places 12, owned house to move to 1; on a trip True, family from elsewhere True: houses for sale False, other places as before True, owned house to move to 0; verdict: FIXED"
+          "triphouses force (switch on): at home: houses for sale 31, other places 12, owned house to move to 1; on a trip True, family from elsewhere True: houses for sale 0, other places 12, owned house to move to 0; verdict: FIXED"
         ],
         "noMatch": [
-          "triphouses force (switch on): at home: houses for sale True, other places 12, owned house to move to 1; on a trip True, family from elsewhere True: houses for sale False, other places as before True, owned house to move to 0; verdict: WRONG"
+          "triphouses force (switch on): at home: houses for sale 31, other places 12, owned house to move to 1; on a trip True, family from elsewhere True: houses for sale 0, other places 12, owned house to move to 0; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -317356,10 +317382,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "machinebaby force (switch off): both parents found, a machine only at the father's True; children 0, teen or older -, alarm still waits False; child for: played at the try, another family played now, try not known, not played: True False False True; verdict: BROKEN"
+          "machinebaby force (switch off): the game finds the father True, the mother True; a machine only at the father's True, room in her family True; children 0, teen or older -, alarm still waits False; child for: played at the try, another family played now, try not known, not played: True False False True; verdict: BROKEN"
         ],
         "noMatch": [
-          "machinebaby force (switch on): both parents found, a machine only at the father's True; children 1, teen or older True, alarm still waits False; child for: played at the try, another family played now, try not known, not played: True False False True; verdict: FIXED"
+          "machinebaby force (switch on): the game finds the father True, the mother True; a machine only at the father's True, room in her family True; children 1, teen or older True, alarm still waits False; child for: played at the try, another family played now, try not known, not played: True False False True; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317372,10 +317398,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "machinebaby force (switch on): both parents found, a machine only at the father's True; children 1, teen or older True, alarm still waits False; child for: played at the try, another family played now, try not known, not played: True False False True; verdict: FIXED"
+          "machinebaby force (switch on): the game finds the father True, the mother True; a machine only at the father's True, room in her family True; children 1, teen or older True, alarm still waits False; child for: played at the try, another family played now, try not known, not played: True False False True; verdict: FIXED"
         ],
         "noMatch": [
-          "machinebaby force (switch on): both parents found, a machine only at the father's True; children 1, teen or older True, alarm still waits False; child for: played at the try, another family played now, try not known, not played: True False False True; verdict: WRONG"
+          "machinebaby force (switch on): the game finds the father True, the mother True; a machine only at the father's True, room in her family True; children 1, teen or older True, alarm still waits False; child for: played at the try, another family played now, try not known, not played: True False False True; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {

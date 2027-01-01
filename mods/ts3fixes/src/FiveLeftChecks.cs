@@ -103,14 +103,24 @@ namespace Ts3Fixes
             return "";
         }
 
+        // May a family move in now? The game refuses while the Grim Reaper is at the selected family's home, e.g. for a Sim of an earlier test.
+        static string FvqTownOpen()
+        {
+            Household h = Household.ActiveHousehold;
+            string why = null;
+            bool open = h == null || h.LotHome == null || Sims3.Gameplay.InWorldSubState.IsEditTownValid(h.LotHome, ref why);
+            return "a family can move in " + open + (open ? "" : ", refused: " + why);
+        }
+
         // Two families: A (man), B (woman), C (teen) and D (woman). The same answer until clean.
-        static string FvqMake(Sim me)
+        // inTown: in the game's list of households, which the constructor does; only there SimDescription.Find sees them.
+        static string FvqMake(Sim me, bool inTown)
         {
             if (sFvqSims.Count == 0)
             {
                 sFvqLot = me.LotHome;
                 Vector3 near = sFvqLot.EntryPoint();
-                Household one = Household.Create(false), two = Household.Create(false);
+                Household one = Household.Create(inTown), two = Household.Create(inTown);
                 sFvqHomes.Add(one);
                 sFvqHomes.Add(two);
                 FvqPerson(one, CASAgeGenderFlags.Adult, CASAgeGenderFlags.Male, near);
@@ -128,8 +138,13 @@ namespace Ts3Fixes
                 try { FvqAway(s); }
                 catch (ResetException) { throw; }
                 catch (Exception) { bad++; }
-            foreach (Household h in sFvqHomes)
-                try { if (h.AllSimDescriptions.Count == 0) h.Destroy(); }
+            foreach (Household h in sFvqHomes)  // whoever came in since, a child for instance
+                foreach (SimDescription d in new List<SimDescription>(h.AllSimDescriptions))
+                    try { FvqAwayDesc(d); }
+                    catch (ResetException) { throw; }
+                    catch (Exception) { bad++; }
+            foreach (Household h in sFvqHomes)  // MoveOut: the game may have given them a townie's home
+                try { h.MoveOut(); if (h.AllSimDescriptions.Count == 0) h.Destroy(); else bad++; }
                 catch (ResetException) { throw; }
                 catch (Exception) { bad++; }
             foreach (GameObject o in new GameObject[] { sFvqMachine, sFvqUpright, sFvqTable, sFvqCourt })
@@ -144,6 +159,13 @@ namespace Ts3Fixes
             sFvqHomes.Clear();
             sFvqLot = null;
             return "test Sims and things taken away, failed " + bad;
+        }
+
+        static void FvqAwayDesc(SimDescription d)
+        {
+            if (d.CreatedSim != null) { FvqAway(d.CreatedSim); return; }
+            if (d.Household != null) d.Household.RemoveSimKeepHousehold(d);
+            d.Dispose();
         }
 
         static void FvqAway(Sim s)
@@ -164,8 +186,9 @@ namespace Ts3Fixes
                 Sim me = Sim.ActiveActor;
                 if (what == "result") line += "would " + slot + "=" + c[slot] + ", done " + (slot + 1) + "=" + c[slot + 1] + ", errors " + (slot + 2) + "=" + c[slot + 2];
                 else if (what == "clean") line += FvqClean();
+                else if (what == "ready") line += FvqTownOpen();
                 else if (me == null || me.Household == null || me.LotHome == null) line += "no selected Sim with a home; verdict: SETUP";
-                else if (what == "make") line += FvqMake(me) + FvqThings(sw);
+                else if (what == "make") line += FvqMake(me, sw == "machinebaby") + FvqThings(sw);
                 else if (sw != "triphouses" && sFvqSims.Count != 4) line += "no test Sims, \"make\" comes first; verdict: SETUP";
                 else
                 {
@@ -223,8 +246,8 @@ namespace Ts3Fixes
                 FvtCount(out h1, out o1);
             }
             finally { GameUtils.CheatOverrideCurrentWorld = was; }
-            string line = "at home: houses for sale " + (h0 > 0) + ", other places " + o0 + ", owned house to move to " + m0 + "; on a trip " + trip + ", family from elsewhere " + away
-                + ": houses for sale " + (h1 > 0) + ", other places as before " + (o1 == o0) + ", owned house to move to " + m1;
+            string line = "at home: houses for sale " + h0 + ", other places " + o0 + ", owned house to move to " + m0 + "; on a trip " + trip + ", family from elsewhere " + away
+                + ": houses for sale " + h1 + ", other places " + o1 + ", owned house to move to " + m1;
             if (!trip || !away) return line + "; verdict: SETUP";
             return line + FvqVerdict(h0 > 0 && m0 == 1 && o1 == o0, h1 == h0 && m1 == 1, h1 == 0 && m1 == 0);
         }
@@ -244,13 +267,21 @@ namespace Ts3Fixes
             ulong dad = sFvqSims[0].SimDescription.SimDescriptionId, mum = sFvqSims[3].SimDescription.SimDescriptionId;
             object hisWas = home.GetValue(his), herWas = home.GetValue(her);
             List<SimDescription> before = new List<SimDescription>(her.SimDescriptions), born = new List<SimDescription>();
-            bool found, waiting = false;
+            bool dadFound, mumFound, herHome, room, waiting = false;
             object alarm = null;
+            string age = "";
+            // EA dresses a child of the past in old clothes and waits for them, which a check may not: no such clothes, so no wait
+            FieldInfo skins = typeof(TimeMachine).GetField("kPostTravelSkinsPast", kInstAll | BindingFlags.Static);
+            object skinsWas = skins.GetValue(null);
             try
             {
+                skins.SetValue(null, new string[] { "Ts3FixesNoSuchSkin" });
                 home.SetValue(his, sFvqLot);
                 home.SetValue(her, hers);
-                found = SimDescription.Find(dad) != null && SimDescription.Find(mum) != null && sFvqSims[3].SimDescription.LotHome == hers && her.CanAddSpeciesToHousehold(CASAgeGenderFlags.Human);
+                dadFound = SimDescription.Find(dad) == sFvqSims[0].SimDescription;
+                mumFound = SimDescription.Find(mum) == sFvqSims[3].SimDescription;
+                herHome = sFvqSims[3].SimDescription.LotHome == hers && sFvqSims[0].SimDescription.LotHome == sFvqLot;
+                room = her.CanAddSpeciesToHousehold(CASAgeGenderFlags.Human);
                 // EA's own alarm, of the kind "the past", as AddTryForBabyAlarm makes it; its time is not waited for
                 alarm = sFvmAlarm.GetConstructor(kInstAll, null, new Type[] { typeof(ulong), typeof(ulong), typeof(TimeMachine).GetNestedType("TravelTimePeriod", kInstAll) }, null)
                     .Invoke(new object[] { dad, mum, Enum.Parse(typeof(TimeMachine).GetNestedType("TravelTimePeriod", kInstAll), "Past") });
@@ -268,25 +299,24 @@ namespace Ts3Fixes
                     AlarmManager.Global.RemoveAlarm((AlarmHandle)sFvmAlarm.GetField("AlarmHandle", kInstAll).GetValue(alarm));
                     left.Remove(alarm);
                 }
+                skins.SetValue(null, skinsWas);
                 foreach (SimDescription d in new List<SimDescription>(her.SimDescriptions)) if (!before.Contains(d)) born.Add(d);
                 home.SetValue(his, hisWas);
                 home.SetValue(her, herWas);
-            }
-            string age = "";
-            foreach (SimDescription d in born)
-            {
-                age += " " + d.TeenOrAbove;
-                if (d.CreatedSim != null) FvqAway(d.CreatedSim);
-                else { her.RemoveSimKeepHousehold(d); d.Dispose(); }
+                foreach (SimDescription d in born)
+                {
+                    age += " " + d.TeenOrAbove;
+                    FvqAwayDesc(d);
+                }
             }
             // who may get a child: the family that was played at the try, and any family that is not played
             int had = sFvmTries.Count;
             FvmNote(1, 2, 77);
             string who = FvmTheirs(1, 2, 77, 77) + " " + FvmTheirs(1, 2, 88, 88) + " " + FvmTheirs(1, 3, 88, 88) + " " + FvmTheirs(1, 3, 88, 77);
             if (sFvmTries.Count > had) sFvmTries.RemoveAt(sFvmTries.Count - 1);
-            string line = "both parents found, a machine only at the father's " + found + "; children " + born.Count + ", teen or older" + (age.Length == 0 ? " -" : age) + ", alarm still waits " + waiting
+            string line = "the game finds the father " + dadFound + ", the mother " + mumFound + "; a machine only at the father's " + herHome + ", room in her family " + room + "; children " + born.Count + ", teen or older" + (age.Length == 0 ? " -" : age) + ", alarm still waits " + waiting
                 + "; child for: played at the try, another family played now, try not known, not played: " + who;
-            if (!found) return line + "; verdict: SETUP";
+            if (!dadFound || !mumFound || !herHome || !room) return line + "; verdict: SETUP";
             return line + FvqVerdict(!waiting && who == "True False False True", born.Count == 0, born.Count == 1);
         }
 
