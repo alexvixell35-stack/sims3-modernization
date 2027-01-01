@@ -756,6 +756,11 @@ DoorShareLotHook.HiddenHook,Lot,WorldBuilderSetHiddenRoom,DoorShare.cs,HiddenOri
 DoorShareLotHook.MarkersHook,Lot,UpdateRoomMarkers,DoorShare.cs,MarkersOrig,no,no path to a yield in 1 overload(s),DoorShare,keep
 DcHook.RemoveHook,DreamsAndPromisesManager,RemoveActiveNode,DreamCleanup.cs,RemoveOrig,yes,DreamsAndPromisesManager::RemoveActiveNode > DreamsAndPromisesManager::RemoveActiveNode > .. 9 .. > Simulator::Sleep,dreamcleanup (docs/580 §18): unfile a removed pet-subject wish node from the clean-up index,"keep, stub remap (SavedStacks.cs)"
 PreferredServiceHook.RemoveHook,Service,RemovePreferredSim,EaFixes.cs,RemoveOrig,no,no path to a yield in 1 overload(s),EaFixes,"keep, stub remap (SavedStacks.cs)"
+PtmLiveHook.LiveHook,GameStates,SetupPostMoveData,PortalMoves.cs,LiveOrig,yes,GameStates::SetupPostMoveData > SeasonsManager::get_Enabled > .. 8 .. > SACS::SACS_AcquireDriverImpl,PortalMoves,"keep, stub remap (SavedStacks.cs)"
+PfkBackHook.BackHook,sPfkBack,BringAdultsBackToWorld,PortalMoves.cs,BackOrig,?,not found in the index: sPfkBack::BringAdultsBackToWorld,PortalMoves,"keep, stub remap (SavedStacks.cs)"
+RbdHook.AgeHook,AgeUp,Execute,PortalMoves.cs,AgeOrig,yes,AgeUp::Execute > Sims3.Gameplay.Autonomy.ChildSituation`1::Initialize > SocialWorkerPetPutUpSituation+GrabPet::Init > Simulator::Sleep,PortalMoves,"keep, stub remap (SavedStacks.cs)"
+WxhHook.HairHook,OutfitUtils,HasBodyHair,PortalMoves.cs,HairOrig,no,no path to a yield in 1 overload(s),PortalMoves,keep
+DfuHook.InformHook,ImaginaryDoll,InformImaginaryFriendOfNewDollObjectGuid,PortalMoves.cs,InformOrig,no,no path to a yield in 1 overload(s),PortalMoves,keep
 RxVampHook.EnterHook,OccultVampire,VampireOnEnterCallback,Reactions.cs,EnterOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"
 RxVampHook.ExitHook,OccultVampire,VampireOnExitCallback,Reactions.cs,ExitOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"
 RxShyHook.EnvHook,SimUpdate,CalculateSimEnvironmentBuffs,Reactions.cs,EnvOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"

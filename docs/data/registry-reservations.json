@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12722",
+      "kind": "doc",
+      "from": 12722,
+      "to": 12722,
+      "by": "sixslips",
+      "what": "portalmoves, portfoliokept, robotbirthday, waxhair, dollfuture",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-123750",
+      "kind": "fixes",
+      "from": 123750,
+      "to": 123799,
+      "by": "sixslips",
+      "what": "portalmoves 123750-123752, portfoliokept 123760-123762, robotbirthday 123770-123772, waxhair 123780-123782, dollfuture 123790-123792",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

@@ -316926,6 +316926,1391 @@
     }
   },
   {
+    "id": "portalmoves-force",
+    "bug": "a family that moves to another town without the time portal never gets one there (docs/12722)",
+    "fix": "ts3fixes PortalMoves.cs: portalmoves (default on, EA bug fix), docs/12722",
+    "save": "any world",
+    "note": "Into the Future (EP11) installed, any ordinary town, a teen or older Sim in the family. Portals already in town are left out of the count. Source PortalMoves.cs. Expected counts: off would 3 (the second load is counted again, as nothing was marked), on done 2. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The steps of the game after a move and a load, with no portal, with one in the chest, with one in a pocket and with one a parent on vacation has. off: no arrival is set up, BROKEN. on: one after a move and one after a load, none the second time, FIXED. In both arms none for a family that never moved or has its portal along.",
+    "switches": [
+      "portalmoves"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "portalmoves": false
+        },
+        "mustMatch": "\"portalmoves\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortalMovesCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortalMovesCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortalMovesCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortalMovesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "portalmoves": true
+        },
+        "mustMatch": "\"portalmoves\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortalMovesCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortalMovesCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortalMovesCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortalMovesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortalMovesCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "portalmoves": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "portalmoves force (switch off): arrival set up: after a move False, after a load in the new town False, after a second load False, for a family that never moved False, with the portal in the chest False, in a pocket False, with a parent on vacation False, the store for vacations is read True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "portalmoves force (switch on): arrival set up: after a move True, after a load in the new town True, after a second load False, for a family that never moved False, with the portal in the chest False, in a pocket False, with a parent on vacation False, the store for vacations is read True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "portalmoves result (switch off): would 123750=1, done 123751=0, errors 123752=0"
+        ],
+        "noMatch": [
+          "portalmoves result (switch off): would 123750=0, done 123751=0, errors 123752=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "portalmoves force (switch on): arrival set up: after a move True, after a load in the new town True, after a second load False, for a family that never moved False, with the portal in the chest False, in a pocket False, with a parent on vacation False, the store for vacations is read True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "portalmoves force (switch on): arrival set up: after a move True, after a load in the new town True, after a second load False, for a family that never moved False, with the portal in the chest False, in a pocket False, with a parent on vacation False, the store for vacations is read True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "portalmoves result (switch on): would 123750=0, done 123751=1, errors 123752=0"
+        ],
+        "noMatch": [
+          "portalmoves result (switch on): would 123750=0, done 123751=1, errors 123752=2",
+          "portalmoves result (switch on): would 123750=0, done 123751=0, errors 123752=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "portalmoves make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "portalmoves make (switch off): not found"
+        ]
+      },
+      "taken away, failed 0": {
+        "match": [
+          "portalmoves clean (switch off): taken away, failed 0"
+        ],
+        "noMatch": [
+          "portalmoves clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "portfoliokept-force",
+    "bug": "a stylist's portfolio is dead after the free vacation of the parents (docs/12722)",
+    "fix": "ts3fixes PortalMoves.cs: portfoliokept (default on, EA bug fix), docs/12722",
+    "save": "any world",
+    "note": "Ambitions (EP2) installed, a neighbour with a home, no free vacation running. Source PortalMoves.cs. Expected counts: off would 2, on done 2. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game cuts the link of a test Sim with a Stylist career, twice; then its step after a load and its return of the parents run. off: never linked again, BROKEN. on: both times, FIXED.",
+    "switches": [
+      "portfoliokept"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "portfoliokept": false
+        },
+        "mustMatch": "\"portfoliokept\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortfolioKeptCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortfolioKeptCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortfolioKeptCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortfolioKeptCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "portfoliokept": true
+        },
+        "mustMatch": "\"portfoliokept\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortfolioKeptCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortfolioKeptCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortfolioKeptCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortfolioKeptCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortfolioKeptCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "portfoliokept": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "portfoliokept force (switch off): cut by the game True; linked again after a load False, after the vacation False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "portfoliokept force (switch on): cut by the game True; linked again after a load True, after the vacation True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "portfoliokept result (switch off): would 123760=1, done 123761=0, errors 123762=0"
+        ],
+        "noMatch": [
+          "portfoliokept result (switch off): would 123760=0, done 123761=0, errors 123762=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "portfoliokept force (switch on): cut by the game True; linked again after a load True, after the vacation True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "portfoliokept force (switch on): cut by the game True; linked again after a load True, after the vacation True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "portfoliokept result (switch on): would 123760=0, done 123761=1, errors 123762=0"
+        ],
+        "noMatch": [
+          "portfoliokept result (switch on): would 123760=0, done 123761=1, errors 123762=2",
+          "portfoliokept result (switch on): would 123760=0, done 123761=0, errors 123762=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "portfoliokept make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "portfoliokept make (switch off): not found"
+        ]
+      },
+      "taken away, failed 0": {
+        "match": [
+          "portfoliokept clean (switch off): taken away, failed 0"
+        ],
+        "noMatch": [
+          "portfoliokept clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "robotbirthday-force",
+    "bug": "a Sim in robot form never has a birthday (docs/12722)",
+    "fix": "ts3fixes PortalMoves.cs: robotbirthday (default on, EA bug fix), docs/12722",
+    "save": "any world",
+    "note": "Into the Future (EP11), and Supernatural (EP7) for the other transformation. Source PortalMoves.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's birthday step for a test Sim in robot form and for one in another transformation. off: no birthday and the form stays, BROKEN. on: the birthday is ordered and the form is off, FIXED. In both arms the other transformation stays and delays the birthday.",
+    "switches": [
+      "robotbirthday"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "robotbirthday": false
+        },
+        "mustMatch": "\"robotbirthday\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RobotBirthdayCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RobotBirthdayCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RobotBirthdayCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RobotBirthdayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "robotbirthday": true
+        },
+        "mustMatch": "\"robotbirthday\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RobotBirthdayCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RobotBirthdayCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RobotBirthdayCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RobotBirthdayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RobotBirthdayCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "robotbirthday": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "robotbirthday force (switch off): birthday due in robot form: birthday ordered False, robot form True; in another transformation: birthday ordered False, transformation True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "robotbirthday force (switch on): birthday due in robot form: birthday ordered True, robot form False; in another transformation: birthday ordered False, transformation True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "robotbirthday result (switch off): would 123770=1, done 123771=0, errors 123772=0"
+        ],
+        "noMatch": [
+          "robotbirthday result (switch off): would 123770=0, done 123771=0, errors 123772=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "robotbirthday force (switch on): birthday due in robot form: birthday ordered True, robot form False; in another transformation: birthday ordered False, transformation True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "robotbirthday force (switch on): birthday due in robot form: birthday ordered True, robot form False; in another transformation: birthday ordered False, transformation True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "robotbirthday result (switch on): would 123770=0, done 123771=1, errors 123772=0"
+        ],
+        "noMatch": [
+          "robotbirthday result (switch on): would 123770=0, done 123771=1, errors 123772=2",
+          "robotbirthday result (switch on): would 123770=0, done 123771=0, errors 123772=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "robotbirthday make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "robotbirthday make (switch off): not found"
+        ]
+      },
+      "taken away, failed 0": {
+        "match": [
+          "robotbirthday clean (switch off): taken away, failed 0"
+        ],
+        "noMatch": [
+          "robotbirthday clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "waxhair-force",
+    "bug": "Get Waxed is always offered to a werewolf (docs/12722)",
+    "fix": "ts3fixes PortalMoves.cs: waxhair (default on, EA bug fix), docs/12722",
+    "save": "any world",
+    "note": "Supernatural (EP7) installed. Source PortalMoves.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The question of the game for Get Waxed, for a test Sim made a werewolf. off: she counts as hairy, BROKEN. on: she does not, FIXED. Sims in town with real body hair count as hairy in both arms.",
+    "switches": [
+      "waxhair"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "waxhair": false
+        },
+        "mustMatch": "\"waxhair\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaxHairCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaxHairCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaxHairCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaxHairCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "waxhair": true
+        },
+        "mustMatch": "\"waxhair\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaxHairCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaxHairCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaxHairCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaxHairCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaxHairCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "waxhair": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "waxhair force (switch off): a werewolf without body hair of her own counts as hairy True; Sims with real hair refused 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "waxhair force (switch on): a werewolf without body hair of her own counts as hairy False; Sims with real hair refused 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "waxhair result (switch off): would 123780=1, done 123781=0, errors 123782=0"
+        ],
+        "noMatch": [
+          "waxhair result (switch off): would 123780=0, done 123781=0, errors 123782=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "waxhair force (switch on): a werewolf without body hair of her own counts as hairy False; Sims with real hair refused 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "waxhair force (switch on): a werewolf without body hair of her own counts as hairy False; Sims with real hair refused 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "waxhair result (switch on): would 123780=0, done 123781=1, errors 123782=0"
+        ],
+        "noMatch": [
+          "waxhair result (switch on): would 123780=0, done 123781=1, errors 123782=2",
+          "waxhair result (switch on): would 123780=0, done 123781=0, errors 123782=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "waxhair make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "waxhair make (switch off): not found"
+        ]
+      },
+      "taken away, failed 0": {
+        "match": [
+          "waxhair clean (switch off): taken away, failed 0"
+        ],
+        "noMatch": [
+          "waxhair clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dollfuture-force",
+    "bug": "an imaginary friend who came to life in Oasis Landing is gone at home and the doll belongs to nobody (docs/12722)",
+    "fix": "ts3fixes PortalMoves.cs: dollfuture (default on, EA bug fix), docs/12722",
+    "save": "any world",
+    "note": "Generations (EP4) installed, any ordinary town. Source PortalMoves.cs. Expected counts: off would 2, on done 2. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A doll whose living friend does not exist in this town goes through the game's packing and unpacking. off: it belongs to nobody, BROKEN. on: child and bond are kept and the friend exists, FIXED. The same for a child who is still a toddler at the unpacking: the friend is made afterwards and is a child. In both arms a friend who lives here stays the same Sim.",
+    "switches": [
+      "dollfuture"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dollfuture": false
+        },
+        "mustMatch": "\"dollfuture\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DollFutureCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DollFutureCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DollFutureCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DollFutureCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dollfuture": true
+        },
+        "mustMatch": "\"dollfuture\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DollFutureCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DollFutureCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DollFutureCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DollFutureCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DollFutureCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dollfuture": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "dollfuture force (switch off): friend from the future: the doll still belongs to the child False, bond kept False, friend exists here False; for one who grew up there: waits for the new age False, then a friend of that age False; a friend who lives here stays the same True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "dollfuture force (switch on): friend from the future: the doll still belongs to the child True, bond kept True, friend exists here True; for one who grew up there: waits for the new age True, then a friend of that age True; a friend who lives here stays the same True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dollfuture result (switch off): would 123790=1, done 123791=0, errors 123792=0"
+        ],
+        "noMatch": [
+          "dollfuture result (switch off): would 123790=0, done 123791=0, errors 123792=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "dollfuture force (switch on): friend from the future: the doll still belongs to the child True, bond kept True, friend exists here True; for one who grew up there: waits for the new age True, then a friend of that age True; a friend who lives here stays the same True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "dollfuture force (switch on): friend from the future: the doll still belongs to the child True, bond kept True, friend exists here True; for one who grew up there: waits for the new age True, then a friend of that age True; a friend who lives here stays the same True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "dollfuture result (switch on): would 123790=0, done 123791=1, errors 123792=0"
+        ],
+        "noMatch": [
+          "dollfuture result (switch on): would 123790=0, done 123791=1, errors 123792=2",
+          "dollfuture result (switch on): would 123790=0, done 123791=0, errors 123792=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "dollfuture make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "dollfuture make (switch off): not found"
+        ]
+      },
+      "taken away, failed 0": {
+        "match": [
+          "dollfuture clean (switch off): taken away, failed 0"
+        ],
+        "noMatch": [
+          "dollfuture clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
