@@ -7065,6 +7065,7 @@ static bool CostStubsWanted(bool routeBudget, int asyncMode) {
 #include "s3sscompat.cpp"  // docs/539 §22: [S3SSCompat] StaleWriteGuard, S3SS 1.6.3 stale camera-threshold write (after crashreport.cpp: CrFileSha; release ini on)
 #include "eafix.cpp"       // docs/67 §26.4 / §27.5 / §28: [EaCrashFixes] ConformActor, ThumbPose, GeomBoneIndex (needs footprint.cpp's FpCallOk / FpRedirect)
 #include "savecommit.cpp"  // docs/2095: [SaveCommit] a save that was not written to the end does not replace the old one (EA-176)
+#include "savereplace.cpp"  // docs/2295: [SaveReplace] a save that fails half way leaves a whole one on the disk (after savewrite.cpp)
 #include "pkglock.cpp"     // docs/539 §13.9: [PkgLock] EA package-lock ABBA (after routegate.cpp: LockReleaseFn), off by default
 #include "pkgprobe.cpp"    // docs/549 §4: [PkgProbe] resource manager probe (log only) + RemoveFix, off by default
 #include "audiodup.cpp"    // docs/549 §5: [AudioStateDup] audio state duplicate-key node leak, off by default
@@ -7330,6 +7331,7 @@ static void Run(HMODULE self) {
         InstallRouteSpeed(ini);  // docs/663: after [RouteSnap] (tree-write sequence) and [RouteGate] (the Q table clear stub)
         InstallSmoothCut(ini);   // docs/676 §15: one call site of its own (0x6676CE), nobody else's
         InstallSaveCommit(ini);  // docs/2095: 0xAB12C1 (9 bytes), between the sites of [SaveWrite]
+        InstallSaveReplace(ini);  // docs/2295: inside 0xAB0E80, 0xAB0F80, 0xAB1030, 0xAAF450; [SaveWrite], [SaveFlush], [SaveCommit] keep their sites
         InstallWorkerHold(ini);  // docs/673: after InstallPlanCand (g_pccSplit) and [RouteAsync] (g_lockOrig)
         InstallWorldPre(ini);    // docs/676: after ApplyWaterJps (the jump hook), InstallPlanCand and InstallTailUnlock (it chains its sites)
         keepLog = ApplyHostCalls(ini) || keepLog;       // docs/159: after [RouteJobPhases] (rjpReady) and P4 / [ProbeValues] (door chain)

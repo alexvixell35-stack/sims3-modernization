@@ -136,5 +136,6 @@
  "AdaptDiag": ["adaptdiag.cpp"],
  "ImageGuard": ["imgguard.cpp"],
  "DirWatchGuard": ["dirwatch.cpp"],
- "SaveCommit": ["savecommit.cpp"]
+ "SaveCommit": ["savecommit.cpp"],
+ "SaveReplace": ["savereplace.cpp"]
 }

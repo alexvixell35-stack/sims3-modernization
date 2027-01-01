@@ -68,6 +68,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x0050A860, 0x0050AC80},
     {0x0050B270, 0x0050B640},
     {0x0050B300, 0x0050B6D0},
+    {0x005169D0, 0x00000000},
     {0x005172E0, 0x005176F0},
     {0x0054DD80, 0x0054E0A0},
     {0x00568710, 0x00568B50},
@@ -868,18 +869,26 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00AAC320, 0x00AAAA20},
     {0x00AAC34A, 0x00AAAA4A},
     {0x00AAE950, 0x00AACFE0},
+    {0x00AAF49C, 0x00000000},
     {0x00AAF4B0, 0x00AADB40},
     {0x00AAF5F0, 0x00AADC80},
     {0x00AAF737, 0x00AADDC7},
+    {0x00AAFC50, 0x00000000},
     {0x00AAFD8A, 0x00AAE41A},
     {0x00AB0E80, 0x00AAF510},
+    {0x00AB0F5D, 0x00000000},
     {0x00AB0F80, 0x00AAF610},
+    {0x00AB101C, 0x00000000},
     {0x00AB1030, 0x00AAF6C0},
     {0x00AB10F6, 0x00AAF786},
+    {0x00AB1281, 0x00000000},
     {0x00AB12AF, 0x00AAF93F},
     {0x00AB12C1, 0x00000000},
     {0x00AB12CA, 0x00000000},
     {0x00AB12F6, 0x00000000},
+    {0x00AB1319, 0x00000000},
+    {0x00AB1321, 0x00000000},
+    {0x00AB1342, 0x00000000},
     {0x00AB134E, 0x00AAF9DE},
     {0x00AB1363, 0x00AAF9F3},
     {0x00AB1410, 0x00AAFAA0},
@@ -1756,7 +1765,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x00E597F0 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
 // unresolved: 0x00E59841 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
 // unresolved: 0x00E59872 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
-constexpr int ts3addr_count = 1728;
+constexpr int ts3addr_count = 1737;
 // unresolved: 0x0061A340 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x0061A410 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x005A2C00 xref-none native/ts3native/allocsites-owners.h:16 (+1)

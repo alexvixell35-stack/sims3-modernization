@@ -13597,6 +13597,7 @@ static void P6eUseFree() {  // nothing keeps g_rpUse: the consumer can drain
     ReleaseSRWLockExclusive(&g_rpUse);
 }
 #include "savecommit-test.h"  // TestSaveCommit ([SaveCommit], docs/2095)
+#include "savereplace-test.h"  // TestSaveReplace ([SaveReplace], docs/2295)
 #include "stalelot-test.h"  // TestStaleLot ([RouteSnap] StaleLot, docs/189 phase 2), run after TestP6Early
 static void TestP6Early(int* list, int* s, int* g, u8* opts, DWORD& seq) {
     static_assert(offsetof(Ts3nCounters, p6Early) == 0x4B7C && offsetof(Ts3nCounters, p6eRel) == 0x4B8C &&
@@ -15034,6 +15035,7 @@ int main(int argc, char** argv) {
     TestHitchAttr();
     TestLockFastPath();
     TestSaveCommit();
+    TestSaveReplace();
     TestUnseen();
     TestUnseenBand();
     TestUnseenGhost();

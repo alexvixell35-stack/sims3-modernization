@@ -97,7 +97,7 @@ static bool FlushPath(const wchar_t* path) {  // as the game's FUN_00AAF4B0 does
 static volatile LONG g_sjFiles, g_sjKb;  // the backup worker's copy so far (read by the [UserDiag] save watchdog)
 
 // CopyFileW keeps the write time, so a good copy hashes like its source.
-static bool CopyTree(const wchar_t* src, const wchar_t* dst) {
+static bool CopyTree(const wchar_t* src, const wchar_t* dst, bool flush = true) {
     wchar_t pat[MAX_PATH], s[MAX_PATH], d[MAX_PATH];
     WIN32_FIND_DATAW fd;
     if (!CreateDirectoryW(dst, NULL) || !Join(pat, src, L"*")) return false;
@@ -107,16 +107,19 @@ static bool CopyTree(const wchar_t* src, const wchar_t* dst) {
     do {
         if (IsDots(fd.cFileName)) continue;
         if (!Join(s, src, fd.cFileName) || !Join(d, dst, fd.cFileName)) { ok = false; break; }
-        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) ok = CopyTree(s, d);
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) ok = CopyTree(s, d, flush);
         else {
-            ok = CopyFileW(s, d, TRUE) && FlushPath(d);
+            ok = CopyFileW(s, d, TRUE) && (!flush || FlushPath(d));
             InterlockedIncrement(&g_sjFiles);  // [UserDiag] watchdog progress
             InterlockedExchangeAdd(&g_sjKb, (LONG)((((u64)fd.nFileSizeHigh << 32) | fd.nFileSizeLow) >> 10));
         }
     } while (ok && FindNextFileW(h, &fd));
+    if (ok) ok = GetLastError() == ERROR_NO_MORE_FILES;  // a listing that broke off is not a whole copy
     FindClose(h);
     return ok;
 }
+
+static bool g_svrOn;  // savereplace.cpp ([SaveReplace], docs/2295): the backup is a rename, so no worker copies the old save
 
 // --- the backup job ---
 struct SaveJob {
@@ -448,7 +451,7 @@ static DWORD __fastcall SaveInfoHook(void* lsm, void*, u8* info, int keepId, int
     UdInfoDir(info);
     if (r == 0 && !(travelSave & 0xFF)) SlimNote(info);
     UdPhase("write (package)");
-    if (r == 0 && !(travelSave & 0xFF) && ts3native_counters.saveMode == 1) SaveJobStart(info);
+    if (r == 0 && !(travelSave & 0xFF) && ts3native_counters.saveMode == 1 && !g_svrOn) SaveJobStart(info);
     return r;
 }
 
