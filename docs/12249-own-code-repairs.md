@@ -17,7 +17,7 @@ Decompiled and built, NOT RUN in game. No new switch, no new counter, no tuning 
   later still counts, as before. A failed follow does not remove the two hours of an earlier good one.
 - The price: after a failed route EA may pick the same celebrity again soon. EA's own wait after a failure and `backoff` limit it.
 - A refused paparazzo asked for the same celebrity again several times a second, by his own autonomy. Now a refusal is followed by
-  EA's own wait after a failed follow (1 Jan 2027, not yet run in game). Any other order cuts it short, such as a call by another
+  EA's own wait after a failed follow (1 Jan 2027, proven in game, run multi-03a). Any other order cuts it short, such as a call by another
   celebrity, for example one of the player's family. The celebrity he was refused for can call him only after the wait, as after EA's
   own failed follow: `CallOverPaparazzi` is not offered while his current action is a follow of the caller.
 - A trip changes nothing: the household of the celebrity is compared with the active household, which stays the same abroad.

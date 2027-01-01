@@ -46,7 +46,7 @@ counted in [4096].
   celebrity). EA's `mFollowingSimId` was set to that celebrity by `StartFollowingSim`, so the role's next pulses
   pick another celebrity on the lot, or none; the paparazzo leaves the lot at EA's `kStayOnLotTime`. A follow the
   celebrity asked for (`CalledToFollow`, Call Over Paparazzi) is never refused.
-  Repair (1 Jan 2027, not yet run in game): not only the role's pulse asks, the paparazzo's own autonomy does too, and it asked again
+  Repair (1 Jan 2027, proven in game, run multi-03a): not only the role's pulse asks, the paparazzo's own autonomy does too, and it asked again
   several times a second after a refusal. A refused follow now waits like EA's own failed one (a few steps, an idle, 250-750
   ticks) before it returns false. It ends early when another order is queued, such as a call by another celebrity. The celebrity he was
   refused for cannot call him during the wait: EA's `CallOverPaparazzi` test says no while his current action is a follow of the caller.
