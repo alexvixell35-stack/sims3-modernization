@@ -14,27 +14,27 @@ namespace Ts3Fixes
     // LongTermRelationship.FindAndRemoveBFF keeps the two apart; so do we. AgeUp.RunNonPersistable is too large to replace, so the removal is caught.
     public static partial class Fixes
     {
-        const int kTbfWould = 121080;  // pets a birthday drops (off) / kept (on) / errors
+        const int kTbfdlrWould = 121080;  // pets a birthday drops (off) / kept (on) / errors
         static readonly FieldInfo fTbfParent = typeof(LongTermRelationship).GetField("mParent", BindingFlags.Instance | BindingFlags.NonPublic);
 
         static void ApplyTeenBff()
         {
-            Patch(typeof(LongTermRelationship), "RemoveInteractionBit", new Type[] { typeof(LongTermRelationship.InteractionBits) }, typeof(TbfHook), "RemoveHook", "RemoveOrig");
+            Patch(typeof(LongTermRelationship), "RemoveInteractionBit", new Type[] { typeof(LongTermRelationship.InteractionBits) }, typeof(TbfdlrHook), "RemoveHook", "RemoveOrig");
             AppliedLog().Add("teenbff: a teen's birthday does not end the best friendship with a pet (docs/12627)");
         }
 
-        public class TbfHook
+        public class TbfdlrHook
         {
             public void RemoveHook(LongTermRelationship.InteractionBits bit)
             {
-                if (bit == LongTermRelationship.InteractionBits.BFF && TbfKeep((LongTermRelationship)(object)this)) return;
+                if (bit == LongTermRelationship.InteractionBits.BFF && TbfdlrKeep((LongTermRelationship)(object)this)) return;
                 RemoveOrig(bit);
             }
             public void RemoveOrig(LongTermRelationship.InteractionBits bit) { }
         }
 
         // true = the pet stays; the human best friend, whom the game means, is dropped instead
-        static bool TbfKeep(LongTermRelationship ltr)
+        static bool TbfdlrKeep(LongTermRelationship ltr)
         {
             try
             {
@@ -44,7 +44,7 @@ namespace Ts3Fixes
                 Sim sim = teen.CreatedSim;
                 if (!teen.Teen || sim == null || !(sim.CurrentInteraction is AgeUp)) return false;
                 bool on = ShortcutOn("teenbff");
-                PatchCounters()[on ? kTbfWould + 1 : kTbfWould]++;
+                PatchCounters()[on ? kTbfdlrWould + 1 : kTbfdlrWould]++;
                 if (!on) return false;
                 Relationship friend = null;
                 foreach (Relationship r in Relationship.Get(teen))
@@ -57,7 +57,7 @@ namespace Ts3Fixes
                 return true;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kTbfWould + 2]++; return false; }
+            catch (Exception) { PatchCounters()[kTbfdlrWould + 2]++; return false; }
         }
     }
 }

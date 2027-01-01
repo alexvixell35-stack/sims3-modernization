@@ -12,23 +12,23 @@ namespace Ts3Fixes
     // Forced: a pet and another townie become his best friends first.
     public static partial class Fixes
     {
-        static ulong sTbfTeen, sTbfPet, sTbfFriend;
+        static ulong sTbfdlrTeen, sTbfdlrPet, sTbfdlrFriend;
 
-        static void TbfFriends(SimDescription a, SimDescription b)
+        static void TbfdlrFriends(SimDescription a, SimDescription b)
         {
             Relationship r = Relationship.Get(a, b, true);
             r.LTR.SetLiking(80f);
             r.LTR.AddInteractionBit(LongTermRelationship.InteractionBits.BFF);
         }
-        static bool TbfHas(SimDescription a, ulong other)
+        static bool TbfdlrHas(SimDescription a, ulong other)
         {
             SimDescription b = SimDescription.Find(other);
             Relationship r = b == null ? null : Relationship.Get(a, b, false);
             return r != null && r.LTR.HasInteractionBit(LongTermRelationship.InteractionBits.BFF);
         }
-        static string TbfMake()
+        static string TbfdlrMake()
         {
-            sTbfTeen = 0;
+            sTbfdlrTeen = 0;
             Sim teen = null, pet = null, friend = null;
             foreach (Sim s in LotManager.Actors)
             {
@@ -57,7 +57,7 @@ namespace Ts3Fixes
             int old = 0;
             foreach (Relationship x in Relationship.Get(teen))
                 if (x.LTR.HasInteractionBit(LongTermRelationship.InteractionBits.BFF)) { old++; x.LTR.RemoveInteractionBit(LongTermRelationship.InteractionBits.BFF); }
-            TbfFriends(teen.SimDescription, pet.SimDescription);
+            TbfdlrFriends(teen.SimDescription, pet.SimDescription);
             // the game goes through a table that fills old gaps first: take a person who comes after the pet in it
             int tries = 0;
             foreach (Sim s in LotManager.Actors)
@@ -65,15 +65,15 @@ namespace Ts3Fixes
                 if (s == null || !s.IsHuman || !s.IsNPC || s.HasBeenDestroyed || s.SimDescription == null || !s.SimDescription.YoungAdultOrAdult || s.Household == null || s.Household.IsSpecialHousehold) continue;
                 if (s != friend && Relationship.Get(teen, s, false) != null) continue;
                 tries++; friend = s;
-                TbfFriends(teen.SimDescription, friend.SimDescription);
+                TbfdlrFriends(teen.SimDescription, friend.SimDescription);
                 bool petFirst = false;
                 foreach (Relationship x in Relationship.Get(teen))
                     if (x.LTR.HasInteractionBit(LongTermRelationship.InteractionBits.BFF)) { petFirst = x.GetOtherSimDescription(teen.SimDescription) == pet.SimDescription; break; }
                 if (petFirst || tries >= 40) break;
                 Relationship.Get(teen, friend, false).LTR.RemoveInteractionBit(LongTermRelationship.InteractionBits.BFF);
             }
-            sTbfTeen = teen.SimDescription.SimDescriptionId; sTbfPet = pet.SimDescription.SimDescriptionId; sTbfFriend = friend.SimDescription.SimDescriptionId;
-            string r = "pet is best friend: " + TbfHas(teen.SimDescription, sTbfPet) + ", person is best friend: " + TbfHas(teen.SimDescription, sTbfFriend);
+            sTbfdlrTeen = teen.SimDescription.SimDescriptionId; sTbfdlrPet = pet.SimDescription.SimDescriptionId; sTbfdlrFriend = friend.SimDescription.SimDescriptionId;
+            string r = "pet is best friend: " + TbfdlrHas(teen.SimDescription, sTbfdlrPet) + ", person is best friend: " + TbfdlrHas(teen.SimDescription, sTbfdlrFriend);
             int first = 0, n = 0;
             foreach (Relationship x in Relationship.Get(teen))
             {
@@ -85,11 +85,11 @@ namespace Ts3Fixes
             AgeUp.Execute(teen.SimDescription, false, true, null);
             return r;
         }
-        static string TbfForce()
+        static string TbfdlrForce()
         {
-            SimDescription teen = sTbfTeen == 0 ? null : SimDescription.Find(sTbfTeen);
+            SimDescription teen = sTbfdlrTeen == 0 ? null : SimDescription.Find(sTbfdlrTeen);
             if (teen == null) return "no teen; verdict: SETUP";
-            bool grown = !teen.Teen, pet = TbfHas(teen, sTbfPet), person = TbfHas(teen, sTbfFriend);
+            bool grown = !teen.Teen, pet = TbfdlrHas(teen, sTbfdlrPet), person = TbfdlrHas(teen, sTbfdlrFriend);
             int left = 0;
             foreach (Relationship x in Relationship.Get(teen)) if (x.LTR.HasInteractionBit(LongTermRelationship.InteractionBits.BFF)) left++;
             DiagLine("teenbff numbers: best friends left " + left);
@@ -103,13 +103,13 @@ namespace Ts3Fixes
             try
             {
                 int[] c = PatchCounters();
-                if (what == "result") line += "would " + kTbfWould + "=" + (c[kTbfWould] > 0 ? 1 : 0) + ", done " + (kTbfWould + 1) + "=" + (c[kTbfWould + 1] > 0 ? 1 : 0) + ", errors " + (kTbfWould + 2) + "=" + c[kTbfWould + 2];
+                if (what == "result") line += "would " + kTbfdlrWould + "=" + (c[kTbfdlrWould] > 0 ? 1 : 0) + ", done " + (kTbfdlrWould + 1) + "=" + (c[kTbfdlrWould + 1] > 0 ? 1 : 0) + ", errors " + (kTbfdlrWould + 2) + "=" + c[kTbfdlrWould + 2];
                 else if (what == "make")
                 {
-                    for (int i = 0; i < 3; i++) c[kTbfWould + i] = 0;
-                    line += TbfMake();
+                    for (int i = 0; i < 3; i++) c[kTbfdlrWould + i] = 0;
+                    line += TbfdlrMake();
                 }
-                else line += TbfForce();
+                else line += TbfdlrForce();
             }
             catch (Exception ex) { line += "failed: " + ex.GetType().Name + " " + ex.Message; }
             DiagLine(line);
