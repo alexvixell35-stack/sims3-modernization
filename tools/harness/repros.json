@@ -317333,6 +317333,7 @@
         "args": {
           "name": "Vale",
           "funds": 32000,
+          "empty_lot": true,
           "sims": [
             {
               "key": "a",
