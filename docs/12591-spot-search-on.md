@@ -12,7 +12,7 @@ When a Sim steps into town or something is put down, `FindGoodLocation` tries ti
 
 `[FglMemo]` is not provably the game's answer: nothing checks that the caller moved an object in the 20 ms between two searches. `fglinboundhh` is on because fixes apply to every Sim (docs/1024).
 
-## Repair: `fglnonescan` kept `fglinbound` from being asked (1 Jan 2027, not yet run in game)
+## Repair: `fglnonescan` kept `fglinbound` from being asked (1 Jan 2027, proven in game, run solo-2238w)
 
 `fglnonescan` (docs/675, on) answers every call that has two or more of the lot-wide stages (indoors, outdoors, same lot), and it was asked first. Nearly all slow calls are of that kind, so the indoors stage was hardly ever announced and `[FglInside]` had nothing to do. That is the likely reason for the "none" in both runs below. Now `fglnonescan` lets `fglinbound` search the announced indoors stage first. Only when that finds nothing does the one scan run, for the later stages. The order is the game's, so the spot is the same. When ts3native does not answer, or `fglnnearspot` is on, the one scan does everything as before. On a lot with no free spot at all there is one extra pass over the indoor tiles.
 
