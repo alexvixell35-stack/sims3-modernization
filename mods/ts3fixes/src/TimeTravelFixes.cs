@@ -85,30 +85,62 @@ namespace Ts3Fixes
         // Runs for each moodlet by name and origin; the two origins are compared first.
         static bool TtfRefuse(BuffManager m, BuffNames b, Origin o)
         {
-            if (o != Origin.FromTimePortal && (o != Origin.FromTimeTravelFuture || b != BuffNames.EmbracingTheFuture)) return false;
+            if (o != Origin.FromTimePortal) return false;
             Sim s = m.Actor;
-            if (s == null || s.TraitManager == null || s.SkillManager == null) return false;
-            if (o == Origin.FromTimePortal)
-            {
-                bool sick = false;
-                foreach (FieldInfo f in sTtfSick) if (f != null) sick |= Array.IndexOf((BuffNames[])f.GetValue(null), b) >= 0;
-                if (!TtfSpared(true, sick, s.HasTrait(TraitNames.PortalImmunity)) || !TtfTry("portalimmuneeach", kTtfImmune)) return false;
-                TtfDone(true, kTtfImmune);
-                return true;
-            }
-            if (!TtfPastIt(s.SkillManager.GetSkillLevel(SkillNames.Future), FutureSkill.kEmbracingBuffRemoval) || !TtfTry("embracingdone", kTtfEmbrace)) return false;
-            TtfDone(true, kTtfEmbrace);
+            if (s == null || s.TraitManager == null) return false;
+            bool sick = false;
+            foreach (FieldInfo f in sTtfSick) if (f != null) sick |= Array.IndexOf((BuffNames[])f.GetValue(null), b) >= 0;
+            if (!TtfSpared(true, sick, s.HasTrait(TraitNames.PortalImmunity)) || !TtfTry("portalimmuneeach", kTtfImmune)) return false;
+            TtfDone(true, kTtfImmune);
             return true;
+        }
+
+        // The arrival's "Embracing the Future" for a Sim who is past it.
+        static bool TtfOutgrown(BuffManager m, BuffNames b, Origin o)
+        {
+            if (o != Origin.FromTimeTravelFuture || b != BuffNames.EmbracingTheFuture) return false;
+            Sim s = m.Actor;
+            return s != null && s.SkillManager != null && TtfPastIt(s.SkillManager.GetSkillLevel(SkillNames.Future), FutureSkill.kEmbracingBuffRemoval) && TtfTry("embracingdone", kTtfEmbrace);
+        }
+
+        // The moodlet has started, now it ends the way the skill ends it. Not refused before: its start (BuffEmbracingTheFuture.OnAddition)
+        // is the only place where EA counts the future as visited and sends the events for the memories and for the lifetime wish
+        // Made the Most of My Time. Its end stops the reactions of the people there and takes the skill bonus back, one that the start
+        // may not have given: the bonus is put back to what it was.
+        static void TtfEndIt(BuffManager m, bool had, float bonus)
+        {
+            m.RemoveElement(BuffNames.EmbracingTheFuture);
+            SkillManager k = m.Actor.SkillManager;
+            float off = bonus - k.GetSkillGainModifier(SkillNames.Future);
+            if (!had && off != 0f) k.ChangeSkillGainModifier(SkillNames.Future, off);
+            TtfDone(!m.HasElement(BuffNames.EmbracingTheFuture), kTtfEmbrace);
         }
 
         public class TtfBuffHook
         {
             public bool AddHook(BuffNames guid, Origin origin)
             {
-                try { if (TtfRefuse((BuffManager)(object)this, guid, origin)) return false; }
+                BuffManager m = (BuffManager)(object)this;
+                bool past = false, had = false;
+                float bonus = 0f;
+                try
+                {
+                    if (TtfRefuse(m, guid, origin)) return false;
+                    if (TtfOutgrown(m, guid, origin))
+                    {
+                        had = m.HasElement(guid);
+                        bonus = m.Actor.SkillManager.GetSkillGainModifier(SkillNames.Future);
+                        past = true;
+                    }
+                }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kTtfImmune + 2]++; }
-                return AddOrig(guid, origin);
+                catch (Exception) { PatchCounters()[(origin == Origin.FromTimePortal ? kTtfImmune : kTtfEmbrace) + 2]++; }
+                if (!past) return AddOrig(guid, origin);
+                bool r = AddOrig(guid, origin);
+                try { if (r && m.HasElement(guid)) { TtfEndIt(m, had, bonus); r = m.HasElement(guid); } }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kTtfEmbrace + 2]++; }
+                return r;
             }
             public bool AddOrig(BuffNames guid, Origin origin) { return false; }
         }

@@ -330333,6 +330333,16 @@
       {
         "cmd": "embracingdone_force",
         "args": {
+          "op": "arrival"
+        },
+        "mustMatch": "arrival \\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm: the rest of EA's start of the moodlet happens (lifetime wish event, future noted as visited)"
+      },
+      {
+        "cmd": "embracingdone_force",
+        "args": {
           "op": "undo"
         },
         "waitS": 1,
@@ -330363,6 +330373,15 @@
       }
     ],
     "regexCases": {
+      "arrival \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"embracingdone arrival (switch on): skill level 10, has the moodlet False, lifetime wish events 1, future noted as visited True, skill bonus as before True; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"embracingdone arrival (switch on): skill level 10, has the moodlet False, lifetime wish events 0, future noted as visited False, skill bonus as before True; would 0, fixed 1, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"embracingdone arrival (switch on): skill level 10, has the moodlet False, lifetime wish events 1, future noted as visited True, skill bonus as before True; would 0, fixed 1, errors 0; verdict: NOCASE\"}"
+        ]
+      },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
           "{\"line\": \"embracingdone force (switch off): a Sim at skill level 10 (the moodlet ends at 10) is new to the future again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"

@@ -107,6 +107,7 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj();
             if (op == "setup") { FttUndo(); sFttSet = true; FttSetup(part, r); return r; }
             if (op == "undo") { r["undone"] = sFttSet; FttUndo(); return r; }
+            if (op == "arrival" && part == 1) { FttUndo(); r["line"] = FttArrival(); return r; }
             if (!sFttSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 71074) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
@@ -122,6 +123,49 @@ namespace Ts3Agent
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
+        }
+
+        // An NPC at the level where the moodlet ends gets it as the arrival gives it, in a future set to Dystopia for this call. Does the
+        // rest of EA's start happen (the lifetime wish's event, the visited future noted), and is the Sim as before afterwards?
+        static string FttArrival()
+        {
+            const string head = "embracingdone arrival";
+            if (CauseEffectService.GetInstance() == null) throw new McpException(head + ": setup: no future (Into the Future is missing)");
+            PropertyInfo p = typeof(CauseEffectService).GetProperty("PersistableData", kFttAll);
+            object data = p != null ? p.GetValue(null, null) : null;
+            FieldInfo now = data != null ? data.GetType().GetField("CurrentCauseEffectWorldState", kFttAll) : null, seen = data != null ? data.GetType().GetField("ExperiencedCauseEffectWorldStates", kFttAll) : null;
+            if (now == null || seen == null) throw new McpException(head + ": setup: EA's record of the futures not found");
+            object wasNow = now.GetValue(data), wasSeen = seen.GetValue(data);
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 71074) throw new McpException(head + ": setup: ts3fixes counters missing or too short");
+            Sims3.Gameplay.EventSystem.EventListener ear = null;
+            int events = 0;
+            sFttSim = FttPick();
+            Sim s = sFttSim;
+            try
+            {
+                if (s.HasTrait(TraitNames.FutureSim)) throw new McpException(head + ": setup: the NPC is a Sim of the future");
+                FutureSkill k = s.SkillManager.AddElement(SkillNames.Future) as FutureSkill;
+                while (k.SkillLevel < FutureSkill.kEmbracingBuffRemoval && k.SkillLevel < k.MaxSkillLevel) k.ForceSkillLevelUp(k.SkillLevel + 1);
+                s.BuffManager.RemoveElement(BuffNames.EmbracingTheFuture);
+                now.SetValue(data, CauseEffectWorldState.kDystopiaState); seen.SetValue(data, 0u);
+                ear = Sims3.Gameplay.EventSystem.EventTracker.AddListener(Sims3.Gameplay.EventSystem.EventTypeId.kMadeMostLifetime,
+                    delegate (Sims3.Gameplay.EventSystem.Event e) { events++; return Sims3.Gameplay.EventSystem.ListenerAction.Keep; }, s);
+                float bonus = s.SkillManager.GetSkillGainModifier(SkillNames.Future);
+                int would = c[71063], done = c[71064], err = c[71065];
+                s.BuffManager.AddElement(BuffNames.EmbracingTheFuture, Origin.FromTimeTravelFuture);
+                would = c[71063] - would; done = c[71064] - done; err = c[71065] - err;
+                bool has = s.BuffManager.HasElement(BuffNames.EmbracingTheFuture), noted = CauseEffectService.IsDystopiaWorldExperienced, same = s.SkillManager.GetSkillGainModifier(SkillNames.Future) == bonus;
+                bool there = k.SkillLevel >= FutureSkill.kEmbracingBuffRemoval && would + done == 1;
+                return head + " (switch " + (ModOn("embracingdone") == true ? "on" : "off") + "): skill level " + k.SkillLevel + ", has the moodlet " + has + ", lifetime wish events " + events + ", future noted as visited " + noted
+                    + ", skill bonus as before " + same + "; would " + would + ", fixed " + done + ", errors " + err + "; verdict: " + (!there || err > 0 ? "NOCASE" : !has && events == 1 && noted && same ? "FIXED" : "BROKEN");
+            }
+            finally
+            {
+                now.SetValue(data, wasNow); seen.SetValue(data, wasSeen);
+                if (ear != null) Sims3.Gameplay.EventSystem.EventTracker.RemoveListener(ear);
+                FttUndo();
+            }
         }
 
         static void FttSetup(int part, Dictionary<string, object> r)
