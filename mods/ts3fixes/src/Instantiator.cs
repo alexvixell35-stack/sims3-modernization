@@ -1457,6 +1457,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpOccultPick = true;    // spoccultpick (docs/588 B10 §9): story occult removals pick a random occult Sim, not always the first
         [Tunable] public static bool kTownMatch = true;    // ON by default (better choice for NPCs); townmatch (docs/12385): befriend, antagonize and romance actions choose among up to 4 valid Sims by EA's own random + trait + star sign score
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
+        [Tunable] public static bool kOnceDing = true;  // ON by default (EA bug fix); onceding (docs/12681): a stove's food-is-done ding and a talking bird's last phrase are not heard again at every load
+        [Tunable] public static bool kAdmireDone = true;  // ON by default (EA bug fix); admiredone (docs/12681): admiring yourself gives the moodlet only when it was done
+        [Tunable] public static bool kOvermaxPay = true;  // ON by default (EA bug fix); overmaxpay (docs/12681): the first level beyond the top one raises the job pay, too
+        [Tunable] public static bool kDartCheer = true;  // ON by default (EA bug fix); dartcheer (docs/12681): a laughing Sim at the dartboard no longer silences those after him
+        [Tunable] public static bool kLetterPartner = true;  // ON by default (EA bug fix); letterpartner (docs/12681): a love letter to the own partner in another world is not judged as one to somebody else's partner
+        [Tunable] public static bool kComedyTip = true;  // ON by default (EA bug fix); comedytip (docs/12681): no tip is paid when the Sim did not get to the tip spot
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)

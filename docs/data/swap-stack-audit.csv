@@ -756,6 +756,12 @@ DoorShareLotHook.HiddenHook,Lot,WorldBuilderSetHiddenRoom,DoorShare.cs,HiddenOri
 DoorShareLotHook.MarkersHook,Lot,UpdateRoomMarkers,DoorShare.cs,MarkersOrig,no,no path to a yield in 1 overload(s),DoorShare,keep
 DcHook.RemoveHook,DreamsAndPromisesManager,RemoveActiveNode,DreamCleanup.cs,RemoveOrig,yes,DreamsAndPromisesManager::RemoveActiveNode > DreamsAndPromisesManager::RemoveActiveNode > .. 9 .. > Simulator::Sleep,dreamcleanup (docs/580 §18): unfile a removed pet-subject wish node from the clean-up index,"keep, stub remap (SavedStacks.cs)"
 PreferredServiceHook.RemoveHook,Service,RemovePreferredSim,EaFixes.cs,RemoveOrig,no,no path to a yield in 1 overload(s),EaFixes,"keep, stub remap (SavedStacks.cs)"
+QsMirrorHook.RunHook,mirror,Run,QuietSlips.cs,RunOrig,?,not found in the index: mirror::Run,QuietSlips,"keep, stub remap (SavedStacks.cs)"
+QsDresserHook.RunHook,dresser,Run,QuietSlips.cs,RunOrig,?,not found in the index: dresser::Run,QuietSlips,"keep, stub remap (SavedStacks.cs)"
+QsPayHook.PayHook,Occupation,TryGetXpAndCash,QuietSlips.cs,PayOrig,no,no path to a yield in 2 overload(s),EA's own sum with the level counted one higher for the length of this call (it asks nothing else and waits,keep
+QsDartHook.ReactHook,Dartboard,DoReactionsToThrow,QuietSlips.cs,ReactOrig,yes,Dartboard::DoReactionsToThrow > Sim::PlayReaction > .. 3 .. > StateMachineClient::RequestState,QuietSlips,"keep, stub remap (SavedStacks.cs)"
+QsLetterHook.DecideHook,LoveLetter,DecideAcceptReject,QuietSlips.cs,DecideOrig,yes,LoveLetter::DecideAcceptReject > Conversation::FindMostSuitableRule > .. 7 .. > Simulator::Sleep,QuietSlips,"keep, stub remap (SavedStacks.cs)"
+QsTipHook.StateHook,sQsWatch,SetWatchStates,QuietSlips.cs,StateOrig,?,not found in the index: sQsWatch::SetWatchStates,QuietSlips,"keep, stub remap (SavedStacks.cs)"
 RxVampHook.EnterHook,OccultVampire,VampireOnEnterCallback,Reactions.cs,EnterOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"
 RxVampHook.ExitHook,OccultVampire,VampireOnExitCallback,Reactions.cs,ExitOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"
 RxShyHook.EnvHook,SimUpdate,CalculateSimEnvironmentBuffs,Reactions.cs,EnvOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"

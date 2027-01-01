@@ -316926,6 +316926,1638 @@
     }
   },
   {
+    "id": "onceding-force",
+    "bug": "the ding of an expensive stove and the last phrase of a talking bird are heard again at every load (docs/12681)",
+    "fix": "ts3fixes QuietSlips.cs: onceding (default on, EA bug fix), docs/12681",
+    "save": "any world",
+    "note": "A bird is made if Pets (EP5) is installed; without it the line says \"none in this game\", and the expected text does not fit. Sound must be on: without it the game gives no number and the check says SETUP. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The stove dings and the bird squawks by the game's own code, their sounds are put in the state a load leaves and the game's own step starts them again; then the step after a load runs. off: both go on, BROKEN. on: both are silent, FIXED.",
+    "switches": [
+      "onceding"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "StoveExpensiveV2",
+          "name": "stove",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 5,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "one on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "onceding": false
+        },
+        "mustMatch": "\"onceding\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OnceDingCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "bird made True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OnceDingCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OnceDingCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "objects taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OnceDingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "onceding": true
+        },
+        "mustMatch": "\"onceding\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OnceDingCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "bird made True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OnceDingCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OnceDingCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "objects taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OnceDingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OnceDingCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "onceding": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "onceding force (switch off): the game's load starts them again: stove True, bird True; still heard after the step: stove True, bird True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "onceding force (switch on): the game's load starts them again: stove True, bird True; still heard after the step: stove False, bird False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "onceding result (switch off): would 122190=1, done 122191=0, errors 122192=0"
+        ],
+        "noMatch": [
+          "onceding result (switch off): would 122190=0, done 122191=0, errors 122192=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "onceding force (switch on): the game's load starts them again: stove True, bird True; still heard after the step: stove False, bird False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "onceding force (switch on): the game's load starts them again: stove True, bird True; still heard after the step: stove False, bird False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "onceding result (switch on): would 122190=0, done 122191=1, errors 122192=0"
+        ],
+        "noMatch": [
+          "onceding result (switch on): would 122190=0, done 122191=1, errors 122192=2",
+          "onceding result (switch on): would 122190=0, done 122191=0, errors 122192=0"
+        ]
+      },
+      "bird made True": {
+        "match": [
+          "onceding make (switch off): bird made True"
+        ],
+        "noMatch": [
+          "onceding make (switch off): not found"
+        ]
+      },
+      "objects taken away": {
+        "match": [
+          "onceding clean (switch off): objects taken away"
+        ],
+        "noMatch": [
+          "onceding clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "admiredone-force",
+    "bug": "a cancelled look in the mirror gives the I Am Beautiful moodlet (docs/12681)",
+    "fix": "ts3fixes QuietSlips.cs: admiredone (default on, EA bug fix), docs/12681",
+    "save": "any world",
+    "note": "A grown Sim of the family on the home lot and the floor mirror of the base game, which needs no wall and which he can reach. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The Sim is told to admire himself and is cancelled at the mirror, then he is told again and may finish. off: moodlet after the cancelled one, BROKEN. on: none, FIXED. Both arms: moodlet after the whole one.",
+    "switches": [
+      "admiredone"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "MirrorFloorModern",
+          "name": "mirror",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 5,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "one on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "admiredone": false
+        },
+        "mustMatch": "\"admiredone\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdmireDoneCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.AdmireDoneCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdmireDoneCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdmireDoneCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "objects taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdmireDoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "admiredone": true
+        },
+        "mustMatch": "\"admiredone\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdmireDoneCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.AdmireDoneCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdmireDoneCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdmireDoneCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "objects taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdmireDoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdmireDoneCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "admiredone": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "admiredone look (switch off): moodlet after a cancelled look True, after a whole one True, reached the mirror True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "admiredone look (switch on): moodlet after a cancelled look False, after a whole one True, reached the mirror True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "admiredone result (switch off): would 122200=1, done 122201=0, errors 122202=0"
+        ],
+        "noMatch": [
+          "admiredone result (switch off): would 122200=0, done 122201=0, errors 122202=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "admiredone look (switch on): moodlet after a cancelled look False, after a whole one True, reached the mirror True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "admiredone look (switch on): moodlet after a cancelled look False, after a whole one True, reached the mirror True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "admiredone result (switch on): would 122200=0, done 122201=1, errors 122202=0"
+        ],
+        "noMatch": [
+          "admiredone result (switch on): would 122200=0, done 122201=1, errors 122202=2",
+          "admiredone result (switch on): would 122200=0, done 122201=0, errors 122202=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "admiredone make (switch off): ready True"
+        ],
+        "noMatch": [
+          "admiredone make (switch off): not found"
+        ]
+      },
+      "objects taken away": {
+        "match": [
+          "admiredone clean (switch off): objects taken away"
+        ],
+        "noMatch": [
+          "admiredone clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "overmaxpay-force",
+    "bug": "the first level beyond the top of an active career does not raise the job pay (docs/12681)",
+    "fix": "ts3fixes QuietSlips.cs: overmaxpay (default on, EA bug fix), docs/12681",
+    "save": "any world",
+    "note": "Ambitions (EP2) installed, or another pack with an active career. The career is a copy nobody has. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game is asked for the pay of one job at the top level, one and two levels beyond. off: the first one beyond pays the same, BROKEN. on: 5 percent more, and 5 percent more again, FIXED.",
+    "switches": [
+      "overmaxpay"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "overmaxpay": false
+        },
+        "mustMatch": "\"overmaxpay\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OvermaxPayCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OvermaxPayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "overmaxpay": true
+        },
+        "mustMatch": "\"overmaxpay\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OvermaxPayCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OvermaxPayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "overmaxpay": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "overmaxpay force (switch off): one beyond pays more False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "overmaxpay force (switch on): one beyond pays more True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "overmaxpay result (switch off): would 122210=1, done 122211=0, errors 122212=0"
+        ],
+        "noMatch": [
+          "overmaxpay result (switch off): would 122210=0, done 122211=0, errors 122212=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "overmaxpay force (switch on): one beyond pays more True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "overmaxpay force (switch on): one beyond pays more True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "overmaxpay result (switch on): would 122210=0, done 122211=1, errors 122212=0"
+        ],
+        "noMatch": [
+          "overmaxpay result (switch on): would 122210=0, done 122211=1, errors 122212=2",
+          "overmaxpay result (switch on): would 122210=0, done 122211=0, errors 122212=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dartcheer-force",
+    "bug": "one laughing Sim at the dartboard silences all others (docs/12681)",
+    "fix": "ts3fixes QuietSlips.cs: dartcheer (default on, EA bug fix), docs/12681",
+    "save": "any world",
+    "note": "Late Night (EP3) installed. Two Sims are made, an evil one and a party animal; they must stand idle, so the check asks again until they can react. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "60 throws with the evil Sim before the party animal in the line. off: the party animal misses about a quarter of them, BROKEN. on: cheers every time, FIXED.",
+    "switches": [
+      "dartcheer"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dartcheer": false
+        },
+        "mustMatch": "\"dartcheer\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DartCheerCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "two Sims True, a dartboard True, evil True, party animal True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DartCheerCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 90,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DartCheerCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DartCheerCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "objects taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DartCheerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dartcheer": true
+        },
+        "mustMatch": "\"dartcheer\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DartCheerCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "two Sims True, a dartboard True, evil True, party animal True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DartCheerCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 90,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DartCheerCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DartCheerCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "objects taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DartCheerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DartCheerCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dartcheer": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "dartcheer look (switch off): always False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "dartcheer look (switch on): always True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dartcheer result (switch off): would 122220=1, done 122221=0, errors 122222=0"
+        ],
+        "noMatch": [
+          "dartcheer result (switch off): would 122220=0, done 122221=0, errors 122222=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "dartcheer look (switch on): always True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "dartcheer look (switch on): always True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "dartcheer result (switch on): would 122220=0, done 122221=1, errors 122222=0"
+        ],
+        "noMatch": [
+          "dartcheer result (switch on): would 122220=0, done 122221=1, errors 122222=2",
+          "dartcheer result (switch on): would 122220=0, done 122221=0, errors 122222=0"
+        ]
+      },
+      "two Sims True, a dartboard True, evil True, party animal True": {
+        "match": [
+          "dartcheer make (switch off): two Sims True, a dartboard True, evil True, party animal True"
+        ],
+        "noMatch": [
+          "dartcheer make (switch off): not found"
+        ]
+      },
+      "objects taken away": {
+        "match": [
+          "dartcheer clean (switch off): objects taken away"
+        ],
+        "noMatch": [
+          "dartcheer clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "letterpartner-force",
+    "bug": "a love letter to the own partner in another world is judged as one to somebody else's partner (docs/12681)",
+    "fix": "ts3fixes QuietSlips.cs: letterpartner (default on, EA bug fix), docs/12681",
+    "save": "any world",
+    "note": "Seasons (EP8) installed. Three Sims without a body are made and taken away in the same step. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A couple with liking 15 writes and the receiver decides. off: no, BROKEN. on: yes, FIXED. Both arms: yes at 60, no at -20, and no when the receiver is somebody else's partner.",
+    "switches": [
+      "letterpartner"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "letterpartner": false
+        },
+        "mustMatch": "\"letterpartner\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LetterPartnerCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LetterPartnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "letterpartner": true
+        },
+        "mustMatch": "\"letterpartner\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LetterPartnerCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LetterPartnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "letterpartner": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "letterpartner force (switch off): both away True, a couple True, in love True; the partner says yes at liking 60 True, at 15 False, at -20 False; somebody else's partner at 15 False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "letterpartner force (switch on): both away True, a couple True, in love True; the partner says yes at liking 60 True, at 15 True, at -20 False; somebody else's partner at 15 False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "letterpartner result (switch off): would 122230=1, done 122231=0, errors 122232=0"
+        ],
+        "noMatch": [
+          "letterpartner result (switch off): would 122230=0, done 122231=0, errors 122232=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "letterpartner force (switch on): both away True, a couple True, in love True; the partner says yes at liking 60 True, at 15 True, at -20 False; somebody else's partner at 15 False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "letterpartner force (switch on): both away True, a couple True, in love True; the partner says yes at liking 60 True, at 15 True, at -20 False; somebody else's partner at 15 False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "letterpartner result (switch on): would 122230=0, done 122231=1, errors 122232=0"
+        ],
+        "noMatch": [
+          "letterpartner result (switch on): would 122230=0, done 122231=1, errors 122232=2",
+          "letterpartner result (switch on): would 122230=0, done 122231=0, errors 122232=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "comedytip-force",
+    "bug": "a comedian is tipped from afar when the walk to the tip spot failed (docs/12681)",
+    "fix": "ts3fixes QuietSlips.cs: comedytip (default on, EA bug fix), docs/12681",
+    "save": "any world",
+    "note": "A family with at least 500 simoleons and a place on the map that cannot be reached. A Sim is made as the comedian; there is no show. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The Sim gives a tip at a spot he can reach, then at one he cannot. off: the second is paid, too, BROKEN. on: it is not, FIXED. Both arms: the first is paid.",
+    "switches": [
+      "comedytip"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "comedytip": false
+        },
+        "mustMatch": "\"comedytip\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ComedyTipCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "a comedian of another household True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ComedyTipCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "asked True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ComedyTipCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 150,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ComedyTipCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ComedyTipCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "objects taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ComedyTipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "comedytip": true
+        },
+        "mustMatch": "\"comedytip\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ComedyTipCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "a comedian of another household True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ComedyTipCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "asked True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ComedyTipCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 150,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ComedyTipCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ComedyTipCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "objects taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ComedyTipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ComedyTipCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "comedytip": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "comedytip look (switch off): a tip at a spot he reaches is paid True; no way to the spot: paid True, counts as tipped True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "comedytip look (switch on): a tip at a spot he reaches is paid True; no way to the spot: paid False, counts as tipped False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "comedytip result (switch off): would 122240=1, done 122241=0, errors 122242=0"
+        ],
+        "noMatch": [
+          "comedytip result (switch off): would 122240=0, done 122241=0, errors 122242=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "comedytip look (switch on): a tip at a spot he reaches is paid True; no way to the spot: paid False, counts as tipped False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "comedytip look (switch on): a tip at a spot he reaches is paid True; no way to the spot: paid False, counts as tipped False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "comedytip result (switch on): would 122240=0, done 122241=1, errors 122242=0"
+        ],
+        "noMatch": [
+          "comedytip result (switch on): would 122240=0, done 122241=1, errors 122242=2",
+          "comedytip result (switch on): would 122240=0, done 122241=0, errors 122242=0"
+        ]
+      },
+      "a comedian of another household True": {
+        "match": [
+          "comedytip make (switch off): a comedian of another household True"
+        ],
+        "noMatch": [
+          "comedytip make (switch off): not found"
+        ]
+      },
+      "asked True": {
+        "match": [
+          "comedytip start (switch off): asked True"
+        ],
+        "noMatch": [
+          "comedytip start (switch off): not found"
+        ]
+      },
+      "objects taken away": {
+        "match": [
+          "comedytip clean (switch off): objects taken away"
+        ],
+        "noMatch": [
+          "comedytip clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
