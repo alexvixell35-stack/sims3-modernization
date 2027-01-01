@@ -81217,9 +81217,9 @@
   {
     "id": "outerwearrestore-check",
     "bug": "ChangeIntoOuterwear (TemperatureTooCold) does not store the outfit to return to, so removing outerwear gives Everyday or a stale category from an earlier trip (docs/596 §2)",
-    "fix": "ts3fixes SeasonsWeather596.cs: outerwearrestore (default off)",
+    "fix": "ts3fixes SeasonsWeather596.cs: outerwearrestore (default on)",
     "save": "any world (pure check)",
-    "note": "OuterwearRestoreCheck 'run' checks the store rule and its controls; 'result' shows counters 2154-2156.",
+    "note": "OuterwearRestoreCheck 'run' checks the store rule and its controls.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
     "steps": [
       {
@@ -81242,15 +81242,6 @@
         "note": "off: EA's path"
       },
       {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OuterwearRestoreCheck",
-          "args": [
-            "result"
-          ]
-        }
-      },
-      {
         "cmd": "patches",
         "args": {
           "outerwearrestore": true
@@ -81270,18 +81261,9 @@
         "note": "on: the fix"
       },
       {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OuterwearRestoreCheck",
-          "args": [
-            "result"
-          ]
-        }
-      },
-      {
         "cmd": "patches",
         "args": {
-          "outerwearrestore": false
+          "outerwearrestore": true
         },
         "note": "back to the default"
       }
@@ -81290,7 +81272,7 @@
       {
         "cmd": "patches",
         "args": {
-          "outerwearrestore": false
+          "outerwearrestore": true
         }
       }
     ]
