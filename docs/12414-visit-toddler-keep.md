@@ -13,7 +13,7 @@
 - A child of another household stays while a teen or older of his own household is on the lot. That is the question EA's stand-in asks before it brings a child back.
 - The hosts' own children and a guest without family there are put away as before.
 - Without a guest who stays EA's method runs untouched. With one, the others go through EA's `CreatePlaceholder` and `RunDematerialize`: the same stand-in, one EA task per child instead of one after the other. The hook never waits, so none of its frames can be saved.
-- (1 Jan 2027, not yet run in game) The family's own child stays away while only a Plumbot without the Nanny chip is at home. EA's count leaves such a Plumbot out, its stand-in did not: the child came back after 5 minutes and was put away again. A teen, an adult or a Plumbot with the chip brings him back as before. Homes only, never the played family; a child who has grown past toddler comes back under EA's rule. A family of nothing but such Plumbots has its child away until then. Counter 120005.
+- (1 Jan 2027, proven in game, run multi-02a) The family's own child stays away while only a Plumbot without the Nanny chip is at home. EA's count leaves such a Plumbot out, its stand-in did not: the child came back after 5 minutes and was put away again. A teen, an adult or a Plumbot with the chip brings him back as before. Homes only, never the played family; a child who has grown past toddler comes back under EA's rule. A family of nothing but such Plumbots has its child away until then. Counter 120005.
 - A guest who is being carried by his parent stays in the parent's arms: EA's end of the interaction and reset doesn't reach him.
 
 ## Other code on this class
@@ -27,4 +27,4 @@ A save can hold a stand-in on a neighbour's lot. A load alone doesn't bring the 
 
 ## Proof
 
-Queue `visittoddler-1225`, repro `visittoddlerkeep-force`, simulated, one command: an empty lot is lent to a test family, EA's own method runs on test Sims, everything is removed in the same call. Op `bot` (1 Jan 2027, not yet run in game): the same lent home with a toddler and a Plumbot; the stand-in's own question is run with the Plumbot alone, then with the mother there as control.
+Queue `visittoddler-1225`, repro `visittoddlerkeep-force`, simulated, one command: an empty lot is lent to a test family, EA's own method runs on test Sims, everything is removed in the same call. Op `bot` (1 Jan 2027, proven in game, run multi-02a): the same lent home with a toddler and a Plumbot; the stand-in's own question is run with the Plumbot alone, then with the mother there as control.
