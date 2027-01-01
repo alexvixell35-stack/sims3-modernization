@@ -316930,7 +316930,7 @@
     "bug": "a party better than great does not fulfil the wish for a great party, and the bonus for guests changes the answer after the moodlet (docs/12687)",
     "fix": "ts3fixes PartyWishes.cs: greatparty (default on, EA bug fix), docs/12687",
     "save": "any world",
-    "note": "University Life (EP9) installed, a grown family Sim with a home lot and without the great party moodlet. Source PartyWishes.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "University Life (EP9) installed, a grown family Sim with a home lot and without the great party moodlet. Source PartyWishes.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2403a).",
     "expect": "Three parties with ten guests, made for the step: amazing, great before the bonus, middling before the bonus. off: the middling one gives no moodlet but counts as great, BROKEN, with or without simler90's core (the line says whether the loaded game already knows the better parties). on: only the first two count, FIXED.",
     "switches": [
       "greatparty"
@@ -317095,7 +317095,7 @@
     "bug": "the wishes to complete a named degree never appear (docs/12687)",
     "fix": "ts3fixes PartyWishes.cs: degreewish (default on, EA bug fix), docs/12687",
     "save": "any world",
-    "note": "University Life (EP9) installed, a grown family Sim without a degree. Source PartyWishes.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "University Life (EP9) installed, a grown family Sim without a degree. Source PartyWishes.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2403a).",
     "expect": "The Sim gets each of the six degrees for the step: 0 credits, 36 credits, finished. off: with 36 credits the wish to complete is never offered and the wish to earn 16 is thrown away, BROKEN. on: offered and satisfied, FIXED. In both arms a finished degree is not wished for.",
     "switches": [
       "degreewish"
@@ -317260,7 +317260,7 @@
     "bug": "fish analysed at a pond does not count for the wish to analyse fish (docs/12687)",
     "fix": "ts3fixes PartyWishes.cs: pondfish (default on, EA bug fix), docs/12687",
     "save": "any world",
-    "note": "University Life (EP9) installed. Source PartyWishes.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "University Life (EP9) installed. Source PartyWishes.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2403a).",
     "expect": "The wish hears the event the game sends after an analysis on water. off: it does not count, BROKEN. on: it counts, FIXED. Another target never counts.",
     "switches": [
       "pondfish"
@@ -317425,7 +317425,7 @@
     "bug": "a Sim can wish to learn a pool trick shot they already know (docs/12687)",
     "fix": "ts3fixes PartyWishes.cs: trickshotwish (default on, EA bug fix), docs/12687",
     "save": "any world",
-    "note": "A grown family Sim; the pool skill is lent for the step. Source PartyWishes.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A grown family Sim; the pool skill is lent for the step. Source PartyWishes.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2403a).",
     "expect": "The Sim knows first only the gnome trick, then only the frappe trick. off: the wish for the known one is offered and the other thrown away, BROKEN. on: the other way round, FIXED.",
     "switches": [
       "trickshotwish"
@@ -317590,7 +317590,7 @@
     "bug": "the lifetime wish for ten partners is not done when the tenth says yes (docs/12687)",
     "fix": "ts3fixes PartyWishes.cs: tenthpartner (default on, EA bug fix), docs/12687",
     "save": "any world",
-    "note": "A town with up to ten grown Sims the chosen family Sim has never met (Sunset Valley). Source PartyWishes.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A town with up to ten grown Sims the chosen family Sim has never met (Sunset Valley). Source PartyWishes.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2403a).",
     "expect": "Nine strangers are set as former partners for the step, then the game itself adds the tenth. off: the wish stays open, BROKEN. on: complete, FIXED. In both arms a second event about the ninth does not count.",
     "switches": [
       "tenthpartner"

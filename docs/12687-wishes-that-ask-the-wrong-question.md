@@ -1,6 +1,6 @@
 # 12687. Wishes that ask the wrong question (2027-01-01)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/PartyWishes.cs` and `PartyWishesChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2403a). Sources `mods/ts3fixes/src/PartyWishes.cs` and `PartyWishesChecks.cs`. No tuning file changes, nothing new in a save.
 Five bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -34,3 +34,23 @@ Not covered: wishes that were thrown away earlier in a save come back only when 
 ## Test
 
 `greatparty-force`, `degreewish-force`, `pondfish-force`, `trickshotwish-force` and `tenthpartner-force`. Each does all of it in one step with the game's own wishes and judges, and puts back what it changed. `greatparty` runs the game's real end of a party twice. It puts back the time of the latest party, the topic "Party Over" and the cheers of the hosts. What stays: two "party over" notices, party moodlets of the hosts that were paused and now run on, and a party wish or challenge of the player's own that the two parties fulfil. Use a save you don't keep. `greatparty` also says whether the loaded game already knows the better parties, by asking its own getter without our answer. The middling party is wrong with and without a core mod, so the test shows the fault in both. In `pondfish` the event of the analysis is sent by the test, no Sim walks to a pond.
+
+## Result (2027-01-01, run solo-2403a)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `greatparty` | Ten guests, a middling party that gives no moodlet | Counts as great | Does not count |
+| `greatparty` | Ten guests and the great party moodlet | Counts | Counts |
+| `greatparty` | An amazing party | Counts (simler90's core already answers this one) | Counts |
+| `degreewish` | Six degrees, 36 credits: the wish to complete the degree | Offered in 0 of 6 | Offered in 6 of 6 |
+| `degreewish` | The same: the wish to earn 16 credits | Thrown away in 6 of 6 | Satisfied in 6 of 6 |
+| `pondfish` | A fish analysed at a pond | Does not count | Counts |
+| `trickshotwish` | The Sim knows one of the two trick shots | The wish for the known one is offered, the other thrown away | The other way round |
+| `tenthpartner` | Nine former partners, then a tenth | Stays open | Complete |
+| `tenthpartner` | The ninth one a second time | Does not count | Does not count |
+
+Not shown: an amazing party in a game without simler90's core, where EA's own code answers.
+
+Forced: made parties, Sims and events. Not seen in a natural run.
