@@ -509,6 +509,8 @@ DtnConsignHook.reg.Name + Hook,reg,OnDailyAlarm,DeadTuning.cs,reg.Name + Orig,?,
 DtnMotiveHook.SetHook,InteractionInstance,SetMotiveMultiplier,DeadTuning.cs,SetOrig,?,not recomputed (no call graph here),DeadTuning,"keep, stub remap (SavedStacks.cs)"
 DtnLunacyHook.SocialHook,BuffLunacy,AddRandomSocial,DeadTuning.cs,SocialOrig,?,not recomputed (no call graph here),---- 4. lunacychance,"keep, stub remap (SavedStacks.cs)"
 DtnChanceHook.ChanceHook,RandomUtil,RandomChance01,DeadTuning.cs,ChanceOrig,?,not recomputed (no call graph here),DeadTuning,"keep, stub remap (SavedStacks.cs)"
+FtsCopyHook.CopyHook,Relationship,CopyRelationship,FairTalks.cs,CopyOrig,yes,Relationship::CopyRelationship > SimDescription::set_Partner > .. 8 .. > StateMachineClient::RequestState,FairTalks,"keep, stub remap (SavedStacks.cs)"
+FtsGhostHook.GhostHook,Urnstone,GhostToSim,FairTalks.cs,GhostOrig,yes,Urnstone::GhostToSim > Household::Add > .. 3 .. > StateMachineClient::RequestState,FairTalks,"keep, stub remap (SavedStacks.cs)"
 FakeMetaFindHook.FindHook,t,FindAssignment,FakeMetaSeen.cs,FindOrig,?,not found in the index: t::FindAssignment,Derives from Service only so the swapped body can call the protected FindAssignmentOnLot directly (plain IL,"keep, stub remap (SavedStacks.cs)"
 FfmGenealogyHook.UncleHook,Genealogy,IsUncle,FamilyFix.cs,UncleOrig,?,not recomputed (no call graph here),FamilyFix,"keep, stub remap (SavedStacks.cs)"
 FfmGenealogyHook.InLawHook,Genealogy,IsSiblingInLaw,FamilyFix.cs,InLawOrig,?,not recomputed (no call graph here),FamilyFix,"keep, stub remap (SavedStacks.cs)"

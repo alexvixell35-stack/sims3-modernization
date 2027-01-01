@@ -316926,6 +316926,1164 @@
     }
   },
   {
+    "id": "shareworries-force",
+    "bug": "a Neurotic young adult never gets the talk Share Worries (docs/12725)",
+    "fix": "ts3fixes FairTalks.cs: shareworries (default on, EA bug fix), docs/12725",
+    "save": "any world",
+    "note": "Base game, any ordinary town. No mod that changes this talk. The switch must be on when the world loads (the default). Source FairTalks.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "First: the real world load had changed the talk. Then the game's own test of the talk, for test Sims with worries, as shipped and after the step of a world load. off: young adults are refused on both sides, BROKEN. on: allowed, FIXED. In both arms two adults may and a child may not.",
+    "switches": [
+      "shareworries"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shareworries": false
+        },
+        "mustMatch": "\"shareworries\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShareWorriesCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShareWorriesCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShareWorriesCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShareWorriesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shareworries": true
+        },
+        "mustMatch": "\"shareworries\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShareWorriesCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShareWorriesCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShareWorriesCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShareWorriesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShareWorriesCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shareworries": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "shareworries force (switch off): the real world load: step ran True, switch on True, talk changed True, errors 0; shipped: young adults left out True; after the step of a load: young adult to young adult False, to an adult False, adult to young adult False; two adults True, to a child False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "shareworries force (switch on): the real world load: step ran True, switch on True, talk changed True, errors 0; shipped: young adults left out True; after the step of a load: young adult to young adult True, to an adult True, adult to young adult True; two adults True, to a child False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "shareworries result (switch off): would 123890=1, done 123891=0, errors 123892=0"
+        ],
+        "noMatch": [
+          "shareworries result (switch off): would 123890=0, done 123891=0, errors 123892=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "shareworries force (switch on): the real world load: step ran True, switch on True, talk changed True, errors 0; shipped: young adults left out True; after the step of a load: young adult to young adult True, to an adult True, adult to young adult True; two adults True, to a child False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "shareworries force (switch on): the real world load: step ran True, switch on True, talk changed True, errors 0; shipped: young adults left out True; after the step of a load: young adult to young adult True, to an adult True, adult to young adult True; two adults True, to a child False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "shareworries result (switch on): would 123890=0, done 123891=1, errors 123892=0"
+        ],
+        "noMatch": [
+          "shareworries result (switch on): would 123890=0, done 123891=1, errors 123892=2",
+          "shareworries result (switch on): would 123890=0, done 123891=0, errors 123892=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "shareworries make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "shareworries make (switch off): not found"
+        ]
+      },
+      "taken away, failed 0": {
+        "match": [
+          "shareworries clean (switch off): taken away, failed 0"
+        ],
+        "noMatch": [
+          "shareworries clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "snowtalk-force",
+    "bug": "after a talk about snow the listener has no Small Talk moodlet (docs/12725)",
+    "fix": "ts3fixes FairTalks.cs: snowtalk (default on, EA bug fix), docs/12725",
+    "save": "any world",
+    "note": "Seasons (EP8) installed; no snow needed. The switch must be on when the world loads (the default). Source FairTalks.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "First: the real world load had changed the talk. Then the game's step at the end of a talk, for the three results of Talk About Snow. off: the listener never has the moodlet, BROKEN. on: always, FIXED. In both arms the speaker has it, and rain gives it to both.",
+    "switches": [
+      "snowtalk"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snowtalk": false
+        },
+        "mustMatch": "\"snowtalk\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnowTalkCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnowTalkCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnowTalkCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnowTalkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snowtalk": true
+        },
+        "mustMatch": "\"snowtalk\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnowTalkCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnowTalkCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnowTalkCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnowTalkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnowTalkCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snowtalk": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "snowtalk force (switch off): the real world load: step ran True, switch on True, talk changed True, errors 0; after the step of a load, 3 talks about snow: the listener gets the moodlet 0, keeps the one he had 0, the speaker gets it 3; rain gives it to both True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "snowtalk force (switch on): the real world load: step ran True, switch on True, talk changed True, errors 0; after the step of a load, 3 talks about snow: the listener gets the moodlet 3, keeps the one he had 3, the speaker gets it 3; rain gives it to both True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "snowtalk result (switch off): would 123900=1, done 123901=0, errors 123902=0"
+        ],
+        "noMatch": [
+          "snowtalk result (switch off): would 123900=0, done 123901=0, errors 123902=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "snowtalk force (switch on): the real world load: step ran True, switch on True, talk changed True, errors 0; after the step of a load, 3 talks about snow: the listener gets the moodlet 3, keeps the one he had 3, the speaker gets it 3; rain gives it to both True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "snowtalk force (switch on): the real world load: step ran True, switch on True, talk changed True, errors 0; after the step of a load, 3 talks about snow: the listener gets the moodlet 3, keeps the one he had 3, the speaker gets it 3; rain gives it to both True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "snowtalk result (switch on): would 123900=0, done 123901=1, errors 123902=0"
+        ],
+        "noMatch": [
+          "snowtalk result (switch on): would 123900=0, done 123901=1, errors 123902=2",
+          "snowtalk result (switch on): would 123900=0, done 123901=0, errors 123902=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "snowtalk make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "snowtalk make (switch off): not found"
+        ]
+      },
+      "taken away, failed 0": {
+        "match": [
+          "snowtalk clean (switch off): taken away, failed 0"
+        ],
+        "noMatch": [
+          "snowtalk clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tripanniversary-force",
+    "bug": "a couple that married on a trip never has a wedding anniversary (docs/12725)",
+    "fix": "ts3fixes FairTalks.cs: tripanniversary (default on, EA bug fix), docs/12725",
+    "save": "any world",
+    "note": "Seasons (EP8) installed, an ordinary town. Source FairTalks.cs. Expected counts: off would 2, on done 2. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's copy step of the way home, for a pair that married abroad, one with a spouse met on the trip, and one that was married before. off: no anniversary, BROKEN. on: the first two have one for today with its alarm, and only one, FIXED. In both arms couples from before or from Create-a-Sim are left alone.",
+    "switches": [
+      "tripanniversary"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripanniversary": false
+        },
+        "mustMatch": "\"tripanniversary\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripAnniversaryCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripAnniversaryCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripAnniversaryCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripAnniversaryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripanniversary": true
+        },
+        "mustMatch": "\"tripanniversary\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripAnniversaryCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripAnniversaryCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripAnniversaryCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripAnniversaryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripAnniversaryCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripanniversary": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "tripanniversary force (switch off): home from a trip: married True, wedding anniversary False, for today and with its alarm False, with a spouse met on the trip False and False, the same after the second copy True; married before the trip: left alone True, in Create-a-Sim: True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "tripanniversary force (switch on): home from a trip: married True, wedding anniversary True, for today and with its alarm True, with a spouse met on the trip True and True, the same after the second copy True; married before the trip: left alone True, in Create-a-Sim: True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tripanniversary result (switch off): would 123910=1, done 123911=0, errors 123912=0"
+        ],
+        "noMatch": [
+          "tripanniversary result (switch off): would 123910=0, done 123911=0, errors 123912=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "tripanniversary force (switch on): home from a trip: married True, wedding anniversary True, for today and with its alarm True, with a spouse met on the trip True and True, the same after the second copy True; married before the trip: left alone True, in Create-a-Sim: True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "tripanniversary force (switch on): home from a trip: married True, wedding anniversary True, for today and with its alarm True, with a spouse met on the trip True and True, the same after the second copy True; married before the trip: left alone True, in Create-a-Sim: True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "tripanniversary result (switch on): would 123910=0, done 123911=1, errors 123912=0"
+        ],
+        "noMatch": [
+          "tripanniversary result (switch on): would 123910=0, done 123911=1, errors 123912=2",
+          "tripanniversary result (switch on): would 123910=0, done 123911=0, errors 123912=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "tripanniversary make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "tripanniversary make (switch off): not found"
+        ]
+      },
+      "taken away, failed 0": {
+        "match": [
+          "tripanniversary clean (switch off): taken away, failed 0"
+        ],
+        "noMatch": [
+          "tripanniversary clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "revivedschool-force",
+    "bug": "a child brought back to life has no school (docs/12725)",
+    "fix": "ts3fixes FairTalks.cs: revivedschool (default on, EA bug fix), docs/12725",
+    "save": "any world",
+    "note": "Base game, a town with a school. Build mode and loads stay out of the test, they heal it. Source FairTalks.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A test child with a school dies and is brought back with the game's own steps, as the Reanimate spell does. off: no school, BROKEN. on: an elementary school with its place, FIXED.",
+    "switches": [
+      "revivedschool"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "revivedschool": false
+        },
+        "mustMatch": "\"revivedschool\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RevivedSchoolCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RevivedSchoolCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "school lost by death True, ghost True, alive again True; asked True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RevivedSchoolCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RevivedSchoolCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RevivedSchoolCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "revivedschool": true
+        },
+        "mustMatch": "\"revivedschool\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RevivedSchoolCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RevivedSchoolCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "school lost by death True, ghost True, alive again True; asked True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RevivedSchoolCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RevivedSchoolCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RevivedSchoolCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RevivedSchoolCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "revivedschool": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "revivedschool look (switch off): the child is alive True, has a school again False, with a place to go to False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "revivedschool look (switch on): the child is alive True, has a school again True, with a place to go to True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "revivedschool result (switch off): would 123920=1, done 123921=0, errors 123922=0"
+        ],
+        "noMatch": [
+          "revivedschool result (switch off): would 123920=0, done 123921=0, errors 123922=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "revivedschool look (switch on): the child is alive True, has a school again True, with a place to go to True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "revivedschool look (switch on): the child is alive True, has a school again True, with a place to go to True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "revivedschool result (switch on): would 123920=0, done 123921=1, errors 123922=0"
+        ],
+        "noMatch": [
+          "revivedschool result (switch on): would 123920=0, done 123921=1, errors 123922=2",
+          "revivedschool result (switch on): would 123920=0, done 123921=0, errors 123922=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "revivedschool make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "revivedschool make (switch off): not found"
+        ]
+      },
+      "school lost by death True, ghost True, alive again True; asked True": {
+        "match": [
+          "revivedschool force (switch off): school lost by death True, ghost True, alive again True; asked True"
+        ],
+        "noMatch": [
+          "revivedschool force (switch off): not found"
+        ]
+      },
+      "taken away, failed 0": {
+        "match": [
+          "revivedschool clean (switch off): taken away, failed 0"
+        ],
+        "noMatch": [
+          "revivedschool clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
