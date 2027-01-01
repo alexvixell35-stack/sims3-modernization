@@ -195,6 +195,8 @@ namespace Ts3Fixes
                 case "chessdefeated": return EpLive(typeof(B12CdHook), 1, "sCdRank", sCdRank, typeof(int), "sCdBest", sCdBest, typeof(int), "sCdWho", sCdWho, null, "sCdBest", sCdBest, null);
                 case "chestuselist": return EpLive(typeof(ChestUseListHook), 0);
                 case "childleavestalk": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TkmByeHook), 0, "sTkmSim", sTkmSim, null), EpLive(typeof(TkmCleanHook), 0)), EpLive(typeof(TkmEndHook), 0)), EpLive(typeof(TkmIconHook), 0)), EpLive(typeof(TkmLeaveHook), 0)), EpLive(typeof(TkmPlayHook), 0));
+                case "chipprice": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ChwBuyHook), 0), EpLive(typeof(ChwDayHook), 0)), EpLive(typeof(ChwMoveHook), 0, "sChwList", sChwList, null)), EpLive(typeof(ChwTripHook), 1));
+                case "chipworth": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ChwBuyHook), 0), EpLive(typeof(ChwDayHook), 0)), EpLive(typeof(ChwMoveHook), 0, "sChwList", sChwList, null)), EpLive(typeof(ChwTripHook), 1));
                 case "cleandefer": return EpLive(typeof(CdHook), 1);
                 case "cleandeferhh": return EpLive(typeof(CdHook), 1);
                 case "cleandeferlog": return EpLive(typeof(CdHook), 1);
@@ -873,6 +875,7 @@ namespace Ts3Fixes
                 case "ptopayevent": return EpLive(typeof(PpeHook), 3);
                 case "puddlereach": return EpLive(typeof(PrTestHook), 1);
                 case "punisherbot": return EpLive(typeof(PnbHook), 1, "sPnbOwner", sPnbOwner, null);
+                case "pupilsstay": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ChwBuyHook), 0), EpLive(typeof(ChwDayHook), 0)), EpLive(typeof(ChwMoveHook), 0, "sChwList", sChwList, null)), EpLive(typeof(ChwTripHook), 1));
                 case "purgeurnhome": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FtkDeathHook), 0), EpLive(typeof(FtkExpandHook), 0)), EpLive(typeof(FtkMarryHook), 0)), EpLive(typeof(FtkPurgeHook), 0)), EpLive(typeof(FtkSpouseHook), 0)), EpLive(typeof(FtkTreeHook), 0));
                 case "pushwaitskip": return EpLive(typeof(PwHook), 1);
                 case "putawaydestroy": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
@@ -1029,6 +1032,7 @@ namespace Ts3Fixes
                 case "singedreact": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BfxLoadHook), 1), EpLive(typeof(BfxMentalHook), 1)), EpLive(typeof(BfxNapHook), 1)), EpLive(typeof(BfxPlantHook), 1)), EpLive(typeof(BfxSingedHook), 1)), EpLive(typeof(BfxStoreHook), 1));
                 case "singedreacthh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BfxLoadHook), 1), EpLive(typeof(BfxMentalHook), 1)), EpLive(typeof(BfxNapHook), 1)), EpLive(typeof(BfxPlantHook), 1)), EpLive(typeof(BfxSingedHook), 1)), EpLive(typeof(BfxStoreHook), 1));
                 case "singedtwin": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(M4dFightHook), 0), EpLive(typeof(M4dMirrorHook), 0)), EpLive(typeof(M4dRoutineHook), 0)), EpLive(typeof(M4dSonicHook), 0)), EpLive(typeof(M4dSwagHook), 0, "sM4dSwagSoh", sM4dSwagSoh, null)), EpLive(typeof(M4dWolfHook), 0));
+                case "singwishes": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ChwBuyHook), 0), EpLive(typeof(ChwDayHook), 0)), EpLive(typeof(ChwMoveHook), 0, "sChwList", sChwList, null)), EpLive(typeof(ChwSingHook), 0)), EpLive(typeof(ChwTripHook), 1));
                 case "sinkfree": return EpJoin(EpLive(typeof(SnfHook), 1), EpLive(typeof(SnfWashHook), 1));
                 case "sinkfreehh": return EpLive(typeof(SnfHook), 1);
                 case "sinkfreelog": return EpJoin(EpLive(typeof(SnfHook), 1), EpLive(typeof(SnfWashHook), 1));

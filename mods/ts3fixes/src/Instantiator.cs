@@ -622,9 +622,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kMarryMoveInventory = true;  // marrymoveinventory (docs/2042): a household a marriage or merge empties hands its family and fridge inventory to the other household (EA's BinCommon.MoveInventoryInto, as Edit Town); never with the active household
         [Tunable] public static bool kMarryMoveInventoryHh = true;   // marrymoveinventoryhh, default ON: marrymoveinventory with the player's household in the move
         [Tunable] public static bool kBoardingMoveIn = false;  // boardingmovein (docs/2042): a boarding-school pupil that stays in its household is not pulled out of school or instantiated by a move; never household Sims
-        [Tunable] public static bool kBoardingMoveInHh = false;   // boardingmoveinhh, default ON: boardingmovein for household pupils too
+        [Tunable] public static bool kBoardingMoveInHh = false;   // boardingmoveinhh, default OFF: boardingmovein for household pupils too
         [Tunable] public static bool kAutoMoveLotPick = false;  // automovelotpick (docs/2042): the automatic move skips private / player-ownable, apartment and dormitory lots (EA's NPC move-in exclusions); never household, selected or unknown-scope Sims
-        [Tunable] public static bool kAutoMoveLotPickHh = false;   // automovelotpickhh (docs/2048), default ON: automovelotpick for the player's Sims moving out automatically
+        [Tunable] public static bool kAutoMoveLotPickHh = false;   // automovelotpickhh (docs/2048), default OFF: automovelotpick for the player's Sims moving out automatically
         [Tunable] public static bool kPrivateLotCarpool = true;  // privatelotcarpool (docs/2042): after Move To This Lot every Sim of the household gets EA's carpool and school-bus reschedule (EA: the leader only); never the active household
         [Tunable] public static bool kPrivateLotCarpoolHh = true;   // privatelotcarpoolhh, default ON: privatelotcarpool for the player's household (every Move To This Lot)
         [Tunable] public static bool kAutoMoveInventory = true;  // automoveinventory (docs/2042): Sims that move out automatically keep their inventory (EA hands it to a staying Sim as for the bin and destroys phones and beepers); never household Sims
@@ -1457,6 +1457,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpOccultPick = true;    // spoccultpick (docs/588 B10 §9): story occult removals pick a random occult Sim, not always the first
         [Tunable] public static bool kTownMatch = true;    // ON by default (better choice for NPCs); townmatch (docs/12385): befriend, antagonize and romance actions choose among up to 4 valid Sims by EA's own random + trait + star sign score
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
+        [Tunable] public static bool kChipPrice = true;  // ON by default (EA bug fix); chipprice (docs/12730): a trait chip sold or bought at the bot shop counts with its own value
+        [Tunable] public static bool kChipWorth = true;  // ON by default (EA bug fix); chipworth (docs/12730): a trait chip carried on a trip keeps its value
+        [Tunable] public static bool kPupilsStay = true;  // ON by default (EA bug fix); pupilsstay (docs/12730): a merge in Edit Town leaves the pupils of the receiving family at boarding school
+        [Tunable] public static bool kSingWishes = true;  // ON by default (EA bug fix); singwishes (docs/12730): the four Sing-A-Gram wishes are offered to a singer who knows that kind
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)

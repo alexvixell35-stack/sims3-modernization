@@ -115,9 +115,21 @@ namespace Ts3Fixes
         }
         public class BEp2Cg2
         {
-            public static int ValueHook(object obj, SimDescription desc) { return CgValue(2, obj, desc, ValueOrig); }
+            public static int ValueHook(object obj, SimDescription desc)
+            {
+                int mark = ChwMark();  // chipprice (ChipsWorth.cs): a trait chip counts with its own value
+                try { ChwLendItem(obj); return ValueHook_v037(obj, desc); }
+                finally { ChwBack(mark); }
+            }
+            public static int ValueHook_v037(object obj, SimDescription desc) { return CgValue(2, obj, desc, ValueOrig); }
             public static int ValueOrig(object obj, SimDescription desc) { return 0; } // BotShopRegister.GetValueOfSale
-            public static float ChanceHook(Sim actor, object obj) { return CgChance(2, actor, obj, ChanceOrig); }
+            public static float ChanceHook(Sim actor, object obj)
+            {
+                int mark = ChwMark();
+                try { ChwLendItem(obj); return ChanceHook_v037(actor, obj); }
+                finally { ChwBack(mark); }
+            }
+            public static float ChanceHook_v037(Sim actor, object obj) { return CgChance(2, actor, obj, ChanceOrig); }
             public static float ChanceOrig(Sim actor, object obj) { return 0f; } // BotShopRegister.GetChanceOfSale
         }
 
