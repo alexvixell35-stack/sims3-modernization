@@ -55,6 +55,10 @@ Fix: the share in the table always equals the flag.
 looks again until the next sunset. Fix: one sim minute after it ends at night, EA's own `SunsetCallback` runs for a living adult
 vampire without night benefits. The minute keeps the moodlet list unchanged while EA is removing from it.
 
+All three places that ask for the night here (export, return from a trip, end of Too Much Sun) use the world's fixed sunset and sunrise, the
+hours of the two alarms, and not `SimClock.IsNightTime`. With `darkisnight` (docs/12702) that one also says yes in the dark hours of a winter
+day, and the share would be given twice. (1 Jan 2027, not yet run in game)
+
 ## Existing saves
 
 Not repaired. A leftover -3, -1 or +1 cannot be told from a real bonus with certainty: traits, moodlets, skill challenges and

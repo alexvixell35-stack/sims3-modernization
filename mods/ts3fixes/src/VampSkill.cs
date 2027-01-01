@@ -63,6 +63,10 @@ namespace Ts3Fixes
         // 0 = EA is right, 1 = take it back (EA would not), -1 = EA would take back a share that was never added.
         internal static int VssOwed(bool added, bool vampireNow) { return added == vampireNow ? 0 : added ? 1 : -1; }
 
+        // Is it night by the world's fixed hours? The alarms that give and take the night share ring at these, so nothing else may decide about
+        // it: another fix may let SimClock.IsNightTime follow the sky of the season.
+        static bool VsnNight() { return SimClock.IsTimeBetweenTimes(SimClock.HoursPassedOfDay, World.GetSunsetTime(), World.GetSunriseTime()); }
+
         static bool VssIsSlow(BuffInstance bi) { return bi != null && bi.mBuffName == BuffSleepy.kSlowBuffName; }
 
         static void VssTakeSlow(SkillManager m)
@@ -125,7 +129,7 @@ namespace Ts3Fixes
                 {
                     SimDescription d = m.ActorDescription;
                     Sim s = d != null ? d.CreatedSim : null;
-                    bool guess = s == null ? d != null && d.IsVampire && SimClock.IsNightTime() : s.BuffManager.HasElement(BuffNames.VampiricVigor);
+                    bool guess = s == null ? d != null && d.IsVampire && VsnNight() : s.BuffManager.HasElement(BuffNames.VampiricVigor);
                     OccultVampire o = VnsOccult(d);
                     bool night = o != null && o.AppliedNightBenefits;
                     bool slow = s != null && VssIsSlow(s.BuffManager.GetElement(BuffNames.Sleepy));
@@ -164,7 +168,7 @@ namespace Ts3Fixes
                     if (o == null || !o.AppliedNightBenefits) return;
                     if (!ShortcutOn("vampnightskill")) { c[kVnsWould]++; return; }
                     // still night with the Sim in the world: the share goes on until sunrise takes it back
-                    if (m.ActorDescription.CreatedSim != null && SimClock.IsNightTime()) VnsAddNight(m);
+                    if (m.ActorDescription.CreatedSim != null && VsnNight()) VnsAddNight(m);
                     else sVnsFlag.SetValue(o, false);
                     c[kVnsFixed]++;
                 }
@@ -208,7 +212,7 @@ namespace Ts3Fixes
             SimDescription d = s != null && !s.HasBeenDestroyed ? s.SimDescription : null;
             if (d == null || d.CreatedSim != s || !d.IsVampire || !d.YoungAdultOrAbove || (d.DeathStyle != SimDescription.DeathType.None && !d.IsGhost)) return null;
             OccultVampire o = VnsOccult(d);
-            return o != null && !o.AppliedNightBenefits && SimClock.IsNightTime() ? o : null;
+            return o != null && !o.AppliedNightBenefits && VsnNight() ? o : null;
         }
 
         class VnlLater
