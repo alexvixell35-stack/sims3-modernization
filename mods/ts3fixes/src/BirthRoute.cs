@@ -75,6 +75,42 @@ namespace Ts3Fixes
             }
             if (sBrBroadcast == null || sBrContractions == null) AppliedLog().Add("birthroute: Pregnancy alarm fields not found, HaveTheBaby not patched");
             else Patch(typeof(Pregnancy), "HaveTheBaby", typeof(BrPregnancyHook), "HaveHook", "HaveOrig");
+            World.OnWorldQuitEventHandler -= BrWorldQuit;
+            World.OnWorldQuitEventHandler += BrWorldQuit;
+        }
+
+        // ---------- a world quit (docs/12692) ----------
+        // The attempts belong to the world that is left. The same save loaded again has the same mother, so without this every replayed
+        // birth counted on, and the fourth one waited an hour and then changed its kind. A trip, or a look at another town in Edit Town,
+        // comes back to the same births and the same alarms: kept. Who quits to the menu while the other town is open does not come back, and
+        // EA clears its Edit Town data only later, in the menu: the state of the game tells this quit (Leave In World) from a switch of towns. The watchdog alarm itself is the save's and is never removed here; one
+        // from before the load only calls HaveTheBaby again, which F3 answers.
+        internal const int kBrQuit = 122720;  // births on record (switch off) / forgotten / errors
+        static readonly FieldInfo sBrGame = typeof(GameStates).GetField("sSingleton", BindingFlags.Static | BindingFlags.NonPublic),
+            sBrMachine = typeof(GameStates).GetField("mStateMachine", kInstAll);
+        internal static bool BrQuitForgets(bool toMenu, bool travelling, bool otherTown) { return toMenu || (!travelling && !otherTown); }
+
+        // EA's "Leave In World" is the way to the main menu only; trips and Edit Town leave by states of their own.
+        static bool BrToMenu()
+        {
+            object game = sBrGame == null ? null : sBrGame.GetValue(null);
+            StateMachine m = game == null || sBrMachine == null ? null : sBrMachine.GetValue(game) as StateMachine;
+            return m != null && (m.CurStateId == (int)GameState.LeaveInWorld || (m.CurStateId == (int)GameState.InWorld && m.PendingStateId == (int)GameState.LeaveInWorld));
+        }
+
+        static void BrWorldQuit(object sender, EventArgs e)
+        {
+            int[] c = PatchCounters();
+            try
+            {
+                int n = Math.Max(sBr.Count, sBirthFails.Count);
+                if (n == 0 || !BrQuitForgets(BrToMenu(), GameStates.IsTravelling, GameStates.IsEditingOtherTown)) return;
+                if (!ShortcutOn("birthroute")) { c[kBrQuit] += n; return; }
+                sBr.Clear();
+                sBirthFails.Clear();
+                c[kBrQuit + 1] += n;
+            }
+            catch (Exception) { c[kBrQuit + 2]++; }
         }
 
         // ---------- F6: birth routes are never cut ----------

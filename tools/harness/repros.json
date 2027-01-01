@@ -316926,6 +316926,501 @@
     }
   },
   {
+    "id": "localwish-force",
+    "bug": "after a trip one wish about a local stops the care of all wishes of that Sim (docs/12692)",
+    "fix": "ts3fixes TripLoose.cs: localwish (default on, EA bug fix), docs/12692",
+    "save": "any world",
+    "note": "Generations (EP4), Supernatural (EP7) and Late Night (EP3) installed, for the three wishes. A grown Sim of the family whose home world this is. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A wish \"Give ... what for\" about a mini Sim is promised, and next to it one that has to be thrown away; the game updates the wishes. off: the update breaks off (not seen from outside, because dnpupdateguard is on), the retest stays due and the second wish stays, BROKEN. on: it goes through, the second wish is gone and the first stays; the answers by age are the game's own, a promised wish whose check fails stays, a script reset goes on, FIXED.",
+    "switches": [
+      "localwish"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "localwish": false
+        },
+        "mustMatch": "\"localwish\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LocalwishCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LocalwishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "localwish": true
+        },
+        "mustMatch": "\"localwish\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LocalwishCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LocalwishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "localwish": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "localwish force (switch off): update went through, retest still due True, wish kept True, neighbour looked after False; adult NullReferenceException, child NullReferenceException; snub child NullReferenceException, teen NullReferenceException, adult NullReferenceException; star NullReferenceException; other check fails: promised InvalidOperationException, new InvalidOperationException, reset ResetException; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "localwish force (switch on): update went through, retest still due False, wish kept True, neighbour looked after True; adult BecomeActive, child BecomeActiveButNonVisible; snub child BecomeActiveButNonVisible, teen BecomeActive, adult ThrowAway; star BecomeActive; other check fails: promised BecomeActive, new ThrowAway, reset ResetException; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "localwish result (switch off): would 122700=1, done 122701=0, errors 122702=0"
+        ],
+        "noMatch": [
+          "localwish result (switch off): would 122700=0, done 122701=0, errors 122702=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "localwish force (switch on): update went through, retest still due False, wish kept True, neighbour looked after True; adult BecomeActive, child BecomeActiveButNonVisible; snub child BecomeActiveButNonVisible, teen BecomeActive, adult ThrowAway; star BecomeActive; other check fails: promised BecomeActive, new ThrowAway, reset ResetException; verdict: FIXED"
+        ],
+        "noMatch": [
+          "localwish force (switch on): update went through, retest still due False, wish kept True, neighbour looked after True; adult BecomeActive, child BecomeActiveButNonVisible; snub child BecomeActiveButNonVisible, teen BecomeActive, adult ThrowAway; star BecomeActive; other check fails: promised BecomeActive, new ThrowAway, reset ResetException; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "localwish result (switch on): would 122700=0, done 122701=1, errors 122702=0"
+        ],
+        "noMatch": [
+          "localwish result (switch on): would 122700=0, done 122701=1, errors 122702=2",
+          "localwish result (switch on): would 122700=0, done 122701=0, errors 122702=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gifttravel-force",
+    "bug": "wedding gifts of mornings at university or in the future are lost (docs/12692)",
+    "fix": "ts3fixes TripLoose.cs: gifttravel (default on, EA bug fix), docs/12692",
+    "save": "any world",
+    "note": "Generations (EP4) installed. The family has a mailbox and a grown Sim; a friend, and a spouse where there is none, are made and removed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The gift alarm rings in the future and at university with a friend who lives there: one parcel each, nothing noted, in both arms. Then with nobody there who can give: in World Adventures, in the future and at university, and the couple comes home. off: only World Adventures is noted, no parcel, BROKEN. on: each is noted, one parcel in the mailbox, FIXED.",
+    "switches": [
+      "gifttravel"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gifttravel": false
+        },
+        "mustMatch": "\"gifttravel\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GifttravelCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GifttravelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gifttravel": true
+        },
+        "mustMatch": "\"gifttravel\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GifttravelCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GifttravelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gifttravel": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "gifttravel force (switch off): friend likes enough True; friend lives there: parcels future 1, university 1, mornings noted 0; spouse left at home: morning noted 0, error ArgumentNullException; friend at home: mornings noted Egypt 1, future 0, university 0; parcels abroad 0, back home 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "gifttravel force (switch on): friend likes enough True; friend lives there: parcels future 1, university 1, mornings noted 0; spouse left at home: morning noted 1, error none; friend at home: mornings noted Egypt 1, future 1, university 1; parcels abroad 0, back home 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gifttravel result (switch off): would 122710=1, done 122711=0, errors 122712=0"
+        ],
+        "noMatch": [
+          "gifttravel result (switch off): would 122710=0, done 122711=0, errors 122712=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "gifttravel force (switch on): friend likes enough True; friend lives there: parcels future 1, university 1, mornings noted 0; spouse left at home: morning noted 1, error none; friend at home: mornings noted Egypt 1, future 1, university 1; parcels abroad 0, back home 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "gifttravel force (switch on): friend likes enough True; friend lives there: parcels future 1, university 1, mornings noted 0; spouse left at home: morning noted 1, error none; friend at home: mornings noted Egypt 1, future 1, university 1; parcels abroad 0, back home 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "gifttravel result (switch on): would 122710=0, done 122711=1, errors 122712=0"
+        ],
+        "noMatch": [
+          "gifttravel result (switch on): would 122710=0, done 122711=1, errors 122712=2",
+          "gifttravel result (switch on): would 122710=0, done 122711=0, errors 122712=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "birthroute-force",
+    "bug": "births replayed by loading the same save count on, and the fourth one changes its kind (docs/12692)",
+    "fix": "ts3fixes BirthQuit.cs: birthroute (default on, EA bug fix), docs/12692",
+    "save": "any world",
+    "note": "Any world. The switch is an old one; only its part at a world quit is tested. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A mother with three tries on record; the quit handler runs as on a trip, as on the way to another town, as for the menu from that town and as for the menu from home. off: the record stays, the next birth waits 60 minutes and is the other kind, BROKEN. on: the trip and the switch of towns keep it, both quits to the menu forget it, the alarm stays, FIXED.",
+    "switches": [
+      "birthroute"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "birthroute": false
+        },
+        "mustMatch": "\"birthroute\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BirthQuitCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BirthQuitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "birthroute": true
+        },
+        "mustMatch": "\"birthroute\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BirthQuitCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BirthQuitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "birthroute": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "birthquit force (switch off): three tries on record: attempts 3, waits 60 min, kind 1; after a trip's quit the same; after a switch to another town the same; after a quit to the menu from there attempts 3, waits 60 min, kind 1; after a quit to the menu from home attempts 3, waits 60 min, kind 1, records 2; watchdog alarm untouched True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "birthquit force (switch on): three tries on record: attempts 3, waits 60 min, kind 1; after a trip's quit the same; after a switch to another town the same; after a quit to the menu from there attempts 0, waits 0 min, kind 0; after a quit to the menu from home attempts 0, waits 0 min, kind 0, records 0; watchdog alarm untouched True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "birthquit result (switch off): would 122720=1, done 122721=0, errors 122722=0"
+        ],
+        "noMatch": [
+          "birthquit result (switch off): would 122720=0, done 122721=0, errors 122722=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "birthquit force (switch on): three tries on record: attempts 3, waits 60 min, kind 1; after a trip's quit the same; after a switch to another town the same; after a quit to the menu from there attempts 0, waits 0 min, kind 0; after a quit to the menu from home attempts 0, waits 0 min, kind 0, records 0; watchdog alarm untouched True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "birthquit force (switch on): three tries on record: attempts 3, waits 60 min, kind 1; after a trip's quit the same; after a switch to another town the same; after a quit to the menu from there attempts 0, waits 0 min, kind 0; after a quit to the menu from home attempts 0, waits 0 min, kind 0, records 0; watchdog alarm untouched True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "birthquit result (switch on): would 122720=0, done 122721=1, errors 122722=0"
+        ],
+        "noMatch": [
+          "birthquit result (switch on): would 122720=0, done 122721=1, errors 122722=2",
+          "birthquit result (switch on): would 122720=0, done 122721=0, errors 122722=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
