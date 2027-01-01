@@ -316926,6 +316926,1532 @@
     }
   },
   {
+    "id": "askawake-force",
+    "bug": "asking to ride another family's horse ends without a word when the nearest family member is asleep (docs/12680)",
+    "fix": "ts3fixes SecondPick.cs: askawake (default on, EA bug fix), docs/12680",
+    "save": "any world",
+    "note": "Pets (EP5) installed, the selected Sim is on its home lot. Source SecondPick.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A test family with a horse and two women. The mark \"asleep\" is set on the nearest, then on both. off: the sleeper is asked, BROKEN. on: the other one is asked, and with both asleep the entry is grey with the game's text, FIXED. Both arms: awake, the nearest is asked.",
+    "switches": [
+      "askawake"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "askawake": false
+        },
+        "mustMatch": "\"askawake\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AskAwakeCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AskAwakeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AskAwakeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "askawake": true
+        },
+        "mustMatch": "\"askawake\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AskAwakeCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AskAwakeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AskAwakeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AskAwakeCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "askawake": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "askawake force (switch off): both awake: offered True, asked the nearest; the nearest asleep: offered True, asked the nearest; both asleep: offered True, asked the nearest; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "askawake force (switch on): both awake: offered True, asked the nearest; the nearest asleep: offered True, asked the other one; both asleep: offered False (nobody around to ask), asked nobody; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "askawake result (switch off): would 122130=1, done 122131=0, errors 122132=0"
+        ],
+        "noMatch": [
+          "askawake result (switch off): would 122130=0, done 122131=0, errors 122132=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "askawake force (switch on): both awake: offered True, asked the nearest; the nearest asleep: offered True, asked the other one; both asleep: offered False (nobody around to ask), asked nobody; verdict: FIXED"
+        ],
+        "noMatch": [
+          "askawake force (switch on): both awake: offered True, asked the nearest; the nearest asleep: offered True, asked the other one; both asleep: offered False (nobody around to ask), asked nobody; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "askawake result (switch on): would 122130=0, done 122131=1, errors 122132=0"
+        ],
+        "noMatch": [
+          "askawake result (switch on): would 122130=0, done 122131=1, errors 122132=2",
+          "askawake result (switch on): would 122130=0, done 122131=0, errors 122132=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "askawake make (switch off): ready True"
+        ],
+        "noMatch": [
+          "askawake make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "freestation-force",
+    "bug": "a makeover by the salon's stylist fails at a taken station while another is free (docs/12680)",
+    "fix": "ts3fixes SecondPick.cs: freestation (default on, EA bug fix), docs/12680",
+    "save": "any world",
+    "note": "Ambitions (EP2) installed, no other styling station at home, the selected Sim is on its home lot. Source SecondPick.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The order on the stylist once with the near station taken, once with it free but taken before the customer arrives. off: sent to the taken one, and she gives up at the station after the walk, BROKEN. on: sent to the free one both times, FIXED. Both arms: the mod has to have met a taken station twice, at the order and with the customer standing at the station; an order that ends for another reason gives SETUP.",
+    "switches": [
+      "freestation"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "StylingStation",
+          "name": "station",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a styling station on the home lot; the check makes a second one like it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "freestation": false
+        },
+        "mustMatch": "\"freestation\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeStationCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeStationCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 8,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FreeStationCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 180,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeStationCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeStationCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "freestation": true
+        },
+        "mustMatch": "\"freestation\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeStationCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeStationCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 8,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FreeStationCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 180,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeStationCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeStationCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeStationCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "freestation": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "freestation look (switch off): nearest station taken: sent to the free one False; nearest free: sent to it True; taken during the walk: went on to the free one False, taken stations met 2; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "freestation look (switch on): nearest station taken: sent to the free one True; nearest free: sent to it True; taken during the walk: went on to the free one True, taken stations met 2; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "freestation result (switch off): would 122140=1, done 122141=0, errors 122142=0"
+        ],
+        "noMatch": [
+          "freestation result (switch off): would 122140=0, done 122141=0, errors 122142=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "freestation look (switch on): nearest station taken: sent to the free one True; nearest free: sent to it True; taken during the walk: went on to the free one True, taken stations met 2; verdict: FIXED"
+        ],
+        "noMatch": [
+          "freestation look (switch on): nearest station taken: sent to the free one True; nearest free: sent to it True; taken during the walk: went on to the free one True, taken stations met 2; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "freestation result (switch on): would 122140=0, done 122141=1, errors 122142=0"
+        ],
+        "noMatch": [
+          "freestation result (switch on): would 122140=0, done 122141=1, errors 122142=2",
+          "freestation result (switch on): would 122140=0, done 122141=0, errors 122142=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "freestation force (switch off): ready True"
+        ],
+        "noMatch": [
+          "freestation force (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "freepethouse-force",
+    "bug": "two pets give up at a taken pet house while another is free (docs/12680)",
+    "fix": "ts3fixes SecondPick.cs: freepethouse (default on, EA bug fix), docs/12680",
+    "save": "any world",
+    "note": "Pets (EP5) installed, no other pet house at home, the selected Sim is on its home lot. Source SecondPick.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's step after two dogs agreed, with the near house free, with a third dog in it, and with both taken. off: the taken one is chosen, BROKEN. on: the free one, FIXED. Both arms: the nearest when all are free or all are taken.",
+    "switches": [
+      "freepethouse"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PetHouse",
+          "name": "pethouse",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a pet house on the home lot; the check makes a second one like it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "freepethouse": false
+        },
+        "mustMatch": "\"freepethouse\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreePetHouseCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreePetHouseCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreePetHouseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "freepethouse": true
+        },
+        "mustMatch": "\"freepethouse\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreePetHouseCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreePetHouseCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreePetHouseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreePetHouseCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "freepethouse": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "freepethouse force (switch off): both free: the nearest True; a third dog in the nearest: the nearest True, the free one False; both taken: the nearest True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "freepethouse force (switch on): both free: the nearest True; a third dog in the nearest: the nearest False, the free one True; both taken: the nearest True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "freepethouse result (switch off): would 122150=1, done 122151=0, errors 122152=0"
+        ],
+        "noMatch": [
+          "freepethouse result (switch off): would 122150=0, done 122151=0, errors 122152=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "freepethouse force (switch on): both free: the nearest True; a third dog in the nearest: the nearest False, the free one True; both taken: the nearest True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "freepethouse force (switch on): both free: the nearest True; a third dog in the nearest: the nearest False, the free one True; both taken: the nearest True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "freepethouse result (switch on): would 122150=0, done 122151=1, errors 122152=0"
+        ],
+        "noMatch": [
+          "freepethouse result (switch on): would 122150=0, done 122151=1, errors 122152=2",
+          "freepethouse result (switch on): would 122150=0, done 122151=0, errors 122152=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "freepethouse make (switch off): ready True"
+        ],
+        "noMatch": [
+          "freepethouse make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "coolnesspets-force",
+    "bug": "Ask to Endorse Coolness offers dogs, cats and horses (docs/12680)",
+    "fix": "ts3fixes SecondPick.cs: coolnesspets (default on, EA bug fix), docs/12680",
+    "save": "any world",
+    "note": "University (EP9) and Pets (EP5) installed, the selected Sim is on its home lot. Source SecondPick.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A woman is friends with a grown dog, then with another woman too. off: the dog is offered both times, BROKEN. on: no entry, then only the woman, FIXED.",
+    "switches": [
+      "coolnesspets"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coolnesspets": false
+        },
+        "mustMatch": "\"coolnesspets\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoolnessPetsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoolnessPetsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoolnessPetsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coolnesspets": true
+        },
+        "mustMatch": "\"coolnesspets\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoolnessPetsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoolnessPetsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoolnessPetsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoolnessPetsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coolnesspets": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "coolnesspets force (switch off): her friends are a dog True: offered True, people 0, pets 1; and a woman True: offered True, people 1, pets 1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "coolnesspets force (switch on): her friends are a dog True: offered False, people 0, pets 0; and a woman True: offered True, people 1, pets 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "coolnesspets result (switch off): would 122160=1, done 122161=0, errors 122162=0"
+        ],
+        "noMatch": [
+          "coolnesspets result (switch off): would 122160=0, done 122161=0, errors 122162=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "coolnesspets force (switch on): her friends are a dog True: offered False, people 0, pets 0; and a woman True: offered True, people 1, pets 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "coolnesspets force (switch on): her friends are a dog True: offered False, people 0, pets 0; and a woman True: offered True, people 1, pets 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "coolnesspets result (switch on): would 122160=0, done 122161=1, errors 122162=0"
+        ],
+        "noMatch": [
+          "coolnesspets result (switch on): would 122160=0, done 122161=1, errors 122162=2",
+          "coolnesspets result (switch on): would 122160=0, done 122161=0, errors 122162=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "coolnesspets make (switch off): ready True"
+        ],
+        "noMatch": [
+          "coolnesspets make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cakelittleones-force",
+    "bug": "a couple waits at the wedding cake for a toddler as for a guest (docs/12680)",
+    "fix": "ts3fixes SecondPick.cs: cakelittleones (default on, EA bug fix), docs/12680",
+    "save": "any world",
+    "note": "A town with a lot without people. The selected Sim is on its home lot. Source SecondPick.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game calls the guests and looks once whether to cut, the partner being there. off: with only a toddler there they wait, BROKEN. on: they cut, FIXED. Both arms: with a grown guest they wait.",
+    "switches": [
+      "cakelittleones"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "WeddingCake",
+          "name": "cake",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a wedding cake at home; the check makes one like it on an empty lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cakelittleones": false
+        },
+        "mustMatch": "\"cakelittleones\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakeLittleOnesCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakeLittleOnesCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakeLittleOnesCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakeLittleOnesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cakelittleones": true
+        },
+        "mustMatch": "\"cakelittleones\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakeLittleOnesCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakeLittleOnesCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakeLittleOnesCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakeLittleOnesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakeLittleOnesCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cakelittleones": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "cakelittleones look (switch off): a toddler there: guests called True, cuts at once False; a grown guest there too: guests called True, cuts at once False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "cakelittleones look (switch on): a toddler there: guests called True, cuts at once True; a grown guest there too: guests called True, cuts at once False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cakelittleones result (switch off): would 122170=1, done 122171=0, errors 122172=0"
+        ],
+        "noMatch": [
+          "cakelittleones result (switch off): would 122170=0, done 122171=0, errors 122172=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "cakelittleones look (switch on): a toddler there: guests called True, cuts at once True; a grown guest there too: guests called True, cuts at once False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "cakelittleones look (switch on): a toddler there: guests called True, cuts at once True; a grown guest there too: guests called True, cuts at once False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "cakelittleones result (switch on): would 122170=0, done 122171=1, errors 122172=0"
+        ],
+        "noMatch": [
+          "cakelittleones result (switch on): would 122170=0, done 122171=1, errors 122172=2",
+          "cakelittleones result (switch on): would 122170=0, done 122171=0, errors 122172=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "cakelittleones force (switch off): ready True"
+        ],
+        "noMatch": [
+          "cakelittleones force (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "caughtworker-force",
+    "bug": "caught at WooHoo in a building while the partner works there ends in a script error (docs/12680)",
+    "fix": "ts3fixes SecondPick.cs: caughtworker (default on, EA bug fix), docs/12680",
+    "save": "any world",
+    "note": "Any town with a rabbit hole building, the selected Sim is on its home lot. Source SecondPick.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "One step of the game's visit with the caught roll at 100 percent. off: the step breaks off with an error when the partner works, BROKEN. on: it runs to its end, the partner is embarrassed, dressed and goes on working, FIXED. Both arms: a partner on a visit is undressed and sent out as before.",
+    "switches": [
+      "caughtworker"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caughtworker": false
+        },
+        "mustMatch": "\"caughtworker\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaughtWorkerCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaughtWorkerCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaughtWorkerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caughtworker": true
+        },
+        "mustMatch": "\"caughtworker\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaughtWorkerCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaughtWorkerCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaughtWorkerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaughtWorkerCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caughtworker": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "caughtworker force (switch off): partner at work: both at it True, caught and undressed True, step to its end False (NullReferenceException), partner embarrassed True, stays True, dressed True, still the partner True; partner on a visit: both at it True, caught and undressed True, step to its end True (no error), partner embarrassed True, stays False, dressed False, still the partner True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "caughtworker force (switch on): partner at work: both at it True, caught and undressed True, step to its end True (no error), partner embarrassed True, stays True, dressed True, still the partner True; partner on a visit: both at it True, caught and undressed True, step to its end True (no error), partner embarrassed True, stays False, dressed False, still the partner True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "caughtworker result (switch off): would 122180=1, done 122181=0, errors 122182=0"
+        ],
+        "noMatch": [
+          "caughtworker result (switch off): would 122180=0, done 122181=0, errors 122182=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "caughtworker force (switch on): partner at work: both at it True, caught and undressed True, step to its end True (no error), partner embarrassed True, stays True, dressed True, still the partner True; partner on a visit: both at it True, caught and undressed True, step to its end True (no error), partner embarrassed True, stays False, dressed False, still the partner True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "caughtworker force (switch on): partner at work: both at it True, caught and undressed True, step to its end True (no error), partner embarrassed True, stays True, dressed True, still the partner True; partner on a visit: both at it True, caught and undressed True, step to its end True (no error), partner embarrassed True, stays False, dressed False, still the partner True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "caughtworker result (switch on): would 122180=0, done 122181=1, errors 122182=0"
+        ],
+        "noMatch": [
+          "caughtworker result (switch on): would 122180=0, done 122181=1, errors 122182=2",
+          "caughtworker result (switch on): would 122180=0, done 122181=0, errors 122182=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "caughtworker make (switch off): ready True"
+        ],
+        "noMatch": [
+          "caughtworker make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

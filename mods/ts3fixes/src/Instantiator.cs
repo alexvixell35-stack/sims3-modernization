@@ -1457,6 +1457,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpOccultPick = true;    // spoccultpick (docs/588 B10 §9): story occult removals pick a random occult Sim, not always the first
         [Tunable] public static bool kTownMatch = true;    // ON by default (better choice for NPCs); townmatch (docs/12385): befriend, antagonize and romance actions choose among up to 4 valid Sims by EA's own random + trait + star sign score
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
+        [Tunable] public static bool kAskAwake = true;  // ON by default (EA bug fix); askawake (docs/12680): asking to ride another family's horse goes to a member who is awake
+        [Tunable] public static bool kFreeStation = true;  // ON by default (EA bug fix); freestation (docs/12680): a makeover by the salon's stylist uses a free styling station when the nearest is taken
+        [Tunable] public static bool kFreePetHouse = true;  // ON by default (EA bug fix); freepethouse (docs/12680): two pets go to a free pet house when another pet is in the nearest
+        [Tunable] public static bool kCoolnessPets = true;  // ON by default (EA bug fix); coolnesspets (docs/12680): Ask to Endorse Coolness offers no pets
+        [Tunable] public static bool kCakeLittleOnes = true;  // ON by default (EA bug fix); cakelittleones (docs/12680): a couple does not wait at the wedding cake for a baby or toddler
+        [Tunable] public static bool kCaughtWorker = true;  // ON by default (EA bug fix); caughtworker (docs/12680): caught at WooHoo in a building while the partner works there runs to its end
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)

@@ -778,6 +778,15 @@ SfxBallHook.HitHook,SnowWaterFight.SnowWaterFightThrow,DetermineHitChance,Season
 SfxIoHook.IoHook,HealthManager,OnSimInsideOutside,SeasonFix1214.cs,IoOrig,?,not recomputed (no call graph here),SeasonFix1214,"keep, stub remap (SavedStacks.cs)"
 SfxVacHook.BringHook,VaccinationSessionSituation,BringRandomSimsToSession,SeasonFix1214.cs,BringOrig,?,not recomputed (no call graph here),SeasonFix1214,"keep, stub remap (SavedStacks.cs)"
 SfxVacRouteHook.RouteHook,Lot,RouteRandomNPCSimsHere,SeasonFix1214.cs,RouteOrig,?,not recomputed (no call graph here),SeasonFix1214,"keep, stub remap (SavedStacks.cs)"
+SckAskHook.AskHook,BorrowHorseSituation.AskForPermissionToRideHorse,GetClosestSimInHorseHousehold,SecondPick.cs,AskOrig,no,no path to a yield in 1 overload(s),SecondPick,keep
+SckStationHook.OrderHook,sSckNpcRun,Run,SecondPick.cs,OrderOrig,?,not found in the index: sSckNpcRun::Run,SecondPick,"keep, stub remap (SavedStacks.cs)"
+SckStationHook.SitHook,StylingStation.GetMakeover,Run,SecondPick.cs,SitOrig,yes,StylingStation+GetMakeover::Run > InteractionInstance::Animate > StateMachineClient::RequestState,SecondPick,"keep, stub remap (SavedStacks.cs)"
+SckHouseHook.HouseHook,SocialCallback,OnPetWoohooAccepted,SecondPick.cs,HouseOrig,yes,SocialCallback::OnPetWoohooAccepted > GlobalFunctions::GetClosestObject`1 > .. 4 .. > StateMachineClient::RequestState,SecondPick,"keep, stub remap (SavedStacks.cs)"
+SckCoolHook.AnyHook,Sim.AskToEndorseCoolness.Definition,TargetHasIntroducableFriends,SecondPick.cs,AnyOrig,no,no path to a yield in 1 overload(s),SecondPick,keep
+SckCoolHook.ListHook,Sim.AskToEndorseCoolness.Definition,BuildIntroducableList,SecondPick.cs,ListOrig,no,no path to a yield in 1 overload(s),SecondPick,keep
+SckCakeHook.WaitHook,sSckCut,CutCakeDelegate,SecondPick.cs,WaitOrig,?,not found in the index: sSckCut::CutCakeDelegate,SecondPick,"keep, stub remap (SavedStacks.cs)"
+SckCaughtHook.NoteHook,Sim,ShowTNSIfSelectable,SecondPick.cs,NoteOrig,yes,Sim::ShowTNSIfSelectable > Sim::ShowTNSIfSelectable > .. 13 .. > SACS::SACS_AcquireDriverImpl,SecondPick,"keep, stub remap (SavedStacks.cs)"
+SckCaughtHook.DressHook,Sim,SwitchToOutfitWithoutSpin,SecondPick.cs,DressOrig,yes,Sim::SwitchToOutfitWithoutSpin > Sim::SwitchToOutfitWithoutSpin > .. 5 .. > Simulator::Sleep,SecondPick,"keep, stub remap (SavedStacks.cs)"
 SvfLectureHook.InitHook,PoliceSituation.LectureSim,Init,ServiceFix.cs,InitOrig,?,not recomputed (no call graph here),ServiceFix,"keep, stub remap (SavedStacks.cs)"
 SvfMaidHook.NeedsHook,Maid,NeedsAssignment,ServiceFix.cs,NeedsOrig,?,not recomputed (no call graph here),ServiceFix,"keep, stub remap (SavedStacks.cs)"
 SvfQuitHook.InitHook,MaidSituation.QuitCauseOfBonehilda,Init,ServiceFix.cs,InitOrig,?,not recomputed (no call graph here),ServiceFix,"keep, stub remap (SavedStacks.cs)"
