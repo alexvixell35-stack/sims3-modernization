@@ -516,6 +516,14 @@ FfmBirthHook.BirthHook,Pregnancy,CreateNewborns,FamilyFix.cs,BirthOrig,?,not rec
 FfmPapHook.PickHook,RolePaparazzi,GetRandomHighCelebrityLevelLot,FamilyFix.cs,PickOrig,?,not recomputed (no call graph here),FamilyFix,"keep, stub remap (SavedStacks.cs)"
 FfmPapHook.LevelHook,RolePaparazzi,CalculateLotCelebrityLevel,FamilyFix.cs,LevelOrig,?,not recomputed (no call graph here),FamilyFix,"keep, stub remap (SavedStacks.cs)"
 FfmFundsHook.FundsHook,GameplayMovingModel,GetHouseholdFunds,FamilyFix.cs,FundsOrig,?,not recomputed (no call graph here),Derives from EA's base class for its protected fields; `this` is the,"keep, stub remap (SavedStacks.cs)"
+FvtSaleHook.SaleHook,RealEstateData,IsPurchaseablePrivateLot,FiveLeft.cs,SaleOrig,no,no path to a yield in 1 overload(s),FiveLeft,keep
+FvtMoveHook.MoveHook,RealEstateManager,GetPrivateLotMoveToLots,FiveLeft.cs,MoveOrig,no,no path to a yield in 1 overload(s),FiveLeft,keep
+FvmFindHook.FindHook,sFvmAlarm,FindTimeMachine,FiveLeft.cs,FindOrig,?,not found in the index: sFvmAlarm::FindTimeMachine,FiveLeft,"keep, stub remap (SavedStacks.cs)"
+FvmTryHook.TryHook,TimeMachine,AddTryForBabyAlarm,FiveLeft.cs,TryOrig,no,no path to a yield in 1 overload(s),FiveLeft,keep
+FvaPlayHook.CleanupHook,sFvaPlay,Cleanup,FiveLeft.cs,CleanupOrig,?,not found in the index: sFvaPlay::Cleanup,FiveLeft,"keep, stub remap (SavedStacks.cs)"
+FvaTableHook.CleanupHook,sFvaTable,Cleanup,FiveLeft.cs,CleanupOrig,?,not found in the index: sFvaTable::Cleanup,FiveLeft,"keep, stub remap (SavedStacks.cs)"
+FvxTurnHook.TurnHook,turn,DoEndOfTurnChecks,FiveLeft.cs,TurnOrig,?,not found in the index: turn::DoEndOfTurnChecks,FiveLeft,"keep, stub remap (SavedStacks.cs)"
+FvpHook.HomeHook,BoardingSchool,ShouldSimsBeRemovedFromBoardingSchool,FiveLeft.cs,HomeOrig,no,no path to a yield in 1 overload(s),FiveLeft,keep
 FddBuyHook.BuyHook,ShoppingRegister,BuyAndEatFood,FoodData.cs,BuyOrig,?,not recomputed (no call graph here),FoodData,"keep, stub remap (SavedStacks.cs)"
 FddStoreHook.DictHook,FoodStoreRegister,ItemDictionary,FoodData.cs,DictOrig,?,not recomputed (no call graph here),FoodData,"keep, stub remap (SavedStacks.cs)"
 FddFridgeHook.PutHook,Fridge,PutServingContainerInFridge,FoodData.cs,PutOrig,?,not recomputed (no call graph here),FoodData,"keep, stub remap (SavedStacks.cs)"

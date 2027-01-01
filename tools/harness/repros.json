@@ -316926,6 +316926,1317 @@
     }
   },
   {
+    "id": "triphouses-force",
+    "bug": "on a trip the real estate window sells ordinary houses, and the move there swaps them for the base camp (docs/12724)",
+    "fix": "ts3fixes FiveLeft.cs: triphouses (default on, EA bug fix), docs/12724",
+    "save": "any world",
+    "note": "A home town with a free house or lot; the selected Sim has a home there. Source FiveLeft.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's two lists at home and with the game believing to be in Oasis Landing. off: houses are for sale and the owned one is offered for the move, BROKEN. on: neither, FIXED. Both arms: both lists are full at home, and venues stay.",
+    "switches": [
+      "triphouses"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "triphouses": false
+        },
+        "mustMatch": "\"triphouses\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripHousesCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripHousesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "triphouses": true
+        },
+        "mustMatch": "\"triphouses\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripHousesCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripHousesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "triphouses": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "triphouses force (switch off): at home: houses for sale True, other places 12, owned house to move to 1; on a trip True, family from elsewhere True: houses for sale True, other places as before True, owned house to move to 1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "triphouses force (switch on): at home: houses for sale True, other places 12, owned house to move to 1; on a trip True, family from elsewhere True: houses for sale False, other places as before True, owned house to move to 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "triphouses result (switch off): would 123840=1, done 123841=0, errors 123842=0"
+        ],
+        "noMatch": [
+          "triphouses result (switch off): would 123840=0, done 123841=0, errors 123842=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "triphouses force (switch on): at home: houses for sale True, other places 12, owned house to move to 1; on a trip True, family from elsewhere True: houses for sale False, other places as before True, owned house to move to 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "triphouses force (switch on): at home: houses for sale True, other places 12, owned house to move to 1; on a trip True, family from elsewhere True: houses for sale False, other places as before True, owned house to move to 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "triphouses result (switch on): would 123840=0, done 123841=1, errors 123842=0"
+        ],
+        "noMatch": [
+          "triphouses result (switch on): would 123840=0, done 123841=1, errors 123842=2",
+          "triphouses result (switch on): would 123840=0, done 123841=0, errors 123842=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "machinebaby-force",
+    "bug": "Try for Baby in the time machine brings no child when only the father has a machine (docs/12724)",
+    "fix": "ts3fixes FiveLeft.cs: machinebaby (default on, EA bug fix), docs/12724",
+    "save": "any world",
+    "note": "Ambitions (EP2) installed, a town with a free lot, the selected Sim has a home with free ground. Source FiveLeft.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's own alarm step for a father with a time machine at home and a mother without one. off: no child, BROKEN. on: one child in the mother's family, FIXED. Both arms: the alarm is over.",
+    "switches": [
+      "machinebaby"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "machinebaby": false
+        },
+        "mustMatch": "\"machinebaby\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MachineBabyCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True, time machine ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.MachineBabyCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 30,
+          "hollow": "\"force\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MachineBabyCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MachineBabyCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MachineBabyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "machinebaby": true
+        },
+        "mustMatch": "\"machinebaby\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MachineBabyCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True, time machine ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.MachineBabyCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 30,
+          "hollow": "\"force\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MachineBabyCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MachineBabyCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MachineBabyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MachineBabyCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "machinebaby": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "machinebaby force (switch off): both parents found, a machine only at the father's True; children 0, teen or older -, alarm still waits False; child for: played at the try, another family played now, try not known, not played: True False False True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "machinebaby force (switch on): both parents found, a machine only at the father's True; children 1, teen or older True, alarm still waits False; child for: played at the try, another family played now, try not known, not played: True False False True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "machinebaby result (switch off): would 123850=1, done 123851=0, errors 123852=0"
+        ],
+        "noMatch": [
+          "machinebaby result (switch off): would 123850=0, done 123851=0, errors 123852=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "machinebaby force (switch on): both parents found, a machine only at the father's True; children 1, teen or older True, alarm still waits False; child for: played at the try, another family played now, try not known, not played: True False False True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "machinebaby force (switch on): both parents found, a machine only at the father's True; children 1, teen or older True, alarm still waits False; child for: played at the try, another family played now, try not known, not played: True False False True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "machinebaby result (switch on): would 123850=0, done 123851=1, errors 123852=0"
+        ],
+        "noMatch": [
+          "machinebaby result (switch on): would 123850=0, done 123851=1, errors 123852=2",
+          "machinebaby result (switch on): would 123850=0, done 123851=0, errors 123852=0"
+        ]
+      },
+      "test Sims ready True, time machine ready True": {
+        "match": [
+          "machinebaby make (switch off): test Sims ready True, time machine ready True"
+        ],
+        "noMatch": [
+          "machinebaby make (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "machinebaby clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "machinebaby clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "arcadewatchers-force",
+    "bug": "everybody watching an arcade game walks off when a second order for the machine is taken back (docs/12724)",
+    "fix": "ts3fixes FiveLeft.cs: arcadewatchers (default on, EA bug fix), docs/12724",
+    "save": "any world",
+    "note": "University Life (EP9) installed for the arcade machine and table; the selected Sim has a home with free ground. Source FiveLeft.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "One plays, one watches; the player's second order is cancelled, then another Sim's is refused. Then the other Sim plays and the first one's next order is refused. At both kinds of machine. off: the watcher is sent away all three times, BROKEN. on: he stays, and the player's moodlet stays paused as long as he plays, FIXED. Both arms: the moodlet of the Sim who no longer plays runs again, and the watcher is sent away when the game is over.",
+    "switches": [
+      "arcadewatchers"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadewatchers": false
+        },
+        "mustMatch": "\"arcadewatchers\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArcadeWatchersCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True, arcade machine ready True, arcade table ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArcadeWatchersCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArcadeWatchersCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArcadeWatchersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadewatchers": true
+        },
+        "mustMatch": "\"arcadewatchers\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArcadeWatchersCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True, arcade machine ready True, arcade table ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArcadeWatchersCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArcadeWatchersCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArcadeWatchersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArcadeWatchersCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadewatchers": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "arcadewatchers force (switch off): upright: second order cancelled True, watcher sent away True, moodlet paused False; another Sim refused, watcher sent away True; the other Sim plays True and the first one's next order is refused, watcher sent away True, moodlet paused False; game over, sent away True; table: second order cancelled True, watcher sent away True, moodlet paused False; another Sim refused, watcher sent away True; the other Sim plays True and the first one's next order is refused, watcher sent away True, moodlet paused False; game over, sent away True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "arcadewatchers force (switch on): upright: second order cancelled True, watcher sent away False, moodlet paused True; another Sim refused, watcher sent away False; the other Sim plays True and the first one's next order is refused, watcher sent away False, moodlet paused False; game over, sent away True; table: second order cancelled True, watcher sent away False, moodlet paused True; another Sim refused, watcher sent away False; the other Sim plays True and the first one's next order is refused, watcher sent away False, moodlet paused False; game over, sent away True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "arcadewatchers result (switch off): would 123860=1, done 123861=0, errors 123862=0"
+        ],
+        "noMatch": [
+          "arcadewatchers result (switch off): would 123860=0, done 123861=0, errors 123862=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "arcadewatchers force (switch on): upright: second order cancelled True, watcher sent away False, moodlet paused True; another Sim refused, watcher sent away False; the other Sim plays True and the first one's next order is refused, watcher sent away False, moodlet paused False; game over, sent away True; table: second order cancelled True, watcher sent away False, moodlet paused True; another Sim refused, watcher sent away False; the other Sim plays True and the first one's next order is refused, watcher sent away False, moodlet paused False; game over, sent away True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "arcadewatchers force (switch on): upright: second order cancelled True, watcher sent away False, moodlet paused True; another Sim refused, watcher sent away False; the other Sim plays True and the first one's next order is refused, watcher sent away False, moodlet paused False; game over, sent away True; table: second order cancelled True, watcher sent away False, moodlet paused True; another Sim refused, watcher sent away False; the other Sim plays True and the first one's next order is refused, watcher sent away False, moodlet paused False; game over, sent away True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "arcadewatchers result (switch on): would 123860=0, done 123861=1, errors 123862=0"
+        ],
+        "noMatch": [
+          "arcadewatchers result (switch on): would 123860=0, done 123861=1, errors 123862=2",
+          "arcadewatchers result (switch on): would 123860=0, done 123861=0, errors 123862=0"
+        ]
+      },
+      "test Sims ready True, arcade machine ready True, arcade table ready True": {
+        "match": [
+          "arcadewatchers make (switch off): test Sims ready True, arcade machine ready True, arcade table ready True"
+        ],
+        "noMatch": [
+          "arcadewatchers make (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "arcadewatchers clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "arcadewatchers clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hopscotchleave-force",
+    "bug": "a hopscotch game never ends, or ends too early, when somebody leaves (docs/12724)",
+    "fix": "ts3fixes FiveLeft.cs: hopscotchleave (default on, EA bug fix), docs/12724",
+    "save": "any world",
+    "note": "Generations (EP4) installed for the hopscotch court; the selected Sim has a home with free ground. Source FiveLeft.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The end of a turn in four games: nobody leaves, A leaves late, A leaves early, two leave. off: the second goes on, the third ends at once with A as winner, BROKEN. on: B wins the second, the third goes on, the last is void, FIXED. Both arms: the first ends with B as winner.",
+    "switches": [
+      "hopscotchleave"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hopscotchleave": false
+        },
+        "mustMatch": "\"hopscotchleave\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HopscotchLeaveCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True, hopscotch court ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HopscotchLeaveCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HopscotchLeaveCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HopscotchLeaveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hopscotchleave": true
+        },
+        "mustMatch": "\"hopscotchleave\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HopscotchLeaveCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True, hopscotch court ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HopscotchLeaveCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HopscotchLeaveCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HopscotchLeaveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HopscotchLeaveCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hopscotchleave": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "hopscotchleave force (switch off): nobody leaves: over hopped ABC won B; A leaves after his hop, C is last: goes on hopped ABC won AB; A leaves, C has not hopped: over hopped AB won A; only B is left: goes on hopped BAB won B; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "hopscotchleave force (switch on): nobody leaves: over hopped ABC won B; A leaves after his hop, C is last: over hopped BC won B; A leaves, C has not hopped: goes on hopped B won -; only B is left: goes on hopped - won -; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hopscotchleave result (switch off): would 123870=1, done 123871=0, errors 123872=0"
+        ],
+        "noMatch": [
+          "hopscotchleave result (switch off): would 123870=0, done 123871=0, errors 123872=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "hopscotchleave force (switch on): nobody leaves: over hopped ABC won B; A leaves after his hop, C is last: over hopped BC won B; A leaves, C has not hopped: goes on hopped B won -; only B is left: goes on hopped - won -; verdict: FIXED"
+        ],
+        "noMatch": [
+          "hopscotchleave force (switch on): nobody leaves: over hopped ABC won B; A leaves after his hop, C is last: over hopped BC won B; A leaves, C has not hopped: goes on hopped B won -; only B is left: goes on hopped - won -; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "hopscotchleave result (switch on): would 123870=0, done 123871=1, errors 123872=0"
+        ],
+        "noMatch": [
+          "hopscotchleave result (switch on): would 123870=0, done 123871=1, errors 123872=2",
+          "hopscotchleave result (switch on): would 123870=0, done 123871=0, errors 123872=0"
+        ]
+      },
+      "test Sims ready True, hopscotch court ready True": {
+        "match": [
+          "hopscotchleave make (switch off): test Sims ready True, hopscotch court ready True"
+        ],
+        "noMatch": [
+          "hopscotchleave make (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "hopscotchleave clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "hopscotchleave clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lastparentpupil-force",
+    "bug": "a pupil at boarding school is not sent home when the last parent dies and a roommate lives in the house (docs/12724)",
+    "fix": "ts3fixes FiveLeft.cs: lastparentpupil (default on, EA bug fix), docs/12724",
+    "save": "any world",
+    "note": "Generations (EP4) installed, the selected Sim has a home. Source FiveLeft.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's own question for a family of two grown-ups and a pupil. off: with the parent dead and only a roommate left the pupil stays at school, BROKEN. on: comes home, FIXED. Both arms: stays at school while a grown-up of the family is alive.",
+    "switches": [
+      "lastparentpupil"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lastparentpupil": false
+        },
+        "mustMatch": "\"lastparentpupil\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LastParentPupilCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LastParentPupilCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LastParentPupilCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LastParentPupilCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lastparentpupil": true
+        },
+        "mustMatch": "\"lastparentpupil\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LastParentPupilCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LastParentPupilCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LastParentPupilCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LastParentPupilCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LastParentPupilCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lastparentpupil": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "lastparentpupil force (switch off): pupil at boarding school True, people of the family 3; comes home: parent alive False, parent dead and a roommate left False, parent dead and another grown-up of the family left False; parent dead and the pupil still in the school car False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "lastparentpupil force (switch on): pupil at boarding school True, people of the family 3; comes home: parent alive False, parent dead and a roommate left True, parent dead and another grown-up of the family left False; parent dead and the pupil still in the school car False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lastparentpupil result (switch off): would 123880=1, done 123881=0, errors 123882=0"
+        ],
+        "noMatch": [
+          "lastparentpupil result (switch off): would 123880=0, done 123881=0, errors 123882=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "lastparentpupil force (switch on): pupil at boarding school True, people of the family 3; comes home: parent alive False, parent dead and a roommate left True, parent dead and another grown-up of the family left False; parent dead and the pupil still in the school car False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "lastparentpupil force (switch on): pupil at boarding school True, people of the family 3; comes home: parent alive False, parent dead and a roommate left True, parent dead and another grown-up of the family left False; parent dead and the pupil still in the school car False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "lastparentpupil result (switch on): would 123880=0, done 123881=1, errors 123882=0"
+        ],
+        "noMatch": [
+          "lastparentpupil result (switch on): would 123880=0, done 123881=1, errors 123882=2",
+          "lastparentpupil result (switch on): would 123880=0, done 123881=0, errors 123882=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "lastparentpupil make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "lastparentpupil make (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "lastparentpupil clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "lastparentpupil clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
