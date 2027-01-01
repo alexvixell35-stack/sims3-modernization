@@ -60,6 +60,7 @@ memory, because both kinds were frozen already. An empty memory means "not froze
 townsperson never got tired or dirty again once he had left. Now a Sim placed with no old lot and every
 kind already frozen gets no memory. Check: `VenueMotiveLockCheck loaded`, part of `venuemotivelock-force`. It empties the memory and calls EA's method
 as a load does; a real save and load was not run.
+Proven in game 2027-01-01 (run solo-1423s, Bridgeport): both needs run again after leaving, errors 0.
 
 ## Counters
 
