@@ -282,27 +282,44 @@ namespace Ts3Fixes
             finally { eat.Cleanup(); }
         }
 
-        // EA's own questions in RouteToAndPlaceJig, asked before: no room here, and none that can be reached.
-        static bool LsnNoRoom(IGameObject jig)
+        // EA's own questions in RouteToAndPlaceJig, asked before: no room right here. Then either no spot near, no way to it, or a short walk.
+        // The walk is given by the test's task and not by the Sim's own, and RoutingComponent.DoRoute refuses that at once: an order cut off
+        // on the way. Only a walk too short for EA's lead-in animation, which would wait.
+        static bool LsnNoRoom(IGameObject jig, out string how)
         {
+            how = "";
             Vector3 pos = sLsnEater.Position, fwd = sLsnEater.ForwardVector;
             if (World.TestObjectPlacement(jig.ObjectId, TestObjectPlacementBooleans.Routable, pos)) return false;
-            if (!GlobalFunctions.FindGoodLocationInSameRoom(jig, ref pos, ref fwd, true)) return true;
-            return !sLsnEater.CreateRoute().PlanToPoint(pos).Succeeded();
+            if (!GlobalFunctions.FindGoodLocationInSameRoom(jig, ref pos, ref fwd, true)) { how = "no free spot"; return true; }
+            Route way = sLsnEater.CreateRoute();
+            if (!way.PlanToPoint(pos).Succeeded()) { how = "no way to the free spot"; return true; }
+            if (way.ExecutionFromNonSimTaskIsSafe || Simulator.CurrentTask == sLsnEater.ObjectId || way.GetDistanceRemaining() >= Sims3.Gameplay.TuningValues.TraitTuning.RouteDistanceForIdle) return false;
+            how = "the walk to the free spot is cut off";
+            return true;
         }
 
-        // A place in the sea where she finds no room, the first of the town's; the Sim stays there.
-        static bool LsnToSea(IGameObject jig, out int tried)
+        // A place where she can't eat at once: on a thing of her lot, else in the sea. She stays there.
+        static bool LsnToSea(IGameObject jig, out int tried, out string how)
         {
-            tried = 0;
-            for (float x = 32f; x < 2048f && tried < 40; x += 96f)
-                for (float z = 32f; z < 2048f && tried < 40; z += 96f)
+            tried = 0; how = "";
+            Lot lot = sLsnEater.LotCurrent;
+            if (lot != null && !lot.IsWorldLot)
+                foreach (GameObject thing in lot.GetObjects<GameObject>())
+                {
+                    if (tried >= 60) break;
+                    if (thing == null || thing is Sim || thing.HasBeenDestroyed || !thing.InWorld || thing.Parent != null) continue;
+                    tried++;
+                    sLsnEater.SetPosition(thing.Position);
+                    if (LsnNoRoom(jig, out how)) return true;
+                }
+            for (float x = 32f; x < 2048f && tried < 100; x += 96f)
+                for (float z = 32f; z < 2048f && tried < 100; z += 96f)
                 {
                     Vector3 at = new Vector3(x, World.GetTerrainHeight(x, z), z);
                     if (World.GetTerrainType(at) != TerrainType.WorldSea) continue;
                     tried++;
                     sLsnEater.SetPosition(at);
-                    if (LsnNoRoom(jig)) return true;
+                    if (LsnNoRoom(jig, out how)) return true;
                 }
             return false;
         }
@@ -328,12 +345,13 @@ namespace Ts3Fixes
             pocket.SetNotInUse(sLsnJarOf);
             Vector3 home = sLsnEater.Position;
             int tried;
+            string how;
             IGameObject jig = GlobalFunctions.CreateObjectOutOfWorld("performer_jig"), insect = sLsnJarOf.MakeInsect();
             bool room, moth = insect is Insect, before = pocket.GetInUse(sLsnJarOf), ate = false, grey, other;
             try
             {
-                room = !LsnToSea(jig, out tried);
-                if (room || !moth || before) return "a spot found " + room + " at " + tried + " places in the sea, insect made " + moth + ", jar in use before " + before + "; verdict: SETUP";
+                room = !LsnToSea(jig, out tried, out how);
+                if (room || !moth || before) return "a place where she can't eat at once " + !room + " (" + tried + " tried), insect made " + moth + ", jar in use before " + before + "; verdict: SETUP";
                 LsnZero(kLsnJar);
                 ate = LsnEat();
                 grey = pocket.GetInUse(sLsnJarOf);
@@ -349,7 +367,7 @@ namespace Ts3Fixes
                 if (jig != null) jig.Destroy();
                 if (insect != null) insect.Destroy();
             }
-            return "no room to eat True, eaten " + ate + "; the jar stays in use " + grey + "; the mark of another order stays " + other + LsnVerdict("jarfree", kLsnJar, 1, !ate && grey && other, !ate && !grey && other);
+            return "no room to eat True (" + how + "), eaten " + ate + "; the jar stays in use " + grey + "; the mark of another order stays " + other + LsnVerdict("jarfree", kLsnJar, 1, !ate && grey && other, !ate && !grey && other);
         }
 
         public static object JarFreeCheck(string what) { return LsnCheck("jarfree", what, kLsnJar, LsnJarForce); }

@@ -317459,7 +317459,7 @@
     "bug": "an insect jar stays grey in the pocket after a meal that did not happen (docs/12733)",
     "fix": "ts3fixes LooseEnds.cs: jarfree (default on, EA bug fix), docs/12733",
     "save": "any world",
-    "note": "Into the Future (EP11) installed. A Sim with a butterfly jar is made in the family; within one step she stands in the sea, at a place the check picks where no free spot can be reached (outside the world, tried in multi-06a, the game does find one). Source LooseEnds.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future (EP11) installed. A Sim with a butterfly jar is made in the family; within one step she stands on a thing of her lot (else in the sea), where she can't eat at once: no free spot near, no way to it, or the short walk there is cut off. Source LooseEnds.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
     "expect": "A Sim with no room around her is told to eat an insect from her pocket. off: the jar stays in use, BROKEN. on: it is free, FIXED. In both arms a jar that another order had marked stays marked.",
     "switches": [
       "jarfree"
@@ -317682,10 +317682,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "jarfree force (switch off): no room to eat True, eaten False; the jar stays in use True; the mark of another order stays True; verdict: BROKEN"
+          "jarfree force (switch off): no room to eat True (the walk to the free spot is cut off), eaten False; the jar stays in use True; the mark of another order stays True; verdict: BROKEN"
         ],
         "noMatch": [
-          "jarfree force (switch on): no room to eat True, eaten False; the jar stays in use False; the mark of another order stays True; verdict: FIXED"
+          "jarfree force (switch on): no room to eat True (the walk to the free spot is cut off), eaten False; the jar stays in use False; the mark of another order stays True; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -317698,10 +317698,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "jarfree force (switch on): no room to eat True, eaten False; the jar stays in use False; the mark of another order stays True; verdict: FIXED"
+          "jarfree force (switch on): no room to eat True (the walk to the free spot is cut off), eaten False; the jar stays in use False; the mark of another order stays True; verdict: FIXED"
         ],
         "noMatch": [
-          "jarfree force (switch on): no room to eat True, eaten False; the jar stays in use False; the mark of another order stays True; verdict: WRONG"
+          "jarfree force (switch on): no room to eat True (the walk to the free spot is cut off), eaten False; the jar stays in use False; the mark of another order stays True; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
