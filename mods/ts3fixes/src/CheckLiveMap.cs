@@ -472,6 +472,7 @@ namespace Ts3Fixes
                 case "groupieclear": return EpLive(typeof(GcHook), 1, "sGcGroupie", sGcGroupie, typeof(ulong), "sGcGroupie", sGcGroupie, null);
                 case "groupmotiveraise": return EpLive(typeof(DfAddHook), 1);
                 case "groupmotiveraisehh": return EpLive(typeof(DfAddHook), 1);
+                case "groupservings": return EpJoin(EpJoin(EpLive(typeof(CqFlagHook), 0), EpLive(typeof(CqHook), 0, "sCqAsk", sCqAsk, null)), EpLive(typeof(CqTripHook), 0));
                 case "grouptalkstale": return EpLive(typeof(GtHook), 2, "sGtField", sGtField, null, "sGtMembers", sGtMembers, "get");
                 case "guitargnomeboost": return EpLive(typeof(BGgHook), 1);
                 case "gypsyfishpick": return EpJoin(EpJoin(EpLive(typeof(S3CrowdHook), 0), EpLive(typeof(S3FishHook), 0, "sS3Fish", sS3Fish, null, "sS3Fish", sS3Fish, "static")), EpLive(typeof(S3RelicHook), 0));
@@ -881,6 +882,7 @@ namespace Ts3Fixes
                 case "putdownplace": return EpLive(typeof(PdHook), 1);
                 case "putdownplaced": return EpJoin(EpLive(typeof(B12PpHook), 1), EpLive(typeof(B12PpTrigger), 1));
                 case "putdownsurfaceuse": return EpLive(typeof(PduSurfaceHook), 1);
+                case "questflagleft": return EpLive(typeof(CqFlagHook), 0);
                 case "queueproximity": return EpLive(typeof(SqPlaceHook), 1);
                 case "raidback": return EpJoin(EpLive(typeof(CrbkLawHook), 3), EpLive(typeof(CrbkPressHook), 3));
                 case "rainsheltercheap": return EpLive(typeof(RfHook), 1, "sRfNextField", sRfNextField, null, "sRfSchedule", sRfSchedule, 1);
@@ -905,6 +907,7 @@ namespace Ts3Fixes
                 case "reactiongrumpy": return EpLive(typeof(BRgHook), 1, "sRgType", sRgType, null);
                 case "readyowndone": return EpLive(typeof(RouteBackoffHook), 4);
                 case "reaperflow": return EpJoin(EpLive(typeof(RfChessHook), 0), EpLive(typeof(RfVendingHook), 0));
+                case "refusedgoods": return EpJoin(EpLive(typeof(CqFlagHook), 0), EpLive(typeof(CqHook), 0, "sCqAsk", sCqAsk, null));
                 case "registeradultonly": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
                 case "registeradultonlyhh": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
                 case "regrolenull": return EpLive(typeof(RegRoleNullHook), 0);

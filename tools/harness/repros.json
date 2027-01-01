@@ -316926,6 +316926,701 @@
     }
   },
   {
+    "id": "groupservings-force",
+    "bug": "the cook's quest to make group servings of a recipe is accepted and never starts (docs/12689)",
+    "fix": "ts3fixes CookQuest.cs: groupservings (default on, EA bug fix), docs/12689",
+    "save": "any world",
+    "note": "A played Sim, teen or older, without a career quest. Source CookQuest.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's own way to give a quest without the window. The Sim is selected and carries a group dish. off: it stops with an error and no quest runs, BROKEN. on: it runs with its recipe, is stored and imported with the same recipe, and can be cancelled, FIXED.",
+    "switches": [
+      "groupservings"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupservings": false
+        },
+        "mustMatch": "\"groupservings\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupServingsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupServingsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupservings": true
+        },
+        "mustMatch": "\"groupservings\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupServingsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupServingsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "groupservings": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "groupservings force (switch off): group dish carried True, selected True, panel listens True; accept: NullReferenceException, accepted False, running False, in the history False, told 0 time(s); verdict: BROKEN"
+        ],
+        "noMatch": [
+          "groupservings force (switch on): group dish carried True, selected True, panel listens True; accept: no error, accepted True, running True, in the history True, told 1 time(s), recipe in the text and history True, dishes counted True; imported True, the same recipe True; cancelled True, nothing left True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "groupservings result (switch off): would 122590=1, done 122591=0, errors 122592=0"
+        ],
+        "noMatch": [
+          "groupservings result (switch off): would 122590=0, done 122591=0, errors 122592=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "groupservings force (switch on): group dish carried True, selected True, panel listens True; accept: no error, accepted True, running True, in the history True, told 1 time(s), recipe in the text and history True, dishes counted True; imported True, the same recipe True; cancelled True, nothing left True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "groupservings force (switch on): group dish carried True, selected True, panel listens True; accept: no error, accepted True, running True, in the history True, told 1 time(s), recipe in the text and history True, dishes counted True; imported True, the same recipe True; cancelled True, nothing left True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "groupservings result (switch on): would 122590=0, done 122591=1, errors 122592=0"
+        ],
+        "noMatch": [
+          "groupservings result (switch on): would 122590=0, done 122591=1, errors 122592=2",
+          "groupservings result (switch on): would 122590=0, done 122591=0, errors 122592=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "questflagleft-force",
+    "bug": "the protection flag of a quest stays on its Sim when the quest ends while she is out of the world (docs/12689)",
+    "fix": "ts3fixes CookQuest.cs: questflagleft (default on, EA bug fix), docs/12689",
+    "save": "any world",
+    "note": "A played Sim, teen or older, without a career and a skill quest. Source CookQuest.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Two quests for a test Sim whose body is gone are ended one after the other, then two more in one update after her death. off: both flags stay, BROKEN. on: one flag goes with each quest, FIXED.",
+    "switches": [
+      "questflagleft"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "questflagleft": false
+        },
+        "mustMatch": "\"questflagleft\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestFlagLeftCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sim True, quests for her 2, flags on her 2",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestFlagLeftCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestFlagLeftCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sim True, quests for her 2, flags on her 2",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestFlagLeftCheck",
+          "args": [
+            "both"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestFlagLeftCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sim taken away True, quests left 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestFlagLeftCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "questflagleft": true
+        },
+        "mustMatch": "\"questflagleft\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestFlagLeftCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sim True, quests for her 2, flags on her 2",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestFlagLeftCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestFlagLeftCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sim True, quests for her 2, flags on her 2",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestFlagLeftCheck",
+          "args": [
+            "both"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestFlagLeftCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sim taken away True, quests left 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestFlagLeftCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestFlagLeftCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "questflagleft": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "questflagleft force (switch off): out of the world True, both quests on hold True, flags 2; first quest ended True, flags 2; second ended True, flags 2; verdict: BROKEN",
+          "questflagleft both (switch off): out of the world True, both quests on hold True, flags 2; told of her death 2, ended in one update 2, flags 2; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "questflagleft force (switch on): out of the world True, both quests on hold True, flags 2; first quest ended True, flags 1; second ended True, flags 0; verdict: FIXED",
+          "questflagleft both (switch on): out of the world True, both quests on hold True, flags 2; told of her death 2, ended in one update 2, flags 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "questflagleft result (switch off): would 122600=1, done 122601=0, errors 122602=0"
+        ],
+        "noMatch": [
+          "questflagleft result (switch off): would 122600=0, done 122601=0, errors 122602=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "questflagleft force (switch on): out of the world True, both quests on hold True, flags 2; first quest ended True, flags 1; second ended True, flags 0; verdict: FIXED",
+          "questflagleft both (switch on): out of the world True, both quests on hold True, flags 2; told of her death 2, ended in one update 2, flags 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "questflagleft force (switch on): out of the world True, both quests on hold True, flags 2; first quest ended True, flags 1; second ended True, flags 0; verdict: WRONG",
+          "questflagleft both (switch on): out of the world True, both quests on hold True, flags 2; told of her death 2, ended in one update 2, flags 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "questflagleft result (switch on): would 122600=0, done 122601=1, errors 122602=0"
+        ],
+        "noMatch": [
+          "questflagleft result (switch on): would 122600=0, done 122601=1, errors 122602=2",
+          "questflagleft result (switch on): would 122600=0, done 122601=0, errors 122602=0"
+        ]
+      },
+      "test Sim True, quests for her 2, flags on her 2": {
+        "match": [
+          "questflagleft make (switch off): test Sim True, quests for her 2, flags on her 2"
+        ],
+        "noMatch": [
+          "questflagleft make (switch off): not found"
+        ]
+      },
+      "test Sim taken away True, quests left 0": {
+        "match": [
+          "questflagleft clean (switch off): test Sim taken away True, quests left 0"
+        ],
+        "noMatch": [
+          "questflagleft clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "refusedgoods-force",
+    "bug": "the food of a refused quest is kept and the kind of book unlocked (docs/12689)",
+    "fix": "ts3fixes CookQuest.cs: refusedgoods (default on, EA bug fix), docs/12689",
+    "save": "any world",
+    "note": "A played Sim, teen or older, without a career quest. Source CookQuest.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A food quest and a book quest are refused, then accepted. off: three onions are kept and the book is unlocked, BROKEN. on: nothing after a refusal, FIXED. In both arms the accepted quests give their goods.",
+    "switches": [
+      "refusedgoods"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "refusedgoods": false
+        },
+        "mustMatch": "\"refusedgoods\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RefusedGoodsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RefusedGoodsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "refusedgoods": true
+        },
+        "mustMatch": "\"refusedgoods\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RefusedGoodsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RefusedGoodsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "refusedgoods": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "refusedgoods force (switch off): refused: food kept 3, book open True; accepted: runs True, food given 3, same text True; without the window: accepted True, book open True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "refusedgoods force (switch on): refused: food kept 0, book open False; accepted: runs True, food given 3, same text True; without the window: accepted True, book open True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "refusedgoods result (switch off): would 122610=1, done 122611=0, errors 122612=0"
+        ],
+        "noMatch": [
+          "refusedgoods result (switch off): would 122610=0, done 122611=0, errors 122612=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "refusedgoods force (switch on): refused: food kept 0, book open False; accepted: runs True, food given 3, same text True; without the window: accepted True, book open True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "refusedgoods force (switch on): refused: food kept 0, book open False; accepted: runs True, food given 3, same text True; without the window: accepted True, book open True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "refusedgoods result (switch on): would 122610=0, done 122611=1, errors 122612=0"
+        ],
+        "noMatch": [
+          "refusedgoods result (switch on): would 122610=0, done 122611=1, errors 122612=2",
+          "refusedgoods result (switch on): would 122610=0, done 122611=0, errors 122612=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
