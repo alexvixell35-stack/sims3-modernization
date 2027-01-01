@@ -587,6 +587,13 @@ OccWolfRevertHook.RevertHook,OccultWerewolf.TransformationBase,RemoveWerewolfFor
 OccGoHomeHook.GoHomeHook,BuffTransformationCallback,OnRemovalOfZombification,OccultFix.cs,GoHomeOrig,?,not recomputed (no call graph here),OccultFix,"keep, stub remap (SavedStacks.cs)"
 OccFreezeHook.TimeoutHook,BuffZombieFreeze,OnTimeout,OccultFix.cs,TimeoutOrig,?,not recomputed (no call graph here),---- 6. brainfreezechance,"keep, stub remap (SavedStacks.cs)"
 OccMermaidHook.SetupHook,OccultMermaid,SetupSimHandlers,OccultFix.cs,SetupOrig,?,not recomputed (no call graph here),OccultFix,"keep, stub remap (SavedStacks.cs)"
+GtpHook.BonusHook,HouseParty,AddBonusPointsToPartyScore,PartyWishes.cs,BonusOrig,no,no path to a yield in 1 overload(s),PartyWishes,keep
+GtpHook.GreatHook,HouseParty,get_IsGreatParty,PartyWishes.cs,GreatOrig,no,no path to a yield in 1 overload(s),PartyWishes,keep
+DgwHook.EnrolledHook,DreamsAndPromisesDelegateFunctions,IsEnrolledInDegreeHelper,PartyWishes.cs,EnrolledOrig,no,no path to a yield in 2 overload(s),PartyWishes,keep
+PdfHook.FishHook,DreamsAndPromisesDelegateFunctions,AnalyzeFishFeedbackFunction,PartyWishes.cs,FishOrig,no,no path to a yield in 1 overload(s),---- pondfish. Analyze on a pond or the sea counts as a fish analysis for the skill and sends the event with,keep
+TswHook.GnomeHook,DreamsAndPromisesDelegateFunctions,GnomeTrickShotCheck,PartyWishes.cs,GnomeOrig,no,no path to a yield in 1 overload(s),PartyWishes,keep
+TswHook.FrappeHook,DreamsAndPromisesDelegateFunctions,FoodProcessorTrickShotCheck,PartyWishes.cs,FrappeOrig,no,no path to a yield in 1 overload(s),PartyWishes,keep
+TpnHook.TenthHook,DreamsAndPromisesDelegateFunctions,BoyfriendOrGirlfriendNDifferentSimsMajorDreamFeedbackFunction,PartyWishes.cs,TenthOrig,no,no path to a yield in 1 overload(s),PartyWishes,keep
 PfThrowHook.MoodHook,BeingRiddenPosture,OnHorseMoodChanged,PetFix.cs,MoodOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
 PfSpotHook.SpotHook,PetManager,CheckForChangeOfFavoriteSleepingSpot,PetFix.cs,SpotOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
 PfShooHook.RunHook,sPfShooType,Run,PetFix.cs,RunOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"

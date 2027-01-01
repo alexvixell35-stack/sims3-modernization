@@ -316926,6 +316926,831 @@
     }
   },
   {
+    "id": "greatparty-force",
+    "bug": "a party better than great does not fulfil the wish for a great party, and the bonus for guests changes the answer after the moodlet (docs/12687)",
+    "fix": "ts3fixes PartyWishes.cs: greatparty (default on, EA bug fix), docs/12687",
+    "save": "any world",
+    "note": "University Life (EP9) installed, a grown family Sim with a home lot and without the great party moodlet. Source PartyWishes.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Three parties with ten guests, made for the step: amazing, great before the bonus, middling before the bonus. off: the middling one gives no moodlet but counts as great, BROKEN, with or without simler90's core (the line says whether the loaded game already knows the better parties). on: only the first two count, FIXED.",
+    "switches": [
+      "greatparty"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "greatparty": false
+        },
+        "mustMatch": "\"greatparty\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GreatPartyCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GreatPartyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "greatparty": true
+        },
+        "mustMatch": "\"greatparty\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GreatPartyCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GreatPartyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "greatparty": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "greatparty force (switch off): ten guests and no moodlet: counts True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "greatparty force (switch on): an amazing party counts as great: True; ten guests and the great party moodlet: counts True; ten guests and no moodlet: counts False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "greatparty result (switch off): would 122510=1, done 122511=0, errors 122512=0"
+        ],
+        "noMatch": [
+          "greatparty result (switch off): would 122510=0, done 122511=0, errors 122512=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "greatparty force (switch on): an amazing party counts as great: True; ten guests and the great party moodlet: counts True; ten guests and no moodlet: counts False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "greatparty force (switch on): an amazing party counts as great: True; ten guests and the great party moodlet: counts True; ten guests and no moodlet: counts False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "greatparty result (switch on): would 122510=0, done 122511=1, errors 122512=0"
+        ],
+        "noMatch": [
+          "greatparty result (switch on): would 122510=0, done 122511=1, errors 122512=2",
+          "greatparty result (switch on): would 122510=0, done 122511=0, errors 122512=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "degreewish-force",
+    "bug": "the wishes to complete a named degree never appear (docs/12687)",
+    "fix": "ts3fixes PartyWishes.cs: degreewish (default on, EA bug fix), docs/12687",
+    "save": "any world",
+    "note": "University Life (EP9) installed, a grown family Sim without a degree. Source PartyWishes.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The Sim gets each of the six degrees for the step: 0 credits, 36 credits, finished. off: with 36 credits the wish to complete is never offered and the wish to earn 16 is thrown away, BROKEN. on: offered and satisfied, FIXED. In both arms a finished degree is not wished for.",
+    "switches": [
+      "degreewish"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "degreewish": false
+        },
+        "mustMatch": "\"degreewish\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DegreeWishCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DegreeWishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "degreewish": true
+        },
+        "mustMatch": "\"degreewish\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DegreeWishCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DegreeWishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "degreewish": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "degreewish force (switch off): six degrees, 36 credits: wish to complete offered in 0, wish to earn 16 satisfied in 0 and thrown away in 6; controls: earn 16 at the start offered in 6, complete a finished one offered in 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "degreewish force (switch on): six degrees, 36 credits: wish to complete offered in 6, wish to earn 16 satisfied in 6 and thrown away in 0; controls: earn 16 at the start offered in 6, complete a finished one offered in 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "degreewish result (switch off): would 122520=1, done 122521=0, errors 122522=0"
+        ],
+        "noMatch": [
+          "degreewish result (switch off): would 122520=0, done 122521=0, errors 122522=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "degreewish force (switch on): six degrees, 36 credits: wish to complete offered in 6, wish to earn 16 satisfied in 6 and thrown away in 0; controls: earn 16 at the start offered in 6, complete a finished one offered in 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "degreewish force (switch on): six degrees, 36 credits: wish to complete offered in 6, wish to earn 16 satisfied in 6 and thrown away in 0; controls: earn 16 at the start offered in 6, complete a finished one offered in 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "degreewish result (switch on): would 122520=0, done 122521=1, errors 122522=0"
+        ],
+        "noMatch": [
+          "degreewish result (switch on): would 122520=0, done 122521=1, errors 122522=2",
+          "degreewish result (switch on): would 122520=0, done 122521=0, errors 122522=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pondfish-force",
+    "bug": "fish analysed at a pond does not count for the wish to analyse fish (docs/12687)",
+    "fix": "ts3fixes PartyWishes.cs: pondfish (default on, EA bug fix), docs/12687",
+    "save": "any world",
+    "note": "University Life (EP9) installed. Source PartyWishes.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The wish hears the event the game sends after an analysis on water. off: it does not count, BROKEN. on: it counts, FIXED. Another target never counts.",
+    "switches": [
+      "pondfish"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pondfish": false
+        },
+        "mustMatch": "\"pondfish\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PondFishCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PondFishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pondfish": true
+        },
+        "mustMatch": "\"pondfish\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PondFishCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PondFishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pondfish": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "pondfish force (switch off): fish analysed at a pond counts for the wish: False; something else: False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "pondfish force (switch on): fish analysed at a pond counts for the wish: True; something else: False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pondfish result (switch off): would 122530=1, done 122531=0, errors 122532=0"
+        ],
+        "noMatch": [
+          "pondfish result (switch off): would 122530=0, done 122531=0, errors 122532=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "pondfish force (switch on): fish analysed at a pond counts for the wish: True; something else: False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "pondfish force (switch on): fish analysed at a pond counts for the wish: True; something else: False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "pondfish result (switch on): would 122530=0, done 122531=1, errors 122532=0"
+        ],
+        "noMatch": [
+          "pondfish result (switch on): would 122530=0, done 122531=1, errors 122532=2",
+          "pondfish result (switch on): would 122530=0, done 122531=0, errors 122532=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "trickshotwish-force",
+    "bug": "a Sim can wish to learn a pool trick shot they already know (docs/12687)",
+    "fix": "ts3fixes PartyWishes.cs: trickshotwish (default on, EA bug fix), docs/12687",
+    "save": "any world",
+    "note": "A grown family Sim; the pool skill is lent for the step. Source PartyWishes.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The Sim knows first only the gnome trick, then only the frappe trick. off: the wish for the known one is offered and the other thrown away, BROKEN. on: the other way round, FIXED.",
+    "switches": [
+      "trickshotwish"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trickshotwish": false
+        },
+        "mustMatch": "\"trickshotwish\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrickshotWishCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrickshotWishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trickshotwish": true
+        },
+        "mustMatch": "\"trickshotwish\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrickshotWishCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrickshotWishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "trickshotwish": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "trickshotwish force (switch off): knows the gnome trick: gnome wish offered, frappe wish thrown away; knows the frappe trick: gnome wish thrown away, frappe wish offered; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "trickshotwish force (switch on): knows the gnome trick: gnome wish thrown away, frappe wish offered; knows the frappe trick: gnome wish offered, frappe wish thrown away; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "trickshotwish result (switch off): would 122540=1, done 122541=0, errors 122542=0"
+        ],
+        "noMatch": [
+          "trickshotwish result (switch off): would 122540=0, done 122541=0, errors 122542=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "trickshotwish force (switch on): knows the gnome trick: gnome wish thrown away, frappe wish offered; knows the frappe trick: gnome wish offered, frappe wish thrown away; verdict: FIXED"
+        ],
+        "noMatch": [
+          "trickshotwish force (switch on): knows the gnome trick: gnome wish thrown away, frappe wish offered; knows the frappe trick: gnome wish offered, frappe wish thrown away; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "trickshotwish result (switch on): would 122540=0, done 122541=1, errors 122542=0"
+        ],
+        "noMatch": [
+          "trickshotwish result (switch on): would 122540=0, done 122541=1, errors 122542=2",
+          "trickshotwish result (switch on): would 122540=0, done 122541=0, errors 122542=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tenthpartner-force",
+    "bug": "the lifetime wish for ten partners is not done when the tenth says yes (docs/12687)",
+    "fix": "ts3fixes PartyWishes.cs: tenthpartner (default on, EA bug fix), docs/12687",
+    "save": "any world",
+    "note": "A town with up to ten grown Sims the chosen family Sim has never met (Sunset Valley). Source PartyWishes.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Nine strangers are set as former partners for the step, then the game itself adds the tenth. off: the wish stays open, BROKEN. on: complete, FIXED. In both arms a second event about the ninth does not count.",
+    "switches": [
+      "tenthpartner"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tenthpartner": false
+        },
+        "mustMatch": "\"tenthpartner\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TenthPartnerCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TenthPartnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tenthpartner": true
+        },
+        "mustMatch": "\"tenthpartner\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TenthPartnerCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TenthPartnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tenthpartner": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "tenthpartner force (switch off): nine partners, the ninth again: complete False; the tenth says yes: complete False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "tenthpartner force (switch on): nine partners, the ninth again: complete False; the tenth says yes: complete True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tenthpartner result (switch off): would 122550=1, done 122551=0, errors 122552=0"
+        ],
+        "noMatch": [
+          "tenthpartner result (switch off): would 122550=0, done 122551=0, errors 122552=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "tenthpartner force (switch on): nine partners, the ninth again: complete False; the tenth says yes: complete True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "tenthpartner force (switch on): nine partners, the ninth again: complete False; the tenth says yes: complete True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "tenthpartner result (switch on): would 122550=0, done 122551=1, errors 122552=0"
+        ],
+        "noMatch": [
+          "tenthpartner result (switch on): would 122550=0, done 122551=1, errors 122552=2",
+          "tenthpartner result (switch on): would 122550=0, done 122551=0, errors 122552=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
