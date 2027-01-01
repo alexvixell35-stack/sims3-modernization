@@ -316976,12 +316976,13 @@
                 "Virtuoso"
               ]
             }
-          ]
+          ],
+          "lot": "7787005353444243216"
         },
         "setup": true,
         "timeoutS": 300,
         "waitS": 8,
-        "note": "a selected Sim; a fresh town has none"
+        "note": "a selected Sim; a fresh town has none; a flat empty lot: on a hill the build clicks miss"
       },
       {
         "cmd": "clock_hour",
