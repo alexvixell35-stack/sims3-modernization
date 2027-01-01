@@ -671,3 +671,5 @@ reachmemofirehh
 # townmatch, townjobs (docs/12385), built 2026-12-23: default ON (better choice for NPCs), so not listed.
 # skill fixes (docs/2039), recipeteach default off (EA intent unclear), built from code, forced repro recipeteach-force not yet run in game:
 #   recipeteach recipeteachhh
+# activityboostsave default off since 2027-01-01 (docs/2039 section 1): wrong, a loaded activity goes on and takes its boost off itself; do not turn on:
+#   activityboostsave activityboostsavehh
