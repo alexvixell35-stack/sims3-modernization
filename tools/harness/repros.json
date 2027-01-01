@@ -316926,6 +316926,1347 @@
     }
   },
   {
+    "id": "mp3end-force",
+    "bug": "a Sim who put on the portable MP3 player by himself keeps the notes and the moodlet when his time is over (docs/12673)",
+    "fix": "ts3fixes MusicEnd.cs: mp3end (default on, EA bug fix), docs/12673",
+    "save": "any world",
+    "note": "Late Night (EP3) installed. The selected Sim is a teen or older, does not talk, sleep or swim, and has room in the inventory. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Six players: one gets an old end time and then music the player chose, one gets Random between two songs, one gets Stop between two songs and a new start, one has its song started again as by a load, one the same and then Stop, one runs out of time. off: the end alarm stays, no next song comes, the finished song still counts as playing, the moodlet stays and the menu refuses, BROKEN. on: none of it, FIXED.",
+    "switches": [
+      "mp3end"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PortableMp3Player",
+          "name": "mp3",
+          "max_tries": 20000,
+          "free": true,
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "one real MP3 player; the check makes more like it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mp3end": false
+        },
+        "mustMatch": "\"mp3end\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Mp3EndCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.Mp3EndCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Mp3EndCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Mp3EndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mp3end": true
+        },
+        "mustMatch": "\"mp3end\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Mp3EndCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.Mp3EndCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Mp3EndCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Mp3EndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Mp3EndCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mp3end": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "mp3end look (switch off): end alarms first 1, later 1, next song waits True, goes on after Random False, starts again after Stop False, next song after a load False, Stop right after a load False; time over: song still held True, moodlet True, can be started again False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "mp3end look (switch on): end alarms first 1, later 0, next song waits True, goes on after Random True, starts again after Stop True, next song after a load True, Stop right after a load True; time over: song still held False, moodlet False, can be started again True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mp3end result (switch off): would 121770=1, done 121771=0, errors 121772=0"
+        ],
+        "noMatch": [
+          "mp3end result (switch off): would 121770=0, done 121771=0, errors 121772=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "mp3end look (switch on): end alarms first 1, later 0, next song waits True, goes on after Random True, starts again after Stop True, next song after a load True, Stop right after a load True; time over: song still held False, moodlet False, can be started again True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "mp3end look (switch on): end alarms first 1, later 0, next song waits True, goes on after Random True, starts again after Stop True, next song after a load True, Stop right after a load True; time over: song still held False, moodlet False, can be started again True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "mp3end result (switch on): would 121770=0, done 121771=1, errors 121772=0"
+        ],
+        "noMatch": [
+          "mp3end result (switch on): would 121770=0, done 121771=1, errors 121772=2",
+          "mp3end result (switch on): would 121770=0, done 121771=0, errors 121772=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "mp3end force (switch off): ready True"
+        ],
+        "noMatch": [
+          "mp3end force (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mp3guest-force",
+    "bug": "a guest takes the MP3 player lying in the house home with her (docs/12673)",
+    "fix": "ts3fixes MusicEnd.cs: mp3guest (default on, EA bug fix), docs/12673",
+    "save": "any world",
+    "note": "Late Night (EP3) installed. The selected Sim is a teen or older and on its home lot with free ground. A service Sim is made as the guest. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's own test is asked for the guest and for the family Sim, then the family Sim picks the player up by himself. off: the guest may take it and there is no end time, BROKEN. on: she may not, and it ends, FIXED. Both arms: an order is allowed, and the family Sim may take it.",
+    "switches": [
+      "mp3guest"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PortableMp3Player",
+          "name": "mp3",
+          "max_tries": 20000,
+          "free": true,
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "one real MP3 player; the check makes more like it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mp3guest": false
+        },
+        "mustMatch": "\"mp3guest\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Mp3GuestCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Mp3GuestCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "asked True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.Mp3GuestCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 150,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Mp3GuestCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Mp3GuestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mp3guest": true
+        },
+        "mustMatch": "\"mp3guest\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Mp3GuestCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Mp3GuestCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "asked True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.Mp3GuestCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 150,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Mp3GuestCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Mp3GuestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Mp3GuestCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mp3guest": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "mp3guest look (switch off): a guest by herself True, a guest on order True, a family Sim by himself True; picked up and playing True, end alarms 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "mp3guest look (switch on): a guest by herself False, a guest on order True, a family Sim by himself True; picked up and playing True, end alarms 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mp3guest result (switch off): would 121780=1, done 121781=0, errors 121782=0"
+        ],
+        "noMatch": [
+          "mp3guest result (switch off): would 121780=0, done 121781=0, errors 121782=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "mp3guest look (switch on): a guest by herself False, a guest on order True, a family Sim by himself True; picked up and playing True, end alarms 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "mp3guest look (switch on): a guest by herself False, a guest on order True, a family Sim by himself True; picked up and playing True, end alarms 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "mp3guest result (switch on): would 121780=0, done 121781=1, errors 121782=0"
+        ],
+        "noMatch": [
+          "mp3guest result (switch on): would 121780=0, done 121781=1, errors 121782=2",
+          "mp3guest result (switch on): would 121780=0, done 121781=0, errors 121782=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "mp3guest make (switch off): ready True"
+        ],
+        "noMatch": [
+          "mp3guest make (switch off): not found"
+        ]
+      },
+      "asked True": {
+        "match": [
+          "mp3guest start (switch off): asked True"
+        ],
+        "noMatch": [
+          "mp3guest start (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "potionwalk-force",
+    "bug": "a potion is thrown, mixed or drunk from afar when the walk to it failed (docs/12673)",
+    "fix": "ts3fixes MusicEnd.cs: potionwalk (default on, EA bug fix), docs/12673",
+    "save": "any world",
+    "note": "Generations (EP4) installed. The selected Sim is a teen or older; its Logic skill is raised to 5. Not saved. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Three potions stand where the Sim cannot walk to; he is told to throw, mix and drink. off: all three are gone, BROKEN. on: he gives up three times and they still stand there, FIXED.",
+    "switches": [
+      "potionwalk"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "potionwalk": false
+        },
+        "mustMatch": "\"potionwalk\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PotionWalkCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PotionWalkCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 180,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PotionWalkCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PotionWalkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "potionwalk": true
+        },
+        "mustMatch": "\"potionwalk\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PotionWalkCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PotionWalkCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 180,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PotionWalkCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PotionWalkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PotionWalkCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "potionwalk": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "potionwalk look (switch off): no way to 3 potions: still there 0, used from afar 3, gave up 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "potionwalk look (switch on): no way to 3 potions: still there 3, used from afar 0, gave up 3; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "potionwalk result (switch off): would 121790=1, done 121791=0, errors 121792=0"
+        ],
+        "noMatch": [
+          "potionwalk result (switch off): would 121790=0, done 121791=0, errors 121792=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "potionwalk look (switch on): no way to 3 potions: still there 3, used from afar 0, gave up 3; verdict: FIXED"
+        ],
+        "noMatch": [
+          "potionwalk look (switch on): no way to 3 potions: still there 3, used from afar 0, gave up 3; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "potionwalk result (switch on): would 121790=0, done 121791=1, errors 121792=0"
+        ],
+        "noMatch": [
+          "potionwalk result (switch on): would 121790=0, done 121791=1, errors 121792=2",
+          "potionwalk result (switch on): would 121790=0, done 121791=0, errors 121792=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "potionwalk force (switch off): ready True"
+        ],
+        "noMatch": [
+          "potionwalk force (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "torchsound-force",
+    "bug": "a torch that burned when the game was saved is silent after loading (docs/12673)",
+    "fix": "ts3fixes MusicEnd.cs: torchsound (default on, EA bug fix), docs/12673",
+    "save": "any world",
+    "note": "World Adventures (EP1) installed for a floor torch. Sound must be on: without it the game gives no number and the check says SETUP. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Three lit torches and one that is off. Their sounds are stopped and the numbers stay, as after a load, then the step after a load runs. off: no new sound, BROKEN. on: three new sounds, FIXED. Both arms: the torch that is off stays silent.",
+    "switches": [
+      "torchsound"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "LightFloorTorch",
+          "name": "torch",
+          "max_tries": 20000,
+          "free": true,
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "one real floor torch; the check makes a wall, a floor and a ceiling torch with its looks"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "torchsound": false
+        },
+        "mustMatch": "\"torchsound\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TorchSoundCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TorchSoundCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TorchSoundCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "torchsound": true
+        },
+        "mustMatch": "\"torchsound\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TorchSoundCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TorchSoundCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TorchSoundCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TorchSoundCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "torchsound": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "torchsound force (switch off): new sound after a load: wall False, floor False, ceiling False; a torch that is off stays silent True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "torchsound force (switch on): new sound after a load: wall True, floor True, ceiling True; a torch that is off stays silent True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "torchsound result (switch off): would 121800=1, done 121801=0, errors 121802=0"
+        ],
+        "noMatch": [
+          "torchsound result (switch off): would 121800=0, done 121801=0, errors 121802=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "torchsound force (switch on): new sound after a load: wall True, floor True, ceiling True; a torch that is off stays silent True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "torchsound force (switch on): new sound after a load: wall True, floor True, ceiling True; a torch that is off stays silent True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "torchsound result (switch on): would 121800=0, done 121801=1, errors 121802=0"
+        ],
+        "noMatch": [
+          "torchsound result (switch on): would 121800=0, done 121801=1, errors 121802=2",
+          "torchsound result (switch on): would 121800=0, done 121801=0, errors 121802=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "torchsound make (switch off): ready True"
+        ],
+        "noMatch": [
+          "torchsound make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "spiritload-force",
+    "bug": "the Spirit Positioning Device is on but shows no map tags after loading (docs/12673)",
+    "fix": "ts3fixes MusicEnd.cs: spiritload (default on, EA bug fix), docs/12673",
+    "save": "any world",
+    "note": "Ambitions (EP2) installed. The selected Sim has no such device and room in the inventory. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Two spirits are made, the device is switched on by the game's own action, the map tag list of the Sim is taken away and the game makes it anew, as on a load; then the tags are rebuilt as after a move. off: none come back, BROKEN. on: all come back both times, and none when the device is switched off, FIXED.",
+    "switches": [
+      "spiritload"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spiritload": false
+        },
+        "mustMatch": "\"spiritload\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpiritLoadCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpiritLoadCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpiritLoadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spiritload": true
+        },
+        "mustMatch": "\"spiritload\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpiritLoadCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpiritLoadCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpiritLoadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpiritLoadCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spiritload": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "spiritload force (switch off): tags for every spirit: switched on True, after a load False, after a move False; none when switched off True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "spiritload force (switch on): tags for every spirit: switched on True, after a load True, after a move True; none when switched off True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "spiritload result (switch off): would 121810=1, done 121811=0, errors 121812=0"
+        ],
+        "noMatch": [
+          "spiritload result (switch off): would 121810=0, done 121811=0, errors 121812=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "spiritload force (switch on): tags for every spirit: switched on True, after a load True, after a move True; none when switched off True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "spiritload force (switch on): tags for every spirit: switched on True, after a load True, after a move True; none when switched off True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "spiritload result (switch on): would 121810=0, done 121811=1, errors 121812=0"
+        ],
+        "noMatch": [
+          "spiritload result (switch on): would 121810=0, done 121811=1, errors 121812=2",
+          "spiritload result (switch on): would 121810=0, done 121811=0, errors 121812=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "spiritload make (switch off): ready True"
+        ],
+        "noMatch": [
+          "spiritload make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

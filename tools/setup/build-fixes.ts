@@ -1154,6 +1154,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSpRoommateJob value="True" />
     <kSpOccultPick value="True" />
     <kTownMatch value="True" />
+    <kMp3End value="True" />
+    <kMp3Guest value="True" />
+    <kPotionWalk value="True" />
+    <kTorchSound value="True" />
+    <kSpiritLoad value="True" />
     <kTownJobs value="True" />
     <kSpJobAtWork value="True" />
     <kSpRecheck value="True" />

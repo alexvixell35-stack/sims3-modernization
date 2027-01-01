@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12673",
+      "kind": "doc",
+      "from": 12673,
+      "to": 12673,
+      "by": "musicend",
+      "what": "mp3end, mp3guest, potionwalk, torchsound, spiritload",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-121770",
+      "kind": "fixes",
+      "from": 121770,
+      "to": 121819,
+      "by": "musicend",
+      "what": "mp3end 121770-121772, mp3guest 121780-121782, potionwalk 121790-121792, torchsound 121800-121802, spiritload 121810-121812",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
