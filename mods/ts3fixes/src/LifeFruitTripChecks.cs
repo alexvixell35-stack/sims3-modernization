@@ -10,7 +10,7 @@ namespace Ts3Fixes
     // there is one). Forced: the extra days, and that the import happens in the same world. The copy leaves the aging list again, the days are put back.
     public static partial class Fixes
     {
-        static SimDescription LftPick()
+        static SimDescription LftdmmPick()
         {
             SimDescription any = null;
             foreach (SimDescription d in Household.EverySimDescription())
@@ -23,9 +23,9 @@ namespace Ts3Fixes
         }
 
         // Out with `days`, in again as a copy.
-        static SimDescription LftCopy(SimDescription d, float days)
+        static SimDescription LftdmmCopy(SimDescription d, float days)
         {
-            sLftDays.SetValue(d.AgingState, days);
+            sLftdmmDays.SetValue(d.AgingState, days);
             ResKeyTable keys = new ResKeyTable();
             ObjectIdTable ids = new ObjectIdTable();
             MemoryStream s = new MemoryStream();
@@ -43,34 +43,34 @@ namespace Ts3Fixes
             return copy;
         }
 
-        static string LftForce()
+        static string LftdmmForce()
         {
-            SimDescription d = LftPick();
+            SimDescription d = LftdmmPick();
             if (d == null) return "no townsperson without a job; verdict: SETUP";
-            float old = LftDays(d);
+            float old = LftdmmDays(d);
             SimDescription with = null, without = null;
             try
             {
-                with = LftCopy(d, 5f);
-                without = LftCopy(d, 0f);
+                with = LftdmmCopy(d, 5f);
+                without = LftdmmCopy(d, 0f);
                 if (with == null || without == null || with.AgingState == null || without.AgingState == null) return "no copy; verdict: SETUP";
                 bool same = with.SimDescriptionId == d.SimDescriptionId && with.Age == d.Age && with.AgingYearsSinceLastAgeTransition == d.AgingYearsSinceLastAgeTransition;
-                float there = LftDays(with), none = LftDays(without);
-                sLftDays.SetValue(d.AgingState, 5f);
+                float there = LftdmmDays(with), none = LftdmmDays(without);
+                sLftdmmDays.SetValue(d.AgingState, 5f);
                 d.AgingState.MergeTravelInformation(with);
-                float home = LftDays(d);
-                sLftDays.SetValue(d.AgingState, 5f);
+                float home = LftdmmDays(d);
+                sLftdmmDays.SetValue(d.AgingState, 5f);
                 d.AgingState.MergeTravelInformation(without);
-                float nokey = LftDays(d);
-                sLftDays.SetValue(d.AgingState, 0f);
+                float nokey = LftdmmDays(d);
+                sLftdmmDays.SetValue(d.AgingState, 0f);
                 d.AgingState.MergeTravelInformation(without);
-                float zero = LftDays(d);
+                float zero = LftdmmDays(d);
                 return "elder: " + d.Elder + ", rest of the copy right: " + same + ", 5 days out: " + there + " there, " + home + " home; no key: " + nokey + " home; Sim without days: " + none + " there, " + zero
                     + " home; verdict: " + (!same || none != 0f || zero != 0f ? "WRONG" : there == 0f && home == 0f && nokey == 0f ? "BROKEN" : there == 5f && home == 5f && nokey == 5f ? "FIXED" : "WRONG");
             }
             finally
             {
-                sLftDays.SetValue(d.AgingState, old);
+                sLftdmmDays.SetValue(d.AgingState, old);
                 if (with != null) with.AgingEnabled = false;  // out of the aging list
                 if (without != null) without.AgingEnabled = false;
             }
@@ -82,8 +82,8 @@ namespace Ts3Fixes
             try
             {
                 int[] c = PatchCounters();
-                if (what == "result") line += "would " + kLftWould + "=" + (c[kLftWould] > 0 ? 1 : 0) + ", done " + (kLftWould + 1) + "=" + (c[kLftWould + 1] > 0 ? 1 : 0) + ", errors " + (kLftWould + 2) + "=" + c[kLftWould + 2];
-                else { for (int i = 0; i < 5; i++) c[kLftWould + i] = 0; line += LftForce(); }
+                if (what == "result") line += "would " + kLftdmmWould + "=" + (c[kLftdmmWould] > 0 ? 1 : 0) + ", done " + (kLftdmmWould + 1) + "=" + (c[kLftdmmWould + 1] > 0 ? 1 : 0) + ", errors " + (kLftdmmWould + 2) + "=" + c[kLftdmmWould + 2];
+                else { for (int i = 0; i < 5; i++) c[kLftdmmWould + i] = 0; line += LftdmmForce(); }
             }
             catch (Exception ex) { line += "failed: " + ex.GetType().Name + " " + ex.Message; }
             DiagLine(line);

@@ -591,7 +591,7 @@ namespace Ts3Fixes
                 case "lifeeventidfirst": return EpLive(typeof(LeIdHook), 3);
                 case "lifefruitextend": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "lifefruitextendhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
-                case "lifefruittrip": return EpJoin(EpLive(typeof(LftDescHook), 1), EpLive(typeof(LftMergeHook), 1, "sLftDays", sLftDays, typeof(float)));
+                case "lifefruittrip": return EpJoin(EpLive(typeof(LftdmmDescHook), 1), EpLive(typeof(LftdmmMergeHook), 1, "sLftdmmDays", sLftdmmDays, typeof(float)));
                 case "lifeguardquit": return EpLive(typeof(B12LqHook), 1);
                 case "lifeguardrelist": return EpJoin(EpJoin(EpLive(typeof(LgrCandHook), 1, "sLgrPushed", sLgrPushed, null), EpLive(typeof(LgrInjuryHook), 1)), EpLive(typeof(LgrPanicHook), 1));
                 case "lifeguardsurvey": return EpLive(typeof(BLgHook), 1, "sLgAlarm", sLgAlarm, null, "sLgRemove", sLgRemove, 0);
