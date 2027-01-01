@@ -1,6 +1,6 @@
 # 12679. A cancelled order does nothing, an accepted one works (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/CancelCounts.cs`, checks in `CancelCountsChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2391a, solo-2391b, solo-2391f). Source `mods/ts3fixes/src/CancelCounts.cs`, checks in `CancelCountsChecks.cs`. No tuning file changes, nothing new in a save.
 Five bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -40,3 +40,17 @@ The hooks go around the ones that are there already (`GhostLife.cs`, `EpBatch4bL
 ## Test
 
 `epitaphkeep-force`, `geniedead-force`, `cancelnoeffect-force`, `jobback-force` and `ditchgrown-force`. Cancel in the epitaph window and the choice of the ghost are given by the check, without a window; that OK is on for an empty box is not checked. The genie's own show (animation, lamp, event) is left out, because it waits. The parties exist only for the length of the order, and the target stands where nobody can walk to: a blocked walk, not a player's cancel, which takes the same way. The feast is also called once to a dish with no free place beside it, if the home has such a spot; the line says `none found` if not. The doll has no game check. In `ditchgrown` the draw falls on the toddler whenever the game would let it.
+
+## Result (2027-01-01, runs solo-2391a, solo-2391b, solo-2391f)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `epitaphkeep` | Engrave is opened on a stone with a text, then Cancel | The text is gone | It is still there |
+| `geniedead` | The wish to bring back a ghost who stands idle | An error, she stays dead | She lives |
+| `cancelnoeffect` | Three party orders with no way to their target | All three still take effect; a guest is sent home | None does |
+| `jobback` | Asking for the old job back, with a profession held before it | An error, no job | The job is back |
+| `ditchgrown` | The teen rings, and the draw for who opens falls on a toddler | Nobody comes, no moodlet; offered with only a toddler at home | A grown Sim comes, the moodlet is there; not offered |
+
+Forced. In the test of `ditchgrown` the teen was greeted on the lot once the order had begun: as a stranger she found no way to the place at this house's door. Not seen in a natural run.

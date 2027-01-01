@@ -316930,7 +316930,7 @@
     "bug": "Cancel in the epitaph window wipes the text on the grave (docs/12679)",
     "fix": "ts3fixes CancelCounts.cs: epitaphkeep (default on, EA bug fix), docs/12679",
     "save": "any world",
-    "note": "The selected Sim is on its home lot. Source CancelCounts.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "The selected Sim is on its home lot. Source CancelCounts.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2391a, solo-2391b, solo-2391f).",
     "expect": "A test grave with a text; the game's own Engrave runs and Cancel is pressed. off: the text and Read Epitaph are gone, BROKEN. on: both are still there, FIXED.",
     "switches": [
       "epitaphkeep"
@@ -317207,7 +317207,7 @@
     "bug": "the genie wish to raise the dead fails on a ghost that stands idle (docs/12679)",
     "fix": "ts3fixes CancelCounts.cs: geniedead (default on, EA bug fix), docs/12679",
     "save": "any world",
-    "note": "Showtime (EP6) installed, the selected Sim is on its home lot. Source CancelCounts.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Showtime (EP6) installed, the selected Sim is on its home lot. Source CancelCounts.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2391a, solo-2391b, solo-2391f).",
     "expect": "A test ghost stands idle beside her grave and is chosen for the wish. off: the wish ends in an error and she stays a ghost, BROKEN. on: she lives, FIXED. The genie's show is left out.",
     "switches": [
       "geniedead"
@@ -317572,7 +317572,7 @@
     "bug": "Break Up Party and the call to the feast take effect although the walk failed (docs/12679)",
     "fix": "ts3fixes CancelCounts.cs: cancelnoeffect (default on, EA bug fix), docs/12679",
     "save": "any world",
-    "note": "Generations (EP4), Seasons (EP8) and University (EP9) installed, the selected Sim is on its home lot. Source CancelCounts.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Generations (EP4), Seasons (EP8) and University (EP9) installed, the selected Sim is on its home lot. Source CancelCounts.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2391a, solo-2391b, solo-2391f).",
     "expect": "The target of three orders stands where nobody can walk to. off: the guest is sent home and the meal begins, BROKEN. on: all three orders are given up, FIXED. A dish with no free place beside it must still be called to, if the home has such a spot.",
     "switches": [
       "cancelnoeffect"
@@ -317937,7 +317937,7 @@
     "bug": "the old boss takes a Sim back, but there is no job when the Sim had a profession before (docs/12679)",
     "fix": "ts3fixes CancelCounts.cs: jobback (default on, EA bug fix), docs/12679",
     "save": "any world",
-    "note": "Ambitions (EP2) installed, a town with a neighbour without a job and one with a job. Source CancelCounts.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Ambitions (EP2) installed, a town with a neighbour without a job and one with a job. Source CancelCounts.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2391a, solo-2391b, solo-2391f).",
     "expect": "A neighbour without a job gets a former profession and a former job, and begs the boss. off: the game ends in an error, BROKEN. on: the neighbour has the job, FIXED. Job and list are put back in the same step.",
     "switches": [
       "jobback"
@@ -318198,7 +318198,7 @@
     "bug": "doorbell ditch draws a toddler to answer the door, and the prank ends without its moodlets (docs/12679)",
     "fix": "ts3fixes CancelCounts.cs: ditchgrown (default on, EA bug fix), docs/12679",
     "save": "any world",
-    "note": "Generations (EP4) installed, the family's home has a front door and a grown Sim at home. A test toddler joins the family and a test teen pranks it. Source CancelCounts.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Generations (EP4) installed, the family's home has a front door and a grown Sim at home. A test toddler joins the family and a test teen pranks it. Source CancelCounts.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2391a, solo-2391b, solo-2391f).",
     "expect": "The teen rings and runs; the draw falls on the toddler whenever the game lets it. off: nobody comes and there is no moodlet, and the prank is offered with only the toddler at home, BROKEN. on: a grown Sim comes, the moodlet is there, and it is not offered for the toddler alone, FIXED.",
     "switches": [
       "ditchgrown"
