@@ -316930,7 +316930,7 @@
     "bug": "an upgraded TV or college brain machine loses the upgrade after a move, and it counts as done (docs/12699)",
     "fix": "ts3fixes UpgradeStay.cs: upgradestay (default on, EA bug fix), docs/12699",
     "save": "any world",
-    "note": "University (EP9) installed. The home lot has free ground outdoors. Built 2026-12-31 from code, not yet run in game.",
+    "note": "University (EP9) installed. The home lot has free ground outdoors. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2417a).",
     "expect": "A TV and machines at level 2 and 3 are packed and unpacked, others get the upgrade as by tinkering or the spell, and a TV and a machine are left as the fault leaves them in a save. off: all have basic channels or level 1, BROKEN. on: all have what the upgrade says, FIXED. Both arms: another upgrade brings no channels, and a machine at level 3 stays there.",
     "switches": [
       "upgradestay"
@@ -317171,7 +317171,7 @@
     "bug": "a self-watering sprinkler does not turn on in the morning after a move (docs/12699)",
     "fix": "ts3fixes UpgradeStay.cs: sprinklerdawn (default on, EA bug fix), docs/12699",
     "save": "any world",
-    "note": "No snow. The home lot has free ground outdoors. Built 2026-12-31 from code, not yet run in game.",
+    "note": "No snow. The home lot has free ground outdoors. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2417a).",
     "expect": "One sprinkler is upgraded as by a Sim (the control), one is its copy, one gets the upgrade as by tinkering or the spell; then the morning alarm rings after a minute. off: only the control is on, BROKEN. on: all three are on, FIXED.",
     "switches": [
       "sprinklerdawn"
