@@ -316926,6 +316926,1914 @@
     }
   },
   {
+    "id": "paperread-force",
+    "bug": "townspeople who want to read a newspaper lose it at once (docs/12678)",
+    "fix": "ts3fixes HandKeep.cs: paperread (default on, EA bug fix), docs/12678",
+    "save": "any world",
+    "note": "No rain, the selected Sim is on its home lot. Source HandKeep.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Two women who are not played get the game's own reading order. off: both papers vanish and nobody reads, BROKEN. on: both read; one is cancelled, the other reset, no paper is left, and a paper forgotten in a pocket is taken away, FIXED.",
+    "switches": [
+      "paperread"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "paperread": false
+        },
+        "mustMatch": "\"paperread\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaperReadCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaperReadCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "orders taken 2",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PaperReadCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaperReadCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaperReadCheck",
+          "args": [
+            "stop"
+          ]
+        },
+        "mustMatch": "broken off True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PaperReadCheck",
+            "args": [
+              "end"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 90,
+          "hollow": "\"end\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaperReadCheck",
+          "args": [
+            "end"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaperReadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "paperread": true
+        },
+        "mustMatch": "\"paperread\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaperReadCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaperReadCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "orders taken 2",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PaperReadCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaperReadCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaperReadCheck",
+          "args": [
+            "stop"
+          ]
+        },
+        "mustMatch": "broken off True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PaperReadCheck",
+            "args": [
+              "end"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 90,
+          "hollow": "\"end\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaperReadCheck",
+          "args": [
+            "end"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaperReadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaperReadCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "paperread": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "paperread look (switch off): papers taken out 2, women reading a paper that is there 0; verdict: BROKEN",
+          "paperread end (switch off): papers read 0, left after the readings were broken off 0, in the pockets 0, a forgotten one was taken away False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "paperread look (switch on): papers taken out 2, women reading a paper that is there 2; verdict: FIXED",
+          "paperread end (switch on): papers read 2, left after the readings were broken off 0, in the pockets 0, a forgotten one was taken away True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "paperread result (switch off): would 122020=1, done 122021=0, errors 122022=0"
+        ],
+        "noMatch": [
+          "paperread result (switch off): would 122020=0, done 122021=0, errors 122022=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "paperread look (switch on): papers taken out 2, women reading a paper that is there 2; verdict: FIXED",
+          "paperread end (switch on): papers read 2, left after the readings were broken off 0, in the pockets 0, a forgotten one was taken away True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "paperread look (switch on): papers taken out 2, women reading a paper that is there 2; verdict: WRONG",
+          "paperread end (switch on): papers read 2, left after the readings were broken off 0, in the pockets 0, a forgotten one was taken away True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "paperread result (switch on): would 122020=0, done 122021=1, errors 122022=0"
+        ],
+        "noMatch": [
+          "paperread result (switch on): would 122020=0, done 122021=1, errors 122022=2",
+          "paperread result (switch on): would 122020=0, done 122021=0, errors 122022=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "paperread make (switch off): ready True"
+        ],
+        "noMatch": [
+          "paperread make (switch off): not found"
+        ]
+      },
+      "orders taken 2": {
+        "match": [
+          "paperread force (switch off): orders taken 2"
+        ],
+        "noMatch": [
+          "paperread force (switch off): not found"
+        ]
+      },
+      "broken off True": {
+        "match": [
+          "paperread stop (switch off): broken off True"
+        ],
+        "noMatch": [
+          "paperread stop (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "saleeat-force",
+    "bug": "a bake sale customer pays and the pastry vanishes (docs/12678)",
+    "fix": "ts3fixes HandKeep.cs: saleeat (default on, EA bug fix), docs/12678",
+    "save": "any world",
+    "note": "Ambitions (EP2) installed, room for a table, the selected Sim is on its home lot. Source HandKeep.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A woman who is not played buys at a table with a seller. off: the pastry is destroyed, BROKEN. on: she eats it, and a pastry forgotten in her pocket is taken away, FIXED.",
+    "switches": [
+      "saleeat"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BakeSaleTable",
+          "max_tries": 20000,
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a bake sale table on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "saleeat": false
+        },
+        "mustMatch": "\"saleeat\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaleEatCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True, plates 3",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaleEatCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "customer sent True, her money True, played False",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.SaleEatCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 150,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaleEatCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaleEatCheck",
+          "args": [
+            "stop"
+          ]
+        },
+        "mustMatch": "broken off True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.SaleEatCheck",
+            "args": [
+              "end"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 90,
+          "hollow": "\"end\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaleEatCheck",
+          "args": [
+            "end"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaleEatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "saleeat": true
+        },
+        "mustMatch": "\"saleeat\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaleEatCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True, plates 3",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaleEatCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "customer sent True, her money True, played False",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.SaleEatCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 150,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaleEatCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaleEatCheck",
+          "args": [
+            "stop"
+          ]
+        },
+        "mustMatch": "broken off True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.SaleEatCheck",
+            "args": [
+              "end"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 90,
+          "hollow": "\"end\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaleEatCheck",
+          "args": [
+            "end"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaleEatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SaleEatCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "saleeat": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "saleeat look (switch off): sold 1, the pastry is there False, she eats it False; verdict: BROKEN",
+          "saleeat end (switch off): she ate False, food in her pocket 0, a forgotten one was taken away False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "saleeat look (switch on): sold 1, the pastry is there True, she eats it True; verdict: FIXED",
+          "saleeat end (switch on): she ate True, food in her pocket 0, a forgotten one was taken away True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "saleeat result (switch off): would 122030=1, done 122031=0, errors 122032=0"
+        ],
+        "noMatch": [
+          "saleeat result (switch off): would 122030=0, done 122031=0, errors 122032=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "saleeat look (switch on): sold 1, the pastry is there True, she eats it True; verdict: FIXED",
+          "saleeat end (switch on): she ate True, food in her pocket 0, a forgotten one was taken away True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "saleeat look (switch on): sold 1, the pastry is there True, she eats it True; verdict: WRONG",
+          "saleeat end (switch on): she ate True, food in her pocket 0, a forgotten one was taken away True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "saleeat result (switch on): would 122030=0, done 122031=1, errors 122032=0"
+        ],
+        "noMatch": [
+          "saleeat result (switch on): would 122030=0, done 122031=1, errors 122032=2",
+          "saleeat result (switch on): would 122030=0, done 122031=0, errors 122032=0"
+        ]
+      },
+      "ready True, plates 3": {
+        "match": [
+          "saleeat make (switch off): ready True, plates 3"
+        ],
+        "noMatch": [
+          "saleeat make (switch off): not found"
+        ]
+      },
+      "customer sent True, her money True, played False": {
+        "match": [
+          "saleeat force (switch off): customer sent True, her money True, played False"
+        ],
+        "noMatch": [
+          "saleeat force (switch off): not found"
+        ]
+      },
+      "broken off True": {
+        "match": [
+          "saleeat stop (switch off): broken off True"
+        ],
+        "noMatch": [
+          "saleeat stop (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jailpockets-force",
+    "bug": "a Sim who is not played when he leaves jail loses everything he carried (docs/12678)",
+    "fix": "ts3fixes HandKeep.cs: jailpockets (default on, EA bug fix), docs/12678",
+    "save": "any world",
+    "note": "A town with a police station, the selected Sim is on its home lot. Source HandKeep.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's jail action ends for a woman who is not played, with three candy bars taken from her. off: none come back, BROKEN. on: all three, FIXED.",
+    "switches": [
+      "jailpockets"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jailpockets": false
+        },
+        "mustMatch": "\"jailpockets\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JailPocketsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JailPocketsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JailPocketsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jailpockets": true
+        },
+        "mustMatch": "\"jailpockets\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JailPocketsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JailPocketsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JailPocketsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JailPocketsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jailpockets": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "jailpockets force (switch off): things taken from her 3, given back 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "jailpockets force (switch on): things taken from her 3, given back 3; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jailpockets result (switch off): would 122040=1, done 122041=0, errors 122042=0"
+        ],
+        "noMatch": [
+          "jailpockets result (switch off): would 122040=0, done 122041=0, errors 122042=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "jailpockets force (switch on): things taken from her 3, given back 3; verdict: FIXED"
+        ],
+        "noMatch": [
+          "jailpockets force (switch on): things taken from her 3, given back 3; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "jailpockets result (switch on): would 122040=0, done 122041=1, errors 122042=0"
+        ],
+        "noMatch": [
+          "jailpockets result (switch on): would 122040=0, done 122041=1, errors 122042=2",
+          "jailpockets result (switch on): would 122040=0, done 122041=0, errors 122042=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "jailpockets make (switch off): ready True"
+        ],
+        "noMatch": [
+          "jailpockets make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "rawpick-force",
+    "bug": "food and samples a visitor picks up vanish in the hand (docs/12678)",
+    "fix": "ts3fixes HandKeep.cs: rawpick (default on, EA bug fix), docs/12678",
+    "save": "any world",
+    "note": "University Life (EP9) installed for the science station, the selected Sim is on its home lot. Source HandKeep.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Two women who are not played take a candy bar and an apple from the floor, one to eat, one for an experiment. off: both vanish, BROKEN. on: the bar is there while it is eaten and the apple is back in the house; a second apple comes back too when she is reset while it is on the station, FIXED.",
+    "switches": [
+      "rawpick"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "ScienceResearchStation",
+          "max_tries": 20000,
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a science station on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rawpick": false
+        },
+        "mustMatch": "\"rawpick\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RawPickCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True, grows on a plant True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RawPickCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "orders taken True True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RawPickCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RawPickCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RawPickCheck",
+          "args": [
+            "again"
+          ]
+        },
+        "mustMatch": "second order taken True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RawPickCheck",
+            "args": [
+              "reset"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"reset\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RawPickCheck",
+          "args": [
+            "reset"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RawPickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rawpick": true
+        },
+        "mustMatch": "\"rawpick\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RawPickCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True, grows on a plant True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RawPickCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "orders taken True True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RawPickCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RawPickCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RawPickCheck",
+          "args": [
+            "again"
+          ]
+        },
+        "mustMatch": "second order taken True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RawPickCheck",
+            "args": [
+              "reset"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"reset\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RawPickCheck",
+          "args": [
+            "reset"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RawPickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RawPickCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rawpick": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "rawpick look (switch off): things picked up 2, the candy bar is there while she eats False, the sample is back in the house False; verdict: BROKEN",
+          "rawpick reset (switch off): she was reset with the second sample on the station False, it is back in the house False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "rawpick look (switch on): things picked up 2, the candy bar is there while she eats True, the sample is back in the house True; verdict: FIXED",
+          "rawpick reset (switch on): she was reset with the second sample on the station True, it is back in the house True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rawpick result (switch off): would 122050=1, done 122051=0, errors 122052=0"
+        ],
+        "noMatch": [
+          "rawpick result (switch off): would 122050=0, done 122051=0, errors 122052=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "rawpick look (switch on): things picked up 2, the candy bar is there while she eats True, the sample is back in the house True; verdict: FIXED",
+          "rawpick reset (switch on): she was reset with the second sample on the station True, it is back in the house True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "rawpick look (switch on): things picked up 2, the candy bar is there while she eats True, the sample is back in the house True; verdict: WRONG",
+          "rawpick reset (switch on): she was reset with the second sample on the station True, it is back in the house True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "rawpick result (switch on): would 122050=0, done 122051=1, errors 122052=0"
+        ],
+        "noMatch": [
+          "rawpick result (switch on): would 122050=0, done 122051=1, errors 122052=2",
+          "rawpick result (switch on): would 122050=0, done 122051=0, errors 122052=0"
+        ]
+      },
+      "ready True, grows on a plant True": {
+        "match": [
+          "rawpick make (switch off): ready True, grows on a plant True"
+        ],
+        "noMatch": [
+          "rawpick make (switch off): not found"
+        ]
+      },
+      "orders taken True True": {
+        "match": [
+          "rawpick force (switch off): orders taken True True"
+        ],
+        "noMatch": [
+          "rawpick force (switch off): not found"
+        ]
+      },
+      "second order taken True": {
+        "match": [
+          "rawpick again (switch off): second order taken True"
+        ],
+        "noMatch": [
+          "rawpick again (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sculptworth-force",
+    "bug": "the request for a sculpture worth 3000 takes any sculpture (docs/12678)",
+    "fix": "ts3fixes HandKeep.cs: sculptworth (default on, EA bug fix), docs/12678",
+    "save": "any world",
+    "note": "Ambitions (EP2) installed, the selected Sim is on its home lot. Source HandKeep.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The test of the real request on a piece worth 50 and one worth 3500. off: both are taken, BROKEN. on: only the second, FIXED.",
+    "switches": [
+      "sculptworth"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptworth": false
+        },
+        "mustMatch": "\"sculptworth\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SculptWorthCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SculptWorthCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptworth": true
+        },
+        "mustMatch": "\"sculptworth\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SculptWorthCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SculptWorthCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SculptWorthCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptworth": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "sculptworth force (switch off): the request asks for Any,Any,3000, worth 50 taken True, worth 3500 taken True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "sculptworth force (switch on): the request asks for Any,Any,3000, worth 50 taken False, worth 3500 taken True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sculptworth result (switch off): would 122060=1, done 122061=0, errors 122062=0"
+        ],
+        "noMatch": [
+          "sculptworth result (switch off): would 122060=0, done 122061=0, errors 122062=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "sculptworth force (switch on): the request asks for Any,Any,3000, worth 50 taken False, worth 3500 taken True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "sculptworth force (switch on): the request asks for Any,Any,3000, worth 50 taken False, worth 3500 taken True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "sculptworth result (switch on): would 122060=0, done 122061=1, errors 122062=0"
+        ],
+        "noMatch": [
+          "sculptworth result (switch on): would 122060=0, done 122061=1, errors 122062=2",
+          "sculptworth result (switch on): would 122060=0, done 122061=0, errors 122062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "springbubbles-force",
+    "bug": "a bubbling spring never bubbles again after loading (docs/12678)",
+    "fix": "ts3fixes HandKeep.cs: springbubbles (default on, EA bug fix), docs/12678",
+    "save": "any world",
+    "note": "Island Paradise (EP10) for a real one; the test makes its own. The selected Sim is on its home lot. Source HandKeep.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A spring is started as new, loses its alarm but not the number, and is started again as after a load. off: no alarm, BROKEN. on: a new one, FIXED.",
+    "switches": [
+      "springbubbles"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "springbubbles": false
+        },
+        "mustMatch": "\"springbubbles\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpringBubblesCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpringBubblesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "springbubbles": true
+        },
+        "mustMatch": "\"springbubbles\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpringBubblesCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpringBubblesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpringBubblesCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "springbubbles": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "springbubbles force (switch off): a new spring has its alarm True, after a load False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "springbubbles force (switch on): a new spring has its alarm True, after a load True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "springbubbles result (switch off): would 122070=1, done 122071=0, errors 122072=0"
+        ],
+        "noMatch": [
+          "springbubbles result (switch off): would 122070=0, done 122071=0, errors 122072=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "springbubbles force (switch on): a new spring has its alarm True, after a load True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "springbubbles force (switch on): a new spring has its alarm True, after a load True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "springbubbles result (switch on): would 122070=0, done 122071=1, errors 122072=0"
+        ],
+        "noMatch": [
+          "springbubbles result (switch on): would 122070=0, done 122071=1, errors 122072=2",
+          "springbubbles result (switch on): would 122070=0, done 122071=0, errors 122072=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

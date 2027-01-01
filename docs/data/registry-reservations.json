@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12678",
+      "kind": "doc",
+      "from": 12678,
+      "to": 12678,
+      "by": "handkeep",
+      "what": "paperread, saleeat, jailpockets, rawpick, sculptworth, springbubbles",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-122020",
+      "kind": "fixes",
+      "from": 122020,
+      "to": 122079,
+      "by": "handkeep",
+      "what": "paperread 122020-122022, saleeat 122030-122032, jailpockets 122040-122042, rawpick 122050-122052, sculptworth 122060-122062, springbubbles 122070-122072",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

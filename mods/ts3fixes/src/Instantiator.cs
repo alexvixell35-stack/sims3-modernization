@@ -1457,6 +1457,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpOccultPick = true;    // spoccultpick (docs/588 B10 §9): story occult removals pick a random occult Sim, not always the first
         [Tunable] public static bool kTownMatch = true;    // ON by default (better choice for NPCs); townmatch (docs/12385): befriend, antagonize and romance actions choose among up to 4 valid Sims by EA's own random + trait + star sign score
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
+        [Tunable] public static bool kPaperRead = true;  // ON by default (EA bug fix); paperread (docs/12678): townspeople read the newspaper they take out, and it is gone again at the end
+        [Tunable] public static bool kSaleEat = true;  // ON by default (EA bug fix); saleeat (docs/12678): a customer of a bake sale gets the pastry he paid for
+        [Tunable] public static bool kJailPockets = true;  // ON by default (EA bug fix); jailpockets (docs/12678): a Sim who is not played when he leaves jail gets his things back
+        [Tunable] public static bool kRawPick = true;  // ON by default (EA bug fix); rawpick (docs/12678): food and samples a visitor picks up do not vanish in his hand
+        [Tunable] public static bool kSculptWorth = true;  // ON by default (EA bug fix); sculptworth (docs/12678): the request for a valuable sculpture looks at the worth
+        [Tunable] public static bool kSpringBubbles = true;  // ON by default (EA bug fix); springbubbles (docs/12678): a bubbling spring bubbles again after a load
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)

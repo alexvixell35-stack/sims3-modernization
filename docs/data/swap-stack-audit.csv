@@ -531,6 +531,10 @@ FodMealHook.AddHook,BuffMeal,OnAddition,FoodFix.cs,AddOrig,?,not recomputed (no 
 FodMealHook.ShouldHook,BuffMeal,ShouldAdd,FoodFix.cs,ShouldOrig,?,not recomputed (no call graph here),FoodFix,"keep, stub remap (SavedStacks.cs)"
 FodPrefHook.PrefHook,SimDescription,RandomizePreferences,FoodFix.cs,PrefOrig,?,not recomputed (no call graph here),FoodFix,"keep, stub remap (SavedStacks.cs)"
 FodFridgeHook.UseHook,Recipe,UseUpIngredientsForOneServing,FoodFix.cs,UseOrig,?,not recomputed (no call graph here),FoodFix,"keep, stub remap (SavedStacks.cs)"
+HkpHook.AddHook,Inventory,TryToAdd,HandKeep.cs,AddOrig,yes,Inventory::TryToAdd > Inventory::TryToAdd > .. 5 .. > StateMachineClient::RequestState,HandKeep,"keep, stub remap (SavedStacks.cs)"
+JpkHook.EndHook,sJpkRun,Cleanup,HandKeep.cs,EndOrig,?,not found in the index: sJpkRun::Cleanup,HandKeep,"keep, stub remap (SavedStacks.cs)"
+SwtHook.TypeHook,OpportunitiesTestFunctions,IsSculptureOfType,HandKeep.cs,TypeOrig,no,no path to a yield in 1 overload(s),HandKeep,keep
+SpbHook.StartHook,BubblingSprings,OnStartup,HandKeep.cs,StartOrig,no,no path to a yield in 1 overload(s),HandKeep,keep
 LftLearnHook.LearnHook,Relationship,ConsiderLearningAboutTargetSim,Leftovers.cs,LearnOrig,?,not recomputed (no call graph here),Leftovers,"keep, stub remap (SavedStacks.cs)"
 LsfGhostHook.GhostHook,Urnstone,GhostToSim,LifeStageFix.cs,GhostOrig,?,not recomputed (no call graph here),LifeStageFix,"keep, stub remap (SavedStacks.cs)"
 LsfGenderHook.GenderHook,Pregnancy,DetermineGenderOfBaby,LifeStageFix.cs,GenderOrig,?,not recomputed (no call graph here),LifeStageFix,"keep, stub remap (SavedStacks.cs)"
