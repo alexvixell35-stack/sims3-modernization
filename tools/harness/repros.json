@@ -316930,7 +316930,7 @@
     "bug": "a cat that refuses a dirty litter box, or is scared there, leaves without going anywhere (docs/12683)",
     "fix": "ts3fixes OrdersRefused.cs: litterrefuse (default on, EA bug fix), docs/12683",
     "save": "any world",
-    "note": "Pets (EP5) installed. The selected Sim is on its home lot with room for three litter boxes that a cat can reach. Source OrdersRefused.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed. The selected Sim is on its home lot with room for three litter boxes that a cat can reach. Source OrdersRefused.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2398a and solo-2398c).",
     "expect": "A proud cat in need visits a very dirty box, a skittish one in need a clean box that scares it, a neat one without need a very dirty box. off: both orders are refused and both cats are still in need, BROKEN. on: both have gone beside the box, FIXED. The third turns away in both arms.",
     "switches": [
       "litterrefuse"
@@ -317340,7 +317340,7 @@
     "bug": "children on a beach lot never start playing in the sand by themselves (docs/12683)",
     "fix": "ts3fixes OrdersRefused.cs: sandplay (default on, EA bug fix), docs/12683",
     "save": "any world",
-    "note": "Generations (EP4) or Island Paradise (EP10) installed, a town with sand on a community lot, the selected Sim is on its home lot. Works with simler90's core too, which repairs the same line. Source OrdersRefused.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Generations (EP4) or Island Paradise (EP10) installed, a town with sand on a community lot, the selected Sim is on its home lot. Works with simler90's core too, which repairs the same line. Source OrdersRefused.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2398a and solo-2398c).",
     "expect": "A child stands on sand and wants to play by herself. The game's own order is refused in both arms. off: nothing follows, BROKEN. on: one order to play is in the queue, FIXED.",
     "switches": [
       "sandplay"
@@ -317617,7 +317617,7 @@
     "bug": "Sims in the open away from home do not react to a meteor shower (docs/12683)",
     "fix": "ts3fixes OrdersRefused.cs: meteorlook (default on, EA bug fix), docs/12683",
     "save": "any world",
-    "note": "Into the Future (EP11) installed, a community lot with a room near a place in the open, the selected Sim is on its home lot. Source OrdersRefused.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future (EP11) installed, a community lot with a room near a place in the open, the selected Sim is on its home lot. Source OrdersRefused.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2398a and solo-2398c).",
     "expect": "A real meteor shower over a test woman in the open on a community lot, with another woman in a room within 20 m. off: no reaction in her queue after the game's warning step, BROKEN. on: she reacts, FIXED. The woman indoors on the same lot gets the order in both arms, as in the game.",
     "switches": [
       "meteorlook"
@@ -317944,7 +317944,7 @@
     "bug": "a cafeteria waiter on another community lot never comes to work (docs/12683)",
     "fix": "ts3fixes OrdersRefused.cs: waitercomes (default on, EA bug fix), docs/12683",
     "save": "any world",
-    "note": "Into the Future (EP11) installed, a far community lot with room for a food synthesizer, the selected Sim is on its home lot. Source OrdersRefused.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future (EP11) installed, a far community lot with room for a food synthesizer, the selected Sim is on its home lot. Source OrdersRefused.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2398a and solo-2398c).",
     "expect": "Two rounds of the role for a waiter on another community lot. off: no order at all, BROKEN. on: one order, to come to the cafeteria, FIXED. The step after it only says where she is.",
     "switches": [
       "waitercomes"

@@ -1,6 +1,6 @@
 # 12683. Four orders the game gives and then refuses itself (2027-01-01)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/OrdersRefused.cs` and `OrdersRefusedChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2398a and solo-2398c). Sources `mods/ts3fixes/src/OrdersRefused.cs` and `OrdersRefusedChecks.cs`. No tuning file changes, nothing new in a save.
 Four bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -31,3 +31,19 @@ Not covered: a cat whose bladder is still above -40 turns away from a dirty box 
 ## Test
 
 `litterrefuse-force`, `sandplay-force`, `meteorlook-force` and `waitercomes-force`, with test Sims that are taken away again. The first lets three cats walk to real boxes and waits for the end: two in need, and a neat one without need that must not go beside the box. `sandplay` makes the game's own order as it is without a core mod, then the fix, so that it shows the case with simler90's core too; what that game does by itself is printed behind it. `meteorlook` uses a real shower, with one woman in the open and one indoors on the same lot, who reacts with and without the fix; `waitercomes` the game's round of the role.
+
+## Result (2027-01-01, runs solo-2398a and solo-2398c)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `litterrefuse` | A proud cat in need at a very dirty box, a skittish cat in need that a clean box scares | Both orders are refused, both stay in need | Both go, and are relieved |
+| `litterrefuse` | A neat cat without need at a very dirty box | Turns away | Turns away, as in the game |
+| `sandplay` | A child on sand chooses to play | Nothing happens | Starts to play, one order |
+| `meteorlook` | A woman outdoors on a lot that is not hers during a meteor shower | Does not react | Reacts; the woman indoors reacts in both |
+| `waitercomes` | A cafeteria waiter on another community lot, two rounds of the role | Gets no order | Gets one order to come, not two |
+
+In run solo-2398a the litter box test gave no verdict: the family cleaned the box and kept the cats busy. The test now keeps the family still; the fix was not changed.
+
+Forced: made Sims and pets, orders given by the test. Not seen in a natural run.
