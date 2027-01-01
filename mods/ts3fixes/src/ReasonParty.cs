@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.EventSystem;
@@ -18,30 +19,38 @@ namespace Ts3Fixes
     //   invitation text in the game files; the function that should give the party (Notifications.ThrowParty) is empty. EA's daily roll for a
     //   townsperson's party (NpcParty.ScheduleTodaysParty) picks any host. Now the newest reason of somebody the family knows gives that party
     //   its host, its dress code and its text. The number of parties stays EA's. A reason is kept three days, in memory only: nothing new in
-    //   a save. [120612-120614]
+    //   a save. One occasion gives one party: a party that family gives in the meantime, or its invitation by phone (friendparty, if
+    //   installed), uses the reason up; so does a divorce, a lost job or a demotion. The other way round, a town party of that family also takes
+    //   its occasions off friendparty's waiting list. [120612-120614]
     // Counters: would (off) / fixed (on) / errors.
     public static partial class Fixes
     {
         const int kRpySlot = 120612;
         const float kRpyDays = 3f;  // our number: the weekend rolls (85 %) are never further away than that for most of the week
 
-        class RpyReason { public SimDescription Host, About; public string Text; public OutfitCategories Wear; public DateAndTime Since; public int Rank; }
+        class RpyReason { public SimDescription Host, About; public string Text; public OutfitCategories Wear; public DateAndTime Since; public int Rank; public Occupation Job; public int Level; public long Asked; }
+
+        const string kRpyCallMark = "Ts3Fixes.FriendParty";  // the date friendparty leaves with the two Sims of its call; nobody else writes that name
 
         static RpyReason sRpyNext;   // waits for EA's roll
         static RpyReason sRpyAsk;    // while EA picks the host
         static RpyReason sRpyParty;  // of the party below
         static NpcParty sRpyFor;
-        static FieldInfo sRpyPending, sRpyKnown;
+        static FieldInfo sRpyPending, sRpyKnown, sRpyMemory;
+        static FieldInfo sRpyCalls;  // friendparty's list of occasions that wait for their phone call; null = not installed
 
         static void ApplyReasonParty()
         {
             sRpyPending = typeof(NpcParty).GetField("sPendingRequestHighestCelebrityLevelForForcedNpcParty", kStaticAll);
             sRpyKnown = typeof(NpcParty).GetField("kLTRMinToBeConsideredKnownNpcHost", kStaticAll);
+            sRpyMemory = typeof(Relationship).GetField("mSocialActionMemory", BindingFlags.Instance | BindingFlags.NonPublic);
+            sRpyCalls = typeof(Fixes).GetField("sFpyWaiting", kStaticAll);
             Type town = typeof(NpcParty).Assembly.GetType("Sims3.Gameplay.StoryProgression.Notifications");
             Type card = typeof(NpcParty).GetNestedType("NpcPartyInvitationDialog", BindingFlags.Public | BindingFlags.NonPublic);
             if (sRpyPending == null || sRpyKnown == null || town == null || card == null) { AppliedLog().Add("reasonparty: Notifications or NpcParty members were not found, off"); return; }
             Patch(typeof(NpcParty), "StartNpcParty", typeof(RpyPartyHook), "StartHook", "StartOrig");
             Patch(typeof(NpcParty), "GetCandidateHosts", typeof(RpyPartyHook), "HostsHook", "HostsOrig");
+            Patch(typeof(NpcParty.DisplayInvitation), "Init", new Type[] { typeof(NpcParty) }, typeof(RpyBegunHook), "InitHook", "InitOrig");
             Patch(card, "LocalizeGenderString", typeof(RpyPartyHook), "TextHook", "TextOrig");
             Patch(town, "OnFamilyMovedInToNewHouse", typeof(RpyTownHook), "HouseHook", "HouseOrig");
             Patch(town, "OnNewBaby", typeof(RpyTownHook), "BabyHook", "BabyOrig");
@@ -76,13 +85,77 @@ namespace Ts3Fixes
             sRpyNext.Wear = wear;
             sRpyNext.Since = SimClock.CurrentTime();
             sRpyNext.Rank = rank;
+            sRpyNext.Job = about.Occupation;
+            sRpyNext.Level = sRpyNext.Job == null ? 0 : sRpyNext.Job.Level;
+            sRpyNext.Asked = RpyAsked(sRpyNext);
+        }
+
+        // Is this the family of the occasion? After a wedding the partner's as well, while the two live apart.
+        static bool RpyTheirs(RpyReason r, Household h)
+        {
+            if (h == null) return false;
+            return r.Host.Household == h || r.Rank == 4 && r.About.Partner != null && r.About.Partner.Household == h;
+        }
+
+        // The latest date friendparty left between that family and the played one; 0 = no call (or friendparty is not installed).
+        static long RpyAsked(RpyReason r)
+        {
+            long last = 0;
+            Household mine = Household.ActiveHousehold;
+            if (mine == null || sRpyMemory == null) return 0;
+            foreach (SimDescription g in mine.SimDescriptions)
+                foreach (Relationship k in Relationship.GetRelationships(g))
+                {
+                    PairedListDictionary<string, List<DateAndTime>> m = sRpyMemory.GetValue(k) as PairedListDictionary<string, List<DateAndTime>>;
+                    List<DateAndTime> until;
+                    if (m == null || !m.TryGetValue(kRpyCallMark, out until) || until == null || until.Count == 0 || until[0].Ticks <= last) continue;
+                    SimDescription other = k.GetOtherSimDescription(g);
+                    if (other != null && RpyTheirs(r, other.Household)) last = until[0].Ticks;
+                }
+            return last;
+        }
+
+        // Does the occasion still hold, and has that family not asked us already?
+        static bool RpyStill(RpyReason r)
+        {
+            if (r.Rank == 4 && !r.About.IsMarried) return false;
+            if (r.Rank == 1 && (r.Job == null || r.About.Occupation != r.Job || r.Job.Level < r.Level)) return false;
+            return RpyAsked(r) <= r.Asked;
+        }
+
+        // A town party is planned, by EA's roll or by anybody else: its family has given the party of its occasion.
+        static void RpyBegun(NpcParty party)
+        {
+            try
+            {
+                if (party == null || party.Host == null || party.Host.Household == null) return;
+                if (sRpyNext != null && RpyTheirs(sRpyNext, party.Host.Household)) sRpyNext = null;
+                if (ShortcutOn("reasonparty")) RpyNoCall(party.Host.Household);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kRpySlot + 2]++; }
+        }
+
+        // Nor does that family call about it later: its occasions leave friendparty's list (in memory only, kind 0 = a wedding).
+        static void RpyNoCall(Household h)
+        {
+            System.Collections.IList wait = sRpyCalls == null ? null : sRpyCalls.GetValue(null) as System.Collections.IList;
+            if (wait == null) return;
+            for (int i = wait.Count - 1; i >= 0; i--)
+            {
+                Type t = wait[i].GetType();
+                SimDescription who = t.GetField("Who").GetValue(wait[i]) as SimDescription;  // null for a new house
+                bool theirs = t.GetField("House").GetValue(wait[i]) == h || who != null && who.Household == h
+                    || who != null && (int)t.GetField("Kind").GetValue(wait[i]) == 0 && who.Partner != null && who.Partner.Household == h;
+                if (theirs) wait.RemoveAt(i);
+            }
         }
 
         static bool RpyFresh(RpyReason r)
         {
             if (r == null) return false;
             float days = SimClock.ElapsedTime(TimeUnit.Days, r.Since);
-            return days >= 0f && days <= kRpyDays && RpyHost(r.Host);
+            return days >= 0f && days <= kRpyDays && RpyHost(r.Host) && RpyStill(r);
         }
 
         static void RpyEvent(int rank, Event e)
@@ -119,6 +192,12 @@ namespace Ts3Fixes
             public ListenerAction WedOrig(Event e) { return ListenerAction.Keep; } // Notifications.OnMarriage
             public ListenerAction JobHook(Event e) { RpyEvent(1, e); return JobOrig(e); }
             public ListenerAction JobOrig(Event e) { return ListenerAction.Keep; } // Notifications.OnEventCareerPromotion
+        }
+
+        class RpyBegunHook
+        {
+            public void InitHook(NpcParty parent) { InitOrig(parent); RpyBegun(parent); }
+            public void InitOrig(NpcParty parent) { } // NpcParty.DisplayInvitation.Init: once per party, from its constructor
         }
 
         class RpyPartyHook

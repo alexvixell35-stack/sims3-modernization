@@ -330015,7 +330015,7 @@
     "bug": "Townspeople never give the parties EA prepared for a new house, a baby, a wedding or a promotion (docs/12572)",
     "fix": "ts3fixes ReasonParty.cs: reasonparty (default on, EA bug fix), docs/12572",
     "save": "Baseline-SV-Spring",
-    "note": "Needs a town with families, couples and jobs. Proven in game 2026-12-28 (5 passes).",
+    "note": "Needs a town with families, couples and jobs. Proven in game 2026-12-28 (5 passes). The step 'twice' (one occasion gives one party) is of 1 Jan 2027, not yet run in game.",
     "expect": "off: 0 of 4, 'verdict: BROKEN' (would 120612 up). on: 4 of 4, 'verdict: FIXED' (fixed 120613 up). Control 'verdict: OK' in both arms. errors 120614 = 0.",
     "switches": [
       "reasonparty"
@@ -330101,6 +330101,16 @@
         "note": "on arm"
       },
       {
+        "cmd": "reasonparty_force",
+        "args": {
+          "op": "twice"
+        },
+        "mustMatch": "reasonparty twice \\(switch on\\).*4 of 4 right, errors 0; verdict: FIXED",
+        "max": 900,
+        "timeoutS": 90,
+        "note": "one occasion gives one party (own party, phone call, not married, promotion lost; another family's party changes nothing)"
+      },
+      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.ReasonpartyCheck",
@@ -330123,6 +330133,15 @@
       }
     ],
     "regexCases": {
+      "reasonparty twice \\(switch on\\).*4 of 4 right, errors 0; verdict: FIXED": {
+        "match": [
+          "{\"line\": \"reasonparty twice (switch on): the family's own party: EA's own pick; the family's phone call: EA's own pick; not married: EA's own pick; promotion lost: EA's own pick; another family's party: reason kept; its waiting call: no friendparty; 4 of 4 right, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"reasonparty twice (switch on): the family's own party: a second party for the same occasion; the family's phone call: a second party for the same occasion; not married: a second party for the same occasion; promotion lost: a second party for the same occasion; another family's party: reason kept; its waiting call: no friendparty; 0 of 4 right, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"reasonparty twice (switch on): the family's own party: EA's own pick; the family's phone call: EA's own pick; not married: EA's own pick; promotion lost: EA's own pick; another family's party: reason LOST; its waiting call: no friendparty; 4 of 4 right, errors 0; verdict: BROKEN\"}"
+        ]
+      },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
           "{\"line\": \"reasonparty force (switch off): 0 of 4 parties have the host and the invitation of their reason; would 1, fixed 0, errors 0; verdict: BROKEN\"}"

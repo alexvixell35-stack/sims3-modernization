@@ -18,10 +18,11 @@ namespace Ts3Fixes
             return s;
         }
 
-        // hooks = the log lines of its swaps; clear = forget the waiting reason; reason = its text key, or "none"; result = the counters.
+        // hooks = the log lines of its swaps; clear = forget the waiting reason; demote = as if the promotion had been lost again; reason = its text key, or "none"; result = the counters.
         public static object ReasonpartyCheck(string what)
         {
             if (what == "clear") { sRpyNext = null; return "cleared"; }
+            if (what == "demote") { if (sRpyNext == null) return "none"; sRpyNext.Level++; return "noted level " + sRpyNext.Level; }
             if (what == "reason") return sRpyNext == null ? "none" : sRpyNext.Text;
             if (what == "hooks")
             {
@@ -33,7 +34,7 @@ namespace Ts3Fixes
                 }
                 return all;
             }
-            if (what != "result") return "reasonparty <clear|reason|hooks|result>";
+            if (what != "result") return "reasonparty <clear|demote|reason|hooks|result>";
             int[] c = PatchCounters();
             string line = "reasonparty result (switch " + (ShortcutOn("reasonparty") ? "on" : "off") + "): would " + kRpySlot + "=" + c[kRpySlot] + ", fixed " + (kRpySlot + 1) + "=" + c[kRpySlot + 1] + ", errors " + (kRpySlot + 2) + "=" + c[kRpySlot + 2];
             DiagLine(line);

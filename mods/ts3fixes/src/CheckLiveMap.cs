@@ -905,7 +905,7 @@ namespace Ts3Fixes
                 case "reactiongrumpy": return EpLive(typeof(BRgHook), 1, "sRgType", sRgType, null);
                 case "readyowndone": return EpLive(typeof(RouteBackoffHook), 4);
                 case "reaperflow": return EpJoin(EpLive(typeof(RfChessHook), 0), EpLive(typeof(RfVendingHook), 0));
-                case "reasonparty": return EpJoin(EpLive(typeof(RpyPartyHook), 3, "sRpyPending", sRpyPending, typeof(uint), "sRpyPending", sRpyPending, "static"), EpLive(typeof(RpyTownHook), 4));
+                case "reasonparty": return EpJoin(EpJoin(EpLive(typeof(RpyBegunHook), 1), EpLive(typeof(RpyPartyHook), 3, "sRpyPending", sRpyPending, typeof(uint), "sRpyPending", sRpyPending, "static")), EpLive(typeof(RpyTownHook), 4));
                 case "registeradultonly": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
                 case "registeradultonlyhh": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
                 case "regrolenull": return EpLive(typeof(RegRoleNullHook), 0);

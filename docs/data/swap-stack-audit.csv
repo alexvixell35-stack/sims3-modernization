@@ -2155,6 +2155,7 @@ TjbWeightHook.WeightHook,sTjbCand,get_Weight,TownMatch.cs,WeightOrig,no,"hand: s
 RpyPartyHook.StartHook,NpcParty,StartNpcParty,ReasonParty.cs,StartOrig,no,hand: random picks and a new situation,"reasonparty (docs/12572)",keep
 RpyPartyHook.HostsHook,NpcParty,GetCandidateHosts,ReasonParty.cs,HostsOrig,no,hand: relationship lookups,"reasonparty (docs/12572)",keep
 RpyPartyHook.TextHook,card,LocalizeGenderString,ReasonParty.cs,TextOrig,no,hand: text lookup,"reasonparty (docs/12572)",keep
+RpyBegunHook.InitHook,NpcParty.DisplayInvitation,Init,ReasonParty.cs,InitOrig,no,"hand: adds an alarm and a one-shot task, no call that yields","reasonparty (docs/12572): a party of that family uses the waiting reason up",keep
 RpyTownHook.HouseHook,town,OnFamilyMovedInToNewHouse,ReasonParty.cs,HouseOrig,no,"hand: relationship and clock lookups; EA's listener reports news","reasonparty (docs/12572)",keep
 RpyTownHook.BabyHook,town,OnNewBaby,ReasonParty.cs,BabyOrig,no,"hand: relationship and clock lookups; EA's listener reports news","reasonparty (docs/12572)",keep
 RpyTownHook.WedHook,town,OnMarriage,ReasonParty.cs,WedOrig,no,"hand: relationship and clock lookups; EA's listener reports news","reasonparty (docs/12572)",keep
