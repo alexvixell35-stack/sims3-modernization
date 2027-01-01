@@ -1,6 +1,6 @@
 # 12677. Toys that leave with a guest, and four more slips around the house (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/HomeThings.cs` (checks: `HomeThingsChecks.cs`). No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2389a, solo-2389d, solo-2389f). Source `mods/ts3fixes/src/HomeThings.cs` (checks: `HomeThingsChecks.cs`). No tuning file changes, nothing new in a save.
 Five bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -48,3 +48,17 @@ Within 6 metres a rider starts a chat with the back to the other Sim, because `S
 `toystay-force`, `sellsculpture-force`, `nectartaste-force`, `foodwaiter-force`, `shylook-force`. Each makes its own Sims, gives the game's own orders and reads what came of it. The case where a sale is cancelled by hand is not tested by itself: the check uses a station in use, which ends the walk with the same answer. The soccer and catch balls and a toy that stood on a table are not tested.
 
 Not covered: a toy in a guest's hands when you save and load goes home with him. So does a catch ball that the game hands to another visitor because the first one left the world in mid-game. Toys already lost do not come back.
+
+## Result (2027-01-01, runs solo-2389a, solo-2389d, solo-2389f)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `toystay` | A townsperson has played with the household's hacky sack, another with its pet stone; a third is reset in the middle of a game | The sack is in her pocket, the stone is gone, the third sack is no longer the household's | All three are on the home lot and still the household's |
+| `sellsculpture` | The walk to the second piece fails | The piece is gone and the money came | The piece is there, no money |
+| `nectartaste` | A townsperson tastes from a rack with one bottle | Nothing is poured | Nectar is poured, no bottle stays with her, the rack keeps its own |
+| `foodwaiter` | Two machines, one of them with a waiter | The order is lost | It is drawn again and reaches the waiter |
+| `shylook` | The game's number for every object in a room, for a Shy Sim | Nothing is worth a look | The same numbers as for a Sim without traits |
+
+Forced. Not seen in a natural run.

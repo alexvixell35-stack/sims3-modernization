@@ -316930,7 +316930,7 @@
     "bug": "a hacky sack goes home with a guest who played with it, and a pet stone is destroyed (docs/12677)",
     "fix": "ts3fixes HomeThings.cs: toystay (default on, EA bug fix), docs/12677",
     "save": "any world",
-    "note": "University Life (EP9) for the hacky sack and Pets (EP5) for the pet stone, whose class takes the looks of the hacky sack here. The selected Sim is on its home lot with free ground. Source HomeThings.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "University Life (EP9) for the hacky sack and Pets (EP5) for the pet stone, whose class takes the looks of the hacky sack here. The selected Sim is on its home lot with free ground. Source HomeThings.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2389a, solo-2389d, solo-2389f).",
     "expect": "Three guests play, one with a pet stone and two with a hacky sack. Two are stopped, the third is reset in mid-game. off: the first sack is in her pocket, the stone is gone and the third guest's sack is no longer the household's, BROKEN. on: all three lie on the home lot and are the household's, FIXED.",
     "switches": [
       "toystay"
@@ -317308,7 +317308,7 @@
     "bug": "a sculpture is sold although the walk to it was cancelled or failed (docs/12677)",
     "fix": "ts3fixes HomeThings.cs: sellsculpture (default on, EA bug fix), docs/12677",
     "save": "any world",
-    "note": "Ambitions (EP2) installed. The selected Sim is on its home lot with room for a sculpting station. Source HomeThings.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Ambitions (EP2) installed. The selected Sim is on its home lot with room for a sculpting station. Source HomeThings.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2389a, solo-2389d, solo-2389f).",
     "expect": "The selected Sim sells one piece at a free station, then gets the order again while another Sim uses the station, where the walk ends with no. off: sold all the same, BROKEN. on: the piece stays and no money comes, FIXED. The first sale works in both arms.",
     "switches": [
       "sellsculpture"
@@ -317687,7 +317687,7 @@
     "bug": "a townie who tastes nectar from a rack has no bottle and drinks nothing (docs/12677)",
     "fix": "ts3fixes HomeThings.cs: nectartaste (default on, EA bug fix), docs/12677",
     "save": "any world",
-    "note": "World Adventures (EP1) installed. The selected Sim is on its home lot with room for a nectar rack. Source HomeThings.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "World Adventures (EP1) installed. The selected Sim is on its home lot with room for a nectar rack. Source HomeThings.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2389a, solo-2389d, solo-2389f).",
     "expect": "A townie gets the order to taste from a rack with one bottle. off: nothing is poured, BROKEN. on: the glasses are there, no bottle is left with her, and the rack still has its own, FIXED.",
     "switches": [
       "nectartaste"
@@ -318066,7 +318066,7 @@
     "bug": "an order to the waiter of a food synthesizer is lost when a machine without a waiter is drawn (docs/12677)",
     "fix": "ts3fixes HomeThings.cs: foodwaiter (default on, EA bug fix), docs/12677",
     "save": "any world",
-    "note": "Into the Future (EP11) installed. The selected Sim is on its home lot with room for two food synthesizers, and a dining table with a chair is somewhere in the world. Source HomeThings.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future (EP11) installed. The selected Sim is on its home lot with room for two food synthesizers, and a dining table with a chair is somewhere in the world. Source HomeThings.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2389a, solo-2389d, solo-2389f).",
     "expect": "Two machines, one with a waiter. The same order is given up to 24 times, until the first draw hits only the empty machine. off: that order is lost, BROKEN. on: it is drawn again and reaches the waiter, FIXED.",
     "switches": [
       "foodwaiter"
@@ -318457,7 +318457,7 @@
     "bug": "a Shy Sim looks at no object in the room (docs/12677)",
     "fix": "ts3fixes HomeThings.cs: shylook (default on, EA bug fix), docs/12677",
     "save": "any world",
-    "note": "The selected Sim is on its home lot, and a room there has things to look at. Source HomeThings.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "The selected Sim is on its home lot, and a room there has things to look at. Source HomeThings.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2389a, solo-2389d, solo-2389f).",
     "expect": "The game's own number for every object in a room, for the same Sim without traits and with Shy. off: nothing is worth a look for the Shy Sim, BROKEN. on: the same numbers, FIXED.",
     "switches": [
       "shylook"
