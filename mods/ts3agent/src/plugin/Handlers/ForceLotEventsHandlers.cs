@@ -6,6 +6,7 @@ using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.ActiveCareer.ActiveCareers;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
@@ -13,6 +14,7 @@ using Sims3.Gameplay.Objects.Vehicles;
 using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
 using Sims3.SimIFace.Enums;
 
 namespace Ts3Agent
@@ -47,6 +49,7 @@ namespace Ts3Agent
             string op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
             if (op == "undo") { FlvUndo(); r["undone"] = true; return r; }
+            if (op == "pet") { r["line"] = FlvPetCase(); return r; }
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= w + 4) throw new McpException("setup: ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "setup")
@@ -254,6 +257,57 @@ namespace Ts3Agent
             return s.SimDescription.AssignedRole != null || m != null && m.Occupation != null && m.Occupation.IsWorkHour(t);
         }
 
+        // protestwork when EA's daily choice has fallen on a pet. The choice itself is a draw, so the test makes it: a neighbour's pet goes
+        // through EA's Create, marked as the daily choice is. All in one step; the protest and a pet made here are gone afterwards.
+        static string FlvPetCase()
+        {
+            Type fix = null;
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies()) { fix = a.GetType("Ts3Fixes.Fixes", false); if (fix != null) break; }
+            FieldInfo task = fix == null ? null : fix.GetField("sLvtTask", kFlvAll), scope = fix == null ? null : fix.GetField("sLvtProtestScope", kFlvAll);
+            if (task == null || scope == null) throw new McpException("setup: protestwork's marks not found (ts3fixes not loaded, or an older package)");
+            foreach (Situation s in new List<Situation>(Situation.sAllSituations)) if (s is ImprovedProtestSituation) s.Exit();  // EA holds one at a time
+            Sim pet = null;
+            SimDescription made = null;
+            Household home = null;
+            string line;
+            try
+            {
+                List<SimDescription> town = Household.AllSimsLivingInWorld();
+                foreach (SimDescription d in town)
+                    if (!d.IsHuman && !d.IsServicePerson && d.YoungAdultOrAbove && d.AssignedRole == null && d.CreatedSim != null && !d.CreatedSim.IsSelectable) { pet = d.CreatedSim; break; }
+                bool lives = pet != null;
+                if (!lives)
+                {
+                    made = GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, CASAgeGenderFlags.Dog);
+                    if (made == null) throw new McpException("setup: no neighbour's pet, and the game made none (Pets is not installed)");
+                    home = Household.Create(); home.Add(made);
+                    pet = made.Instantiate(Sim.ActiveActor != null ? Sim.ActiveActor.Position : Vector3.OutOfWorld);
+                    if (pet == null || pet.IsSelectable) throw new McpException("setup: the test pet has no body or belongs to the player");
+                }
+                ImprovedProtestSituation p;
+                task.SetValue(null, Simulator.CurrentTask.Value);
+                scope.SetValue(null, true);
+                try { p = FlvProtest(pet); }
+                finally { scope.SetValue(null, false); }
+                Sim boss = p == null ? null : p.OrganizerAsSim();
+                if (p != null) p.Exit();
+                bool? on = ModOn("protestwork");
+                line = "protestwork pet case (switch " + (on == false ? "off" : "on") + "): drawn is " + (lives ? "a neighbour's pet" : "a pet made for the test") + " " + pet.FullName + " (human " + pet.IsHuman
+                    + "), organiser is " + (p == null ? "nobody, no protest" : boss == null ? "nobody" : boss.FullName + " (human " + boss.IsHuman + ")")
+                    + "; verdict: " + (boss == pet ? "BROKEN" : boss != null && boss.IsHuman ? "FIXED" : "NOBUG");
+            }
+            finally
+            {
+                if (made != null)
+                {
+                    if (made.CreatedSim != null) made.CreatedSim.Destroy();
+                    if (made.Household != null) made.Household.Remove(made);
+                    made.Dispose();
+                }
+            }
+            return line;
+        }
+
         static void FlvWorkTrigger()
         {
             Type t = typeof(ImprovedProtestSituation);
@@ -264,7 +318,7 @@ namespace Ts3Agent
             int day = SimClock.DayToInt(SimClock.CurrentDayOfWeek);
             float[] chance = (float[])chanceF.GetValue(null), times = ((float[][])timesF.GetValue(null))[day], was = (float[])times.Clone();
             float chanceWas = chance[day];
-            int n = 0, bad = 0;
+            int n = 0, bad = 0, pets = 0;
             try
             {
                 // EA's own choice, 20 times, for 10:00 on the next Monday to Thursday: hours at which people work.
@@ -279,6 +333,7 @@ namespace Ts3Agent
                     if (p == null) continue;
                     n++;
                     if (FlvBusyAt(p.OrganizerAsSim(), p.ProtestTime)) bad++;
+                    if (!p.OrganizerAsSim().IsHuman) pets++;
                     p.Exit();
                 }
             }
@@ -300,8 +355,8 @@ namespace Ts3Agent
             sFlvCtl = n >= 15 && FlvOrder<ImprovedProtestSituation.GoToImprovedProtest>(free) != null;
             FlvDrop<ImprovedProtestSituation.GoToImprovedProtest>(free);
             q.Exit();
-            sFlvBug = bad > 0 && (duty == null || taken); sFlvGood = bad == 0 && !taken;
-            sFlvWhat = n + " protests planned, " + bad + " organisers at work, helper on duty " + (duty == null ? "none in town" : taken ? "called away" : "left alone");
+            sFlvBug = bad > 0 && (duty == null || taken); sFlvGood = bad == 0 && pets == 0 && !taken;
+            sFlvWhat = n + " protests planned, " + bad + " organisers at work, " + pets + " pets, helper on duty " + (duty == null ? "none in town" : taken ? "called away" : "left alone");
         }
 
         static void FlvChild()

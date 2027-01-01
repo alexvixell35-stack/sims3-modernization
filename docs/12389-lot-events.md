@@ -35,9 +35,10 @@ No tuning value changes. All code claims are [verified, decompiled] unless marke
 
 ## protestwork (University Life)
 
-- Cause: EA asks an organiser only for age and service, and cancels all his orders. Helpers are called without a question about work.
-- Organiser: free from half an hour before the start until the end, no role. If nobody is: an adult who isn't at work when it starts. If every adult works at that hour, no protest is planned that day.
+- Cause: EA asks an organiser only for age and service, not whether he is human, and cancels all his orders. Helpers are called without a question about work.
+- Organiser: a human, free from half an hour before the start until the end, no role. If nobody is: an adult who isn't at work when it starts. If every adult works at that hour, no protest is planned that day.
 - Helpers (townie protests only): nobody at work or school, no service Sim, nobody on duty in a role. Everybody else stays under EA's rule. A Sim we leave out goes on EA's own list of Sims who can't come, so EA looks further.
+- (1 Jan 2027, not yet run in game) When EA's draw falls on a neighbour's dog, cat or horse, a human takes its place. Until now only the replacements had to be human; a pet that was drawn has no work and passed as free.
 - The organiser is chosen at 4:00. A new job or shift between then and the start is not noticed.
 
 ## icecreamlot
@@ -57,5 +58,5 @@ It replaces `CreateNPCTipsPerformer`, the performance's `Test`, `ScheduleTodaysp
 - `tipsperformer-force` gives three residents indoors at home a stage job, runs EA's daily start until it takes one of them, and waits until he performs on a community lot. Residents without a job are taken first; one who had a job loses it and does not get it back. The way home afterwards is not checked. Control: outside EA's start the same order is refused indoors.
 - `tipslot-force` runs EA's start 20 times and takes the orders back. It can say NOBUG when all of EA's draws happen to fit.
 - `protestnews-force` plans a protest and runs its alarm. The text on the screen is not read. Control: the player's own protest shows only EA's reminder.
-- `protestwork-force` runs EA's choice 20 times for 10:00 on a workday (EA's hours are 14:00 to 16:00) and calls one Sim on duty and one free Sim, who is the control. No protest is held.
+- `protestwork-force` runs EA's choice 20 times for 10:00 on a workday (EA's hours are 14:00 to 16:00) and calls one Sim on duty and one free Sim, who is the control. No protest is held. Op `pet` (1 Jan 2027, not yet run in game): a neighbour's pet, or a made one, is given to EA's `Create` as the daily choice would.
 - `icecreamlot-force` puts a child in a park and reads the truck's list. The truck does not drive. The child is put back afterwards. Control: homes count as before.

@@ -330692,8 +330692,8 @@
     "bug": "townie protests take people off their work (docs/12389)",
     "fix": "ts3fixes LotEvents.cs: protestwork (default on), docs/12389",
     "save": "Baseline-BP-Spring",
-    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12389, Repros.",
-    "expect": "off: 'verdict: BROKEN' (would 119262 up). on: 'verdict: FIXED' (fixed 119263 up). errors 119264 = 0.",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12389, Repros. Op pet (1 Jan 2027, not yet run in game): SIMULATED draw; EA's daily choice draws by age only, so a neighbour's pet (a made one when none lives in town) is handed to EA's Create inside the choice's mark.",
+    "expect": "off: 'verdict: BROKEN' (would 119262 up). on: 'verdict: FIXED' (fixed 119263 up). errors 119264 = 0. Pet case: off the pet is the organiser (BROKEN), on a human is (FIXED).",
     "switches": [
       "protestwork"
     ],
@@ -330765,6 +330765,17 @@
         "note": "off arm: undo"
       },
       {
+        "cmd": "protestwork_force",
+        "args": {
+          "op": "pet"
+        },
+        "waitS": 1,
+        "note": "off arm: protestwork pet case",
+        "max": 700,
+        "mustMatch": "protestwork pet case \\(switch off\\).*verdict: BROKEN",
+        "timeoutS": 60
+      },
+      {
         "cmd": "patches",
         "args": {
           "protestwork": true
@@ -330817,6 +330828,17 @@
         },
         "waitS": 1,
         "note": "on arm: undo"
+      },
+      {
+        "cmd": "protestwork_force",
+        "args": {
+          "op": "pet"
+        },
+        "waitS": 1,
+        "note": "on arm: protestwork pet case",
+        "max": 700,
+        "mustMatch": "protestwork pet case \\(switch on\\).*verdict: FIXED",
+        "timeoutS": 60
       },
       {
         "cmd": "patches",
@@ -330905,6 +330927,22 @@
         ],
         "noMatch": [
           "protestwork check (switch on): rows False, hooks in; verdict: UNEXPECTED"
+        ]
+      },
+      "protestwork pet case \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "protestwork pet case (switch off): drawn is a neighbour's pet Rex Dog (human False), organiser is Rex Dog (human False); verdict: BROKEN"
+        ],
+        "noMatch": [
+          "protestwork pet case (switch on): drawn is a neighbour's pet Rex Dog (human False), organiser is Ann Goode (human True); verdict: FIXED"
+        ]
+      },
+      "protestwork pet case \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "protestwork pet case (switch on): drawn is a neighbour's pet Rex Dog (human False), organiser is Ann Goode (human True); verdict: FIXED"
+        ],
+        "noMatch": [
+          "protestwork pet case (switch on): drawn is a neighbour's pet Rex Dog (human False), organiser is nobody, no protest; verdict: NOBUG"
         ]
       }
     }

@@ -250,7 +250,8 @@ namespace Ts3Fixes
             if (given == null || given.IsSelectable || !LvtMine(sLvtProtestScope)) return given;
             try
             {
-                if (LvtFree(given.SimDescription, start) == 2) return given;
+                // EA draws by age only, so the given Sim can be a neighbour's dog, cat or horse. The lists below hold humans only.
+                if (given.IsHuman && LvtFree(given.SimDescription, start) == 2) return given;
                 List<SimDescription> free = new List<SimDescription>(), off = new List<SimDescription>();
                 foreach (SimDescription d in Household.AllSimsLivingInWorld())
                 {
