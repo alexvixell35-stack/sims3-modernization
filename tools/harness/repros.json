@@ -316930,7 +316930,7 @@
     "bug": "a played ghost who had a birthday on a trip is deleted from the family on the way home (docs/12718)",
     "fix": "ts3fixes GhostTrip.cs: ghosthomecoming (default on, EA bug fix), docs/12718",
     "save": "any world",
-    "note": "Any town, no trip going on. Two Sims are made and taken away again. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Any town, no trip going on. Two Sims are made and taken away again. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01b).",
     "expect": "Two played ghosts with their own stones lose their bodies as on the way home; one of them is on the list of those who get a new body. off: both are deleted, BROKEN. on: that one is still a Sim with family and career, FIXED. Both arms: the other one is deleted.",
     "switches": [
       "ghosthomecoming"
@@ -317183,7 +317183,7 @@
     "bug": "a Sim who became a vampire or mermaid on a trip keeps vampire food or kelp as favourite food after the cure at home (docs/12718)",
     "fix": "ts3fixes GhostTrip.cs: foodbeforebite (default on, EA bug fix), docs/12718",
     "save": "any world",
-    "note": "Late Night (EP3) or Supernatural (EP7), and Island Paradise (EP10) installed: the expected line has both kinds. Two Sims are made and taken away again. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Late Night (EP3) or Supernatural (EP7), and Island Paradise (EP10) installed: the expected line has both kinds. Two Sims are made and taken away again. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01b).",
     "expect": "A Sim who likes pancakes turns, is merged into her copy at home and is cured there. off: she likes vampire food (kelp), BROKEN. on: pancakes, FIXED. Both arms: a food on record at home is kept, and nothing is taken over after a cure on the trip.",
     "switches": [
       "foodbeforebite"
@@ -317436,7 +317436,7 @@
     "bug": "a child's imaginary friend doll goes on a trip without the child and loses its bond (docs/12718)",
     "fix": "ts3fixes GhostTrip.cs: dollstays (default on, EA bug fix), docs/12718",
     "save": "any world",
-    "note": "Generations (EP4) installed. The selected Sim has a second Sim in the family, and no gravestones in their pockets. Two dolls are made and taken away again. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Generations (EP4) installed. The selected Sim has a second Sim in the family, and no gravestones in their pockets. Two dolls are made and taken away again. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01b).",
     "expect": "The step before a trip runs twice: with carrier and owner as travellers, then with the carrier alone. off: the doll stays with the carrier, BROKEN. on: it goes to its owner, FIXED. Both arms: it stays with the carrier when both travel, and a doll without an owner goes along.",
     "switches": [
       "dollstays"

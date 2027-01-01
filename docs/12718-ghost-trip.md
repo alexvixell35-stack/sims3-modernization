@@ -1,6 +1,6 @@
 # 12718. A ghost, a favourite food and a doll that a trip takes away (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/GhostTrip.cs` (checks: `GhostTripChecks.cs`). No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-01b). Source `mods/ts3fixes/src/GhostTrip.cs` (checks: `GhostTripChecks.cs`). No tuning file changes, nothing new in a save.
 Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -30,3 +30,15 @@ Three bugs of the game. Mutation run: skipped.
 ## Test
 
 `ghosthomecoming-force`, `foodbeforebite-force` and `dollstays-force`. No trip is made: the travel data is set for a moment and taken away again. The first makes two played ghosts with their stones, enters both as travellers on the way home, puts one on the game's list and destroys both bodies as the way home does. The second lets a Sim turn, merges her into a second one with the game's own calls and cures that one. The third calls the game's own step before a trip. That the doll loses its owner abroad is read from the code and not shown by the test.
+
+## Result (2027-01-01, run multi-01b)
+
+Sunset Valley, simler90's core installed, in one game together with 11 other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `ghosthomecoming` | A played ghost who gets a new body on the way home is deleted: no Sim, no family, no career | Still a Sim, in the family, with a career. A ghost who was really deleted stays deleted |
+| `foodbeforebite` | A vampire and a mermaid made on the trip and cured at home like vampire food and kelp | Both like pancakes again, as before. A food already on record at home is kept |
+| `dollstays` | The doll goes on the trip with the carrier, the child stays at home | It stays with the child, bond as before. It still goes along when both travel |
+
+Forced: the game's own steps before and after a trip were called with test Sims. No real trip was made.
