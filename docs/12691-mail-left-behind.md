@@ -1,6 +1,6 @@
 # 12691. Mail left behind, a second ride home, top parties, the family's own birthday (2027-01-01)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/MoveMail.cs`, `MoveMailChecks.cs` and the day test in `CarpoolRides.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2406a). Sources `mods/ts3fixes/src/MoveMail.cs`, `MoveMailChecks.cs` and the day test in `CarpoolRides.cs`. No tuning file changes, nothing new in a save.
 Three bugs of the game and one of our own (`secondride`). Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -30,3 +30,21 @@ Not covered: moving house in Edit Town, mail of families that are not played, an
 
 `movemail-force`, `secondride-force`, `topparty-force` and `bdayfamily-force`, each in one step that puts back what it changed. The first moves the whole family to an empty house and back with the game's own home move and calls off the walk. The second asks the game's list for the ride home twice at two places each. The third ends two parties and four fundraisers. The fourth phones in two parties and runs the invitation step.
 The move through the moving dialog, the new home without a mailbox and a move on a trip are not tested in the game.
+
+## Result (2027-01-01, run solo-2406a)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `movemail` | The family moves to a free house; the old mailbox holds a thing on show, a hidden one and a bill | All three stay behind | The thing on show and the hidden one are in the new mailbox, the bill stays |
+| `movemail` | The family moves back | | The two things come along again |
+| `secondride` | The ride home is asked twice at each of two places | An order only at the first place | One order at each place, none the second time there |
+| `topparty` | A fundraiser with a great, amazing, killer and raging result | Only the great one has its own message | Each has its own message |
+| `topparty` | An invitation after a great and after an amazing party | Both (simler90's core already answers this one) | Both |
+| `bdayfamily` | A birthday party phoned in before the birthday is due | No birthday Sim and no talk once the guests are invited | Both |
+| `bdayfamily` | Phoned in when it is due, invitations ten hours later | Birthday Sim yes, talk no | Both |
+
+Not shown: the invitation after an amazing party in a game without simler90's core, where EA's own code answers.
+
+Forced: the move, the things in the mailbox, the parties, their scores and the ride. Not seen in a natural run.
