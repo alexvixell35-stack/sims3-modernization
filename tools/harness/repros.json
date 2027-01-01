@@ -318328,10 +318328,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "washersound force (switch off): after a load: state Running, a new sound False; verdict: BROKEN"
+          "washersound force (switch off): after a load: wash ordered True, a new sound False; verdict: BROKEN"
         ],
         "noMatch": [
-          "washersound force (switch on): after a load: state Running, a new sound True; verdict: FIXED"
+          "washersound force (switch on): after a load: wash ordered True, a new sound True; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -318344,10 +318344,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "washersound force (switch on): after a load: state Running, a new sound True; verdict: FIXED"
+          "washersound force (switch on): after a load: wash ordered True, a new sound True; verdict: FIXED"
         ],
         "noMatch": [
-          "washersound force (switch on): after a load: state Running, a new sound True; verdict: WRONG"
+          "washersound force (switch on): after a load: wash ordered True, a new sound True; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
@@ -318359,9 +318359,9 @@
           "washersound result (switch on): would 121940=0, done 121941=0, errors 121942=0"
         ]
       },
-      "state Running": {
+      "wash ordered True": {
         "match": [
-          "washersound make (switch off): state Running"
+          "washersound make (switch off): wash ordered True"
         ],
         "noMatch": [
           "washersound make (switch off): not found"

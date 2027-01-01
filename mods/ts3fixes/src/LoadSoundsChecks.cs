@@ -287,7 +287,13 @@ namespace Ts3Fixes
                 return "the wash runs, its end is put off; verdict: SETUP";
             }
             uint was = (uint)sLsWashSound.GetValue(sLsWasher);
-            if (was == 0) return "the machine is not heard yet, state " + state + "; verdict: SETUP";
+            if (was == 0)
+            {
+                // the hum hangs on the animation of the machine; here it is started as WashingMachine.OnSoundEvent does
+                was = Audio.StartObjectSound(sLsWasher.ObjectId, "washer_running_loop_" + ((LsTextFn)Bind(typeof(LsTextFn), sLsWasher, sLsWashName))(), true);
+                sLsWashSound.SetValue(sLsWasher, was);
+                if (was == 0) return "the game does not start the hum, state " + state + "; verdict: SETUP";
+            }
             // a load: the sound is gone, its number is still there
             Audio.StopObjectSound(sLsWasher.ObjectId, was);
             LsWashers();
