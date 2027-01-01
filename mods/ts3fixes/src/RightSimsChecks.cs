@@ -118,14 +118,15 @@ namespace Ts3Fixes
 
         public static object StakeoutHumanCheck(string what) { return RgsCheck("stakeouthuman", what, kShu, ShuForce); }
 
-        // ---- dreampodrest: make (pod, lie down), start (sleep at Energy 90), look (in the morning), clean -----------------
+        // ---- dreampodrest: make (pod, lie down), start (sleep at Energy 90), look (in the morning; a broken night is slept again), clean ---
 
         static BedDreamPod sDprPod;
         static Sim sDprSim;
         static int sDprAgain;
         static InteractionInstance sDprOrder;
-        static bool sDprGaveTrait, sDprSet;
-        static float sDprChance, sDprHours;
+        static bool sDprGaveTrait, sDprSet, sDprHeld;
+        static float sDprChance, sDprHours, sDprWoke;   // Energy at the moment the sleep ended, -1 before
+        static string sDprEnd = "";                     // how the last sleep ended
 
         static FieldInfo DprField(string n) { return typeof(BedSleep).GetField(n, kRgsStat); }
         static Dictionary<ulong, Trait> DprTraits(Sim s) { return (Dictionary<ulong, Trait>)typeof(TraitManager).BaseType.GetField("mValues", kInstAll).GetValue(s.TraitManager); }
@@ -133,10 +134,56 @@ namespace Ts3Fixes
         static void DprLie()
         {
             sDprSim.InteractionQueue.CancelAllInteractions();
+            if (!sDprHeld) { sDprSim.Autonomy.IncrementAutonomyDisabled(); sDprHeld = true; }   // nothing of her own between the orders
             sDprSim.Motives.MaxEverything();
             GlobalFunctions.PlaceAtGoodLocation(sDprSim, new World.FindGoodLocationParams(sDprPod.Position), false);
             InteractionDefinition lie = (InteractionDefinition)typeof(BedDreamPod).Assembly.GetType("Sims3.Gameplay.Objects.Beds.EnterRelaxing").GetField("Singleton", kRgsStat).GetValue(null);
             sDprSim.InteractionQueue.Add(lie.CreateInstance(sDprPod, sDprSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+        }
+
+        // The night from the start, also after one that was broken off: that one may have given a part of the moodlets already.
+        static bool DprSleepNow(Sim a)
+        {
+            a.BuffManager.RemoveElement(BuffNames.WellRested);
+            a.BuffManager.RemoveElement(BuffNames.FeelingLucky);
+            a.BuffManager.RemoveElement(BuffNames.FeelingUnlucky);
+            a.BuffManager.RemoveElement(BuffNames.Sore);
+            a.AddSoreBuff = true;
+            a.Motives.SetValue(CommodityKind.Energy, 90f);
+            RgsZero(kDpr);
+            sDprWoke = -1f;
+            sDprEnd = "never begun";
+            DateAndTime told = SimClock.CurrentTime();
+            sDprOrder = BedDreamPod.DreamPodSleep.Singleton.CreateInstanceWithCallbacks(sDprPod, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true,
+                delegate { sDprEnd = "began after " + SimClock.ElapsedTime(TimeUnit.Minutes, told).ToString("0") + " min"; },
+                delegate(Sim s, float x) { DprEnded(s, "slept out", told); }, delegate(Sim s, float x) { DprEnded(s, "broken off", told); });
+            if (a.InteractionQueue.Add(sDprOrder)) return true;
+            sDprOrder = null;
+            return false;
+        }
+
+        // EA calls this while the queue takes the order out: the reason of the end is still there.
+        static void DprEnded(Sim s, string how, DateAndTime told)
+        {
+            if (s == null || s != sDprSim || sDprPod == null) return;
+            sDprWoke = s.Motives.GetValue(CommodityKind.Energy);
+            sDprEnd += ", " + how + " after " + SimClock.ElapsedTime(TimeUnit.Minutes, told).ToString("0") + " min at Energy " + sDprWoke.ToString("0.0") + ", reason " + s.ExitReason
+                + ", in the pod " + (sDprPod.GetPartContaining(s) != null) + ", posture " + (s.Posture == null ? "none" : s.Posture.GetType().Name)
+                + ", pod at " + sDprPod.Position.x.ToString("0") + "/" + sDprPod.Position.z.ToString("0") + " level " + sDprPod.Level + " room " + sDprPod.RoomId + ", does " + (s.CurrentInteraction == null ? "nothing" : s.CurrentInteraction.GetType().Name)
+                + ", light sleeper " + s.TraitManager.HasElement(TraitNames.LightSleeper) + ", next order " + DprNext(s);
+            DiagLine("dreampodrest sleep: " + sDprEnd);
+        }
+
+        static string DprNext(Sim s)
+        {
+            foreach (InteractionInstance q in s.InteractionQueue.InteractionList) if (q != sDprOrder) return q.GetType().Name;
+            return "none";
+        }
+
+        static bool DprGoing(Sim a)
+        {
+            foreach (InteractionInstance q in a.InteractionQueue.InteractionList) if (q.Target == sDprPod) return true;
+            return false;
         }
 
         static void DprClean()
@@ -149,6 +196,7 @@ namespace Ts3Fixes
             sDprSet = false;
             if (sDprSim != null && !sDprSim.HasBeenDestroyed)
             {
+                if (sDprHeld) sDprSim.Autonomy.DecrementAutonomyDisabled();
                 if (sDprGaveTrait) DprTraits(sDprSim).Remove((ulong)TraitNames.Lucky);
                 sDprSim.InteractionQueue.CancelAllInteractions();
                 sDprSim.AddSoreBuff = false;
@@ -157,9 +205,10 @@ namespace Ts3Fixes
                 sDprSim.BuffManager.RemoveElement(BuffNames.WellRested);
                 if (sDprPod != null && sDprPod.GetPartContaining(sDprSim) != null) sDprSim.SetObjectToReset();
             }
-            sDprGaveTrait = false;
+            sDprGaveTrait = sDprHeld = false;
             sDprOrder = null;
             sDprAgain = 0;
+            sDprEnd = "";
             if (sDprPod != null && !sDprPod.HasBeenDestroyed) sDprPod.Destroy();
             sDprPod = null;
             sDprSim = null;
@@ -176,7 +225,7 @@ namespace Ts3Fixes
                 if (sDprSim == null) return "no grown Sim of the family at home; verdict: SETUP";
                 sDprPod = GlobalFunctions.CreateObjectOutOfWorld("dreamPod", ProductVersion.EP11) as BedDreamPod;
                 if (sDprPod == null) return "no dream pod (Into the Future not installed?); verdict: SETUP";
-                if (!GlobalFunctions.PlaceAtGoodLocation(sDprPod, new World.FindGoodLocationParams(me.LotHome.EntryPoint()), false)) return "no room for the pod; verdict: SETUP";
+                if (!GlobalFunctions.PlaceAtGoodLocation(sDprPod, new World.FindGoodLocationParams(me.LotHome.GetRandomPosition(false, true)), false)) return "no room for the pod; verdict: SETUP";
                 DprLie();
                 return "pod ready True";
             }
@@ -187,8 +236,7 @@ namespace Ts3Fixes
                 if (sDprOrder != null) return "at the pod: sleep ordered True";
                 if (sDprPod.GetPartContaining(a) == null)
                 {
-                    bool going = false;
-                    foreach (InteractionInstance q in a.InteractionQueue.InteractionList) if (q.Target == sDprPod) going = true;
+                    bool going = DprGoing(a);
                     if (!going)
                     {
                         if (!sDprPod.InUse) GlobalFunctions.PlaceAtGoodLocation(sDprPod, new World.FindGoodLocationParams(a.LotHome.GetRandomPosition(false, true)), false);
@@ -196,46 +244,46 @@ namespace Ts3Fixes
                     }
                     return "at the pod: lies in it False, told again " + !going + "; does now: " + (a.CurrentInteraction == null ? "nothing" : a.CurrentInteraction.GetType().Name);
                 }
-                a.BuffManager.RemoveElement(BuffNames.WellRested);
-                a.BuffManager.RemoveElement(BuffNames.FeelingLucky);
-                a.BuffManager.RemoveElement(BuffNames.FeelingUnlucky);
-                a.BuffManager.RemoveElement(BuffNames.Sore);
                 if (!a.TraitManager.HasElement(TraitNames.Lucky))
                 {
                     DprTraits(a).Add((ulong)TraitNames.Lucky, TraitManager.GetTraitFromDictionary(TraitNames.Lucky));  // past the limit of traits, which refuses without a word
                     sDprGaveTrait = true;
                 }
-                sDprChance = (float)DprField("kFeelingLuckySleepBuffChance").GetValue(null);
-                sDprHours = (float)DprField("kLuckyTraitHoursToGainBuff").GetValue(null);
+                if (!sDprSet)   // not the test's own numbers, when the order was refused the first time
+                {
+                    sDprChance = (float)DprField("kFeelingLuckySleepBuffChance").GetValue(null);
+                    sDprHours = (float)DprField("kLuckyTraitHoursToGainBuff").GetValue(null);
+                }
                 sDprSet = true;
                 DprField("kFeelingLuckySleepBuffChance").SetValue(null, 1f);
                 DprField("kLuckyTraitHoursToGainBuff").SetValue(null, 0f);
-                a.AddSoreBuff = true;
-                a.Motives.SetValue(CommodityKind.Energy, 90f);
-                RgsZero(kDpr);
-                sDprOrder = BedDreamPod.DreamPodSleep.Singleton.CreateInstance(sDprPod, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                bool taken = a.InteractionQueue.Add(sDprOrder), lucky = a.TraitManager.HasElement(TraitNames.Lucky);
-                if (!taken) sDprOrder = null;
+                bool taken = DprSleepNow(a), lucky = a.TraitManager.HasElement(TraitNames.Lucky);
                 return "at the pod: sleep ordered " + taken + (lucky ? "" : ", Lucky False");
             }
-            if (sDprOrder == null) return "the sleep was never ordered; verdict: SETUP";
-            if (a.InteractionQueue.HasInteraction(sDprOrder) || a.CurrentInteraction == sDprOrder) return "still asleep " + a.IsSleeping + ", Energy " + a.Motives.GetValue(CommodityKind.Energy).ToString("0");
-            float energy = a.Motives.GetValue(CommodityKind.Energy);
+            if (!sDprSet) return "the sleep was never ordered; verdict: SETUP";
+            if (sDprOrder != null && (a.InteractionQueue.HasInteraction(sDprOrder) || a.CurrentInteraction == sDprOrder))
+                return "still asleep " + a.IsSleeping + ", Energy " + a.Motives.GetValue(CommodityKind.Energy).ToString("0") + ", tries before " + sDprAgain;
+            if (sDprOrder != null && sDprWoke < 93f)
+            {
+                // somebody or something got her up, or she never fell asleep: out of everything first, then into the pod again as in make
+                string line = "woke up at Energy " + sDprWoke.ToString("0") + " (" + sDprEnd + "), reset " + ++sDprAgain;
+                sDprOrder = null;
+                a.SetObjectToReset();
+                return line + "; verdict: SETUP";
+            }
+            if (sDprOrder == null)
+            {
+                bool lies = sDprPod.GetPartContaining(a) != null, told = false;
+                if (lies) told = DprSleepNow(a);
+                else if (!DprGoing(a))
+                {
+                    if (!sDprPod.InUse) GlobalFunctions.PlaceAtGoodLocation(sDprPod, new World.FindGoodLocationParams(a.LotHome.GetRandomPosition(false, true)), false);   // another place
+                    DprLie();
+                }
+                return "back to bed " + sDprAgain + ": lies in the pod " + lies + ", sleep ordered " + told + ", last: " + sDprEnd + "; verdict: SETUP";
+            }
             BuffInstance rest = a.BuffManager.GetElement(BuffNames.WellRested);
             bool strong = rest != null && rest.EffectValue == sDprPod.TuningBed.WellRestedStrength, luck = a.BuffManager.HasElement(BuffNames.FeelingLucky), sore = a.BuffManager.HasElement(BuffNames.Sore);
-            if (energy < 93f)
-            {
-                // somebody or something got her up: back to bed, a few times
-                bool again = false;
-                if (sDprAgain++ < 5)
-                {
-                    a.Motives.SetValue(CommodityKind.Energy, 90f);
-                    RgsZero(kDpr);
-                    sDprOrder = BedDreamPod.DreamPodSleep.Singleton.CreateInstance(sDprPod, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                    again = a.InteractionQueue.Add(sDprOrder);
-                }
-                return "woke up at Energy " + energy.ToString("0") + ", told again " + again + "; verdict: SETUP";
-            }
             return "woke up rested True: Well Rested " + (rest != null) + ", as strong as the bed " + strong + ", Feeling Lucky " + luck + ", sore muscles " + sore + ", still to come " + a.AddSoreBuff
                 + RgsVerdict("dreampodrest", kDpr, rest == null && !luck && !sore && a.AddSoreBuff, strong && luck && sore && !a.AddSoreBuff && PatchCounters()[kDpr + 1] == 2);
         }
