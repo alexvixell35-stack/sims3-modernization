@@ -1,6 +1,6 @@
 # 12714. Days off for a resort stay: a game that hangs, and days that stay (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/ResortStay.cs`, check `ResortStayChecks.cs`. No tuning file changes. Two bugs of the game (Island Paradise). Mutation run: skipped.
+Status: proven in game 2027-01-01 (forced run solo-2431a). Source `mods/ts3fixes/src/ResortStay.cs`, check `ResortStayChecks.cs`. No tuning file changes. Two bugs of the game (Island Paradise). Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -29,3 +29,14 @@ The loop was also run outside the game against a copy of the game's rule for 426
 ## Test
 
 `resortfreeze-force` and `resortdaysback-force`. Each makes a grown Sim of the family a doctor for one step and books at a manager that stands in for a resort. With `resortfreeze` off a copy of the loop runs for 200 steps and gives up. With it on, the real booking is called only when the case is recognised and, for the stay without a call, when the copy came to an end. Who is pregnant, at work, retired, a doctor already or has a job task is not used for the doctor. Job, days off and an earlier doctor's job are put back in the same step; small things such as the map marker of the hospital and the alarm time may differ, so do not keep the save.
+
+## Result (2027-01-01, run solo-2431a)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `resortfreeze` | A doctor on a pager call books 1 or 4 days: a copy of the loop is still running after 200 steps, so the game would freeze. The same for one who is late for the call | The real booking ends with 1 and 4 days, as without a call |
+| `resortdaysback` | 4 days booked, left early: work and school stay off for 4 days | Work and the "on leave" mark are back at once. Days taken by phone stay. A child who stays longer keeps its days until it leaves; a guest of two resorts keeps them until both stays end |
+
+Forced: the game's own booking and leaving steps were called with test Sims. Not seen in a natural run.

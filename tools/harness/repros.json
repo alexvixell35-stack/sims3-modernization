@@ -316930,7 +316930,7 @@
     "bug": "the game hangs when a doctor or special agent in a pager call checks in at a resort (docs/12714)",
     "fix": "ts3fixes ResortStay.cs: resortfreeze (default on, EA bug fix), docs/12714",
     "save": "any world",
-    "note": "A town with a hospital, the selected Sim has a home and a grown Sim in the family who is not pregnant, at work, retired, a doctor or on a job task (the job is put back in the same step; do not keep the save). No resort needed. Source ResortStay.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A town with a hospital, the selected Sim has a home and a grown Sim in the family who is not pregnant, at work, retired, a doctor or on a job task (the job is put back in the same step; do not keep the save). No resort needed. Source ResortStay.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2431a).",
     "expect": "A doctor books 1 and 4 days, without a pager call, in one, and late for one. off: a copy of the loop is still running after 200 steps, BROKEN. on: the real booking ends with the same days as without a call, FIXED. The numbers depend on the weekday.",
     "switches": [
       "resortfreeze"
@@ -317095,7 +317095,7 @@
     "bug": "days off for a resort stay remain after an early check-out (docs/12714)",
     "fix": "ts3fixes ResortStay.cs: resortdaysback (default on, EA bug fix), docs/12714",
     "save": "any world",
-    "note": "A town with a hospital, the family of the selected Sim has a school child and a grown Sim who is not pregnant, at work, retired, a doctor or on a job task (the set-up makes such a family; job and days are put back in the same step; do not keep the save). No resort needed. Source ResortStay.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A town with a hospital, the family of the selected Sim has a school child and a grown Sim who is not pregnant, at work, retired, a doctor or on a job task (the set-up makes such a family; job and days are put back in the same step; do not keep the save). No resort needed. Source ResortStay.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2431a).",
     "expect": "A doctor and a school child book 4 days and leave early; then 2 days by phone before the booking, an extension after one used day, a phone request during the stay, and a stay at two resorts at once. off: all days stay, BROKEN. on: only the days asked for by phone stay, and those of a second stay until its check-out, FIXED. The numbers depend on the weekday.",
     "switches": [
       "resortdaysback"
