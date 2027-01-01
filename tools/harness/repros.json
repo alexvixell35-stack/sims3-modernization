@@ -316926,6 +316926,702 @@
     }
   },
   {
+    "id": "funeralwish-force",
+    "bug": "a wished-for funeral is held for somebody else, and one is offered for a Sim who lives again (docs/12731)",
+    "fix": "ts3fixes LastRites.cs: funeralwish (default on, EA bug fix), docs/12731",
+    "save": "any world",
+    "note": "A family with a home, a grown Sim and a second living member with wishes. Nobody in it has promised a funeral. Three descriptions without a body are made and taken away in the same step; the second member counts as a ghost for a few lines of it. One Sim is made for the phone. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Seven times the field is read as the phone reads it and the game's own funeral is made: no wish, a wish of another member only, a wish for somebody who died before, the same while another member wishes for the last dead Sim, a wish for somebody who died elsewhere, a wish for a ghost of the family, and a last dead Sim who lives again. Then the phone's own HaveParty runs for a stranger. off: the wish fails three times and a funeral for the living is offered, BROKEN. on: the wish comes true three times and nothing is offered, FIXED, and only if the hook ran in HaveParty. Both arms: without a wish of the caller, or with one for a ghost of the family, it is the last who died there.",
+    "switches": [
+      "funeralwish"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "funeralwish": false
+        },
+        "mustMatch": "\"funeralwish\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FuneralWishCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FuneralWishCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FuneralWishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "funeralwish": true
+        },
+        "mustMatch": "\"funeralwish\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FuneralWishCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FuneralWishCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FuneralWishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FuneralWishCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "funeralwish": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "funeralwish force (switch off): no wish, Bob died here last: funeral for Bob; another member wishes for Ada: for Bob, that wish comes true False; wish for Ada: for Bob, wish comes true False; the other one wishes for Bob as well: for Bob, wish comes true False, the other's False; nobody died here: for nobody, wish comes true False; wish for a ghost who lives here: for Bob; Cyd died here and lives again: offered True; field given back True; hook ran in the phone's HaveParty True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "funeralwish force (switch on): no wish, Bob died here last: funeral for Bob; another member wishes for Ada: for Bob, that wish comes true False; wish for Ada: for Ada, wish comes true True; the other one wishes for Bob as well: for Ada, wish comes true True, the other's False; nobody died here: for Ada, wish comes true True; wish for a ghost who lives here: for Bob; Cyd died here and lives again: offered False; field given back True; hook ran in the phone's HaveParty True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "funeralwish result (switch off): would 124120=1, done 124121=0, errors 124122=0"
+        ],
+        "noMatch": [
+          "funeralwish result (switch off): would 124120=0, done 124121=0, errors 124122=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "funeralwish force (switch on): no wish, Bob died here last: funeral for Bob; another member wishes for Ada: for Bob, that wish comes true False; wish for Ada: for Ada, wish comes true True; the other one wishes for Bob as well: for Ada, wish comes true True, the other's False; nobody died here: for Ada, wish comes true True; wish for a ghost who lives here: for Bob; Cyd died here and lives again: offered False; field given back True; hook ran in the phone's HaveParty True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "funeralwish force (switch on): no wish, Bob died here last: funeral for Bob; another member wishes for Ada: for Bob, that wish comes true False; wish for Ada: for Ada, wish comes true True; the other one wishes for Bob as well: for Ada, wish comes true True, the other's False; nobody died here: for Ada, wish comes true True; wish for a ghost who lives here: for Bob; Cyd died here and lives again: offered False; field given back True; hook ran in the phone's HaveParty True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "funeralwish result (switch on): would 124120=0, done 124121=1, errors 124122=0"
+        ],
+        "noMatch": [
+          "funeralwish result (switch on): would 124120=0, done 124121=1, errors 124122=2",
+          "funeralwish result (switch on): would 124120=0, done 124121=0, errors 124122=0"
+        ]
+      },
+      "taken away": {
+        "match": [
+          "funeralwish clean (switch off): taken away"
+        ],
+        "noMatch": [
+          "funeralwish clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "boothheir-force",
+    "bug": "a DJ booth in the pocket of a dead Sim is destroyed instead of going to the heir (docs/12731)",
+    "fix": "ts3fixes LastRites.cs: boothheir (default on, EA bug fix), docs/12731",
+    "save": "any world",
+    "note": "Showtime (EP6) installed. A family with a grown Sim and a child, and ground for a booth on the home lot. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Three Sims are made, each with a booth in the pocket. Two hand their things to a grown Sim and to a child with the game's own call, the third to the family inventory. off: the first two booths are gone and nobody may take the third, BROKEN. on: the grown Sim has one, the family inventory the second, and the third may be taken, FIXED.",
+    "switches": [
+      "boothheir"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "DJTurntable",
+          "name": "booth",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 5,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "one on the home lot; the check makes copies of it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boothheir": false
+        },
+        "mustMatch": "\"boothheir\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoothHeirCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoothHeirCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoothHeirCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boothheir": true
+        },
+        "mustMatch": "\"boothheir\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoothHeirCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoothHeirCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoothHeirCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoothHeirCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boothheir": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "boothheir force (switch off): the givers have their bodies still True; grown heir has the booth False, it is nobody's False; child heir has it False, family inventory has it False; moved to the family inventory: there True, a grown Sim may take it False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "boothheir force (switch on): the givers have their bodies still True; grown heir has the booth True, it is nobody's True; child heir has it False, family inventory has it True; moved to the family inventory: there True, a grown Sim may take it True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "boothheir result (switch off): would 124130=1, done 124131=0, errors 124132=0"
+        ],
+        "noMatch": [
+          "boothheir result (switch off): would 124130=0, done 124131=0, errors 124132=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "boothheir force (switch on): the givers have their bodies still True; grown heir has the booth True, it is nobody's True; child heir has it False, family inventory has it True; moved to the family inventory: there True, a grown Sim may take it True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "boothheir force (switch on): the givers have their bodies still True; grown heir has the booth True, it is nobody's True; child heir has it False, family inventory has it True; moved to the family inventory: there True, a grown Sim may take it True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "boothheir result (switch on): would 124130=0, done 124131=1, errors 124132=0"
+        ],
+        "noMatch": [
+          "boothheir result (switch on): would 124130=0, done 124131=1, errors 124132=2",
+          "boothheir result (switch on): would 124130=0, done 124131=0, errors 124132=0"
+        ]
+      },
+      "taken away": {
+        "match": [
+          "boothheir clean (switch off): taken away"
+        ],
+        "noMatch": [
+          "boothheir clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "duelonce-force",
+    "bug": "after a duel at a SimFest both Sims are called on stage again, a second duel spoils the first, and a duel without a show breaks off the end (docs/12731)",
+    "fix": "ts3fixes LastRites.cs: duelonce (default on, EA bug fix), docs/12731",
+    "save": "any world",
+    "note": "Showtime (EP6) installed. Four Sims are made; no stage is needed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The host has one Sim on the list of players and one on the list of performers; the first challenges the second and then a third. off: two duels, three calls after the show, the wrong winner, and a duel without a winner at the end, BROKEN. on: one duel, two calls, the right winner, none without a winner, FIXED.",
+    "switches": [
+      "duelonce"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "duelonce": false
+        },
+        "mustMatch": "\"duelonce\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DuelOnceCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DuelOnceCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DuelOnceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "duelonce": true
+        },
+        "mustMatch": "\"duelonce\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DuelOnceCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DuelOnceCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DuelOnceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DuelOnceCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "duelonce": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "duelonce force (switch off): duels after the second challenge 2; called on stage 6, again after their show 3; the first duel goes to its winner False; at the end duels 2, without a winner 1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "duelonce force (switch on): duels after the second challenge 1; called on stage 2, again after their show 0; the first duel goes to its winner True; at the end duels 1, without a winner 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "duelonce result (switch off): would 124140=1, done 124141=0, errors 124142=0"
+        ],
+        "noMatch": [
+          "duelonce result (switch off): would 124140=0, done 124141=0, errors 124142=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "duelonce force (switch on): duels after the second challenge 1; called on stage 2, again after their show 0; the first duel goes to its winner True; at the end duels 1, without a winner 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "duelonce force (switch on): duels after the second challenge 1; called on stage 2, again after their show 0; the first duel goes to its winner True; at the end duels 1, without a winner 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "duelonce result (switch on): would 124140=0, done 124141=1, errors 124142=0"
+        ],
+        "noMatch": [
+          "duelonce result (switch on): would 124140=0, done 124141=1, errors 124142=2",
+          "duelonce result (switch on): would 124140=0, done 124141=0, errors 124142=0"
+        ]
+      },
+      "taken away": {
+        "match": [
+          "duelonce clean (switch off): taken away"
+        ],
+        "noMatch": [
+          "duelonce clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

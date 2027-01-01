@@ -531,6 +531,12 @@ FodMealHook.AddHook,BuffMeal,OnAddition,FoodFix.cs,AddOrig,?,not recomputed (no 
 FodMealHook.ShouldHook,BuffMeal,ShouldAdd,FoodFix.cs,ShouldOrig,?,not recomputed (no call graph here),FoodFix,"keep, stub remap (SavedStacks.cs)"
 FodPrefHook.PrefHook,SimDescription,RandomizePreferences,FoodFix.cs,PrefOrig,?,not recomputed (no call graph here),FoodFix,"keep, stub remap (SavedStacks.cs)"
 FodFridgeHook.UseHook,Recipe,UseUpIngredientsForOneServing,FoodFix.cs,UseOrig,?,not recomputed (no call graph here),FoodFix,"keep, stub remap (SavedStacks.cs)"
+LriPartyHook.PartyHook,Phone.CallThrowParty,HaveParty,LastRites.cs,PartyOrig,yes,Phone+CallThrowParty::HaveParty > Phone+CallThrowParty::HaveParty > .. 4 .. > Simulator::Sleep,LastRites,"keep, stub remap (SavedStacks.cs)"
+LriMoveHook.MoveHook,Sims3.Gameplay.Inventory,MoveObjectsTo,LastRites.cs,MoveOrig,yes,Inventory::MoveObjectsTo > Kraken::Destroy > .. 2 .. > StateMachineClient::RequestState,LastRites,"keep, stub remap (SavedStacks.cs)"
+LriHostHook.NextHook,Proprietor,GetNextContestantAndRemoveFromList,LastRites.cs,NextOrig,no,no path to a yield in 1 overload(s),LastRites,keep
+LriHostHook.DuelHook,Proprietor,AddPerformanceDuelToSimFest,LastRites.cs,DuelOrig,yes,Proprietor::AddPerformanceDuelToSimFest > Localization::LocalizeString > .. 8 .. > Simulator::Sleep,LastRites,"keep, stub remap (SavedStacks.cs)"
+LriAskHook.AskHook,PerformanceCareer,CanChallengeSimToPerformanceDuel,LastRites.cs,AskOrig,no,no path to a yield in 1 overload(s),LastRites,keep
+LriEndHook.RunHook,sLriWrapUp,Run,LastRites.cs,RunOrig,?,not found in the index: sLriWrapUp::Run,LastRites,"keep, stub remap (SavedStacks.cs)"
 LftLearnHook.LearnHook,Relationship,ConsiderLearningAboutTargetSim,Leftovers.cs,LearnOrig,?,not recomputed (no call graph here),Leftovers,"keep, stub remap (SavedStacks.cs)"
 LsfGhostHook.GhostHook,Urnstone,GhostToSim,LifeStageFix.cs,GhostOrig,?,not recomputed (no call graph here),LifeStageFix,"keep, stub remap (SavedStacks.cs)"
 LsfGenderHook.GenderHook,Pregnancy,DetermineGenderOfBaby,LifeStageFix.cs,GenderOrig,?,not recomputed (no call graph here),LifeStageFix,"keep, stub remap (SavedStacks.cs)"
