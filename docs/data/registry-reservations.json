@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12715",
+      "kind": "doc",
+      "from": 12715,
+      "to": 12715,
+      "by": "parentsaway",
+      "what": "heirsstay, firevacation, roommatevacation, partyvacation",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-123470",
+      "kind": "fixes",
+      "from": 123470,
+      "to": 123509,
+      "by": "parentsaway",
+      "what": "heirsstay 123470-123472, firevacation 123480-123482, roommatevacation 123490-123492, partyvacation 123500-123502",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
