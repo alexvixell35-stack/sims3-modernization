@@ -4279,8 +4279,8 @@ namespace Ts3Fixes
                 case "spellchancehh": return Instantiator.kSpellChanceHh;  // off (SpellChance.cs, docs/2229): the same for a caster of the active household
                 case "weddingstatecleanup": return Instantiator.kWeddingStateCleanup;  // WeddingStateCleanup.cs (docs/2544): EA bug fix, ON (restores EA intent)
                 case "takeariskguard": return Instantiator.kTakeARiskGuard;  // EA bug fix, off (TakeARiskGuard.cs, docs/529 §4)
-                case "activityboostsave": return Instantiator.kActivityBoostSave;  // EA bug fix, ON, never household Sims (SkillFix.cs, docs/2039)
-                case "activityboostsavehh": return Instantiator.kActivityBoostSaveHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
+                case "activityboostsave": return Instantiator.kActivityBoostSave;  // OFF: wrong for an activity that goes on after the load; never household Sims (SkillFix.cs, docs/2039)
+                case "activityboostsavehh": return Instantiator.kActivityBoostSaveHh;  // the same for household and selected Sims, OFF
                 case "logiclevelinit": return Instantiator.kLogicLevelInit;  // EA bug fix, ON, never household Sims (SkillFix.cs, docs/2039)
                 case "logiclevelinithh": return Instantiator.kLogicLevelInitHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "scoutgardenboost": return Instantiator.kScoutGardenBoost;  // EA bug fix, ON, never household Sims (SkillFix.cs, docs/2039)

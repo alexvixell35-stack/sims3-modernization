@@ -26,8 +26,8 @@ namespace Ts3Fixes
     // SkillFixCheck): per fix would (the case seen with the runtime switch off, or a household Sim with ...hh off: EA's
     // outcome kept) / fixed / fixed household / errors, see kSkf* below.
     //
-    // 1. activityboostsave: nine activities raise a skill-gain modifier (two trainers also the body-shape multiplier) when
-    //    they start and lower it when they end. mSkillModifiers and mShapeDeltaMultiplier are saved, interactions are not:
+    // 1. activityboostsave (OFF: a loaded activity goes on and takes its boost off itself, docs/2039 section 1): nine activities raise a skill-gain modifier (two trainers also the body-shape multiplier) when
+    //    they start and lower it when they end. mSkillModifiers and mShapeDeltaMultiplier are saved; when the activity does not come back after the load
     //    a save made mid-activity keeps the boost for good, one more per such save. Hooks on EA's two writers
     //    (SkillManager.ChangeSkillGainModifier, SimDescription.UpdateShapeDeltaMultiplier) keep a runtime list of the live
     //    boosts (a gain made by the activity's own code while it runs on the task that makes it, a matching loss takes it

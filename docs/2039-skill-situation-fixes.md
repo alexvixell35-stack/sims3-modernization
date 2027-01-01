@@ -4,8 +4,8 @@
 
 Marks: **[verified]** = code read end to end; **[inferred]** = follows from the code, not checked in game.
 
-Switches (default on except `recipeteach`, section 5): `activityboostsave`, `logiclevelinit`, `scoutgardenboost`,
-`recipeteach`, `rockbandtravel`, each with an `...hh` switch (on, except `recipeteachhh`), and `partyguestdup` (NPC
+Switches (default on except `activityboostsave`, section 1, and `recipeteach`, section 5): `activityboostsave`, `logiclevelinit`, `scoutgardenboost`,
+`recipeteach`, `rockbandtravel`, each with an `...hh` switch (on, except `activityboostsavehh` and `recipeteachhh`), and `partyguestdup` (NPC
 parties only, no `hh` switch). The base switch never acts for a household, selected or unknown-scope Sim; the `hh`
 switch widens it to them (each is an EA bug and the fix keeps EA's own path). Code: `mods/ts3fixes/src/SkillFix.cs`,
 rules in `SkillFixCore.cs`, self-check `tools/selftest/skillfix` (41 rows), repro `skillfix-check`, status op
@@ -14,6 +14,14 @@ rules in `SkillFixCore.cs`, self-check `tools/selftest/skillfix` (41 rows), repr
 Tunable values are the shipped tuning XML where it sets them, else the C# default.
 
 ## 1. `activityboostsave`: a save made during a boost activity keeps the boost for good [verified; save timing inferred]
+
+> **Off by default since 2027-01-01, because the reason below is wrong in the usual case.** A Sim's running action is
+> saved and goes on after the load (docs/242 section 1; `InteractionQueue.OnLoadFixup` keeps it), so EA takes the
+> boost off itself when the activity ends. With this switch on, the file had no boost, and EA's step at the end took
+> it off a second time: after such a load the Sim learned that skill slower for good, by the boost's amount, and once
+> more for every further save of that kind. EA's own fault is left only where the activity does not come back after the
+> load (the Sim was reset). A later fix has to act after the load and only for those Sims. Saves already made with the
+> switch on keep the lower value; the switch was never in a release. Found by reading, not run in game.
 
 - Nine activities raise a skill-gain modifier when they start and lower it when they end (in `Run` after the loop or
   in `Cleanup`); the two trainers also raise the body-shape multiplier:
@@ -30,7 +38,7 @@ Tunable values are the shipped tuning XML where it sets them, else the C# defaul
   | `Xylophone.PlayWith` (toddler) | Xylophone | +0.5 |
   | `Guitar.Play` (per Elvis gnome) | Guitar | `MagicGnomeElvis.SkillBoost` each |
 
-- `SkillManager.mSkillModifiers` and `SimDescription.mShapeDeltaMultiplier` are saved. Interactions are not. A save
+- `SkillManager.mSkillModifiers` and `SimDescription.mShapeDeltaMultiplier` are saved. ~~Interactions are not.~~ (Wrong, see above.) A save
   made while one of these runs writes the raised value; after loading it nothing takes it back, so the Sim keeps the
   boost for good. Every such save that is loaded adds one more.
 - Fix, part 1 (ledger, runtime only): hooks after EA's two writers, `SkillManager.ChangeSkillGainModifier` (EA's

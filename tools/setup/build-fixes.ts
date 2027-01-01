@@ -662,8 +662,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTakeARiskGuard value="True" />
     <kSpellChance value="True" />
     <kSpellChanceHh value="True" />
-    <kActivityBoostSave value="True" />
-    <kActivityBoostSaveHh value="True" />
+    <kActivityBoostSave value="False" />
+    <kActivityBoostSaveHh value="False" />
     <kLogicLevelInit value="True" />
     <kLogicLevelInitHh value="True" />
     <kScoutGardenBoost value="True" />

@@ -330013,7 +330013,7 @@
   {
     "id": "skillfix-check",
     "bug": "docs/2039: EA skill and situation defects: activity skill-gain / body-shape boosts saved for good when a save is made mid-activity; Logic or Gardening learned above level 1 skips its level-1 steps (school and homework base rates, chess-rank opponent, Genius / Perceptive / Absent-Minded lines, starter seeds); Scouting overwrites a higher Child Gardening boost; Ask for Recipe lists recipes the teacher does not know; an NPC party's guest top-up adds guests already in the list; RockBand drops its gig table on a trip",
-    "fix": "ts3fixes SkillFix.cs: activityboostsave, logiclevelinit, scoutgardenboost, partyguestdup, rockbandtravel (default on), recipeteach (default off) and their hh switches for household and selected Sims (default on except recipeteachhh; partyguestdup has none, NPC parties only), docs/2039",
+    "fix": "ts3fixes SkillFix.cs: logiclevelinit, scoutgardenboost, partyguestdup, rockbandtravel (default on), activityboostsave and recipeteach (default off) and their hh switches for household and selected Sims (default on except activityboostsavehh and recipeteachhh; partyguestdup has none, NPC parties only), docs/2039",
     "save": "any world (arm and status check)",
     "note": "SkillFixCheck 'status' prints the hooks in place, the boost activities found, the live boosts and how often each fix acted this session. The fixes are only armed here. Forced cases: logiclevelinit-force, scoutgardenboost-force, recipeteach-force, rockbandtravel-force (queue force-pr1114-1221). Not forced: activityboostsave (needs a boost activity running on a placed object and a real game save during it; the strip runs only inside EA's native save call; counters activityboostsave_would / _fixed count at each such save) and partyguestdup (needs EA's random NPC party scheduler to pick a host with fewer than 3 guest-test passes and a related Sim later in its shuffled host list; counters partyguestdup_would / _fixed count in normal play). The harness does not save, so the save strip (saves= stripped=) stays 0 unless the player saves.",
     "expect": "both status lines: hooks=11/11 sites=9/9 errors=0 not-found=none; the first ends switches=01010100001, the second switches=11111111111. 0 script errors.",
@@ -330075,8 +330075,8 @@
       {
         "cmd": "patches",
         "args": {
-          "activityboostsave": true,
-          "activityboostsavehh": true,
+          "activityboostsave": false,
+          "activityboostsavehh": false,
           "logiclevelinit": true,
           "logiclevelinithh": true,
           "scoutgardenboost": true,
