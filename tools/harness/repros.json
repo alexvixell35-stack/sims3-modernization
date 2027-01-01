@@ -316926,6 +316926,561 @@
     }
   },
   {
+    "id": "storybed-force",
+    "bug": "a parent gives up a bedtime story when no floor is free 3 to 5 m from the bed in its room (docs/12706)",
+    "fix": "ts3fixes StoryBed.cs: storybed (default on, EA bug fix), docs/12706",
+    "save": "any world",
+    "note": "The home lot has free ground for a room of 4x4 tiles and a double bed, and a grown Sim and a child of the family are at home. readwalk may be on or off. Source StoryBed.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A parent outside the small room and a child inside get the game's own story. off: the parent gives up, BROKEN. on: he waits, sits down and reads, FIXED. SETUP with the distance, the plan and the rooms when the ring round the bed is not empty or the bed cannot be reached, and with the number of users when the bed is still in use.",
+    "switches": [
+      "storybed"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 19
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "evening: the children are home from school"
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "E E E E",
+            "E X E E",
+            "E E E E",
+            "E E E E"
+          ],
+          "house": true,
+          "margin": 0,
+          "roof": false,
+          "lights": 0
+        },
+        "waitS": 3,
+        "setup": true,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "a closed room of 4x4 tiles with a real door, without a roof, on the first free ground of the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BedDouble",
+          "name": "bed",
+          "max_tries": 20000,
+          "free": true,
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a double bed; the check moves it into the room"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storybed": false
+        },
+        "mustMatch": "\"storybed\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoryBedCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoryBedCheck",
+          "args": [
+            "bed"
+          ]
+        },
+        "mustMatch": "empty bed put into the room True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoryBedCheck",
+          "args": [
+            "place"
+          ]
+        },
+        "mustMatch": "both placed True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoryBedCheck",
+          "args": [
+            "go"
+          ]
+        },
+        "mustMatch": "parent far away True, bed and child in the room True, no floor 3-5 m from the bed True, way to the bed: parent True, child True, story ordered True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoryBedCheck",
+          "args": [
+            "child"
+          ]
+        },
+        "mustMatch": "parent waits for the child True, child told True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.StoryBedCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 150,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoryBedCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoryBedCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "orders and book taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoryBedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storybed": true
+        },
+        "mustMatch": "\"storybed\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoryBedCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoryBedCheck",
+          "args": [
+            "bed"
+          ]
+        },
+        "mustMatch": "empty bed put into the room True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoryBedCheck",
+          "args": [
+            "place"
+          ]
+        },
+        "mustMatch": "both placed True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoryBedCheck",
+          "args": [
+            "go"
+          ]
+        },
+        "mustMatch": "parent far away True, bed and child in the room True, no floor 3-5 m from the bed True, way to the bed: parent True, child True, story ordered True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoryBedCheck",
+          "args": [
+            "child"
+          ]
+        },
+        "mustMatch": "parent waits for the child True, child told True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.StoryBedCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 150,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoryBedCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoryBedCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "orders and book taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoryBedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoryBedCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storybed": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "storybed look (switch off): asked for a place 3-5 m away True, story given up True, parent reads at the bed False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "storybed look (switch on): asked for a place 3-5 m away True, story given up False, parent reads at the bed True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "storybed result (switch off): would 123180=1, done 123181=0, errors 123182=0"
+        ],
+        "noMatch": [
+          "storybed result (switch off): would 123180=0, done 123181=0, errors 123182=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "storybed look (switch on): asked for a place 3-5 m away True, story given up False, parent reads at the bed True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "storybed look (switch on): asked for a place 3-5 m away True, story given up False, parent reads at the bed True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "storybed result (switch on): would 123180=0, done 123181=1, errors 123182=0"
+        ],
+        "noMatch": [
+          "storybed result (switch on): would 123180=0, done 123181=1, errors 123182=2",
+          "storybed result (switch on): would 123180=0, done 123181=0, errors 123182=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "storybed make (switch off): ready True"
+        ],
+        "noMatch": [
+          "storybed make (switch off): not found"
+        ]
+      },
+      "empty bed put into the room True": {
+        "match": [
+          "storybed bed (switch off): empty bed put into the room True"
+        ],
+        "noMatch": [
+          "storybed bed (switch off): not found"
+        ]
+      },
+      "both placed True": {
+        "match": [
+          "storybed place (switch off): both placed True"
+        ],
+        "noMatch": [
+          "storybed place (switch off): not found"
+        ]
+      },
+      "parent far away True, bed and child in the room True, no floor 3-5 m from the bed True, way to the bed: parent True, child True, story ordered True": {
+        "match": [
+          "storybed go (switch off): parent far away True, bed and child in the room True, no floor 3-5 m from the bed True, way to the bed: parent True, child True, story ordered True"
+        ],
+        "noMatch": [
+          "storybed go (switch off): not found"
+        ]
+      },
+      "parent waits for the child True, child told True": {
+        "match": [
+          "storybed child (switch off): parent waits for the child True, child told True"
+        ],
+        "noMatch": [
+          "storybed child (switch off): not found"
+        ]
+      },
+      "orders and book taken away": {
+        "match": [
+          "storybed clean (switch off): orders and book taken away"
+        ],
+        "noMatch": [
+          "storybed clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

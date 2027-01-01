@@ -1,0 +1,30 @@
+# 12706. A bedtime story in a small room (2027-01-01)
+
+Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/StoryBed.cs` (check: `StoryBedChecks.cs`); the hook is the one of `readwalk` in `ReadWalk.cs`. No tuning file changes, nothing new in a save.
+A bug of the game. Mutation run: skipped.
+
+| Switch | Default | Counters |
+|---|---|---|
+| `storybed` | on | 123180-123182: stories given up (off) / stories that go on (on) / errors |
+
+## What happens
+
+`Bed.Bed_ReadToSleep.Run`, the parent's half of a bedtime story. While the child is on the way into the bed, a parent more than 5 m from it first walks to a place 3 to 5 m from the bed (`RouteToObjectRadialRange(bed, 3, 5)`). Only floor in the bed's own room counts. In a small room there is none: the plan ends with `FailedBecauseNoDestinationSpecified`, the method returns false, and the child gets no story. The place beside the bed, where the parent sits to read, could be reached all the time.
+
+Logs of earlier runs hold 375 such lines at one bed of one test family, in 110 files, with the parent coming from different places. How common such rooms are in players' houses is not known.
+
+`readwalk` (docs/686 section 22) walks straight to the place beside the bed, but only when the child's side is known already. At a double bed it is not known yet at that moment, and in some single beds the place lies on the child's way. Then the game's walk was asked, and it failed.
+
+## The fix
+
+The walk to 3-5 m is only there to keep the parent out of the child's way. When the plan says that there is no such place, the parent waits where it stands, in the game's own waiting loop, and then walks to the bed as always (`readwalk` or the game's own `RouteToSlot`).
+
+- Only for this one result. No way there, a locked door, an aborted plan: the game's own call follows, with its failure.
+- A cancel during the plan ends the story, as before.
+- A parent within 5 m of the bed who stands on one of its places keeps the game's path. It could block the child there, so in a small room that story can still fail.
+- A plan that succeeds is walked as it is, not planned a second time.
+- The old hook of v0.3.7 is kept as `RadialHook_v037` and runs for every other walk.
+
+## Test
+
+`storybed-force`: a closed room of 4x4 tiles is built on the home lot and a double bed put into it, almost in the middle: the farthest corner is 2.97 m from the bed's middle. The check asks the game's planner first: no floor 3-5 m from the bed, but a way to the bed. Then a parent outside and a child inside get the game's own two halves of the story. Both arms use the same bed; the Sims are reset between them, and the bed is only moved when nobody uses it.

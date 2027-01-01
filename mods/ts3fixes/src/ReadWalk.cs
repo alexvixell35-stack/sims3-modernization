@@ -63,9 +63,24 @@ namespace Ts3Fixes
         }
 
         // readwalk: the 3-5 m walk to the child's bed becomes the walk to the sit slot when the part is known.
+        // storybed (StoryBed.cs, docs/12706): a story whose bed has no free floor 3-5 m away is not given up.
         public class RwRadialHook
         {
             public bool RadialHook(IGameObject destObj, float minRadius, float maxRadius)
+            {
+                Sim me = (Sim)(object)this;
+                Bed bed = destObj as Bed;
+                InteractionInstance ii = bed == null || sRwType == null || me.InteractionQueue == null ? null : me.InteractionQueue.GetCurrentInteraction();
+                if (ii == null || ii.GetType() != sRwType || !StbFar(me, bed)) return RadialHook_v037(destObj, minRadius, maxRadius);
+                if (RwTry(me, ii, bed)) return true;
+                Route r = StbPlan(me, bed, minRadius, maxRadius);
+                if (r == null) return RadialOrig(destObj, minRadius, maxRadius);
+                if (StbNoFloor(r)) return StbWaits() || RadialOrig(destObj, minRadius, maxRadius);
+                return StbWalk(me, bed, r);
+            }
+
+            // v0.3.7's hook: every other walk, and a parent who stands near the bed
+            public bool RadialHook_v037(IGameObject destObj, float minRadius, float maxRadius)
             {
                 Sim me = (Sim)(object)this;
                 if (sRwType != null && destObj is Bed && me.InteractionQueue != null)
