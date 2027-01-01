@@ -316941,6 +316941,7 @@
         "args": {
           "name": "Vale",
           "funds": 32000,
+          "empty_lot": true,
           "sims": [
             {
               "key": "a",
@@ -316959,6 +316960,17 @@
               "last": "Vale",
               "age": "YoungAdult",
               "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "c",
+              "first": "Dee",
+              "last": "Vale",
+              "age": "Child",
+              "gender": "Female",
               "traits": [
                 "Artistic",
                 "Virtuoso"
@@ -316990,6 +317002,10 @@
             "E E E E"
           ],
           "house": true,
+          "origin": [
+            6,
+            6
+          ],
           "margin": 0,
           "roof": false,
           "lights": 0
