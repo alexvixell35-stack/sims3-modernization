@@ -316930,7 +316930,7 @@
     "bug": "work clothes changed by the player are lost after a trip (docs/12700)",
     "fix": "ts3fixes TripClothes.cs: tripclothes (default on, EA bug fix), docs/12700",
     "save": "any world",
-    "note": "A town with a hospital. Two test Sims per trip are made. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A town with a hospital. Two test Sims per trip are made. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2416a and solo-2416e).",
     "expect": "A copy with a job and work clothes is merged into another Sim and thrown away, once as on the way home and once as on the way out. off: the Sim has no work clothes left, BROKEN. on: all of them, FIXED.",
     "switches": [
       "tripclothes"
@@ -317107,7 +317107,7 @@
     "bug": "a chess match with Death that nobody won brings the dead Sim back (docs/12700)",
     "fix": "ts3fixes TripClothes.cs: deathchess (default on, EA bug fix), docs/12700",
     "save": "any world",
-    "note": "A chess table is bought. Chairs are added to it if it has none (a dining chair must exist in the town). Three dead test Sims with graves are made in the first step; Death, the challenger and a third Sim in the second. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A chess table is bought. Chairs are added to it if it has none (a dining chair must exist in the town). Three dead test Sims with graves are made in the first step; Death, the challenger and a third Sim in the second. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2416a and solo-2416e).",
     "expect": "Death looks at the empty chair while the challenger has his order, after an hour, and with the order cancelled; a third Sim asks for the chair. Then a match ends without a winner, one is won by the challenger, and one ends without a winner after a load. off: Death stops at once, the chair is free for anybody and the dead Sim comes back, BROKEN. on: he waits, the chair is kept, and the first match brings nobody back, FIXED. Both arms: the won match and the loaded one bring the dead back.",
     "switches": [
       "deathchess"
@@ -317349,7 +317349,7 @@
     "bug": "the memories of a new sibling, of copied homework and of a night at somebody's house never appear (docs/12700)",
     "fix": "ts3fixes TripClothes.cs: lostmemories (default on, EA bug fix), docs/12700",
     "save": "any world",
-    "note": "Memories must be on in the options. The family needs a pupil, a second teen or grown Sim at home, a grown Sim who is not that one (may be the selected Sim), and one more family Sim if the pupil is not the guest. The town needs a home with one grown person. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Memories must be on in the options. The family needs a pupil, a second teen or grown Sim at home, a grown Sim who is not that one (may be the selected Sim), and one more family Sim if the pupil is not the guest. The town needs a home with one grown person. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2416a and solo-2416e).",
     "expect": "A family Sim is put on the lot of a home with one grown person; then the game's events for a birth (twice, for both parents), for copied homework (three times) and for waking up (twice, and once at home) are sent. off: no page, BROKEN. on: one page each, none at home, FIXED. Both arms: the parent's own page \"gave birth\" comes, which shows that the events arrive.",
     "switches": [
       "lostmemories"
@@ -317576,7 +317576,7 @@
     "bug": "gossip pop-ups from two townspeople who are not played (docs/12700)",
     "fix": "ts3fixes TripClothes.cs: gossipquiet (default on, EA bug fix), docs/12700",
     "save": "any world",
-    "note": "The selected Sim and one more family Sim, child or older. Built 2026-12-31 from code, not yet run in game.",
+    "note": "The selected Sim and one more family Sim, child or older. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2416a and solo-2416e).",
     "expect": "Two test Sims gossip about a family Sim, then one of them with the selected Sim, then the first one tells news that has words of its own for a family-minded speaker, and at last one who knows a trait tells the other. off: the first talk shows a notice, BROKEN. on: it does not, FIXED. Both arms: the talk with the selected Sim shows one, the listener learns the speaker's own trait, and the known trait is passed on.",
     "switches": [
       "gossipquiet"
@@ -317753,7 +317753,7 @@
     "bug": "no anniversary any more for a day that the shortened season does not have (docs/12700)",
     "fix": "ts3fixes TripClothes.cs: shortseason (default on, EA bug fix), docs/12700",
     "save": "any world",
-    "note": "Seasons (EP8) installed and the running season on. Clock and season length are put back in the same step. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Seasons (EP8) installed and the running season on. Clock and season length are put back in the same step. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2416a and solo-2416e).",
     "expect": "The running season gets 7 days and the game is asked day by day. off: married on day 10 or 7 is never celebrated, BROKEN. on: on day 6, once, FIXED. Both arms: day 4 is celebrated on day 4. In a season cut while it runs, off celebrates three days in a row, on once. An anniversary that was already celebrated before the cut, and a couple who married in this very season, get no second one and no first one: off both celebrate every day until the end.",
     "switches": [
       "shortseason"

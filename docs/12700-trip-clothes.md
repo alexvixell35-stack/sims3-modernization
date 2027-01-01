@@ -1,6 +1,6 @@
 # 12700. Work clothes after a trip, chess with Death, and three more slips (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/TripClothes.cs` (checks: `TripClothesChecks.cs`). No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2416a and solo-2416e). Source `mods/ts3fixes/src/TripClothes.cs` (checks: `TripClothesChecks.cs`). No tuning file changes, nothing new in a save.
 Five bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -39,3 +39,17 @@ Five bugs of the game. Mutation run: skipped.
 ## Test
 
 `tripclothes-force`, `deathchess-force`, `lostmemories-force`, `gossipquiet-force` and `shortseason-force`. No real trip is made: the copy, the merge and both ways to throw it away are the game's own code, called by hand. No real chess match is played: Death's look at the empty chair, "somebody has won" and the end of the match are called by hand. The load during a match is played by forgetting what the fix knows.
+
+## Result (2027-01-01, runs solo-2416a and solo-2416e)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `tripclothes` | After a trip there or back, none of the work clothes are left | All are left; everyday clothes are kept in both |
+| `deathchess` | Nobody won, and the dead Sim comes back. Death stops waiting while the challenger is on his way, and a third Sim may take the chair | The dead stay dead, Death waits up to an hour, the chair is kept. A challenger who won still gets the Sim back |
+| `lostmemories` | No page for a new sibling, copied homework or a night at somebody's house | One page each |
+| `gossipquiet` | Two neighbours gossip: one pop-up | None. With the selected Sim one in both, and traits are learned in both |
+| `shortseason` | Season of 7 days: married on day 7 or 10 is never celebrated. Cut while it runs: celebrated every day | Celebrated once, on the last day. Nothing twice, and nothing for a couple who just married |
+
+Forced: the game's own steps were called with test Sims. No real trip, whole chess match or real season was played. The ranked challenge at a kept table wasn't tested. Not seen in a natural run.
