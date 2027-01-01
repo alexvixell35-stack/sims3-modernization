@@ -104680,7 +104680,7 @@
   {
     "id": "phoneloadreset-check",
     "bug": "A phone saved during a call stays busy after load: no calls out, incoming calls aborted (docs/573 §1)",
-    "fix": "ts3fixes PhoneLogic.cs: phoneloadreset (default off), docs/573 §1",
+    "fix": "ts3fixes PhoneLogic.cs: phoneloadreset (default on), docs/573 §1",
     "save": "any world (pure check)",
     "note": "PhoneLoadResetCheck 'run' evaluates the fix's decision with controls (read-only); 'result' shows the counters and members found.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
@@ -104744,7 +104744,7 @@
       {
         "cmd": "patches",
         "args": {
-          "phoneloadreset": false
+          "phoneloadreset": true
         },
         "note": "back to the default"
       }
@@ -104753,7 +104753,7 @@
       {
         "cmd": "patches",
         "args": {
-          "phoneloadreset": false
+          "phoneloadreset": true
         }
       }
     ]
@@ -316921,6 +316921,100 @@
           "phonelistfast result (switch off): would 35280=1, fixed 35281=0, skipped 35282=0, errors 35283=0",
           "phonelistfast result (switch on): would 35280=1, fixed 35281=1, skipped 35282=0, errors 35283=2",
           "phonelistfast result (switch on): would 35280=1, fixed 35281=0, skipped 35282=0, errors 35283=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "phonegoeson-force",
+    "bug": "phoneloadreset takes the call away from a Sim who is still on the phone after a load, so the call has no result (docs/12698)",
+    "fix": "ts3fixes PhoneLogic.cs: phoneloadreset (default on), repair of 1 Jan 2027, docs/12698",
+    "save": "any world",
+    "note": "Two phones in town that nobody uses are needed; the household made first brings its own. The check puts a picked-up call on both, EA's own Answer action on the first only, and calls the world-load pass directly: nothing is saved or loaded. One arm only: there is no switch for the old behaviour. Built 2027-01-01 from code, not yet run in game.",
+    "expect": "The phone with an action keeps its call and the call gives its result; the other phone is freed at once; the first one is freed at the later look, when the action is gone. errors 0, verdict FIXED.",
+    "switches": [
+      "phoneloadreset"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "phoneloadreset": true
+        },
+        "mustMatch": "\"phoneloadreset\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhoneGoesOnCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): premise True.*errors 2637=0; verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm, with its counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "phoneloadreset": true
+        },
+        "waitS": 1,
+        "note": "switch at its default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch on\\): premise True.*errors 2637=0; verdict: FIXED": {
+        "match": [
+          "phonegoeson (switch on): premise True (PhoneTable#1A2B with an action, PhoneCell#3C4D without); load: PhoneTable#1A2B=left to its action PhoneCell#3C4D=freed; call and handset kept True, result of the call 1, other phone free True; action gone: PhoneTable#1A2B=freed; first phone free True; left 122940=1, later 122941=1, errors 2637=0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "phonegoeson (switch on): premise True (PhoneTable#1A2B with an action, PhoneCell#3C4D without); load: PhoneTable#1A2B=left to its action PhoneCell#3C4D=freed; call and handset kept False, result of the call 0, other phone free True; action gone: PhoneTable#1A2B=freed; first phone free True; left 122940=1, later 122941=1, errors 2637=0; verdict: BROKEN",
+          "phonegoeson (switch on): premise True (PhoneTable#1A2B with an action, PhoneCell#3C4D without); load: PhoneTable#1A2B=left to its action PhoneCell#3C4D=freed; call and handset kept True, result of the call 1, other phone free True; action gone: PhoneTable#1A2B=freed; first phone free True; left 122940=1, later 122941=1, errors 2637=1; verdict: FIXED",
+          "phonegoeson (switch on): premise False (PhoneTable#1A2B with an action, PhoneCell#3C4D without); load: PhoneTable#1A2B=left to its action PhoneCell#3C4D=freed; call and handset kept True, result of the call 1, other phone free True; action gone: PhoneTable#1A2B=freed; first phone free True; left 122940=1, later 122941=1, errors 2637=0; verdict: UNEXPECTED",
+          "phonegoeson (switch on): no case: free phones 1 of 1"
         ]
       }
     }

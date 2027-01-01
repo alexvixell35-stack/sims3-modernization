@@ -18,7 +18,7 @@
 
 | § | Switch | Slots | Check | Status |
 |---|---|---|---|---|
-| 1 | `phoneloadreset` | 2636-2637 | `PhoneLoadResetCheck` | code verified, trigger inferred |
+| 1 | `phoneloadreset` | 2636-2637, 122940-122941 | `PhoneLoadResetCheck` | code verified, trigger inferred |
 | 2 | `phonecallschedule` | 2638-2639 | `PhoneCallScheduleCheck` | verified |
 | 3 | `phonecallrearm` | 2640-2641 | `PhoneCallRearmCheck` | verified |
 | 4 | `woohootywait` | 2642-2643 | `WooHootyWaitCheck` | verified |
@@ -33,7 +33,7 @@
 ## §1 phoneloadreset: a phone saved during a call stays busy
 
 **The bug.**
-- `Phone.mIncomingCall` and `HandsetPickedUp` are saved, but interactions are not, so `ReplaceHandset` and `Cleanup` never run for a call that was in progress at save time.
+- `Phone.mIncomingCall` and `HandsetPickedUp` are saved. The running action is saved too and goes on after the load (docs/242); it then ends the call itself. But when it does not come back (its saved stack is refused, or the Sim is gone), `ReplaceHandset` and `Cleanup` never run for that call. (Corrected 2027-01-01: this said that interactions are not saved.)
 - `Phone.OnLoad` only calls `base.OnLoad()`. `PhoneSmart.OnLoad` recomputes the handset but keeps the call.
 - After load, `PlaceCall` refuses that phone (`IsTiedUp`), so every outgoing call from it fails.
 - `GetCallValidity` answers LineBusy, and `PhoneService.PlaceCallInternal` aborts the whole incoming call on any LineBusy. So the household loses job calls, invitations and random calls.
@@ -44,7 +44,7 @@
 - a call that is no longer pending is dropped;
 - a lifted handset is put back the way `Phone.StopCall` does it. Smartphones are skipped here because EA's OnLoad sets theirs.
 
-Ringing calls are left to EA's persisted timeout.
+Ringing calls are left to EA's persisted timeout. Since 2027-01-01 a phone that is still used by an action, and every phone that holds the same call, is left alone and looked at again every 10 game minutes (docs/12698).
 
 ## §2 phonecallschedule: no random calls on a day that starts before 7:00
 

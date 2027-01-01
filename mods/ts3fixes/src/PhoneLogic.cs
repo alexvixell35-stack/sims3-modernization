@@ -5,6 +5,7 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Controllers;
 using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Electronics;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
@@ -14,14 +15,18 @@ namespace Ts3Fixes
     // Phone logic fixes (docs/573 §1-6), each off by default. EA bug fixes, every Sim; no Sim is moved.
     //
     // phoneloadreset (kPhoneLoadReset, docs/573 §1) [code verified, in-game trigger inferred]: a phone keeps its call
-    //   (mIncomingCall) and HandsetPickedUp in the save. Interactions are not saved, so a save made during a call (or the
-    //   home-world save when part of the household leaves for university while one Sim is on the phone) loads a phone that
+    //   (mIncomingCall) and HandsetPickedUp in the save. The action of the Sim on the phone is saved too and goes on after the
+    //   load (docs/242), and ends the call itself. When it does not come back (its stack is refused, the Sim is gone, or the
+    //   home-world save was made when part of the household left for university while one Sim was on the phone) the phone
     //   still holds an answered call or a lifted handset, and nothing clears either: Phone.OnLoad is base.OnLoad only
     //   (PhoneSmart.OnLoad recomputes the handset but keeps the call). Every later PlaceCall on that phone is refused
     //   (IsTiedUp), and PhoneService.PlaceCallInternal aborts any incoming call for that household as LineBusy. Fix: at
     //   world load, on each registered phone a call that is no longer pending is dropped and a lifted handset (not on a
     //   smartphone, whose OnLoad already sets it from its hand object) is put back the way Phone.StopCall does. Pending
-    //   (ringing) calls are left to EA's persisted timeout. Counters [2636] phones cleared, [2637] errors.
+    //   (ringing) calls are left to EA's persisted timeout. A phone that the running action of a Sim or the first
+    //   one in line targets, and every phone that holds the same call, is left alone and looked at again every kPhAgain minutes until it is free (docs/12698:
+    //   clearing it took the result of the call away). Counters [2636] phones cleared, [2637] errors, [122940] phones left
+    //   to their action at load, [122941] of those cleared at a later look.
     // phonecallschedule (kPhoneCallSchedule, docs/573 §2) [verified, Phone.ScheduleNextCall]: the random-call alarm is set
     //   at world load with interval 0; before 7:00 EA's else branch gives 24 - hour + 7, so a load or travel arrival at
     //   3:00 waits until 7:00 the next day and the whole first day gets no random calls. Fix: when the next allowed time is
@@ -114,7 +119,7 @@ namespace Ts3Fixes
         }
 
         // ---- phoneloadreset ----
-        // What a loaded phone needs: dropCall = a call that is no longer pending (nobody can be on it after a load);
+        // What a loaded phone that no action uses (PhWanted) needs: dropCall = a call that is no longer pending;
         // dropHandset = a lifted handset (a smartphone's is set from its hand object by EA's own OnLoad).
         internal static void PhLoadAction(bool on, bool hasCall, bool pending, bool handsetUp, bool isSmart, out bool dropCall, out bool dropHandset)
         {
@@ -122,33 +127,93 @@ namespace Ts3Fixes
             dropHandset = on && handsetUp && !isSmart;
         }
 
+        const float kPhAgain = 10f;  // game minutes until the next look at a phone that was left to its action
+        const int kPhKept = 122940, kPhLate = 122941;
+        static readonly List<Phone> sPhKept = new List<Phone>();
+        static string sPhSaid = "";  // what the last look decided, phone by phone (the check prints it)
+
+        // Does the action a Sim in the world runs now, or the first one in line, target this phone? Orders further back do not
+        // count: they have not started, so a call on the phone is not theirs, and on a stuck phone they would fail.
+        static bool PhWanted(Phone p)
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (s == null || s.HasBeenDestroyed || s.InteractionQueue == null) continue;
+                InteractionInstance run = s.InteractionQueue.RunningInteraction;
+                if (run != null && run.Target == p) return true;
+                InteractionInstance first = s.InteractionQueue.GetHeadInteraction();
+                if (first != null && first.Target == p) return true;
+            }
+            return false;
+        }
+
         // World load finished (Instantiator): every phone PhoneService knows (the set PlaceCallInternal asks).
         public static void PhoneLoadResetWorldLoad()
         {
+            sPhKept.Clear();
+            PhLoadPass(false);
+        }
+
+        // The later look, only at the phones that were left to an action.
+        public static void PhLoadAgain() { PhLoadPass(true); }
+
+        static void PhLoadPass(bool again)
+        {
+            sPhSaid = "";
             try
             {
                 if (!ShortcutOn("phoneloadreset") || sPhIncoming == null || sPhHandset == null || sPhSetState == null || sPhService == null || sPhPhones == null) return;
                 object service = sPhService.GetValue(null);
                 List<IPhone> phones = service == null ? null : sPhPhones.GetValue(service) as List<IPhone>;
                 if (phones == null) return;
-                foreach (IPhone ip in phones.ToArray())  // copy: SetHandsetState runs object code
+                List<Phone> look = new List<Phone>(), used = new List<Phone>();  // copy: SetHandsetState runs object code
+                List<PhoneCall> usedCalls = new List<PhoneCall>();              // one call is on every phone that rang for it
+                foreach (IPhone ip in phones)
                 {
                     Phone p = ip as Phone;
-                    if (p == null) continue;
+                    if (p == null || again && !sPhKept.Contains(p)) continue;
+                    PhoneCall call = sPhIncoming.GetValue(p) as PhoneCall;
+                    bool dropCall, dropHandset;
+                    PhLoadAction(true, call != null, call != null && call.IsPending, (bool)sPhHandset.GetValue(p), p is PhoneSmart, out dropCall, out dropHandset);
+                    if (!dropCall && !dropHandset) continue;
+                    look.Add(p);
+                    if (!PhWanted(p)) continue;
+                    used.Add(p);
+                    if (dropCall) usedCalls.Add(call);
+                }
+                sPhKept.Clear();
+                foreach (Phone p in look)
+                {
                     try
                     {
                         PhoneCall call = sPhIncoming.GetValue(p) as PhoneCall;
+                        if (used.Contains(p) || call != null && usedCalls.Contains(call))
+                        {
+                            sPhKept.Add(p);
+                            if (!again) PatchCounters()[kPhKept]++;
+                            sPhSaid += " " + PhName(p) + "=left to its action";
+                            continue;
+                        }
                         bool up = (bool)sPhHandset.GetValue(p), dropCall, dropHandset;
                         PhLoadAction(true, call != null, call != null && call.IsPending, up, p is PhoneSmart, out dropCall, out dropHandset);
                         if (dropCall) sPhIncoming.SetValue(p, null);
                         if (dropHandset) { sPhSetState.Invoke(p, new object[] { false }); p.SetHandsetInUse(false); }
-                        if (dropCall || dropHandset) PatchCounters()[2636]++;
+                        if (dropCall || dropHandset)
+                        {
+                            PatchCounters()[2636]++;
+                            if (again) PatchCounters()[kPhLate]++;
+                            sPhSaid += " " + PhName(p) + "=freed";
+                        }
                     }
                     catch (Exception) { PatchCounters()[2637]++; }
                 }
+                if (sPhKept.Count > 0 && AlarmManager.Global != null)
+                    AlarmManager.Global.AddAlarm(kPhAgain, TimeUnit.Minutes, PhLoadAgain, "Ts3Fixes.phoneloadreset", AlarmType.NeverPersisted, null);
             }
             catch (Exception) { PatchCounters()[2637]++; }
         }
+
+        static string PhName(Phone p) { return p.GetType().Name + "#" + p.ObjectId.Value.ToString("X"); }
 
         // ---- phonecallschedule ----
         // EA's window (hours from now) for the next random-call try; true when the fix moved it to today's allowed hours.

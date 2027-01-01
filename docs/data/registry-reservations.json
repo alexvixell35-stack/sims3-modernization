@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12698",
+      "kind": "doc",
+      "from": 12698,
+      "to": 12698,
+      "by": "phonegoeson",
+      "what": "phoneloadreset leaves a phone to its action after a load",
+      "at": "2027-01-01T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-122940",
+      "kind": "fixes",
+      "from": 122940,
+      "to": 122949,
+      "by": "phonegoeson",
+      "what": "phoneloadreset 122940-122941",
+      "at": "2027-01-01T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

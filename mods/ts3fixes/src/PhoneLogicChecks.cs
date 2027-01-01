@@ -1,5 +1,11 @@
 using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Controllers;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Objects.Electronics;
+using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
@@ -40,6 +46,75 @@ namespace Ts3Fixes
             return "phoneloadreset check (switch " + (on ? "on" : "off") + "): stale answered call and handset cleared=" + freed
                 + "; control: ringing call kept=" + ctlPending + ", smartphone handset left to EA=" + ctlSmart + ", idle phone untouched=" + ctlIdle
                 + "; controls ok=" + controls + "; verdict: " + GlVerdict(on, freed, controls, missing.Length == 0) + "; " + counters;
+        }
+
+        // A call for the check below: nobody is at the other end, it only counts that it was answered.
+        class PhTestCall : PhoneCall
+        {
+            public int Answered;
+            public override AnswerType GetAnswerType() { return AnswerType.JustHangUp; }
+            protected override void OnAnswered() { Answered++; }
+        }
+
+        // PhoneGoesOnCheck run: two free phones of the town get a picked-up call (and a lifted handset when they are no
+        //   smartphone). EA's Answer action runs on the first one, no action is on the second. Then our own world-load pass:
+        //   the first must keep call and handset and the call must still give its result, the second must be free. When the
+        //   action is gone, the later look must free the first too. Everything in one step; both phones are put back.
+        public static object PhoneGoesOnCheck(string what)
+        {
+            if (what != "run") return "phonegoeson <run>";
+            string head = "phonegoeson (switch " + (ShortcutOn("phoneloadreset") ? "on" : "off") + "): ";
+            Type answer = typeof(Phone).GetNestedType("Answer", kPhAll);
+            FieldInfo single = answer == null ? null : answer.GetField("Singleton", kPhAll);
+            InteractionDefinition def = single == null ? null : single.GetValue(null) as InteractionDefinition;
+            List<IPhone> all = sPhPhones.GetValue(sPhService.GetValue(null)) as List<IPhone>;
+            Sim sim = Sim.ActiveActor;
+            if (def == null || all == null || sim == null) return head + "no case: Answer " + (def != null) + ", phones " + (all != null) + ", selected Sim " + (sim != null);
+            List<Phone> free = new List<Phone>();
+            for (int smart = 0; smart < 2; smart++)  // home and old cell phones first: they have a handset to put back
+                foreach (IPhone ip in all)
+                {
+                    Phone p = ip as Phone;
+                    if (p != null && !p.HasBeenDestroyed && p is PhoneSmart == (smart == 1) && p.IncomingCall == null && !(bool)sPhHandset.GetValue(p) && !PhWanted(p)) free.Add(p);
+                }
+            if (free.Count < 2) return head + "no case: free phones " + free.Count + " of " + all.Count;
+            Phone a = free[0], b = free[1];
+            bool upA = !(a is PhoneSmart), upB = !(b is PhoneSmart);
+            PhTestCall callA = new PhTestCall(), callB = new PhTestCall();
+            int[] c = PatchCounters();
+            int kept0 = c[kPhKept], late0 = c[kPhLate], err0 = c[2637];
+            InteractionInstance run = def.CreateInstance(a, sim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            bool pushed = false;
+            try
+            {
+                sPhIncoming.SetValue(a, callA); a.SetHandsetInUse(upA); callA.Pickup();
+                sPhIncoming.SetValue(b, callB); b.SetHandsetInUse(upB); callB.Pickup();
+                sim.InteractionQueue.PushRunningInteraction(run); pushed = true;
+                bool premise = callA.InProgress && callB.InProgress && PhWanted(a) && !PhWanted(b);
+                PhoneLoadResetWorldLoad();
+                string first = sPhSaid;
+                bool keepA = a.IncomingCall == callA && (bool)sPhHandset.GetValue(a) == upA;
+                bool freeB = b.IncomingCall == null && !(bool)sPhHandset.GetValue(b);
+                if (a.IncomingCall == callA) callA.Answer();  // the test of EA's Answer.Run before it gives the result
+                sim.InteractionQueue.PopRunningInteraction(run); pushed = false;
+                PhLoadAgain();
+                string later = sPhSaid;
+                bool freeA = a.IncomingCall == null && !(bool)sPhHandset.GetValue(a);
+                int kept = c[kPhKept] - kept0, late = c[kPhLate] - late0, err = c[2637] - err0;
+                bool ok = keepA && freeB && callA.Answered == 1 && freeA && kept > 0 && late > 0 && err == 0;
+                string line = head + "premise " + premise + " (" + PhName(a) + " with an action, " + PhName(b) + " without); load:" + first
+                    + "; call and handset kept " + keepA + ", result of the call " + callA.Answered + ", other phone free " + freeB
+                    + "; action gone:" + later + "; first phone free " + freeA + "; left " + kPhKept + "=" + kept + ", later " + kPhLate + "=" + late
+                    + ", errors 2637=" + err + "; verdict: " + (!premise ? "UNEXPECTED" : ok ? "FIXED" : "BROKEN");
+                DiagLine(line);
+                return line;
+            }
+            finally
+            {
+                if (pushed) sim.InteractionQueue.PopRunningInteraction(run);
+                sPhIncoming.SetValue(a, null); a.SetHandsetInUse(false);
+                sPhIncoming.SetValue(b, null); b.SetHandsetInUse(false);
+            }
         }
 
         // PhoneCallScheduleCheck run: world load at 3:00 (interval 0, calls 7-22, window 8): first try today from 7:00.
