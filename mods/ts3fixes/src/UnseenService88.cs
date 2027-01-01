@@ -61,7 +61,7 @@ namespace Ts3Fixes
         static readonly FieldInfo sSvcBartender = typeof(BarAdvanced).GetField("mBartender", kInstAll);
         static readonly FieldInfo sSvcQueue = typeof(BarAdvanced).GetField("mInteractions", kInstAll);
         static readonly FieldInfo sSvcDest = typeof(BarAdvanced.BarInteraction).GetField("mDestination", kInstAll);
-        static readonly MethodInfo sSvcRunBehavior = typeof(BarAdvanced.BarInteraction).GetMethod("RunBehavior", kInstAll, null, Type.EmptyTypes, null);
+        static readonly MethodInfo sSvcRunBehavior = typeof(BarAdvanced.BarInteraction).GetMethod("RunBehavior", kInstAll, null, Type.EmptyTypes, null);   // swapinvoke-ok: the swapped RunBehavior is OccultUnicorn.UnicornBlessPlant (docs/12726)
         static readonly MethodInfo sSvcRunOrder = typeof(BarAdvanced.BarInteraction).GetMethod("RunOrderBehavior", kInstAll, null, Type.EmptyTypes, null);
         delegate bool SvcRunOrderFn();  // RunOrderBehavior through a delegate: MethodInfo.Invoke throws on a swapped method
         // BarInteraction.RunOrderBehavior is abstract. A delegate made from the abstract MethodInfo is not dispatched to the

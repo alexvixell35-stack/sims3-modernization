@@ -316926,6 +316926,902 @@
     }
   },
   {
+    "id": "eatwithothers-force",
+    "bug": "a task to eat at a restaurant does not count a meal in company or outside (docs/12726)",
+    "fix": "ts3fixes TasksEnd.cs: eatwithothers (default on, EA bug fix), docs/12726",
+    "save": "any world",
+    "note": "Ambitions (EP2) and Late Night (EP3) installed, a restaurant in town. Nobody gets a task and nobody eats. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's own listener of each of the three tasks gets the event of a finished meal. off: only the meal alone ends them, BROKEN. on: the other three kinds too, FIXED. Both arms: a visit to a lot ends none. would / done is 9.",
+    "switches": [
+      "eatwithothers"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "eatwithothers": false
+        },
+        "mustMatch": "\"eatwithothers\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EatWithOthersCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EatWithOthersCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EatWithOthersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "eatwithothers": true
+        },
+        "mustMatch": "\"eatwithothers\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EatWithOthersCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EatWithOthersCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EatWithOthersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "eatwithothers": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "eatwithothers force (switch off): tasks 3, done by a meal alone 3, with others 0, outside alone 0, outside with others 0, a visit 0, marked with others 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "eatwithothers force (switch on): tasks 3, done by a meal alone 3, with others 3, outside alone 3, outside with others 3, a visit 0, marked with others 3; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "eatwithothers result (switch off): would 123930=1, done 123931=0, errors 123932=0"
+        ],
+        "noMatch": [
+          "eatwithothers result (switch off): would 123930=0, done 123931=0, errors 123932=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "eatwithothers force (switch on): tasks 3, done by a meal alone 3, with others 3, outside alone 3, outside with others 3, a visit 0, marked with others 3; verdict: FIXED"
+        ],
+        "noMatch": [
+          "eatwithothers force (switch on): tasks 3, done by a meal alone 3, with others 3, outside alone 3, outside with others 3, a visit 0, marked with others 3; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "eatwithothers result (switch on): would 123930=0, done 123931=1, errors 123932=0"
+        ],
+        "noMatch": [
+          "eatwithothers result (switch on): would 123930=0, done 123931=1, errors 123932=2",
+          "eatwithothers result (switch on): would 123930=0, done 123931=0, errors 123932=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "eatwithothers make (switch off): ready True"
+        ],
+        "noMatch": [
+          "eatwithothers make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "simfindersays-force",
+    "bug": "the Sim Finder sends nobody and says nothing (docs/12726)",
+    "fix": "ts3fixes TasksEnd.cs: simfindersays (default on, EA bug fix), docs/12726",
+    "save": "any world",
+    "note": "University Life (EP9) and a home lot with one of the family at home, awake, and no party. Two Sims are made outside by the mailbox. The gate is the mark the game sets for one, put back in the same step. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Four presses: by a guest on the lot where the only Sim who fits is too, at home when she was greeted there, at a home with a gate, and there again when nobody fits. off: nobody is sent and one townsperson is made for nothing, BROKEN. on: the first two presses bring a new one, the other two give a message and make nobody, FIXED. would / done is 4.",
+    "switches": [
+      "simfindersays"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simfindersays": false
+        },
+        "mustMatch": "\"simfindersays\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimFinderSaysCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimFinderSaysCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimFinderSaysCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simfindersays": true
+        },
+        "mustMatch": "\"simfindersays\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimFinderSaysCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimFinderSaysCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimFinderSaysCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimFinderSaysCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simfindersays": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "simfindersays force (switch off): fits at home True; away, she is there: in the draw True, sent 0, made 0; at home, she is greeted: in the draw True, sent 0, made 0; gate: sent 0, made 0; gate, nobody fits (0): sent 0, made 1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "simfindersays force (switch on): fits at home True; away, she is there: in the draw False, sent 1, made 1; at home, she is greeted: in the draw False, sent 1, made 1; gate: sent 0, made 0; gate, nobody fits (0): sent 0, made 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "simfindersays result (switch off): would 123940=1, done 123941=0, errors 123942=0"
+        ],
+        "noMatch": [
+          "simfindersays result (switch off): would 123940=0, done 123941=0, errors 123942=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "simfindersays force (switch on): fits at home True; away, she is there: in the draw False, sent 1, made 1; at home, she is greeted: in the draw False, sent 1, made 1; gate: sent 0, made 0; gate, nobody fits (0): sent 0, made 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "simfindersays force (switch on): fits at home True; away, she is there: in the draw False, sent 1, made 1; at home, she is greeted: in the draw False, sent 1, made 1; gate: sent 0, made 0; gate, nobody fits (0): sent 0, made 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "simfindersays result (switch on): would 123940=0, done 123941=1, errors 123942=0"
+        ],
+        "noMatch": [
+          "simfindersays result (switch on): would 123940=0, done 123941=1, errors 123942=2",
+          "simfindersays result (switch on): would 123940=0, done 123941=0, errors 123942=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "simfindersays make (switch off): ready True"
+        ],
+        "noMatch": [
+          "simfindersays make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cityhallaward-force",
+    "bug": "an award waiting at City Hall is lost after a change of job, and its ceremony after quitting (docs/12726)",
+    "fix": "ts3fixes TasksEnd.cs: cityhallaward (default on, EA bug fix), docs/12726",
+    "save": "any world",
+    "note": "Ambitions (EP2) installed, a grown Sim in the family. One City Hall in town with nothing going on there. The trophy is taken away again in the same step. One Sim without a job is made by the mailbox. Nobody goes to the ceremony, clean calls it off. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The event of the desk is sent for a Sim who does not have that job. Then the alarm of a ceremony runs for a Sim without a job, and once more while City Hall is busy. off: no trophy, and the alarm stops with an error, BROKEN. on: one trophy, the ceremony is held, and the second alarm books another day, FIXED. would / done is 2. Both arms: a number that belongs to no award gives nothing.",
+    "switches": [
+      "cityhallaward"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cityhallaward": false
+        },
+        "mustMatch": "\"cityhallaward\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CityHallAwardCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CityHallAwardCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CityHallAwardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cityhallaward": true
+        },
+        "mustMatch": "\"cityhallaward\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CityHallAwardCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CityHallAwardCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CityHallAwardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CityHallAwardCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cityhallaward": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "cityhallaward force (switch off): known True, got for a number nobody has 0, for the award 0; ceremony NullReferenceException, held False, again when busy 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "cityhallaward force (switch on): known True, got for a number nobody has 0, for the award 1; ceremony ran, held True, again when busy 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cityhallaward result (switch off): would 123950=1, done 123951=0, errors 123952=0"
+        ],
+        "noMatch": [
+          "cityhallaward result (switch off): would 123950=0, done 123951=0, errors 123952=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "cityhallaward force (switch on): known True, got for a number nobody has 0, for the award 1; ceremony ran, held True, again when busy 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "cityhallaward force (switch on): known True, got for a number nobody has 0, for the award 1; ceremony ran, held True, again when busy 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "cityhallaward result (switch on): would 123950=0, done 123951=1, errors 123952=0"
+        ],
+        "noMatch": [
+          "cityhallaward result (switch on): would 123950=0, done 123951=1, errors 123952=2",
+          "cityhallaward result (switch on): would 123950=0, done 123951=0, errors 123952=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "cityhallaward make (switch off): ready True"
+        ],
+        "noMatch": [
+          "cityhallaward make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bareblessed-force",
+    "bug": "a blessed plant is ripe with nothing on it (docs/12726)",
+    "fix": "ts3fixes TasksEnd.cs: bareblessed (default on, EA bug fix), docs/12726",
+    "save": "any world",
+    "note": "Pets (EP5) and World Adventures (EP1) installed. Three plants are made by the mailbox of the home lot. Frost is set on one plant only, the weather stays. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A healthy tomato plant is blessed first and must bear fruit, else SETUP. Then an unfed Omni Plant and a plant in frost are blessed, and that one gets a Bloom. off: all three ripe and bare, BROKEN. on: all three full-grown with the growth they had, and the Omni Plant is not offered, FIXED. would / done is 3.",
+    "switches": [
+      "bareblessed"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bareblessed": false
+        },
+        "mustMatch": "\"bareblessed\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BareBlessedCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BareBlessedCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BareBlessedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bareblessed": true
+        },
+        "mustMatch": "\"bareblessed\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BareBlessedCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BareBlessedCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BareBlessedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BareBlessedCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bareblessed": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "bareblessed force (switch off): Omni Plant: offered True, Harvest 0% fruit 0; in frost: Harvest 0% fruit 0, after Bloom Harvest 0% fruit 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "bareblessed force (switch on): Omni Plant: offered False, Mature 50% fruit 0; in frost: Mature 50% fruit 0, after Bloom Mature 50% fruit 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bareblessed result (switch off): would 123960=1, done 123961=0, errors 123962=0"
+        ],
+        "noMatch": [
+          "bareblessed result (switch off): would 123960=0, done 123961=0, errors 123962=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "bareblessed force (switch on): Omni Plant: offered False, Mature 50% fruit 0; in frost: Mature 50% fruit 0, after Bloom Mature 50% fruit 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "bareblessed force (switch on): Omni Plant: offered False, Mature 50% fruit 0; in frost: Mature 50% fruit 0, after Bloom Mature 50% fruit 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "bareblessed result (switch on): would 123960=0, done 123961=1, errors 123962=0"
+        ],
+        "noMatch": [
+          "bareblessed result (switch on): would 123960=0, done 123961=1, errors 123962=2",
+          "bareblessed result (switch on): would 123960=0, done 123961=0, errors 123962=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "bareblessed make (switch off): ready True"
+        ],
+        "noMatch": [
+          "bareblessed make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

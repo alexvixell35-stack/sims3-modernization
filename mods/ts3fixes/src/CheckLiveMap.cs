@@ -64,6 +64,7 @@ namespace Ts3Fixes
                 case "bandjam": return EpLive(typeof(BjHook), 1);
                 case "barbrawlexit": return EpLive(typeof(BbxHook), 1, "sBbxSit", sBbxSit, null, "sBbxMasterDef", sBbxMasterDef, null, "sBbxMasterDef", sBbxMasterDef, "static");
                 case "barcloseorphan": return EpLive(typeof(BarCloseOrphanHook), 1);
+                case "bareblessed": return EpJoin(EpJoin(EpJoin(EpLive(typeof(TksAskHook), 0), EpLive(typeof(TksBlessHook), 0)), EpLive(typeof(TksBloomHook), 0)), EpLive(typeof(TksDayHook), 0));
                 case "barorderlog": return EpLive(typeof(BarOrderLogHook), 1);
                 case "barputdownwait": return EpLive(typeof(BpwWaitHook), 1, "sBpwDone", sBpwDone, typeof(bool), "sBpwHandler", sBpwHandler, null);
                 case "bartendercount": return EpLive(typeof(BtcHook), 1);
@@ -195,6 +196,7 @@ namespace Ts3Fixes
                 case "chessdefeated": return EpLive(typeof(B12CdHook), 1, "sCdRank", sCdRank, typeof(int), "sCdBest", sCdBest, typeof(int), "sCdWho", sCdWho, null, "sCdBest", sCdBest, null);
                 case "chestuselist": return EpLive(typeof(ChestUseListHook), 0);
                 case "childleavestalk": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TkmByeHook), 0, "sTkmSim", sTkmSim, null), EpLive(typeof(TkmCleanHook), 0)), EpLive(typeof(TkmEndHook), 0)), EpLive(typeof(TkmIconHook), 0)), EpLive(typeof(TkmLeaveHook), 0)), EpLive(typeof(TkmPlayHook), 0));
+                case "cityhallaward": return EpJoin(EpJoin(EpJoin(EpLive(typeof(TksAwardHook), 1), EpLive(typeof(TksBlessHook), 0)), EpLive(typeof(TksBloomHook), 0)), EpLive(typeof(TksDayHook), 0));
                 case "cleandefer": return EpLive(typeof(CdHook), 1);
                 case "cleandeferhh": return EpLive(typeof(CdHook), 1);
                 case "cleandeferlog": return EpLive(typeof(CdHook), 1);
@@ -309,6 +311,7 @@ namespace Ts3Fixes
                 case "eatoutsidecount": return EpLive(typeof(EocHook), 2, "sEocFollowers", sEocFollowers, null, "sEocLeft", sEocLeft, null, "sEocLeft", sEocLeft, typeof(int));
                 case "eatpostonce": return EpLive(typeof(BEpHook), 3);
                 case "eatpreycancel": return EpLive(typeof(B12EpHook), 2, "sEpDestroy", sEpDestroy, typeof(bool), "sEpDestroy", sEpDestroy, null);
+                case "eatwithothers": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TksBlessHook), 0), EpLive(typeof(TksBloomHook), 0)), EpLive(typeof(TksDayHook), 0)), EpLive(typeof(TksIconHook), 0)), EpLive(typeof(TksMealHook), 0));
                 case "efficientchip": return EpLive(typeof(EfficientChipHook), 0);
                 case "eggspot": return EpLive(typeof(EggSpotHook), 1);
                 case "electricianshock": return EpLive(typeof(HrpShockHook), 0, "sHrpDone", sHrpDone, typeof(int));
@@ -1021,6 +1024,7 @@ namespace Ts3Fixes
                 case "simdescindexverify": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SdiBinHook), 1), EpLive(typeof(SdiDescHook), 0)), EpLive(typeof(SdiFindHook), 0)), EpLive(typeof(SdiHouseHook), 1)), EpLive(typeof(SdiHouseStaticsHook), 8)), EpLive(typeof(SdiMembersHook), 2));
                 case "simdisposelink": return EpLive(typeof(SdlDisposeHook), 1);
                 case "simfestkeep": return EpLive(typeof(SimFestKeepHook), 1);
+                case "simfindersays": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TksBlessHook), 0), EpLive(typeof(TksBloomHook), 0)), EpLive(typeof(TksDayHook), 0)), EpLive(typeof(TksFindHook), 1)), EpLive(typeof(TksListHook), 1)), EpLive(typeof(TksMakeHook), 1));
                 case "simpass": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
                 case "simpasshh": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
                 case "simresetalarmprobe": return EpLive(typeof(SraHook), 1, "sSraType", sSraType, "get", "sSraIndex", sSraIndex, null);

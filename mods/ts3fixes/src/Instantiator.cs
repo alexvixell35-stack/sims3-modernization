@@ -1457,6 +1457,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpOccultPick = true;    // spoccultpick (docs/588 B10 §9): story occult removals pick a random occult Sim, not always the first
         [Tunable] public static bool kTownMatch = true;    // ON by default (better choice for NPCs); townmatch (docs/12385): befriend, antagonize and romance actions choose among up to 4 valid Sims by EA's own random + trait + star sign score
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
+        [Tunable] public static bool kEatWithOthers = true;  // ON by default (EA bug fix); eatwithothers (docs/12726): a task to eat at a restaurant counts a meal in company or at the outdoor tables too
+        [Tunable] public static bool kSimFinderSays = true;  // ON by default (EA bug fix); simfindersays (docs/12726): the Sim Finder leaves out Sims who are there already or may not come, makes no Sim for nothing and says when nobody comes
+        [Tunable] public static bool kCityHallAward = true;  // ON by default (EA bug fix); cityhallaward (docs/12726): an award waiting at City Hall is handed over after the job was changed or quit too
+        [Tunable] public static bool kBareBlessed = true;  // ON by default (EA bug fix); bareblessed (docs/12726): a blessing or Bloom does not make a plant ripe that has nothing on it
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)
