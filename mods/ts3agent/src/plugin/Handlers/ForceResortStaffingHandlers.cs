@@ -273,13 +273,27 @@ namespace Ts3Agent
             return r;
         }
 
+        // A townsperson with a home, so that nobody sends him away in the middle of the purchase.
+        static Sim FzbGuest(Sim owner)
+        {
+            List<Sim> not = new List<Sim>();
+            not.Add(owner);
+            while (true)
+            {
+                Sim g = FzbPick(not.ToArray());
+                if (g.LotHome != null) return g;
+                not.Add(g);
+            }
+        }
+
         static void FzbSaleLook()
         {
             if (sFzbSaleEnd != null) return;
             try
             {
                 Sim s = sFzbSims[0], guest = sFzbSims[1];
-                if (s == null || guest == null || s.HasBeenDestroyed || guest.HasBeenDestroyed) { sFzbSaleEnd = "NOBUG (a test Sim is gone)"; return; }
+                if (s == null || s.HasBeenDestroyed) { sFzbSaleEnd = "NOBUG (the owner is gone)"; return; }
+                if (sFzbSaleStep > 0 && (guest == null || guest.HasBeenDestroyed)) { sFzbSaleEnd = "NOBUG (the guest is gone)"; return; }
                 if (++sFzbSaleLooks > 720) { sFzbSaleEnd = "NOBUG (it took too long)"; return; }
                 Type self = FzbNested("DoItYourself"), sale = FzbNested("BuyFoodWithResortFoodStand");
                 InteractionInstance now = s.CurrentInteraction;
@@ -297,7 +311,13 @@ namespace Ts3Agent
                 {
                     if (!works) return;
                     sFzbOwn = now;
-                    guest.InteractionQueue.CancelAllInteractions();
+                    // Picked only now: the town takes an idle Sim away while the owner walks. He stands beside the stand.
+                    sFzbSims[1] = guest = FzbGuest(s);
+                    World.FindGoodLocationParams near = new World.FindGoodLocationParams(sFzbStand.Position);
+                    near.BooleanConstraints = FindGoodLocationBooleans.Routable | FindGoodLocationBooleans.PreferEmptyTiles;
+                    Vector3 at, fwd;
+                    if (GlobalFunctions.FindGoodLocation(guest, near, out at, out fwd)) { guest.Posture = guest.Standing; guest.SetPosition(at); }
+                    guest.Motives.MaxEverything();
                     if (!guest.InteractionQueue.Add(FzbMake(FzbNested("Buy_FoodFromResortFoodStand"), sFzbStand, guest))) { sFzbSaleEnd = "NOBUG (EA's queue refused the purchase)"; return; }
                     sFzbSaleStep = 1;
                 }
