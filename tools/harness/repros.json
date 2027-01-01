@@ -330011,6 +330011,194 @@
     "cleanup": []
   },
   {
+    "id": "staffkeep-force",
+    "bug": "With NRaas Overwatch installed, every load forgets which Sims the player hired for a resort, and their uniforms (docs/2293)",
+    "fix": "ts3fixes StaffKeep.cs: staffkeep (default on), docs/2293",
+    "save": "Baseline-IP-1229",
+    "switches": [
+      "staffkeep"
+    ],
+    "note": "One save with hired resort staff in uniform 1, loaded with the switch off and then on.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "faster"
+        },
+        "waitS": 60,
+        "note": "EA's pass hires the staff"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "staffkeep_force",
+        "args": {
+          "op": "note"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-StaffKeep"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "staffkeep": false
+        },
+        "waitS": 1,
+        "note": "the switch off"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-StaffKeep.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-StaffKeep.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15,
+        "note": "Overwatch's load step runs one sim second after the load"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "staffkeep_force",
+        "args": {
+          "op": "verdict"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StaffKeepState",
+          "args": []
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "staffkeep": true
+        },
+        "waitS": 1,
+        "note": "the switch on"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-StaffKeep.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-StaffKeep.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15,
+        "note": "Overwatch's load step runs one sim second after the load"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "staffkeep_force",
+        "args": {
+          "op": "verdict"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StaffKeepState",
+          "args": []
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
