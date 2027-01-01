@@ -21,7 +21,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = DvmRefuse(true, true, true, false) && !DvmRefuse(true, false, true, false) && !DvmRefuse(true, true, false, false) && !DvmRefuse(true, true, true, true) && !DvmRefuse(false, true, true, false)
+            bool rows = DvmRefuse(true, true, true, false) && !DvmRefuse(true, false, true, false) && !DvmRefuse(true, true, false, false) && !DvmRefuse(true, true, true, true) && !DvmRefuse(false, true, true, false) && DvmPlayers(false, true, true, false) && !DvmPlayers(false, false, false, false) && DvmPlayers(false, false, true, false) && !DvmPlayers(false, false, true, true) && !DvmPlayers(true, false, true, false)
                 && DvmGoOn(true, true, false, false, true) && !DvmGoOn(false, true, false, false, true) && !DvmGoOn(true, false, false, false, true) && !DvmGoOn(true, true, true, false, true)
                 && !DvmGoOn(true, true, false, true, true) && !DvmGoOn(true, true, false, false, false);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");

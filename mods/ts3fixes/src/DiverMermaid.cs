@@ -10,6 +10,7 @@ using Sims3.Gameplay.Objects.Island;
 using Sims3.Gameplay.Objects.Vehicles;
 using Sims3.Gameplay.Pools;
 using Sims3.Gameplay.Scuba;
+using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 
@@ -167,6 +168,11 @@ namespace Ts3Fixes
             return DvmIsTired(s) || s.Motives.InMotiveDistress;
         }
 
+        // An order of the player? EA's flag UserDirected is on all he picks in a pie menu and on what follows from it. The home button and
+        // a yes to an invitation lack it, but have the level UserDirected. The reactions of EA have neither, though they are not
+        // autonomous. A talk that another Sim begins gives him the other half of it, of the same level.
+        internal static bool DvmPlayers(bool autonomous, bool flag, bool level, bool otherHalf) { return !autonomous && (flag || level && !otherHalf); }
+
         // The end of a pause (alarm; also from the forced repro).
         public static void DvmLook()
         {
@@ -179,8 +185,14 @@ namespace Ts3Fixes
                     if (pause != null && ++p.Looks < 10) { DvmLookIn(pause.mTimeoutCount); continue; }
                     sDvmPauses.Remove(p);
                     if (s == null || s.HasBeenDestroyed || pause != null || !s.IsSelectable || s.InteractionQueue == null) continue;
-                    bool ordered = s.TimeOfLastUserDirectedAction != p.LastOrder;
-                    foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i != null && !i.Autonomous) ordered = true;
+                    bool ordered = s.TimeOfLastUserDirectedAction != p.LastOrder, other = false;
+                    foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
+                    {
+                        if (i == null || i.Autonomous) continue;
+                        if (DvmPlayers(false, i.GetInteractionParameters().UserDirected, i.GetPriority().Level == InteractionPriorityLevel.UserDirected, i is SocialInteractionB)) ordered = true;
+                        else other = true;
+                    }
+                    if (other && !ordered && ++p.Looks < 10) { sDvmPauses.Add(p); DvmLookIn(0f); continue; }  // a reaction: it only has to end first
                     SwimmingInPool sw = s.Posture as SwimmingInPool;
                     SittingInBoat sb = s.Posture as SittingInBoat;
                     Boat b = sb != null ? sb.Container as Boat : null;

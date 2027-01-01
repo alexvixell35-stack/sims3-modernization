@@ -330219,7 +330219,7 @@
     "bug": "after every dive a Sim must wait (shipped kWaitToDiveTimePerLevel, 160 to 60 minutes by skill level), and the order is over when the air is (docs/11101)",
     "fix": "ts3fixes DiverMermaid.cs: diveagain (default on, the user's decision 2026-12-22: the order goes on, only without a new order and with all needs fine), docs/11101",
     "save": "Baseline-IP-Spring",
-    "note": "Case trace: To dive for an afternoon the player watches the Repressurizing moodlet and orders each dive again. SIMULATED in one command (2026-12-25): the active Sim counts as swimming at a dive lot, the fix's steps for the end of an ordered dive and for the end of the pause are called, EA's queue takes the next dive, which is taken back. The dive itself is not part of the test. Not yet run in game.",
+    "note": "Case trace: To dive for an afternoon the player watches the Repressurizing moodlet and orders each dive again. SIMULATED in one command (2026-12-25): the active Sim counts as swimming at a dive lot, the fix's steps for the end of an ordered dive and for the end of the pause are called, EA's queue takes the next dive, which is taken back. The dive itself is not part of the test. Not yet run in game. Repair of 1 Jan 2027, switch on only: marks = a reaction of EA, a click and the home button in the queue when the pause ends. Not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 98036 up). on: 'verdict: FIXED' (fixed 98037 up). errors 98038 = 0.",
     "switches": [
       "diveagain"
@@ -330339,6 +330339,92 @@
         "note": "on arm: undo the setup"
       },
       {
+        "cmd": "diveagain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "repair, reaction: the active Sim, his orders cancelled"
+      },
+      {
+        "cmd": "diveagain_force",
+        "args": {
+          "op": "marks",
+          "kind": "reaction"
+        },
+        "mustMatch": "marks \\(switch on\\): .*reaction in the queue.*verdict: FIXED",
+        "note": "a reaction in the queue: only waited for, then it goes on"
+      },
+      {
+        "cmd": "diveagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "repair, reaction: undo the setup"
+      },
+      {
+        "cmd": "diveagain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "repair, click: the active Sim, his orders cancelled"
+      },
+      {
+        "cmd": "diveagain_force",
+        "args": {
+          "op": "marks",
+          "kind": "click"
+        },
+        "mustMatch": "marks \\(switch on\\): .*click in the queue.*verdict: FIXED",
+        "note": "a click in the queue: counts as the player's order, no help"
+      },
+      {
+        "cmd": "diveagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "repair, click: undo the setup"
+      },
+      {
+        "cmd": "diveagain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "repair, home: the active Sim, his orders cancelled"
+      },
+      {
+        "cmd": "diveagain_force",
+        "args": {
+          "op": "marks",
+          "kind": "home"
+        },
+        "mustMatch": "marks \\(switch on\\): .*home in the queue.*verdict: FIXED",
+        "note": "a home in the queue: counts as the player's order, no help"
+      },
+      {
+        "cmd": "diveagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "repair, home: undo the setup"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DiveagainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters after the repaired cases: no errors"
+      },
+      {
         "cmd": "patches",
         "args": {
           "diveagain": true
@@ -330414,6 +330500,33 @@
           "diveagain result (switch off): would 98036=1, fixed 98037=0, errors 98038=0",
           "diveagain result (switch on): would 98036=1, fixed 98037=1, errors 98038=2",
           "diveagain result (switch on): would 98036=1, fixed 98037=0, errors 98038=0"
+        ]
+      },
+      "marks \\(switch on\\): .*reaction in the queue.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"diveagain marks (switch on): SIMULATED, reaction in the queue when the pause ends, flag UserDirected False, level High; dives during it False, after it True; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"diveagain marks (switch on): SIMULATED, reaction in the queue when the pause ends, flag UserDirected False, level High; dives during it False, after it True; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"diveagain marks (switch off): SIMULATED, reaction in the queue when the pause ends, flag UserDirected False, level High; dives during it False, after it True; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "marks \\(switch on\\): .*click in the queue.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"diveagain marks (switch on): SIMULATED, click in the queue when the pause ends, flag UserDirected True, level UserDirected; dives during it False, after it False; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"diveagain marks (switch on): SIMULATED, click in the queue when the pause ends, flag UserDirected True, level UserDirected; dives during it False, after it False; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"diveagain marks (switch off): SIMULATED, click in the queue when the pause ends, flag UserDirected True, level UserDirected; dives during it False, after it False; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "marks \\(switch on\\): .*home in the queue.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"diveagain marks (switch on): SIMULATED, home in the queue when the pause ends, flag UserDirected False, level UserDirected; dives during it False, after it False; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"diveagain marks (switch on): SIMULATED, home in the queue when the pause ends, flag UserDirected False, level UserDirected; dives during it False, after it False; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"diveagain marks (switch off): SIMULATED, home in the queue when the pause ends, flag UserDirected False, level UserDirected; dives during it False, after it False; verdict: NOBUG\", \"x\": 1}"
         ]
       }
     }

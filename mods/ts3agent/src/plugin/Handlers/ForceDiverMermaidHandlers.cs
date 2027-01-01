@@ -113,10 +113,24 @@ namespace Ts3Agent
             s.InteractionQueue.CancelAllInteractions();
         }
 
+        // EA's own reaction to a strange Sim, as EA makes it (not autonomous, level High) or, for the other cases, with what a click in the
+        // pie menu (flag and level) or the home button (level only) gives an order. Only the marks matter: it is taken back before it runs.
+        static InteractionInstance DmfqQueue(Sim s, Sim other, string kind)
+        {
+            InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(OccultFrankenstein.FrankensteinReaction.Singleton, other), s, new InteractionPriority(kind == "reaction" ? InteractionPriorityLevel.High : InteractionPriorityLevel.UserDirected),
+                AutonomySearchType.None, kind == "click" ? InteractionFlags.UserDirected : InteractionFlags.None);
+            InteractionInstance i = OccultFrankenstein.FrankensteinReaction.Singleton.CreateInstanceFromParameters(ref p);
+            if (!s.InteractionQueue.Add(i) || !s.InteractionQueue.HasInteraction(i)) throw new McpException("EA's queue refused the " + kind);
+            if (i.Autonomous || i.GetInteractionParameters().UserDirected != (kind == "click")) throw new McpException("the " + kind + " has the wrong marks");
+            return i;
+        }
+
         // SIMULATED, one command: nobody goes to the dive lot or dives. For this call the active Sim has the dive lot as his lot and EA's
         // posture of a swimmer in the sea, and that lot asks for no diving level. The fix's own two steps are called: an ordered dive ended
         // by the air (the pause begins), then the end of the pause. EA's queue takes or refuses the next dive; the order is taken back.
-        static void DmfqAgain()
+        // kind: "" the plain case. Else that stands in the queue when the pause ends, and is gone at the next look: a reaction only delays
+        // the dive, an order (a click in the pie menu, or the home button) ends it.
+        static void DmfqAgain(string kind)
         {
             Sim s = sDmfqSim;
             Type go = typeof(GameObject), sim = typeof(Sim);
@@ -147,10 +161,25 @@ namespace Ts3Agent
                 GreyedOutTooltipCallback why = null;
                 InteractionTestResult answer = Sims3.Gameplay.Scuba.ScubaDive.Singleton.Test(ref asked, ref why);
                 if (!InteractionDefinitionUtilities.IsPass(answer)) throw new McpException("setup: EA refuses the dive in the simulated state: " + answer + " (level " + s.Level + ", on the sea floor " + s.IsOnDivingFloor + ")");
+                InteractionInstance x = kind == "" ? null : DmfqQueue(s, DmfqPick(), kind);
                 DmfqFixes("DvmLook").Invoke(null, null);
+                bool during = false;
+                if (x != null)
+                {
+                    during = s.InteractionQueue.HasInteractionOfType(Sims3.Gameplay.Scuba.ScubaDive.Singleton);
+                    s.InteractionQueue.RemoveInteractionByRef(x);
+                    if (s.InteractionQueue.HasInteraction(x)) throw new McpException("the " + kind + " could not be taken back");
+                    DmfqFixes("DvmLook").Invoke(null, null);
+                }
                 bool again = s.InteractionQueue.HasInteractionOfType(Sims3.Gameplay.Scuba.ScubaDive.Singleton);
                 sDmfqBug = !again;
                 sDmfqWhat = "SIMULATED, after the pause for breath of an ordered dive: dives again " + again;
+                if (x != null)
+                {
+                    bool on = ModOn("diveagain") == true;
+                    sDmfqWhat = "diveagain marks (switch " + (on ? "on" : "off") + "): SIMULATED, " + kind + " in the queue when the pause ends, flag UserDirected " + (kind == "click") + ", level " + (kind == "reaction" ? "High" : "UserDirected") + "; dives during it " + during + ", after it " + again
+                        + "; verdict: " + (!on ? "NOBUG" : !during && again == (kind == "reaction") ? "FIXED" : "BROKEN");
+                }
             }
             finally
             {
@@ -172,6 +201,7 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj();
             if (op == "setup") { DmfqUndo(); sDmfqSet = true; DmfqSetup(a, part, r); return r; }
             if (op == "undo") { r["undone"] = sDmfqSet; DmfqUndo(); return r; }
+            if (part == 1 && op == "marks" && sDmfqSet) { DmfqAgain(a.Str("kind", "reaction")); r["line"] = sDmfqWhat; return r; }
             if (!sDmfqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 98038) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
@@ -229,7 +259,7 @@ namespace Ts3Agent
                 }
                 case "diveagain":
                 {
-                    DmfqAgain();
+                    DmfqAgain("");
                     break;
                 }
             }
