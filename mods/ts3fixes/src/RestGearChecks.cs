@@ -5,6 +5,7 @@ using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.ActorSystems.Children;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
@@ -201,11 +202,11 @@ namespace Ts3Fixes
             if (what == "make")
             {
                 if (crib == null) return "no empty crib on the home lot, ready False";
-                Sim k = RgxBorn(RgxPerson("Kid", CASAgeGenderFlags.Toddler, false), crib.Position);
+                Sim k = RgxBorn(RgxPerson("Kid", CASAgeGenderFlags.Toddler, false), crib.Position), nan = RgxBorn(RgxPerson("Nan", CASAgeGenderFlags.YoungAdult, false), crib.Position);
                 // No tower is sold for a home lot, and nobody has to walk to it: the class with another model, unseen.
                 ResortTower made = GlobalFunctions.CreateObjectOutOfWorld("FishBowl", "Sims3.Gameplay.Objects.RabbitHoles.SmallTower", null) as ResortTower;
                 if (made != null) { sRgxThings.Add(made); made.SetHiddenFlags(HiddenFlags.Everything); made.SetPosition(crib.Position); }
-                return "crib True, toddler " + (k != null) + ", tower " + (made != null) + ", ready " + (k != null && made != null);
+                return "crib True, toddler " + (k != null) + ", tower " + (made != null) + ", somebody to carry it " + (nan != null) + ", ready " + (k != null && nan != null && made != null);
             }
             Sim kid = RgxSim("Kid");
             ResortTower tower = sRgxThings.Count == 0 ? null : sRgxThings[0] as ResortTower;
@@ -220,10 +221,20 @@ namespace Ts3Fixes
             if (!RgxFallAsleep(kid)) return "crib " + bed + ", asleep on the floor False; verdict: SETUP";
             int floor = RgxRestOf(kid);
             RgxStop(kid);
-            InteractionInstance night = ResortTower.CarriedTurnInForTheNight.Singleton.CreateInstance(tower, kid, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            InteractionInstance night = ResortTower.CarriedTurnInForTheNight.SingletonRS.CreateInstance(tower, kid, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             kid.Motives.SetValue(CommodityKind.Energy, 40f);
+            Lot town = null;  // the order is allowed on community lots only
+            foreach (Lot l in LotManager.AllLots) if (l.IsCommunityLot && !l.IsWorldLot) { town = l; break; }
+            if (town == null) return "no community lot; verdict: SETUP";
+            tower.SetPosition(town.EntryPoint());
+            Sim nan2 = RgxSim("Nan");
+            if (nan2 == null) return "nobody to carry the toddler; verdict: SETUP";
+            nan2.SetPosition(town.EntryPoint());
+            kid.SetPosition(town.EntryPoint());
+            ChildUtils.CarryChild(nan2, kid, false);  // and for a carried child only
+            RgxWait(5, delegate { return kid.LotCurrent == town && tower.LotCurrent == town; });
             if (!kid.InteractionQueue.Add(night) || !RgxWait(40, delegate { return kid.IsSleeping && kid.CurrentInteraction is ResortTower.CarriedTurnInForTheNight; }))
-                return "crib " + bed + ", floor " + floor + ", asleep in the tower False; verdict: SETUP";
+                return "crib " + bed + ", floor " + floor + ", tower on a community lot " + (tower.LotCurrent == town) + ", toddler there " + (kid.LotCurrent == town) + ", carried " + (kid.Posture is BeingCarriedPosture) + ", asleep in the tower False; verdict: SETUP";
             string rooms = "";
             object was = sRgxQuality.GetValue(tower);
             for (ushort q = 0; q < 3; q++) { sRgxQuality.SetValue(tower, q); rooms += (q == 0 ? "" : "/") + RgxRestOf(kid); }
@@ -355,7 +366,7 @@ namespace Ts3Fixes
                 int seen = c[kRgxStart] + c[kRgxStart + 1] + c[kRgxStart + 2];
                 nested.Invoke(null, new object[] { ivy.ObjectId.Value, n });
                 answer = sRgxDriver;
-                bool lost = answer == kRgxNoWait || c[kRgxStart] + c[kRgxStart + 1] + c[kRgxStart + 2] != seen;
+                bool lost = RgxLostWait(answer) || c[kRgxStart] + c[kRgxStart + 1] + c[kRgxStart + 2] != seen;
                 RgxLetGo();
                 if (lost) { name = n; break; }
                 loaded += " " + n + (RgxGood(answer) ? "" : " (" + answer + ")");  // in use before, or not there without its pack

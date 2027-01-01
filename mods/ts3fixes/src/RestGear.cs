@@ -250,6 +250,10 @@ namespace Ts3Fixes
         // EA's other call for the same thing loads at once.
 
         internal const uint kRgxNoWait = 4294967283u;  // EA's number for a wait that brought nothing
+        internal const uint kRgxStill = 4294967286u;  // the answer put down before the wait begins: read in a nested call, it says that nobody has waited
+
+        // Acquire asks the same again for both of them.
+        internal static bool RgxLostWait(uint driver) { return driver == kRgxNoWait || driver == kRgxStill; }
 
         static void RgxCountStart(bool on, uint driver)
         {
@@ -263,7 +267,7 @@ namespace Ts3Fixes
             public uint AskHook(bool allowYield, ObjectGuid host, ResourceKey machine, int priority)
             {
                 uint driver = AskOrig(allowYield, host, machine, priority);
-                if (driver != kRgxNoWait || !allowYield) return driver;  // the ordinary way: one comparison
+                if (driver < kRgxNoWait || !allowYield || !RgxLostWait(driver)) return driver;  // the ordinary way: one comparison
                 bool on = ShortcutOn("widgetstart");
                 if (on) driver = AskOrig(false, host, machine, priority);
                 RgxCountStart(on, driver);
