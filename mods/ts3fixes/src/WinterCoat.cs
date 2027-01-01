@@ -60,7 +60,7 @@ namespace Ts3Fixes
         // special outfit is under the coat (EA's key of it, the index moves)
         static readonly Dictionary<ulong, DateAndTime> sWcoOther = new Dictionary<ulong, DateAndTime>();
         static readonly Dictionary<ulong, bool> sWcoAsked = new Dictionary<ulong, bool>();
-        static readonly Dictionary<ulong, uint> sWcoUnder = new Dictionary<ulong, uint>();
+        static readonly Dictionary<ulong, WcoCoat> sWcoUnder = new Dictionary<ulong, WcoCoat>();
         static bool sWcoWorld;
 
         static void ApplyWinterCoat()
@@ -151,27 +151,78 @@ namespace Ts3Fixes
 
         // ---- coatback ----------------------------------------------------------------------------------------------------
 
-        // The coat goes on: remember the special outfit under it. EA stores only "special" (and nothing at all when he is cold).
-        static void WcoNote(Sim s, Sim.ClothesChangeReason reason, OutfitCategories now)
+        // One note for every coat EA puts on, whatever is under it: it also says whether EA's own stored "special" still means this coat.
+        sealed class WcoCoat
         {
-            ulong id = s.SimDescription.SimDescriptionId;
-            uint key = now == OutfitCategories.Special ? s.GetCurrentSpecialOutfitKey() : 0;
-            if (key != 0 && (reason == Sim.ClothesChangeReason.TemperatureTooCold || s.OutfitCategoryToUseWhenSpinOutOfOuterwear == OutfitCategories.Special)) sWcoUnder[id] = key;
-            else sWcoUnder.Remove(id);
+            public uint Key;      // the special outfit under it, 0: none
+            public bool Special;  // EA means to go back to a special outfit
+            public bool Cold;     // put on because he was cold: EA stores nothing then, what is stored is from an older coat
+            public OutfitCategories Under;  // what was under it
+            public long At;       // when EA put the coat on
+            public bool Off;      // EA was asked to take it off. It may ask twice in one change of clothes, so the note stays until he is seen without the coat
         }
 
-        // -2: this Sim had no special outfit on, EA's answer stays
+        static void WcoSeenWithout(Sim s)
+        {
+            WcoCoat n;
+            ulong id = s.SimDescription.SimDescriptionId;
+            if (sWcoUnder.TryGetValue(id, out n) && n.Off) sWcoUnder.Remove(id);
+        }
+
+        // The coat goes on: remember the special outfit under it. EA stores only "special" (and nothing at all when he is cold: what is
+        // stored then is from an older coat).
+        static void WcoNote(Sim s, Sim.ClothesChangeReason reason, OutfitCategories now)
+        {
+            bool cold = reason == Sim.ClothesChangeReason.TemperatureTooCold;
+            WcoCoat n = new WcoCoat();
+            n.Special = cold ? now == OutfitCategories.Special : s.OutfitCategoryToUseWhenSpinOutOfOuterwear == OutfitCategories.Special;
+            n.Key = n.Special && now == OutfitCategories.Special ? s.GetCurrentSpecialOutfitKey() : 0;
+            n.Cold = cold;
+            n.Under = now;
+            n.At = SimClock.CurrentTime().Ticks;
+            sWcoUnder[s.SimDescription.SimDescriptionId] = n;
+        }
+
+        // On the way to work, to school or to a place with other clothes EA changes its mind about a coat that is on already: what it stores
+        // then is meant for this coat, and the special outfit under it is over.
+        static void WcoNewUnder(Sim s, Sim.ClothesChangeReason reason, OutfitCategories route)
+        {
+            WcoCoat n;
+            if (reason != Sim.ClothesChangeReason.GoingToWork && reason != Sim.ClothesChangeReason.GoingToSchool && (reason != Sim.ClothesChangeReason.GoingOffLot || route == OutfitCategories.None)) return;
+            if (!sWcoUnder.TryGetValue(s.SimDescription.SimDescriptionId, out n)) return;
+            n.Under = s.OutfitCategoryToUseWhenSpinOutOfOuterwear;
+            n.Special = n.Under == OutfitCategories.Special;
+            n.Cold = false;
+            n.Key = 0;
+        }
+
+        // Is this still the coat EA put on? When the player has chosen clothes since, neither our note nor what EA stored has to do with it.
+        static bool WcoStale(Sim s, WcoCoat n)
+        {
+            return sWcoPlayer != null && ((DateAndTime)sWcoPlayer.GetValue(s)).Ticks > n.At;
+        }
+
+        // The number of the special outfit to go back to; -1: none, everyday clothes; -2: this Sim had no special outfit on, EA's answer stays
         static int WcoUnder(Sim s, OutfitCategories ea)
         {
-            uint key;
-            bool known = sWcoUnder.TryGetValue(s.SimDescription.SimDescriptionId, out key) && s.SimDescription.HasSpecialOutfit(key);
-            if (!known && ea != OutfitCategories.Special) return -2;
-            return WcoIndex(known ? s.SimDescription.GetSpecialOutfitIndexFromKey(key) : -1, s.SimDescription.GetOutfitCount(OutfitCategories.Special));
+            WcoCoat n;
+            bool special = ea == OutfitCategories.Special;
+            int count = s.SimDescription.GetOutfitCount(OutfitCategories.Special);
+            if (!sWcoUnder.TryGetValue(s.SimDescription.SimDescriptionId, out n)) return special ? WcoIndex(-1, count) : -2;  // after a load
+            // What EA has stored is from an older coat too: everyday clothes then, whatever it says
+            bool old = WcoStale(s, n) || n.Cold && !n.Special && ea != n.Under;
+            if (old) return ea != OutfitCategories.Everyday ? -1 : -2;
+            if (!n.Special) return special ? -1 : -2;
+            bool known = n.Key != 0 && s.SimDescription.HasSpecialOutfit(n.Key);
+            if (!known && !special) return -2;
+            return WcoIndex(known ? s.SimDescription.GetSpecialOutfitIndexFromKey(n.Key) : -1, count);
         }
 
         static void WcoGoBack(Sim s, ref OutfitCategories category, ref bool change)
         {
             int right = WcoUnder(s, category);
+            WcoCoat n;
+            if (sWcoUnder.TryGetValue(s.SimDescription.SimDescriptionId, out n)) n.Off = true;
             if (right == -2 || (right == 0 && category == OutfitCategories.Special)) return;  // EA takes the first one
             if (!WcoTry("coatback", kWcoBack)) return;
             category = right < 0 ? OutfitCategories.Everyday : OutfitCategories.Special;
@@ -184,11 +235,13 @@ namespace Ts3Fixes
             public bool OutfitHook(Sim.ClothesChangeReason reason, out OutfitCategories category)
             {
                 Sim s = (Sim)(object)this;
-                OutfitCategories now = s.CurrentOutfitCategory;
+                OutfitCategories now = s.CurrentOutfitCategory, route = s.OutfitCategoryToUseForRoutingOffLot;
                 bool change = OutfitOrig(reason, out category);
-                if (!change) return false;
                 try
                 {
+                    if (now != OutfitCategories.Outerwear) WcoSeenWithout(s);
+                    else if (category == OutfitCategories.Outerwear) WcoNewUnder(s, reason, route);
+                    if (!change) return false;
                     if (category == OutfitCategories.Outerwear && now != OutfitCategories.Outerwear) WcoNote(s, reason, now);
                     else if (reason == Sim.ClothesChangeReason.RemovingOuterwear) WcoGoBack(s, ref category, ref change);
                 }

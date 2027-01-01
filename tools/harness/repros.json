@@ -330219,7 +330219,7 @@
     "bug": "when a coat goes on, EA stores only the category of the clothes under it. For special outfits it then goes back to number 0, the first one the Sim ever got (docs/11200)",
     "fix": "ts3fixes WinterCoat.cs: coatback (default on, EA bug fix), docs/11200",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim who has been a mermaid, a singer or a skater wears another special outfit in the cold: after the coat he stands there in the old one. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: A Sim who has been a mermaid, a singer or a skater wears another special outfit in the cold: after the coat he stands there in the old one. Built 2026-12-22 from code, not yet run in game. The byhand steps (added 2027-01-01) put EA's coat on and off, then one picked as in Change Outfit: the note of the first must not be used for the second, and neither must EA's own stored category when the first coat came off another way. SIMULATED there: cold weather, and that three hours pass after the player's choice (EA keeps the coat on for two). Every coat has to come off, else NO CASE. Not run in game.",
     "expect": "off: 'verdict: BROKEN' (would 99003 up). on: 'verdict: FIXED' (fixed 99004 up). errors 99005 = 0.",
     "switches": [
       "coatback"
@@ -330287,6 +330287,17 @@
         "note": "off arm: undo the setup"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoatbackCheck",
+          "args": [
+            "byhand"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: EA's coat gives the first special outfit back; the coat picked by hand is right there"
+      },
+      {
         "cmd": "patches",
         "args": {
           "coatback": true
@@ -330337,6 +330348,17 @@
         },
         "waitS": 1,
         "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoatbackCheck",
+          "args": [
+            "byhand"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: after EA's coat he gets his special outfit back, after a coat the player picked everyday clothes"
       },
       {
         "cmd": "patches",
