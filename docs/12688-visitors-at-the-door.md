@@ -1,6 +1,6 @@
 # 12688. Visitors who cannot reach the front door (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/YardDoor.cs`, checks in `YardDoorChecks.cs`. No tuning file changes, nothing new in a save, nobody is moved.
+Status: proven in game 2027-01-01 (forced run solo-2402a, solo-2402d). Source `mods/ts3fixes/src/YardDoor.cs`, checks in `YardDoorChecks.cs`. No tuning file changes, nothing new in a save, nobody is moved.
 Two bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -32,3 +32,19 @@ Two bugs of the game. Mutation run: skipped.
 
 `yarddoor-force`: a yard without a roof is built beside the house with the game's tools: three walls with a door, and a fence (`fence` in `build_layout`); its door has open air on both sides. The game plans the walk of a visitor into the yard, into the house, and into the yard with the yard door locked. Only the planning is tested, not the whole way to a bell: the house's own front door is not inside that yard.
 `doorfallback-force`: the front door of the home is set to a door between two rooms, which a stranger cannot reach, and a visitor gets the game's own visit order. Afterwards the lot's own front door is put back. The Oasis Landing visit (`AskToStayOverDescendantHome`) has no game check, and neither has the second try after a family member outdoors who cannot be reached.
+
+## Result (2027-01-01, runs solo-2402a and solo-2402d)
+
+Sunset Valley, simler90's core installed.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `yarddoor` | A stranger at the mailbox wants into the fenced front yard | No way | Gets in |
+| `yarddoor` | The same stranger wants into the house | No way | No way |
+| `yarddoor` | The yard door is locked | No way | No way |
+| `yarddoor` | Somebody of the family wants in | Gets in | Gets in |
+| `doorfallback` | An invited guest cannot walk to the door | The visit ends | The visit begins and the guest waits to be let in |
+
+The first run of `yarddoor` used a yard with full walls all round. The game takes that for a room, so the case did not apply. The second run has a fence on a part of the edge.
+
+Forced: a built yard, a made visitor, and a planned way instead of a whole walk. Not seen in a natural run.

@@ -316930,7 +316930,7 @@
       "bug": "a visitor who is not greeted cannot pass the door of a walled front yard, so nobody gets to the bell (docs/12688)",
       "fix": "ts3fixes YardDoor.cs: yarddoor (default on, EA bug fix), docs/12688",
       "save": "any world",
-      "note": "The test builds a house and a yard of walls and a fence on an empty home lot. Source YardDoor.cs. Built 2027-01-01 from code, not yet run in game.",
+      "note": "The test builds a house and a yard of walls and a fence on an empty home lot. Source YardDoor.cs. Built 2027-01-01 from code, proven in game 2027-01-01 (solo-2402a, solo-2402d).",
       "expect": "The game plans the walk of a stranger from the mailbox. off: no way into the yard, BROKEN. on: into the yard, FIXED. In both arms not into the house and not through a locked yard door. SETUP with the list of doors when the yard is not open air for the game.",
       "switches": [
         "yarddoor"
@@ -317284,7 +317284,7 @@
     "bug": "a guest who cannot walk to the front door leaves although he stands on the lot (docs/12688)",
     "fix": "ts3fixes YardDoor.cs: doorfallback (default on, EA bug fix), docs/12688",
     "save": "any world",
-    "note": "The house has a door between two rooms, a mailbox and no call box, and somebody of the family is at home. Source YardDoor.cs. Built 2027-01-01 from code, not yet run in game.",
+    "note": "The house has a door between two rooms, a mailbox and no call box, and somebody of the family is at home. Source YardDoor.cs. Built 2027-01-01 from code, proven in game 2027-01-01 (solo-2402a, solo-2402d).",
     "expect": "A stranger is ordered to visit a home whose front door she cannot reach. off: the visit ends, BROKEN. on: she waits outside to be let in and is not greeted, FIXED.",
     "switches": [
       "doorfallback"
