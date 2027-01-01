@@ -46,7 +46,7 @@ SimDescription add and remove, the manager's own Sim, the traits the Sim had, th
 of Sim creation, EA's own effectiveness rebuild), so household Sims
 get it too. Turn an `...hh` switch off to keep the household on EA's behavior. An `...hh` switch alone does nothing.
 
-Repair: the fixes now ask for the `...hh` switch by a fixed name. The name was put together at each ask, which left one more entry in the switch cache each time and made other questions slower until the next load (1 Jan 2027, not yet run in game); check: `names`.
+Repair: the fixes now ask for the `...hh` switch by a fixed name. The name was put together at each ask, which left one more entry in the switch cache each time and made other questions slower until the next load (1 Jan 2027, proven in game, run solo-1086w); check: `names`.
 
 Counters 21840-21879 (block `fixes-21840`, docs/registry.md): fix n (1-12 as
 below) has would 21840+3(n-1), fixed 21841+3(n-1) and errors 21842+3(n-1); 21876-21879 hold the extra counts named in Check.
