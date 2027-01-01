@@ -105,7 +105,7 @@ namespace Ts3Fixes
                 case "bookcarry": return EpLive(typeof(BookCarryHook), 1);
                 case "botcopyrules": return EpJoin(EpLive(typeof(BcrPickHook), 1), EpLive(typeof(BcrSaunaHook), 1));
                 case "botrepaironce": return EpLive(typeof(HrpBotHook), 0);
-                case "botstationpack": return EpLive(typeof(BspHook), 1, "sBspContext", sBspContext, null);
+                case "botstationpack": return EpLive(typeof(BspdmlHook), 1, "sBspdmlContext", sBspdmlContext, null);
                 case "bouncermemo": return EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(VehicleLegHook), 1));
                 case "bouncerplace": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(BouncerHook), 1)), EpLive(typeof(BouncerRunHook), 1)), EpLive(typeof(VehicleLegHook), 1));
                 case "bouncerrole": return EpLive(typeof(B12BrHook), 3, "sBrDist", sBrDist, typeof(float), "sBrDist", sBrDist, "static");

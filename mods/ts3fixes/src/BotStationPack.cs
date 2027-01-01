@@ -13,45 +13,45 @@ namespace Ts3Fixes
     // Here: the field is empty while EA's export runs and gets its value back afterwards (a station at work still needs it). Also repairs old saves.
     public static partial class Fixes
     {
-        const int kBspWould = 121198;  // exports that fail (off) / exports with the field put aside (on) / errors / spare
-        static readonly FieldInfo sBspContext = typeof(BotMakingStation).GetField("mContextSensitiveEffect", kInstAll);
-        static readonly FieldInfo sBspDesign = typeof(BotMakingStation).GetField("mDesignSchematicsVFX", kInstAll);
+        const int kBspdmlWould = 121198;  // exports that fail (off) / exports with the field put aside (on) / errors / spare
+        static readonly FieldInfo sBspdmlContext = typeof(BotMakingStation).GetField("mContextSensitiveEffect", kInstAll);
+        static readonly FieldInfo sBspdmlDesign = typeof(BotMakingStation).GetField("mDesignSchematicsVFX", kInstAll);
 
         static void ApplyBotStationPack()
         {
-            if (sBspContext == null || sBspDesign == null) { AppliedLog().Add("botstationpack: not found: a VisualEffect field of BotMakingStation"); return; }
+            if (sBspdmlContext == null || sBspdmlDesign == null) { AppliedLog().Add("botstationpack: not found: a VisualEffect field of BotMakingStation"); return; }
             Patch(typeof(BotMakingStation), "ExportContent", new Type[] { typeof(ResKeyTable), typeof(ObjectIdTable), typeof(IPropertyStreamWriter) },
-                typeof(BspHook), "ExportHook", "ExportOrig");
+                typeof(BspdmlHook), "ExportHook", "ExportOrig");
         }
 
         // The effect that was put aside, or null: nothing to do.
-        static object BspTake(object station)
+        static object BspdmlTake(object station)
         {
             int[] c = PatchCounters();
             try
             {
-                object effect = sBspContext.GetValue(station);
+                object effect = sBspdmlContext.GetValue(station);
                 if (effect == null) return null;
                 if (!ShortcutOn("botstationpack"))
                 {
-                    if (sBspDesign.GetValue(station) == null) c[kBspWould]++;
+                    if (sBspdmlDesign.GetValue(station) == null) c[kBspdmlWould]++;
                     return null;
                 }
-                sBspContext.SetValue(station, null);
-                c[kBspWould + 1]++;
+                sBspdmlContext.SetValue(station, null);
+                c[kBspdmlWould + 1]++;
                 return effect;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { c[kBspWould + 2]++; return null; }
+            catch (Exception) { c[kBspdmlWould + 2]++; return null; }
         }
 
-        public class BspHook
+        public class BspdmlHook
         {
             public bool ExportHook(ResKeyTable keys, ObjectIdTable ids, IPropertyStreamWriter writer)
             {
-                object effect = BspTake(this);
+                object effect = BspdmlTake(this);
                 try { return ExportOrig(keys, ids, writer); }
-                finally { if (effect != null) sBspContext.SetValue(this, effect); }
+                finally { if (effect != null) sBspdmlContext.SetValue(this, effect); }
             }
             public bool ExportOrig(ResKeyTable keys, ObjectIdTable ids, IPropertyStreamWriter writer) { return false; } // receives BotMakingStation.ExportContent
         }

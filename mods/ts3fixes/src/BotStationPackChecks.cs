@@ -13,7 +13,7 @@ namespace Ts3Fixes
     // call), EA's export into a real stream and its import into the second station. Forced: no Sim works there. make: the stations; force: the exports.
     public static partial class Fixes
     {
-        static readonly BotMakingStation[] sBspTest = new BotMakingStation[2];
+        static readonly BotMakingStation[] sBspdmlTest = new BotMakingStation[2];
 
         // EA's export into a stream, as GameObject.CloneScriptData does it. null: EA said no; an exception of EA's comes through.
         static MemoryStream PackOut(GameObject o)
@@ -35,7 +35,7 @@ namespace Ts3Fixes
             finally { r.Close(); }
         }
 
-        static string BspTry(BotMakingStation from, BotMakingStation to)
+        static string BspdmlTry(BotMakingStation from, BotMakingStation to)
         {
             try
             {
@@ -45,46 +45,46 @@ namespace Ts3Fixes
             catch (ResetException) { throw; }
             catch (Exception ex) { return ex.GetType().Name; }
         }
-        static void BspDrop()
+        static void BspdmlDrop()
         {
-            for (int i = 0; i < sBspTest.Length; i++)
+            for (int i = 0; i < sBspdmlTest.Length; i++)
             {
-                if (sBspTest[i] != null) sBspTest[i].Destroy();
-                sBspTest[i] = null;
+                if (sBspdmlTest[i] != null) sBspdmlTest[i].Destroy();
+                sBspdmlTest[i] = null;
             }
         }
-        static string BspMake(Sim me)
+        static string BspdmlMake(Sim me)
         {
-            BspDrop();
-            for (int i = 0; i < sBspTest.Length; i++)
+            BspdmlDrop();
+            for (int i = 0; i < sBspdmlTest.Length; i++)
             {
-                sBspTest[i] = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98DE0BuL, 0x319E4F1Du, 0xA0000000u), null, null) as BotMakingStation;
-                if (sBspTest[i] == null) { BspDrop(); return "no station (Into the Future missing?); verdict: SETUP"; }
-                sBspTest[i].SetPosition(me.LotHome.EntryPoint());
-                sBspTest[i].AddToWorld();
+                sBspdmlTest[i] = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98DE0BuL, 0x319E4F1Du, 0xA0000000u), null, null) as BotMakingStation;
+                if (sBspdmlTest[i] == null) { BspdmlDrop(); return "no station (Into the Future missing?); verdict: SETUP"; }
+                sBspdmlTest[i].SetPosition(me.LotHome.EntryPoint());
+                sBspdmlTest[i].AddToWorld();
             }
             return "two stations placed";
         }
-        static string BspForce()
+        static string BspdmlForce()
         {
-            BotMakingStation a = sBspTest[0], b = sBspTest[1];
+            BotMakingStation a = sBspdmlTest[0], b = sBspdmlTest[1];
             if (a == null || b == null) return "no stations, run make first; verdict: SETUP";
             try
             {
-                string fresh = BspTry(a, b);
+                string fresh = BspdmlTry(a, b);
                 a.StartScreenVFX(false);
-                object working = sBspContext.GetValue(a);
-                string busy = BspTry(a, b);
-                bool kept = ReferenceEquals(sBspContext.GetValue(a), working);
+                object working = sBspdmlContext.GetValue(a);
+                string busy = BspdmlTry(a, b);
+                bool kept = ReferenceEquals(sBspdmlContext.GetValue(a), working);
                 a.StopScreenVFX();
-                bool left = sBspContext.GetValue(a) != null && sBspDesign.GetValue(a) == null;
+                bool left = sBspdmlContext.GetValue(a) != null && sBspdmlDesign.GetValue(a) == null;
                 if (working == null || !left || fresh != "ok") return "unused station: " + fresh + ", effect made " + (working != null) + ", left behind " + left + "; verdict: SETUP";
-                string used = BspTry(a, b);
-                kept &= ReferenceEquals(sBspContext.GetValue(a), working);
+                string used = BspdmlTry(a, b);
+                kept &= ReferenceEquals(sBspdmlContext.GetValue(a), working);
                 return "unused: " + fresh + ", at work: " + busy + ", used: " + used + ", field kept: " + kept
                     + "; verdict: " + (!kept ? "WRONG" : used == "ok" && busy == "ok" ? "FIXED" : used == "NullReferenceException" ? "BROKEN" : "WRONG");
             }
-            finally { b.StopScreenVFX(); BspDrop(); }  // the import starts the screen of b
+            finally { b.StopScreenVFX(); BspdmlDrop(); }  // the import starts the screen of b
         }
 
         public static object BotStationPackCheck(string what)
@@ -94,14 +94,14 @@ namespace Ts3Fixes
             {
                 int[] c = PatchCounters();
                 Sim me = Sim.ActiveActor;
-                if (what == "result") line += "would " + kBspWould + "=" + (c[kBspWould] > 0 ? 1 : 0) + ", done " + (kBspWould + 1) + "=" + (c[kBspWould + 1] > 0 ? 1 : 0) + ", errors " + (kBspWould + 2) + "=" + c[kBspWould + 2];
+                if (what == "result") line += "would " + kBspdmlWould + "=" + (c[kBspdmlWould] > 0 ? 1 : 0) + ", done " + (kBspdmlWould + 1) + "=" + (c[kBspdmlWould + 1] > 0 ? 1 : 0) + ", errors " + (kBspdmlWould + 2) + "=" + c[kBspdmlWould + 2];
                 else if (me == null || me.LotHome == null) line += "no selected Sim with a home; verdict: SETUP";
                 else if (what == "make")
                 {
-                    for (int i = 0; i < 4; i++) c[kBspWould + i] = 0;
-                    line += BspMake(me);
+                    for (int i = 0; i < 4; i++) c[kBspdmlWould + i] = 0;
+                    line += BspdmlMake(me);
                 }
-                else line += BspForce();
+                else line += BspdmlForce();
             }
             catch (Exception ex) { line += "failed: " + ex.GetType().Name + " " + ex.Message; }
             DiagLine(line);
