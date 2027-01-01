@@ -33,6 +33,7 @@ namespace Ts3Fixes
         delegate ScienceComponent.OutcomeResult ShkFail(Sim actor, GameObject target, ScienceComponent component, InteractionInstance ii, bool testOnly);
         static readonly List<Sim> sShkSims = new List<Sim>();
         static BuffNames sShkBuff;
+        static string sShkSeen;  // the answer of look: it takes the moodlet off, so a second question gets the same answer
 
         static bool ShkWoman(Sim near)
         {
@@ -73,6 +74,7 @@ namespace Ts3Fixes
         static string ShkForce(Sim she)
         {
             SimDescription d = she.SimDescription;
+            sShkSeen = null;
             d.ForceSetBodyShape(0.1f, 0.2f);
             d.SetBodyShape(0.6f, 0.7f);
             string line = "original " + ShkFirst(d) + ", today " + ShkToday(d);
@@ -84,6 +86,7 @@ namespace Ts3Fixes
 
         static string ShkLook(Sim she)
         {
+            if (sShkSeen != null) return sShkSeen;
             SimDescription d = she.SimDescription;
             BuffTransformation.BuffTransformationInstance i = she.BuffManager.TransformBuffInst;
             if (i == null) return "the moodlet is gone; verdict: SETUP";
@@ -93,7 +96,7 @@ namespace Ts3Fixes
             if (she.BuffManager.HasElement(sShkBuff)) return line + "; it could not be taken off; verdict: SETUP";
             string after = ShkFirst(d), today = ShkToday(d);
             bool same = d.IsInitialBodyShape();
-            return line + "; without it: original " + after + ", today " + today + ", \"has her original shape\" " + same
+            return sShkSeen = line + "; without it: original " + after + ", today " + today + ", \"has her original shape\" " + same
                 + ShkVerdict(first == "0.6/0.7" && after == "0.6/0.7" && same, first == "0.1/0.2" && after == "0.1/0.2" && today == "0.6/0.7" && !same);
         }
 
