@@ -177,10 +177,16 @@ namespace Ts3Fixes
             // the good places first, tried with the fridge on them; then both go where nobody can walk to
             if (!TfPlace(sTfA, sTfObjA, true, 30f, out sTfFar)) return "no place 30 m away can be reached";
             if (!TfPlace(sTfB, sTfObjB, true, 6f, out sTfNear) && !TfPlace(sTfB, sTfObjB, true, 12f, out sTfNear) && !TfPlace(sTfB, sTfObjB, true, 20f, out sTfNear)) return "no place outside near the second Sim can be reached";
-            Vector3 no;
-            if (!TfPlace(sTfA, sTfObjA, false, 100f, out no)) return "every place can be reached";
-            sTfObjB.SetPosition(new Vector3(no.x + 1.5f, no.y, no.z));
-            if (TfReach(sTfB, sTfObjB)) return "the second Sim can walk to the far place";
+            Vector3 no = Vector3.Zero;
+            bool far = false;
+            for (float d = 100f; !far && d < 260f; d += 40f)  // neither may reach his own: one place can be closed for the first and open for the second
+                if (TfPlace(sTfA, sTfObjA, false, d, out no))
+                    for (int i = 0; !far && i < 4; i++)
+                    {
+                        sTfObjB.SetPosition(new Vector3(no.x + (i == 0 ? 1.5f : i == 1 ? -1.5f : 0f), no.y, no.z + (i == 2 ? 1.5f : i == 3 ? -1.5f : 0f)));
+                        far = !TfReach(sTfB, sTfObjB);
+                    }
+            if (!far) return "no place that neither of the two can walk to";
             int[] c = PatchCounters();
             for (int i = kTfl; i < kTflPlace + kTfKinds; i++) c[i] = 0;
             bool asked = true;
