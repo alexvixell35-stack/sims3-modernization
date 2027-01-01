@@ -9,6 +9,7 @@ using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Services;
 using Sims3.Gameplay.UI;
@@ -57,6 +58,10 @@ namespace Ts3Fixes
         static int sSwkSelf;         // > 0 while EA decides by itself about a babysitter
         static bool sSwkKept;        // she was not called
 
+        // The same save has the same lots when it is loaded again, and an earlier save the same day: a note would refuse the second try there.
+        static bool sSwkQuitIn;  // for the check
+        static void SwkWorldQuit(object sender, EventArgs e) { sSwkRetried.Clear(); }
+
         static void ApplyServiceWork()
         {
             if (ShortcutOn("svcbirthdayjob") && SwkHave("svcbirthdayjob", sSwkDays, "Service.kNumDaysBeforeBirthdayToRemoveSim"))
@@ -81,11 +86,17 @@ namespace Ts3Fixes
             {
                 Patch(typeof(Situation), "Exit", Type.EmptyTypes, typeof(SwkExitHook), "ExitHook", "ExitOrig");
                 Patch(typeof(Service), "OnAssignmentFinished", new Type[] { typeof(Situation) }, typeof(SwkRetryHook), "DoneHook", "DoneOrig");
+                World.OnWorldQuitEventHandler -= SwkWorldQuit;
+                World.OnWorldQuitEventHandler += SwkWorldQuit;
+                sSwkQuitIn = true;
             }
             if (ShortcutOn("servicesenter") && SwkHave("servicesenter", sSwkAccept, "ServicesController.mAcceptButton"))
                 Patch(typeof(ServicesController), "OnTriggerControl", new Type[] { typeof(uint) }, typeof(SwkEnterHook), "EnterHook", "EnterOrig");
             if (ShortcutOn("mailreachnote"))
+            {
                 Patch(typeof(Mailbox.PutMail), "Run", Type.EmptyTypes, typeof(SwkMailHook), "RunHook", "RunOrig");
+                Patch(typeof(Sim), "RouteToObjectRadius", new Type[] { typeof(IGameObject), typeof(float) }, typeof(SwkNearHook), "NearHook", "NearOrig");
+            }
             if (ShortcutOn("maidchecklazy") && SwkHave("maidchecklazy", sSwkIdle, "MaidSituation.Cleaning.mChecksWithNothingLeft"))
                 Patch(typeof(MaidSituation.Cleaning), "ShouldMaidContinueCleaning", Type.EmptyTypes, typeof(SwkMaidHook), "GoOnHook", "GoOnOrig");
         }
@@ -370,10 +381,55 @@ namespace Ts3Fixes
 
         // ---- mailreachnote ---------------------------------------------------------------------------------------------------
 
+        // Did the walk itself fail? EA's Run says "no" just the same when somebody uses the mailbox or the carrier is called away. In use is asked
+        // too: a Sim who stands there can make the plan of the walk fail. (EA has put the carrier himself on the list by then.)
+        static bool SwkNoWay(Sim a, Mailbox m)
+        {
+            return a.HasExitReason(ExitReason.RouteFailed) && !a.HasExitReason(ExitReason.ObjectInUse | ExitReason.CancelExternal | ExitReason.SuspensionRequested) && m.UseCount <= (m.IsActorUsingMe(a) ? 1 : 0);
+        }
+
+        // Carriers who found no way to the slot. EA then walks a carrier who is not near up to 5 m, and the start of that walk takes the exit reason
+        // RouteFailed away (ScriptAdaptor.Init): it has to be read before. Ids, no Sims; not a handler on the Sim, which would get into a save.
+        static readonly List<ulong> sSwkLost = new List<ulong>();
+        static string sSwkMailSeen = "";  // for the check
+
+        static void SwkBeforeNear(Sim a, Mailbox m)
+        {
+            try
+            {
+                if (a.SimDescription != null && a.CurrentInteraction is Mailbox.PutMail && SwkNoWay(a, m) && !sSwkLost.Contains(a.SimDescription.SimDescriptionId)) sSwkLost.Add(a.SimDescription.SimDescriptionId);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kSwkMail + 2]++; }
+        }
+
+        static bool SwkNeverThere(Sim a, Mailbox m)
+        {
+            bool before = sSwkLost.Remove(a.SimDescription.SimDescriptionId), after = SwkNoWay(a, m);
+            sSwkMailSeen = a.SimDescription.SimDescriptionId + ": no way noted before the walk up to 5 m " + before + ", still told by the exit reasons at the end " + after;
+            return before || after;
+        }
+
+        public class SwkNearHook
+        {
+            public bool NearHook(IGameObject destObj, float radius)
+            {
+                if (destObj is Mailbox) SwkBeforeNear((Sim)(object)this, (Mailbox)destObj);
+                return NearOrig(destObj, radius);
+            }
+            public bool NearOrig(IGameObject destObj, float radius) { return false; }
+        }
+
+        static void SwkMailStart(Mailbox.PutMail p)
+        {
+            if (p.Actor != null && p.Actor.SimDescription != null) sSwkLost.Remove(p.Actor.SimDescription.SimDescriptionId);  // left by a run that was reset
+        }
+
         public class SwkMailHook
         {
             public bool RunHook()
             {
+                SwkMailStart((Mailbox.PutMail)(object)this);
                 bool r = RunOrig();
                 if (r) return r;
                 try
@@ -382,7 +438,7 @@ namespace Ts3Fixes
                     Sim a = p.Actor;
                     Mailbox m = p.Target;
                     // EA shows the text only when the mail carrier is one of the player's Sims, which never happens
-                    if (a != null && !a.HasBeenDestroyed && !a.IsSelectable && m != null && !m.HasBeenDestroyed && !a.HasExitReason(ExitReason.UserCanceled) && Household.ActiveHousehold != null && m.LotCurrent == Household.ActiveHousehold.LotHome
+                    if (a != null && !a.HasBeenDestroyed && !a.IsSelectable && m != null && !m.HasBeenDestroyed && SwkNeverThere(a, m) && Household.ActiveHousehold != null && m.LotCurrent == Household.ActiveHousehold.LotHome
                         && SwkTry("mailreachnote", kSwkMail))
                         SwkDone(StyledNotification.Show(new StyledNotification.Format(Mailbox.LocalizeString("CantReachMailbox"), StyledNotification.NotificationStyle.kGameMessageNegative)) != null, kSwkMail);
                 }

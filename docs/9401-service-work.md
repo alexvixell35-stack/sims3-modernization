@@ -39,6 +39,7 @@ otherwise.
 - Cause: the day counts as done from the moment the worker is sent, and a single call is closed then, whether he arrives or not.
 - When: The drive fails (four tries, the pizza only one), or the mail and the paper find no way: no maid, mail or paper until tomorrow, and the pizza or the repairman never comes at all.
 - Fix: when a maid, mail carrier, paper carrier, pizza courier or repairman gives up before the work began, the day (or the call) is opened again, once per service and lot a day. EA's own hours and tests decide whether somebody still comes. All of them are paid at the end, so nothing is charged twice. Nothing happens when another worker of the same service is on the lot. EA drops the state of a job before it tells the service, so the fix reads at the start of `Situation.Exit` whether the worker was still on his way.
+- Repair (1 Jan 2027, not yet run in game): the note "sent a second time today" outlived the world. In the same save loaded again, or an earlier one, the second try of that day was refused. The notes go now when a world ends.
 
 ## servicesenter
 
@@ -50,7 +51,8 @@ otherwise.
 
 - Cause: the text is shown only when the mail carrier is one of the player's own Sims, which never happens.
 - When: The mailbox is blocked: the player is never told. The mail still arrives.
-- Fix: after a failed delivery on the lot of the played family EA's own text is shown as a note.
+- Fix: when the carrier's walk to the mailbox on the lot of the played family failed, EA's own text is shown as a note.
+- Repair (1 Jan 2027, not yet run in game): the note also came when somebody was just using the mailbox or the carrier was called away, as EA answers all of these the same way. Now the walk must have failed, without any other reason, and nobody else may be using the mailbox. When the slot is blocked EA walks a carrier who is not near up to 5 m, and the start of that second walk takes the exit reason `RouteFailed` away. So the fix reads it just before that walk (hook on `Sim.RouteToObjectRadius`, only for a mailbox and this order) and once more at the end.
 
 ## maidchecklazy
 
@@ -73,3 +75,6 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+`deliveryretry-force` also runs these checks on the on arm: `DeliveryretryCheck quit` and, for `mailreachnote`, which has no repro of its own,
+`MailreachnoteCheck reasons` (the exit reasons one by one; no carrier walks) and `MailreachnoteCheck blocked`, `blockedgo`, `blockedread`, `blockedend`
+(a real delivery by a Sim of our own: a copy of the family's fridge stands on the mailbox's slot, the ground at 5 m is free; one note must come).

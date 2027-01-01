@@ -330627,7 +330627,7 @@
     "bug": "the day counts as done from the moment the worker is sent, and a single call is closed then, whether he arrives or not (docs/9401)",
     "fix": "ts3fixes ServiceWork.cs: deliveryretry (default on, better logic; one more try a day), docs/9401",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The drive fails (four tries, the pizza only one), or the mail and the paper find no way: no maid, mail or paper until tomorrow, and the pizza or the repairman never comes at all. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: The drive fails (four tries, the pizza only one), or the mail and the paper find no way: no maid, mail or paper until tomorrow, and the pizza or the repairman never comes at all. Built 2026-12-22 from code, not yet run in game. Added 2027-01-01, on arm only: the note of the second try goes when the world ends, the reasons after which mailreachnote shows its note, and a real delivery to a mailbox whose slot is blocked while the ground at 5 m is free: EA walks the carrier to 5 m and the start of that walk takes RouteFailed away.",
     "expect": "off: 'verdict: BROKEN' (would 81039 up). on: 'verdict: FIXED' (fixed 81040 up). errors 81041 = 0.",
     "switches": [
       "deliveryretry"
@@ -330747,6 +330747,87 @@
         "note": "on arm: undo the setup"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeliveryretryCheck",
+          "args": [
+            "quit"
+          ]
+        },
+        "mustMatch": "deliveryretry quit result \\(switch on\\): .*verdict: FIXED",
+        "max": 600,
+        "note": "the note of today's second try is gone when the world ends"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MailreachnoteCheck",
+          "args": [
+            "reasons"
+          ]
+        },
+        "mustMatch": "mailreachnote reasons result \\(switch on\\): .*verdict: FIXED",
+        "max": 600,
+        "note": "same source file, mailreachnote: which exit reasons bring the note at the moment the fix asks (no carrier walks here)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the clock must run: a carrier walks now"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MailreachnoteCheck",
+          "args": [
+            "blocked"
+          ]
+        },
+        "mustMatch": "mailreachnote blocked result \\(switch on\\): ready: ",
+        "max": 600,
+        "waitS": 4,
+        "note": "a copy of the family's fridge on the mailbox's slot, a carrier of our own 9 to 25 m away"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MailreachnoteCheck",
+          "args": [
+            "blockedgo"
+          ]
+        },
+        "mustMatch": "mailreachnote blockedgo result \\(switch on\\): .*; started",
+        "max": 600,
+        "waitS": 60,
+        "note": "premises by name (way to the slot False, way to 5 m True), then EA's own PutMail is given to him"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MailreachnoteCheck",
+          "args": [
+            "blockedread"
+          ]
+        },
+        "mustMatch": "mailreachnote blockedread result \\(switch on\\): .*verdict: FIXED",
+        "max": 600,
+        "note": "the walk to the slot failed, the walk to 5 m took the exit reason away, the note came all the same"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MailreachnoteCheck",
+          "args": [
+            "blockedend"
+          ]
+        },
+        "max": 600,
+        "note": "fridge and carrier are taken away"
+      },
+      {
         "cmd": "patches",
         "args": {
           "deliveryretry": true
@@ -330768,6 +330849,16 @@
           "op": "undo"
         },
         "note": "undo the setup"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MailreachnoteCheck",
+          "args": [
+            "blockedend"
+          ]
+        },
+        "note": "fridge and carrier are taken away"
       }
     ],
     "regexCases": {
@@ -330822,6 +330913,49 @@
           "deliveryretry result (switch off): would 81039=1, fixed 81040=0, errors 81041=0",
           "deliveryretry result (switch on): would 81039=1, fixed 81040=1, errors 81041=2",
           "deliveryretry result (switch on): would 81039=1, fixed 81040=0, errors 81041=0"
+        ]
+      },
+      "deliveryretry quit result \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "deliveryretry quit result (switch on): notes of a second try today before the world ends 2, after it 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "deliveryretry quit result (switch on): notes of a second try today before the world ends 2, after it 1; verdict: BROKEN",
+          "deliveryretry quit result (switch on): skipped: our step at the end of a world is not in"
+        ]
+      },
+      "mailreachnote reasons result \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "mailreachnote reasons result (switch on): note after a failed walk True, somebody was faster False, called away False, no way while somebody uses it (in use True) False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "mailreachnote reasons result (switch on): note after a failed walk True, somebody was faster True, called away False, no way while somebody uses it (in use True) False; verdict: BROKEN",
+          "mailreachnote reasons result (switch on): skipped: no free mailbox on the family's lot"
+        ]
+      },
+      "mailreachnote blocked result \\(switch on\\): ready: ": {
+        "match": [
+          "mailreachnote blocked result (switch on): ready: a fridge on the mailbox's slot, a carrier 14.2 m away"
+        ],
+        "noMatch": [
+          "mailreachnote blocked result (switch on): skipped: no fridge on the lot to copy"
+        ]
+      },
+      "mailreachnote blockedgo result \\(switch on\\): .*; started": {
+        "match": [
+          "mailreachnote blockedgo result (switch on): carrier 14.2 m away, way to the slot False, way to 5 m True, one of the player's False; started"
+        ],
+        "noMatch": [
+          "mailreachnote blockedgo result (switch on): carrier 14.2 m away, way to the slot True, way to 5 m True, one of the player's False; skipped: these do not fit"
+        ]
+      },
+      "mailreachnote blockedread result \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "mailreachnote blockedread result (switch on): carrier 5.4 m away, 123: no way noted before the walk up to 5 m True, still told by the exit reasons at the end False, notes shown 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "mailreachnote blockedread result (switch on): carrier 5.4 m away, 123: no way noted before the walk up to 5 m False, still told by the exit reasons at the end False, notes shown 0, errors 0; verdict: BROKEN",
+          "mailreachnote blockedread result (switch on): carrier 5.4 m away, 123: no way noted before the walk up to 5 m True, still told by the exit reasons at the end True, notes shown 1, errors 0; skipped: RouteFailed was still there at the end, this is not the case of two walks"
         ]
       }
     }
