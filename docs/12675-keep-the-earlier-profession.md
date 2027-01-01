@@ -1,6 +1,6 @@
 # 12675. Saying No costs nothing, and three notices that tell the truth (2026-12-31)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/KeepWork.cs`, checks in `KeepWorkChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2388a). Source `mods/ts3fixes/src/KeepWork.cs`, checks in `KeepWorkChecks.cs`. No tuning file changes, nothing new in a save.
 Five bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -32,3 +32,18 @@ Not covered: levels already halved and props already lost in a save (the game ma
 ## Test
 
 `prolevel-force`, `performerprops-force`, `bossquest-force`, `bakereason-force` and `mindmeldname-force`. Each runs the game's own code and puts the jobs, prices and known traits back. The questions and the job window are answered by the test.
+
+## Result (2027-01-01, run solo-2388a)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `prolevel` | A former level 10 firefighter answers No to leaving the job, No again, and No to losing the pension | 5, 3 and 5 are left | 10 each time. Who takes the job starts at 5 in both arms |
+| `performerprops` | A magician looks at the job list and answers No | All props gone | All kept. Gone in both arms once he really leaves |
+| `performerprops` | A singer becomes a magician | The new job notes a prop of the old one | It does not |
+| `bossquest` | 40 searches for the boss, 40 for a Sim with an own boss | 8 times the highest worker, 9 times the own boss | 40 and 40 |
+| `bakereason` | One chocolate plate on the table | The reasons fit none of its prices | Demand, and above the highest price the price |
+| `mindmeldname` | A townsperson, then a second family Sim, knows all traits of the other | The names are turned round | No notice for the townsperson, right names for the family |
+
+Forced. The silent case of `mindmeldname` was asked 60 times, which is why its counter shows 61. Not seen in a natural run.

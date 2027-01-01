@@ -316930,7 +316930,7 @@
     "bug": "answering No to leaving the job or losing the pension halves the level kept for an earlier profession (docs/12675)",
     "fix": "ts3fixes KeepWork.cs: prolevel (default on, EA bug fix), docs/12675",
     "save": "any world",
-    "note": "Ambitions (EP2) installed, a grown Sim in the played family. Source KeepWork.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Ambitions (EP2) installed, a grown Sim in the played family. Source KeepWork.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2388a).",
     "expect": "A stylist who was a level 10 firefighter picks firefighter and answers No, twice, then once more as a retired firefighter. off: 5, 3 and 5 are left, BROKEN. on: 10 each time, FIXED. In both arms a Sim of the town who was a level 10 ghost hunter and takes that job again starts at 5.",
     "switches": [
       "prolevel"
@@ -317207,7 +317207,7 @@
     "bug": "a performer who looks at the job list and says No loses the stage props (docs/12675)",
     "fix": "ts3fixes KeepWork.cs: performerprops (default on, EA bug fix), docs/12675",
     "save": "any world",
-    "note": "Showtime (EP6) and Ambitions (EP2) installed, a grown Sim in the played family. The singer is made for the test. The props for the test go into its inventory for one step. Source KeepWork.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Showtime (EP6) and Ambitions (EP2) installed, a grown Sim in the played family. The singer is made for the test. The props for the test go into its inventory for one step. Source KeepWork.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2388a).",
     "expect": "A magician with props picks his earlier job in the game's own job list and answers No. off: no prop is left, BROKEN. on: all are left, FIXED. In both arms none is left after he leaves the job. Then a singer of the town becomes a magician. off: the old prop is noted in the new job, BROKEN. on: nothing is noted, FIXED.",
     "switches": [
       "performerprops"
@@ -317530,7 +317530,7 @@
     "bug": "opportunities that name the boss go to any worker (docs/12675)",
     "fix": "ts3fixes KeepWork.cs: bossquest (default on, EA bug fix), docs/12675",
     "save": "any world",
-    "note": "A town with a city hall (Sunset Valley has one), a grown Sim in the played family. Source KeepWork.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A town with a city hall (Sunset Valley has one), a grown Sim in the played family. Source KeepWork.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2388a).",
     "expect": "Three women are hired into politics at level 1, 5 and 9, then the game looks for the boss 40 times, and 40 times for a Sim whose boss is the one at level 5. off: any worker, BROKEN. on: always the highest, then always the own boss, FIXED.",
     "switches": [
       "bossquest"
@@ -317807,7 +317807,7 @@
     "bug": "the notice after a bake sale without a purchase gives a wrong reason (docs/12675)",
     "fix": "ts3fixes KeepWork.cs: bakereason (default on, EA bug fix), docs/12675",
     "save": "any world",
-    "note": "Ambitions (EP2) installed, the selected Sim is at home, the family has 200 Simoleons, no other bake sale table on the lot. Source KeepWork.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Ambitions (EP2) installed, the selected Sim is at home, the family has 200 Simoleons, no other bake sale table on the lot. Source KeepWork.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2388a).",
     "expect": "Only a chocolate plate is on the table. At the highest price somebody may pay the reason is the demand, above it the price. off: ShouldBuy (shown as too expensive) and DemandTooLow, both about vanilla, BROKEN. on: DemandTooLow and PriceTooHigh, FIXED.",
     "switches": [
       "bakereason"
@@ -318049,7 +318049,7 @@
     "bug": "the notice after a mind meld names the two Sims the wrong way round (docs/12675)",
     "fix": "ts3fixes KeepWork.cs: mindmeldname (default on, EA bug fix), docs/12675",
     "save": "any world",
-    "note": "University Life (EP9) installed, two people in the played family. Source KeepWork.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "University Life (EP9) installed, two people in the played family. Source KeepWork.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2388a).",
     "expect": "The half of a mind meld in which a Sim learns about the other, for Sims who know all traits. off: for the second Sim the names are turned round, BROKEN. on: right for the family, no notice for the townsperson, FIXED.",
     "switches": [
       "mindmeldname"
