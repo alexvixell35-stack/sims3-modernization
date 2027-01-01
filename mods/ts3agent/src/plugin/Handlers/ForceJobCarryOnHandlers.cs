@@ -22,7 +22,8 @@ namespace Ts3Agent
     // Forced repros for docs/9203 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     // doctorcarryon has more: marks (what counts as an order of the player), plans (the same at the end of the job) and way_setup, way
-    // (the whole way to the job and back). doctorcarryon and stylistcarryon have pushed (a reaction in the middle of our step).
+    // (the whole way to the job and back). doctorcarryon and stylistcarryon have pushed (a reaction, the player's click or something else
+    // ends our step) and missed (three steps in a row come to nothing); doctorcarryon has far (a patient who is not on the lot).
     // The test Sim is an NPC without a job who becomes a doctor or a stylist; undo ends the job.
     public static partial class Handlers
     {
@@ -211,7 +212,8 @@ namespace Ts3Agent
             foreach (System.Collections.ICollection c in d.Values) n += c.Count;
             return n;
         }
-        static readonly Sim[] sFcySims = new Sim[1];
+        static readonly Sim[] sFcySims = new Sim[2];  // the patients; only the first one is waiting
+        static readonly List<Sim> sFcyStill = new List<Sim>();  // no free will during the test
         static Job sFcyJob;
         static VaccinationSessionSituation sFcyClinic;
         static bool sFcyBug;
@@ -258,11 +260,104 @@ namespace Ts3Agent
             foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (!i.Autonomous) throw new McpException("the queue of the test Sim did not get empty: " + i.GetType().Name);
         }
 
+        // The set-up is a moment old: the needs have gone down, and passers-by may ask for a vaccination too. Everything the fix looks at is put
+        // right again in the same command; what it does not put right is named by FcyWhy.
+        static void FcyFresh(int part, bool both)
+        {
+            Sim s = sFcyHired;
+            s.Motives.MaxEverything();
+            FcyAhead(0f);
+            if (part == 0)
+            {
+                List<Sim> seekers = (List<Sim>)FcyGet(sFcyClinic, typeof(VaccinationSessionSituation), "mVaccinationSeekers");
+                if (seekers != null) foreach (Sim o in new List<Sim>(seekers)) if (o != sFcySims[0]) sFcyClinic.RemoveVaccinationSeeker(o);
+                sFcyClinic.AddVaccinationSeeker(sFcySims[0]);
+                if (both) sFcyClinic.AddVaccinationSeeker(sFcySims[1]);
+            }
+            FcyEmpty(s);
+        }
+
+        // The patients of a test with two of them are where the fix looks: on the lot of the doctor, in the world and awake.
+        static void FcyBoth(string op)
+        {
+            for (int n = 0; n < 2; n++)
+            {
+                Sim o = sFcySims[n];
+                if (o == null || o.HasBeenDestroyed || o.LotCurrent != sFcyHired.LotCurrent || !o.InWorld || o.IsSleeping)
+                    throw new McpException(op + ": set-up, patient " + (n + 1) + " is not ready (there " + (o != null && !o.HasBeenDestroyed) + (o == null || o.HasBeenDestroyed ? "" : ", on the lot of the doctor " + (o.LotCurrent == sFcyHired.LotCurrent) + ", in the world " + o.InWorld + ", asleep " + o.IsSleeping) + ")");
+            }
+        }
+
+        // A free place on this lot, 2 or 3 m from the doctor.
+        static void FcyBeside(Sim o, Sim s, Lot l, float turn)
+        {
+            for (int n = 0; n < 16; n++)
+            {
+                double a = turn + n * Math.PI / 4;
+                float far = n < 8 ? 2f : 3f;
+                Vector3 want = s.Position + new Vector3(far * (float)Math.Cos(a), 0f, far * (float)Math.Sin(a)), at, fwd;
+                if (!GlobalFunctions.FindGoodLocation(o, new World.FindGoodLocationParams(want), out at, out fwd) || LotManager.GetLotAtPoint(at) != l || (at - s.Position).Length() > 8f) continue;
+                o.SetPosition(at);
+                return;
+            }
+            throw new McpException("set-up: no free place on the lot beside the doctor");
+        }
+
+        // Why did the fix add no step? All that it asks, by name.
+        static string FcyWhy(int part)
+        {
+            Sim s = sFcyHired;
+            InteractionInstance now = s.InteractionQueue.GetCurrentInteraction();
+            string w = " (on the lot of the job " + (s.LotCurrent == FcySpecLot()) + ", working hours " + s.Occupation.IsWorkHour(SimClock.CurrentTime()) + " at " + SimClock.CurrentTime().Hour + ", distress " + s.Motives.InMotiveDistress + ", asleep " + s.IsSleeping + ", does now " + (now == null ? "nothing" : now.GetType().FullName);
+            GreyedOutTooltipCallback no = null;
+            InteractionInstanceParameters p;
+            if (part == 0)
+            {
+                Sim o = sFcySims[0];
+                Sims3.Gameplay.Socializing.SocialInteractionA.Definition d = new Sims3.Gameplay.Socializing.SocialInteractionA.Definition("Vaccinate", new string[0], null, false);
+                p = new InteractionInstanceParameters(new InteractionObjectPair(d, o), s, new InteractionPriority(InteractionPriorityLevel.UserDirected, -1f), AutonomySearchType.None, InteractionFlags.None);
+                w += ", clinic open " + (VaccinationSessionSituation.GetVaccinationSessionSituation(s) == sFcyClinic && sFcyClinic.VaccinatorArrived) + ", patient waits " + sFcyClinic.IsInSeekersList(o) + ", on this lot " + (o.LotCurrent == s.LotCurrent) + ", in the world " + o.InWorld + ", asleep " + o.IsSleeping
+                    + ", EA's test " + d.Test(ref p, ref no);
+            }
+            else
+            {
+                InteractionDefinition d;
+                GameObject target;
+                sFcyJob.GetInteractionDefinitionAndTargetToGoToWork(out d, out target);
+                if (d == null || target == null) return w + ", EA names no way to the job)";
+                p = new InteractionInstanceParameters(new InteractionObjectPair(d, target), s, new InteractionPriority(InteractionPriorityLevel.UserDirected, -1f), AutonomySearchType.None, InteractionFlags.None);
+                w += ", too late to visit " + VisitSituation.IsTooLateToVisit() + ", EA's test " + d.Test(ref p, ref no);
+            }
+            return w + (no == null ? "" : ": " + no()) + ")";
+        }
+
+        static void FcyAhead(float minutes)
+        {
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = a.GetType("Ts3Fixes.Fixes");
+                FieldInfo f = t != null ? t.GetField("sCryAhead", BindingFlags.Static | BindingFlags.Public) : null;
+                if (f != null) { f.SetValue(null, minutes); return; }
+            }
+            throw new McpException("an older ts3fixes without sCryAhead");
+        }
+
+        // The player's click on the cross in the queue: EA's own method for it, which asks the selected Sim. The test Sim is that for this one call.
+        static void FcyClickAway(Sim s, ulong id)
+        {
+            Sims3.Gameplay.UI.HudModel hud = Sims3.UI.Responder.Instance.HudModel as Sims3.Gameplay.UI.HudModel;
+            if (hud == null) throw new McpException("no HudModel");
+            FieldInfo sel = typeof(PlumbBob).GetField("mSelectedActor", kFcyAll);
+            object was = sel.GetValue(PlumbBob.Singleton);
+            try { sel.SetValue(PlumbBob.Singleton, s); hud.CancelInteraction(id); }
+            finally { sel.SetValue(PlumbBob.Singleton, was); }
+        }
+
         // op marks, kind reaction|click|home (after op setup): one look with that in the queue of the doctor, one look after it is gone.
         static object FcyMarks(string kind)
         {
             Sim s = sFcyHired;
-            FcyEmpty(s);
+            FcyFresh(0, false);
             InteractionInstance i = FcyQueue(s, sFcySims[0], kind);
             FcyOurs("CryStep", s);
             bool during = FcyTakes();
@@ -286,33 +381,203 @@ namespace Ts3Agent
             return null;
         }
 
-        // op pushed, kind reaction|click|cancel (after op setup), for the next patient (doctor) and the way back (stylist): the fix has added
-        // its step, and then that comes. In one command nothing runs yet, so it is added behind the step: EA's queue takes the step off by
-        // the same method as in the game, where the reaction comes behind the running step. Only a reaction may lead to a new step.
+        // The look that comes every minute, until the fix has added its step (the first look at the way back only sees that he has left).
+        static InteractionInstance FcyNextStep(int part, string op)
+        {
+            FcyOurs("CryStep", sFcyHired);
+            if (part != 0) FcyOurs("CryStep", sFcyHired);
+            InteractionInstance mine = FcyStepOf(part);
+            if (mine == null) throw new McpException(op + ": the fix added no step" + FcyWhy(part));
+            return mine;
+        }
+
+        static void FcyOff(Sim s, InteractionInstance mine, ExitReason want)
+        {
+            if (!mine.Cancelled || mine.CancelledReason != want || s.InteractionQueue.HasInteraction(mine)) throw new McpException("the step is not off the queue: cancelled " + mine.Cancelled + ", reason " + mine.CancelledReason + ", in the queue " + s.InteractionQueue.HasInteraction(mine));
+        }
+
+        // The step runs, as far as the queue can tell: EA then only tells the Sim to stop, and the step leaves the queue when it has ended.
+        static void FcyRuns(Sim s, InteractionInstance mine, bool runs)
+        {
+            InteractionQueue q = s.InteractionQueue;
+            if (runs && q.GetHeadInteraction() != mine) throw new McpException("pushed: our step is not at the head of the queue");
+            FcySet(q, typeof(InteractionQueue), "mIsHeadInteractionLocked", runs);
+        }
+
+        // op pushed (after op setup), for the next patient (doctor) and the way back (stylist): the fix has added its step, and then comes
+        //   reaction, click   something of a higher level. In one command nothing runs yet, so it is added behind the step: EA's queue takes the
+        //                     step off by the same method as in the game, where the reaction comes behind the running step
+        //   cancel            the player's click on the cross, while the step still waits
+        //   begun (doctor)    the same click in the middle of the talk: EA has counted the patient already (SocialCallback.BeforeVaccinate)
+        //   gone (doctor)     the same click when the patient has just stopped asking (Sim.AskForVaccination.Cleanup takes him off the list)
+        //   late              the same click, and a reaction before the running step has ended: EA's queue overwrites the reason
+        // Only a reaction alone may lead to a new step; after an order or a click there is none, also not ten minutes later and with a second
+        // patient waiting.
         static object FcyPushed(int part, string kind)
         {
-            string sw = kFcySwitch[part];
+            string sw = kFcySwitch[part], proof = "";
             Sim s = sFcyHired, other = part == 0 ? sFcySims[0] : FcyPick(s);
+            bool begun = kind == "begun", gone = kind == "gone", late = kind == "late", click = begun || gone || late || kind == "cancel";
+            if (!click && kind != "reaction" && kind != "click" || part != 0 && (begun || gone)) throw new McpException("pushed: no kind " + kind + " here");
             if (ModOn(sw) != true) throw new McpException("pushed needs the switch on");
-            FcyEmpty(s);
-            FcyOurs("CryStep", s);
-            if (part != 0) FcyOurs("CryStep", s);  // the first look only sees that he has left
-            InteractionInstance mine = FcyStepOf(part);
-            if (mine == null) throw new McpException("pushed: the fix added no step");
-            InteractionInstance by = null;
-            if (kind == "cancel") s.InteractionQueue.CancelInteraction(mine.Id);  // what a click on the picture in the queue does
-            else by = FcyQueue(s, other, kind);
-            ExitReason want = kind == "cancel" ? ExitReason.UserCanceled : ExitReason.HigherPriorityNext;
-            if (!mine.Cancelled || mine.CancelledReason != want || s.InteractionQueue.HasInteraction(mine)) throw new McpException("pushed: the step is not off the queue: cancelled " + mine.Cancelled + ", reason " + mine.CancelledReason + ", in the queue " + s.InteractionQueue.HasInteraction(mine));
+            if (part == 0 && click) FcyBoth("pushed");
+            FcyFresh(part, click);
+            InteractionInstance mine = FcyNextStep(part, "pushed"), by = null;
+            Sim patient = part == 0 ? (Sim)mine.Target : null, second = patient == sFcySims[0] ? sFcySims[1] : sFcySims[0];
+            s.ClearExitReasons();
+            if (begun || late) FcyRuns(s, mine, true);
+            try
+            {
+                if (begun)
+                {
+                    int was = sFcyClinic.NumVaccinations;
+                    sFcyClinic.NumVaccinations++;
+                    sFcyClinic.AddToIgnoreList(patient);
+                    if (sFcyClinic.NumVaccinations != was + 1 || !sFcyClinic.IsInIgnoreList(patient)) throw new McpException("pushed: EA did not count the patient");
+                    proof = ", counted " + was + " to " + sFcyClinic.NumVaccinations;
+                }
+                if (gone) sFcyClinic.RemoveVaccinationSeeker(patient);
+                if (begun || gone) proof += ", patient still on the list " + sFcyClinic.IsInSeekersList(patient);
+                if (click) FcyClickAway(s, mine.Id);
+                else by = FcyQueue(s, other, kind);
+                if (begun || late)
+                {
+                    if (!s.HasExitReason(ExitReason.UserCanceled) || !s.InteractionQueue.HasInteraction(mine)) throw new McpException("pushed: the click did not reach the running step (the Sim has " + s.ExitReason + ")");
+                    if (late) { by = FcyQueue(s, other, "reaction"); proof += ", clicked before the reaction"; }
+                    s.InteractionQueue.DeQueue(false);
+                }
+            }
+            finally { if (begun || late) FcyRuns(s, mine, false); }
+            s.ClearExitReasons();
+            ExitReason want = click && !late ? ExitReason.UserCanceled : ExitReason.HigherPriorityNext;
+            FcyOff(s, mine, want);
+            if (part == 0 && click)
+            {
+                if (!sFcyClinic.IsInSeekersList(second)) throw new McpException("pushed: no second patient waits");
+                proof += ", a second patient waits";
+            }
             FcyOurs("CryStep", s);
             bool during = FcyStepOf(part) != null;
             if (by != null) s.InteractionQueue.RemoveInteractionByRef(by);
             if (by != null && s.InteractionQueue.HasInteraction(by)) throw new McpException("the " + kind + " could not be taken back");
-            FcyOurs("CryStep", s);
-            bool after = FcyStepOf(part) != null, good = !during && after == (kind == "reaction");
+            if (by != null) FcyOurs("CryStep", s);
+            bool after = FcyStepOf(part) != null;
+            if (click) { FcyAhead(10f); FcyOurs("CryStep", s); after |= FcyStepOf(part) != null; }
+            bool good = !during && after == (kind == "reaction");
+            string why = kind == "reaction" && !after ? FcyWhy(part) : "";
+            FcyAhead(0f);
             FcyEmpty(s);
             Dictionary<string, object> r = Util.Obj();
-            r["line"] = sw + " pushed (switch on): the " + (part == 0 ? "patient" : "way back") + " was in the queue, then " + kind + ", taken off for " + want + "; a new step at once " + during + ", at the look after it " + after + "; verdict: " + (good ? "FIXED" : "BROKEN");
+            r["line"] = sw + " pushed (switch on): the " + (part == 0 ? "patient" : "way back") + " was in the queue, then " + kind + proof + ", taken off for " + want + "; a new step at once " + during + ", at the look after it " + after + why + "; verdict: " + (good ? "FIXED" : "BROKEN");
+            return r;
+        }
+
+        // op byhand (doctor, after op setup): the player orders the vaccination of the first patient himself, one look, then he clicks that
+        // order away while a second patient waits: the doctor is left alone, also ten minutes later. Without the click the help goes on.
+        static object FcyByHand(bool click)
+        {
+            Sim s = sFcyHired;
+            if (ModOn("doctorcarryon") != true) throw new McpException("byhand needs the switch on");
+            FcyBoth("byhand");
+            FcyFresh(0, true);
+            InteractionDefinition d = new Sims3.Gameplay.Socializing.SocialInteractionA.Definition("Vaccinate", new string[0], null, false);
+            InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(d, sFcySims[0]), s, new InteractionPriority(InteractionPriorityLevel.UserDirected),
+                AutonomySearchType.None, InteractionFlags.UserDirected);
+            InteractionInstance i = d.CreateInstanceFromParameters(ref p);
+            if (!s.InteractionQueue.Add(i) || !s.InteractionQueue.HasInteraction(i)) throw new McpException("byhand: EA's queue refused the order");
+            FcyOurs("CryStep", s);
+            InteractionInstance more = null;
+            foreach (InteractionInstance q in s.InteractionQueue.InteractionList) if (q != i && !q.Autonomous) more = q;
+            if (more != null) throw new McpException("byhand: a step beside the order of the player: " + more.GetType().Name);
+            if (click) FcyClickAway(s, i.Id);
+            else s.InteractionQueue.RemoveInteractionByRef(i);
+            if (s.InteractionQueue.HasInteraction(i)) throw new McpException("byhand: the order is still in the queue");
+            FcyOurs("CryStep", s);
+            FcyOurs("CryStep", s);
+            bool once = FcyStepOf(0) != null;
+            if (click) { FcyAhead(10f); FcyOurs("CryStep", s); }
+            bool later = FcyStepOf(0) != null;
+            string why = !click && !later ? FcyWhy(0) : "";
+            FcyAhead(0f);
+            FcyEmpty(s);
+            Dictionary<string, object> r = Util.Obj();
+            r["line"] = "doctorcarryon byhand (switch on): the player's own order " + (click ? "was clicked away" : "was over") + "; a new step at once " + once + ", later " + later + why + "; verdict: " + (once == !click && later == !click ? "FIXED" : "BROKEN");
+            return r;
+        }
+
+        // op far (doctor, after op setup): the only one on EA's list is on another lot; EA's own search names him all the same. The fix does not
+        // send the doctor off the lot for him, and takes the patient who comes next.
+        static object FcyFar()
+        {
+            Sim s = sFcyHired, far = null;
+            if (ModOn("doctorcarryon") != true) throw new McpException("far needs the switch on");
+            FcyBoth("far");
+            FcyFresh(0, false);
+            foreach (Sim o in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (o != null && !o.HasBeenDestroyed && o.InWorld && o.IsHuman && !o.IsSelectable && o.LotCurrent != null && o.LotCurrent != s.LotCurrent && s.GetDistanceToObject(o) > 20f && o.SimDescription.YoungAdultOrAbove) { far = o; break; }
+            if (far == null) throw new McpException("far: nobody is on another lot");
+            sFcyClinic.RemoveVaccinationSeeker(sFcySims[0]);
+            sFcyClinic.AddVaccinationSeeker(far);
+            bool names, sent, next;
+            try
+            {
+                names = sFcyClinic.GetNearestVaccinationSeeker() == far;
+                if (!names) throw new McpException("far: EA's search does not name him");
+                FcyOurs("CryStep", s);
+                sent = FcyStepOf(0) != null;
+            }
+            finally { sFcyClinic.RemoveVaccinationSeeker(far); }
+            FcyEmpty(s);
+            sFcyClinic.AddVaccinationSeeker(sFcySims[0]);
+            FcyOurs("CryStep", s);
+            InteractionInstance i = FcyStepOf(0);
+            next = i != null && i.Target == sFcySims[0];
+            string why = next ? "" : FcyWhy(0);
+            FcyEmpty(s);
+            Dictionary<string, object> r = Util.Obj();
+            r["line"] = "doctorcarryon far (switch on): EA's search names one on another lot " + names + "; the doctor is sent to him " + sent + ", then the patient on the lot is taken " + next + why + "; verdict: " + (!sent && next ? "FIXED" : "BROKEN");
+            return r;
+        }
+
+        // op missed (after op setup): three steps in a row come to nothing, and not by the player: the step is taken off with EA's own reason for
+        // a script's cancel, as a failed walk or a partner who does not answer leaves it. The doctor takes the other patient at once; with
+        // both left out, and for the way back, nothing comes until the minutes are over; after the third failure nothing comes at all.
+        // kind gone (doctor): the patient is off EA's list of the waiting when the step ends, and asks again right after.
+        static object FcyMissed(int part, string kind)
+        {
+            string sw = kFcySwitch[part], log = "";
+            Sim s = sFcyHired;
+            if (ModOn(sw) != true) throw new McpException("missed needs the switch on");
+            bool gone = kind == "gone";
+            if (gone && part != 0) throw new McpException("missed: no kind gone here");
+            if (part == 0) FcyBoth("missed");
+            FcyFresh(part, true);
+            InteractionInstance mine = FcyNextStep(part, "missed");
+            float ahead = 0f;
+            bool good = true;
+            IGameObject first = mine.Target;
+            for (int n = 1; n <= 3; n++)
+            {
+                Sim patient = mine.Target as Sim;
+                if (gone) sFcyClinic.RemoveVaccinationSeeker(patient);
+                s.InteractionQueue.CancelInteraction(mine.Id, ExitReason.CanceledByScript);
+                FcyOff(s, mine, ExitReason.CanceledByScript);
+                FcyOurs("CryStep", s);  // sees that it came to nothing
+                if (gone) sFcyClinic.AddVaccinationSeeker(patient);
+                FcyOurs("CryStep", s);
+                InteractionInstance soon = FcyStepOf(part), later = soon;
+                if (soon == null) { ahead += 6f; FcyAhead(ahead); FcyOurs("CryStep", s); later = FcyStepOf(part); }
+                bool takesOther = part == 0 && n == 1;
+                good &= (soon != null) == takesOther && (later != null) == (n < 3);
+                if (takesOther && soon != null) good &= soon.Target != first;
+                log += " after failure " + n + ": a step at once " + (soon != null) + (takesOther && soon != null ? " (the other patient " + (soon.Target != first) + ")" : "") + ", after the pause " + (later != null) + ";";
+                if (later == null) { if (n < 3) log += " no step" + FcyWhy(part) + ";"; break; }
+                mine = later;
+            }
+            FcyAhead(0f);
+            FcyEmpty(s);
+            Dictionary<string, object> r = Util.Obj();
+            r["line"] = sw + " missed (switch on)" + (gone ? ", the patient had stopped asking" : "") + ":" + log + " verdict: " + (good ? "FIXED" : "BROKEN");
             return r;
         }
 
@@ -333,10 +598,8 @@ namespace Ts3Agent
         {
             Sim s = sFcyHired;
             if (ModOn("doctorcarryon") != true) throw new McpException("plans needs the switch on");
-            FcyEmpty(s);
-            FcyOurs("CryStep", s);
-            InteractionInstance mine = FcyStepOf(0);
-            if (mine == null) throw new McpException("plans: the fix added no step");
+            FcyFresh(0, false);
+            InteractionInstance mine = FcyNextStep(0, "plans");
             InteractionInstance first = OccultFrankenstein.FrankensteinReaction.Singleton.CreateInstance(sFcySims[0], s, new InteractionPriority(InteractionPriorityLevel.High), false, true);
             bool added = s.InteractionQueue.AddNext(first);
             List<InteractionInstance> q = new List<InteractionInstance>(s.InteractionQueue.InteractionList);
@@ -488,6 +751,9 @@ namespace Ts3Agent
             if (part == 0 && op == "way") return FcyWayRead();
             if (part == 0 && op == "marks" && sFcySet) return FcyMarks(a.Str("kind", "reaction"));
             if ((part == 0 || part == 2) && op == "pushed" && sFcySet) return FcyPushed(part, a.Str("kind", "reaction"));
+            if ((part == 0 || part == 2) && op == "missed" && sFcySet) return FcyMissed(part, a.Str("kind", ""));
+            if (part == 0 && op == "far" && sFcySet) return FcyFar();
+            if (part == 0 && op == "byhand" && sFcySet) return FcyByHand(a.Str("kind", "click") == "click");
             if (part == 0 && op == "plans" && sFcySet) return FcyPlansRead();
             if (op == "undo") { r["undone"] = sFcySet; FcyUndo(); return r; }
             if (!sFcySet) throw new McpException(sw + "_force: run op setup first");
@@ -507,9 +773,11 @@ namespace Ts3Agent
             return r;
         }
 
-        // This weekday is a working day of the career for the test, and it began days ago (EA gives the day of the start off).
+        // Now and the next hours are working hours of the career for the test (the tests before this one take hours of the day), and it began
+        // days ago (EA gives the day of the start off).
         static ActiveCareerLevelStaticData sFcyLevel;
         static DaysOfTheWeek sFcyDays;
+        static float sFcyStart, sFcyLength;
         static void FcyWorkday(ActiveCareer c)
         {
             DateAndTime now = SimClock.CurrentTime();
@@ -517,8 +785,17 @@ namespace Ts3Agent
             sFcyLevel = c.GetCurrentLevelStaticDataForActiveCareer();
             if (sFcyLevel == null) throw new McpException("no level data of this career");
             sFcyDays = sFcyLevel.DaysToWork;
+            sFcyStart = sFcyLevel.StartTime; sFcyLength = sFcyLevel.DayLength;
             FcySet(sFcyLevel, typeof(ActiveCareerLevelStaticData), "DaysToWork", sFcyDays | now.DayOfWeek);
+            FcySet(sFcyLevel, typeof(ActiveCareerLevelStaticData), "StartTime", (float)Math.Max(0, (int)now.Hour - 1));
+            FcySet(sFcyLevel, typeof(ActiveCareerLevelStaticData), "DayLength", 10f);
             if (c.IsDayOff || !c.IsWorkHour(now)) throw new McpException("no working hours: now " + now.DayOfWeek + " " + now.Hour + ", work " + c.DaysOfWeekToWork + " " + c.StartTime + " to " + c.FinishTime + ", day off " + c.IsDayOff);
+        }
+
+        // They stay where they are until the undo.
+        static void FcyStill(params Sim[] sims)
+        {
+            foreach (Sim s in sims) { s.Autonomy.IncrementAutonomyDisabled(); sFcyStill.Add(s); }
         }
 
         static void FcySetup(int part, Dictionary<string, object> r)
@@ -533,12 +810,15 @@ namespace Ts3Agent
                     sFcyJob = FcyPut(new MedicalJob(FcySpec(s.Occupation, OccupationNames.Medical, JobId.Innoculation, l)), l, true, TaskId.Vaccination);
                     FcySet(s.Occupation, typeof(Occupation), "mCurrentJobLocation", l);
                     sFcySims[0] = FcyPick(s);
-                    sFcySims[0].SetPosition(s.Position + 2f * s.ForwardVector);
+                    FcyBeside(sFcySims[0], s, l, 0f);
+                    sFcySims[1] = FcyPick(s, sFcySims[0]);
+                    FcyBeside(sFcySims[1], s, l, (float)Math.PI);
                     s.Motives.MaxEverything();
                     sFcyClinic = VaccinationSessionSituation.Create(s, l);
                     sFcyClinic.SetVaccinatorArrived();
                     sFcyClinic.AddVaccinationSeeker(sFcySims[0]);
                     s.InteractionQueue.CancelAllInteractions();
+                    FcyStill(s, sFcySims[0], sFcySims[1]);
                     break;
                 }
                 case "stylistcarryon":
@@ -551,6 +831,7 @@ namespace Ts3Agent
                     sFcyJob = FcyPut(new MedicalJob(spec), l, true, TaskId.Hairstyle);
                     FcySet(s.Occupation, typeof(Occupation), "mCurrentJobLocation", l);
                     s.Motives.MaxEverything();
+                    FcyStill(s);
                     s.SetObjectToReset();  // an order that is still being cancelled would count as the player's
                     break;
                 }
@@ -608,13 +889,21 @@ namespace Ts3Agent
             sFcyWayAlarm = AlarmHandle.kInvalidHandle;
             if (sFcyWayLot != null && sFcyJob != null && sFcyJob.HasBeenSetup) sFcyJob.Cleanup();  // EA set this one up: its situation, music and callbacks
             FcyUnshift();
+            foreach (Sim s in sFcyStill) if (s != null && !s.HasBeenDestroyed && s.Autonomy != null) s.Autonomy.DecrementAutonomyDisabled();
+            sFcyStill.Clear();
+            if (sFcySet) FcyAhead(0f);
             sFcyWayLot = null; sFcyWayEnd = null; sFcyWayNote = null;
             if (sFcyClinic != null && !sFcyClinic.SituationExited) sFcyClinic.Exit();
             FcyDropJobs();
-            if (sFcyLevel != null) FcySet(sFcyLevel, typeof(ActiveCareerLevelStaticData), "DaysToWork", sFcyDays);
+            if (sFcyLevel != null)
+            {
+                FcySet(sFcyLevel, typeof(ActiveCareerLevelStaticData), "DaysToWork", sFcyDays);
+                FcySet(sFcyLevel, typeof(ActiveCareerLevelStaticData), "StartTime", sFcyStart);
+                FcySet(sFcyLevel, typeof(ActiveCareerLevelStaticData), "DayLength", sFcyLength);
+            }
             sFcyLevel = null;
             FcyFire();
-            sFcySims[0] = null; sFcyClinic = null; sFcyJob = null; sFcyWhat = null; sFcyBug = false;
+            sFcySims[0] = sFcySims[1] = null; sFcyClinic = null; sFcyJob = null; sFcyWhat = null; sFcyBug = false;
             sFcySet = false; sFcyBase = null;
         }
     }
