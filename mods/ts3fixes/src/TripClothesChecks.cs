@@ -155,7 +155,17 @@ namespace Ts3Fixes
                 s.Destroy();
             }
             ChessTable[] tables = Sims3.Gameplay.Queries.GetObjects<ChessTable>();
-            foreach (ChessTable t in tables) if (sDchTable == null || t.LotCurrent == me.LotHome) sDchTable = t;
+            // a table of our own: somebody may sit at the ones in town
+            sDchTable = null;
+            if (tables.Length > 0)
+            {
+                ChessTable own = GlobalFunctions.CreateObjectOutOfWorld(tables[0].GetResourceKey()) as ChessTable;
+                if (own != null)
+                {
+                    sTcThings.Add(own);
+                    if (GlobalFunctions.PlaceAtGoodLocation(own, new World.FindGoodLocationParams(me.LotHome.EntryPoint()), false)) sDchTable = own;
+                }
+            }
             int chairs = 0;
             if (sDchTable != null)
             {
