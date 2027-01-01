@@ -24,12 +24,14 @@ namespace Ts3Fixes
     // Fix, one shared guard for all 19 (and any later app): CreateHandObject remembers the interaction that took the hand
     // object out (the owner's current interaction); RemoveHandObject forgets it. When the phone is asked whether it is free
     // (GetCallValidity for incoming calls, PhoneCell.RouteToPhone at the start of an outgoing call) and that interaction no
-    // longer runs or waits in the owner's queue, EA's own RemoveHandObject puts the hand object away. At world load no
-    // interaction survives, so a smartphone that still holds a hand object is put away the same way. A normal call on a
+    // longer runs or waits in the owner's queue, EA's own RemoveHandObject puts the hand object away. A running app is saved
+    // and goes on after a load (docs/242): at world load a hand object whose app still runs stays in the hand and is
+    // remembered again, so the call check frees it if that app ends without putting it away or did not come back. A hand
+    // object that no running app uses is put away at once. A normal call on a
     // smartphone never makes a hand object (PlaceCall only sets HandsetPickedUp), so it is never touched. No Sim is moved.
     //
     // Counters: [35200] would (stale hand object seen, runtime switch off), [35201] put away at a call check,
-    // [35202] put away at world load, [35203] errors. Check: SmartAppHandCheck below.
+    // [35202] put away at world load, [35203] errors. Checks: SmartAppHandCheck and SmartAppGoesOnCheck below.
     public static partial class Fixes
     {
         const int kSahWould = 35200, kSahFixed = 35201, kSahLoad = 35202, kSahErrors = 35203;
@@ -47,11 +49,11 @@ namespace Ts3Fixes
         }
 
         // Pure (also used by the check): is the phone's hand object left over from an app that is gone?
-        //   worldLoad: no interaction survives a load, so any hand object is left over.
+        //   worldLoad: our records are gone; a hand object no running app uses is left over.
         //   else: only a hand object an app took out (recorded) whose interaction no longer runs or waits.
         internal static bool SahStale(bool worldLoad, bool handObject, bool recorded, bool useLive)
         {
-            if (worldLoad) return handObject;
+            if (worldLoad) return handObject && !useLive;
             return recorded && !useLive;
         }
 
@@ -59,6 +61,21 @@ namespace Ts3Fixes
         {
             if (u.Owner == null || u.Use == null || u.Owner.HasBeenDestroyed || u.Owner.InteractionQueue == null) return false;
             return u.Owner.InteractionQueue.IsRunning(u.Use, true) || u.Owner.InteractionQueue.HasInteraction(u.Use);
+        }
+
+        // The apps that do not target the phone but take it out of the Sim's pocket (Sim.cs, Photograph.cs).
+        static readonly string[] kSahOther = { "TakeSelfPhotoWithA", "TakeRomanticSelfPhotoWithA", "AnalyzeStatistics", "NegotiateContract", "GottaBlogAbout", "ShowVideos", "AddPhotoToBlog" };
+        static string sSahSaid = "";  // what the last world-load pass decided, phone by phone (the check prints it)
+
+        // The action of the phone's owner that runs now and uses the phone; null = none. A waiting one has not taken it out yet.
+        static InteractionInstance SahAppOf(PhoneSmart p)
+        {
+            Sim owner = p.Owner as Sim;
+            if (owner == null || owner.HasBeenDestroyed || owner.InteractionQueue == null) return null;
+            InteractionInstance[] now = { owner.InteractionQueue.RunningInteraction, owner.InteractionQueue.GetCurrentInteraction() };
+            foreach (InteractionInstance i in now)
+                if (i != null && (i.Target == p || Array.IndexOf(kSahOther, i.GetType().Name) >= 0)) return i;
+            return null;
         }
 
         // The call check: true when a left-over hand object was put away.
@@ -107,6 +124,7 @@ namespace Ts3Fixes
         public static void SmartAppHandWorldLoad()
         {
             sSahUses.Clear();
+            sSahSaid = "";
             if (!Instantiator.kSmartAppHand) return;  // the hooks are in only when on at load; the sweep follows the same rule
             int[] c = PatchCounters();
             try
@@ -115,10 +133,19 @@ namespace Ts3Fixes
                 {
                     try
                     {
-                        if (p.HasBeenDestroyed || !SahStale(true, p.HandSet != null, false, false)) continue;
+                        if (p.HasBeenDestroyed || p.HandSet == null) continue;
+                        InteractionInstance app = SahAppOf(p);
+                        if (!SahStale(true, true, false, app != null))
+                        {
+                            SahUse u; u.Owner = p.Owner as Sim; u.Use = app;
+                            sSahUses[p] = u;  // as CreateHook does: the call check looks after it from here
+                            sSahSaid += " " + SahName(p) + "=kept for " + app.GetType().Name;
+                            continue;
+                        }
                         if (!ShortcutOn("smartapphand")) { c[kSahWould]++; continue; }
                         p.RemoveHandObject();
                         c[kSahLoad]++;
+                        sSahSaid += " " + SahName(p) + "=put away";
                     }
                     catch (ResetException) { throw; }
                     catch (Exception) { c[kSahErrors]++; }
@@ -127,6 +154,8 @@ namespace Ts3Fixes
             catch (ResetException) { throw; }
             catch (Exception) { c[kSahErrors]++; }
         }
+
+        static string SahName(PhoneSmart p) { return p.GetType().Name + "#" + p.ObjectId.Value.ToString("X"); }
 
         public class SahHook
         {
@@ -174,6 +203,53 @@ namespace Ts3Fixes
             public bool RouteOrig(Sim actor) { return false; } // the original
         }
 
+        // SmartAppGoesOnCheck run: two smartphones made for the check in the selected Sim's pocket, both taken out. EA's Stream
+        //   Video runs on the first, no action is on the second. Then our own world-load pass: the first must stay in the hand
+        //   and be remembered, the second must be put away. When the app is gone without putting the phone away, the call
+        //   check must free the first. Everything in one step; both phones are destroyed again.
+        public static object SmartAppGoesOnCheck(string what)
+        {
+            if (what != "run") return "smartappgoeson <run>";
+            string head = "smartappgoeson (switch " + (ShortcutOn("smartapphand") ? "on" : "off") + "): ";
+            Sim sim = Sim.ActiveActor;
+            if (sim == null || sim.Inventory == null) return head + "no case: no selected Sim";
+            PhoneSmart a = null, b = null;
+            InteractionInstance run = null;
+            bool pushed = false;
+            int[] c = PatchCounters();
+            int load0 = c[kSahLoad], heal0 = c[kSahFixed], err0 = c[kSahErrors];
+            try
+            {
+                a = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld("PhoneSmart", ProductVersion.EP9) as PhoneSmart;
+                b = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld("PhoneSmart", ProductVersion.EP9) as PhoneSmart;
+                if (a == null || b == null || !sim.Inventory.TryToAdd(a) || !sim.Inventory.TryToAdd(b)) return head + "no case: no two smartphones (University Life)";
+                a.CreateHandObject(); b.CreateHandObject();
+                run = a.StreamVideoInteraction.CreateInstance(a, sim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                sim.InteractionQueue.PushRunningInteraction(run); pushed = true;
+                IGameObject hand = a.HandSet;
+                bool premise = hand != null && b.HandSet != null && SahAppOf(a) == run && SahAppOf(b) == null;
+                SmartAppHandWorldLoad();
+                SahUse u;
+                bool keepA = hand != null && a.HandSet == hand, known = sSahUses.TryGetValue(a, out u) && u.Use == run, freeB = b.HandSet == null;
+                bool early = SahHeal(a);  // a call that comes in while the app runs must not take the phone away
+                sim.InteractionQueue.PopRunningInteraction(run); pushed = false;
+                bool late = SahHeal(a) && a.HandSet == null;
+                int err = c[kSahErrors] - err0;
+                bool ok = keepA && known && freeB && !early && late && err == 0;
+                string line = head + "premise " + premise + " (" + SahName(a) + " with an app, " + SahName(b) + " without); load:" + sSahSaid
+                    + "; stays in the hand " + keepA + ", remembered " + known + ", other phone put away " + freeB + "; call during the app takes it " + early
+                    + "; app gone, next call frees it " + late + "; at load " + kSahLoad + "=" + (c[kSahLoad] - load0) + ", at a call " + kSahFixed + "=" + (c[kSahFixed] - heal0)
+                    + ", errors " + kSahErrors + "=" + err + "; verdict: " + (!premise ? "UNEXPECTED" : ok ? "FIXED" : "BROKEN");
+                DiagLine(line);
+                return line;
+            }
+            finally
+            {
+                if (pushed) sim.InteractionQueue.PopRunningInteraction(run);
+                foreach (PhoneSmart p in new PhoneSmart[] { a, b }) if (p != null) { p.RemoveHandObject(); p.Destroy(); }
+            }
+        }
+
         // SmartAppHandCheck run: the pure rows plus the live smartphones; result: the counter line (also to ts3native.log).
         public static object SmartAppHandCheck(string what)
         {
@@ -187,7 +263,7 @@ namespace Ts3Fixes
             }
             if (what != "run") return "smartapphand <run|result>";
             bool on = ShortcutOn("smartapphand");
-            bool rows = SahStale(true, true, false, false) && !SahStale(true, false, false, false)
+            bool rows = SahStale(true, true, false, false) && !SahStale(true, false, false, false) && !SahStale(true, true, false, true)
                 && SahStale(false, true, true, false) && SahStale(false, false, true, false)
                 && !SahStale(false, true, true, true) && !SahStale(false, true, false, false);
             int phones = 0, held = 0;

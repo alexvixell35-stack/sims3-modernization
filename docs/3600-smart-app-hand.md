@@ -25,7 +25,10 @@ One shared guard for all 19 apps (and any later one), with no per-app hook:
 - When the phone is asked whether it is free, a hand object whose interaction no longer runs or waits in the owner's queue is put away with EA's own `RemoveHandObject`:
   - `Phone.GetCallValidity` (incoming calls);
   - `PhoneCell.RouteToPhone`, the first thing `PlaceCall` asks for an outgoing call.
-- At world load no interaction survives, so a smartphone that still holds a hand object is put away the same way.
+- A running app is saved and goes on after a load (docs/242). So at world load there are two cases (corrected 2027-01-01; this said that no interaction survives, and every hand object was put away):
+  - The owner's running action uses the phone: the hand object stays, and the app is remembered again. If it ends without putting the phone away, the next call check does it.
+  - No running action uses it: it is put away at once.
+  - Seven actions use the phone without having it as their target; they are known by name (`kSahOther`).
 - A normal call on a smartphone never makes a hand object (`PlaceCall` only sets `HandsetPickedUp`), so it is never touched. An app that is still running is never touched.
 - No Sim is moved, no tuning is changed, no player order is touched.
 - The hooks go in only when the switch is on at load. With the switch flipped off at run time, a left-over hand object is counted (would) and kept.
@@ -35,7 +38,7 @@ One shared guard for all 19 apps (and any later one), with no per-app hook:
 |---|---|
 | 35200 | would: a left-over hand object seen with the runtime switch off |
 | 35201 | put away at a call check |
-| 35202 | put away at world load |
+| 35202 | put away at world load (only when no running app uses it) |
 | 35203 | errors |
 
 ## Proof status
@@ -44,8 +47,12 @@ No verdict from the game yet: two loads (2026-12-22) stopped before the reset, b
 2. Once the hand object is out, the Sim is reset (`SetObjectToReset`).
 3. The step asks the phone what `PlaceCall` asks first. Off: hand object held, phone busy, would 35200 up (BROKEN). On: put away, phone free, 35201 up (FIXED). Errors 0.
 
+Repair of 2027-01-01 (an app that goes on after a load keeps its phone): found by reading, built, not yet run in game. Mutation run: skipped. Forced repro `smartappgoeson-force`, one command, needs University Life: two smartphones in the hand, one with EA's Stream Video running, then the world-load pass. The first must stay, also when a call comes in, and be freed once the app is gone; the second must be put away at once. Nothing is saved or loaded in it.
+
+Not covered: an app that does not come back after a load, although it was running when the pass looked, keeps the phone busy until the next call check. That check frees it before the call is refused.
+
 ## Overlap
-- `phoneloadreset` (docs/573 §1) handles landlines and cell calls at load and skips smartphones; this fix handles only smartphone hand objects. No method is hooked twice.
+- `phoneloadreset` (docs/573 §1) handles calls at load, on every phone, and lifted handsets on landlines and old cell phones; this fix handles only smartphone hand objects. No method is hooked twice.
 - `datecallhours` (#1456) changes the date-call alarm hours, not the busy test.
 - No NRaas, zoezoe or simler90 code was read. Works the same on larger or streamed worlds (per phone, no world scan except the one load sweep over instantiated Sims).
 
