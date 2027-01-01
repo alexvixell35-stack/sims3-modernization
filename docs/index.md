@@ -901,6 +901,7 @@ One entry per doc or doc group, moved from `CLAUDE.md` (2026-10-31) so sessions 
 - `docs/2185-container-give-back.md` (2026-12-22, decompiled, built, NOT RUN): `containergiveback` (ON, 28824-28827): selling or deleting a TreasureChest (no treasure key), NectarRack (no generated stock, not a shop rack), InsectTerrariumDisplayCabinet or ToyBox (crafted toys only) in buy mode on a lot the active household owns moves the stored items to the family inventory, as EA does for Bookshelf and four others; PetToyCrate left out (free stock); forced repro `containergiveback-force`, queue `force-containergiveback-1222`
 - `docs/2296-start-splash.md` (2027-01-01): `[StartSplash]`: the start of the game does not wait for the start screen's slides, 8 s less to the main menu
 - `docs/2300-tuning-cache.md` (2027-01-01): `[TuneCache]`: the game's cache of interaction and wish tuning works with mods, 4 s less to the main menu; its part with the `[Tunable]` values is wrong and stays unused
+- `docs/2301-clothing-table.md` (2027-01-01): `[CasCache]`: the table of all clothes and hair is kept between two starts, 3 s less at the first world load
 - [fire-repro-verdict-1224](handoff/fire-repro-verdict-1224.md): v0.3.7 fire repro verdicts (12-24).
 - [rakepickhh-static-1224](handoff/rakepickhh-static-1224.md): static review behind `rakepickhh` ON (kRakePickHh).
 - [v037-hook-waits-1224](handoff/v037-hook-waits-1224.md): family-fire loss moved off the start hook's frame (FamilyFire.cs, waitinglocals).

@@ -140,6 +140,7 @@ Every ts3native patch is applied from `DllMain` on the main thread, before the e
 | `[SaveWrite]` | `0x742A95`, `0xAB10F6`, `0xAB12AF`, `0xAB134E`, `0xAB1363`, `0xAB1410` | call | save pipeline calls to `0xAB1030`, `0xAAE950`, `0xAAC110`, `0xAB0F80`, `0xAB0E80`, `0xAAF5F0` (read) |
 | `[StartSplash]` (docs/2296) | `0xEC8482` (18 bytes, 5 changed), `0xEC7C6E` (5) | byte patch | start screen: wakes the script at every start step instead of after its animations |
 | `[TuneCache]` (docs/2300) | `0x73C75B` (2 bytes, 1 changed), `0x73C7C0` | byte patch, detour | tuning cache: allowed with mods that change tuning, whose packages go into its signature |
+| `[CasCache]` (docs/2301) | `0x5AEDF0` (calls `0x5A3BA0`, `0x5A4270`) | detour | the table of clothes and hair: read from `ts3native\casparts.bin` while the packages are the same |
 | `[SaveFlush]` | `0xAAFD8A`, `0xAAF737`, `0xAB16ED` | call | calls to `SAVE_FLUSH 0xAAF4B0` and the load copy |
 | `[Decompress]` | `0x4EC065` | call | `call 0x4EB3B0` -> `RefpackHook`; never touches `0x4EB3B0` itself |
 | `[Alloc]` | `0x4E69D0`, `0x4E6A20`, `0x4E5920`, `0x4E5CB0` | detour | EA heap Malloc, Memalign, Free, Shutdown |

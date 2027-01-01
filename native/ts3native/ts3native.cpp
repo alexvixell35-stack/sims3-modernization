@@ -7068,6 +7068,7 @@ static bool CostStubsWanted(bool routeBudget, int asyncMode) {
 #include "pkgprobe.cpp"    // docs/549 §4: [PkgProbe] resource manager probe (log only) + RemoveFix, off by default
 #include "audiodup.cpp"    // docs/549 §5: [AudioStateDup] audio state duplicate-key node leak, off by default
 #include "tunecache.cpp"  // docs/2300: [TuneCache] the tuning cache with mods that change tuning
+#include "cascache.cpp"  // docs/2301: [CasCache] the clothing table kept between starts
 #include "startsplash.cpp"  // docs/2296: [StartSplash] the start does not wait for the pictures of the start screen
 #include "wastar.cpp"      // docs/67 §30: [EaCrashFixes] WorldAStarRefs
 #include "eadiag.cpp"      // docs/234: [EaDiag] ProductGate log-only hooks, EA app 1.69.47 build only (empty on Steam)
@@ -7330,6 +7331,7 @@ static void Run(HMODULE self) {
         keepLog = ApplyAdaptDiag(ini) || keepLog;       // docs/316: after hitch summary / stall watch / ModTime / PcCheck (turns their thresholds; off)
         InstallRouteSpeed(ini);  // docs/663: after [RouteSnap] (tree-write sequence) and [RouteGate] (the Q table clear stub)
         InstallTuneCache(ini);  // docs/2300: 0x73C75B, 0x73C7C0, nobody else's
+        InstallCasCache(ini);  // docs/2301: 0x5AEDF0, nobody else's
         InstallStartSplash(ini);  // docs/2296: 0xEC8482, 0xEC7C6E, nobody else's
         InstallSmoothCut(ini);   // docs/676 §15: one call site of its own (0x6676CE), nobody else's
         InstallWorkerHold(ini);  // docs/673: after InstallPlanCand (g_pccSplit) and [RouteAsync] (g_lockOrig)

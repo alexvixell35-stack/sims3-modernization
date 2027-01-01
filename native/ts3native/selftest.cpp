@@ -13507,6 +13507,7 @@ static void TestP5() {
 #include "imgguard-test.h"  // TestImageGuard ([ImageGuard], docs/232 Run 8d, EA port)
 #include "wastar-test.h"  // TestWorldAStarRefs ([EaCrashFixes] WorldAStarRefs, docs/67 §30)
 #include "tunecache-test.h"  // TestTuneCache ([TuneCache], docs/2300)
+#include "cascache-test.h"  // TestCasCache ([CasCache], docs/2301)
 #include "startsplash-test.h"  // TestStartSplash ([StartSplash], docs/2296)
 #include "earlyout-test.h"  // TestEarlyOut ([RouteEarlyOut] probe, docs/142)
 #include "routephases-test.h"  // TestRouteJobPhases ([RouteJobPhases], docs/150 §7)
@@ -15117,6 +15118,7 @@ int main(int argc, char** argv) {
     TestMintPairs();  // docs/139 §3 pair census
     TestS3ssCompat();  // docs/539 §22
     TestTuneCache();
+    TestCasCache();
     TestStartSplash();
     TestEaCrashFixes();
     TestImageGuard();
