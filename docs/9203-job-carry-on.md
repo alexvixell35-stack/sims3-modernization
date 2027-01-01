@@ -81,9 +81,9 @@ stress limit for hunger is -62). The file is the same on every branch that has i
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0. `doctorcarryon-force` also proves, with the switch on, that a reaction only delays the next
-patient while a click and the home button end the help (op `marks`), and the whole way (op `way`): the click on the map tag, EA's own setup
-and walk, the first patient, a break outside, the way back, the next patient. Op `way` reads FIXED only if the walk was still in the queue at a look
-on the lot, at the first arrival once and at the second twice. Op `pushed` (also in `stylistcarryon-force`, for the way back) lets a
+patient while a click and the home button end the help (op `marks`). The whole
+way in one piece (the click on the map tag, EA's own walk, a break, the way back; op `way`) is NOT shown: three runs ended before the doctor
+arrived, because the test Sim dropped the order and did something else. The op stays in the agent, the repro no longer runs it. Op `pushed` (also in `stylistcarryon-force`, for the way back) lets a
 reaction, a click or a cancel take our step off the queue; its kinds `begun`, `gone` and `late` are a click on the cross in the middle of the talk, when the
 patient has just stopped asking, and before a reaction. Op `missed` lets three steps in a row fail, op `far` puts one on another lot on EA's list. Op `plans` asks the question of the end of a job; that the doctor then goes
 back to work is not covered by a forced test.

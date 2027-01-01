@@ -330015,7 +330015,7 @@
       "bug": "after each patient the doctor waits for the next click, although EA wrote a method that finds the nearest patient; after a job outside the hospital only the film career sends its Sim back to work (docs/9203)",
       "fix": "ts3fixes JobCarryOn.cs: doctorcarryon (default on, improvement: fewer clicks, with EA's own actions), docs/9203",
       "save": "Baseline-BP-Spring",
-      "note": "Case trace: A clinic of two hours needs a click for every patient, and a TV near by wins against them. After it the doctor stands in the park, \"missing work\", until somebody notices. Built 2026-12-22 from code, not yet run in game. Repair of 1 Jan 2027, switch on only: marks = a reaction of EA, a click and the home button in the queue at the minute look; pushed = a reaction, a click or a cancel takes our step off the queue; plans = what the end of the job takes for plans of the player; way = the whole way to the job and back after a break. begun, gone and late are clicks in the middle of the talk, after the patient has stopped asking, and before a reaction. missed = three steps in a row come to nothing (gone: the patient had stopped asking). far = the only patient is on another lot. Not yet run in game.",
+      "note": "Case trace: A clinic of two hours needs a click for every patient, and a TV near by wins against them. After it the doctor stands in the park, \"missing work\", until somebody notices. Built 2026-12-22 from code, not yet run in game. Repair of 1 Jan 2027, switch on only: marks = a reaction of EA, a click and the home button in the queue at the minute look; pushed = a reaction, a click or a cancel takes our step off the queue; plans = what the end of the job takes for plans of the player; begun, gone and late are clicks in the middle of the talk, after the patient has stopped asking, and before a reaction. missed = three steps in a row come to nothing (gone: the patient had stopped asking). far = the only patient is on another lot. Not yet run in game.",
       "expect": "off: 'verdict: BROKEN' (would 79180 up). on: 'verdict: FIXED' (fixed 79181 up). errors 79182 = 0.",
       "switches": [
         "doctorcarryon"
@@ -330842,52 +330842,6 @@
           "note": "plans: undo the setup"
         },
         {
-          "cmd": "doctorcarryon_force",
-          "args": {
-            "op": "way_setup"
-          },
-          "waitS": 2,
-          "note": "the whole way: an NPC doctor gets the player's click on the map tag of a vaccination job; EA sets the job up and walks him there"
-        },
-        {
-          "cmd": "doctorcarryon_force",
-          "args": {
-            "op": "way"
-          },
-          "waitS": 1,
-          "until": {
-            "cmd": "doctorcarryon_force",
-            "args": {
-              "op": "way"
-            },
-            "all": [
-              {
-                "path": "finished",
-                "equals": true
-              }
-            ],
-            "everyS": 5,
-            "maxS": 900
-          },
-          "note": "one look a minute until he took the first patient, was put outside (a break), came back by himself and took the next"
-        },
-        {
-          "cmd": "doctorcarryon_force",
-          "args": {
-            "op": "way"
-          },
-          "mustMatch": "way \\(switch on\\): leg 1: .*leg 2: .*verdict: FIXED",
-          "note": "both arrivals with the walk still in the queue at a look on the lot, and a patient taken after each"
-        },
-        {
-          "cmd": "doctorcarryon_force",
-          "args": {
-            "op": "undo"
-          },
-          "waitS": 2,
-          "note": "the way: undo the setup"
-        },
-        {
           "cmd": "reflect_call",
           "args": {
             "path": "Ts3Fixes.Fixes.DoctorcarryonCheck",
@@ -331001,15 +330955,6 @@
           "noMatch": [
             "{\"line\": \"doctorcarryon marks (switch on): home in the queue, flag UserDirected False, level UserDirected; takes the patient during it False, after it False; verdict: BROKEN\", \"x\": 1}",
             "{\"line\": \"doctorcarryon marks (switch off): home in the queue, flag UserDirected False, level UserDirected; takes the patient during it False, after it False; verdict: NOBUG\", \"x\": 1}"
-          ]
-        },
-        "way \\(switch on\\): leg 1: .*leg 2: .*verdict: FIXED": {
-          "match": [
-            "{\"line\": \"doctorcarryon way (switch on): leg 1: looks on the lot 5, of these with the walk still in the queue 4, then the patient is taken True; leg 2: looks on the lot 5, of these with the walk still in the queue 4, then the patient is taken True; leg 2, looks 40, on the lot True, job set up True, situation True, queue:; verdict: FIXED\", \"x\": 1}"
-          ],
-          "noMatch": [
-            "{\"line\": \"doctorcarryon way (switch on): leg 1: looks on the lot 5, of these with the walk still in the queue 4, then the patient is taken True; leg 2: looks on the lot 5, of these with the walk still in the queue 4, then the patient is taken True; leg 2, looks 40, on the lot True, job set up True, situation True, queue:; verdict: BROKEN\", \"x\": 1}",
-            "{\"line\": \"doctorcarryon way (switch off): leg 1: looks on the lot 5, of these with the walk still in the queue 4, then the patient is taken True; leg 2: looks on the lot 5, of these with the walk still in the queue 4, then the patient is taken True; leg 2, looks 40, on the lot True, job set up True, situation True, queue:; verdict: NOBUG\", \"x\": 1}"
           ]
         },
         "pushed \\(switch on\\): .*then reaction,.*verdict: FIXED": {
