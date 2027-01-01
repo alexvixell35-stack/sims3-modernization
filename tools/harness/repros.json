@@ -316926,6 +316926,1032 @@
     }
   },
   {
+    "id": "tripclothes-force",
+    "bug": "work clothes changed by the player are lost after a trip (docs/12700)",
+    "fix": "ts3fixes TripClothes.cs: tripclothes (default on, EA bug fix), docs/12700",
+    "save": "any world",
+    "note": "A town with a hospital. Two test Sims per trip are made. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A copy with a job and work clothes is merged into another Sim and thrown away, once as on the way home and once as on the way out. off: the Sim has no work clothes left, BROKEN. on: all of them, FIXED.",
+    "switches": [
+      "tripclothes"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripclothes": false
+        },
+        "mustMatch": "\"tripclothes\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripClothesCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripClothesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripclothes": true
+        },
+        "mustMatch": "\"tripclothes\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripClothesCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripClothesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripClothesCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripclothes": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "tripclothes force (switch off): way home: work clothes left none, everyday kept True; way out: work clothes left none, everyday kept True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "tripclothes force (switch on): way home: work clothes left all, everyday kept True; way out: work clothes left all, everyday kept True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tripclothes result (switch off): would 122970=1, done 122971=0, errors 122972=0"
+        ],
+        "noMatch": [
+          "tripclothes result (switch off): would 122970=0, done 122971=0, errors 122972=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "tripclothes force (switch on): way home: work clothes left all, everyday kept True; way out: work clothes left all, everyday kept True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "tripclothes force (switch on): way home: work clothes left all, everyday kept True; way out: work clothes left all, everyday kept True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "tripclothes result (switch on): would 122970=0, done 122971=1, errors 122972=0"
+        ],
+        "noMatch": [
+          "tripclothes result (switch on): would 122970=0, done 122971=1, errors 122972=2",
+          "tripclothes result (switch on): would 122970=0, done 122971=0, errors 122972=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "deathchess-force",
+    "bug": "a chess match with Death that nobody won brings the dead Sim back (docs/12700)",
+    "fix": "ts3fixes TripClothes.cs: deathchess (default on, EA bug fix), docs/12700",
+    "save": "any world",
+    "note": "A chess table is bought. Chairs are added to it if it has none (a dining chair must exist in the town). Three dead test Sims with graves are made in the first step; Death, the challenger and a third Sim in the second. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Death looks at the empty chair while the challenger has his order, after an hour, and with the order cancelled; a third Sim asks for the chair. Then a match ends without a winner, one is won by the challenger, and one ends without a winner after a load. off: Death stops at once, the chair is free for anybody and the dead Sim comes back, BROKEN. on: he waits, the chair is kept, and the first match brings nobody back, FIXED. Both arms: the won match and the loaded one bring the dead back.",
+    "switches": [
+      "deathchess"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "ChessTable",
+          "name": "chess table",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a chess table on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deathchess": false
+        },
+        "mustMatch": "\"deathchess\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathChessCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DeathChessCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"force\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathChessCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathChessCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deathchess": true
+        },
+        "mustMatch": "\"deathchess\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathChessCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DeathChessCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"force\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathChessCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathChessCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathChessCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deathchess": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "deathchess force (switch off): a third Sim may take the chair True; Death stops: challenger on his way True, after an hour True, order cancelled True; the dead come back: nobody won True, challenger won True, after a load True, ended by EA's code True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "deathchess force (switch on): a third Sim may take the chair False; Death stops: challenger on his way False, after an hour True, order cancelled True; the dead come back: nobody won False, challenger won True, after a load True, ended by EA's code True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "deathchess result (switch off): would 122980=1, done 122981=0, errors 122982=0"
+        ],
+        "noMatch": [
+          "deathchess result (switch off): would 122980=0, done 122981=0, errors 122982=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "deathchess force (switch on): a third Sim may take the chair False; Death stops: challenger on his way False, after an hour True, order cancelled True; the dead come back: nobody won False, challenger won True, after a load True, ended by EA's code True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "deathchess force (switch on): a third Sim may take the chair False; Death stops: challenger on his way False, after an hour True, order cancelled True; the dead come back: nobody won False, challenger won True, after a load True, ended by EA's code True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "deathchess result (switch on): would 122980=0, done 122981=1, errors 122982=0"
+        ],
+        "noMatch": [
+          "deathchess result (switch on): would 122980=0, done 122981=1, errors 122982=2",
+          "deathchess result (switch on): would 122980=0, done 122981=0, errors 122982=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "deathchess make (switch off): ready True"
+        ],
+        "noMatch": [
+          "deathchess make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lostmemories-force",
+    "bug": "the memories of a new sibling, of copied homework and of a night at somebody's house never appear (docs/12700)",
+    "fix": "ts3fixes TripClothes.cs: lostmemories (default on, EA bug fix), docs/12700",
+    "save": "any world",
+    "note": "Memories must be on in the options. The family needs a pupil, a second teen or grown Sim at home, a grown Sim who is not that one (may be the selected Sim), and one more family Sim if the pupil is not the guest. The town needs a home with one grown person. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A family Sim is put on the lot of a home with one grown person; then the game's events for a birth (twice, for both parents), for copied homework (three times) and for waking up (twice, and once at home) are sent. off: no page, BROKEN. on: one page each, none at home, FIXED. Both arms: the parent's own page \"gave birth\" comes, which shows that the events arrive.",
+    "switches": [
+      "lostmemories"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lostmemories": false
+        },
+        "mustMatch": "\"lostmemories\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LostMemoriesCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LostMemoriesCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LostMemoriesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lostmemories": true
+        },
+        "mustMatch": "\"lostmemories\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LostMemoriesCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LostMemoriesCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LostMemoriesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LostMemoriesCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lostmemories": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "lostmemories force (switch off): new pages: sibling 0, homework 0, night 0; at home 0, the parent's own page 1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "lostmemories force (switch on): new pages: sibling 1, homework 1, night 1; at home 0, the parent's own page 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lostmemories result (switch off): would 122990=1, done 122991=0, errors 122992=0"
+        ],
+        "noMatch": [
+          "lostmemories result (switch off): would 122990=0, done 122991=0, errors 122992=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "lostmemories force (switch on): new pages: sibling 1, homework 1, night 1; at home 0, the parent's own page 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "lostmemories force (switch on): new pages: sibling 1, homework 1, night 1; at home 0, the parent's own page 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "lostmemories result (switch on): would 122990=0, done 122991=1, errors 122992=0"
+        ],
+        "noMatch": [
+          "lostmemories result (switch on): would 122990=0, done 122991=1, errors 122992=2",
+          "lostmemories result (switch on): would 122990=0, done 122991=0, errors 122992=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "lostmemories make (switch off): ready True"
+        ],
+        "noMatch": [
+          "lostmemories make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gossipquiet-force",
+    "bug": "gossip pop-ups from two townspeople who are not played (docs/12700)",
+    "fix": "ts3fixes TripClothes.cs: gossipquiet (default on, EA bug fix), docs/12700",
+    "save": "any world",
+    "note": "The selected Sim and one more family Sim, child or older. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Two test Sims gossip about a family Sim, then one of them with the selected Sim, then the first one tells news that has words of its own for a family-minded speaker, and at last one who knows a trait tells the other. off: the first talk shows a notice, BROKEN. on: it does not, FIXED. Both arms: the talk with the selected Sim shows one, the listener learns the speaker's own trait, and the known trait is passed on.",
+    "switches": [
+      "gossipquiet"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gossipquiet": false
+        },
+        "mustMatch": "\"gossipquiet\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GossipQuietCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GossipQuietCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gossipquiet": true
+        },
+        "mustMatch": "\"gossipquiet\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GossipQuietCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GossipQuietCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GossipQuietCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gossipquiet": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "gossipquiet force (switch off): notices: two neighbours 1, with the selected Sim 1; speaker knows a trait True, listener learned it True, learned the speaker's own trait True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "gossipquiet force (switch on): notices: two neighbours 0, with the selected Sim 1; speaker knows a trait True, listener learned it True, learned the speaker's own trait True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gossipquiet result (switch off): would 123000=1, done 123001=0, errors 123002=0"
+        ],
+        "noMatch": [
+          "gossipquiet result (switch off): would 123000=0, done 123001=0, errors 123002=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "gossipquiet force (switch on): notices: two neighbours 0, with the selected Sim 1; speaker knows a trait True, listener learned it True, learned the speaker's own trait True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "gossipquiet force (switch on): notices: two neighbours 0, with the selected Sim 1; speaker knows a trait True, listener learned it True, learned the speaker's own trait True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "gossipquiet result (switch on): would 123000=0, done 123001=1, errors 123002=0"
+        ],
+        "noMatch": [
+          "gossipquiet result (switch on): would 123000=0, done 123001=1, errors 123002=2",
+          "gossipquiet result (switch on): would 123000=0, done 123001=0, errors 123002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "shortseason-force",
+    "bug": "no anniversary any more for a day that the shortened season does not have (docs/12700)",
+    "fix": "ts3fixes TripClothes.cs: shortseason (default on, EA bug fix), docs/12700",
+    "save": "any world",
+    "note": "Seasons (EP8) installed and the running season on. Clock and season length are put back in the same step. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The running season gets 7 days and the game is asked day by day. off: married on day 10 or 7 is never celebrated, BROKEN. on: on day 6, once, FIXED. Both arms: day 4 is celebrated on day 4. In a season cut while it runs, off celebrates three days in a row, on once. An anniversary that was already celebrated before the cut, and a couple who married in this very season, get no second one and no first one: off both celebrate every day until the end.",
+    "switches": [
+      "shortseason"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shortseason": false
+        },
+        "mustMatch": "\"shortseason\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShortSeasonCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShortSeasonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shortseason": true
+        },
+        "mustMatch": "\"shortseason\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShortSeasonCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShortSeasonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "shortseason": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "shortseason force (switch off): season of 7 days (0 to 6), celebrated on day: married on 4 4, on 10 never, on 7 never; season cut on day 8, married on 12: 8+9+10; cut to 3 after day 4: celebrated on 4 then 5+6 (3), just married 5+6 (2); verdict: BROKEN"
+        ],
+        "noMatch": [
+          "shortseason force (switch on): season of 7 days (0 to 6), celebrated on day: married on 4 4, on 10 6, on 7 6; season cut on day 8, married on 12: 8; cut to 3 after day 4: celebrated on 4 then never (1), just married never (0); verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "shortseason result (switch off): would 123010=1, done 123011=0, errors 123012=0"
+        ],
+        "noMatch": [
+          "shortseason result (switch off): would 123010=0, done 123011=0, errors 123012=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "shortseason force (switch on): season of 7 days (0 to 6), celebrated on day: married on 4 4, on 10 6, on 7 6; season cut on day 8, married on 12: 8; cut to 3 after day 4: celebrated on 4 then never (1), just married never (0); verdict: FIXED"
+        ],
+        "noMatch": [
+          "shortseason force (switch on): season of 7 days (0 to 6), celebrated on day: married on 4 4, on 10 6, on 7 6; season cut on day 8, married on 12: 8; cut to 3 after day 4: celebrated on 4 then never (1), just married never (0); verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "shortseason result (switch on): would 123010=0, done 123011=1, errors 123012=0"
+        ],
+        "noMatch": [
+          "shortseason result (switch on): would 123010=0, done 123011=1, errors 123012=2",
+          "shortseason result (switch on): would 123010=0, done 123011=0, errors 123012=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
