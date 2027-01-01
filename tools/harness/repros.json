@@ -316930,7 +316930,7 @@
     "bug": "photos in a smartphone, its ringtone and its silence are gone after a trip or a move to another town (docs/12703)",
     "fix": "ts3fixes PhoneKeeps.cs: phonekeeps (default on, EA bug fix), docs/12703",
     "save": "any world",
-    "note": "University Life (EP9) installed, any town. Built 2026-12-31 from code, not yet run in game.",
+    "note": "University Life (EP9) installed, any town. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2424a).",
     "expect": "A test Sim's pocket with a smartphone (2 photos, a ringtone, silenced) and one more photo goes through the game's own store and back. off: no photo in the phone and it rings again, BROKEN. on: 2 photos, ringtone and silence as before, FIXED. Then the phone arrives for a Sim who holds one with room for one more photo: off: its photos are gone. on: one moves over, the other is in the pocket. Last the way home from a trip: off: the game takes both photos out of the phone (a played Sim has them in the pocket then; the test Sim is not played, and the game throws photos in such a pocket away). on: both are in the phone.",
     "switches": [
       "phonekeeps"
@@ -317095,7 +317095,7 @@
     "bug": "leftovers with an added herb have no herb after a trip or a move to another town (docs/12703)",
     "fix": "ts3fixes PhoneKeeps.cs: herbkeeps (default on, EA bug fix), docs/12703",
     "save": "any world",
-    "note": "Any town. The herb data is in the base game. Source PhoneKeeps.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Any town. The herb data is in the base game. Source PhoneKeeps.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2424a).",
     "expect": "A dish with perfect basil and one without go through the pocket's store and back, as group meals and as single plates. off: no basil, BROKEN. on: perfect basil on the one that had it, FIXED. The other one has none in both arms.",
     "switches": [
       "herbkeeps"
@@ -317260,7 +317260,7 @@
     "bug": "nobody knows which cat caught an animal, fish or beetle after a trip or a move to another town (docs/12703)",
     "fix": "ts3fixes PhoneKeeps.cs: catchkeeps (default on, EA bug fix), docs/12703",
     "save": "any world",
-    "note": "Pets (EP5) installed, any town. The played Sim stands in for the cat. Source PhoneKeeps.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, any town. The played Sim stands in for the cat. Source PhoneKeeps.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2424a).",
     "expect": "A small animal, a fish and a beetle go through the pocket's store and back. off: caught by nobody, BROKEN. on: caught by the same one, and by the new id after a move that gave one, FIXED. Prey that was never caught stays so in both arms.",
     "switches": [
       "catchkeeps"

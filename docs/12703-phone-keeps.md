@@ -1,6 +1,6 @@
 # 12703. A phone that loses its photos on a trip, and two smaller things (2027-01-01)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/PhoneKeeps.cs` and `PhoneKeepsChecks.cs`. No tuning file changes, no new types in a save.
+Status: proven in game 2027-01-01 (forced run solo-2424a). Sources `mods/ts3fixes/src/PhoneKeeps.cs` and `PhoneKeepsChecks.cs`. No tuning file changes, no new types in a save.
 Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -41,3 +41,16 @@ On a trip the game also puts back the worn skin, the ringtone and whether the ph
 ## Test
 
 `phonekeeps-force`, `herbkeeps-force` and `catchkeeps-force`, each in one step with a Sim of their own. The pocket goes through the game's own store for pockets and back, so the game makes the new objects and calls `Inventory.ImportContent`. No trip is made. `phonekeeps` then runs `CreateSimInventories` for a Sim who holds a phone with room for one more photo, and last the game's step before the way home, for a made-up trip with only the test Sim, and the pocket's store and back again. `herbkeeps` sends a dish with and one without a herb, as a group meal and as single plates. `catchkeeps` sends a small animal, a fish and a beetle three times: caught, caught by one who gets a new id, and never caught.
+
+## Result (2027-01-01, run solo-2424a)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `phonekeeps` | Two photos in the phone: none left after the pocket was stored and read back, and it rings again | Both are in the phone, ringtone and silence kept. Way home from a trip: 2 stay in the phone |
+| `phonekeeps`, a phone is there already | Keeps its one photo, the others are lost | Takes photos until it is full (2), the rest goes to the pocket, settings are taken over |
+| `herbkeeps` | The dish with perfect basil has none afterwards, group meal and single plate | It still has perfect basil, and the dish without stays without |
+| `catchkeeps` | Small animal, fish and beetle: caught by nobody | Caught by the same cat, also when the cat got a new number in a move. What nobody caught stays so |
+
+Forced: the pocket's own store and read steps were called with test things. No real trip or move was played. Not seen in a natural run.
