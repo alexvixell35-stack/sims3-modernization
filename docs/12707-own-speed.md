@@ -1,6 +1,6 @@
 # 12707. Less time in our own fixes (2027-01-01)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/OwnSpeed.cs` and `OwnSpeedChecks.cs`, and small changes in the files named below. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: proven in game 2027-01-01 (forced run solo-2422a). Sources `mods/ts3fixes/src/OwnSpeed.cs` and `OwnSpeedChecks.cs`, and small changes in the files named below. No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -9,7 +9,7 @@ Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/OwnSpeed.cs
 
 Only `detailpriotick` can give another answer than before, so only it has a switch.
 
-**Open:** how many lots ask in one tick is not counted yet. An estimate from the code says about 5 at top speed. The `later` step prints the real number (`asks per look`) and `force` the time per lot both ways. If the number is near 1, `detailpriotick` saves nothing and comes out again.
+**Counted in game (1 Jan 2027):** about 30 lots ask in one tick, not the 5 that the code suggested. See the result at the end.
 
 ## What was slow
 
@@ -38,3 +38,15 @@ Read and left alone: `Autonomy.Update` and `CalculateSimEnvironmentScore` (about
 ## Test
 
 `detailpriotick-force`: `force` asks for every lot of the town through the game's own method and compares with the game's own rule, `later` reads what the game asked by itself in the time between. `names`, `moodlets`, `bathroom` and `uselists` compare the answers and time old against new, in both orders.
+
+## Result (2027-01-01, run solo-2422a)
+
+Sunset Valley, normal speed, household of six, simler90's core installed. No errors, no wrong answers against a fresh look.
+
+| | Off | On |
+|---|---|---|
+| All 92 lots asked once | household looked through 92 times | once |
+| One lot | 3.1-3.4 us | 0.25-0.26 us from the list |
+| The game's own asks during the check | looked through again within a tick 16,692 of 17,823 times | never; 30.1 asks per look |
+
+30 asks a tick at 2.8-3.1 us each are about 0.09 ms saved per tick with six members. The estimate of 5 asks per tick was too low, so `detailpriotick` stays. `bathroomwait`: in all 1,558 passes of the on arm the bladder ended the question, so the reasons (2.3-3.7 us a Sim) were never needed. By slot a switch costs 61 ns, by name 196 ns. The time of whole frames was not measured.

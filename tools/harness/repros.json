@@ -316930,7 +316930,7 @@
     "bug": "our own fix looks through the played household again for every lot in the same tick (docs/12707)",
     "fix": "ts3fixes OwnSpeed.cs: detailpriotick (default on, speed of our own fix), docs/12707",
     "save": "any world",
-    "note": "Any town with 10 lots or more, the played household at home. detailprioexact is on and detailprio is off (the defaults). The last four steps time old against new and do not depend on the switch: read the ns. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Any town with 10 lots or more, the played household at home. detailprioexact is on and detailprio is off (the defaults). The last four steps time old against new and do not depend on the switch: read the ns. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2422a).",
     "expect": "Every lot is asked through the hooked method, as Lot.Simulate does. off: the household is looked through again for every lot, BROKEN. on: once for all lots, FIXED. No wrong answer against the game's own rule in either arm.",
     "switches": [
       "detailpriotick"
