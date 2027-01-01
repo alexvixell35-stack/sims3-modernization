@@ -258,6 +258,7 @@ namespace Ts3Agent
             foreach (Sim s in Household.ActiveHousehold.Sims)
                 if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant && s.Parent == null && !s.IsSleeping) { mine = s; break; }
             if (mine == null) throw new McpException("sale: no grown Sim of the played family is free");
+            FzbLetGo();
             sFzbSims[0].SetPosition(sFzbHome);
             sFzbSims[0] = mine;
             sFzbHome = mine.Position;
@@ -275,6 +276,24 @@ namespace Ts3Agent
 
         // A townsperson with a home, so that nobody sends him away in the middle of the purchase.
         static readonly List<Sim> sFzbHeld = new List<Sim>();
+        static AlarmHandle sFzbHoldAlarm = AlarmHandle.kInvalidHandle;
+
+        // The seller is put (back) beside the stand: EA sends a townsperson with nothing to do home.
+        static void FzbHold()
+        {
+            Sim s = sFzbHeld.Count == 0 ? null : sFzbHeld[0];
+            if (s == null || s.HasBeenDestroyed || sFzbStand == null || s.LotCurrent == sFzbStand.LotCurrent) return;
+            s.InteractionQueue.CancelAllInteractions();
+            s.Posture = s.Standing;
+            s.SetPosition(sFzbStand.GetPositionOfSlot(Slot.RoutingSlot_1));
+        }
+
+        static void FzbLetGo()
+        {
+            if (sFzbHoldAlarm != AlarmHandle.kInvalidHandle) AlarmManager.Global.RemoveAlarm(sFzbHoldAlarm);
+            sFzbHoldAlarm = AlarmHandle.kInvalidHandle;
+        }
+
 
         static Sim FzbGuest(Sim owner)
         {
@@ -398,7 +417,8 @@ namespace Ts3Agent
                     sFzbSims[0] = FzbGuest(null); sFzbSims[1] = FzbGuest(sFzbSims[0]);
                     foreach (Sim x in sFzbSims) { x.Autonomy.IncrementAutonomyDisabled(); sFzbHeld.Add(x); }  // the seller must not wander off before the look
                     sFzbHome = sFzbSims[0].Position;
-                    sFzbSims[0].SetPosition(sFzbStand.GetPositionOfSlot(Slot.RoutingSlot_1));
+                    FzbHold();
+                    sFzbHoldAlarm = AlarmManager.Global.AddAlarmRepeating(0.25f, TimeUnit.Minutes, FzbHold, 0.25f, TimeUnit.Minutes, "Ts3Agent.standhold", AlarmType.NeverPersisted, null);
                     break;
                 }
                 case "resortstandfood":
@@ -514,7 +534,7 @@ namespace Ts3Agent
                 case "resortstandowner":
                 {
                     Type c = typeof(ResortStaffedObjectComponent), buy = typeof(ResortFoodStand).GetNestedType("Buy_FoodFromResortFoodStand", kFzbAll), def = buy.GetNestedType("Definition", kFzbAll);
-                    if (sFzbSims[0].LotCurrent != sFzbStand.LotCurrent) throw new McpException("resortstandowner_force: the seller is not at the stand");
+                    if (sFzbSims[0].LotCurrent != sFzbStand.LotCurrent) throw new McpException("resortstandowner_force: the seller is not at the stand (on a lot " + (sFzbSims[0].LotCurrent != null && !sFzbSims[0].LotCurrent.IsWorldLot) + ", does " + (sFzbSims[0].CurrentInteraction == null ? "nothing" : sFzbSims[0].CurrentInteraction.GetType().Name) + ", " + (int)sFzbSims[0].GetDistanceToObject(sFzbStand) + " m away, the stand on a lot " + (sFzbStand.LotCurrent != null && !sFzbStand.LotCurrent.IsWorldLot) + ")");
                     Dictionary<ObjectGuid, ResortWorker.WorkerInfo> all = (Dictionary<ObjectGuid, ResortWorker.WorkerInfo>)FzbGet(ResortWorker.Instance, typeof(ResortWorker), "mWorkerInfo");
                     ResortWorker.WorkerInfo w = all[sFzbStand.ObjectId];
                     ulong current = w.CurrentSimDescriptionID;
@@ -551,6 +571,7 @@ namespace Ts3Agent
         static void FzbUndo()
         {
             FzbSaleUndo();
+            FzbLetGo();
             foreach (Sim x in sFzbHeld) if (x != null && !x.HasBeenDestroyed) x.Autonomy.DecrementAutonomyDisabled();
             sFzbHeld.Clear();
             if (sFzbMenu != null && sFzbStand != null) FzbSet(sFzbStand, typeof(ResortFoodStand), "mFoodDrinkQuality", sFzbMenu);
