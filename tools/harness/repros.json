@@ -128480,6 +128480,13 @@
         "note": "on"
       },
       {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.WooHooSnapCheck",
@@ -128489,9 +128496,35 @@
         },
         "mustMatch": "bedgo .*: ready True",
         "max": 900,
-        "waitS": 60,
+        "waitS": 2,
         "timeoutS": 60,
         "note": "a grown Sim is told to lie down in a double bed"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.WooHooSnapCheck",
+            "args": [
+              "bedblock"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "side closed True"
+            }
+          ],
+          "everyS": 4,
+          "maxS": 180,
+          "hollow": "\"bedblock\" was not ready in time"
+        }
       },
       {
         "cmd": "reflect_call",
@@ -128503,7 +128536,7 @@
         },
         "mustMatch": "bedblock .*side closed True",
         "max": 900,
-        "waitS": 5,
+        "waitS": 2,
         "timeoutS": 60,
         "note": "a bookcase on the side the Sim lies on"
       },
@@ -128517,9 +128550,35 @@
         },
         "mustMatch": "bedload .*closed for the game True.*verdict: FIXED",
         "max": 900,
-        "waitS": 30,
+        "waitS": 2,
         "timeoutS": 60,
         "note": "the game's answer, the load, the answer after it, and the order to get up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.WooHooSnapCheck",
+            "args": [
+              "bedlook"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (FIXED|BROKEN|SETUP)"
+            }
+          ],
+          "everyS": 4,
+          "maxS": 120,
+          "hollow": "\"bedlook\" was not ready in time"
+        }
       },
       {
         "cmd": "reflect_call",
@@ -128573,7 +128632,7 @@
           "woohoosnap bedblock (woohoosnaphh on): the Sim lies in the bed True, side closed True"
         ],
         "noMatch": [
-          "woohoosnap bedblock (woohoosnaphh on): the Sim lies in the bed False; verdict: WAIT"
+          "woohoosnap bedblock (woohoosnaphh on): the Sim lies in the bed False (queue 1, EnterRelaxing), on the way"
         ]
       },
       "bedload .*closed for the game True.*verdict: FIXED": {

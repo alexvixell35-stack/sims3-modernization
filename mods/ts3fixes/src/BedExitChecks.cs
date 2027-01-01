@@ -66,7 +66,7 @@ namespace Ts3Fixes
             if (what == "bedlook")
             {
                 bool up = BuBedOf(me) == null;
-                if (!up) return "out of bed False; verdict: " + (me.InteractionQueue.Count == 0 ? "BROKEN" : "WAIT");
+                if (!up) return "out of bed False" + (me.InteractionQueue.Count == 0 ? "; verdict: BROKEN" : ", on the way");
                 Vector3 to, fwd;
                 World.FindGoodLocationParams f = new World.FindGoodLocationParams(bed.PositionOnFloor);
                 f.RequiredRoomID = bed.RoomId;
@@ -77,7 +77,7 @@ namespace Ts3Fixes
                 return "out of bed True, can walk in the bedroom " + walks + "; verdict: " + (walks ? "FIXED" : "BROKEN");
             }
             BedData part = BuBedOf(me) == bed ? bed.GetPartContaining(me) : null;
-            if (part == null) return "the Sim lies in the bed False; verdict: WAIT";
+            if (part == null) return "the Sim lies in the bed False (queue " + me.InteractionQueue.Count + ", " + (me.CurrentInteraction == null ? "idle" : me.CurrentInteraction.GetType().Name) + "), on the way";
             if (what == "bedblock")
             {
                 if (block != null) return "the Sim lies in the bed True, side closed True";
