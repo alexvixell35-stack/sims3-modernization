@@ -1,6 +1,6 @@
 # 12717. Five things that are forgotten on the way (2027-01-01)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/MoveKept.cs` and `MoveKeptChecks.cs`. No tuning file changes, no type of ours in a save. Five bugs of the game. Mutation run: skipped.
+Status: proven in game 2027-01-01 (forced run multi-01b). Sources `mods/ts3fixes/src/MoveKept.cs` and `MoveKeptChecks.cs`. No tuning file changes, no type of ours in a save. Five bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -41,3 +41,17 @@ Not covered: graduates and friends who moved before the fix; a pupil who is stil
 ## Test
 
 `pizzakept-force`, `schoolkept-force`, `friendkept-force`, `ringcolour-force` and `nanitemade-force`. Each makes its own things and Sims, writes them with the game's own export and reads them into second ones, in memory and in one step, and takes them away again. For the merge the game's two steps are called in the merge's order; the file and the question around it are left out. No test travels.
+
+## Result (2027-01-01, run multi-01b)
+
+Sunset Valley, simler90's core installed, in one game together with 11 other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `pizzakept` | A leftover box with 4 of 8 slices: full again, no slice can be taken, the fridge refuses it, it never spoils | 4 slices left, a slice can be taken, the fridge takes it, it spoils. A box broken before is mended by the step after a load |
+| `schoolkept` | A graduate of two boarding schools is no graduate any more and starts a career at level 0 | Graduate of both, career start at level 2 as before |
+| `friendkept` | The friend has other traits after a move; in a merge the doll does not find its new owner | Same traits both times, and the doll finds its owner |
+| `ringcolour` | The blue ring is ordinary | Blue, also in a copy. An ordinary one stays ordinary |
+| `nanitemade` | Self-made nanite is wild | Self-made. A wild one stays wild |
+
+Forced: the game's own export and import were called for test objects and Sims. No real trip or move was made.
