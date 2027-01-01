@@ -330204,6 +330204,12 @@
       {
         "cmd": "patches",
         "args": {},
+        "mustMatch": "\"carchirp_cleared\":[1-9]",
+        "note": "ON: after the chirp was started its number is cleared, so a load does not start it again"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
         "mustMatch": "\"carchirp_errors\":0[,}]",
         "note": "errors 0"
       }
