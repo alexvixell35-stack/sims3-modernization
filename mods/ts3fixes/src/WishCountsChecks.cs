@@ -273,11 +273,11 @@ namespace Ts3Fixes
         public static object WishKnownSideCheck(string what) { return WcCheck("wishknownside", what, kKns, KnsForce); }
 
         // ---- perfectplants -------------------------------------------------------------------------------------------------
-        const uint kPplWish = 3631643856u;  // "*Have at least $n different perfect plants"
-        static readonly List<Plant> sPplMade = new List<Plant>();
-        static int sPplNumber = -1;
+        const uint kPpldonWish = 3631643856u;  // "*Have at least $n different perfect plants"
+        static readonly List<Plant> sPpldonMade = new List<Plant>();
+        static int sPpldonNumber = -1;
 
-        static Plant PplGrow(Sim me, IngredientData data, Vector3 near)
+        static Plant PpldonGrow(Sim me, IngredientData data, Vector3 near)
         {
             Ingredient seed = Ingredient.Create(data, Quality.Perfect, true, PlayerDisclosure.Exposed);
             if (seed == null) return null;
@@ -297,22 +297,22 @@ namespace Ts3Fixes
             return p;
         }
 
-        static string PplStep(string what, Sim me)
+        static string PpldonStep(string what, Sim me)
         {
             DreamNodeInstance wish;
-            if (!DreamsAndPromisesManager.sMajorWishes.TryGetValue(kPplWish, out wish)) return "no such lifetime wish; verdict: SETUP";
+            if (!DreamsAndPromisesManager.sMajorWishes.TryGetValue(kPpldonWish, out wish)) return "no such lifetime wish; verdict: SETUP";
             if (what == "clean")
             {
-                if (sPplNumber >= 0) wish.InputNumber = sPplNumber;
-                sPplNumber = -1;
-                foreach (Plant p in sPplMade)
+                if (sPpldonNumber >= 0) wish.InputNumber = sPpldonNumber;
+                sPpldonNumber = -1;
+                foreach (Plant p in sPpldonMade)
                 {
                     if (p == null || p.HasBeenDestroyed) continue;
                     Soil soil = p.GetSoil();
                     p.Destroy();
                     if (soil != null) soil.Destroy();
                 }
-                sPplMade.Clear();
+                sPpldonMade.Clear();
                 WcGiveBack();
                 return "cleaned";
             }
@@ -323,32 +323,32 @@ namespace Ts3Fixes
                 foreach (string kind in new string[] { "Tomato", "Lettuce", "Apple", "Grapes", "Onion", "Potato" })
                 {
                     IngredientData data;
-                    if (sPplMade.Count >= 2 || !IngredientData.NameToDataMap.TryGetValue(kind, out data)) continue;
-                    Plant p = PplGrow(me, data, door + new Vector3(3f * sPplMade.Count, 0f, 0f));
-                    if (p != null) sPplMade.Add(p);
+                    if (sPpldonMade.Count >= 2 || !IngredientData.NameToDataMap.TryGetValue(kind, out data)) continue;
+                    Plant p = PpldonGrow(me, data, door + new Vector3(3f * sPpldonMade.Count, 0f, 0f));
+                    if (p != null) sPpldonMade.Add(p);
                 }
-                return "ready " + (sPplMade.Count == 2) + ": plants made " + sPplMade.Count;
+                return "ready " + (sPpldonMade.Count == 2) + ": plants made " + sPpldonMade.Count;
             }
-            if (sPplMade.Count != 2) return "plants made " + sPplMade.Count + "; verdict: SETUP";
-            Plant one = sPplMade[0], last = sPplMade[1];
+            if (sPpldonMade.Count != 2) return "plants made " + sPpldonMade.Count + "; verdict: SETUP";
+            Plant one = sPpldonMade[0], last = sPpldonMade[1];
             List<Plant> there = new List<Plant>(me.LotHome.GetObjects<Plant>());
             bool found = there.Contains(one) && there.Contains(last), helped = true;
             FieldInfo who = typeof(Plant).GetField("mSimsWhoHelpedGrow", kInstAll);
-            foreach (Plant p in sPplMade) helped &= ((List<SimDescription>)who.GetValue(p)).Contains(me.SimDescription);
+            foreach (Plant p in sPpldonMade) helped &= ((List<SimDescription>)who.GetValue(p)).Contains(me.SimDescription);
             one.QualityLevel = Plant.GetQualityLevelUpperBound(Quality.Perfect);
             one.SetGrowthState(PlantGrowthState.Mature);
             last.SetGrowthState(PlantGrowthState.Planted);
 
             // as many kinds as grow perfectly here now, and one more
-            if (sPplNumber < 0) sPplNumber = wish.InputNumber;
+            if (sPpldonNumber < 0) sPpldonNumber = wish.InputNumber;
             List<string> kinds = new List<string>();
-            foreach (Plant p in there) if (p.GrowthState >= PlantGrowthState.Mature && PplPerfect(p) && !kinds.Contains(p.PlantDef.PlantName)) kinds.Add(p.PlantDef.PlantName);
+            foreach (Plant p in there) if (p.GrowthState >= PlantGrowthState.Mature && PpldonPerfect(p) && !kinds.Contains(p.PlantDef.PlantName)) kinds.Add(p.PlantDef.PlantName);
             bool other = kinds.Contains(one.PlantDef.PlantName) && !kinds.Contains(last.PlantDef.PlantName);
             wish.InputNumber = kinds.Count + 1;
-            WcGive(me, kPplWish);
+            WcGive(me, kPpldonWish);
             SimDescription d = me.SimDescription;
             ActiveDreamNode n = me.DreamsAndPromisesManager.LifetimeWishNode;
-            bool open = n != null && n.PrimitiveId == kPplWish && !n.IsComplete && !d.HasCompletedLifetimeWish;
+            bool open = n != null && n.PrimitiveId == kPpldonWish && !n.IsComplete && !d.HasCompletedLifetimeWish;
             if (!found || !helped || !other || !open) return "ready False: plants on the home lot " + found + ", grown by the Sim " + helped + ", one kind missing " + other + ", wish open " + open + "; verdict: SETUP";
 
             last.QualityLevel = Plant.GetQualityLevelMedian(Quality.Neutral);
@@ -356,14 +356,14 @@ namespace Ts3Fixes
             bool plain = d.HasCompletedLifetimeWish || n.IsComplete;  // not perfect: does not count
             last.SetGrowthState(PlantGrowthState.Planted);
             last.QualityLevel = Plant.GetQualityLevelUpperBound(Quality.Perfect);
-            bool perfect = PplPerfect(last);
+            bool perfect = PpldonPerfect(last);
             last.SetGrowthState(PlantGrowthState.Mature);
             bool paid = d.HasCompletedLifetimeWish || n.IsComplete;
             return "ready " + perfect + ": the last plant ripens; not perfect, wish fulfilled " + plain + "; perfect, wish fulfilled " + paid + ", all there for EA's own count "
                 + (n.RunCheckFunction() == ActiveNodeBase.CheckResult.kMajorDreamComplete) + WcVerdict(!perfect, !plain, !paid);
         }
 
-        public static object PerfectPlantsCheck(string what) { return WcCheck("perfectplants", what, kPpl, PplStep); }
+        public static object PerfectPlantsCheck(string what) { return WcCheck("perfectplants", what, kPpldon, PpldonStep); }
 
         // ---- ltwalreadydone ------------------------------------------------------------------------------------------------
         static readonly List<AcademicDegreeNames> sLadAdded = new List<AcademicDegreeNames>();

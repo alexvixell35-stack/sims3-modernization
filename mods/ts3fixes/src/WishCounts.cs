@@ -22,7 +22,7 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         const int kCwk = 122620;  // countwishkept: wishes thrown away after a part was done (off) / kept (on) / errors
-        const int kPpl = 122630;  // perfectplants: last plants that do not count (off) / counted (on) / errors
+        const int kPpldon = 122630;  // perfectplants: last plants that do not count (off) / counted (on) / errors
         const int kLad = 122640;  // ltwalreadydone: fulfilled wishes left open (off) / completed (on) / errors
 
         const int kKns = 122650;  // wishknownside: wrong answers and wrong numbers shown (off) / put right (on) / errors
@@ -35,7 +35,7 @@ namespace Ts3Fixes
             Patch(typeof(DreamsAndPromisesDelegateFunctions), "FindOutSimIsEvilCheckFunction", node, typeof(KnsHook), "EvilHook", "EvilOrig");
             Patch(typeof(DreamsAndPromisesDelegateFunctions), "LearnSimIsASnobCheckFunction", node, typeof(KnsHook), "SnobHook", "SnobOrig");
             Patch(typeof(DreamsAndPromisesDelegateFunctions), "LearnNTraitsAboutSimCountFunction", node, typeof(KnsHook), "TextHook", "TextOrig");
-            Patch(typeof(DreamsAndPromisesDelegateFunctions), "HaveNDifferentPerfectPlantsFeedbackFunction", new Type[] { typeof(Event), typeof(ActiveDreamNode) }, typeof(PplHook), "PlantsHook", "PlantsOrig");
+            Patch(typeof(DreamsAndPromisesDelegateFunctions), "HaveNDifferentPerfectPlantsFeedbackFunction", new Type[] { typeof(Event), typeof(ActiveDreamNode) }, typeof(PpldonHook), "PlantsHook", "PlantsOrig");
             if (sLtwPromises == null) AppliedLog().Add("ltwalreadydone: not found: DreamsAndPromisesManager.mPromiseNodes");
             else Patch(typeof(DreamsAndPromisesManager), "OnLifetimeWishChanged", Type.EmptyTypes, typeof(LadHook), "ChangedHook", "ChangedOrig");
         }
@@ -158,18 +158,18 @@ namespace Ts3Fixes
         // ---- perfectplants -------------------------------------------------------------------------------------------------
         // Plant.SetGrowthState sends "this plant is mature" before it sets the stage, so the judge of the lifetime wish does not see the plant that caused the
         // question. Here EA's count is made once more with that one plant as mature.
-        static bool PplDone(Plant ripe, ActiveDreamNode node)
+        static bool PpldonDone(Plant ripe, ActiveDreamNode node)
         {
-            if (ripe == null || ripe.GrowthState >= PlantGrowthState.Mature || ripe.PlantDef == null || !PplPerfect(ripe) || node.Owner.LotHome == null || ripe.LotCurrent != node.Owner.LotHome) return false;
+            if (ripe == null || ripe.GrowthState >= PlantGrowthState.Mature || ripe.PlantDef == null || !PpldonPerfect(ripe) || node.Owner.LotHome == null || ripe.LotCurrent != node.Owner.LotHome) return false;
             List<string> kinds = new List<string>();
             foreach (Plant p in node.Owner.LotHome.GetObjects<Plant>())
-                if ((p == ripe || p.GrowthState >= PlantGrowthState.Mature) && p.PlantDef != null && PplPerfect(p) && !kinds.Contains(p.PlantDef.PlantName)) kinds.Add(p.PlantDef.PlantName);
+                if ((p == ripe || p.GrowthState >= PlantGrowthState.Mature) && p.PlantDef != null && PpldonPerfect(p) && !kinds.Contains(p.PlantDef.PlantName)) kinds.Add(p.PlantDef.PlantName);
             return kinds.Contains(ripe.PlantDef.PlantName) && kinds.Count >= node.NodeInstance.InputNumber;
         }
 
-        static bool PplPerfect(Plant p) { return QualityHelper.ComparesTo(Plant.GetQuality(p.QualityLevel), Quality.Perfect, QualityComparison.EqualOrBetter); }
+        static bool PpldonPerfect(Plant p) { return QualityHelper.ComparesTo(Plant.GetQuality(p.QualityLevel), Quality.Perfect, QualityComparison.EqualOrBetter); }
 
-        public class PplHook
+        public class PpldonHook
         {
             public static FeedbackResult PlantsHook(Event e, ActiveDreamNode node)
             {
@@ -178,13 +178,13 @@ namespace Ts3Fixes
                 int[] c = PatchCounters();
                 try
                 {
-                    if (!PplDone(e.TargetObject as Plant, node)) return ea;
-                    if (!ShortcutOn("perfectplants")) { c[kPpl]++; return ea; }
-                    c[kPpl + 1]++;
+                    if (!PpldonDone(e.TargetObject as Plant, node)) return ea;
+                    if (!ShortcutOn("perfectplants")) { c[kPpldon]++; return ea; }
+                    c[kPpldon + 1]++;
                     return new FeedbackResult(true);
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { c[kPpl + 2]++; return ea; }
+                catch (Exception) { c[kPpldon + 2]++; return ea; }
             }
             public static FeedbackResult PlantsOrig(Event e, ActiveDreamNode node) { return null; } // receives HaveNDifferentPerfectPlantsFeedbackFunction
         }
