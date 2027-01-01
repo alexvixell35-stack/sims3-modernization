@@ -40,7 +40,7 @@ shown at once then.
 
 Becoming a SimBot adds a hidden immunity to fire, the cure left it. Genies and imaginary friends lose theirs. Service firefighters keep it.
 
-(1 Jan 2027, not yet run in game) A Sim who has earned it keeps it too: the same hidden trait is the reward of a firefighter level, given at the promotion and never
+(1 Jan 2027, proven in game, run multi-02a) A Sim who has earned it keeps it too: the same hidden trait is the reward of a firefighter level, given at the promotion and never
 again. Asked is every career he has or had, by the highest level reached. EA's own genie cure still takes it from a firefighter; that is
 not changed here.
 
@@ -92,7 +92,7 @@ shutdown was accepted by the queue. `simbotwalkwater` changes an answer only.
 | `simbotfullhome-force` | a household of eight makes a SimBot | service household | own household |
 | `bestfriendarrive-force` | a hidden SimBot without an introduction, then the fix's last step | hidden | selectable |
 | `simbotcurefire-force` | a SimBot is cured | fireproof | not |
-| the same, op `career` (1 Jan 2027, not yet run in game) | a SimBot who is a firefighter of that level is cured | says nothing | fireproof |
+| the same, op `career` (1 Jan 2027, proven in game, run multi-02a) | a SimBot who is a firefighter of that level is cured | says nothing | fireproof |
 | `simbothum-force` | EA's setup runs again with the old sound kept | old sound | new sound |
 | `simbotwalkwater-force` | the walk style of a dive | FrankenSimWalk | ScubaDive |
 | `simbotguards-force` | Repair on a SimBot that is awake | throws | ends |
