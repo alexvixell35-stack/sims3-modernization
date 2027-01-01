@@ -1,6 +1,6 @@
 # 12736. Lists that did not know our own swapped methods (2027-01-01)
 
-Status: built from code, NOT RUN in game. Sources `UnseenFallback.cs`, `UnseenFallbackCore.cs`, `UnseenBoat.cs` (`hookedcaller`), `AutShadow.cs`, `AutShadowCore.cs` (`guardname`), the table in `Fixes.Patch`, all in `mods/ts3fixes/src`. Checks in `HookNamesChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-09c). Sources `UnseenFallback.cs`, `UnseenFallbackCore.cs`, `UnseenBoat.cs` (`hookedcaller`), `AutShadow.cs`, `AutShadowCore.cs` (`guardname`), the table in `Fixes.Patch`, all in `mods/ts3fixes/src`. Checks in `HookNamesChecks.cs`. No tuning file changes, nothing new in a save.
 Both are faults of our own fixes, and both cost speed only. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -51,3 +51,14 @@ A build with many of our open fixes together is a different case. There more tha
 
 `hookedcaller-force`: a stand-in for the selected Sim's routing component stops each of the game's methods at the point where it makes the route, and there asks the two lists who is planning. Nobody walks. Real: the swapped methods, the stack, the lists. Not covered: the placing of an unseen Sim that follows. For that, a run in Isla Paradiso: `unseenboat_log` has no refusal with a hook's name, and [840] rises.
 `guardname-force`: runs the mod check itself in both arms and puts its results back, so the scoring stays as it was. It does not test the scoring.
+
+## Result (2027-01-01, run multi-09c)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `hookedcaller` | The lists do not know a walk to a lot, a walk to one of several places or a boat trip out of a rabbit hole | They know all three. A walk out of a rabbit hole on foot stays refused, as intended |
+| `guardname` | The mod check takes a method that two of our fixes swap for a foreign mod | It does not |
+
+Forced: the game's own methods were called and stopped where they make the route, and the mod check was run by hand. Not shown: a real boat trip, the time saved, and the second-thread scoring itself, which stays off.

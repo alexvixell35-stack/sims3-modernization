@@ -316930,7 +316930,7 @@
     "bug": "trips of unseen Sims are not cut short when one of our fixes has swapped the method that plans them (docs/12736)",
     "fix": "ts3fixes UnseenFallback.cs, UnseenBoat.cs: hookedcaller (default on, fix of our own code), docs/12736",
     "save": "any world",
-    "note": "Any town with a rabbit hole. The selected Sim does not ride. vhomefadewalk on at load. Nobody walks. Built 2027-01-01 from code, not yet run in game.",
+    "note": "Any town with a rabbit hole. The selected Sim does not ride. vhomefadewalk on at load. Nobody walks. Built 2027-01-01 from code, proven in game 2027-01-01 (multi-09c).",
     "expect": "The game's own methods for a walk to a lot, to a slot, to a point and out of a rabbit hole are called and stopped where they make the route; there the two lists are asked. off: the three swapped ones are not known, BROKEN. on: they are, FIXED. Both arms: a walk to a point is known, a rabbit hole stays refused for the walking part.",
     "switches": [
       "hookedcaller"
@@ -317095,7 +317095,7 @@
     "bug": "the mod check of the second-thread scoring takes our own fixes for a foreign mod (docs/12736)",
     "fix": "ts3fixes AutShadow.cs, AutShadowCore.cs: guardname (default OFF, fix of our own code), docs/12736",
     "save": "any world",
-    "note": "Any town. autonomyfix and desireslope installed. The switch is OFF by default, and the cleanup turns it off again. The check puts the results back, the scoring itself is not changed. Built 2027-01-01 from code, not yet run in game.",
+    "note": "Any town. autonomyfix and desireslope installed. The switch is OFF by default, and the cleanup turns it off again. The check puts the results back, the scoring itself is not changed. Built 2027-01-01 from code, proven in game 2027-01-01 (multi-09c).",
     "expect": "The mod check hashes the scoring methods. off: at least one hash is wrong, BROKEN. on: all are right, FIXED.",
     "switches": [
       "guardname"
