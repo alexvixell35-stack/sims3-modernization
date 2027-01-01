@@ -330011,6 +330011,197 @@
     "cleanup": []
   },
   {
+    "id": "sickschoolday-force",
+    "bug": "a pupil with germs who turns back on the way to school after the bell loses the next school day as well (docs/2316)",
+    "fix": "ts3fixes SickSchoolDay.cs: sickschoolday (default on), docs/2316",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "sickschoolday"
+    ],
+    "expect": "off: 'verdict: BROKEN', the next school day is off too. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 6,
+          "exact": true
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10,
+          "exact": true
+        },
+        "waitS": 12
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sickschoolday": false
+        },
+        "waitS": 1,
+        "note": "the switch off"
+      },
+      {
+        "cmd": "sick_school_force",
+        "args": {
+          "op": "sick"
+        },
+        "max": 900,
+        "waitS": 3,
+        "note": "a pupil gets germs"
+      },
+      {
+        "cmd": "sick_school_force",
+        "args": {
+          "op": "go"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "and sets out late"
+      },
+      {
+        "cmd": "sick_school_force",
+        "args": {
+          "op": "stop"
+        },
+        "max": 900,
+        "waitS": 6,
+        "note": "and turns back"
+      },
+      {
+        "cmd": "sick_school_force",
+        "args": {
+          "op": "booked"
+        },
+        "max": 900,
+        "waitS": 1,
+        "note": "EA gives a sick day"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 16,
+          "exact": true
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 6,
+          "exact": true
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10,
+          "exact": true
+        },
+        "waitS": 12
+      },
+      {
+        "cmd": "sick_school_force",
+        "args": {
+          "op": "result"
+        },
+        "max": 900,
+        "waitS": 1,
+        "note": "the next school day, after the bell",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sickschoolday": true
+        },
+        "waitS": 1,
+        "note": "the switch on"
+      },
+      {
+        "cmd": "sick_school_force",
+        "args": {
+          "op": "sick"
+        },
+        "max": 900,
+        "waitS": 3,
+        "note": "a pupil gets germs"
+      },
+      {
+        "cmd": "sick_school_force",
+        "args": {
+          "op": "go"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "and sets out late"
+      },
+      {
+        "cmd": "sick_school_force",
+        "args": {
+          "op": "stop"
+        },
+        "max": 900,
+        "waitS": 6,
+        "note": "and turns back"
+      },
+      {
+        "cmd": "sick_school_force",
+        "args": {
+          "op": "booked"
+        },
+        "max": 900,
+        "waitS": 1,
+        "note": "EA gives a sick day"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 16,
+          "exact": true
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 6,
+          "exact": true
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10,
+          "exact": true
+        },
+        "waitS": 12
+      },
+      {
+        "cmd": "sick_school_force",
+        "args": {
+          "op": "result"
+        },
+        "max": 900,
+        "waitS": 1,
+        "note": "the next school day, after the bell",
+        "mustMatch": "verdict: FIXED"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
