@@ -498,6 +498,8 @@ namespace Ts3Agent
                 if (sFccwChild.LotCurrent != sFccwLot) FrspStand(sFccwChild, sFccwSpot);
                 if (s.LotCurrent != sFccwLot || sFccwChild.LotCurrent != sFccwLot) throw new McpException("setup: the firefighter or the child is not on the lot of the job");
             }
+            // the fix rightly leaves a computer alone that somebody else sits at; the harness asks again
+            if (part == 6 && sFccwAll[0].InUse) throw new McpException("carryreport_force: somebody else is at the computer (the test needs it free)");
             // an angry ghost insults or slaps the hunter first and the fix waits for that; here none may be at it
             if (part == 2)
             {
@@ -526,6 +528,7 @@ namespace Ts3Agent
             sFccwBug = next == null;
             if (part == 5) left += ", on the lot of the objects " + (s.LotCurrent == sFccwAll[0].LotCurrent);
             sFccwWhat = "one task was ordered and is done, one is left, the Sim stands there " + sFccwBug + left;
+            if (part == 6) sFccwWhat += ", computer taken " + sFccwAll[0].InUse + ", reports left " + ((PrivateEye)s.Occupation).ReportsToWrite + ", queue empty " + s.InteractionQueue.IsInteractionQueueEmpty();
             if (next != null) r["next"] = next.GetType().FullName;
             s.InteractionQueue.CancelAllInteractions();
             // Then an order that ends the way EA's CancelAllInteractions (lightning, a meteor, a phone call) leaves a running one: UserCanceled
