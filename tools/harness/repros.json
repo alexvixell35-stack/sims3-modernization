@@ -316930,7 +316930,7 @@
     "bug": "the descendants in the future town are replaced by strangers after a Sim of the family was at boarding school or on the free vacation (docs/12715)",
     "fix": "ts3fixes ParentsAway.cs: heirsstay (default on, EA bug fix), docs/12715",
     "save": "any world",
-    "note": "Into the Future (EP11) installed, the home town, a played family with a home. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future (EP11) installed, the home town, a played family with a home. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2430a).",
     "expect": "A child and a grown Sim join the family and each gets a family in the future. The child loses only the body, the other leaves the family. off: both future families are dropped, BROKEN. on: only that of the one who left, FIXED.",
     "switches": [
       "heirsstay"
@@ -317195,7 +317195,7 @@
     "bug": "a firefighter is put back in town during the free vacation and loses what was in the pockets (docs/12715)",
     "fix": "ts3fixes ParentsAway.cs: firevacation (default on, EA bug fix), docs/12715",
     "save": "any world",
-    "note": "Ambitions (EP2) and Generations (EP4) installed, the home town, a played family with a home and no vacation running. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Ambitions (EP2) and Generations (EP4) installed, the home town, a played family with a home and no vacation running. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2430a).",
     "expect": "A parent with an apple and a teen join the family, the vacation starts and the parent is taken away. off: the work call makes a new body, and the apple is gone when the vacation ends, which then never is over, BROKEN. on: no new body; put in town by hand, the parent has the apple again, once, one phone, and the vacation is over, FIXED. Then twice more with the parent put in town by hand: with the new phone in use (off: no apple, BROKEN; on: apple back, that phone stays the only one, FIXED) and with nothing stored (off: the vacation never ends, BROKEN; on: it is over, FIXED).",
     "switches": [
       "firevacation"
@@ -317766,7 +317766,7 @@
     "bug": "an NPC roommate is taken along on the free vacation and comes back as a family member (docs/12715)",
     "fix": "ts3fixes ParentsAway.cs: roommatevacation (default on, EA bug fix), docs/12715",
     "save": "any world",
-    "note": "Generations (EP4) installed, the home town. The test makes its own family, the played one is not touched. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Generations (EP4) installed, the home town. The test makes its own family, the played one is not touched. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2430a).",
     "expect": "A family of a parent, a teen and a roommate. off: the roommate is on the list of travellers and is no roommate any more once the body is gone, and a home with only a roommate gets an offer, BROKEN. on: none of it, FIXED. Both arms: the parent is on the list.",
     "switches": [
       "roommatevacation"
@@ -318031,7 +318031,7 @@
     "bug": "the free vacation is offered while a parent has planned a party, which then is gone without a word (docs/12715)",
     "fix": "ts3fixes ParentsAway.cs: partyvacation (default on, EA bug fix), docs/12715",
     "save": "any world",
-    "note": "Generations (EP4) installed, the home town. The test makes its own family, the played one is not touched. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Generations (EP4) installed, the home town. The test makes its own family, the played one is not touched. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2430a).",
     "expect": "The game is asked whether the family gets an offer: without a party, with a party of the parent for tomorrow, after it, and with a party of the teen. off: always yes, BROKEN. on: no for the party of the parent only, FIXED.",
     "switches": [
       "partyvacation"

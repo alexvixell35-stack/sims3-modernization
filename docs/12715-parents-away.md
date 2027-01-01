@@ -1,6 +1,6 @@
 # 12715. Parents away: descendants, a firefighter, a roommate and a party (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/ParentsAway.cs` (checks: `ParentsAwayChecks.cs`). No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2430a). Source `mods/ts3fixes/src/ParentsAway.cs` (checks: `ParentsAwayChecks.cs`). No tuning file changes, nothing new in a save.
 Four bugs of the game around the free vacation of the parents (Generations). How that vacation works, and our older fixes for it: docs/210. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -39,3 +39,16 @@ The hooks on `BringAdultsBackToWorld` and `CleanUp` run together with those of d
 ## Test
 
 `heirsstay-force`, `firevacation-force`, `roommatevacation-force` and `partyvacation-force`. All Sims are made by the test. In `heirsstay-force` a child loses the body and a grown Sim really leaves the family. In `firevacation-force` a real vacation starts, the taxi's own "time is over" path takes the parent away, the game's work call runs on a stand-in job, and the vacation is ended by the game's own call; for the second half the parent is put in town by hand if the work call did not do it, and has a phone of another kind than the stored one. Two more vacations follow: one where the new phone is in use at the end, one where nothing was in the pockets. The question to the player is not shown in any of them.
+
+## Result (2027-01-01, run solo-2430a)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `heirsstay` | A child without a body at the moment, still in the family, loses the family in the future | The child's future family stays. That of a grown Sim who left the family still goes |
+| `firevacation` | The work call makes the parent a new body in town. At the end the apple from the pocket is gone and the vacation never ends | The parent is not called. At the end the apple is back, there is one phone, nothing twice, and the vacation is over. Also with the phone in use and with nothing stored |
+| `roommatevacation` | The roommate travels along and is no roommate any more; a home with only a roommate gets the offer | The roommate stays home and stays a roommate; no such offer |
+| `partyvacation` | The offer comes although the parent has planned a party | No offer then. After the party, or for a teen's party, it comes as before |
+
+Forced: the game's own steps were called with test Sims. No vacation was played from start to end. Not seen in a natural run.
