@@ -100,8 +100,13 @@ namespace Ts3Fixes
             LotRotationAngle angle = from == to ? LotRotationAngle.kLotRotateNone : LotRotationAngle.kLotRotateAuto;
             LotPosition place = LotPosition.kLotPositionCenter;
             bool built = false;
+            Exception failed = null;
+            // the tool is always closed, but not in a finally: it waits for the screen, and the game refuses to wait there
             try { built = town.RotateLotContents(ref angle, ref place); }
-            finally { if (cancel) town.CancelMoveRotateLotContents(); else town.EndMoveRotateLotContents(); }
+            catch (ResetException) { throw; }
+            catch (Exception ex) { failed = ex; }
+            if (cancel) town.CancelMoveRotateLotContents(); else town.EndMoveRotateLotContents();
+            if (failed != null) throw failed;
             return built;
         }
 
@@ -202,21 +207,25 @@ namespace Ts3Fixes
             if (empty == null) { why = "the house in the list " + (info != null) + ", a free lot of this size False"; return null; }
             string said = null;
             bool there = false, back;
+            Exception failed = null;
+            // home again whatever happened, but not in a finally: the move waits
             try
             {
                 there = EtmMoveTo(town, home, empty, false) && h.LotHome == empty && home.Household == null;
                 if (there) said = read(home, empty);
             }
-            finally
+            catch (ResetException) { throw; }
+            catch (Exception ex) { failed = ex; }
+            try
             {
-                try
-                {
-                    if (alone && there) PlumbBob.ForceSelectActor(null);
-                    if (h.LotHome == empty) EtmMoveTo(town, empty, home, false);
-                }
-                finally { if (alone && chosen != null && Sim.ActiveActor == null) PlumbBob.ForceSelectActor(chosen); }
-                back = h.LotHome == home && empty.Household == null && home.FindMailbox() != null;
+                if (alone && there) PlumbBob.ForceSelectActor(null);
+                if (h.LotHome == empty) EtmMoveTo(town, empty, home, false);
             }
+            catch (ResetException) { throw; }
+            catch (Exception ex) { if (failed == null) failed = ex; }
+            if (alone && chosen != null && Sim.ActiveActor == null) PlumbBob.ForceSelectActor(chosen);
+            if (failed != null) throw failed;
+            back = h.LotHome == home && empty.Household == null && home.FindMailbox() != null;
             if (there && back) return said;
             why = "moved " + there + ", home again " + back + " (" + said + ")";
             return null;
