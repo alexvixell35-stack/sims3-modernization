@@ -1457,6 +1457,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpOccultPick = true;    // spoccultpick (docs/588 B10 §9): story occult removals pick a random occult Sim, not always the first
         [Tunable] public static bool kTownMatch = true;    // ON by default (better choice for NPCs); townmatch (docs/12385): befriend, antagonize and romance actions choose among up to 4 valid Sims by EA's own random + trait + star sign score
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
+        [Tunable] public static bool kSongEnd = true;  // ON by default (EA bug fix); songend (docs/12676): a composition, practice piece or serenade that was played when the game was saved ends after the load
+        [Tunable] public static bool kJukeboxLoad = true;  // ON by default (EA bug fix); jukeboxload (docs/12676): a jukebox that was on goes on with its next song after a load
+        [Tunable] public static bool kGnomeMusic = true;  // ON by default (EA bug fix); gnomemusic (docs/12676): the music of the singing gnome stops after a load
+        [Tunable] public static bool kWasherSound = true;  // ON by default (EA bug fix); washersound (docs/12676): a washing machine that runs is heard after a load
+        [Tunable] public static bool kBubbleColor = true;  // ON by default (EA bug fix); bubblecolor (docs/12676): a bubble column keeps its chosen colour after a load
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)

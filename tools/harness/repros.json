@@ -316926,6 +316926,1735 @@
     }
   },
   {
+    "id": "songend-force",
+    "bug": "a Sim who played a composition when the game was saved goes on in silence after loading and never stops (docs/12676)",
+    "fix": "ts3fixes LoadSounds.cs: songend (default on, EA bug fix), docs/12676",
+    "save": "any world",
+    "note": "The selected Sim is a teen or older, on its home lot and free. Its guitar skill is raised to 5. Two guitars are bought, so that the second arm does not wait until the first one is put back. Not saved. Sound must be on: without it the game gives no number and the check says SETUP. Source LoadSounds.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The selected Sim plays a composition on a bought guitar. His song is put in the state a load leaves and the game's own step starts it again, then it ends. off: he plays on and nothing is counted, BROKEN. on: he stops and the composition is counted, FIXED.",
+    "switches": [
+      "songend"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Guitar",
+          "name": "guitar",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "one on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Guitar",
+          "name": "guitar",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "one on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "songend": false
+        },
+        "mustMatch": "\"songend\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SongEndCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "compositions known True, allowed True, ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.SongEndCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SongEndCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SongEndCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "objects taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SongEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "songend": true
+        },
+        "mustMatch": "\"songend\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SongEndCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "compositions known True, allowed True, ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.SongEndCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SongEndCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SongEndCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "objects taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SongEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SongEndCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "songend": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "songend look (switch off): after the song: still playing True, compositions counted 0; serenade and practice have such a call True; a song that was over was left alone True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "songend look (switch on): after the song: still playing False, compositions counted 1; serenade and practice have such a call True; a song that was over was left alone True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "songend result (switch off): would 121910=1, done 121911=0, errors 121912=0"
+        ],
+        "noMatch": [
+          "songend result (switch off): would 121910=0, done 121911=0, errors 121912=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "songend look (switch on): after the song: still playing False, compositions counted 1; serenade and practice have such a call True; a song that was over was left alone True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "songend look (switch on): after the song: still playing False, compositions counted 1; serenade and practice have such a call True; a song that was over was left alone True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "songend result (switch on): would 121910=0, done 121911=1, errors 121912=0"
+        ],
+        "noMatch": [
+          "songend result (switch on): would 121910=0, done 121911=1, errors 121912=2",
+          "songend result (switch on): would 121910=0, done 121911=0, errors 121912=0"
+        ]
+      },
+      "compositions known True, allowed True, ready True": {
+        "match": [
+          "songend make (switch off): compositions known True, allowed True, ready True"
+        ],
+        "noMatch": [
+          "songend make (switch off): not found"
+        ]
+      },
+      "objects taken away": {
+        "match": [
+          "songend clean (switch off): objects taken away"
+        ],
+        "noMatch": [
+          "songend clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jukeboxload-force",
+    "bug": "a jukebox that was on when the game was saved falls silent after one song (docs/12676)",
+    "fix": "ts3fixes LoadSounds.cs: jukeboxload (default on, EA bug fix), docs/12676",
+    "save": "any world",
+    "note": "Showtime (EP6) installed, room for a jukebox on the home lot. Sound must be on: without it the game gives no number and the check says SETUP. Source LoadSounds.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The jukebox is on with a song as a load leaves it, and with the number of an alarm that is gone. The song ends. off: no next song, and it still says that it plays, BROKEN. on: the next song comes, FIXED.",
+    "switches": [
+      "jukeboxload"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Jukebox",
+          "name": "jukebox",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "one on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jukeboxload": false
+        },
+        "mustMatch": "\"jukeboxload\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukeboxLoadCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "songs True, off True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukeboxLoadCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "jukebox on True, song ended True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 12,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.JukeboxLoadCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukeboxLoadCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukeboxLoadCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "objects taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukeboxLoadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jukeboxload": true
+        },
+        "mustMatch": "\"jukeboxload\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukeboxLoadCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "songs True, off True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukeboxLoadCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "jukebox on True, song ended True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 12,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.JukeboxLoadCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukeboxLoadCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukeboxLoadCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "objects taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukeboxLoadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukeboxLoadCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jukeboxload": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "jukeboxload look (switch off): after the song: next song False, the jukebox says that it plays True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "jukeboxload look (switch on): after the song: next song True, the jukebox says that it plays True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jukeboxload result (switch off): would 121920=1, done 121921=0, errors 121922=0"
+        ],
+        "noMatch": [
+          "jukeboxload result (switch off): would 121920=0, done 121921=0, errors 121922=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "jukeboxload look (switch on): after the song: next song True, the jukebox says that it plays True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "jukeboxload look (switch on): after the song: next song True, the jukebox says that it plays True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "jukeboxload result (switch on): would 121920=0, done 121921=1, errors 121922=0"
+        ],
+        "noMatch": [
+          "jukeboxload result (switch on): would 121920=0, done 121921=1, errors 121922=2",
+          "jukeboxload result (switch on): would 121920=0, done 121921=0, errors 121922=0"
+        ]
+      },
+      "songs True, off True": {
+        "match": [
+          "jukeboxload make (switch off): songs True, off True"
+        ],
+        "noMatch": [
+          "jukeboxload make (switch off): not found"
+        ]
+      },
+      "jukebox on True, song ended True": {
+        "match": [
+          "jukeboxload force (switch off): jukebox on True, song ended True"
+        ],
+        "noMatch": [
+          "jukeboxload force (switch off): not found"
+        ]
+      },
+      "objects taken away": {
+        "match": [
+          "jukeboxload clean (switch off): objects taken away"
+        ],
+        "noMatch": [
+          "jukeboxload clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gnomemusic-force",
+    "bug": "the music of the singing gnome never stops after loading (docs/12676)",
+    "fix": "ts3fixes LoadSounds.cs: gnomemusic (default on, EA bug fix), docs/12676",
+    "save": "any world",
+    "note": "Showtime (EP6) installed. Sound must be on: without it the game gives no number and the check says SETUP. Source LoadSounds.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A singing gnome with its endless music as a load leaves it; the hour is a minute during that step. off: still on after that time, BROKEN. on: off, FIXED.",
+    "switches": [
+      "gnomemusic"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gnomemusic": false
+        },
+        "mustMatch": "\"gnomemusic\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GnomeMusicCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GnomeMusicCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "music on True, found in the world True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.GnomeMusicCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 40,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GnomeMusicCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GnomeMusicCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "objects taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GnomeMusicCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gnomemusic": true
+        },
+        "mustMatch": "\"gnomemusic\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GnomeMusicCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GnomeMusicCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "music on True, found in the world True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.GnomeMusicCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 40,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GnomeMusicCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GnomeMusicCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "objects taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GnomeMusicCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GnomeMusicCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gnomemusic": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "gnomemusic look (switch off): after its time: music still on True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "gnomemusic look (switch on): after its time: music still on False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gnomemusic result (switch off): would 121930=1, done 121931=0, errors 121932=0"
+        ],
+        "noMatch": [
+          "gnomemusic result (switch off): would 121930=0, done 121931=0, errors 121932=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "gnomemusic look (switch on): after its time: music still on False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "gnomemusic look (switch on): after its time: music still on False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "gnomemusic result (switch on): would 121930=0, done 121931=1, errors 121932=0"
+        ],
+        "noMatch": [
+          "gnomemusic result (switch on): would 121930=0, done 121931=1, errors 121932=2",
+          "gnomemusic result (switch on): would 121930=0, done 121931=0, errors 121932=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "gnomemusic make (switch off): ready True"
+        ],
+        "noMatch": [
+          "gnomemusic make (switch off): not found"
+        ]
+      },
+      "music on True, found in the world True": {
+        "match": [
+          "gnomemusic force (switch off): music on True, found in the world True"
+        ],
+        "noMatch": [
+          "gnomemusic force (switch off): not found"
+        ]
+      },
+      "objects taken away": {
+        "match": [
+          "gnomemusic clean (switch off): objects taken away"
+        ],
+        "noMatch": [
+          "gnomemusic clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "washersound-force",
+    "bug": "a washing machine that was running when the game was saved is silent after loading (docs/12676)",
+    "fix": "ts3fixes LoadSounds.cs: washersound (default on, EA bug fix), docs/12676",
+    "save": "any world",
+    "note": "Ambitions (EP2) installed, room for a washing machine on the home lot. The off and on arm use the same machine; the end of its wash is put off by a day, so that it runs through both. Sound must be on: without it the game gives no number and the check says SETUP. Source LoadSounds.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's own wash is started. When it is heard, its sound is stopped and the number stays, as after a load, then the step after a load runs. off: no new sound, BROKEN. on: a new one, FIXED.",
+    "switches": [
+      "washersound"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "WashingMachine",
+          "name": "washer",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "one on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "washersound": false
+        },
+        "mustMatch": "\"washersound\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WasherSoundCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "state Running",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.WasherSoundCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 90,
+          "hollow": "\"force\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WasherSoundCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WasherSoundCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "objects taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WasherSoundCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "washersound": true
+        },
+        "mustMatch": "\"washersound\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WasherSoundCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "state Running",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.WasherSoundCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 90,
+          "hollow": "\"force\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WasherSoundCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WasherSoundCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "objects taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WasherSoundCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WasherSoundCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "washersound": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "washersound force (switch off): after a load: state Running, a new sound False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "washersound force (switch on): after a load: state Running, a new sound True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "washersound result (switch off): would 121940=1, done 121941=0, errors 121942=0"
+        ],
+        "noMatch": [
+          "washersound result (switch off): would 121940=0, done 121941=0, errors 121942=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "washersound force (switch on): after a load: state Running, a new sound True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "washersound force (switch on): after a load: state Running, a new sound True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "washersound result (switch on): would 121940=0, done 121941=1, errors 121942=0"
+        ],
+        "noMatch": [
+          "washersound result (switch on): would 121940=0, done 121941=1, errors 121942=2",
+          "washersound result (switch on): would 121940=0, done 121941=0, errors 121942=0"
+        ]
+      },
+      "state Running": {
+        "match": [
+          "washersound make (switch off): state Running"
+        ],
+        "noMatch": [
+          "washersound make (switch off): not found"
+        ]
+      },
+      "objects taken away": {
+        "match": [
+          "washersound clean (switch off): objects taken away"
+        ],
+        "noMatch": [
+          "washersound clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bubblecolor-force",
+    "bug": "a bubble column loses its chosen colour after loading (docs/12676)",
+    "fix": "ts3fixes LoadSounds.cs: bubblecolor (default on, EA bug fix), docs/12676",
+    "save": "any world",
+    "note": "Showtime (EP6) installed and one lamp in the world. Source LoadSounds.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A column with the colour red is started by the game's own OnStartup, as on a load, and its bubbles write down their colour. off: no colour, and the old bubbles go on, BROKEN. on: red, and the old ones end, FIXED. A column without a chosen colour stays plain in both arms.",
+    "switches": [
+      "bubblecolor"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bubblecolor": false
+        },
+        "mustMatch": "\"bubblecolor\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BubbleColorCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BubbleColorCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BubbleColorCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "objects taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BubbleColorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bubblecolor": true
+        },
+        "mustMatch": "\"bubblecolor\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BubbleColorCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BubbleColorCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BubbleColorCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "objects taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BubbleColorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BubbleColorCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bubblecolor": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "bubblecolor force (switch off): red was chosen True, new bubbles run True, without a choice no colour True; after a load: red False, old bubbles ended False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "bubblecolor force (switch on): red was chosen True, new bubbles run True, without a choice no colour True; after a load: red True, old bubbles ended True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bubblecolor result (switch off): would 121950=1, done 121951=0, errors 121952=0"
+        ],
+        "noMatch": [
+          "bubblecolor result (switch off): would 121950=0, done 121951=0, errors 121952=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "bubblecolor force (switch on): red was chosen True, new bubbles run True, without a choice no colour True; after a load: red True, old bubbles ended True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "bubblecolor force (switch on): red was chosen True, new bubbles run True, without a choice no colour True; after a load: red True, old bubbles ended True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "bubblecolor result (switch on): would 121950=0, done 121951=1, errors 121952=0"
+        ],
+        "noMatch": [
+          "bubblecolor result (switch on): would 121950=0, done 121951=1, errors 121952=2",
+          "bubblecolor result (switch on): would 121950=0, done 121951=0, errors 121952=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "bubblecolor make (switch off): ready True"
+        ],
+        "noMatch": [
+          "bubblecolor make (switch off): not found"
+        ]
+      },
+      "objects taken away": {
+        "match": [
+          "bubblecolor clean (switch off): objects taken away"
+        ],
+        "noMatch": [
+          "bubblecolor clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
