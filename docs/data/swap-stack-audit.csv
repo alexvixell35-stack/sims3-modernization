@@ -587,6 +587,10 @@ OccWolfRevertHook.RevertHook,OccultWerewolf.TransformationBase,RemoveWerewolfFor
 OccGoHomeHook.GoHomeHook,BuffTransformationCallback,OnRemovalOfZombification,OccultFix.cs,GoHomeOrig,?,not recomputed (no call graph here),OccultFix,"keep, stub remap (SavedStacks.cs)"
 OccFreezeHook.TimeoutHook,BuffZombieFreeze,OnTimeout,OccultFix.cs,TimeoutOrig,?,not recomputed (no call graph here),---- 6. brainfreezechance,"keep, stub remap (SavedStacks.cs)"
 OccMermaidHook.SetupHook,OccultMermaid,SetupSimHandlers,OccultFix.cs,SetupOrig,?,not recomputed (no call graph here),OccultFix,"keep, stub remap (SavedStacks.cs)"
+PkdOrderHook.ForceHook,Situation,ForceSituationSpecificInteraction,PackDays.cs,ForceOrig,yes,Situation::ForceSituationSpecificInteraction > Situation::ForceSituationSpecificInteraction > .. 7 .. > StateMachineClient::RequestState,PackDays,"keep, stub remap (SavedStacks.cs)"
+PkdLimoHook.RideHook,PromSituation,GetSimsRequiringCarpool,PackDays.cs,RideOrig,no,no path to a yield in 1 overload(s),PackDays,keep
+PkdSchoolHook.StartHook,School,RegularWorkDayStartAlarmHandler,PackDays.cs,StartOrig,yes,School::RegularWorkDayStartAlarmHandler > AlarmManager::RemoveAlarm > .. 4 .. > StateMachineClient::RequestState,PackDays,"keep, stub remap (SavedStacks.cs)"
+PkdFoodHook.MealsHook,Recipe,GetListOfKnownGroupMeals,PackDays.cs,MealsOrig,no,no path to a yield in 1 overload(s),PackDays,keep
 PfThrowHook.MoodHook,BeingRiddenPosture,OnHorseMoodChanged,PetFix.cs,MoodOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
 PfSpotHook.SpotHook,PetManager,CheckForChangeOfFavoriteSleepingSpot,PetFix.cs,SpotOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
 PfShooHook.RunHook,sPfShooType,Run,PetFix.cs,RunOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"

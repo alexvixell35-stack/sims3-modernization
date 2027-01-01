@@ -473,6 +473,7 @@ namespace Ts3Fixes
                 case "groupmotiveraise": return EpLive(typeof(DfAddHook), 1);
                 case "groupmotiveraisehh": return EpLive(typeof(DfAddHook), 1);
                 case "grouptalkstale": return EpLive(typeof(GtHook), 2, "sGtField", sGtField, null, "sGtMembers", sGtMembers, "get");
+                case "guestfuturefood": return EpJoin(EpJoin(EpJoin(EpLive(typeof(PkdFoodHook), 0), EpLive(typeof(PkdLimoHook), 1)), EpLive(typeof(PkdOrderHook), 1)), EpLive(typeof(PkdSchoolHook), 0));
                 case "guitargnomeboost": return EpLive(typeof(BGgHook), 1);
                 case "gypsyfishpick": return EpJoin(EpJoin(EpLive(typeof(S3CrowdHook), 0), EpLive(typeof(S3FishHook), 0, "sS3Fish", sS3Fish, null, "sS3Fish", sS3Fish, "static")), EpLive(typeof(S3RelicHook), 0));
                 case "handsetreset": return EpLive(typeof(HandsetResetHook), 1, "sOuSetState", sOuSetState, 1);
@@ -869,6 +870,7 @@ namespace Ts3Fixes
                 case "professorterm": return EpLive(typeof(ProfessorTermHook), 1);
                 case "promcarpool": return EpLive(typeof(PromCarpoolHook), 0, "sPcCarpool", sPcCarpool, null);
                 case "promoteshift": return EpLive(typeof(PromoteShiftHook), 2);
+                case "promsitter": return EpJoin(EpJoin(EpJoin(EpLive(typeof(PkdFoodHook), 0), EpLive(typeof(PkdLimoHook), 1)), EpLive(typeof(PkdOrderHook), 1)), EpLive(typeof(PkdSchoolHook), 0));
                 case "protestexit": return EpLive(typeof(B12PeHook), 1);
                 case "ptopayevent": return EpLive(typeof(PpeHook), 3);
                 case "puddlereach": return EpLive(typeof(PrTestHook), 1);
@@ -1188,6 +1190,7 @@ namespace Ts3Fixes
                 case "tripgrowwish": return EpLive(typeof(TgrSelectHook), 0, "sTgrPromises", sTgrPromises, null);
                 case "tripregnancymerge": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "tripregnancymergehh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
+                case "tripsnow": return EpJoin(EpJoin(EpJoin(EpLive(typeof(PkdFoodHook), 0), EpLive(typeof(PkdLimoHook), 1)), EpLive(typeof(PkdOrderHook), 1)), EpLive(typeof(PkdSchoolHook), 0));
                 case "troughleak": return EpLive(typeof(HrpLeakHook), 0, "sHrpSource", sHrpSource, null);
                 case "tspawninvdup": return EpLive(typeof(TspHook), 1);
                 case "tubboombox": return EpJoin(EpLive(typeof(TwhAddHook), 0), EpLive(typeof(TwhOutHook), 0));
