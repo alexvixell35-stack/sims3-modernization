@@ -309,6 +309,9 @@ namespace Ts3Fixes
                 case "eatoutsidecount": return EpLive(typeof(EocHook), 2, "sEocFollowers", sEocFollowers, null, "sEocLeft", sEocLeft, null, "sEocLeft", sEocLeft, typeof(int));
                 case "eatpostonce": return EpLive(typeof(BEpHook), 3);
                 case "eatpreycancel": return EpLive(typeof(B12EpHook), 2, "sEpDestroy", sEpDestroy, typeof(bool), "sEpDestroy", sEpDestroy, null);
+                case "edittowncar": return EpJoin(EpLive(typeof(EtmHook), 3, "sEtmTarget", sEtmTarget, null), EpLive(typeof(EtmWorldHook), 1));
+                case "edittownmaid": return EpJoin(EpLive(typeof(EtmHook), 3, "sEtmTarget", sEtmTarget, null), EpLive(typeof(EtmWorldHook), 1));
+                case "edittownmail": return EpJoin(EpLive(typeof(EtmHook), 3, "sEtmTarget", sEtmTarget, null), EpLive(typeof(EtmWorldHook), 1));
                 case "efficientchip": return EpLive(typeof(EfficientChipHook), 0);
                 case "eggspot": return EpLive(typeof(EggSpotHook), 1);
                 case "electricianshock": return EpLive(typeof(HrpShockHook), 0, "sHrpDone", sHrpDone, typeof(int));

@@ -316926,6 +316926,765 @@
     }
   },
   {
+    "id": "edittownmail-force",
+    "bug": "mail on its way is lost when the house is moved or turned in Edit Town, and all mail on a move to another world (docs/12693)",
+    "fix": "ts3fixes EditTownMove.cs: edittownmail (default on, EA bug fix), docs/12693",
+    "save": "any world",
+    "note": "The played family lives in a house (no apartment, no houseboat), and a free lot of the same size is in town. The home is built anew several times: the objects in it are new ones afterwards. No newspaper in the mailbox. Source EditTownMove.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The home is built again on its own lot by the game's own steps, then a move to a free lot is cancelled, then the step before a move to another world runs (on its way / on show / newspapers on show in all). off: after the turn the hidden thing is gone and the one on show is a copy, and no pocket has the mail, BROKEN. on: each is there once, and in the end in the pocket, only the bill stays, FIXED.",
+    "switches": [
+      "edittownmail"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "edittownmail": false
+        },
+        "mustMatch": "\"edittownmail\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EditTownMailCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.EditTownMailCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EditTownMailCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EditTownMailCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "edittownmail": true
+        },
+        "mustMatch": "\"edittownmail\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EditTownMailCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.EditTownMailCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EditTownMailCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EditTownMailCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "edittownmail": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "edittownmail look (switch off): before 1/1/1, turned 0/0/1, cancelled 1/1/1, before another world in the pocket False/False, mailbox 1/1/1, bill still in it True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "edittownmail look (switch on): before 1/1/1, turned 1/1/1, cancelled 1/1/1, before another world in the pocket True/True, mailbox 0/0/0, bill still in it True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "edittownmail result (switch off): would 122740=1, done 122741=0, errors 122742=0"
+        ],
+        "noMatch": [
+          "edittownmail result (switch off): would 122740=0, done 122741=0, errors 122742=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "edittownmail look (switch on): before 1/1/1, turned 1/1/1, cancelled 1/1/1, before another world in the pocket True/True, mailbox 0/0/0, bill still in it True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "edittownmail look (switch on): before 1/1/1, turned 1/1/1, cancelled 1/1/1, before another world in the pocket True/True, mailbox 0/0/0, bill still in it True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "edittownmail result (switch on): would 122740=0, done 122741=1, errors 122742=0"
+        ],
+        "noMatch": [
+          "edittownmail result (switch on): would 122740=0, done 122741=1, errors 122742=2",
+          "edittownmail result (switch on): would 122740=0, done 122741=0, errors 122742=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "edittownmail force (switch off): ready True"
+        ],
+        "noMatch": [
+          "edittownmail force (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "edittownmaid-force",
+    "bug": "the maid stays at the empty old lot when the house is moved in Edit Town (docs/12693)",
+    "fix": "ts3fixes EditTownMove.cs: edittownmaid (default on, EA bug fix), docs/12693",
+    "save": "any world",
+    "note": "The played family lives in a house (no apartment, no houseboat), and a free lot of the same size is in town. The home is built anew several times: the objects in it are new ones afterwards. Source EditTownMove.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The maid is asked for, then the home is moved to a free lot and back by the game's own steps. off: nobody has asked for her at the new lot, BROKEN. on: she is asked for at the new lot and not at the old one, and the other way round after the way back, FIXED.",
+    "switches": [
+      "edittownmaid"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "edittownmaid": false
+        },
+        "mustMatch": "\"edittownmaid\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EditTownMaidCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.EditTownMaidCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EditTownMaidCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EditTownMaidCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "edittownmaid": true
+        },
+        "mustMatch": "\"edittownmaid\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EditTownMaidCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.EditTownMaidCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EditTownMaidCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EditTownMaidCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "edittownmaid": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "edittownmaid look (switch off): asked for at the new lot False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "edittownmaid look (switch on): asked for at the new lot True, at the old lot False; after the way back at home True, at the other lot False; other repeated services asked for 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "edittownmaid result (switch off): would 122750=1, done 122751=0, errors 122752=0"
+        ],
+        "noMatch": [
+          "edittownmaid result (switch off): would 122750=0, done 122751=0, errors 122752=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "edittownmaid look (switch on): asked for at the new lot True, at the old lot False; after the way back at home True, at the other lot False; other repeated services asked for 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "edittownmaid look (switch on): asked for at the new lot True, at the old lot False; after the way back at home True, at the other lot False; other repeated services asked for 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "edittownmaid result (switch on): would 122750=0, done 122751=1, errors 122752=0"
+        ],
+        "noMatch": [
+          "edittownmaid result (switch on): would 122750=0, done 122751=1, errors 122752=2",
+          "edittownmaid result (switch on): would 122750=0, done 122751=0, errors 122752=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "edittownmaid force (switch off): ready True"
+        ],
+        "noMatch": [
+          "edittownmaid force (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "edittowncar-force",
+    "bug": "the match-day car of an athlete goes to the old lot after the house was moved in Edit Town (docs/12693)",
+    "fix": "ts3fixes EditTownMove.cs: edittowncar (default on, EA bug fix), docs/12693",
+    "save": "any world",
+    "note": "The played family lives in a house (no apartment, no houseboat), and a free lot of the same size is in town. The home is built anew several times: the objects in it are new ones afterwards. A grown Sim who is no elder; a stadium in town. Source EditTownMove.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A Sim gets the sports job on a level with matches, then the home is moved to a free lot and back by the game's own steps. The cars are then ordered for the free lot, and nobody is selected on the way back. off: both match cars have the old address each time, BROKEN. on: the new one, FIXED. Both arms: the car of other days has the new address.",
+    "switches": [
+      "edittowncar"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "edittowncar": false
+        },
+        "mustMatch": "\"edittowncar\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EditTownCarCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.EditTownCarCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EditTownCarCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EditTownCarCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "edittowncar": true
+        },
+        "mustMatch": "\"edittowncar\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EditTownCarCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.EditTownCarCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EditTownCarCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EditTownCarCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "edittowncar": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "edittowncar look (switch off): on a match day: the car starts at the old lot, the ride home ends at the old lot; on another day it starts at the new lot; after a way back with nobody selected: old lot, old lot; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "edittowncar look (switch on): on a match day: the car starts at the new lot, the ride home ends at the new lot; on another day it starts at the new lot; after a way back with nobody selected: new lot, new lot; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "edittowncar result (switch off): would 122760=1, done 122761=0, errors 122762=0"
+        ],
+        "noMatch": [
+          "edittowncar result (switch off): would 122760=0, done 122761=0, errors 122762=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "edittowncar look (switch on): on a match day: the car starts at the new lot, the ride home ends at the new lot; on another day it starts at the new lot; after a way back with nobody selected: new lot, new lot; verdict: FIXED"
+        ],
+        "noMatch": [
+          "edittowncar look (switch on): on a match day: the car starts at the new lot, the ride home ends at the new lot; on another day it starts at the new lot; after a way back with nobody selected: new lot, new lot; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "edittowncar result (switch on): would 122760=0, done 122761=1, errors 122762=0"
+        ],
+        "noMatch": [
+          "edittowncar result (switch on): would 122760=0, done 122761=1, errors 122762=2",
+          "edittowncar result (switch on): would 122760=0, done 122761=0, errors 122762=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "edittowncar force (switch off): ready True"
+        ],
+        "noMatch": [
+          "edittowncar force (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
