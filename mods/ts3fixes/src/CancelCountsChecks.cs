@@ -367,7 +367,12 @@ namespace Ts3Fixes
         {
             teen.InteractionQueue.CancelAllInteractions();
             System.Collections.Generic.List<Slot> outside = door.GetRoutingSlotsOnSide(door.GetOutdoorSide() != CommonDoor.tSide.Front ? CommonDoor.tSide.Back : CommonDoor.tSide.Front);
-            if (outside.Count > 0) CacSpot(teen, door.GetPositionOfSlot(outside[0]));
+            // Outside only: a stranger who stands in the house counts as a guest, and a guest may not play the prank.
+            World.FindGoodLocationParams spot = new World.FindGoodLocationParams(outside.Count > 0 ? door.GetPositionOfSlot(outside[0]) : door.Position);
+            spot.RequiredRoomID = 0;
+            Vector3 pos, fwd;
+            if (Sims3.Gameplay.GlobalFunctions.FindGoodLocation(teen, spot, out pos, out fwd)) { teen.SetPosition(pos); teen.SetForward(fwd); }
+            teen.RemoveSimGreetedOnLot(door.LotCurrent);
             sDgRan = "not begun";
             sCacOrder = CacOrder(typeof(Door.PrankDoorbellDitch), door, teen);
             return teen.InteractionQueue.Add(sCacOrder);
