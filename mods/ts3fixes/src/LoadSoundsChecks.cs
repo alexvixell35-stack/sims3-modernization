@@ -37,16 +37,31 @@ namespace Ts3Fixes
         static Jukebox sLsBox;
         static WashingMachine sLsWasher;
 
+        static Sim sLsWho;
+
+        // The selected Sim, or a grown one of the household when a child is selected. The same one until "clean".
+        static Sim LsWho()
+        {
+            if (sLsWho != null && !sLsWho.HasBeenDestroyed) return sLsWho;
+            Sim a = Sim.ActiveActor;
+            if (a == null || a.Household == null) return a;
+            sLsWho = a.IsHuman && a.SimDescription.TeenOrAbove ? a : null;
+            if (sLsWho == null)
+                foreach (Sim s in a.Household.Sims)
+                    if (s != null && s.IsHuman && s.SimDescription.YoungAdultOrAbove && s.LotCurrent == s.LotHome) { sLsWho = s; break; }
+            return sLsWho;
+        }
+
         static object LsCheck(string sw, string what, int slot, LsStep step)
         {
             string line = sw + " " + what + " (switch " + (ShortcutOn(sw) ? "on" : "off") + "): ";
             try
             {
                 int[] c = PatchCounters();
-                Sim me = Sim.ActiveActor;
+                Sim me = LsWho();
                 if (what == "result") line += "would " + slot + "=" + c[slot] + ", done " + (slot + 1) + "=" + c[slot + 1] + ", errors " + (slot + 2) + "=" + c[slot + 2];
-                else if (what == "clean") line += LsClean(me);
-                else if (me == null || me.LotHome == null || !me.SimDescription.TeenOrAbove || !me.IsHuman) line += "the selected Sim is no teen or older with a home; verdict: SETUP";
+                else if (what == "clean") { line += LsClean(me); sLsWho = null; }
+                else if (me == null || me.LotHome == null || !me.SimDescription.TeenOrAbove || !me.IsHuman) line += "no grown Sim of the family at home; verdict: SETUP";
                 else
                 {
                     if (what == "make") { LsClean(me); for (int i = 0; i < 3; i++) c[slot + i] = 0; }

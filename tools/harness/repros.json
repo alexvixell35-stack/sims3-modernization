@@ -316930,8 +316930,8 @@
     "bug": "a Sim who played a composition when the game was saved goes on in silence after loading and never stops (docs/12676)",
     "fix": "ts3fixes LoadSounds.cs: songend (default on, EA bug fix), docs/12676",
     "save": "any world",
-    "note": "The selected Sim is a teen or older, on its home lot and free. Its guitar skill is raised to 5. Two guitars are bought, so that the second arm does not wait until the first one is put back. Not saved. Sound must be on: without it the game gives no number and the check says SETUP. Source LoadSounds.cs. Built 2026-12-31 from code, not yet run in game.",
-    "expect": "The selected Sim plays a composition on a bought guitar. His song is put in the state a load leaves and the game's own step starts it again, then it ends. off: he plays on and nothing is counted, BROKEN. on: he stops and the composition is counted, FIXED.",
+    "note": "A grown Sim of the family is a teen or older, on its home lot and free. Its guitar skill is raised to 5. Two guitars are bought, so that the second arm does not wait until the first one is put back. Not saved. Sound must be on: without it the game gives no number and the check says SETUP. Source LoadSounds.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A grown Sim of the family plays a composition on a bought guitar. His song is put in the state a load leaves and the game's own step starts it again, then it ends. off: he plays on and nothing is counted, BROKEN. on: he stops and the composition is counted, FIXED.",
     "switches": [
       "songend"
     ],
