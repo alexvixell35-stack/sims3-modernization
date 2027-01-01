@@ -21,6 +21,9 @@ namespace Ts3Agent
 {
     // Forced repros for docs/8501 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
+    // lecturequeue_force has two more ops after setup: lab (two labs end: one student with the lab's own action only, one who also has an
+    // order) and labread (their line; BROKEN = not sent home although he has no order). late and lateread: the same for two lectures that end
+    // while the action they gave still winds down; there an order counts twice, at the end and five minutes later.
     // Test Sims are NPCs; the lecture is made for the test and ends with it. Nothing of the player's household is touched.
     public static partial class Handlers
     {
@@ -217,6 +220,8 @@ namespace Ts3Agent
             if (!sFlcSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 72053) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (part == 0 && (op == "lab" || op == "late")) { FlcLab(op == "late"); r["started"] = true; return r; }
+            if (part == 0 && (op == "labread" || op == "lateread")) { r["line"] = "lecturequeue " + op.Substring(0, op.Length - 4) + " (switch " + (ModOn(sw) == true ? "on" : "off") + "): " + (sFlcLab ?? "run op lab or late first"); return r; }
             if (op == "trigger") { sFlcBase = (int[])c.Clone(); FlcTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFlcBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -229,6 +234,157 @@ namespace Ts3Agent
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
+        }
+
+        static string sFlcLab;
+
+        static AcademicBusinessPlanner FlcPlanner()
+        {
+            AcademicBusinessPlanner p = GlobalFunctions.CreateObjectOutOfWorld("BookWritten", ProductVersion.BaseGame, "Sims3.Gameplay.Academics.AcademicBusinessPlanner", null) as AcademicBusinessPlanner;  // any model will do: nobody uses it
+            if (p == null) throw new McpException("no business planner");
+            sFlcMade.Add(p);
+            return p;
+        }
+
+        // One business lab on the student's lot: EA pushes its action, then EA's end of the lab sends everyone home. All in one moment.
+        static string FlcLabEnd(Sim s, bool order, int[] c, out bool real, out bool home, out bool kept, out int raised)
+        {
+            AcademicLabSituation lab = (AcademicLabSituation)Activator.CreateInstance(typeof(AcademicLabSituation), true);
+            InteractionInstance mine = null;
+            try
+            {
+                Type root = typeof(AcademicLabSituation);
+                while (root.Name != "RootSituation") root = root.BaseType;
+                FlcSet(lab, root, "mLot", s.LotCurrent);
+                FlcSet(lab, root, "mLotId", s.LotCurrent.LotId);
+                FlcSet(lab, typeof(AcademicSituationBase), "mMajor", AcademicDegreeNames.Business);
+                FlcSet(lab, typeof(AcademicSituationBase), "mStudents", new List<Sim>());
+                lab.AddPerson(s);
+                lab.PushLabSituationInteraction(s);
+                InteractionInstance own = null;
+                foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i is AcademicBusinessPlanner.UseBusinessPlanner && !i.Autonomous) own = i;
+                if (order)
+                {
+                    mine = FlcMake(typeof(AcademicBusinessPlanner.UseBusinessPlanner), FlcPlanner(), s);
+                    s.InteractionQueue.Add(mine);
+                }
+                bool before = s.InteractionQueue.HasInteractionOfType(GoHome.Singleton), there = mine != null && FlcQueued(s, mine);
+                int others = 0;
+                foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (!i.Autonomous && i != own && i != mine) others++;
+                real = own != null && !before && others == 0 && there == order;
+                int f0 = c[72031] + c[72030];
+                AcademicSituationBase.EverybodyLeave e = new AcademicSituationBase.EverybodyLeave(lab);
+                FlcSet(lab, typeof(Situation), "mChild", e);
+                ((FlcVoidFn)FlcFn(typeof(FlcVoidFn), e, typeof(AcademicSituationBase.EverybodyLeave), "GoHomeAndQuit"))();
+                raised = c[72031] + c[72030] - f0;
+                home = s.InteractionQueue.HasInteractionOfType(GoHome.Singleton);
+                kept = mine != null && FlcQueued(s, mine);
+                return "the lab's own action queued " + (own != null) + ", order queued " + there + ", other actions " + others + ", on his way home before " + before
+                    + ", after the end: sent home " + home + ", order still there " + kept + ", counted " + raised;
+            }
+            finally
+            {
+                if (!lab.SituationExited) lab.Exit();
+                s.InteractionQueue.CancelAllInteractions();
+            }
+        }
+
+        // One lecture on another lot: EA sends the student there, the lecture ends while this action runs, then EA's end sends everyone home.
+        // The queue is marked as running its first action, so EA's cancel leaves that action there to wind down. All in one moment.
+        static string FlcLateEnd(Sim s, bool order, int[] c, out bool real, out bool home, out bool kept, out int raised)
+        {
+            InteractionQueue q = s.InteractionQueue;
+            InteractionInstance mine = null;
+            try
+            {
+                Lot far = null;
+                foreach (Lot l in LotManager.AllLots) if (l != null && !l.IsWorldLot && l.IsCommunityLot && l != s.LotCurrent
+                    && VisitCommunityLot.NoAdditionalActionsSingleton.CreateInstance(l, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true).Test()) { far = l; break; }
+                if (far == null) throw new McpException("no other community lot he may visit now");
+                FlcEnd();
+                FlcLecture(far);
+                sFlcSituation.AddPerson(s);
+                sFlcLecture.PushRandomStudentInteraction(s, false);
+                InteractionInstance own = null;
+                foreach (InteractionInstance i in q.InteractionList) if (i is VisitCommunityLot && !i.Autonomous) own = i;
+                FlcSet(q, typeof(InteractionQueue), "mIsHeadInteractionLocked", own != null);
+                if (order)
+                {
+                    mine = FlcMake(typeof(AcademicBusinessPlanner.UseBusinessPlanner), FlcPlanner(), s);
+                    q.Add(mine);
+                }
+                bool before = q.HasInteractionOfType(GoHome.Singleton), there = mine != null && FlcQueued(s, mine);
+                int others = 0;
+                foreach (InteractionInstance i in q.InteractionList) if (!i.Autonomous && i != own && i != mine) others++;
+                int f0 = c[72031] + c[72030];
+                ((FlcVoidFn)FlcFn(typeof(FlcVoidFn), sFlcLecture, typeof(AcademicLectureSituation.GivingLecture), "CleanUp"))();
+                bool winding = own != null && own.Cancelled && q.HasInteraction(own);
+                real = winding && !before && others == 0 && there == order;
+                AcademicSituationBase.EverybodyLeave e = new AcademicSituationBase.EverybodyLeave(sFlcSituation);
+                FlcSet(sFlcSituation, typeof(Situation), "mChild", e);
+                ((FlcVoidFn)FlcFn(typeof(FlcVoidFn), e, typeof(AcademicSituationBase.EverybodyLeave), "GoHomeAndQuit"))();
+                raised = c[72031] + c[72030] - f0;
+                home = q.HasInteractionOfType(GoHome.Singleton);
+                kept = mine != null && FlcQueued(s, mine);
+                return "the lecture's own action queued " + (own != null) + ", cancelled but still there after the lecture " + winding + ", order queued " + there + ", other actions " + others
+                    + ", on his way home before " + before + ", after the end: sent home " + home + ", order still there " + kept + ", counted " + raised;
+            }
+            finally
+            {
+                FlcSet(q, typeof(InteractionQueue), "mIsHeadInteractionLocked", false);
+                FlcEnd();
+                q.CancelAllInteractions();
+            }
+        }
+
+        static void FlcLab(bool late)
+        {
+            Sim s = sFlcSims[0];
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            sFlcLab = "the " + (late ? "lecture" : "lab") + " test did not run; verdict: NOBUG";
+            Simulator.AddObject(new OneShotFunctionTask(delegate
+            {
+                // What the NPC does now is set aside for this moment: it is no order, and a running action would stay in the queue.
+                InteractionQueue q = s.InteractionQueue;
+                string[] names = { "mIsHeadInteractionLocked", "mIsHeadInteractionActive", "mCurrentTransitionInteraction", "mRunningInteractions" };
+                object[] old = new object[names.Length];
+                List<InteractionInstance> list = null, was = null;
+                try
+                {
+                    FlcTest(s);
+                    for (int i = 0; i < names.Length; i++) old[i] = FlcGet(q, typeof(InteractionQueue), names[i]);
+                    list = (List<InteractionInstance>)FlcGet(q, typeof(InteractionQueue), "mInteractionList");
+                    was = new List<InteractionInstance>(list);
+                    list.Clear();
+                    FlcSet(q, typeof(InteractionQueue), names[0], false);
+                    FlcSet(q, typeof(InteractionQueue), names[1], false);
+                    FlcSet(q, typeof(InteractionQueue), names[2], null);
+                    FlcSet(q, typeof(InteractionQueue), names[3], new Stack<InteractionInstance>());
+                    AcademicBusinessPlanner p = FlcPlanner();
+                    if (!s.Inventory.TryToAddTemporary(p) || p.HasBeenDestroyed || !s.Inventory.Contains(p)) { sFlcLab = "the inventory refused the planner; verdict: NOBUG"; return; }
+                    int err = c[72032], n1, n2;
+                    bool real1, home1, kept1, real2, home2, kept2;
+                    string one = late ? FlcLateEnd(s, false, c, out real1, out home1, out kept1, out n1) : FlcLabEnd(s, false, c, out real1, out home1, out kept1, out n1);
+                    string two = late ? FlcLateEnd(s, true, c, out real2, out home2, out kept2, out n2) : FlcLabEnd(s, true, c, out real2, out home2, out kept2, out n2);
+                    s.Inventory.TryToRemove(p);
+                    err = c[72032] - err;
+                    string verdict = !real1 || !real2 || err > 0 ? "NOBUG" : !home1 && n1 > 0 ? "BROKEN" : home1 && n1 == 0 && !home2 && kept2 && n2 == (late ? 2 : 1) ? "FIXED" : "NOBUG";
+                    sFlcLab = "student without orders: " + one + "; student with an order: " + two + "; errors " + err + "; verdict: " + verdict;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { sFlcLab = "stopped with " + e.GetType().Name + " " + e.Message + "; verdict: NOBUG"; }
+                finally
+                {
+                    FlcTest(null);
+                    if (was != null)
+                    {
+                        list.Clear();
+                        list.AddRange(was);
+                        for (int i = 0; i < names.Length; i++) FlcSet(q, typeof(InteractionQueue), names[i], old[i]);
+                        q.FireQueueChanged();
+                    }
+                }
+            }));
         }
 
         static void FlcSetup(int part, Dictionary<string, object> r)
@@ -457,7 +613,7 @@ namespace Ts3Agent
             foreach (GameObject g in sFlcMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFlcMade.Clear();
             sFlcSims[0] = null; sFlcSims[1] = null;
-            sFlcStudents = null; sFlcSwapped = false; sFlcJob = null; sFlcHasJob = false; sFlcWhat = null; sFlcBug = false;
+            sFlcStudents = null; sFlcSwapped = false; sFlcJob = null; sFlcHasJob = false; sFlcWhat = null; sFlcBug = false; sFlcLab = null;
             sFlcSet = false; sFlcBase = null;
         }
     }

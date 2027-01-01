@@ -23,7 +23,14 @@ Why `lecturestart` is off: each note taken gives 2 points of academic performanc
 
 - Cause: GivingLecture.CleanUp cancels every action of every student, and five minutes later EverybodyLeave.GoHomeAndQuit sends every student home, household Sims too; the lab does the second part.
 - When: Queue something for the Sim during the lecture: at the end hour it is gone, and he goes home.
-- Fix: for a household Sim with orders in the queue only the actions the lecture itself pushed are cancelled, and he is not sent home five minutes later; he leaves the lecture (role, frozen motives, attendance event, first-lecture moodlet) as EA's end does it. A household Sim without orders goes home as before. NPC students and the professor are unchanged.
+- Repair (1 Jan 2027, not yet run in game): a lab pushes a new action until it has ended, and that is after everyone is sent home. Until
+  then the fix took this last action for an order of the player, so a household student without orders stayed on the lot after every lab.
+  Now the lab's own actions do not count; EA's way home stands in the queue behind the action he is in.
+- Repair (1 Jan 2027, not yet run in game): the same after a lecture, when its last action (still on the way to the hall, or asking a
+  question) needed more than five minutes to stop. An action that is cancelled and only winds down is no order any more, and the actions
+  of the lecture are remembered until everyone is sent home.
+- Fix: for a household Sim with orders in the queue only the actions the lecture itself pushed are cancelled, and he is not sent home five minutes later; he leaves the lecture (role, frozen motives, attendance event, first-lecture moodlet) as EA's end does it. A household Sim without orders goes home as before.
+  What the lecture or lab itself told him to do is no order, nor is a follow-up of such an action. NPC students and the professor are unchanged.
 
 ## professorwait
 
@@ -83,4 +90,6 @@ Why `lecturestart` is off: each note taken gives 2 points of academic performanc
 ## Repros
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
-`verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+`verdict: BROKEN`, on `verdict: FIXED`, errors 0. `lecturequeue-force` ends with two labs (ops `lab`, `labread`): a student with the lab's
+own action only must be sent home, one who also has an order must stay and keep it. Then the same with two lectures (ops `late`,
+`lateread`) that end while the action they gave still winds down.

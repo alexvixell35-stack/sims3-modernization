@@ -330135,6 +330135,56 @@
         "note": "on arm: undo the setup"
       },
       {
+        "cmd": "lecturequeue_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "lab: an NPC away from home"
+      },
+      {
+        "cmd": "lecturequeue_force",
+        "args": {
+          "op": "lab"
+        },
+        "waitS": 3,
+        "note": "lab: two labs end in one moment; the student has the lab's own action only, then that and an order"
+      },
+      {
+        "cmd": "lecturequeue_force",
+        "args": {
+          "op": "labread"
+        },
+        "mustMatch": "lecturequeue lab \\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "note": "lab verdict: sent home without orders, kept with one"
+      },
+      {
+        "cmd": "lecturequeue_force",
+        "args": {
+          "op": "late"
+        },
+        "waitS": 3,
+        "note": "late: two lectures end in one moment while the action they gave winds down; the student has no order, then one"
+      },
+      {
+        "cmd": "lecturequeue_force",
+        "args": {
+          "op": "lateread"
+        },
+        "mustMatch": "lecturequeue late \\(switch on\\).*verdict: FIXED",
+        "max": 1100,
+        "note": "late verdict: sent home without orders, kept with one"
+      },
+      {
+        "cmd": "lecturequeue_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "lab: undo the setup"
+      },
+      {
         "cmd": "patches",
         "args": {
           "lecturequeue": true
@@ -330210,6 +330260,25 @@
           "lecturequeue result (switch off): would 72030=1, fixed 72031=0, errors 72032=0",
           "lecturequeue result (switch on): would 72030=1, fixed 72031=1, errors 72032=2",
           "lecturequeue result (switch on): would 72030=1, fixed 72031=0, errors 72032=0"
+        ]
+      },
+      "lecturequeue lab \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"lecturequeue lab (switch on): student without orders: the lab's own action queued True, order queued False, other actions 0, on his way home before False, after the end: sent home True, order still there False, counted 0; student with an order: the lab's own action queued True, order queued True, other actions 0, on his way home before False, after the end: sent home False, order still there True, counted 1; errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"lecturequeue lab (switch on): student without orders: the lab's own action queued True, order queued False, other actions 0, on his way home before False, after the end: sent home False, order still there False, counted 1; student with an order: the lab's own action queued True, order queued True, other actions 0, on his way home before False, after the end: sent home False, order still there True, counted 1; errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"lecturequeue lab (switch off): student without orders: the lab's own action queued True, order queued False, other actions 0, on his way home before False, after the end: sent home True, order still there False, counted 0; student with an order: the lab's own action queued True, order queued True, other actions 0, on his way home before False, after the end: sent home False, order still there True, counted 1; errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "lecturequeue late \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"lecturequeue late (switch on): student without orders: the lecture's own action queued True, cancelled but still there after the lecture True, order queued False, other actions 0, on his way home before False, after the end: sent home True, order still there False, counted 0; student with an order: the lecture's own action queued True, cancelled but still there after the lecture True, order queued True, other actions 0, on his way home before False, after the end: sent home False, order still there True, counted 2; errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"lecturequeue late (switch on): student without orders: the lecture's own action queued True, cancelled but still there after the lecture True, order queued False, other actions 0, on his way home before False, after the end: sent home False, order still there False, counted 1; student with an order: the lecture's own action queued True, cancelled but still there after the lecture True, order queued True, other actions 0, on his way home before False, after the end: sent home False, order still there True, counted 2; errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"lecturequeue late (switch on): student without orders: the lecture's own action queued True, cancelled but still there after the lecture False, order queued False, other actions 0, on his way home before False, after the end: sent home True, order still there False, counted 0; student with an order: the lecture's own action queued True, cancelled but still there after the lecture False, order queued True, other actions 0, on his way home before False, after the end: sent home False, order still there True, counted 2; errors 0; verdict: NOBUG\"}",
+          "{\"line\":\"lecturequeue late (switch off): student without orders: the lecture's own action queued True, cancelled but still there after the lecture True, order queued False, other actions 0, on his way home before False, after the end: sent home True, order still there False, counted 0; student with an order: the lecture's own action queued True, cancelled but still there after the lecture True, order queued True, other actions 0, on his way home before False, after the end: sent home False, order still there True, counted 2; errors 0; verdict: FIXED\"}"
         ]
       }
     }

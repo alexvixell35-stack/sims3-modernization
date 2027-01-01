@@ -61,6 +61,7 @@ namespace Ts3Fixes
             sLecRemove = typeof(AcademicSituationBase).GetMethod("RemoveSim", kLecAll);
         static readonly MethodInfo sLecDone = typeof(AcademicLectureSituation.GivingLecture).GetMethod("ProfessorFinished", kLecAll), sLecFail = typeof(AcademicLectureSituation.GivingLecture).GetMethod("ProfessorFailed", kLecAll);
         static readonly Dictionary<ulong, int> sLecFails = new Dictionary<ulong, int>();  // failures in a row per NPC student
+        static List<ulong> sLecEnded = new List<ulong>();  // what the last lecture had pushed: its list is gone when everyone is sent home
         public static Sim sLecTest;  // forced repro: this NPC counts as a Sim of the player
 
         static void ApplyLectureFixes()
@@ -132,10 +133,12 @@ namespace Ts3Fixes
             return r;
         }
 
+        // The orders of the player that still stand. A cancelled action can stay in the queue while it winds down: it is no order any more.
+        // A follow-up keeps the group of the action it follows. The answer to another Sim's radio report is put in the queue by that Sim's action.
         static List<ulong> LecOrders(Sim s, List<ulong> ours)
         {
             List<ulong> r = new List<ulong>();
-            if (s.InteractionQueue != null) foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i != null && LecOrder(i.Autonomous, i.Id, ours)) r.Add(i.Id);
+            if (s.InteractionQueue != null) foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i != null && !i.Cancelled && !(i is Sims3.Gameplay.Objects.HobbiesSkills.MobileRadioStation.RespondToRadioStation) && !ours.Contains(i.GroupId) && LecOrder(i.Autonomous, i.Id, ours)) r.Add(i.Id);
             return r;
         }
 
@@ -164,6 +167,7 @@ namespace Ts3Fixes
                     if (all != null)
                     {
                         ours = LecOurs(g);
+                        sLecEnded = ours;
                         orders = new List<ulong>();
                         foreach (Sim s in all)
                         {
@@ -211,11 +215,12 @@ namespace Ts3Fixes
                 try
                 {
                     List<Sim> all = LecStudentsOf(p);
-                    List<ulong> none = new List<ulong>();
+                    List<ulong> ours = all != null ? LecOurs(p) : null;  // a lab's last action runs until the lab itself ends, which is after this
+                    if (ours != null) ours.AddRange(sLecEnded);
                     if (all != null)
                         foreach (Sim s in new List<Sim>(all))
                         {
-                            if (!LecPlayer(s) || LecOrders(s, none).Count == 0 || !LecTry("lecturequeue", kLecQueue)) continue;
+                            if (!LecPlayer(s) || LecOrders(s, ours).Count == 0 || !LecTry("lecturequeue", kLecQueue)) continue;
                             all.Remove(s);
                             ((LecSimFn)Bind(typeof(LecSimFn), p, sLecRemove))(s);  // leaves the class as at its end: motives and role
                             EventTracker.SendEvent(new AcademicEvent(EventTypeId.kAttendedUniversityClass, s, p.Major));
