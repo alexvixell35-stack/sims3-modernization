@@ -321,15 +321,19 @@ namespace Ts3Fixes
         {
             if (!GameUtils.IsInstalled(ProductVersion.EP11) || !GameUtils.IsInstalled(ProductVersion.EP2)) return "Into the Future or Ambitions is not installed; verdict: SETUP";
             Vector3 at = me.LotHome.EntryPoint();
-            KtmHouse(ref sKtmHome);
+            // On the game's list of households: a chip looks for its Plumbot there (SimDescription.Find), and without him it gives no trait and says nothing.
+            if (sKtmHome == null) { sKtmHome = Household.Create(); sKtmHome.Name = "Testdoctor"; }
             sBtdDoctor = KtmAdd(OccultRobot.MakeRobot(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, RobotForms.Humanoid), sKtmHome, "Doc", "", at);
             sBtdPlain = KtmAdd(OccultRobot.MakeRobot(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, RobotForms.Humanoid), sKtmHome, "Plain", "", at);
             sBtdHuman = KtmHuman(sKtmHome, "Hanna", "Human", at);
             sBtdSick = KtmHuman(sKtmHome, "Sick", "Human", at);
-            if (sBtdDoctor == null || sBtdPlain == null || sBtdHuman == null || sBtdSick == null) return "ready False";
+            if (sBtdDoctor == null || sBtdPlain == null || sBtdHuman == null || sBtdSick == null) return "ready False: Plumbot doctor " + (sBtdDoctor != null) + ", other Plumbot " + (sBtdPlain != null) + ", human " + (sBtdHuman != null) + ", patient " + (sBtdSick != null);
             TraitChip chip = TraitChipManager.CreateTraitChip(TraitChipName.Professional);
             bool put = chip != null && sBtdDoctor.SimDescription.TraitChipManager.AddTraitChip(chip, 0);
-            return "ready " + (put && sBtdDoctor.HasTrait(TraitNames.ProfessionalChip) && sBtdDoctor.HasTrait(TraitNames.RobotHiddenTrait) && !sBtdPlain.HasTrait(TraitNames.ProfessionalChip));
+            bool owner = sBtdDoctor.SimDescription.TraitChipManager.Owner == sBtdDoctor.SimDescription;
+            bool has = sBtdDoctor.HasTrait(TraitNames.ProfessionalChip), bot = sBtdDoctor.HasTrait(TraitNames.RobotHiddenTrait), bot2 = sBtdPlain.HasTrait(TraitNames.RobotHiddenTrait), none = !sBtdPlain.HasTrait(TraitNames.ProfessionalChip);
+            return "ready " + (put && owner && has && bot && bot2 && none) + ": chip made " + (chip != null) + ", put in " + put + ", the chip finds its Plumbot " + owner + ", he has its trait " + has
+                + ", both are Plumbots " + (bot && bot2) + ", the other has no such trait " + none;
         }
 
         static InteractionTestResult BtdAsk(ActionData a, Sim doctor)
