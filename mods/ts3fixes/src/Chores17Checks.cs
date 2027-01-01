@@ -102,8 +102,13 @@ namespace Ts3Fixes
 
         static string RmfLook(Sim me)
         {
-            if (sRmfJob == null || sRmfObject == null || sRmfObject.HasBeenDestroyed || sChoSims[0].HasBeenDestroyed) return "no job was given; verdict: SETUP";
+            if (sRmfJob == null || sRmfObject == null || sRmfObject.HasBeenDestroyed) return "no job was given; verdict: SETUP";
             Sim her = sChoSims[0];
+            if (her.HasBeenDestroyed)  // she has no home: when the job is over the game sends her away. A death would leave the dishwasher broken
+            {
+                bool still = sRmfObject.Repairable.Broken;
+                return "dishwasher repaired " + !still + ", the test Sim has left since; verdict: " + (still ? "WRONG" : "FIXED");
+            }
             bool broken = sRmfObject.Repairable.Broken, on = her.InteractionQueue.HasInteraction(sRmfJob);
             float minutes = SimClock.ElapsedTime(TimeUnit.Minutes, sRmfSince);
             InteractionInstance now = her.InteractionQueue.RunningInteraction;
@@ -316,7 +321,7 @@ namespace Ts3Fixes
                     line += "test Sims ready " + ok + (ok ? "" : "; verdict: SETUP");
                 }
                 else if (sChoSims.Count < sims) line += "\"make\" comes first; verdict: SETUP";
-                else if (sChoSims[0].HasBeenDestroyed) line += "the test Sim is gone; verdict: SETUP";
+                else if (sChoSims[0].HasBeenDestroyed && !(slot == kRmf && what == "look")) line += "the test Sim is gone; verdict: SETUP";
                 else if (what == "look") line += RmfLook(me);
                 else if (what != "force") line += "unknown word; verdict: SETUP";
                 else line += slot == kRmf ? RmfForce(me) : slot == kGpk ? GpkForce(me) : slot == kCsq ? CsqForce(me) : SpwForce(me);
