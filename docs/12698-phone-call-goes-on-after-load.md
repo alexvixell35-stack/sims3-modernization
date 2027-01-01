@@ -1,6 +1,6 @@
 # 12698. A phone call goes on after a load (2027-01-01)
 
-Status: found by reading, built from code, NOT RUN in game. Source `mods/ts3fixes/src/PhoneLogic.cs` (check: `PhoneLogicChecks.cs`). No tuning file changes, nothing new in a save.
+Status: found by reading, proven in game 2027-01-01 (forced run solo-2413a). Source `mods/ts3fixes/src/PhoneLogic.cs` (check: `PhoneLogicChecks.cs`). No tuning file changes, nothing new in a save.
 A repair of our own fix `phoneloadreset` (docs/573 section 1). Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -31,3 +31,15 @@ Smartphone apps have the same fault in `smartapphand` (docs/3600); its repair is
 ## Test
 
 `phonegoeson-force`, one command. Two free phones get a picked-up call, and the game's Answer action runs on the first only. Then our world-load pass is called. The first phone must keep its call, and the call must give its result; the second must be free. When the action is gone, the later look must free the first. Nothing is saved or loaded in it, so a real save in the middle of a call is still to be tried.
+
+## Result (2027-01-01, run solo-2413a)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Phone after the load | Result |
+|---|---|
+| A Sim's action is still using it | The call stays on it and gives its result once |
+| The same phone, when that action is gone without ending the call | Freed at the next look, 10 game minutes later |
+| No action is using it, the call is stuck | Freed at once, as before |
+
+Forced: the calls were put on two phones in town and our step after a load was run directly. No game was saved or loaded in it. Not seen in a natural run.

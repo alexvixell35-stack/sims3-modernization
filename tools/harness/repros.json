@@ -316930,7 +316930,7 @@
     "bug": "phoneloadreset takes the call away from a Sim who is still on the phone after a load, so the call has no result (docs/12698)",
     "fix": "ts3fixes PhoneLogic.cs: phoneloadreset (default on), repair of 1 Jan 2027, docs/12698",
     "save": "any world",
-    "note": "Two phones in town that nobody uses are needed; the household made first brings its own. The check puts a picked-up call on both, EA's own Answer action on the first only, and calls the world-load pass directly: nothing is saved or loaded. One arm only: there is no switch for the old behaviour. Built 2027-01-01 from code, not yet run in game.",
+    "note": "Two phones in town that nobody uses are needed; the household made first brings its own. The check puts a picked-up call on both, EA's own Answer action on the first only, and calls the world-load pass directly: nothing is saved or loaded. One arm only: there is no switch for the old behaviour. Built 2027-01-01 from code, proven in game 2027-01-01 (solo-2413a).",
     "expect": "The phone with an action keeps its call and the call gives its result; the other phone is freed at once; the first one is freed at the later look, when the action is gone. errors 0, verdict FIXED.",
     "switches": [
       "phoneloadreset"
