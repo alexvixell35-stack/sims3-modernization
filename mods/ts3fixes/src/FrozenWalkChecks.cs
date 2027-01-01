@@ -68,9 +68,15 @@ namespace Ts3Fixes
                     foreach (Sim s in run.Quiet) if (!s.HasBeenDestroyed) run.Fail += " [" + (s.Posture == null ? "no posture" : s.Posture.GetType().Name) + ", orders " + s.InteractionQueue.Count + ", walks " + s.IsRouting + ", at home " + (s.LotCurrent == s.LotHome) + "]";
                     return;
                 }
-                Route r = FrwcRoute(run.Who);
-                if (!r.PlanResult.Succeeded()) { run.Fail = "no walk of 4 to 12 m from where the Sim stands"; return; }
-                run.End = "DoRoute said " + run.Who.RoutingComponent.DoRoute(r);
+                // A walk may be refused before it starts (somebody in the way, an order that comes in): a few tries, as long as none has slept.
+                for (int n = 0; n < 6 && !run.Stop; n++)
+                {
+                    Route r = FrwcRoute(run.Who);
+                    if (!r.PlanResult.Succeeded()) { run.Fail = "no walk of 4 to 12 m from where the Sim stands"; return; }
+                    string end = "DoRoute said " + run.Who.RoutingComponent.DoRoute(r);
+                    if (run.Walk != null || n == 5) { run.End = end; return; }
+                    for (int i = 0; i < 20; i++) Simulator.Sleep(0u);
+                }
             }
             catch (ResetException) { run.End = "reset"; throw; }
             catch (Exception e) { run.End = "exception " + e.GetType().Name; }
