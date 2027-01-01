@@ -44,8 +44,8 @@ otherwise.
 - Cause: both tests of a sale ask for the hired clerk (ResortWorker.GetWorker), and "Do it yourself" has just sent him home. The front desk asks for the working owner first, and the bar keeps its own barman.
 - When: The player's Sim stands behind his food stand for hours and not one guest comes.
 - Fix: a sale takes the owner who works there as the seller, for both halves of EA's own sale. The sale ends "Do it yourself", so it is queued again behind the sale; not if the player cancelled it or gave the Sim something else to do (what EA marks `UserDirected`, by its flag or its priority level).
-- Repair: "Do it yourself" never came back after a sale. EA's queue takes it off for the sale (`RemoveLowerPriorityInteractions`, reason `HigherPriorityNext`) and marks it cancelled, and that was read as a cancel by the player. So the owner served one guest and then stood idle. Now only a real cancel counts (1 Jan 2027, not yet run in game).
-- Repair: a reaction of EA in the queue (to a SimBot, mummy, ghost or death; not autonomous either) counted as something else to do, and "Do it yourself" did not come back after the sale. Now only an order of the player ends it (1 Jan 2027, not yet run in game).
+- Repair: "Do it yourself" never came back after a sale. EA's queue takes it off for the sale (`RemoveLowerPriorityInteractions`, reason `HigherPriorityNext`) and marks it cancelled, and that was read as a cancel by the player. So the owner served one guest and then stood idle. Now only a real cancel counts (1 Jan 2027, proven in game, run solo-1798v).
+- Repair: a reaction of EA in the queue (to a SimBot, mummy, ghost or death; not autonomous either) counted as something else to do, and "Do it yourself" did not come back after the sale. Now only an order of the player ends it (1 Jan 2027, proven in game, run solo-1798v).
 
 ## resortstandfood
 
