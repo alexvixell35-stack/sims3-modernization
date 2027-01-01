@@ -121,6 +121,7 @@ namespace Ts3Fixes
                 if (sLtrScareWas != null) sLtrScareChance.SetValue(null, sLtrScareWas);
                 sLtrScareWas = null;
                 sLtrSeen = null;
+                LtrStill(false);
                 foreach (LitterBox b in sLtrBoxes) if (!b.HasBeenDestroyed) b.Cleanable.ForceClean();
                 sLtrBoxes.Clear();
                 if (sWtcRole != null)
@@ -201,8 +202,26 @@ namespace Ts3Fixes
             return !cat.HasTrait(trait) ? "no trait " + trait : !sent ? "the visit was refused" : null;
         }
 
+        static readonly List<Sim> sLtrStill = new List<Sim>();
+
+        // The family cleans the boxes and talks to the cats: during the test nobody else at home starts anything by himself.
+        static void LtrStill(bool on)
+        {
+            foreach (Sim s in sLtrStill) if (s != null && !s.HasBeenDestroyed && s.Autonomy != null) s.Autonomy.DecrementAutonomyDisabled();
+            sLtrStill.Clear();
+            if (!on) return;
+            foreach (Sim s in Sim.ActiveActor.LotHome.GetAllActors())
+            {
+                if (s == null || sOrfSims.Contains(s) || s.Autonomy == null) continue;
+                s.InteractionQueue.CancelAllInteractions();
+                s.Autonomy.IncrementAutonomyDisabled();
+                sLtrStill.Add(s);
+            }
+        }
+
         static string LtrForce(Sim me)
         {
+            LtrStill(true);
             sLtrBoxes.Clear();
             foreach (LitterBox b in me.LotHome.GetObjects<LitterBox>()) if (!(bool)b.GetType().GetProperty("IsUber", kInstAll).GetValue(b, null) && b.Cleanable != null && !b.InUse) sLtrBoxes.Add(b);
             if (sLtrBoxes.Count < 3 || sLtrScareChance == null) return "litter boxes at home " + sLtrBoxes.Count + " (3 needed), draw of the scare found " + (sLtrScareChance != null) + "; verdict: SETUP";
@@ -214,27 +233,27 @@ namespace Ts3Fixes
             foreach (int i in new int[] { 0, 2 })
                 if (sLtrBoxes[i].Cleanable.VisualDirtyState != Sims3.Gameplay.ObjectComponents.CleanableComponent.DirtyState.VeryDirty) return "box " + i + " is " + sLtrBoxes[i].Cleanable.VisualDirtyState + "; verdict: SETUP";
             sLtrSeen = new List<Sim>();
-            sLtrTries[0] = sLtrTries[1] = 0;
+            sLtrTries[0] = sLtrTries[1] = sLtrTries[2] = 0;
             sLtrWhy = "";
             string a = LtrSend(sOrfSims[0], sLtrBoxes[0], TraitNames.ProudPet, -55f), d = LtrSend(sOrfSims[1], sLtrBoxes[1], TraitNames.SkittishPet, -55f), n = LtrSend(sOrfSims[2], sLtrBoxes[2], TraitNames.NeatPet, 80f);
             return "a proud cat sent to a very dirty box, a skittish one to a clean box, both in need, and a neat one without need to a very dirty box: " + (a == null && d == null && n == null ? "ready True" : (a ?? d ?? n) + "; verdict: SETUP");
         }
 
-        static readonly int[] sLtrTries = new int[2];
+        static readonly int[] sLtrTries = new int[3];
         static string sLtrWhy = "";
 
         static string LtrLook(Sim me)
         {
             int[] c = PatchCounters();
             // a visit that ended on the way (no way to the box at that moment, a reaction to another pet) is sent again, three times at most
-            for (int i = 0; i < 2 && sLtrSeen != null; i++)
+            for (int i = 0; i < 3 && sLtrSeen != null; i++)
             {
                 Sim cat = sOrfSims[i];
                 if (sLtrSeen.Contains(cat) || OrfCount(cat, sLtrUse) > 0 || sLtrTries[i] >= 3) continue;
                 sLtrTries[i]++;
                 sLtrWhy += "; cat " + i + " came back without a look (" + cat.ExitReason + ", bladder " + (int)cat.Motives.GetValue(CommodityKind.Bladder) + ", box in use " + sLtrBoxes[i].InUse + ", " + sLtrBoxes[i].Cleanable.VisualDirtyState + "), sent again";
-                if (i == 0) sLtrBoxes[0].Cleanable.ForceDirty(); else sLtrBoxes[1].Cleanable.ForceClean();
-                string no = LtrSend(cat, sLtrBoxes[i], i == 0 ? TraitNames.ProudPet : TraitNames.SkittishPet, -55f);
+                if (i != 1) sLtrBoxes[i].Cleanable.ForceDirty(); else sLtrBoxes[1].Cleanable.ForceClean();
+                string no = LtrSend(cat, sLtrBoxes[i], i == 0 ? TraitNames.ProudPet : i == 1 ? TraitNames.SkittishPet : TraitNames.NeatPet, i == 2 ? 80f : -55f);
                 if (no != null) sLtrWhy += ": " + no;
             }
             float a = sOrfSims[0].Motives.GetValue(CommodityKind.Bladder), b = sOrfSims[1].Motives.GetValue(CommodityKind.Bladder);
