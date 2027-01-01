@@ -411,8 +411,11 @@ namespace Ts3Fixes
         {
             Sim teen = sCacSims[0];
             if (sCacOrder == null) return "nothing was set up; verdict: SETUP";
-            if (teen.InteractionQueue.HasInteraction(sCacOrder)) return "the teen is still at it; verdict: SETUP";
             int[] c = PatchCounters();
+            // A test Sim without a home runs away after the prank and is taken out of the town: then the lot and the counters tell.
+            bool gone = teen == null || teen.HasBeenDestroyed || teen.InteractionQueue == null;
+            if (gone && c[kDg] + c[kDg + 1] == 0) return "the teen left before the draw, the prank's run " + sDgRan + "; verdict: SETUP";
+            if (!gone && teen.InteractionQueue.HasInteraction(sCacOrder)) return "the teen is still at it; verdict: SETUP";
             if (c[kDg] + c[kDg + 1] == 0)  // the walk failed or somebody spoke to the teen: once more
             {
                 string why = "; the prank ended before the draw, its run " + sDgRan + ", why " + teen.ExitReason + ", outside " + teen.IsOutside + ", does " + (teen.CurrentInteraction == null ? "nothing" : teen.CurrentInteraction.GetType().Name);
@@ -420,10 +423,10 @@ namespace Ts3Fixes
                 return sCacText + why + ", asked again " + (door != null && DgAsk(teen, door) ? "True" : "False" + DgWhy(teen)) + "; verdict: SETUP";
             }
             sDgForce = 0;
-            bool drew = c[kDg] + c[kDg + 1] > 0, mood = teen.BuffManager.HasElement(BuffNames.SuccessfulPrank), pranked = me.LotHome.LastTimePranked != DateAndTime.Invalid;
+            bool drew = c[kDg] + c[kDg + 1] > 0, mood = !gone && teen.BuffManager.HasElement(BuffNames.SuccessfulPrank), pranked = me.LotHome.LastTimePranked != DateAndTime.Invalid;
             bool alone = sCacText.IndexOf("toddler at home True") >= 0;
-            return sCacText + "; the prank got as far as the draw " + drew + ", somebody came " + pranked + ", moodlet for the prank " + mood
-                + "; verdict: " + (!drew ? "SETUP" : alone && !pranked && !mood ? "BROKEN" : !alone && pranked && mood ? "FIXED" : "WRONG");
+            return sCacText + "; the prank got as far as the draw " + drew + ", somebody came " + pranked + ", moodlet for the prank " + (gone ? "not to be seen, the teen has run away" : mood.ToString())
+                + "; verdict: " + (!drew ? "SETUP" : alone && !pranked && !mood ? "BROKEN" : !alone && pranked && (mood || gone) ? "FIXED" : "WRONG");
         }
 
         // ---- frame ---------------------------------------------------------------------------------------------------------
