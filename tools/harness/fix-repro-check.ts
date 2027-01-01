@@ -164,7 +164,6 @@ export const EXEMPT: Record<string, string> = {
   yieldbodies: 'exact speedup, no hitch to repro (docs/537 §36): [MonoJit] YieldBodies compiles the straight stretches of five yielding methods, every call / ret / Sleep is EA\'s handler; judged by the native selftest, the count queue jit-yieldbodies-correct-1118 (ybrow lines, jitYbYieldExits, reload) and the in-load A/B jit-yieldbodies-time-1118',
   boundcall: 'exact speedup, no hitch to repro (docs/537 §22): the same EA String bodies run, judged by the native selftest, the monohost corpus + c3g replays (MONOHOST_JITBIND=1 MONOHOST_JITBOUNDCALL=3, 0 differ) and boundcall.json (BP/IP correctness, --ab boundcall timing)',
   equalsfast: 'exact speedup, no hitch to repro (docs/258 option C): judged by the native selftest and the monohost exactness corpus (MONOHOST_EQFAST=1, 0 mismatches) and the BP/IP --ab equalsfast timing pair (queues/equalsfast-1112.json)',
-  bathroomwait: 'storm proof (#741, 2026-11-24 A/B on the other PC: 79 waits); with facilityplan on it is the planner\'s "go when one frees" step (docs/686 §36.7); no forced repro yet',
   privacyroom: 'EA bug fix (#741): judged by the 11-24 A/B runs\' privacyroom: lines; no forced repro yet',
   fridgeline: 'his harness repro fridge-line-full (#738, his local tree): off 16 balloons in 3 jobs, on 1 (a HigherPriorityNext one left to EA)',
   fridgelinehh: 'as fridgeline (#738), household and selected Sims',

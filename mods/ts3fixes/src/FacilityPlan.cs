@@ -573,6 +573,7 @@ namespace Ts3Fixes
                 + FpObjName(next) + " in the same visit";
             if (!ShortcutOn("facilitychain")) { c[kFpChainWould]++; FpLine("facilitychain: would chain: " + text); return; }
             if (!ShlScope(s, ShortcutOn("facilitychainhh"))) { c[kFpChainExempt]++; return; }
+            if (FreeWillOff(s)) { c[kFwoDone]++; return; }  // docs/12695
             InteractionInstance ni = def.CreateInstance(next, s, u.Ia.GetPriority(), true, true);
             if (ni == null || !ni.Test()) return;
             if (!s.InteractionQueue.PushAsContinuation(ni, false)) return;

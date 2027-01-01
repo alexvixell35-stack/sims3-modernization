@@ -698,6 +698,7 @@ namespace Ts3Fixes
                 case "moveapplyguard": return EpJoin(EpLive(typeof(MagHook), 1), EpLive(typeof(MagPushHook), 1));
                 case "movebiokeep": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
                 case "movebiokeephh": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
+                case "moveboat": return EpJoin(EpLive(typeof(LbfPackHook), 1), EpLive(typeof(LbfPrankHook), 1));
                 case "movefinish": return EpJoin(EpLive(typeof(MvhReachHook), 6), EpLive(typeof(MvhSitHook), 2));
                 case "movefinishhh": return EpJoin(EpLive(typeof(MvhReachHook), 6), EpLive(typeof(MvhSitHook), 2));
                 case "moveflagkeep": return EpJoin(EpLive(typeof(MvhReachHook), 6), EpLive(typeof(MvhSitHook), 2));
@@ -851,6 +852,7 @@ namespace Ts3Fixes
                 case "posturepopcycle": return EpLive(typeof(PosturePopHook), 1);
                 case "prankamused": return EpLive(typeof(MduBedHook), 0);
                 case "prankditchempty": return EpLive(typeof(BPdHook), 1, "sPdDoor", sPdDoor, null);
+                case "prankside": return EpJoin(EpJoin(EpLive(typeof(LbfPackHook), 1), EpLive(typeof(LbfPrankHook), 1)), EpLive(typeof(LbfStcHook), 1));
                 case "preferredservice": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatParkGoneHook), 1), EpLive(typeof(BookHandPutDownHook), 1)), EpLive(typeof(BookHandQueueHook), 1, "sBhActor", sBhActor, null)), EpLive(typeof(BribeHook), 1, "sBribeTable", sBribeTable, null)), EpLive(typeof(CarryHook), 1)), EpLive(typeof(ConvTurnHook), 1)), EpLive(typeof(FireworksFizzleHook), 0)), EpLive(typeof(GraduationAttendHook), 1)), EpLive(typeof(GraduationCityHallHook), 1)), EpLive(typeof(OutfitClearHook), 2)), EpLive(typeof(PreferredServiceHook), 1, "sPrefNpc", sPrefNpc, null)), EpLive(typeof(ThrowHook), 3)), EpLive(typeof(TopicHook), 4));
                 case "pregleaverefill": return EpLive(typeof(PlrHook), 2);
                 case "pregmoodunsub": return EpLive(typeof(PmuHook), 1, "sPmuMom", sPmuMom, null);

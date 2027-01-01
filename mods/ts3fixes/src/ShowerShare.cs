@@ -587,6 +587,7 @@ namespace Ts3Fixes
                 else if (d == ShowerShareCore.kExempt) c[kShpExempt]++;
             }
             if (d != ShowerShareCore.kGo) return false;
+            if (FreeWillOff(s)) { c[kFwoDone]++; return false; }  // docs/12695: free will is off, so EA's accident stays
             if (!failure && (ShpHasPlayerOrders(s) || s.InteractionQueue.HasInteractionOfType(Shower.TakeShower.Singleton))) return false;
             InteractionInstance inst = Shower.TakeShower.Singleton.CreateInstance(shower, s, new InteractionPriority(InteractionPriorityLevel.High), false, true);
             if (inst == null || !s.InteractionQueue.AddNext(inst)) return false;

@@ -14,7 +14,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // bathroomwait (default off; meant to run with privacyroom on): a household Sim who needs the toilet while every toilet at
+    // bathroomwait (on by default; meant to run with privacyroom on): a household Sim who needs the toilet while every toilet at
     // home is busy goes back to it as soon as one frees. EA has no such retrigger: once the Sim has picked something else
     // (privacyroom makes autonomy skip the occupied bathroom), it finishes that and only looks again when the next autonomy
     // pass or a Bladder moodlet comes round, often at -80. Every kBwSleepTicks the loop checks the active household at home:
@@ -35,6 +35,8 @@ namespace Ts3Fixes
     // Fixes (2026-11-25): a toilet with a line, or one some other Sim has queued, no longer counts as free (the push used
     // to end in that line); one loop per world (a second world load used to start a second loop beside the first);
     // the switch is read every pass (it used to be read only at world load); the first errors are logged.
+    // Free will (2027-01-01, docs/12695): a Sim whose free will is off in the options is not sent and does not wait, asked with EA's IsAutoSolveEnabled.
+    // That also leaves out a Sim at work on the lot (a doctor's vaccinations, a singagram) and one whose autonomy is held (Dazed), as the game does.
     public static partial class Fixes
     {
         const int kBwLogMax = 400, kBwSleepTicks = 10;
@@ -68,65 +70,80 @@ namespace Ts3Fixes
                 if (!ShortcutOn("bathroomwait")) { wait.Clear(); continue; }
                 Household h = Household.ActiveHousehold;
                 if (h == null || h.LotHome == null) continue;
-                try
-                {
-                    Toilet[] toilets = null;
-                    float now = SimClock.ElapsedTime(TimeUnit.Minutes);
-                    bool plan = ShortcutOn("facilityplan") && ShortcutOn("facilityplanhh");
-                    List<Sim> order = new List<Sim>(h.AllActors);
-                    if (plan) order.Sort(BwByBladder);  // the most urgent first
-                    foreach (Sim s in order)
-                    {
-                        if (s == null || s.HasBeenDestroyed || s.InteractionQueue == null || s.Motives == null) continue;
-                        ulong id = s.ObjectId.Value;
-                        BwWait w;
-                        bool waiting = wait.TryGetValue(id, out w);
-                        string skip = BwSkip(s, h.LotHome);
-                        float need = skip == null ? s.Motives.GetMotiveValue(CommodityKind.Bladder) : 0f;
-                        if (skip != null || (need > kBwNeed && !(plan && FpBwSoon(s))))
-                        {
-                            if (waiting)
-                            {
-                                wait.Remove(id);
-                                BwLog(s, "stops waiting after " + (now - w.T0).ToString("0.0") + " sim-min: " + (skip ?? "bladder back to " + need.ToString("0")));
-                            }
-                            continue;
-                        }
-                        if (toilets == null) toilets = h.LotHome.GetObjects<Toilet>();
-                        if (toilets.Length == 0) continue;
-                        GameObject free = plan ? FpBwPick(s, h.LotHome) : BwFree(s, h.LotHome, toilets, claim, now);
-                        InteractionInstance cur = s.CurrentInteraction;
-                        string doing = cur == null ? "nothing" : cur.GetType().Name;
-                        if (!waiting)
-                        {
-                            if (free != null) continue;  // a toilet is free: EA's own autonomy can take it
-                            wait[id] = new BwWait { T0 = now, Need0 = need };
-                            BwLog(s, "waits, bladder " + need.ToString("0") + ", " + toilets.Length + " toilets busy, doing " + doing);
-                            continue;
-                        }
-                        if (free == null)
-                        {
-                            if (now - w.T0 > kBwMaxWaitMin) { wait.Remove(id); BwLog(s, "gives up after " + (now - w.T0).ToString("0") + " sim-min"); }
-                            continue;
-                        }
-                        string use;
-                        InteractionInstance ii = free is Toilet ? BwUse((Toilet)free, s, out use) : FpBwShower(free, s, out use);
-                        if (ii == null)
-                        {
-                            // keeps waiting: the toilet's own test can refuse for a moment (11-24 A/B: 2 of 79 waits ended here);
-                            // the next sample tries again, up to kBwMaxWaitMin. Logged once per wait.
-                            if (!w.TestFailLogged) { w.TestFailLogged = true; BwLog(s, "keeps waiting: " + free.GetType().Name + " refused (" + use + ")"); }
-                        }
-                        else if (s.InteractionQueue.Add(ii))
-                        {
-                            claim[free.ObjectId.Value] = new BwClaim { S = s, T0 = now };
-                            wait.Remove(id);
-                            BwLog(s, "sent to the toilet after " + (now - w.T0).ToString("0.0") + " sim-min, bladder " + w.Need0.ToString("0") + " to " + need.ToString("0") + ", cut " + doing + ", via " + use);
-                        }
-                    }
-                }
+                try { BwPass(h, wait, claim); }
                 catch (ResetException) { throw; }
-                catch (Exception e) { if (sBwErrors++ < 3) DiagLine("bathroomwait: error: " + e.GetType().Name + ": " + e.Message); }  // a Sim or toilet gone mid-loop: next sample
+                catch (Exception e) { PatchCounters()[kFwoErrors]++; if (sBwErrors++ < 3) DiagLine("bathroomwait: error: " + e.GetType().Name + ": " + e.Message); }  // a Sim or toilet gone mid-loop: next sample
+            }
+        }
+
+        static readonly Dictionary<ulong, bool> sBwOff = new Dictionary<ulong, bool>();  // in need, not sent: free will is off
+
+        // one look at the household at home
+        static void BwPass(Household h, Dictionary<ulong, BwWait> wait, Dictionary<ulong, BwClaim> claim)
+        {
+            Toilet[] toilets = null;
+            float now = SimClock.ElapsedTime(TimeUnit.Minutes);
+            bool plan = ShortcutOn("facilityplan") && ShortcutOn("facilityplanhh");
+            List<Sim> order = new List<Sim>(h.AllActors);
+            if (plan) order.Sort(BwByBladder);  // the most urgent first
+            foreach (Sim s in order)
+            {
+                if (s == null || s.HasBeenDestroyed || s.InteractionQueue == null || s.Motives == null) continue;
+                ulong id = s.ObjectId.Value;
+                BwWait w;
+                bool waiting = wait.TryGetValue(id, out w);
+                string skip = BwSkip(s, h.LotHome);
+                bool off = skip == null && !AutonomyRestrictions.IsAutoSolveEnabled(s, false);
+                float need = skip == null ? s.Motives.GetMotiveValue(CommodityKind.Bladder) : 0f;
+                bool fine = skip != null || (need > kBwNeed && !(plan && FpBwSoon(s)));
+                if (off && !fine)
+                {
+                    // EA's question also says no for a Sim at work on the lot and for one whose autonomy a moodlet or a situation holds
+                    bool will = FreeWillOff(s);
+                    skip = will ? "free will is off" : "at work or autonomy held";
+                    if (will && !sBwOff.ContainsKey(id)) { sBwOff[id] = true; PatchCounters()[kFwoDone]++; }  // once per need
+                }
+                else if (fine) sBwOff.Remove(id);
+                if (fine || off)
+                {
+                    if (waiting)
+                    {
+                        wait.Remove(id);
+                        BwLog(s, "stops waiting after " + (now - w.T0).ToString("0.0") + " sim-min: " + (skip ?? "bladder back to " + need.ToString("0")));
+                    }
+                    continue;
+                }
+                if (toilets == null) toilets = h.LotHome.GetObjects<Toilet>();
+                if (toilets.Length == 0) continue;
+                GameObject free = plan ? FpBwPick(s, h.LotHome) : BwFree(s, h.LotHome, toilets, claim, now);
+                InteractionInstance cur = s.CurrentInteraction;
+                string doing = cur == null ? "nothing" : cur.GetType().Name;
+                if (!waiting)
+                {
+                    if (free != null) continue;  // a toilet is free: EA's own autonomy can take it
+                    wait[id] = new BwWait { T0 = now, Need0 = need };
+                    BwLog(s, "waits, bladder " + need.ToString("0") + ", " + toilets.Length + " toilets busy, doing " + doing);
+                    continue;
+                }
+                if (free == null)
+                {
+                    if (now - w.T0 > kBwMaxWaitMin) { wait.Remove(id); BwLog(s, "gives up after " + (now - w.T0).ToString("0") + " sim-min"); }
+                    continue;
+                }
+                string use;
+                InteractionInstance ii = free is Toilet ? BwUse((Toilet)free, s, out use) : FpBwShower(free, s, out use);
+                if (ii == null)
+                {
+                    // keeps waiting: the toilet's own test can refuse for a moment (11-24 A/B: 2 of 79 waits ended here);
+                    // the next sample tries again, up to kBwMaxWaitMin. Logged once per wait.
+                    if (!w.TestFailLogged) { w.TestFailLogged = true; BwLog(s, "keeps waiting: " + free.GetType().Name + " refused (" + use + ")"); }
+                }
+                else if (s.InteractionQueue.Add(ii))
+                {
+                    claim[free.ObjectId.Value] = new BwClaim { S = s, T0 = now };
+                    wait.Remove(id);
+                    BwLog(s, "sent to the toilet after " + (now - w.T0).ToString("0.0") + " sim-min, bladder " + w.Need0.ToString("0") + " to " + need.ToString("0") + ", cut " + doing + ", via " + use);
+                }
             }
         }
 

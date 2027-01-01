@@ -316926,6 +316926,428 @@
     }
   },
   {
+    "id": "moveboat-force",
+    "bug": "the family's boat at a port is lost when the family moves to another town (docs/12695)",
+    "fix": "ts3fixes LeftBoat.cs: moveboat (default on, EA bug fix), docs/12695",
+    "save": "any world",
+    "note": "Island Paradise (EP10) installed, any town with a community lot. A grown Sim of the family is on the home lot, and the family has two Sims or more. No world is left: only the flag that says so is set during the call. A reserved car of the family goes into its pocket. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A test boat of the family on another lot. off: after the game's export for a move it is still out there, BROKEN. on: it is in the pocket, FIXED. In both arms it stays where it is without a move and while somebody sits in it.",
+    "switches": [
+      "moveboat"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moveboat": false
+        },
+        "mustMatch": "\"moveboat\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveBoatCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveBoatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moveboat": true
+        },
+        "mustMatch": "\"moveboat\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveBoatCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveBoatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moveboat": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "moveboat force (switch off): boat out in the world True, at home False, fits the pocket True, reserved True, empty True; in the pocket: no move False, somebody sits in it False, move False; still reserved True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "moveboat force (switch on): boat out in the world True, at home False, fits the pocket True, reserved True, empty True; in the pocket: no move False, somebody sits in it False, move True; still reserved False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "moveboat result (switch off): would 122810=1, done 122811=0, errors 122812=0"
+        ],
+        "noMatch": [
+          "moveboat result (switch off): would 122810=0, done 122811=0, errors 122812=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "moveboat force (switch on): boat out in the world True, at home False, fits the pocket True, reserved True, empty True; in the pocket: no move False, somebody sits in it False, move True; still reserved False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "moveboat force (switch on): boat out in the world True, at home False, fits the pocket True, reserved True, empty True; in the pocket: no move False, somebody sits in it False, move True; still reserved False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "moveboat result (switch on): would 122810=0, done 122811=1, errors 122812=0"
+        ],
+        "noMatch": [
+          "moveboat result (switch on): would 122810=0, done 122811=1, errors 122812=2",
+          "moveboat result (switch on): would 122810=0, done 122811=0, errors 122812=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "prankside-force",
+    "bug": "after a prank at work that went wrong the victim is called rude, not the prankster (docs/12695)",
+    "fix": "ts3fixes LeftBoat.cs: prankside (default on, EA bug fix), docs/12695",
+    "save": "any world",
+    "note": "Any town. Two test Sims are made and taken away in the same call. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's own prank on a coworker after a quarrel, until the result is an insult. off: the victim seems rude, is told as the one who insulted, and can apologize, BROKEN. on: the prankster, FIXED.",
+    "switches": [
+      "prankside"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "prankside": false
+        },
+        "mustMatch": "\"prankside\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PrankSideCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PrankSideCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "prankside": true
+        },
+        "mustMatch": "\"prankside\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PrankSideCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PrankSideCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "prankside": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "prankside force (switch off): the prank went wrong True; seems rude: prankster False, victim True; told as the one who insulted: prankster False, victim True; can apologize: prankster False, victim True; strength as the game gives True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "prankside force (switch on): the prank went wrong True; seems rude: prankster True, victim False; told as the one who insulted: prankster True, victim False; can apologize: prankster True, victim False; strength as the game gives True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "prankside result (switch off): would 122820=1, done 122821=0, errors 122822=0"
+        ],
+        "noMatch": [
+          "prankside result (switch off): would 122820=0, done 122821=0, errors 122822=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "prankside force (switch on): the prank went wrong True; seems rude: prankster True, victim False; told as the one who insulted: prankster True, victim False; can apologize: prankster True, victim False; strength as the game gives True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "prankside force (switch on): the prank went wrong True; seems rude: prankster True, victim False; told as the one who insulted: prankster True, victim False; can apologize: prankster True, victim False; strength as the game gives True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "prankside result (switch on): would 122820=0, done 122821=1, errors 122822=0"
+        ],
+        "noMatch": [
+          "prankside result (switch on): would 122820=0, done 122821=1, errors 122822=2",
+          "prankside result (switch on): would 122820=0, done 122821=0, errors 122822=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bathroomwait-force",
+    "bug": "bathroomwait sends a Sim to the toilet although free will is off (docs/12695)",
+    "fix": "ts3fixes BathroomWait.cs: bathroomwait, repair of 1 Jan 2027, docs/12695",
+    "save": "any world",
+    "note": "The selected Sim is grown, awake, on the home lot and has no order of the player; a free toilet and a free shower are there, and the family has two Sims or more. showerpee and showerpeehh are on (default). One arm only: there is no switch for the old behaviour. Built 2027-01-01 from code, not yet run in game.",
+    "expect": "Everything in use, then free, with a full bladder. Free will lowest or off for the selected Sim: nobody is sent, FIXED. Free will on: the Sim waits and is sent, and takes the shower in place of an accident, which shows that the case is there.",
+    "switches": [
+      "bathroomwait"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bathroomwait": true
+        },
+        "mustMatch": "\"bathroomwait\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BathroomWaitCheck",
+          "args": [
+            "freewill"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*not sent 122841=3, errors 122842=0; verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm, with its counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bathroomwait": true
+        },
+        "waitS": 1,
+        "note": "switch at its default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch on\\).*not sent 122841=3, errors 122842=0; verdict: FIXED": {
+        "match": [
+          "bathroomwait freewill (switch on): toilets True, showers True, a second Sim True; free will lowest: waits False sent False, shower False; off for the selected Sim: waits False sent False; on: waits True sent True, shower True; always 0 122840=0, not sent 122841=3, errors 122842=0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "bathroomwait freewill (switch on): toilets True, showers True, a second Sim True; free will lowest: waits True sent True, shower True; off for the selected Sim: waits True sent True; on: waits True sent True, shower True; always 0 122840=0, not sent 122841=0, errors 122842=0; verdict: BROKEN",
+          "bathroomwait freewill (switch on): toilets True, showers True, a second Sim True; free will lowest: waits False sent False, shower False; off for the selected Sim: waits False sent False; on: waits True sent True, shower True; always 0 122840=0, not sent 122841=2, errors 122842=0; verdict: FIXED"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
