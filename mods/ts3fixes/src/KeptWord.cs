@@ -31,65 +31,65 @@ namespace Ts3Fixes
     // giftfunds: the money is asked only when the menu is built. Here a gift also needs it on arrival, a donation to the future fund in the city hall.
     public static partial class Fixes
     {
-        const int kKwToad = 122770, kKwFan = 122780, kKwCat = 122790, kKwGift = 122800;  // would (off) / done (on) / errors each
-        const string kKwKiss = "Kiss the Toad";
-        const BindingFlags kKwStatic = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        const int kKwdorToad = 122770, kKwdorFan = 122780, kKwdorCat = 122790, kKwdorGift = 122800;  // would (off) / done (on) / errors each
+        const string kKwdorKiss = "Kiss the Toad";
+        const BindingFlags kKwdorStatic = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
-        static readonly Type sKwPresent = typeof(CatHuntingComponent).GetNestedType("PresentTo", BindingFlags.Public | BindingFlags.NonPublic),
-            sKwGive = typeof(Sim).GetNestedType("GiveAwaySimoleons", BindingFlags.Public | BindingFlags.NonPublic),
-            sKwGiveDef = sKwGive == null ? null : sKwGive.GetNestedType("Definition", BindingFlags.Public | BindingFlags.NonPublic),
-            sKwDonateDef = typeof(CityHall.DonateToPlanTheFutureFund).GetNestedType("Definition", BindingFlags.Public | BindingFlags.NonPublic);
-        static readonly FieldInfo sKwShown = typeof(CatHuntingComponent).GetField("mHasBeenPresented", kInstAll),
-            sKwJig = sKwGive == null ? null : sKwGive.GetField("mJig", kInstAll),
-            sKwSums = sKwGive == null ? null : sKwGive.GetField("kValuesToGive", kKwStatic),
-            sKwLiking = sKwGive == null ? null : sKwGive.GetField("kChangeToLTR", kKwStatic),
-            sKwGiveCost = sKwGiveDef == null ? null : sKwGiveDef.GetField("mCost", kInstAll),
-            sKwDonateCost = sKwDonateDef == null ? null : sKwDonateDef.GetField("mCost", kInstAll);
+        static readonly Type sKwdorPresent = typeof(CatHuntingComponent).GetNestedType("PresentTo", BindingFlags.Public | BindingFlags.NonPublic),
+            sKwdorGive = typeof(Sim).GetNestedType("GiveAwaySimoleons", BindingFlags.Public | BindingFlags.NonPublic),
+            sKwdorGiveDef = sKwdorGive == null ? null : sKwdorGive.GetNestedType("Definition", BindingFlags.Public | BindingFlags.NonPublic),
+            sKwdorDonateDef = typeof(CityHall.DonateToPlanTheFutureFund).GetNestedType("Definition", BindingFlags.Public | BindingFlags.NonPublic);
+        static readonly FieldInfo sKwdorShown = typeof(CatHuntingComponent).GetField("mHasBeenPresented", kInstAll),
+            sKwdorJig = sKwdorGive == null ? null : sKwdorGive.GetField("mJig", kInstAll),
+            sKwdorSums = sKwdorGive == null ? null : sKwdorGive.GetField("kValuesToGive", kKwdorStatic),
+            sKwdorLiking = sKwdorGive == null ? null : sKwdorGive.GetField("kChangeToLTR", kKwdorStatic),
+            sKwdorGiveCost = sKwdorGiveDef == null ? null : sKwdorGiveDef.GetField("mCost", kInstAll),
+            sKwdorDonateCost = sKwdorDonateDef == null ? null : sKwdorDonateDef.GetField("mCost", kInstAll);
 
         static void ApplyKeptWord()
         {
-            Patch(typeof(SocialCallback), "OnAskForToadKiss", typeof(KwToadHook), "AskHook", "AskOrig");
+            Patch(typeof(SocialCallback), "OnAskForToadKiss", typeof(KwdorToadHook), "AskHook", "AskOrig");
             if (sCfOwner == null) AppliedLog().Add("fansgreet: not found: Celebrity.mOwner");
-            else Patch(typeof(Celebrity), "OnSimReactedPositive", typeof(KwFanHook), "CheerHook", "CheerOrig");
-            if (sKwPresent == null || sKwShown == null) AppliedLog().Add("catpresentagain: not found: CatHuntingComponent.PresentTo or mHasBeenPresented");
-            else if (Patch(sKwPresent, "DoLtrAdjustment", new Type[] { typeof(bool) }, typeof(KwCatLikeHook), "LikeHook", "LikeOrig"))  // without it every catch would count as unseen
-                Patch(sKwPresent, "Run", Type.EmptyTypes, typeof(KwCatHook), "RunHook", "RunOrig");
-            if (sKwJig == null || sKwSums == null || sKwLiking == null || sKwGiveCost == null) AppliedLog().Add("giftfunds: not found: members of Sim.GiveAwaySimoleons");
-            else Patch(sKwGive, "Run", Type.EmptyTypes, typeof(KwGiftHook), "RunHook", "RunOrig");
-            if (sKwDonateCost == null) AppliedLog().Add("giftfunds: not found: CityHall.DonateToPlanTheFutureFund.Definition.mCost");
-            else Patch(typeof(CityHall.DonateToPlanTheFutureFund), "InRabbitHole", Type.EmptyTypes, typeof(KwDonateHook), "GiveHook", "GiveOrig");
+            else Patch(typeof(Celebrity), "OnSimReactedPositive", typeof(KwdorFanHook), "CheerHook", "CheerOrig");
+            if (sKwdorPresent == null || sKwdorShown == null) AppliedLog().Add("catpresentagain: not found: CatHuntingComponent.PresentTo or mHasBeenPresented");
+            else if (Patch(sKwdorPresent, "DoLtrAdjustment", new Type[] { typeof(bool) }, typeof(KwdorCatLikeHook), "LikeHook", "LikeOrig"))  // without it every catch would count as unseen
+                Patch(sKwdorPresent, "Run", Type.EmptyTypes, typeof(KwdorCatHook), "RunHook", "RunOrig");
+            if (sKwdorJig == null || sKwdorSums == null || sKwdorLiking == null || sKwdorGiveCost == null) AppliedLog().Add("giftfunds: not found: members of Sim.GiveAwaySimoleons");
+            else Patch(sKwdorGive, "Run", Type.EmptyTypes, typeof(KwdorGiftHook), "RunHook", "RunOrig");
+            if (sKwdorDonateCost == null) AppliedLog().Add("giftfunds: not found: CityHall.DonateToPlanTheFutureFund.Definition.mCost");
+            else Patch(typeof(CityHall.DonateToPlanTheFutureFund), "InRabbitHole", Type.EmptyTypes, typeof(KwdorDonateHook), "GiveHook", "GiveOrig");
         }
 
         // ---- toadkiss --------------------------------------------------------------------------------------------------
 
         // The kiss EA would refuse for the liking alone, else null.
-        static InteractionInstance KwKiss(Sim toad, Sim kisser)
+        static InteractionInstance KwdorKiss(Sim toad, Sim kisser)
         {
             if (toad == null || kisser == null) return null;
-            ActionData kiss = ActionData.Get(kKwKiss);
+            ActionData kiss = ActionData.Get(kKwdorKiss);
             Relationship r = Relationship.Get(kisser, toad, false);
             if (kiss == null || r == null || r.LTR.Liking >= kiss.LTRMin) return null;
-            SocialInteractionA.Definition d = new SocialInteractionA.Definition(kKwKiss, new string[0], null, false);
+            SocialInteractionA.Definition d = new SocialInteractionA.Definition(kKwdorKiss, new string[0], null, false);
             d.ChecksToSkip = ActionData.ChecksToSkip.LTRLevels;
             InteractionInstance i = d.CreateInstance(toad, kisser, new InteractionPriority(InteractionPriorityLevel.High), false, true);
             return i != null && i.Test() ? i : null;
         }
 
-        public class KwToadHook
+        public class KwdorToadHook
         {
             public static void AskHook(Sim actor, Sim target, string interaction, ActiveTopic topic, InteractionInstance i)
             {
                 try
                 {
-                    InteractionInstance kiss = KwKiss(actor, target);
+                    InteractionInstance kiss = KwdorKiss(actor, target);
                     if (kiss != null)
                     {
-                        if (!ShortcutOn("toadkiss")) PatchCounters()[kKwToad]++;
-                        else if (target.InteractionQueue.Add(kiss)) { PatchCounters()[kKwToad + 1]++; return; }
+                        if (!ShortcutOn("toadkiss")) PatchCounters()[kKwdorToad]++;
+                        else if (target.InteractionQueue.Add(kiss)) { PatchCounters()[kKwdorToad + 1]++; return; }
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kKwToad + 2]++; }
+                catch (Exception) { PatchCounters()[kKwdorToad + 2]++; }
                 AskOrig(actor, target, interaction, topic, i);
             }
             public static void AskOrig(Sim actor, Sim target, string interaction, ActiveTopic topic, InteractionInstance i) { } // receives SocialCallback.OnAskForToadKiss
@@ -97,16 +97,16 @@ namespace Ts3Fixes
 
         // ---- fansgreet -------------------------------------------------------------------------------------------------
 
-        static InteractionInstance sKwGreeting;  // the last greeting ordered here: one admirer at a time
+        static InteractionInstance sKwdorGreeting;  // the last greeting ordered here: one admirer at a time
 
-        static InteractionInstance KwGreeting(Sim star, Sim fan, string social, bool own)
+        static InteractionInstance KwdorGreeting(Sim star, Sim fan, string social, bool own)
         {
             return new SocialInteractionA.Definition(social, null, null, own).CreateInstance(star, fan, new InteractionPriority(Celebrity.kSocialAfterPositiveReactionPriority), own, true);
         }
 
         // EA's answer to the greeting it orders itself. Everything else it asks of such a greeting (awake, no order of the player running, not eating or on the toilet, no
         // talk with the selected Sim, near enough, guest rights, stars) comes before Social_AD_Autonomous, so that answer means: only the mark is in the way.
-        static InteractionTestResult KwGreetRule(Sim star, Sim fan, string social)
+        static InteractionTestResult KwdorGreetRule(Sim star, Sim fan, string social)
         {
             SocialInteractionA.Definition d = new SocialInteractionA.Definition(social, null, null, true);
             InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(d, star), fan, new InteractionPriority(Celebrity.kSocialAfterPositiveReactionPriority), true, true);
@@ -114,18 +114,18 @@ namespace Ts3Fixes
             return d.Test(ref p, ref why);
         }
 
-        static bool KwGreetingComes(Sim star)
+        static bool KwdorGreetingComes(Sim star)
         {
-            InteractionInstance g = sKwGreeting;
+            InteractionInstance g = sKwdorGreeting;
             if (g == null || g.Target != star) return false;
             Sim fan = g.InstanceActor;
             return fan != null && !fan.HasBeenDestroyed && fan.InteractionQueue != null && fan.InteractionQueue.HasInteraction(g);
         }
 
         // Is he left in peace: at work, in a talk, in a room somebody wants for himself, with an order of the player waiting, or another admirer on the way?
-        static bool KwStarBusy(Sim star)
+        static bool KwdorStarBusy(Sim star)
         {
-            if (star.Conversation != null || KwGreetingComes(star)) return true;
+            if (star.Conversation != null || KwdorGreetingComes(star)) return true;
             if (star.Occupation != null && star.Occupation.IsAtWork) return true;
             List<PrivacySituation> shut = star.LotCurrent == null ? null : star.LotCurrent.GetRoomPrivacySituations(star.RoomId);
             if (shut != null && shut.Count > 0) return true;
@@ -134,13 +134,13 @@ namespace Ts3Fixes
             return false;
         }
 
-        static bool KwMayGreet(Sim star, Sim fan, string social)
+        static bool KwdorMayGreet(Sim star, Sim fan, string social)
         {
-            return !KwStarBusy(star) && KwGreetRule(star, fan, social) == InteractionTestResult.Social_AD_Autonomous;
+            return !KwdorStarBusy(star) && KwdorGreetRule(star, fan, social) == InteractionTestResult.Social_AD_Autonomous;
         }
 
         // EA's draw after a cheer, with EA's numbers: does the admirer come over, and for an autograph or a greeting?
-        static void KwComeOver(Sim star, Sim fan)
+        static void KwdorComeOver(Sim star, Sim fan)
         {
             if (!RandomUtil.RandomChance01(Celebrity.kChanceOfSimsInteractingAfterReactingPositively)) return;
             if (Sim.SignAutographTest(star, AutographType.Individual) && RandomUtil.RandomChance01(Celebrity.kChanceAskForAutographVsSocialAfterPositiveReaction))
@@ -149,19 +149,19 @@ namespace Ts3Fixes
                 return;
             }
             string social = RandomUtil.GetRandomStringFromList(Celebrity.kSocialsAfterPositiveReaction);
-            if (KwGreetRule(star, fan, social) != InteractionTestResult.Social_AD_Autonomous)
+            if (KwdorGreetRule(star, fan, social) != InteractionTestResult.Social_AD_Autonomous)
             {
-                fan.InteractionQueue.AddNextIfPossible(KwGreeting(star, fan, social, true));  // the mark is not in the way: EA's own order, which the queue takes or refuses as ever
+                fan.InteractionQueue.AddNextIfPossible(KwdorGreeting(star, fan, social, true));  // the mark is not in the way: EA's own order, which the queue takes or refuses as ever
                 return;
             }
-            if (KwStarBusy(star)) return;
-            InteractionInstance g = KwGreeting(star, fan, social, false);
+            if (KwdorStarBusy(star)) return;
+            InteractionInstance g = KwdorGreeting(star, fan, social, false);
             if (g == null || !fan.InteractionQueue.AddNextIfPossible(g)) return;
-            sKwGreeting = g;
-            PatchCounters()[kKwFan + 1]++;
+            sKwdorGreeting = g;
+            PatchCounters()[kKwdorFan + 1]++;
         }
 
-        public class KwFanHook
+        public class KwdorFanHook
         {
             public void CheerHook(Sim reactor, GameObject target, Celebrity.ReactionToCelebrity reactionToCelebrity, bool succeeded)
             {
@@ -179,48 +179,48 @@ namespace Ts3Fixes
                 finally { Celebrity.kChanceOfSimsInteractingAfterReactingPositively = chance; }
                 try
                 {
-                    if (on) KwComeOver(star, reactor);
-                    else if (Celebrity.kSocialsAfterPositiveReaction.Length > 0 && KwMayGreet(star, reactor, Celebrity.kSocialsAfterPositiveReaction[0])) PatchCounters()[kKwFan]++;
+                    if (on) KwdorComeOver(star, reactor);
+                    else if (Celebrity.kSocialsAfterPositiveReaction.Length > 0 && KwdorMayGreet(star, reactor, Celebrity.kSocialsAfterPositiveReaction[0])) PatchCounters()[kKwdorFan]++;
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kKwFan + 2]++; }
+                catch (Exception) { PatchCounters()[kKwdorFan + 2]++; }
             }
             public void CheerOrig(Sim reactor, GameObject target, Celebrity.ReactionToCelebrity reactionToCelebrity, bool succeeded) { } // receives Celebrity.OnSimReactedPositive
         }
 
         // ---- catpresentagain -------------------------------------------------------------------------------------------
 
-        static object sKwReacted;  // the presentation that got a reaction; read right after EA's last lines, nothing waits in between
+        static object sKwdorReacted;  // the presentation that got a reaction; read right after EA's last lines, nothing waits in between
 
         // EA changes the friendship exactly when the petting, the nuzzle or the disgust went into the queue.
-        public class KwCatLikeHook
+        public class KwdorCatLikeHook
         {
             public void LikeHook(bool goodReaction)
             {
-                sKwReacted = this;
+                sKwdorReacted = this;
                 LikeOrig(goodReaction);
             }
             public void LikeOrig(bool goodReaction) { } // receives PresentTo.DoLtrAdjustment
         }
 
-        public class KwCatHook
+        public class KwdorCatHook
         {
             public bool RunHook()
             {
                 bool shown = RunOrig();
-                bool seen = ReferenceEquals(sKwReacted, this);
-                sKwReacted = null;
+                bool seen = ReferenceEquals(sKwdorReacted, this);
+                sKwdorReacted = null;
                 try
                 {
                     InteractionInstance i = (InteractionInstance)(object)this;
                     ICatPrey prey = i.Target as ICatPrey;
-                    if (!shown || seen || i.Autonomous || prey == null || prey.HasBeenDestroyed || prey.CatHuntingComponent == null || !(bool)sKwShown.GetValue(prey.CatHuntingComponent)) return shown;
-                    if (!ShortcutOn("catpresentagain")) { PatchCounters()[kKwCat]++; return shown; }
-                    sKwShown.SetValue(prey.CatHuntingComponent, false);
-                    PatchCounters()[kKwCat + 1]++;
+                    if (!shown || seen || i.Autonomous || prey == null || prey.HasBeenDestroyed || prey.CatHuntingComponent == null || !(bool)sKwdorShown.GetValue(prey.CatHuntingComponent)) return shown;
+                    if (!ShortcutOn("catpresentagain")) { PatchCounters()[kKwdorCat]++; return shown; }
+                    sKwdorShown.SetValue(prey.CatHuntingComponent, false);
+                    PatchCounters()[kKwdorCat + 1]++;
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kKwCat + 2]++; }
+                catch (Exception) { PatchCounters()[kKwdorCat + 2]++; }
                 return shown;
             }
             public bool RunOrig() { return false; } // receives CatHuntingComponent.PresentTo.Run
@@ -229,12 +229,12 @@ namespace Ts3Fixes
         // ---- giftfunds -------------------------------------------------------------------------------------------------
 
         // The gift with the one question EA leaves out, asked when both stand there. EA walks, pays and animates in one piece, so the order of things is written again here.
-        static bool KwGiveMoney(Interaction<Sim, Sim> gift)
+        static bool KwdorGiveMoney(Interaction<Sim, Sim> gift)
         {
             Sim giver = gift.Actor, other = gift.Target;
-            int cost = (int)sKwGiveCost.GetValue(gift.InteractionDefinition);
+            int cost = (int)sKwdorGiveCost.GetValue(gift.InteractionDefinition);
             SocialJigTwoPerson jig = GlobalFunctions.CreateObjectOutOfWorld("SocialJigTwoPerson") as SocialJigTwoPerson;
-            sKwJig.SetValue(gift, jig);  // EA's Cleanup takes it away
+            sKwdorJig.SetValue(gift, jig);  // EA's Cleanup takes it away
             Vector3 pos = other.Position, fwd = other.ForwardVector;
             if (jig == null || !GlobalFunctions.FindGoodLocationNearby(other, ref pos, ref fwd)) return false;
             jig.SetPosition(pos);
@@ -252,7 +252,7 @@ namespace Ts3Fixes
             if (!there || poor || !other.InteractionQueue.HasInteraction(half) || giver.HasExitReason(ExitReason.Default))
             {
                 other.InteractionQueue.CancelInteraction(half, false);
-                if (there && poor) PatchCounters()[kKwGift + 1]++;
+                if (there && poor) PatchCounters()[kKwdorGift + 1]++;
                 return false;
             }
             gift.StandardEntry();
@@ -261,10 +261,10 @@ namespace Ts3Fixes
             gift.SetActor("y", other);
             giver.ModifyFunds(-cost);
             other.ModifyFunds(cost);
-            int[] sums = (int[])sKwSums.GetValue(null);
+            int[] sums = (int[])sKwdorSums.GetValue(null);
             gift.AnimateSim(cost == sums[0] ? "checkSmall" : cost == sums[sums.Length - 1] ? "checkLarge" : "checkMedium");
             Relationship r = Relationship.Get(giver, other, false);
-            if (r != null) r.LTR.UpdateLiking((int)sKwLiking.GetValue(null));
+            if (r != null) r.LTR.UpdateLiking((int)sKwdorLiking.GetValue(null));
             gift.EndCommodityUpdates(true);
             gift.AnimateSim("Exit");
             other.AddExitReason(ExitReason.Finished);
@@ -272,33 +272,33 @@ namespace Ts3Fixes
             return true;
         }
 
-        public class KwGiftHook
+        public class KwdorGiftHook
         {
             public bool RunHook()
             {
                 Interaction<Sim, Sim> gift = (Interaction<Sim, Sim>)(object)this;
-                if (ShortcutOn("giftfunds")) return KwGiveMoney(gift);
-                if (gift.Actor.FamilyFunds < (int)sKwGiveCost.GetValue(gift.InteractionDefinition)) PatchCounters()[kKwGift]++;
+                if (ShortcutOn("giftfunds")) return KwdorGiveMoney(gift);
+                if (gift.Actor.FamilyFunds < (int)sKwdorGiveCost.GetValue(gift.InteractionDefinition)) PatchCounters()[kKwdorGift]++;
                 return RunOrig();
             }
             public bool RunOrig() { return false; } // receives Sim.GiveAwaySimoleons.Run
         }
 
-        public class KwDonateHook
+        public class KwdorDonateHook
         {
             public bool GiveHook()
             {
                 try
                 {
                     InteractionInstance i = (InteractionInstance)(object)this;
-                    if (i.InstanceActor != null && i.InstanceActor.FamilyFunds < (int)sKwDonateCost.GetValue(i.InteractionDefinition))
+                    if (i.InstanceActor != null && i.InstanceActor.FamilyFunds < (int)sKwdorDonateCost.GetValue(i.InteractionDefinition))
                     {
-                        PatchCounters()[ShortcutOn("giftfunds") ? kKwGift + 1 : kKwGift]++;
+                        PatchCounters()[ShortcutOn("giftfunds") ? kKwdorGift + 1 : kKwdorGift]++;
                         if (ShortcutOn("giftfunds")) return false;  // out of the city hall again: nothing paid, nothing counted
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kKwGift + 2]++; }
+                catch (Exception) { PatchCounters()[kKwdorGift + 2]++; }
                 return GiveOrig();
             }
             public bool GiveOrig() { return false; } // receives CityHall.DonateToPlanTheFutureFund.InRabbitHole

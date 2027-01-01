@@ -26,21 +26,21 @@ namespace Ts3Fixes
     // Real: EA's callbacks, queue tests, walks and payments. Forced: the Sims, the liking, the toad moodlet, the orders, the family's money, the draw after the cheer.
     public static partial class Fixes
     {
-        delegate string KwStep(string what, Sim me);
-        delegate bool KwRun();
+        delegate string KwdorStep(string what, Sim me);
+        delegate bool KwdorRun();
 
-        static readonly List<Sim> sKwSims = new List<Sim>();
-        static GameObject sKwPrey;
-        static Sim sKwGiver;
-        static int sKwHad = -1, sKwOther;
-        static float sKwLikedBefore, sKwLikedOnce;  // before the gifts, between the first and the second
+        static readonly List<Sim> sKwdorSims = new List<Sim>();
+        static GameObject sKwdorPrey;
+        static Sim sKwdorGiver;
+        static int sKwdorHad = -1, sKwdorOther;
+        static float sKwdorLikedBefore, sKwdorLikedOnce;  // before the gifts, between the first and the second
 
         [DoesntRequireTuning]
-        public class KwWait : Interaction<Sim, Sim>  // an order that only takes time
+        public class KwdorWait : Interaction<Sim, Sim>  // an order that only takes time
         {
             public static readonly InteractionDefinition Singleton = new Definition();
             [DoesntRequireTuning]
-            public sealed class Definition : InteractionDefinition<Sim, Sim, KwWait>
+            public sealed class Definition : InteractionDefinition<Sim, Sim, KwdorWait>
             {
                 protected override bool Test(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return a == target; }
             }
@@ -48,31 +48,31 @@ namespace Ts3Fixes
         }
 
         [DoesntRequireTuning]
-        public class KwNote : Interaction<Sim, Sim>  // stands between the two gifts and writes down the liking
+        public class KwdorNote : Interaction<Sim, Sim>  // stands between the two gifts and writes down the liking
         {
             public static readonly InteractionDefinition Singleton = new Definition();
             [DoesntRequireTuning]
-            public sealed class Definition : InteractionDefinition<Sim, Sim, KwNote>
+            public sealed class Definition : InteractionDefinition<Sim, Sim, KwdorNote>
             {
                 protected override bool Test(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return a == target; }
             }
             protected override bool Run()
             {
-                if (sKwSims.Count > 0) sKwLikedOnce = Relationship.Get(Actor, sKwSims[0], true).LTR.Liking;
+                if (sKwdorSims.Count > 0) sKwdorLikedOnce = Relationship.Get(Actor, sKwdorSims[0], true).LTR.Liking;
                 return true;
             }
         }
 
-        static bool KwGrownAt(Sim s) { return s != null && !s.HasBeenDestroyed && s.IsHuman && s.SimDescription.YoungAdultOrAbove && s.LotCurrent != null && s.LotCurrent == s.LotHome && !s.IsSleeping; }
+        static bool KwdorGrownAt(Sim s) { return s != null && !s.HasBeenDestroyed && s.IsHuman && s.SimDescription.YoungAdultOrAbove && s.LotCurrent != null && s.LotCurrent == s.LotHome && !s.IsSleeping; }
 
-        static List<Sim> KwGrown(Sim me)
+        static List<Sim> KwdorGrown(Sim me)
         {
             List<Sim> l = new List<Sim>();
-            foreach (Sim s in me.Household.Sims) if (KwGrownAt(s) && s.IsSelectable) l.Add(s);
+            foreach (Sim s in me.Household.Sims) if (KwdorGrownAt(s) && s.IsSelectable) l.Add(s);
             return l;
         }
 
-        static void KwPlace(GameObject o, Sim near)
+        static void KwdorPlace(GameObject o, Sim near)
         {
             Vector3 p = near.Position, f = near.ForwardVector;
             if (!GlobalFunctions.FindGoodLocationNearby(o, ref p, ref f)) return;
@@ -80,48 +80,48 @@ namespace Ts3Fixes
             o.SetForward(f);
         }
 
-        static Sim KwReady(Sim s, Sim near)
+        static Sim KwdorReady(Sim s, Sim near)
         {
             if (s == null) return null;
-            sKwSims.Add(s);
+            sKwdorSims.Add(s);
             s.Autonomy.IncrementAutonomyDisabled();
             if (near.LotCurrent != null) s.GreetSimOnLot(near.LotCurrent);
-            KwPlace(s, near);
+            KwdorPlace(s, near);
             return s;
         }
 
-        static Sim KwNpc(Sim near)
+        static Sim KwdorNpc(Sim near)
         {
             Service v = PizzaDelivery.Instance;
-            return v == null ? null : KwReady(v.CreateNpcSim(Service.CreateSimDescription(v, CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Female), near.Position), near);
+            return v == null ? null : KwdorReady(v.CreateNpcSim(Service.CreateSimDescription(v, CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Female), near.Position), near);
         }
 
-        static Sim KwChild(Sim near)
+        static Sim KwdorChild(Sim near)
         {
             SimDescription d = Genetics.MakeSim(CASAgeGenderFlags.Child, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue);
             if (d == null) return null;
             d.FirstName = "Test";
             d.LastName = "Child";
             Household.NpcHousehold.Add(d);
-            return KwReady(d.Instantiate(near.Position), near);
+            return KwdorReady(d.Instantiate(near.Position), near);
         }
 
-        static Sim KwCat(Sim near)
+        static Sim KwdorCat(Sim near)
         {
             SimDescription d = GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, CASAgeGenderFlags.Cat);
             if (d == null) return null;
             Household.NpcHousehold.Add(d);
-            return KwReady(d.Instantiate(near.Position), near);
+            return KwdorReady(d.Instantiate(near.Position), near);
         }
 
-        static void KwLiking(Sim a, Sim b, float to)
+        static void KwdorLiking(Sim a, Sim b, float to)
         {
             Relationship r = Relationship.Get(a, b, true);
             r.MakeAcquaintances();
             r.LTR.SetLiking(to);
         }
 
-        static int KwCount(Sim s, string social, Sim at)
+        static int KwdorCount(Sim s, string social, Sim at)
         {
             int n = 0;
             foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
@@ -132,64 +132,64 @@ namespace Ts3Fixes
             return n;
         }
 
-        static int KwCount(Sim s, Type def)
+        static int KwdorCount(Sim s, Type def)
         {
             int n = 0;
             foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i != null && i.InteractionDefinition.GetType() == def) n++;
             return n;
         }
 
-        static Sim sKwHeld;  // a Sim of the family who stands still for the test
-        static bool sKwThanked;  // the moodlet came from the test
+        static Sim sKwdorHeld;  // a Sim of the family who stands still for the test
+        static bool sKwdorThanked;  // the moodlet came from the test
 
-        static void KwHold(Sim s, bool on)
+        static void KwdorHold(Sim s, bool on)
         {
-            if (!on && sKwHeld == null) return;
+            if (!on && sKwdorHeld == null) return;
             if (on)
             {
-                sKwHeld = s;
+                sKwdorHeld = s;
                 s.InteractionQueue.CancelAllInteractions();
                 s.Autonomy.IncrementAutonomyDisabled();
                 Sims3.Gameplay.Autonomy.AutonomyManager.RemoveActor(s);
                 s.Autonomy.InAutonomyManagerQueue = true;
                 return;
             }
-            Sim was = sKwHeld;
-            sKwHeld = null;
+            Sim was = sKwdorHeld;
+            sKwdorHeld = null;
             if (was.HasBeenDestroyed) return;
             was.Autonomy.DecrementAutonomyDisabled();
             was.Autonomy.InAutonomyManagerQueue = false;
         }
 
         // Why the game takes an order or not.
-        static InteractionTestResult KwWhy(InteractionInstance i)
+        static InteractionTestResult KwdorWhy(InteractionInstance i)
         {
             GreyedOutTooltipCallback tip = null;
             InteractionInstanceParameters p = i.GetInteractionParameters();
             return i.InteractionDefinition.Test(ref p, ref tip);
         }
 
-        static int KwClean()
+        static int KwdorClean()
         {
             int bad = 0;
-            try { KwHold(null, false); } catch (ResetException) { throw; } catch (Exception) { bad++; }
-            if (sKwThanked && sKwGiver != null && !sKwGiver.HasBeenDestroyed) sKwGiver.BuffManager.RemoveElement(BuffNames.HonoredPhilanthropist);
-            sKwThanked = false;
-            try { if (sKwPrey != null && !sKwPrey.HasBeenDestroyed) sKwPrey.Destroy(); } catch (ResetException) { throw; } catch (Exception) { bad++; }
-            foreach (Sim s in sKwSims)
+            try { KwdorHold(null, false); } catch (ResetException) { throw; } catch (Exception) { bad++; }
+            if (sKwdorThanked && sKwdorGiver != null && !sKwdorGiver.HasBeenDestroyed) sKwdorGiver.BuffManager.RemoveElement(BuffNames.HonoredPhilanthropist);
+            sKwdorThanked = false;
+            try { if (sKwdorPrey != null && !sKwdorPrey.HasBeenDestroyed) sKwdorPrey.Destroy(); } catch (ResetException) { throw; } catch (Exception) { bad++; }
+            foreach (Sim s in sKwdorSims)
                 try { if (!s.HasBeenDestroyed) s.Destroy(); }
                 catch (ResetException) { throw; }
                 catch (Exception) { bad++; }
-            sKwSims.Clear();
-            sKwPrey = null;
-            sKwGreeting = null;
-            if (sKwHad >= 0 && sKwGiver != null && sKwGiver.Household != null) sKwGiver.Household.SetFamilyFunds(sKwHad, false);
-            sKwHad = -1;
-            sKwGiver = null;
+            sKwdorSims.Clear();
+            sKwdorPrey = null;
+            sKwdorGreeting = null;
+            if (sKwdorHad >= 0 && sKwdorGiver != null && sKwdorGiver.Household != null) sKwdorGiver.Household.SetFamilyFunds(sKwdorHad, false);
+            sKwdorHad = -1;
+            sKwdorGiver = null;
             return bad;
         }
 
-        static object KwCheck(string sw, string what, int slot, KwStep step)
+        static object KwdorCheck(string sw, string what, int slot, KwdorStep step)
         {
             string line = sw + " " + what + " (switch " + (ShortcutOn(sw) ? "on" : "off") + "): ";
             try
@@ -197,11 +197,11 @@ namespace Ts3Fixes
                 int[] c = PatchCounters();
                 Sim me = Sim.ActiveActor;
                 if (what == "result") line += "would " + slot + "=" + c[slot] + ", done " + (slot + 1) + "=" + c[slot + 1] + ", errors " + (slot + 2) + "=" + c[slot + 2];
-                else if (what == "clean") line += "test Sims and things taken away, failed " + KwClean();
+                else if (what == "clean") line += "test Sims and things taken away, failed " + KwdorClean();
                 else if (me == null || me.Household == null) line += "no selected Sim; verdict: SETUP";
                 else
                 {
-                    if (what == "make") { KwClean(); for (int i = 0; i < 3; i++) c[slot + i] = 0; }
+                    if (what == "make") { KwdorClean(); for (int i = 0; i < 3; i++) c[slot + i] = 0; }
                     line += step(what, me);
                 }
             }
@@ -213,48 +213,48 @@ namespace Ts3Fixes
 
         // ---- toadkiss: asks a stranger, a friend, a stranger who is a toad himself, and a child ----------------------------
 
-        static bool KwAsked(Sim toad, Sim other, float liking)
+        static bool KwdorAsked(Sim toad, Sim other, float liking)
         {
-            KwLiking(toad, other, liking);
+            KwdorLiking(toad, other, liking);
             SocialCallback.OnAskForToadKiss(toad, other, "Ask for Toad Kiss", null, null);
-            bool there = KwCount(other, kKwKiss, toad) > 0;
+            bool there = KwdorCount(other, kKwdorKiss, toad) > 0;
             foreach (InteractionInstance i in new List<InteractionInstance>(other.InteractionQueue.InteractionList))
             {
                 SocialInteractionA.Definition d = i == null ? null : i.InteractionDefinition as SocialInteractionA.Definition;
-                if (d != null && d.ActionKey == kKwKiss) other.InteractionQueue.CancelInteraction(i, false);
+                if (d != null && d.ActionKey == kKwdorKiss) other.InteractionQueue.CancelInteraction(i, false);
             }
             return there;
         }
 
         // EA's answer to the kiss with the liking left out, as the fix orders it.
-        static InteractionTestResult KwKissRule(Sim toad, Sim kisser)
+        static InteractionTestResult KwdorKissRule(Sim toad, Sim kisser)
         {
-            SocialInteractionA.Definition d = new SocialInteractionA.Definition(kKwKiss, new string[0], null, false);
+            SocialInteractionA.Definition d = new SocialInteractionA.Definition(kKwdorKiss, new string[0], null, false);
             d.ChecksToSkip = ActionData.ChecksToSkip.LTRLevels;
             InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(d, toad), kisser, new InteractionPriority(InteractionPriorityLevel.High), false, true);
             GreyedOutTooltipCallback why = null;
             return d.Test(ref p, ref why);
         }
 
-        static string KwToadStep(string what, Sim me)
+        static string KwdorToadStep(string what, Sim me)
         {
             if (what == "make")
             {
-                List<Sim> grown = KwGrown(me);
+                List<Sim> grown = KwdorGrown(me);
                 Sim near = grown.Count > 0 ? grown[0] : me;
-                for (int i = 0; i < 4; i++) if (KwNpc(near) == null) return "no service Sim could be made; verdict: SETUP";
-                if (KwChild(near) == null) return "no child could be made; verdict: SETUP";
-                bool first = sKwSims[0].BuffManager.AddElement(BuffNames.ToadSim, Origin.None), second = sKwSims[3].BuffManager.AddElement(BuffNames.ToadSim, Origin.None);
-                return "test Sims ready " + (first && second && ActionData.Get(kKwKiss) != null);
+                for (int i = 0; i < 4; i++) if (KwdorNpc(near) == null) return "no service Sim could be made; verdict: SETUP";
+                if (KwdorChild(near) == null) return "no child could be made; verdict: SETUP";
+                bool first = sKwdorSims[0].BuffManager.AddElement(BuffNames.ToadSim, Origin.None), second = sKwdorSims[3].BuffManager.AddElement(BuffNames.ToadSim, Origin.None);
+                return "test Sims ready " + (first && second && ActionData.Get(kKwdorKiss) != null);
             }
             if (what != "force") return "not found; verdict: SETUP";
-            if (sKwSims.Count != 5) return "no test Sims; verdict: SETUP";
-            Sim toad = sKwSims[0], stranger = sKwSims[1], friend = sKwSims[2], toadToo = sKwSims[3], kid = sKwSims[4];
+            if (sKwdorSims.Count != 5) return "no test Sims; verdict: SETUP";
+            Sim toad = sKwdorSims[0], stranger = sKwdorSims[1], friend = sKwdorSims[2], toadToo = sKwdorSims[3], kid = sKwdorSims[4];
             bool isToad = toad.BuffManager.HasElement(BuffNames.ToadSim), isToo = toadToo.BuffManager.HasElement(BuffNames.ToadSim), isNot = !stranger.BuffManager.HasElement(BuffNames.ToadSim);
             string line = "asker is a toad " + isToad + ", the third one too " + isToo + "; ";
             if (!isToad || !isToo || !isNot) return line + "verdict: SETUP";
-            bool b = KwAsked(toad, friend, 20f), a = KwAsked(toad, stranger, 0f), d = KwAsked(toad, toadToo, 0f), k = KwAsked(toad, kid, 0f);
-            InteractionTestResult young = KwKissRule(toad, kid);
+            bool b = KwdorAsked(toad, friend, 20f), a = KwdorAsked(toad, stranger, 0f), d = KwdorAsked(toad, toadToo, 0f), k = KwdorAsked(toad, kid, 0f);
+            InteractionTestResult young = KwdorKissRule(toad, kid);
             line += "kiss ordered: liking 20 " + b + ", liking 0 " + a + ", liking 0 and a toad himself " + d;
             line += ", a child " + k + " because of " + young;
             if (!b) return line + "; the friend's kiss is refused too; verdict: SETUP";
@@ -262,27 +262,27 @@ namespace Ts3Fixes
             return line + "; verdict: " + (d || k ? "WRONG" : a ? "FIXED" : "BROKEN");
         }
 
-        public static object ToadKissCheck(string what) { return KwCheck("toadkiss", what, kKwToad, KwToadStep); }
+        public static object ToadKissCheck(string what) { return KwdorCheck("toadkiss", what, kKwdorToad, KwdorToadStep); }
 
         // ---- fansgreet: two admirers cheer one after the other, then once more with the greeting allowed on its own ---------------------------------------------------------------
 
-        static string KwFanStep(string what, Sim me)
+        static string KwdorFanStep(string what, Sim me)
         {
-            List<Sim> grown = KwGrown(me);
+            List<Sim> grown = KwdorGrown(me);
             if (what == "make")
             {
                 if (grown.Count == 0) return "no grown Sim of the family at home; verdict: SETUP";
-                KwHold(grown[0], true);
-                return "test Sims ready " + (KwNpc(grown[0]) != null && KwNpc(grown[0]) != null);
+                KwdorHold(grown[0], true);
+                return "test Sims ready " + (KwdorNpc(grown[0]) != null && KwdorNpc(grown[0]) != null);
             }
             if (what != "force") return "not found; verdict: SETUP";
-            if (sKwSims.Count != 2) return "no test Sims; verdict: SETUP";
+            if (sKwdorSims.Count != 2) return "no test Sims; verdict: SETUP";
             string social = Celebrity.kSocialsAfterPositiveReaction[0], line = "", rules = "";
             Sim star = null;
             foreach (Sim s in grown)
             {
-                InteractionTestResult r = KwGreetRule(s, sKwSims[0], social), r2 = KwGreetRule(s, sKwSims[1], social);
-                bool busy = KwStarBusy(s);
+                InteractionTestResult r = KwdorGreetRule(s, sKwdorSims[0], social), r2 = KwdorGreetRule(s, sKwdorSims[1], social);
+                bool busy = KwdorStarBusy(s);
                 rules += (rules.Length == 0 ? "" : ", ") + r + (r2 == r ? "" : "/" + r2) + (!busy ? "" : " busy (talks " + (s.Conversation != null) + ", at work " + (s.Occupation != null && s.Occupation.IsAtWork) + ", " + (s.InteractionQueue.GetHeadInteraction() == null ? "no order" : s.InteractionQueue.GetHeadInteraction().GetType().Name) + ")");
                 if (!busy && r == InteractionTestResult.Social_AD_Autonomous && r2 == r) { star = s; break; }
             }
@@ -299,17 +299,17 @@ namespace Ts3Fixes
             {
                 Celebrity.kChanceOfSimsInteractingAfterReactingPositively = 1f;
                 Celebrity.kChanceAskForAutographVsSocialAfterPositiveReaction = 0f;
-                c.OnSimReactedNoticedCelebrityPositive(sKwSims[0], star, ReactionTypes.Cheer, ReactionSpeed.NowOrLater, true);
-                c.OnSimReactedNoticedCelebrityPositive(sKwSims[1], star, ReactionTypes.Cheer, ReactionSpeed.NowOrLater, true);
-                one = KwCount(sKwSims[0], social, star);
-                two = KwCount(sKwSims[1], social, star);
-                low = sKwGreeting == null || sKwGreeting.GetPriority().Level == InteractionPriorityLevel.Autonomous;
+                c.OnSimReactedNoticedCelebrityPositive(sKwdorSims[0], star, ReactionTypes.Cheer, ReactionSpeed.NowOrLater, true);
+                c.OnSimReactedNoticedCelebrityPositive(sKwdorSims[1], star, ReactionTypes.Cheer, ReactionSpeed.NowOrLater, true);
+                one = KwdorCount(sKwdorSims[0], social, star);
+                two = KwdorCount(sKwdorSims[1], social, star);
+                low = sKwdorGreeting == null || sKwdorGreeting.GetPriority().Level == InteractionPriorityLevel.Autonomous;
                 // as with a mod that allows the greeting on its own: EA's order works then, and must still come
-                counted = PatchCounters()[kKwFan] + PatchCounters()[kKwFan + 1];
+                counted = PatchCounters()[kKwdorFan] + PatchCounters()[kKwdorFan + 1];
                 mark.SetValue(data, true);
-                c.OnSimReactedNoticedCelebrityPositive(sKwSims[1], star, ReactionTypes.Cheer, ReactionSpeed.NowOrLater, true);
-                own = KwCount(sKwSims[1], social, star) - two;
-                counted = PatchCounters()[kKwFan] + PatchCounters()[kKwFan + 1] - counted;
+                c.OnSimReactedNoticedCelebrityPositive(sKwdorSims[1], star, ReactionTypes.Cheer, ReactionSpeed.NowOrLater, true);
+                own = KwdorCount(sKwdorSims[1], social, star) - two;
+                counted = PatchCounters()[kKwdorFan] + PatchCounters()[kKwdorFan + 1] - counted;
             }
             finally
             {
@@ -322,69 +322,69 @@ namespace Ts3Fixes
                 + "; verdict: " + (two > 0 || one > 1 || !low || own != 1 || counted != 0 ? "WRONG" : one == 1 ? "FIXED" : "BROKEN");
         }
 
-        public static object FansGreetCheck(string what) { return KwCheck("fansgreet", what, kKwFan, KwFanStep); }
+        public static object FansGreetCheck(string what) { return KwdorCheck("fansgreet", what, kKwdorFan, KwdorFanStep); }
 
         // ---- catpresentagain: a cat brings a feather to a Sim with two orders ------------------------------------------------
 
-        static string KwCatStep(string what, Sim me)
+        static string KwdorCatStep(string what, Sim me)
         {
             if (what == "make")
             {
-                List<Sim> grown = KwGrown(me);
-                Sim near = grown.Count > 0 ? grown[0] : me, human = KwNpc(near), pet = human == null ? null : KwCat(human);
-                sKwPrey = pet == null ? null : GlobalFunctions.CreateObjectOutOfWorld("catHuntColorfulFeather", ProductVersion.EP5) as GameObject;
-                ICatPrey feather = sKwPrey as ICatPrey;
+                List<Sim> grown = KwdorGrown(me);
+                Sim near = grown.Count > 0 ? grown[0] : me, human = KwdorNpc(near), pet = human == null ? null : KwdorCat(human);
+                sKwdorPrey = pet == null ? null : GlobalFunctions.CreateObjectOutOfWorld("catHuntColorfulFeather", ProductVersion.EP5) as GameObject;
+                ICatPrey feather = sKwdorPrey as ICatPrey;
                 if (feather == null) return "test Sims ready False (cat " + (pet != null) + ", feather False)";
-                sKwPrey.AddToWorld();
-                KwPlace(sKwPrey, human);
+                sKwdorPrey.AddToWorld();
+                KwdorPlace(sKwdorPrey, human);
                 feather.CatHuntingComponent.SetCatcher(pet);
                 feather.CatHuntingComponent.IsUnconscious = true;
                 Sims3.Gameplay.Skills.Skill hunt = pet.SkillManager.AddElement(Sims3.Gameplay.Skills.SkillNames.CatHunting);  // the tuning asks for level 1
                 if (hunt != null && hunt.SkillLevel < 1) hunt.ForceSkillLevelUp(1);
-                KwLiking(pet, human, 20f);
-                for (int i = 0; i < 2; i++) human.InteractionQueue.Add(KwWait.Singleton.CreateInstance(human, human, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
-                return "test Sims ready " + (KwCount(human, typeof(KwWait.Definition)) == 2);
+                KwdorLiking(pet, human, 20f);
+                for (int i = 0; i < 2; i++) human.InteractionQueue.Add(KwdorWait.Singleton.CreateInstance(human, human, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+                return "test Sims ready " + (KwdorCount(human, typeof(KwdorWait.Definition)) == 2);
             }
-            ICatPrey prey = sKwPrey as ICatPrey;
-            if (sKwSims.Count != 2 || prey == null || sKwPrey.HasBeenDestroyed) return "no test Sims or feather; verdict: SETUP";
-            Sim who = sKwSims[0], cat = sKwSims[1];
-            int orders = KwCount(who, typeof(KwWait.Definition));
+            ICatPrey prey = sKwdorPrey as ICatPrey;
+            if (sKwdorSims.Count != 2 || prey == null || sKwdorPrey.HasBeenDestroyed) return "no test Sims or feather; verdict: SETUP";
+            Sim who = sKwdorSims[0], cat = sKwdorSims[1];
+            int orders = KwdorCount(who, typeof(KwdorWait.Definition));
             if (what == "bring")
             {
-                InteractionInstance i = ((InteractionDefinition)sKwPresent.GetField("Singleton", kKwStatic).GetValue(null)).CreateInstance(prey, cat, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                sKwPresent.GetField("mSimToPresent", kInstAll).SetValue(i, who);  // the Sim the player chose
-                InteractionTestResult why = KwWhy(i);
+                InteractionInstance i = ((InteractionDefinition)sKwdorPresent.GetField("Singleton", kKwdorStatic).GetValue(null)).CreateInstance(prey, cat, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                sKwdorPresent.GetField("mSimToPresent", kInstAll).SetValue(i, who);  // the Sim the player chose
+                InteractionTestResult why = KwdorWhy(i);
                 return "her orders " + orders + ", the cat's order taken " + cat.InteractionQueue.Add(i) + " (" + why + ")";
             }
             if (what != "look") return "not found; verdict: SETUP";
             int[] c = PatchCounters();
-            bool shown = (bool)sKwShown.GetValue(prey.CatHuntingComponent), again = c[kKwCat + 1] == 1;
-            int left = KwCount(cat, sKwPresent.GetNestedType("Definition", BindingFlags.NonPublic | BindingFlags.Public));
-            string line = "cat done " + (left == 0) + ", her orders " + orders + ", nobody reacted " + (again || c[kKwCat] == 1) + ", can be presented again " + !shown;
+            bool shown = (bool)sKwdorShown.GetValue(prey.CatHuntingComponent), again = c[kKwdorCat + 1] == 1;
+            int left = KwdorCount(cat, sKwdorPresent.GetNestedType("Definition", BindingFlags.NonPublic | BindingFlags.Public));
+            string line = "cat done " + (left == 0) + ", her orders " + orders + ", nobody reacted " + (again || c[kKwdorCat] == 1) + ", can be presented again " + !shown;
             if (left > 0) return line + "; verdict: WAIT";
-            return line + "; verdict: " + (orders < 2 || (!again && c[kKwCat] == 0) ? "SETUP, the cat did not get there or she had time" : shown ? "BROKEN" : "FIXED");
+            return line + "; verdict: " + (orders < 2 || (!again && c[kKwdorCat] == 0) ? "SETUP, the cat did not get there or she had time" : shown ? "BROKEN" : "FIXED");
         }
 
-        public static object CatPresentAgainCheck(string what) { return KwCheck("catpresentagain", what, kKwCat, KwCatStep); }
+        public static object CatPresentAgainCheck(string what) { return KwdorCheck("catpresentagain", what, kKwdorCat, KwdorCatStep); }
 
         // ---- giftfunds: donations of a test Sim in one step, then two gifts of all the family has ------------------------------
 
-        static InteractionDefinition KwSum(Type def, int cost)
+        static InteractionDefinition KwdorSum(Type def, int cost)
         {
             return (InteractionDefinition)def.GetConstructor(new Type[] { typeof(string), typeof(int), typeof(string[]) }).Invoke(new object[] { "test", cost, null });
         }
 
         // EA's half hour in the city hall, over at once. paid: what left the funds; told: what the record for the statue was told.
-        static void KwDonate(Sim s, CityHall hall, int funds, int cost, out int paid, out float told)
+        static void KwdorDonate(Sim s, CityHall hall, int funds, int cost, out int paid, out float told)
         {
             float sum = 0f;
             EventListener ear = EventTracker.AddListener(EventTypeId.kDonatedToPlanTheFuture, delegate(Event e) { IncrementalEvent n = e as IncrementalEvent; if (n != null && e.Actor == s) sum += n.Increment; return ListenerAction.Keep; });
-            InteractionInstance i = KwSum(sKwDonateDef, cost).CreateInstance(hall, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            InteractionInstance i = KwdorSum(sKwdorDonateDef, cost).CreateInstance(hall, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             try
             {
                 s.Household.SetFamilyFunds(funds, false);
                 s.AddExitReason(ExitReason.Finished);
-                ((KwRun)Bind(typeof(KwRun), i, typeof(CityHall.DonateToPlanTheFutureFund).GetMethod("InRabbitHole", kInstAll)))();
+                ((KwdorRun)Bind(typeof(KwdorRun), i, typeof(CityHall.DonateToPlanTheFutureFund).GetMethod("InRabbitHole", kInstAll)))();
                 paid = funds - s.Household.FamilyFunds;
                 told = sum;
             }
@@ -396,17 +396,17 @@ namespace Ts3Fixes
             }
         }
 
-        static string KwGiftStep(string what, Sim me)
+        static string KwdorGiftStep(string what, Sim me)
         {
             if (what == "make")
             {
-                List<Sim> grown = KwGrown(me);
+                List<Sim> grown = KwdorGrown(me);
                 if (grown.Count == 0) return "no grown Sim of the family at home; verdict: SETUP";
-                sKwGiver = grown[0];
-                return "test Sims ready " + (KwNpc(sKwGiver) != null);
+                sKwdorGiver = grown[0];
+                return "test Sims ready " + (KwdorNpc(sKwdorGiver) != null);
             }
-            if (sKwSims.Count != 1 || sKwGiver == null || sKwGiver.HasBeenDestroyed) return "no test Sims; verdict: SETUP";
-            Sim other = sKwSims[0];
+            if (sKwdorSims.Count != 1 || sKwdorGiver == null || sKwdorGiver.HasBeenDestroyed) return "no test Sims; verdict: SETUP";
+            Sim other = sKwdorSims[0];
             if (what == "donate")
             {
                 CityHall[] halls = Sims3.Gameplay.Queries.GetObjects<CityHall>();
@@ -415,49 +415,49 @@ namespace Ts3Fixes
                 float t1, t2;
                 try
                 {
-                    KwDonate(other, halls[0], 20000, 1000, out p1, out t1);
-                    KwDonate(other, halls[0], 500, 10000, out p2, out t2);
+                    KwdorDonate(other, halls[0], 20000, 1000, out p1, out t1);
+                    KwdorDonate(other, halls[0], 500, 10000, out p2, out t2);
                 }
                 finally { other.Household.SetFamilyFunds(had, false); }
                 return "1000 with 20000 there: paid " + p1 + " counted " + t1 + "; 10000 with 500 there: paid " + p2 + " counted " + t2 + "; verdict: "
                     + (p1 != 1000 || t1 != 1000f ? "WRONG" : t2 > p2 ? "BROKEN" : p2 == 0 && t2 == 0f ? "FIXED" : "WRONG");
             }
-            int left = KwCount(sKwGiver, sKwGiveDef);
+            int left = KwdorCount(sKwdorGiver, sKwdorGiveDef);
             if (what == "give")
             {
-                int[] sums = (int[])sKwSums.GetValue(null);
+                int[] sums = (int[])sKwdorSums.GetValue(null);
                 int cost = sums[sums.Length - 1];
-                sKwHad = sKwGiver.Household.FamilyFunds;
-                sKwOther = other.Household.FamilyFunds;
-                KwLiking(sKwGiver, other, 0f);
-                sKwLikedBefore = sKwLikedOnce = Relationship.Get(sKwGiver, other, true).LTR.Liking;
-                sKwGiver.InteractionQueue.CancelAllInteractions();
-                sKwGiver.Household.SetFamilyFunds(cost, false);
+                sKwdorHad = sKwdorGiver.Household.FamilyFunds;
+                sKwdorOther = other.Household.FamilyFunds;
+                KwdorLiking(sKwdorGiver, other, 0f);
+                sKwdorLikedBefore = sKwdorLikedOnce = Relationship.Get(sKwdorGiver, other, true).LTR.Liking;
+                sKwdorGiver.InteractionQueue.CancelAllInteractions();
+                sKwdorGiver.Household.SetFamilyFunds(cost, false);
                 // the game offers the gift only with this moodlet
-                if (!sKwGiver.BuffManager.HasElement(BuffNames.HonoredPhilanthropist)) sKwThanked = sKwGiver.BuffManager.AddElement(BuffNames.HonoredPhilanthropist, Origin.None);
+                if (!sKwdorGiver.BuffManager.HasElement(BuffNames.HonoredPhilanthropist)) sKwdorThanked = sKwdorGiver.BuffManager.AddElement(BuffNames.HonoredPhilanthropist, Origin.None);
                 int n = 0;
                 string why = "";
                 for (int i = 0; i < 2; i++)
                 {
-                    InteractionInstance gift = KwSum(sKwGiveDef, cost).CreateInstance(other, sKwGiver, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                    why = " (" + KwWhy(gift) + ")";
-                    if (sKwGiver.InteractionQueue.Add(gift)) n++;
-                    if (i == 0 && !sKwGiver.InteractionQueue.Add(KwNote.Singleton.CreateInstance(sKwGiver, sKwGiver, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) return "the note between the gifts was refused; verdict: SETUP";
+                    InteractionInstance gift = KwdorSum(sKwdorGiveDef, cost).CreateInstance(other, sKwdorGiver, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    why = " (" + KwdorWhy(gift) + ")";
+                    if (sKwdorGiver.InteractionQueue.Add(gift)) n++;
+                    if (i == 0 && !sKwdorGiver.InteractionQueue.Add(KwdorNote.Singleton.CreateInstance(sKwdorGiver, sKwdorGiver, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) return "the note between the gifts was refused; verdict: SETUP";
                 }
                 return "the family has one gift of " + cost + ", gifts ordered " + n + why;
             }
-            if (what != "look" || sKwHad < 0) return "not found; verdict: SETUP";
-            int[] all = (int[])sKwSums.GetValue(null);
-            int got = other.Household.FamilyFunds - sKwOther, one = all[all.Length - 1];
-            float once = sKwLikedOnce - sKwLikedBefore, twice = Relationship.Get(sKwGiver, other, true).LTR.Liking - sKwLikedOnce;
+            if (what != "look" || sKwdorHad < 0) return "not found; verdict: SETUP";
+            int[] all = (int[])sKwdorSums.GetValue(null);
+            int got = other.Household.FamilyFunds - sKwdorOther, one = all[all.Length - 1];
+            float once = sKwdorLikedOnce - sKwdorLikedBefore, twice = Relationship.Get(sKwdorGiver, other, true).LTR.Liking - sKwdorLikedOnce;
             bool up = once > 1f, upAgain = twice > 1f;  // traits change EA's 15 a little; 1 is room for what fades in between
-            bool free = KwCount(other, Sim.BeGivenSimoleons.Singleton.GetType()) == 0;
-            string line = "gifts waiting " + left + ", the other family got " + got + ", ours has " + sKwGiver.Household.FamilyFunds + ", liking up after the first " + up + ", after the second " + upAgain + ", the other Sim is free " + free;
+            bool free = KwdorCount(other, Sim.BeGivenSimoleons.Singleton.GetType()) == 0;
+            string line = "gifts waiting " + left + ", the other family got " + got + ", ours has " + sKwdorGiver.Household.FamilyFunds + ", liking up after the first " + up + ", after the second " + upAgain + ", the other Sim is free " + free;
             if (left > 0 || !free) return line + "; verdict: WAIT";
             return line + "; verdict: " + (got < one ? "SETUP, no gift arrived" : !up ? "SETUP, the first gift raised nothing (" + once.ToString("0.0") + ")"
-                : got == 2 * one && upAgain ? "BROKEN" : got == one && !upAgain && PatchCounters()[kKwGift + 1] == 2 ? "FIXED" : "WRONG");
+                : got == 2 * one && upAgain ? "BROKEN" : got == one && !upAgain && PatchCounters()[kKwdorGift + 1] == 2 ? "FIXED" : "WRONG");
         }
 
-        public static object GiftFundsCheck(string what) { return KwCheck("giftfunds", what, kKwGift, KwGiftStep); }
+        public static object GiftFundsCheck(string what) { return KwdorCheck("giftfunds", what, kKwdorGift, KwdorGiftStep); }
     }
 }
