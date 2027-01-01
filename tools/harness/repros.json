@@ -316930,7 +316930,7 @@
     "bug": "a Sim who put on the portable MP3 player by himself keeps the notes and the moodlet when his time is over (docs/12673)",
     "fix": "ts3fixes MusicEnd.cs: mp3end (default on, EA bug fix), docs/12673",
     "save": "any world",
-    "note": "Late Night (EP3) installed. The selected Sim is a teen or older, does not talk, sleep or swim, and has room in the inventory. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Late Night (EP3) installed. The selected Sim is a teen or older, does not talk, sleep or swim, and has room in the inventory. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2386b and solo-2386e).",
     "expect": "Six players: one gets an old end time and then music the player chose, one gets Random between two songs, one gets Stop between two songs and a new start, one has its song started again as by a load, one the same and then Stop, one runs out of time. off: the end alarm stays, no next song comes, the finished song still counts as playing, the moodlet stays and the menu refuses, BROKEN. on: none of it, FIXED.",
     "switches": [
       "mp3end"
@@ -317209,7 +317209,7 @@
     "bug": "a guest takes the MP3 player lying in the house home with her (docs/12673)",
     "fix": "ts3fixes MusicEnd.cs: mp3guest (default on, EA bug fix), docs/12673",
     "save": "any world",
-    "note": "Late Night (EP3) installed. The selected Sim is a teen or older and on its home lot with free ground. A service Sim is made as the guest. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Late Night (EP3) installed. The selected Sim is a teen or older and on its home lot with free ground. A service Sim is made as the guest. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2386b and solo-2386e).",
     "expect": "The game's own test is asked for the guest and for the family Sim, then the family Sim picks the player up by himself. off: the guest may take it and there is no end time, BROKEN. on: she may not, and it ends, FIXED. Both arms: an order is allowed, and the family Sim may take it.",
     "switches": [
       "mp3guest"
@@ -317538,7 +317538,7 @@
     "bug": "a potion is thrown, mixed or drunk from afar when the walk to it failed (docs/12673)",
     "fix": "ts3fixes MusicEnd.cs: potionwalk (default on, EA bug fix), docs/12673",
     "save": "any world",
-    "note": "Generations (EP4) installed. The selected Sim is a teen or older; its Logic skill is raised to 5. Not saved. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Generations (EP4) installed. The selected Sim is a teen or older; its Logic skill is raised to 5. Not saved. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2386b and solo-2386e).",
     "expect": "Three potions stand where the Sim cannot walk to; he is told to throw, mix and drink. off: all three are gone, BROKEN. on: he gives up three times and they still stand there, FIXED.",
     "switches": [
       "potionwalk"
@@ -317803,7 +317803,7 @@
     "bug": "a torch that burned when the game was saved is silent after loading (docs/12673)",
     "fix": "ts3fixes MusicEnd.cs: torchsound (default on, EA bug fix), docs/12673",
     "save": "any world",
-    "note": "World Adventures (EP1) installed for a floor torch. Sound must be on: without it the game gives no number and the check says SETUP. Built 2026-12-31 from code, not yet run in game.",
+    "note": "World Adventures (EP1) installed for a floor torch. Sound must be on: without it the game gives no number and the check says SETUP. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2386b and solo-2386e).",
     "expect": "Three lit torches and one that is off. Their sounds are stopped and the numbers stay, as after a load, then the step after a load runs. off: no new sound, BROKEN. on: three new sounds, FIXED. Both arms: the torch that is off stays silent.",
     "switches": [
       "torchsound"
@@ -318044,7 +318044,7 @@
     "bug": "the Spirit Positioning Device is on but shows no map tags after loading (docs/12673)",
     "fix": "ts3fixes MusicEnd.cs: spiritload (default on, EA bug fix), docs/12673",
     "save": "any world",
-    "note": "Ambitions (EP2) installed. The selected Sim has no such device and room in the inventory. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Ambitions (EP2) installed. The selected Sim has no such device and room in the inventory. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2386b and solo-2386e).",
     "expect": "Two spirits are made, the device is switched on by the game's own action, the map tag list of the Sim is taken away and the game makes it anew, as on a load; then the tags are rebuilt as after a move. off: none come back, BROKEN. on: all come back both times, and none when the device is switched off, FIXED.",
     "switches": [
       "spiritload"

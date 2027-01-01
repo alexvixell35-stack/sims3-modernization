@@ -1,6 +1,6 @@
 # 12673. Music that does not end, and four more slips of small objects (2026-12-31)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/MusicEnd.cs` (checks: `MusicEndChecks.cs`). No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2386b and solo-2386e). Source `mods/ts3fixes/src/MusicEnd.cs` (checks: `MusicEndChecks.cs`). No tuning file changes, nothing new in a save.
 Five bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -41,3 +41,21 @@ Five bugs of the game. Mutation run: skipped.
 ## Test
 
 `mp3end-force`, `mp3guest-force`, `potionwalk-force`, `torchsound-force` and `spiritload-force`. No real save and load is made for the last two: what a load leaves behind is set up by hand. For the torches our step after a load is called; for the spirits the Sim's map tag list is taken away and the game's own `SetupSelectableSimManagers` makes it anew, as a load does. That the sound of a torch is heard is not measured, only that the game gave it a new number. In `mp3end-force` the "song is over" call is made by hand with the song's number, and the minute after a load is not waited for. That the game itself makes the call with that same number is read from the code, not measured.
+
+## Result (2027-01-01, runs solo-2386b and solo-2386e)
+
+Sunset Valley, simler90's core installed. No errors counted. Between the two runs only the check changed.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `mp3end` | His listening time is over | Song held, moodlet stays, can't be started again | Song and moodlet gone, can be started again |
+| `mp3end` | An old end time, then music the player chose | The old end time stays | It is taken away |
+| `mp3end` | Random pressed between two songs | The music stops for good | It goes on |
+| `mp3end` | Stop pressed between two songs, then a new song | It doesn't start | It starts |
+| `mp3end` | A restarted song after a load: next song, and Stop right away | Neither works | Both work |
+| `mp3guest` | A guest wants to take the player by herself | Offered | Not offered. On your order she still may |
+| `potionwalk` | Three potions that can't be reached | All used from afar | All three still there |
+| `torchsound` | Lit wall, floor and ceiling torch after a load | Silent | A new sound each. A torch that is off stays silent |
+| `spiritload` | Map tags of the spirits after a load and after a move | Gone | There |
+
+Forced. No real save and load was made: the check sets up what a load leaves behind. Nobody listened to the sounds. That a guest keeps the prank drink in the hand has no game check. Not seen in a natural run.
