@@ -183,9 +183,9 @@ namespace Ts3Fixes
                     if (f.InWorld && f.LotCurrent != null && f.LotCurrent.IsCommunityLot && !f.LotCurrent.IsWorldLot) { sWtcPlace = f; not = f.LotCurrent; break; }
                 if (sWtcPlace == null) return "no food synthesizer on a community lot; verdict: SETUP";
             }
-            Lot lot = OrfLot(not, slot == kSpl, out place);
-            if (lot == null) return "no community lot with a place " + (slot == kSpl ? "on sand" : "in the open") + "; verdict: SETUP";
-            return "test Sims ready " + (OrfSim(slot == kSpl ? CASAgeGenderFlags.Child : CASAgeGenderFlags.YoungAdult, place) != null) + " on a lot of kind " + lot.CommercialLotSubType;
+            Lot lot = OrfLot(not, slot == kSpldog, out place);
+            if (lot == null) return "no community lot with a place " + (slot == kSpldog ? "on sand" : "in the open") + "; verdict: SETUP";
+            return "test Sims ready " + (OrfSim(slot == kSpldog ? CASAgeGenderFlags.Child : CASAgeGenderFlags.YoungAdult, place) != null) + " on a lot of kind " + lot.CommercialLotSubType;
         }
 
         // ---- litterrefuse --------------------------------------------------------------------------------------------------
@@ -267,20 +267,20 @@ namespace Ts3Fixes
 
         // ---- sandplay ------------------------------------------------------------------------------------------------------
 
-        static string SplForce()
+        static string SpldogForce()
         {
             Sim child = sOrfSims[0];
             InteractionQueue q = child.InteractionQueue;
             InteractionInstance self = ((InteractionDefinition)Terrain.AutonomousPlayInSand.Singleton).CreateInstance(child, child, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
             q.CancelAllInteractions();
-            bool sand = World.SurfaceIs(child.Position, World.SurfaceClass.Sand), can = SplOrder(self, false).Test();
+            bool sand = World.SurfaceIs(child.Position, World.SurfaceClass.Sand), can = SpldogOrder(self, false).Test();
             if (!sand || !can || !self.Autonomous) return "child on sand " + sand + ", could play if told to " + can + ", doing so by herself " + self.Autonomous + "; verdict: SETUP";
             bool run = ((OrfRun)Bind(typeof(OrfRun), self, typeof(Terrain.AutonomousPlayInSand).GetMethod("Run", kInstAll)))();
             int byGame = OrfCount(child, typeof(Terrain.PlayInSand));
             q.CancelAllInteractions();
             if (OrfCount(child, typeof(Terrain.PlayInSand)) != 0) return "the queue could not be cleared; verdict: SETUP";
-            bool ea = q.PushAsContinuation(SplOrder(self, true), false);  // EA's line
-            bool now = SplStart(self, ea);
+            bool ea = q.PushAsContinuation(SpldogOrder(self, true), false);  // EA's line
+            bool now = SpldogStart(self, ea);
             int n = OrfCount(child, typeof(Terrain.PlayInSand));
             q.CancelAllInteractions();
             return "a child on sand: the game's own order taken " + ea + ", starts to play " + now + ", orders to play " + n + "; verdict: "
@@ -386,8 +386,8 @@ namespace Ts3Fixes
                 }
                 else if (sOrfSims.Count < sims) line += "\"make\" comes first; verdict: SETUP";
                 else if (sOrfSims[0].HasBeenDestroyed || sOrfSims[sims - 1].HasBeenDestroyed) line += "the test Sim is gone; verdict: SETUP";
-                else if (what == "force") line += slot == kLtr ? LtrForce(me) : slot == kSpl ? SplForce() : slot == kMlk ? MlkForce() : WtcForce();
-                else if (what == "look" && slot != kSpl) line += slot == kLtr ? LtrLook(me) : slot == kMlk ? MlkLook() : WtcLook();
+                else if (what == "force") line += slot == kLtr ? LtrForce(me) : slot == kSpldog ? SpldogForce() : slot == kMlk ? MlkForce() : WtcForce();
+                else if (what == "look" && slot != kSpldog) line += slot == kLtr ? LtrLook(me) : slot == kMlk ? MlkLook() : WtcLook();
                 else line += "unknown word; verdict: SETUP";
             }
             catch (ResetException) { throw; }
@@ -397,7 +397,7 @@ namespace Ts3Fixes
         }
 
         public static object LitterRefuseCheck(string what) { return OrfCheck("litterrefuse", what, kLtr, 3); }
-        public static object SandPlayCheck(string what) { return OrfCheck("sandplay", what, kSpl, 1); }
+        public static object SandPlayCheck(string what) { return OrfCheck("sandplay", what, kSpldog, 1); }
         public static object MeteorLookCheck(string what) { return OrfCheck("meteorlook", what, kMlk, 2); }
         public static object WaiterComesCheck(string what) { return OrfCheck("waitercomes", what, kWtc, 1); }
     }

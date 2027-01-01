@@ -27,7 +27,7 @@ namespace Ts3Fixes
     // Counters: would (off) / done (on) / errors at the slot of each switch; the fourth: litterrefuse cats without the need, meteorlook orders refused to Sims indoors on another lot. Checks: OrdersRefusedChecks.cs.
     public static partial class Fixes
     {
-        const int kLtr = 122310, kSpl = 122320, kMlk = 122330, kWtc = 122340;
+        const int kLtr = 122310, kSpldog = 122320, kMlk = 122330, kWtc = 122340;
         static readonly Type sLtrUse = typeof(LitterBox).GetNestedType("UseLitterBox", BindingFlags.Public | BindingFlags.NonPublic),
             sMlkReact = typeof(MeteorShower).GetNestedType("ReactToMeteorShower", BindingFlags.Public | BindingFlags.NonPublic),
             sMlkDef = sMlkReact == null ? null : sMlkReact.GetNestedType("Definition", BindingFlags.Public | BindingFlags.NonPublic);
@@ -40,7 +40,7 @@ namespace Ts3Fixes
                 Patch(sLtrUse, "TryPushPeeOnFloor", Type.EmptyTypes, typeof(LtrHook), "FloorHook", "FloorOrig");
                 Patch(sLtrUse, "Run", Type.EmptyTypes, typeof(LtrHook), "RunHook", "RunOrig");
             }
-            Patch(typeof(Terrain.AutonomousPlayInSand), "Run", Type.EmptyTypes, typeof(SplHook), "RunHook", "RunOrig");
+            Patch(typeof(Terrain.AutonomousPlayInSand), "Run", Type.EmptyTypes, typeof(SpldogHook), "RunHook", "RunOrig");
             if (sMlkDef == null || sMlkAll == 0) AppliedLog().Add("meteorlook: not found: MeteorShower.ReactToMeteorShower.Definition or Availability.mFlags");
             else
             {
@@ -113,7 +113,7 @@ namespace Ts3Fixes
 
         // ---- sandplay ------------------------------------------------------------------------------------------------------
 
-        static InteractionInstance SplOrder(InteractionInstance self, bool autonomous)
+        static InteractionInstance SpldogOrder(InteractionInstance self, bool autonomous)
         {
             Sim child = self.InstanceActor;
             Terrain.PlayInSand play = Terrain.PlayInSand.Singleton.CreateInstance(Terrain.Singleton, child, self.GetPriority(), autonomous, self.CancellableByPlayer) as Terrain.PlayInSand;
@@ -124,27 +124,27 @@ namespace Ts3Fixes
         }
 
         // started: what the code as it stands answered (EA's: false for every autonomous order; a core mod's: true).
-        static bool SplStart(InteractionInstance self, bool started)
+        static bool SpldogStart(InteractionInstance self, bool started)
         {
             if (started) return true;
             int[] c = PatchCounters();
             try
             {
                 if (self.InstanceActor == null || self.InstanceActor.InteractionQueue == null) return false;
-                InteractionInstance play = SplOrder(self, false);
+                InteractionInstance play = SpldogOrder(self, false);
                 if (play == null || !play.Test()) return false;  // no sand here, or another good reason
-                if (!ShortcutOn("sandplay")) { c[kSpl]++; return false; }
+                if (!ShortcutOn("sandplay")) { c[kSpldog]++; return false; }
                 if (!self.InstanceActor.InteractionQueue.PushAsContinuation(play, false)) return false;
-                c[kSpl + 1]++;
+                c[kSpldog + 1]++;
                 return true;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { c[kSpl + 2]++; return false; }
+            catch (Exception) { c[kSpldog + 2]++; return false; }
         }
 
-        public class SplHook
+        public class SpldogHook
         {
-            public bool RunHook() { return SplStart((InteractionInstance)(object)this, RunOrig()); }
+            public bool RunHook() { return SpldogStart((InteractionInstance)(object)this, RunOrig()); }
             public bool RunOrig() { return false; } // receives Terrain.AutonomousPlayInSand.Run
         }
 

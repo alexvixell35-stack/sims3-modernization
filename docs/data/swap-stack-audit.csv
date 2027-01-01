@@ -589,7 +589,7 @@ OccFreezeHook.TimeoutHook,BuffZombieFreeze,OnTimeout,OccultFix.cs,TimeoutOrig,?,
 OccMermaidHook.SetupHook,OccultMermaid,SetupSimHandlers,OccultFix.cs,SetupOrig,?,not recomputed (no call graph here),OccultFix,"keep, stub remap (SavedStacks.cs)"
 LtrHook.FloorHook,sLtrUse,TryPushPeeOnFloor,OrdersRefused.cs,FloorOrig,?,not found in the index: sLtrUse::TryPushPeeOnFloor,OrdersRefused,"keep, stub remap (SavedStacks.cs)"
 LtrHook.RunHook,sLtrUse,Run,OrdersRefused.cs,RunOrig,?,not found in the index: sLtrUse::Run,OrdersRefused,"keep, stub remap (SavedStacks.cs)"
-SplHook.RunHook,Terrain.AutonomousPlayInSand,Run,OrdersRefused.cs,RunOrig,yes,Terrain+AutonomousPlayInSand::Run > Sims3.Gameplay.Interactions.InteractionDefinition`3::CreateInstance > .. 5 .. > StateMachineClient::RequestState,OrdersRefused,"keep, stub remap (SavedStacks.cs)"
+SpldogHook.RunHook,Terrain.AutonomousPlayInSand,Run,OrdersRefused.cs,RunOrig,yes,Terrain+AutonomousPlayInSand::Run > Sims3.Gameplay.Interactions.InteractionDefinition`3::CreateInstance > .. 5 .. > StateMachineClient::RequestState,OrdersRefused,"keep, stub remap (SavedStacks.cs)"
 MlkTestHook.TestHook,sMlkDef,Test,OrdersRefused.cs,TestOrig,?,not found in the index: sMlkDef::Test,OrdersRefused,"keep, stub remap (SavedStacks.cs)"
 MlkHook.StartHook,MeteorShower,StartBroadcaster,OrdersRefused.cs,StartOrig,no,no path to a yield in 1 overload(s),OrdersRefused,keep
 WtcHook.PushHook,FutureFoodSynthesizer,PushRoleStartingInteraction,OrdersRefused.cs,PushOrig,yes,FutureFoodSynthesizer::PushRoleStartingInteraction > Sims3.Gameplay.Interactions.InteractionDefinition`3::CreateInstance > .. 5 .. > StateMachineClient::RequestState,OrdersRefused,"keep, stub remap (SavedStacks.cs)"
