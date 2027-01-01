@@ -317368,6 +317368,7 @@
         "cmd": "buy_object",
         "args": {
           "type": "SoccerGoal",
+          "near": "@household.LotHome",
           "name": "soccer",
           "max_tries": 20000,
           "free": true,
