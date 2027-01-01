@@ -672,6 +672,24 @@ static class DeadRefsTest
         Check(DescWriterScan.ScanIl(new byte[] { 0x02, 0x03, 0x45, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x14, 0x7D, 0x01, 0x00, 0x00, 0x04, 0x2A }, r, f, l, null) == KB,
             "writerscan: synthetic switch into the store = write");
         // LC-7c unresolvable token: Missing() separates a member / type reference that does not resolve from a corrupt token
+        // docs/2302: a body that the quick look skips would have been read as no writer
+        {
+            Dictionary<string, int> tf = new Dictionary<string, int>(); tf["System.String::Empty"] = KB;
+            Dictionary<string, bool> tl = new Dictionary<string, bool>(); tl["System.String::Empty"] = true;
+            Module mod = typeof(RfSubjects).Module;
+            Dictionary<int, bool> touch = DescWriterScan.Touching(mod, tf);
+            int hits = 0, skipped = 0, lost = 0;
+            foreach (Type t in mod.GetTypes())
+                foreach (MethodInfo m in t.GetMethods(BindingFlags.Static | BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.DeclaredOnly))
+                {
+                    if (DescWriterScan.NoBody(m)) continue;
+                    bool named = DescWriterScan.Names(DescWriterScan.ReflectionBody(m), touch), b2;
+                    int w = DescWriterScan.ScanMethod(m, DescWriterScan.ReflectionBody, new Dictionary<Module, Dictionary<int, MemberInfo>>(), tf, tl, out b2);
+                    if (w != 0) hits++;
+                    if (!named) { skipped++; if (w != 0) lost++; }
+                }
+            Check(touch.Count > 0 && hits > 0 && skipped > 0 && lost == 0, "writerscan: quick look loses no writer (" + hits + " writers, " + skipped + " skipped, " + lost + " lost)");
+        }
         Check(DescWriterScan.Missing(new ArgumentException("x"), 0x0A000005), "writerscan: MemberRef ArgumentException = missing target");
         Check(DescWriterScan.Missing(new MissingFieldException(), 0x0A000005) && DescWriterScan.Missing(new TypeLoadException(), 0x01000002), "writerscan: .NET Missing* / TypeLoad = missing target");
         Check(!DescWriterScan.Missing(new ArgumentOutOfRangeException("x"), 0x0A000005), "writerscan: out-of-range row = unreadable");

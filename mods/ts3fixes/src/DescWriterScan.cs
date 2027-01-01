@@ -422,9 +422,9 @@ namespace Ts3Fixes
         {
             MethodBase m = mi as MethodBase;
             if (m == null || m.DeclaringType == null) return 0;
-            string ns = m.DeclaringType.Namespace, tn = m.DeclaringType.FullName;
+            string ns = m.DeclaringType.Namespace;
             if (ns == "System.Reflection.Emit") return 2;
-            if (tn != "System.Type" && ns != "System.Reflection") return 0;
+            if (ns != "System.Reflection" && (ns != "System" || m.DeclaringType.FullName != "System.Type")) return 0;
             if (m.Name == "InvokeMember") return 2;
             return m.Name == "GetField" || m.Name == "GetProperty" || m.Name == "GetMember" || m.Name == "SetValue" || m.Name == "SetValueDirect" ? 1 : 0;
         }
@@ -750,6 +750,7 @@ namespace Ts3Fixes
                 if (NoBody(m)) return 0;
                 byte[] il = body(m);
                 if (il == null) { unreadable = true; LastError = "no IL"; return KAll; }
+                if (Touch != null && !Names(il, Touch)) return 0;
                 return ScanIl(il, For(m, cache), fields, lists, delegate(MemberInfo c, int fromEnd, bool list)
                 {
                     try { return CalleeKeeps(c, fromEnd, list, body, cache, Core); }
@@ -761,6 +762,33 @@ namespace Ts3Fixes
 
         const BindingFlags kAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
+        // docs/2302: the MemberRef tokens of the scanned assembly that name a target field or reach a member by name; null = read every body.
+        // The targets are EA's and reflection is mscorlib's, so a body that holds none of these tokens cannot write a target.
+        static Dictionary<int, bool> Touch;
+
+        public static Dictionary<int, bool> Touching(Module mod, Dictionary<string, int> fields)
+        {
+            Dictionary<string, int> names = FieldNames(fields);
+            Dictionary<int, bool> d = new Dictionary<int, bool>();
+            for (int tok = 0x0A000001; tok < 0x0B000000; tok++)
+            {
+                MemberInfo mi;
+                try { mi = mod.ResolveMember(tok); }
+                catch (ArgumentOutOfRangeException) { break; } // past the last row
+                catch (Exception e) { if (!Missing(e, tok)) d[tok] = true; continue; } // missing here: that instruction cannot run
+                if (mi != null && (names.ContainsKey(mi.Name) || Reflective(mi) != 0)) d[tok] = true;
+            }
+            return d;
+        }
+
+        // some four bytes of il are one of these tokens (a false match only costs a full read)
+        public static bool Names(byte[] il, Dictionary<int, bool> touch)
+        {
+            for (int p = 3; p < il.Length; p++)
+                if (il[p] == 0x0A && touch.ContainsKey(il[p - 3] | il[p - 2] << 8 | il[p - 1] << 16 | 0x0A000000)) return true;
+            return false;
+        }
+
         // Every method and constructor of asm, less skipType's types and allowed "Full.Type::Method" keys. An assembly whose
         // types or methods cannot be listed counts as a writer of every kind.
         public static void ScanAssembly(Assembly asm, Predicate<Type> skipType, Dictionary<string, bool> allowed, BodyReader body,
@@ -768,10 +796,19 @@ namespace Ts3Fixes
         {
             r.Assemblies++;
             string an = asm.GetName().Name;
-            Type[] types;
-            try { types = asm.GetTypes(); }
-            catch (Exception) { r.Unreadable++; r.Add(KAll, an + " (types unreadable)", logMax); return; }
-            ScanTypes(an, types, skipType, allowed, body, fields, lists, r, logMax);
+            Module[] mods = asm.GetModules();
+            bool quick = CallTargets == null && mods.Length == 1;
+            foreach (string k in fields.Keys) if (quick && asm.GetType(k.Substring(0, k.IndexOf("::"))) != null) quick = false; // its own fields have other tokens
+            Touch = quick ? Touching(mods[0], fields) : null;
+            if (Touch != null && Touch.Count == 0) { Touch = null; return; }
+            try
+            {
+                Type[] types;
+                try { types = asm.GetTypes(); }
+                catch (Exception) { r.Unreadable++; r.Add(KAll, an + " (types unreadable)", logMax); return; }
+                ScanTypes(an, types, skipType, allowed, body, fields, lists, r, logMax);
+            }
+            finally { Touch = null; }
         }
 
         public static void ScanTypes(string an, Type[] types, Predicate<Type> skipType, Dictionary<string, bool> allowed, BodyReader body,
