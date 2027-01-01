@@ -163,6 +163,7 @@ namespace Ts3Fixes
         static string StbGo()
         {
             if (sStbParent == null || sStbChild == null || sStbBook == null) return "no make before; verdict: SETUP";
+            sStbTold = false;
             float far = (sStbParent.Position - sStbBed.Position).Length();
             Route ring = StbPlan(sStbParent, sStbBed, 3f, 5f);
             bool none = ring != null && StbNoFloor(ring), way = false, childWay = false, inRoom = sStbBed.RoomId == sStbChild.RoomId && sStbBed.RoomId != sStbParent.RoomId;
@@ -196,12 +197,23 @@ namespace Ts3Fixes
             return line + ", story ordered " + sStbParent.InteractionQueue.Add(sStbStory) + asked;
         }
 
+        static bool sStbTold;
+
         static string StbChildGoes()
         {
             if (sStbStory == null) return "no go before; verdict: SETUP";
-            bool waits = sStbParent.InteractionQueue.GetCurrentInteraction() == sStbStory;
-            if (!waits) return "the parent's story does not run, ended: " + sStbEnds + "; verdict: SETUP";
-            return "parent waits for the child True, child told " + sStbChild.InteractionQueue.Add(sStbHalf);
+            if (sStbTold) return "parent waits for the child True, child told True";   // asked again by the harness
+            InteractionInstance now = sStbParent.InteractionQueue.GetCurrentInteraction();
+            if (now != sStbStory)
+            {
+                string line = "the parent's story does not run, still in the queue " + sStbParent.InteractionQueue.HasInteraction(sStbStory) + ", he does " + (now == null ? "nothing" : now.GetType().Name)
+                    + ", orders " + sStbParent.InteractionQueue.Count + ", ended: " + sStbEnds;
+                if (!sStbParent.InteractionQueue.HasInteraction(sStbStory)) return line + "; verdict: SETUP";
+                if (now != null) sStbParent.InteractionQueue.CancelInteraction(now, false);   // something the reset or the placing gave him
+                return "waiting: " + line;
+            }
+            sStbTold = sStbChild.InteractionQueue.Add(sStbHalf);
+            return "parent waits for the child True, child told " + sStbTold;
         }
 
         static string StbLook()
