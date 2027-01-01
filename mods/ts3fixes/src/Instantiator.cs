@@ -1457,6 +1457,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpOccultPick = true;    // spoccultpick (docs/588 B10 §9): story occult removals pick a random occult Sim, not always the first
         [Tunable] public static bool kTownMatch = true;    // ON by default (better choice for NPCs); townmatch (docs/12385): befriend, antagonize and romance actions choose among up to 4 valid Sims by EA's own random + trait + star sign score
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
+        [Tunable] public static bool kShowEnds = true;  // ON by default (EA bug fix); showends (docs/12711): a theatre or stadium does not stay in concert or convention mode after its performer was reset
+        [Tunable] public static bool kFilmSeen = true;  // ON by default (EA bug fix); filmseen (docs/12711): the moodlet of a film only for a film seen to the end
+        [Tunable] public static bool kContestBuzzer = true;  // ON by default (EA bug fix); contestbuzzer (docs/12711): who eats until the buzzer gets the tickets for taking part
+        [Tunable] public static bool kShowLamps = true;  // ON by default (EA bug fix); showlamps (docs/12711): automatic lamps are automatic again after a show
+        [Tunable] public static bool kFireBystander = true;  // ON by default (EA bug fix); firebystander (docs/12711): Death comes after a firefighter job also for somebody the job had not trapped
+        [Tunable] public static bool kDeathWaits = true;  // ON by default (EA bug fix); deathwaits (docs/12711): one grave for an elder who dies while diving; a stranger's grave stays while his life is played for
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)

@@ -788,6 +788,19 @@ SmWriteHook.WriteHook,TaskStateCollection,Write,SaveStackHooks.cs,WriteOrig,no,"
 SmReadHook.ContextHook,TaskControl,GetTaskContext,SaveStackHooks.cs,ContextOrig,no,"read by hand in the IL: the save serializer and native reads of a sleeping task, no sleep below it",savestackmap + savestackdump: stacks in saves,keep
 SmReadHook.ValueHook,TaskControl,GetFieldValue,SaveStackHooks.cs,ValueOrig,no,"read by hand in the IL: the save serializer and native reads of a sleeping task, no sleep below it",savestackmap + savestackdump: stacks in saves,keep
 SmReadHook.ResolveHook,TaskControl,ResolveFieldReference,SaveStackHooks.cs,ResolveOrig,no,"read by hand in the IL: the save serializer and native reads of a sleeping task, no sleep below it",savestackmap + savestackdump: stacks in saves,keep
+ShwTheatreHook.ConcertHook,Theatre,PerformConcertAllowed,ShowsEnd.cs,ConcertOrig,no,no path to a yield in 1 overload(s),ShowsEnd,keep
+ShwTheatreHook.PsychicHook,Theatre,PsychicConventionAllowed,ShowsEnd.cs,PsychicOrig,no,no path to a yield in 1 overload(s),ShowsEnd,keep
+ShwTheatreHook.GameHook,Theatre,GameConventionAllowed,ShowsEnd.cs,GameOrig,no,no path to a yield in 1 overload(s),ShowsEnd,keep
+ShwTheatreHook.MatineeHook,Theatre,StartMatinee,ShowsEnd.cs,MatineeOrig,yes,Theatre::StartMatinee > Theatre::StartShowSound > .. 12 .. > StateMachineClient::RequestState,ShowsEnd,"keep, stub remap (SavedStacks.cs)"
+ShwTheatreHook.EveningHook,Theatre,StartMoveORShow,ShowsEnd.cs,EveningOrig,yes,Theatre::StartMoveORShow > Theatre::EndShow > .. 2 .. > StateMachineClient::RequestState,ShowsEnd,"keep, stub remap (SavedStacks.cs)"
+ShwStadiumHook.ConcertHook,Stadium,PerformConcertAllowed,ShowsEnd.cs,ConcertOrig,no,no path to a yield in 1 overload(s),ShowsEnd,keep
+ShwStadiumHook.RollHook,Stadium,RollForConcert,ShowsEnd.cs,RollOrig,no,no path to a yield in 1 overload(s),ShowsEnd,keep
+FlsHook.BuffHook,ShowVenue,ApplyMovieBuff,ShowsEnd.cs,BuffOrig,yes,ShowVenue::ApplyMovieBuff > BuffManager::AddElement > .. 4 .. > Simulator::Sleep,ShowsEnd,"keep, stub remap (SavedStacks.cs)"
+CbzHook.EndHook,sCbzStand,EndContest,ShowsEnd.cs,EndOrig,?,not found in the index: sCbzStand::EndContest,ShowsEnd,"keep, stub remap (SavedStacks.cs)"
+SlpHook.EventHook,ShowStage,PostEvent,ShowsEnd.cs,EventOrig,yes,ShowStage::PostEvent > FXObject::ProcessEvent > StageLightObject::EndSequence > StateMachineClient::RequestState,ShowsEnd,"keep, stub remap (SavedStacks.cs)"
+FbyHook.CleanHook,FireFightingJob,CleanUpJob,ShowsEnd.cs,CleanOrig,yes,FireFightingJob::CleanUpJob > Situation::Exit > .. 2 .. > StateMachineClient::RequestState,ShowsEnd,"keep, stub remap (SavedStacks.cs)"
+DwtHook.GraveHook,GrimReaperSituation.ReapSoul,HandleNPCGrave,ShowsEnd.cs,GraveOrig,yes,GrimReaperSituation+ReapSoul::HandleNPCGrave > Kraken::Destroy > .. 2 .. > StateMachineClient::RequestState,ShowsEnd,"keep, stub remap (SavedStacks.cs)"
+DwtHook.FinalHook,GrimReaperSituation.ReapSoul,FinalizeDeath,ShowsEnd.cs,FinalOrig,yes,GrimReaperSituation+ReapSoul::FinalizeDeath > Sim::set_Posture > Backpack+HoldingBackpackPosture::OnExitPosture > StateMachineClient::RequestState,ShowsEnd,"keep, stub remap (SavedStacks.cs)"
 hook.TestHook,def,Test,SimbotWater.cs,TestOrig,?,not recomputed (no call graph here),SimbotWater,"keep, stub remap (SavedStacks.cs)"
 FtrBotHook.AddHook,OccultFrankenstein,OnAddition,SimbotWater.cs,AddOrig,?,not recomputed (no call graph here),SimbotWater,"keep, stub remap (SavedStacks.cs)"
 FtrDeathHook.DeathHook,Urnstone,FinalizeSimDeath,SimbotWater.cs,DeathOrig,?,not recomputed (no call graph here),SimbotWater,"keep, stub remap (SavedStacks.cs)"

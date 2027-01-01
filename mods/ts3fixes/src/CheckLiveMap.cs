@@ -218,6 +218,7 @@ namespace Ts3Fixes
                 case "containergiveback": return EpLive(typeof(CgbHook), 1);
                 case "contemplateroom": return EpLive(typeof(CtrHook), 1);
                 case "contemplateroomhh": return EpLive(typeof(CtrHook), 1);
+                case "contestbuzzer": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CbzHook), 0), EpLive(typeof(DwtHook), 0)), EpLive(typeof(FbyHook), 0)), EpLive(typeof(ShwStadiumHook), 0)), EpLive(typeof(ShwTheatreHook), 0)), EpLive(typeof(SlpHook), 1));
                 case "contextswitchfun": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
                 case "contextswitchfunhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
                 case "convmerge": return EpLive(typeof(CmHook), 1);
@@ -258,6 +259,7 @@ namespace Ts3Fixes
                 case "deadrefguards": return EpJoin(EpLive(typeof(AgingValidHook), 1, "sAgingDesc", sAgingDesc, null), EpLive(typeof(RelGetHook), 1));
                 case "deadrefperlot": return EpJoin(EpLive(typeof(DrPlDestroyHook), 0), EpLive(typeof(DrPlLotHook), 1));
                 case "deadrefslimuse": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DrBirdRelHook), 1), EpLive(typeof(DrCarRelHook), 1)), EpLive(typeof(DrCookAddHook), 1)), EpLive(typeof(DrOwnerImportHook), 1)), EpLive(typeof(DrRefAddHook), 1)), EpLive(typeof(DrRelDecayHook), 1, "sRelDesc", sRelDesc, null)), EpLive(typeof(DrRouteRefAddHook), 1)), EpLive(typeof(DrServeUseAddHook), 1)), EpLive(typeof(DrStealHook), 1)), EpLive(typeof(DrUseAddHook), 1));
+                case "deathwaits": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CbzHook), 0), EpLive(typeof(DwtHook), 0)), EpLive(typeof(FbyHook), 0)), EpLive(typeof(ShwStadiumHook), 0)), EpLive(typeof(ShwTheatreHook), 0)), EpLive(typeof(SlpHook), 1));
                 case "decayfreezerestore": return EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxPickHook), 1));
                 case "decayfreezerestorehh": return EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxPickHook), 1));
                 case "decaymemo": return EpJoin(EpLive(typeof(BuffAddHook), 0), EpLive(typeof(DecayMultHook), 0));
@@ -369,9 +371,11 @@ namespace Ts3Fixes
                 case "fieldtripadult": return EpLive(typeof(FtaHook), 2, "sFtaSchoolLot", sFtaSchoolLot, null, "sFtaFailed", sFtaFailed, null, "sFtaCarpool", sFtaCarpool, typeof(bool), "sFtaCarpool", sFtaCarpool, null);
                 case "fightbroadcastend": return EpLive(typeof(BFbHook), 1);
                 case "fightstaycap": return EpLive(typeof(FightStayCapHook), 1);
+                case "filmseen": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CbzHook), 0), EpLive(typeof(DwtHook), 0)), EpLive(typeof(FbyHook), 0)), EpLive(typeof(FlsHook), 1)), EpLive(typeof(ShwStadiumHook), 0)), EpLive(typeof(ShwTheatreHook), 0)), EpLive(typeof(SlpHook), 1));
                 case "filtergridleak": return EpLive(typeof(FglHook), 0);
                 case "fireblastbake": return EpJoin(EpJoin(EpLive(typeof(WlgEndHook), 0), EpLive(typeof(WlgFireHook), 0, "sWlgGood", sWlgGood, typeof(bool), "sWlgEpic", sWlgEpic, typeof(bool))), EpLive(typeof(WlgJigHook), 0, "sWlgPreSync", sWlgPreSync, typeof(int), "sWlgPreSync", sWlgPreSync, "static"));
                 case "firebravepanic": return EpJoin(EpJoin(EpJoin(EpLive(typeof(FfrBraveHook), 0), EpLive(typeof(FfrFireHook), 0)), EpLive(typeof(FfrReactHook), 0)), EpLive(typeof(FfrStartHook), 0));
+                case "firebystander": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CbzHook), 0), EpLive(typeof(DwtHook), 0)), EpLive(typeof(FbyHook), 0)), EpLive(typeof(ShwStadiumHook), 0)), EpLive(typeof(ShwTheatreHook), 0)), EpLive(typeof(SlpHook), 1));
                 case "fireclip": return EpJoin(EpLive(typeof(FcpRemoveHook), 0, "sFcpCur", sFcpCur, null), EpLive(typeof(FcrPlanHook), 0));
                 case "firecliphh": return EpJoin(EpLive(typeof(FcpRemoveHook), 0, "sFcpCur", sFcpCur, null), EpLive(typeof(FcrPlanHook), 0));
                 case "firecount": return EpLive(typeof(FcHook), 3, "sFcSituation", sFcSituation, null);
@@ -1007,6 +1011,8 @@ namespace Ts3Fixes
                 case "shorememo": return EpLive(typeof(ShoreMemoHook), 0);
                 case "shorememoverify": return EpLive(typeof(ShoreMemoHook), 0);
                 case "shortnameguard": return EpLive(typeof(SngHook), 1);
+                case "showends": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CbzHook), 0), EpLive(typeof(DwtHook), 0)), EpLive(typeof(FbyHook), 0)), EpLive(typeof(ShwStadiumHook), 0)), EpLive(typeof(ShwTheatreHook), 0)), EpLive(typeof(SlpHook), 1));
+                case "showlamps": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CbzHook), 0), EpLive(typeof(DwtHook), 0)), EpLive(typeof(FbyHook), 0)), EpLive(typeof(ShwStadiumHook), 0)), EpLive(typeof(ShwTheatreHook), 0)), EpLive(typeof(SlpHook), 1));
                 case "showstagerelease": return EpJoin(EpLive(typeof(SsrDjHook), 0), EpLive(typeof(SsrShowHook), 0));
                 case "showstagereleasehh": return EpJoin(EpLive(typeof(SsrDjHook), 0), EpLive(typeof(SsrShowHook), 0));
                 case "showstagethrowables": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatParkGoneHook), 1), EpLive(typeof(BookHandPutDownHook), 1)), EpLive(typeof(BookHandQueueHook), 1, "sBhActor", sBhActor, null)), EpLive(typeof(BribeHook), 1, "sBribeTable", sBribeTable, null)), EpLive(typeof(CarryHook), 1)), EpLive(typeof(ConvTurnHook), 1)), EpLive(typeof(FireworksFizzleHook), 0)), EpLive(typeof(GraduationAttendHook), 1)), EpLive(typeof(GraduationCityHallHook), 1)), EpLive(typeof(OutfitClearHook), 2)), EpLive(typeof(ThrowHook), 3)), EpLive(typeof(TopicHook), 4));

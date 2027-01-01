@@ -316926,6 +316926,1764 @@
     }
   },
   {
+    "id": "showends-force",
+    "bug": "the theatre stays in concert mode for good when the performer was reset (docs/12711)",
+    "fix": "ts3fixes ShowsEnd.cs: showends (default on, EA bug fix), docs/12711",
+    "save": "any world",
+    "note": "Needs a theatre or stadium with no show on (not in the evening, no game day); one that is busy is left alone. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The building starts a player's concert. With a performer inside it is asked for a new one, then without him but with the next performer on his way, then once more. off: it stays in concert mode, BROKEN. on: it is free, FIXED. Both arms: the concert with a performer inside goes on. The same with a psychic convention in the theatre, where the job of the performer must lose its mark too.",
+    "switches": [
+      "showends"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showends": false
+        },
+        "mustMatch": "\"showends\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowEndsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowEndsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowEndsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowEndsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showends": true
+        },
+        "mustMatch": "\"showends\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowEndsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowEndsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowEndsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowEndsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowEndsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showends": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "showends force (switch off): theatre: running concert kept True, free again for the next performer False, after that False; convention: running one kept True, free again False, performer's job goes on False; stadium: running concert kept True, free again for the next performer False, after that False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "showends force (switch on): theatre: running concert kept True, free again for the next performer True, after that True; convention: running one kept True, free again True, performer's job goes on True; stadium: running concert kept True, free again for the next performer True, after that True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "showends result (switch off): would 123340=1, done 123341=0, errors 123342=0"
+        ],
+        "noMatch": [
+          "showends result (switch off): would 123340=0, done 123341=0, errors 123342=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "showends force (switch on): theatre: running concert kept True, free again for the next performer True, after that True; convention: running one kept True, free again True, performer's job goes on True; stadium: running concert kept True, free again for the next performer True, after that True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "showends force (switch on): theatre: running concert kept True, free again for the next performer True, after that True; convention: running one kept True, free again True, performer's job goes on True; stadium: running concert kept True, free again for the next performer True, after that True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "showends result (switch on): would 123340=0, done 123341=1, errors 123342=0"
+        ],
+        "noMatch": [
+          "showends result (switch on): would 123340=0, done 123341=1, errors 123342=2",
+          "showends result (switch on): would 123340=0, done 123341=0, errors 123342=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "showends make (switch off): ready True"
+        ],
+        "noMatch": [
+          "showends make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "showends clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "showends clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "filmseen-force",
+    "bug": "a Sim called out of the cinema still has the moodlet of the film (docs/12711)",
+    "fix": "ts3fixes ShowsEnd.cs: filmseen (default on, EA bug fix), docs/12711",
+    "save": "any world",
+    "note": "University Life (EP9) installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A test Sim leaves the film order for three reasons. off: also the one called out has the moodlet, BROKEN. on: only after a film seen to the end, FIXED.",
+    "switches": [
+      "filmseen"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "filmseen": false
+        },
+        "mustMatch": "\"filmseen\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FilmSeenCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FilmSeenCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FilmSeenCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FilmSeenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "filmseen": true
+        },
+        "mustMatch": "\"filmseen\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FilmSeenCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FilmSeenCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FilmSeenCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FilmSeenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FilmSeenCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "filmseen": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "filmseen force (switch off): moodlet of the film: seen to the end True, sent home at the end True, called out of the cinema True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "filmseen force (switch on): moodlet of the film: seen to the end True, sent home at the end True, called out of the cinema False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "filmseen result (switch off): would 123350=1, done 123351=0, errors 123352=0"
+        ],
+        "noMatch": [
+          "filmseen result (switch off): would 123350=0, done 123351=0, errors 123352=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "filmseen force (switch on): moodlet of the film: seen to the end True, sent home at the end True, called out of the cinema False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "filmseen force (switch on): moodlet of the film: seen to the end True, sent home at the end True, called out of the cinema False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "filmseen result (switch on): would 123350=0, done 123351=1, errors 123352=0"
+        ],
+        "noMatch": [
+          "filmseen result (switch on): would 123350=0, done 123351=1, errors 123352=2",
+          "filmseen result (switch on): would 123350=0, done 123351=0, errors 123352=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "filmseen make (switch off): ready True"
+        ],
+        "noMatch": [
+          "filmseen make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "filmseen clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "filmseen clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "contestbuzzer-force",
+    "bug": "a Sim who eats until the buzzer of the contest gets no tickets (docs/12711)",
+    "fix": "ts3fixes ShowsEnd.cs: contestbuzzer (default on, EA bug fix), docs/12711",
+    "save": "any world",
+    "note": "Seasons (EP8) installed. Four test Sims and a stand of our own; the game's buzzer is rung and its question before the tickets is read. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Four eaters at the buzzer: still eating, winner, was sick, just called away. off: the first gets no tickets, BROKEN. on: he does, FIXED. Both arms: winner and the sick one do, the one called away does not.",
+    "switches": [
+      "contestbuzzer"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "contestbuzzer": false
+        },
+        "mustMatch": "\"contestbuzzer\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContestBuzzerCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContestBuzzerCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContestBuzzerCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContestBuzzerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "contestbuzzer": true
+        },
+        "mustMatch": "\"contestbuzzer\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContestBuzzerCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContestBuzzerCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContestBuzzerCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContestBuzzerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ContestBuzzerCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "contestbuzzer": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "contestbuzzer force (switch off): buzzer True; tickets: ate until the buzzer False, winner True, was sick True, called away False; contests counted for the first 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "contestbuzzer force (switch on): buzzer True; tickets: ate until the buzzer True, winner True, was sick True, called away False; contests counted for the first 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "contestbuzzer result (switch off): would 123360=1, done 123361=0, errors 123362=0"
+        ],
+        "noMatch": [
+          "contestbuzzer result (switch off): would 123360=0, done 123361=0, errors 123362=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "contestbuzzer force (switch on): buzzer True; tickets: ate until the buzzer True, winner True, was sick True, called away False; contests counted for the first 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "contestbuzzer force (switch on): buzzer True; tickets: ate until the buzzer True, winner True, was sick True, called away False; contests counted for the first 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "contestbuzzer result (switch on): would 123360=0, done 123361=1, errors 123362=0"
+        ],
+        "noMatch": [
+          "contestbuzzer result (switch on): would 123360=0, done 123361=1, errors 123362=2",
+          "contestbuzzer result (switch on): would 123360=0, done 123361=0, errors 123362=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "contestbuzzer make (switch off): ready True"
+        ],
+        "noMatch": [
+          "contestbuzzer make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "contestbuzzer clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "contestbuzzer clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "showlamps-force",
+    "bug": "automatic lamps stay on day and night after a show (docs/12711)",
+    "fix": "ts3fixes ShowsEnd.cs: showlamps (default on, EA bug fix), docs/12711",
+    "save": "any world",
+    "note": "Showtime (EP6) installed and two lamps on the home lot that can be switched (fireplaces and fire pits do not count and are not touched). All lamps get their state back. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A stage on the home lot gets the events of a show, with the lamp calls of the game between them, once to the end and once broken off. off: the automatic lamp counts as set by hand, BROKEN. on: it is automatic, FIXED. Both arms: the lamp set by hand stays so.",
+    "switches": [
+      "showlamps"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showlamps": false
+        },
+        "mustMatch": "\"showlamps\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowLampsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowLampsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowLampsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowLampsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showlamps": true
+        },
+        "mustMatch": "\"showlamps\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowLampsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowLampsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowLampsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowLampsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowLampsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showlamps": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "showlamps force (switch off): automatic lamp: automatic after a show False, after a show that was broken off False; lamp set by hand still so True; lamps 12; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "showlamps force (switch on): automatic lamp: automatic after a show True, after a show that was broken off True; lamp set by hand still so True; lamps 12; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "showlamps result (switch off): would 123370=1, done 123371=0, errors 123372=0"
+        ],
+        "noMatch": [
+          "showlamps result (switch off): would 123370=0, done 123371=0, errors 123372=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "showlamps force (switch on): automatic lamp: automatic after a show True, after a show that was broken off True; lamp set by hand still so True; lamps 12; verdict: FIXED"
+        ],
+        "noMatch": [
+          "showlamps force (switch on): automatic lamp: automatic after a show True, after a show that was broken off True; lamp set by hand still so True; lamps 12; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "showlamps result (switch on): would 123370=0, done 123371=1, errors 123372=0"
+        ],
+        "noMatch": [
+          "showlamps result (switch on): would 123370=0, done 123371=1, errors 123372=2",
+          "showlamps result (switch on): would 123370=0, done 123371=0, errors 123372=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "showlamps make (switch off): ready True"
+        ],
+        "noMatch": [
+          "showlamps make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "showlamps clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "showlamps clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "firebystander-force",
+    "bug": "nobody comes for a bystander who died during a firefighter job (docs/12711)",
+    "fix": "ts3fixes ShowsEnd.cs: firebystander (default on, EA bug fix), docs/12711",
+    "save": "any world",
+    "note": "No real firefighter job may be on. The job is made up, on another lot whose entry point lies on the lot itself; the request for Death is taken back in the same step. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game ends a job three times: nobody died, a bystander died, a trapped Sim died. off: Death is not called for the bystander, BROKEN. on: he is, FIXED. Both arms: not called when nobody died, called for the trapped Sim.",
+    "switches": [
+      "firebystander"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firebystander": false
+        },
+        "mustMatch": "\"firebystander\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireBystanderCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireBystanderCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireBystanderCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireBystanderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firebystander": true
+        },
+        "mustMatch": "\"firebystander\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireBystanderCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireBystanderCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireBystanderCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireBystanderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireBystanderCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firebystander": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "firebystander force (switch off): Death comes after the job: nobody died False, a trapped Sim died True, a bystander died False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "firebystander force (switch on): Death comes after the job: nobody died False, a trapped Sim died True, a bystander died True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "firebystander result (switch off): would 123380=1, done 123381=0, errors 123382=0"
+        ],
+        "noMatch": [
+          "firebystander result (switch off): would 123380=0, done 123381=0, errors 123382=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "firebystander force (switch on): Death comes after the job: nobody died False, a trapped Sim died True, a bystander died True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "firebystander force (switch on): Death comes after the job: nobody died False, a trapped Sim died True, a bystander died True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "firebystander result (switch on): would 123380=0, done 123381=1, errors 123382=0"
+        ],
+        "noMatch": [
+          "firebystander result (switch on): would 123380=0, done 123381=1, errors 123382=2",
+          "firebystander result (switch on): would 123380=0, done 123381=0, errors 123382=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "firebystander make (switch off): ready True"
+        ],
+        "noMatch": [
+          "firebystander make (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "firebystander clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "firebystander clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "deathwaits-force",
+    "bug": "an elder who dies while diving is reaped twice, and a stranger's grave is thrown away during the chess match for him (docs/12711)",
+    "fix": "ts3fixes ShowsEnd.cs: deathwaits (default on, EA bug fix), docs/12711",
+    "save": "any world",
+    "note": "Three test Sims are dead from the start. Death and the challenger are test Sims too. This Death never appears: his alarm is taken away. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The reaping of an elder under water ends, and the time of two strangers' graves is over while a match is on for the first. off: the elder would be reaped again and both graves are gone, BROKEN. on: he would not, and the first grave stays, FIXED. Both arms: the other grave goes, and the first one too once the match is over.",
+    "switches": [
+      "deathwaits"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deathwaits": false
+        },
+        "mustMatch": "\"deathwaits\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathWaitsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathWaitsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathWaitsCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathWaitsCheck",
+          "args": [
+            "end"
+          ]
+        },
+        "mustMatch": "first grave gone True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathWaitsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathWaitsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deathwaits": true
+        },
+        "mustMatch": "\"deathwaits\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathWaitsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathWaitsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathWaitsCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathWaitsCheck",
+          "args": [
+            "end"
+          ]
+        },
+        "mustMatch": "first grave gone True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathWaitsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathWaitsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathWaitsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deathwaits": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "deathwaits force (switch off): elder under water: to be reaped before True, afterwards again True; the two graves' time is over, a match is on for the first; verdict: BROKEN",
+          "deathwaits look (switch off): grave of the one a match is played for: still there False; other stranger's grave False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "deathwaits force (switch on): elder under water: to be reaped before True, afterwards again False; the two graves' time is over, a match is on for the first; verdict: FIXED",
+          "deathwaits look (switch on): grave of the one a match is played for: still there True; other stranger's grave False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "deathwaits result (switch off): would 123390=1, done 123391=0, errors 123392=0"
+        ],
+        "noMatch": [
+          "deathwaits result (switch off): would 123390=0, done 123391=0, errors 123392=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "deathwaits force (switch on): elder under water: to be reaped before True, afterwards again False; the two graves' time is over, a match is on for the first; verdict: FIXED",
+          "deathwaits look (switch on): grave of the one a match is played for: still there True; other stranger's grave False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "deathwaits force (switch on): elder under water: to be reaped before True, afterwards again False; the two graves' time is over, a match is on for the first; verdict: WRONG",
+          "deathwaits look (switch on): grave of the one a match is played for: still there True; other stranger's grave False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "deathwaits result (switch on): would 123390=0, done 123391=1, errors 123392=0"
+        ],
+        "noMatch": [
+          "deathwaits result (switch on): would 123390=0, done 123391=1, errors 123392=2",
+          "deathwaits result (switch on): would 123390=0, done 123391=0, errors 123392=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "deathwaits make (switch off): ready True"
+        ],
+        "noMatch": [
+          "deathwaits make (switch off): not found"
+        ]
+      },
+      "first grave gone True": {
+        "match": [
+          "deathwaits end (switch off): first grave gone True"
+        ],
+        "noMatch": [
+          "deathwaits end (switch off): not found"
+        ]
+      },
+      "failed 0": {
+        "match": [
+          "deathwaits clean (switch off): failed 0"
+        ],
+        "noMatch": [
+          "deathwaits clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
