@@ -1,6 +1,6 @@
 # 12720. Around a trip to Oasis Landing: jobs, ambition, baby choices, paradox (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/FutureHome.cs`, check in `FutureHomeChecks.cs`. No tuning file changes, nothing new in a save. The file a trip or a move writes for a family gets up to nine more values for a pregnancy with a chosen baby; without this mod the game does not ask for them.
+Status: proven in game 2027-01-01 (forced run multi-02a and multi-03a). Source `mods/ts3fixes/src/FutureHome.cs`, check in `FutureHomeChecks.cs`. No tuning file changes, nothing new in a save. The file a trip or a move writes for a family gets up to nine more values for a pregnancy with a chosen baby; without this mod the game does not ask for them.
 Four bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -51,3 +51,16 @@ Not covered: the wait is not saved. Saving and loading while it lasts ends it.
 ## Test
 
 `futurejobs-force`, `futureambition-force`, `babychoice-force` and `paradoxdive-force`, in an ordinary town. The game is told that it is in Oasis Landing for one step at a time, with its own debug value. For the dive the lot and the height of a test Sim are forced for one step. A real trip and a real dive are not part of the tests.
+
+## Result (2027-01-01, run multi-02a and multi-03a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `futurejobs` | In Oasis Landing Sims can take jobs that do not exist there, and wishes for them and for trips are shown | Not offered and not shown there. Painter and bot builder stay. At home nothing changes |
+| `futureambition` | An Ambitious Sim with a job at home becomes anxious about having none in Oasis Landing | Not anxious. Without a job at home he still is |
+| `babychoice` | The chosen gender and number of babies are lost on a trip | Kept, for a pregnancy from before and from the trip |
+| `paradoxdive` | A time paradox that is due under water never takes effect | It takes effect after surfacing |
+
+Forced: the game's own code was called with test Sims and a stand-in for the other worlds. No real trip, and the diving spot is a stand-in with `scubalotskip` off.

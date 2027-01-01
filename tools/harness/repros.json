@@ -316930,7 +316930,7 @@
     "bug": "professions without work in Oasis Landing are offered and wished for there (docs/12720)",
     "fix": "ts3fixes FutureHome.cs: futurejobs (default on, EA bug fix), docs/12720",
     "save": "any world",
-    "note": "Ambitions (EP2), World Adventures (EP1) and Into the Future (EP11) installed, a town with a hospital, a grown Sim in the family who is neither private eye, painter, bot builder nor in Medical. Source FutureHome.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Ambitions (EP2), World Adventures (EP1) and Into the Future (EP11) installed, a town with a hospital, a grown Sim in the family who is neither private eye, painter, bot builder nor in Medical. Source FutureHome.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-02a and multi-03a).",
     "expect": "The tests of the game for the orders and the wishes, at home, in Oasis Landing and at University. off: the same answers everywhere, BROKEN. on: Private Eye, the wish for Medical and the trip are refused where they make no sense, painter and bot builder stay, FIXED.",
     "switches": [
       "futurejobs"
@@ -317095,7 +317095,7 @@
     "bug": "an Ambitious visitor to Oasis Landing becomes Anxious to Advance because his job could not come along (docs/12720)",
     "fix": "ts3fixes FutureHome.cs: futureambition (default on, EA bug fix), docs/12720",
     "save": "any world",
-    "note": "Into the Future (EP11) installed, a town with a hospital, an office, a city hall or a restaurant. Source FutureHome.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future (EP11) installed, a town with a hospital, an office, a city hall or a restaurant. Source FutureHome.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-02a and multi-03a).",
     "expect": "A test Sim takes a real job, leaves and arrives; the game takes the job off. off: she gets the moodlet, BROKEN. on: she does not, FIXED. In both arms she gets it without a job at home, and when the job at home was one that works there.",
     "switches": [
       "futureambition"
@@ -317372,7 +317372,7 @@
     "bug": "what was chosen for an unborn baby in Oasis Landing is lost on the way home (docs/12720)",
     "fix": "ts3fixes FutureHome.cs: babychoice (default on, EA bug fix), docs/12720",
     "save": "any world",
-    "note": "Any town. Source FutureHome.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Any town. Source FutureHome.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-02a and multi-03a).",
     "expect": "A pregnancy with a chosen baby goes through the packing, unpacking and merge of the game. off: nothing is left, BROKEN. on: sex, hair, eyes and traits are all there, both for a pregnancy from the trip and one from before it, FIXED.",
     "switches": [
       "babychoice"
@@ -317649,7 +317649,7 @@
     "bug": "a time paradox that runs out under water has no effect (docs/12720)",
     "fix": "ts3fixes FutureHome.cs: paradoxdive (default on, EA bug fix), docs/12720",
     "save": "any world",
-    "note": "Island Paradise (EP10) and Into the Future (EP11) installed, the selected Sim is on its home lot. A test Sim dies. Source FutureHome.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Island Paradise (EP10) and Into the Future (EP11) installed, the selected Sim is on its home lot. A test Sim dies. Source FutureHome.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-02a and multi-03a).",
     "expect": "The last moodlet of the paradox ends while a test Sim counts as diving. off: nothing has happened 20 minutes after she surfaced, BROKEN. on: she dies, FIXED. While she counts as being on no lot, nothing may happen yet.",
     "switches": [
       "paradoxdive"
