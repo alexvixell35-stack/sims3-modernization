@@ -330011,6 +330011,409 @@
     "cleanup": []
   },
   {
+    "id": "travelertwins-trip",
+    "bug": "with NRaas Traveler a Sim who had a birthday on a trip loses the bed at home: our tripgrowbed sits on a game method that Traveler copies (docs/2315)",
+    "fix": "ts3fixes TravelerTwins.cs: travelertwins (default on), docs/2315",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "travelertwins"
+    ],
+    "note": "two real trips to France with NRaas Traveler installed",
+    "expect": "off: the bed still belongs to the body that is gone. on: 'bed hers, beds of a body that is gone no'.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "travelertwins": false
+        },
+        "waitS": 1,
+        "note": "Traveler on its own, as today"
+      },
+      {
+        "cmd": "tripgrow_trip",
+        "args": {
+          "op": "start"
+        },
+        "waitS": 10,
+        "note": "a test Sim with two promised wishes and a bed joins the household"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household"
+        },
+        "waitS": 1,
+        "note": "needs at max (a tired Sim drops the queued trip)"
+      },
+      {
+        "cmd": "travel_vacation",
+        "args": {
+          "world": "france",
+          "days": 2,
+          "clear_recovery": true
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": true
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900,
+          "sameMaxS": 750
+        },
+        "note": "out to France"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "sameMaxS": 250
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15,
+        "note": "the game stands still after an arrival; growing older needs time"
+      },
+      {
+        "cmd": "tick_status",
+        "until": {
+          "cmd": "tick_status",
+          "all": [
+            {
+              "path": "minutes_total",
+              "atLeast": 485
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "sameMaxS": 200
+        },
+        "note": "a first visit starts at minute 480; the clock stands still until the game's camera flight has ended"
+      },
+      {
+        "cmd": "tripgrow_trip",
+        "args": {
+          "op": "grow"
+        },
+        "waitS": 60,
+        "note": "she becomes an adult in France"
+      },
+      {
+        "cmd": "tripgrow_trip",
+        "args": {
+          "op": "pregnant"
+        },
+        "waitS": 3,
+        "note": "and pregnant"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600,
+          "sameMaxS": 500
+        },
+        "note": "no world switch is running"
+      },
+      {
+        "cmd": "travel_home",
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": false
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900,
+          "sameMaxS": 750
+        },
+        "note": "back home"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "sameMaxS": 250
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "a moment at home"
+      },
+      {
+        "cmd": "tripgrow_trip",
+        "args": {
+          "op": "count"
+        },
+        "waitS": 3,
+        "note": "at home",
+        "max": 900
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "travelertwins": true
+        },
+        "waitS": 1,
+        "note": "Traveler inside the game's method"
+      },
+      {
+        "cmd": "tripgrow_trip",
+        "args": {
+          "op": "start"
+        },
+        "waitS": 10,
+        "note": "a test Sim with two promised wishes and a bed joins the household"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household"
+        },
+        "waitS": 1,
+        "note": "needs at max (a tired Sim drops the queued trip)"
+      },
+      {
+        "cmd": "travel_vacation",
+        "args": {
+          "world": "france",
+          "days": 2,
+          "clear_recovery": true
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": true
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900,
+          "sameMaxS": 750
+        },
+        "note": "out to France"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "sameMaxS": 250
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15,
+        "note": "the game stands still after an arrival; growing older needs time"
+      },
+      {
+        "cmd": "tick_status",
+        "until": {
+          "cmd": "tick_status",
+          "all": [
+            {
+              "path": "minutes_total",
+              "atLeast": 485
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "sameMaxS": 200
+        },
+        "note": "a first visit starts at minute 480; the clock stands still until the game's camera flight has ended"
+      },
+      {
+        "cmd": "tripgrow_trip",
+        "args": {
+          "op": "grow"
+        },
+        "waitS": 60,
+        "note": "she becomes an adult in France"
+      },
+      {
+        "cmd": "tripgrow_trip",
+        "args": {
+          "op": "pregnant"
+        },
+        "waitS": 3,
+        "note": "and pregnant"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600,
+          "sameMaxS": 500
+        },
+        "note": "no world switch is running"
+      },
+      {
+        "cmd": "travel_home",
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": false
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900,
+          "sameMaxS": 750
+        },
+        "note": "back home"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "sameMaxS": 250
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "a moment at home"
+      },
+      {
+        "cmd": "tripgrow_trip",
+        "args": {
+          "op": "count"
+        },
+        "waitS": 3,
+        "note": "at home",
+        "max": 900,
+        "mustMatch": "promised wishes 2, pregnant True .*bed hers, beds of a body that is gone no"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

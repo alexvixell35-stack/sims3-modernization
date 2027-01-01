@@ -63,6 +63,7 @@ namespace Ts3Fixes
             PatchCounters();
             ApplyTaskCountHook();  // first: the setter must not have run yet
             ApplyAutShadowLocHooks();  // next: any localized string before ApplyAutShadow compiles them (inert while autshadow is off)
+            ApplyTravelerTwins();   // docs/2315 (TravelerTwins.cs): before every other hook on its three methods
             Patch(typeof(GoHome), "Run", typeof(GoHomeHook), "RunHook", "RunOrig");
             // RabbitHole.RouteNearEntranceAndEnterRabbitHole: one hook, RheEnterHook (ApplyRhEntryRelax), runs RabbitHoleHook.EnterPre first
             // rhoutside (RabbitHoleDirect.cs, docs/806): the 7-argument overload every RouteOutside call ends in
@@ -3787,6 +3788,7 @@ namespace Ts3Fixes
                 case "townjobs": return Instantiator.kTownJobs;  // TownMatch.cs (docs/12385): story progression's job draw also weighs how the career suits the Sim, ON (better choice)
                 case "spjobatwork": return Instantiator.kSpJobAtWork;
                 case "sprecheck": return Instantiator.kSpRecheck;
+                case "travelertwins": return Instantiator.kTravelerTwins;  // TravelerTwins.cs, docs/2315: fixes on leaving, coming home and settling in work with NRaas Traveler too
                 case "sppensionprompt": return Instantiator.kSpPensionPrompt;
                 case "hhcleanupdup": return Instantiator.kHhCleanupDup;
                 case "virtualhomeshare": return Instantiator.kVirtualHomeShare;
