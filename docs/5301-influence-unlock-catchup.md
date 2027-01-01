@@ -42,7 +42,7 @@ After EA's `Sim.OnBecameSelectable` and after EA's `Sim.GrantUnlockObjects`, for
   home lot; a console also counts in the pocket of any member of the family.
 - Repair: the first version gave the objects once per session to every Sim who was not playable at the load, and it
   looked for a console only in the family inventory. Families played in turns got another set in every session, and
-  Sims on a trip too (1 Jan 2027, not yet run in game).
+  Sims on a trip too (1 Jan 2027, proven in game, run solo-1614r).
 - Limits: a Sim who was already played before this fix was installed gets no objects afterwards. Nor does a townie who
   married a played Sim, never moved in and is divorced or widowed when he becomes playable. The other way round, a
   married Sim who was played but never earned a lifetime point still counts as never played: when he becomes playable
