@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using System.Collections.Generic;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
@@ -177,13 +178,22 @@ namespace Ts3Fixes
             Result wasRes = sCurRes;
             bool wasOn = sNvOn;
             Result ea = new Result(), r = new Result();
+            FieldInfo dice = typeof(Lot).GetField("mRandomChanceThatChangesOnceADay", BindingFlags.Instance | BindingFlags.NonPublic);
+            List<Lot> diced = new List<Lot>();
+            List<float> thrown = new List<float>();
             try
             {
                 Request q = new Request();
                 foreach (object x in LotManager.AllLots)
                 {
                     Lot l = x as Lot;
-                    if (l != null && !l.IsWorldLot && l.IsCommunityLot && q.Objs < kMaxObjs) q.Obj[q.Objs++] = l;
+                    if (l != null && !l.IsWorldLot && l.IsCommunityLot && q.Objs < kMaxObjs)
+                    {
+                        q.Obj[q.Objs++] = l;
+                        diced.Add(l);
+                        thrown.Add((float)dice.GetValue(l));
+                        dice.SetValue(l, -1f);  // a lot that wants less than one more Sim throws dice once a day; for this command it always says yes
+                    }
                 }
                 ea.Req = r.Req = q;
                 float[] hours = new float[] { 13f, 17f, 20f, 23f, 9f };
@@ -262,6 +272,7 @@ namespace Ts3Fixes
             catch (Exception ex) { return head + "error " + ex.GetType().Name + ": " + ex.Message + "; verdict: ERROR"; }
             finally
             {
+                for (int i = 0; i < diced.Count; i++) dice.SetValue(diced[i], thrown[i]);
                 sStPose = false;
                 sNvOn = on;
                 sCurRes = wasRes;
