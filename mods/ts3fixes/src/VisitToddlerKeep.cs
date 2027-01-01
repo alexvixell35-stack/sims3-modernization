@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.ActorSystems.Children;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
@@ -23,10 +24,11 @@ namespace Ts3Fixes
     // waits, so no frame of it can be on a saved stack.
     //
     // simler90's core doesn't change this method (docs/data/mod-method-diff.csv). Counters: [120001] would (switch off), [120002] guests
-    // who stay, [120003] errors, [120004] children put away beside a guest who stays.
+    // who stay, [120003] errors, [120004] children put away beside a guest who stays,
+    // [120005] times a child stayed away because only a Plumbot without the Nanny chip is at home.
     public static partial class Fixes
     {
-        const int kVtkWould = 120001, kVtkKept = 120002, kVtkErrors = 120003, kVtkAway = 120004;
+        const int kVtkWould = 120001, kVtkKept = 120002, kVtkErrors = 120003, kVtkAway = 120004, kVtkBot = 120005;
         static readonly FieldInfo sVtkHousehold = typeof(CaregiverRoutingMonitor).GetField("Household", BindingFlags.Instance | BindingFlags.NonPublic);
         static bool sVtkHooked;
 
@@ -86,6 +88,33 @@ namespace Ts3Fixes
                 catch (Exception e) { VtkFail(e); }
             }
             return true;
+        }
+
+        // The way back (ChildPlaceholder.CheckForCaregiver, hooked in PlaceholderUnseen.cs). EA's count, which puts the children away, leaves
+        // out a Plumbot without the Nanny chip; the stand-in takes any teen or older. So with only such a Plumbot at home the child came
+        // back and was put away again, over and over. True: only such Plumbots of his family are here, he stays away.
+        static bool VtkBotAlone(Sim.Placeholder p)
+        {
+            try
+            {
+                SimDescription d = p.SimDescription;
+                if (d == null || !d.IsValidDescription || !d.ToddlerOrBelow) return false;
+                Household h = d.Household;
+                if (h == null || h == Household.ActiveHousehold || h.LotHome == null || p.LotCurrent != h.LotHome) return false;
+                bool bot = false;
+                foreach (Sim s in p.LotCurrent.GetSims())
+                {
+                    if (s.Household != h || !s.SimDescription.TeenOrAbove) continue;
+                    if (!s.IsEP11Bot || s.SimDescription.TraitChipManager == null || s.SimDescription.TraitChipManager.HasElement((ulong)TraitChipName.RoboNanny)) return false;
+                    bot = true;
+                }
+                if (!bot) return false;
+                bool on = ShortcutOn("visittoddlerkeep");
+                PatchCounters()[on ? kVtkBot : kVtkWould]++;
+                return on;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { VtkFail(e); return false; }
         }
 
         static void VtkFail(Exception e)

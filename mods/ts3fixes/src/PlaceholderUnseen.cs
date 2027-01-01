@@ -49,6 +49,12 @@ namespace Ts3Fixes
         {
             public void CheckHook()
             {
+                if (VtkBotAlone((Sim.Placeholder)(object)this)) return;  // VisitToddlerKeep.cs, visittoddlerkeep (docs/12414)
+                CheckHook_v037();
+            }
+            // The body of v0.3.7, for a Sim's saved stack (docs/1021).
+            public void CheckHook_v037()
+            {
                 if (ShortcutOn("placeholderunseen") && PhKeep((Sim.Placeholder)(object)this)) return;
                 CheckOrig();
             }

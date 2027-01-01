@@ -330015,8 +330015,8 @@
     "bug": "A Sim visits a family with his baby or toddler. The last teen or adult of that family leaves, and the visiting child vanishes with the family's own little ones, although his parent stands beside him: CaregiverRoutingMonitor.DematerializeChildren never asks whose child it is (docs/12414)",
     "fix": "ts3fixes VisitToddlerKeep.cs: visittoddlerkeep (default on), docs/12414",
     "save": "any home town with a lot nobody lives on",
-    "note": "SIMULATED: an empty lot is lent to a test family as its home; on it stand the family's toddler, a toddler without family there, and a visiting toddler with his mother. EA's own DematerializeChildren runs in a task of its own, as EA starts it, and the test looks who was put away. The game must not be paused. Control in both arms: the family's own toddler and the one without family there are put away, the mother is still there. Not covered: a real visit, the leaving, the alarm that calls the step, a carried child, the way back. All test Sims, stand-ins and the loan of the lot are undone in the same call.",
-    "expect": "off: 'verdict: BROKEN' (would 120001 up). on: 'verdict: FIXED' (fixed 120002 up). Errors = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "note": "SIMULATED: an empty lot is lent to a test family as its home; on it stand the family's toddler, a toddler without family there, and a visiting toddler with his mother. EA's own DematerializeChildren runs in a task of its own, as EA starts it, and the test looks who was put away. The game must not be paused. Control in both arms: the family's own toddler and the one without family there are put away, the mother is still there. Not covered: a real visit, the leaving, the alarm that calls the step, a carried child, the way back. All test Sims, stand-ins and the loan of the lot are undone in the same call. Op bot (1 Jan 2027, not yet run in game): a toddler of the lent home is put away by EA's stand-in, whose own question is then run with only a Plumbot without the Nanny chip there, and with the mother there as control.",
+    "expect": "off: 'verdict: BROKEN' (would 120001 up). on: 'verdict: FIXED' (fixed 120002 up). Errors = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error. Plumbot case: off the child comes back to the Plumbot (BROKEN), on only with the mother (FIXED).",
     "switches": [
       "visittoddlerkeep"
     ],
@@ -330069,6 +330069,17 @@
         "note": "off arm counters (also in ts3native.log)"
       },
       {
+        "cmd": "visittoddler_force",
+        "args": {
+          "op": "bot"
+        },
+        "waitS": 2,
+        "note": "off arm: visittoddlerkeep Plumbot case",
+        "max": 700,
+        "mustMatch": "visittoddlerkeep Plumbot case \\(switch off\\).*verdict: BROKEN",
+        "timeoutS": 120
+      },
+      {
         "cmd": "patches",
         "args": {
           "visittoddlerkeep": true
@@ -330103,6 +330114,17 @@
         },
         "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
         "note": "on arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "visittoddler_force",
+        "args": {
+          "op": "bot"
+        },
+        "waitS": 2,
+        "note": "on arm: visittoddlerkeep Plumbot case",
+        "max": 700,
+        "mustMatch": "visittoddlerkeep Plumbot case \\(switch on\\).*verdict: FIXED",
+        "timeoutS": 120
       }
     ],
     "cleanup": [
@@ -330153,6 +330175,22 @@
         ],
         "noMatch": [
           "visittoddlerkeep result (switch on): would 120001=0, fixed 120002=3, errors 120003=2"
+        ]
+      },
+      "visittoddlerkeep Plumbot case \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "visittoddlerkeep Plumbot case (switch off), simulated: child put away True; asked with only a Plumbot without the Nanny chip at home, back True; stayed away 0 times, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "visittoddlerkeep Plumbot case (switch on), simulated: child put away True; asked with only a Plumbot without the Nanny chip at home, back False; asked with the mother there too, back True; stayed away 1 times, errors 0; verdict: FIXED"
+        ]
+      },
+      "visittoddlerkeep Plumbot case \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "visittoddlerkeep Plumbot case (switch on), simulated: child put away True; asked with only a Plumbot without the Nanny chip at home, back False; asked with the mother there too, back True; stayed away 1 times, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "visittoddlerkeep Plumbot case (switch on), simulated: child put away True; asked with only a Plumbot without the Nanny chip at home, back False; asked with the mother there too, back False; stayed away 2 times, errors 0; verdict: BAD"
         ]
       }
     }

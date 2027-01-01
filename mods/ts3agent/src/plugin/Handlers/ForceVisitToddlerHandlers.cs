@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.ActorSystems.Children;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
@@ -35,7 +36,7 @@ namespace Ts3Agent
             if (a.Str("op", "read") != "read")
             {
                 sVtkLine = "visittoddlerkeep force: setup: the last trigger did not finish";
-                try { sVtkLine = VtkRun(); }
+                try { sVtkLine = a.Str("op", "read") == "bot" ? VtkBotRun() : VtkRun(); }
                 finally { VtkUndo(); }
             }
             res["line"] = sVtkLine;
@@ -87,6 +88,67 @@ namespace Ts3Agent
                 + "; verdict: " + (!control || errors > 0 ? "BAD" : guestAway ? "BROKEN" : guestThere ? "FIXED" : "UNCLEAR");
         }
 
+        // The way back with only a Plumbot without the Nanny chip at home: op "bot". On the lent lot the family's toddler is put away by EA's own
+        // stand-in, which is then asked as its alarm asks it: first with the Plumbot alone (the child stays away), then with the mother there
+        // too (control: the child comes back).
+        static string VtkBotRun()
+        {
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 120005) throw new McpException("setup: ts3fixes counters missing or too short");
+            if (!GameUtils.IsInstalled(ProductVersion.EP11)) throw new McpException("setup: Into the Future is not installed, no case");
+            bool on = VtkOn();
+            int b0 = c[120005], e0 = c[120003];
+            Lot lot = VtkLot();
+            SimDescription child = VtkMake(null, CASAgeGenderFlags.Toddler, lot);
+            Household family = child.Household;
+            VtkHome(family, lot);
+            SimDescription bot = VtkPlace(OccultRobot.MakeRobot(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Male, RobotForms.Humanoid), family, lot);
+            for (int t = 0; !VtkAllThere(lot); t += kVtkStep)
+            {
+                if (t >= kVtkBodies) throw new McpException("setup: the lot does not list the test Sims");
+                Simulator.Sleep((uint)kVtkStep);
+            }
+            if (!bot.IsEP11Bot || !bot.TeenOrAbove || bot.TraitChipManager == null || bot.TraitChipManager.HasElement((ulong)TraitChipName.RoboNanny))
+                throw new McpException("setup: Plumbot " + bot.IsEP11Bot + ", teen or older " + bot.TeenOrAbove + ", chips " + (bot.TraitChipManager != null) + "; it must be a grown one without the Nanny chip");
+            CaregiverRoutingMonitor.ChildPlaceholder p = Sim.Placeholder.CreatePlaceholder(child.CreatedSim, "CaregiverRoutingMonitorChildPlaceholder") as CaregiverRoutingMonitor.ChildPlaceholder;
+            if (p == null || p.RunDematerialize(child.CreatedSim) == null) throw new McpException("setup: EA made no stand-in");
+            for (int t = 0; !VtkGone(child, lot); t += kVtkStep)
+            {
+                if (t >= kVtkTask) throw new McpException("setup: the child was not put away");
+                Simulator.Sleep((uint)kVtkStep);
+            }
+            MethodInfo ask = typeof(CaregiverRoutingMonitor.ChildPlaceholder).GetMethod("CheckForCaregiver", kVtkAll | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null);
+            if (ask == null) throw new McpException("setup: CheckForCaregiver not found");
+            Function step = (Function)Delegate.CreateDelegate(typeof(Function), p, ask);  // bind-ok: concrete method of a concrete class
+            bool backBot = VtkBack(step, child, kVtkLate);
+            bool backMother = false;
+            if (!backBot)
+            {
+                SimDescription mother = VtkMake(family, CASAgeGenderFlags.Adult, lot);
+                for (int t = 0; t < kVtkBodies; t += kVtkStep)
+                {
+                    if (new List<Sim>(lot.GetSims()).Contains(mother.CreatedSim)) break;
+                    Simulator.Sleep((uint)kVtkStep);
+                }
+                backMother = VtkBack(step, child, kVtkTask);
+            }
+            int errors = c[120003] - e0;
+            return "visittoddlerkeep Plumbot case (switch " + (on ? "on" : "off") + "), simulated: child put away True; asked with only a Plumbot without the Nanny chip at home, back " + backBot
+                + (backBot ? "" : "; asked with the mother there too, back " + backMother) + "; stayed away " + (c[120005] - b0) + " times, errors " + errors
+                + "; verdict: " + (errors > 0 ? "BAD" : backBot ? "BROKEN" : backMother ? "FIXED" : "BAD");
+        }
+
+        static bool VtkBack(Function step, SimDescription child, int ticks)
+        {
+            Simulator.AddObject(new OneShotFunction(step));
+            for (int t = 0; t < ticks; t += kVtkStep)
+            {
+                Simulator.Sleep((uint)kVtkStep);
+                if (child.CreatedSim != null) return true;
+            }
+            return false;
+        }
+
         static bool VtkOn()
         {
             foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
@@ -125,7 +187,11 @@ namespace Ts3Agent
         {
             SimUtils.SimCreationSpec s = new SimUtils.SimCreationSpec();
             s.Age = age; s.Gender = CASAgeGenderFlags.Female; s.GivenName = "Made" + sVtkSims.Count; s.FamilyName = "Vtk";
-            SimDescription d = s.Instantiate(GameUtils.GetCurrentWorld(), (uint)OutfitCategories.Everyday);
+            return VtkPlace(s.Instantiate(GameUtils.GetCurrentWorld(), (uint)OutfitCategories.Everyday), h, lot);
+        }
+
+        static SimDescription VtkPlace(SimDescription d, Household h, Lot lot)
+        {
             if (d == null) throw new McpException("setup: the game made no Sim");
             sVtkSims.Add(d);
             if (h == null) { h = Household.Create(); h.Name = "Vtk"; sVtkHomes.Add(h); }
