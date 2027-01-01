@@ -330645,6 +330645,16 @@
       {
         "cmd": "patches",
         "args": {
+          "scubalotskip": false
+        },
+        "mustMatch": "\"scubalotskip\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "the lot only counts as a diving spot for the check; in a town without one this skip leaves the game's water test out"
+      },
+      {
+        "cmd": "patches",
+        "args": {
           "botinitusatwork": false
         },
         "mustMatch": "\"botinitusatwork\":false",
@@ -330881,6 +330891,16 @@
           "botinitusatwork": true
         },
         "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scubalotskip": true
+        },
+        "mustMatch": "\"scubalotskip\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "skip back to the default"
       }
     ],
     "cleanup": [
@@ -330897,6 +330917,14 @@
           "op": "undo"
         },
         "note": "undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scubalotskip": true
+        },
+        "waitS": 1,
+        "note": "skip back to the default"
       }
     ],
     "regexCases": {
