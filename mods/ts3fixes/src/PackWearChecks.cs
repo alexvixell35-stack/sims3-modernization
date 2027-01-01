@@ -200,32 +200,15 @@ namespace Ts3Fixes
 
         // ---- clothesback: the real order at a real nectar maker ----
 
-        static ResourceKey sPwrMakerKey = ResourceKey.kInvalidResourceKey;
+        // The product of World Adventures with the script class NectarMaker. Trying every product instead does not work: making some of them stops the game.
+        const ulong kPwrMakerProduct = 0x00000000009896ECul;
 
-        // Catalogue names are in the player's language, so products that say "nectar" come first and then every other one.
         static NectarMaker PwrNewMaker()
         {
-            if (sPwrMakerKey != ResourceKey.kInvalidResourceKey) return GlobalFunctions.CreateObjectOutOfWorld(sPwrMakerKey) as NectarMaker;
-            List<ResourceKey> named = new List<ResourceKey>(), rest = new List<ResourceKey>();
             foreach (object o in UserToolUtils.GetObjectProductListFiltered(3221225471u, 4026531839u, ulong.MaxValue, ulong.MaxValue, ulong.MaxValue, 0, uint.MaxValue, 0, 0))
             {
                 BuildBuyProduct p = o as BuildBuyProduct;
-                if (p == null) continue;
-                bool says = ((p.ObjectInstanceName ?? "") + (p.CatalogName ?? "")).Replace(" ", "").ToLowerInvariant().IndexOf("nectar", StringComparison.Ordinal) >= 0;
-                (says ? named : rest).Add(p.ProductResourceKey);
-            }
-            named.AddRange(rest);
-            int tried = 0;
-            foreach (ResourceKey key in named)
-            {
-                if (++tried % 20 == 0) Simulator.Sleep(0u);  // thousands of products: let the game go on in between
-                GameObject g = null;
-                try { g = GlobalFunctions.CreateObjectOutOfWorld(key) as GameObject; }
-                catch (ResetException) { throw; }
-                catch (Exception) { }  // some products cannot be made this way
-                NectarMaker m = g as NectarMaker;
-                if (m != null) { sPwrMakerKey = key; return m; }
-                if (g != null) g.Destroy();
+                if (p != null && p.ProductResourceKey.InstanceId == kPwrMakerProduct) return GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as NectarMaker;
             }
             return null;
         }
