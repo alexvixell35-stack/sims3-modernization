@@ -5214,6 +5214,9 @@ namespace Ts3Fixes
         static long sSpotCheckTick = -1;
         static int sSpotChecks;
 
+        // For a caller that only knows the lot (HomeSpots.cs of #2465): the plain list of the lot, which no visitor of another kind reads.
+        static SpotVerdicts Verdicts(Lot lot) { return Verdicts(lot, null); }
+
         static SpotVerdicts Verdicts(Lot lot, Sims3.Gameplay.Actors.Sim sim)
         {
             long now = Sims3.Gameplay.Utilities.SimClock.CurrentTicks;

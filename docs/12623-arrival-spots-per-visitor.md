@@ -73,3 +73,5 @@ Natural runs, Isla Paradiso, 48 minutes each, all fixes on; visitors seen standi
 | ar-rs4 | both parts | 0 |
 
 One run per row and towns differ from run to run, so the size of the difference is not exact.
+
+Merging with #2465 (1 Jan 2027): `Verdicts(Lot)` stays beside `Verdicts(Lot, Sim)`, because `gohomeindoor` calls it with the lot only. Without it both pull requests together do not compile. Nothing else changes; compiled together, not run in game again.
