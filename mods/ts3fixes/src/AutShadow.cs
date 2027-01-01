@@ -824,6 +824,8 @@ namespace Ts3Fixes
             int foreign = 0, hashed = 0, ilBad = 0, knownBad = 0, maskAll = 0, maskUnknown = 0;
             long ilUs = 0;
             Dictionary<Module, Dictionary<int, string>> names = new Dictionary<Module, Dictionary<int, string>>();
+            AutShadowCore.UseFirstNames = ShortcutOn("guardname");
+            AutShadowCore.FirstNameReads = 0;
             Dictionary<string, bool> known = new Dictionary<string, bool>();
             foreach (string raw in AutShadowIlHashes.KnownMvids) known[AutShadowCore.GuidNFromRaw(raw)] = true;
             foreach (KeyValuePair<string, MethodBase> e in got)
@@ -839,7 +841,7 @@ namespace Ts3Fixes
                 ulong h = 0;
                 bool ok;
                 try { h = AutShadowCore.MethodIlHash(e.Key, e.Value, names); ok = Array.BinarySearch<ulong>(AutShadowIlHashes.Known, h) >= 0; }
-                catch (Exception) { ok = false; }
+                catch (Exception) { ok = false; c[kGnm + 2]++; }
                 ilUs += (long)sw.GetElapsedTime() - t0;
                 hashed++;
                 if (ok) continue;
@@ -894,6 +896,7 @@ namespace Ts3Fixes
             sw.Stop();
             c[123] = got.Count; c[124] = (int)sw.GetElapsedTime(); c[125] = foreign;
             c[602] = hashed; c[603] = ilBad; c[604] = (int)ilUs;
+            c[AutShadowCore.UseFirstNames ? kGnm + 1 : kGnm] += AutShadowCore.FirstNameReads;
             sw.Dispose();
             if (got.Count != AutShadowLists.Methods.Length)
                 AppliedLog().Add("AutShadow: G-M4 sweep: " + got.Count + " of " + AutShadowLists.Methods.Length + " closure methods found (rest not in these assemblies)");

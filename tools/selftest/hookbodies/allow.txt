@@ -62,3 +62,5 @@ RouteBackoffHook.UfGhostCut  as UfPre
 RouteBackoffHook.UfPre#locals  as UfPre: the ghost-line local becomes a long token; a v0.3.5 frame (UfGhostLine local) is the fault being fixed and restarts once
 RouteBackoffHook.UfArrive#locals  as UfPre#locals
 RouteBackoffHook.UfGhostCut#locals  as UfPre#locals
+RouteBackoffHook.UbFollows  never sleeps: a plain read of the script stack inside one plan, no yield in it or in what it calls, so no saved Sim can have it in its stack (docs/12736, 2027-01-01)
+RouteBackoffHook.UbFollows#locals  as RouteBackoffHook.UbFollows: never in a saved stack

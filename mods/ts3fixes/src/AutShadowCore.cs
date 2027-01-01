@@ -311,6 +311,11 @@ namespace Ts3Fixes
         // Fixes.Patch records each target's name before it swaps the MonoMethod header (klass and signature become the hook's,
         // so ResolveMember on a caller's token names the hook; rain-h11 2026-10-31: 15 closure callers of our hooks mismatched).
         public static readonly System.Collections.Generic.Dictionary<IntPtr, string> SwapNames = new System.Collections.Generic.Dictionary<IntPtr, string>();
+        // The name before the FIRST swap. SwapNames keeps the name before the last one, which for a method two fixes swap is the first
+        // hook's (docs/12736). UseFirstNames = switch guardname, set by Fixes.ClosureSweep; FirstNameReads counts the tokens it is about.
+        public static readonly System.Collections.Generic.Dictionary<IntPtr, string> FirstNames = new System.Collections.Generic.Dictionary<IntPtr, string>();
+        public static bool UseFirstNames;
+        public static int FirstNameReads;
         public static string ResolveName(Module mod, int tok)
         {
             try
@@ -322,8 +327,13 @@ namespace Ts3Fixes
                     case 0x04: case 0x06: case 0x0A:
                         MemberInfo mi = mod.ResolveMember(tok);
                         // a header-swapped callee (Fixes.Patch) reads as its hook class: name it as before the swap
-                        string sw;
-                        if (mi is MethodBase && SwapNames.TryGetValue(((MethodBase)mi).MethodHandle.Value, out sw)) return sw;
+                        string sw, first;
+                        if (mi is MethodBase && SwapNames.TryGetValue(((MethodBase)mi).MethodHandle.Value, out sw))
+                        {
+                            if (!FirstNames.TryGetValue(((MethodBase)mi).MethodHandle.Value, out first) || first == sw) return sw;
+                            FirstNameReads++;
+                            return UseFirstNames ? first : sw;
+                        }
                         return MemberName(mi);
                 }
             }

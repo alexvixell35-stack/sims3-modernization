@@ -252,17 +252,21 @@ namespace Ts3Fixes
             }
 
             // UfCaller's walk, on through the Lot helpers of a trip. Read by UbCore.Follows; the first frame goes in the sample lines
-            static bool UbFollows(out string caller)
+            internal static bool UbFollows(out string caller) { return UbFollows(out caller, 2); }
+            // from: the first frame to read, counted from this method (1 = its caller)
+            internal static bool UbFollows(out string caller, int from)
             {
                 caller = null;
                 System.Collections.Generic.List<string> frames = new System.Collections.Generic.List<string>(8);
-                for (int i = 1; i < 32 && frames.Count < 8; i++)
+                bool orig = false;
+                for (int i = from; i < 32 && frames.Count < 8; i++)
                 {
                     System.Reflection.MethodBase m = new System.Diagnostics.StackFrame(i, false).GetMethod();
                     if (m == null) break;
-                    string ft = m.DeclaringType != null ? m.DeclaringType.FullName : null;
-                    if (frames.Count == 0 && (RouteSrcCore.IsPassThrough(ft, m.Name) || UfPreCore.OwnFrame(ft, m.Name))) continue;
-                    frames.Add(ft + "." + m.Name);
+                    string ft = HknClass(m, orig), name = m.Name;  // docs/12736: a swapped method under the game's class
+                    orig = UfPreCore.IsOrig(name);
+                    if (frames.Count == 0 && (RouteSrcCore.IsPassThrough(ft, name) || UfPreCore.OwnFrame(ft, name))) continue;
+                    frames.Add(ft + "." + name);
                 }
                 if (frames.Count > 0) caller = frames[0];
                 return UbCore.Follows(frames);

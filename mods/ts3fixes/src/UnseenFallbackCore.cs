@@ -441,6 +441,17 @@ namespace Ts3Fixes
             return fullType == "Ts3Fixes.Fixes" && method != null && method.StartsWith("Uf");
         }
 
+        // docs/12736: a method one of our fixes swapped shows the hook's class on the script stack. Method handle -> the game's class, filled
+        // by Fixes.Patch at the first swap. Only methods of the game itself: VclSubHook* sit on other mods' classes and keep their names.
+        public static readonly Dictionary<ulong, string> SwapOwners = new Dictionary<ulong, string>();
+        // May the frame be read under the game's class? Only when the game's own body (the stub "...Orig") planned under it: a plan our hook
+        // makes itself (a test of the way, a spot search) is not one the Sim then walks.
+        public static bool HookFrame(string fullType, bool underOrig)
+        {
+            return underOrig && fullType != null && fullType.StartsWith("Ts3Fixes.Fixes+", System.StringComparison.Ordinal);
+        }
+        public static bool IsOrig(string method) { return method != null && method.EndsWith("Orig", System.StringComparison.Ordinal); }
+
         // RoutingComponent.RouteToLot plans through Lot.PlanToLot (static) -> Lot.PlanToLot / PlanToLotEx [verified, decompiled]:
         // those frames are skipped when D reads the caller, so RouteToLot is the frame FollowsRoute sees; lot trips (VisitLot.Run
         // etc. -> PlanToLotEx) then show their own Run frame and stay refused

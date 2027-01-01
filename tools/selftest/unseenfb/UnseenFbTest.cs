@@ -216,6 +216,10 @@ static class UnseenFbTest
         Check(!UfPreCore.FollowsRoute("Sims3.Gameplay.ObjectComponents.RoutingComponent.RouteToDynamicObjectRadiusWithCondition")
             && !UfPreCore.FollowsRoute("Sims3.Gameplay.Core.Lot.PlanToLotEx") && !UfPreCore.FollowsRoute("Sims3.Gameplay.Actors.Sim.IsPointInLotSafelyRoutable")
             && !UfPreCore.FollowsRoute(null), "plan-only and moving-target callers refused");
+        Check(UfPreCore.HookFrame("Ts3Fixes.Fixes+VfwLotHook", true) && !UfPreCore.HookFrame("Ts3Fixes.Fixes+VfwLotHook", false)
+            && !UfPreCore.HookFrame("Ts3Fixes.Fixes", true) && !UfPreCore.HookFrame("Sims3.Gameplay.Core.Lot", true) && !UfPreCore.HookFrame(null, true),
+            "docs/12736: only a swapped method whose original body planned is read under the game's name");
+        Check(UfPreCore.IsOrig("LotOrig") && !UfPreCore.IsOrig("LotHook") && !UfPreCore.IsOrig(null), "docs/12736: original bodies by their stub's name");
         const string vo = "Sims3.Gameplay.InteractionsShared.ViewObjects.";
         Check(UfPreCore.FollowsRoute(vo + "CreateRouteToObject", vo + "RouteToObject")
             && UfPreCore.FollowsRoute("Sims3.Gameplay.ObjectComponents.RoutingComponent.RouteToSlot", null)

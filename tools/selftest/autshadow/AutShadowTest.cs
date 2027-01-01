@@ -252,6 +252,13 @@ static class AutShadowTest
         Check(AutShadowCore.ResolveName(runM.Module, runM.MetadataToken) == "Gm.IlSample::Run(int,string)", "G-M6: method token name " + AutShadowCore.ResolveName(runM.Module, runM.MetadataToken));
         AutShadowCore.SwapNames[runM.MethodHandle.Value] = "Orig::Run(int,string)";
         Check(AutShadowCore.ResolveName(runM.Module, runM.MetadataToken) == "Orig::Run(int,string)", "G-M6: swapped callee keeps its recorded name");
+        AutShadowCore.FirstNames[runM.MethodHandle.Value] = "First::Run(int,string)";  // docs/12736: a second swap recorded the first hook's name
+        AutShadowCore.FirstNameReads = 0;
+        Check(AutShadowCore.ResolveName(runM.Module, runM.MetadataToken) == "Orig::Run(int,string)" && AutShadowCore.FirstNameReads == 1, "guardname off: the last recorded name, counted");
+        AutShadowCore.UseFirstNames = true;
+        Check(AutShadowCore.ResolveName(runM.Module, runM.MetadataToken) == "First::Run(int,string)", "guardname on: the name before the first swap");
+        AutShadowCore.UseFirstNames = false;
+        AutShadowCore.FirstNames.Clear();
         AutShadowCore.SwapNames.Clear();
         System.Collections.Generic.Dictionary<string, MethodBase> pk = AutShadowCore.Resolve(new Assembly[] { typeof(Gm.IlSample).Assembly }, new string[] { "Gm.IlSample::Pick(int)" });
         Check(pk.Count == 1 && !pk["Gm.IlSample::Pick(int)"].IsGenericMethodDefinition, "Resolve: a generic overload with the same SigKey does not replace the listed method");

@@ -666,20 +666,42 @@ namespace Ts3Fixes
             return World.GetRoomId(p) == 0 && Math.Abs(p.y - World.GetTerrainHeight(p.x, p.z)) < 0.5f;
         }
 
+        // docs/12736 hookedcaller: the class name of a stack frame, for a method one of our fixes swapped the game's class instead of the
+        // hook's, so the lists of callers need no hook names. Costs one table lookup on such a frame and nothing on the others.
+        // Counters [124320] frames still read under the hook's name (switch off), [124321] under the game's (on), [124322] errors.
+        const int kHkn = 124320, kGnm = 124330;  // kGnm: guardname (AutShadow.cs ClosureSweep), same order; its errors are methods that could not be hashed
+        static ulong HknKey(System.Reflection.MethodBase m) { return (ulong)m.MethodHandle.Value.ToInt64(); }
+        static string HknClass(System.Reflection.MethodBase m, bool underOrig)
+        {
+            string ft = m.DeclaringType != null ? m.DeclaringType.FullName : null, game;
+            if (!UfPreCore.HookFrame(ft, underOrig)) return ft;
+            try
+            {
+                if (!UfPreCore.SwapOwners.TryGetValue(HknKey(m), out game)) return ft;
+                bool on = ShortcutOn("hookedcaller");
+                PatchCounters()[on ? kHkn + 1 : kHkn]++;
+                return on ? game : ft;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kHkn + 2]++; return ft; }
+        }
+
         // first managed frame above the route funnels and our hooks ("FullType.Method"), as routesrc reads it; Lot.PlanToLot(Ex)
         // is skipped too, so RoutingComponent.RouteToLot (plans through Lot.PlanToLot) is seen as the caller
-        static string UfCaller(out string above)
+        static string UfCaller(out string above, int from)
         {
             above = null;
-            for (int i = 1; i < 32; i++)
+            bool orig = false;
+            for (int i = from; i < 32; i++)
             {
                 System.Reflection.MethodBase m = new System.Diagnostics.StackFrame(i, false).GetMethod();
                 if (m == null) return null;
-                string ft = m.DeclaringType != null ? m.DeclaringType.FullName : null;
-                if (RouteSrcCore.IsPassThrough(ft, m.Name) || UfPreCore.PlanToLotFrame(ft, m.Name) || UfPreCore.OwnFrame(ft, m.Name)) continue;
+                string ft = HknClass(m, orig), name = m.Name;
+                orig = UfPreCore.IsOrig(name);
+                if (RouteSrcCore.IsPassThrough(ft, name) || UfPreCore.PlanToLotFrame(ft, name) || UfPreCore.OwnFrame(ft, name)) continue;
                 System.Reflection.MethodBase n = new System.Diagnostics.StackFrame(i + 1, false).GetMethod();
                 if (n != null) above = (n.DeclaringType != null ? n.DeclaringType.FullName : null) + "." + n.Name;
-                return ft + "." + m.Name;
+                return ft + "." + name;
             }
             return null;
         }
@@ -687,9 +709,11 @@ namespace Ts3Fixes
         // the caller follows the route (UfPreCore.FollowsRoute); a refused caller frame is counted by name (AppDomain
         // ts3fixes.unseenfb.callers, read by the agent as unseenfbpre_callers; 64 names at most) to show what a wider allow-list
         // would reach
-        static bool UfFollows()
+        static bool UfFollows() { return UfFollows(2); }
+        // from: the first frame to read, counted from this method (1 = its caller)
+        static bool UfFollows(int from)
         {
-            string above, f = UfCaller(out above);
+            string above, f = UfCaller(out above, from + 1);
             if (UfPreCore.FollowsRoute(f, above)) return true;
             var d = AppDomain.CurrentDomain.GetData("ts3fixes.unseenfb.callers") as System.Collections.Generic.Dictionary<string, int>;
             if (d == null) { d = new System.Collections.Generic.Dictionary<string, int>(); AppDomain.CurrentDomain.SetData("ts3fixes.unseenfb.callers", d); }
