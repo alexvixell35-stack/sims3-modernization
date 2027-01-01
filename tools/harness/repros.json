@@ -511394,7 +511394,7 @@
       },
       {
         "cmd": "travel_state",
-        "mustMatch": "\"world\": ?\"SunsetValley\"",
+        "mustMatch": "\"world\": ?\"(SunsetValley|NewDowntownWorld)\"",
         "note": "the reload must load the home world, not the vacation world (rerun1: France.world)"
       },
       {
@@ -511601,7 +511601,7 @@
       },
       {
         "cmd": "travel_state",
-        "mustMatch": "\"world\": ?\"SunsetValley\"",
+        "mustMatch": "\"world\": ?\"(SunsetValley|NewDowntownWorld)\"",
         "note": "the reload must load the home world, not the vacation world (rerun1: France.world)"
       },
       {

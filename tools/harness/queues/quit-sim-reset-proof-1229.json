@@ -233,14 +233,14 @@
     "ts3fixes: quitsimreset: state=6 sims=12 skipped=0 ms=4 first why=off"
    ]
   },
-  "^ts3fixes: quit_reset: state 6 tasks \\d+ sims [1-9]\\d*$": {
+  "^ts3fixes: quit_game reset_sim: state 6 sims [1-9]\\d* tasks \\d+$": {
    "match": [
-    "ts3fixes: quit_reset: state 6 tasks 0 sims 41",
-    "ts3fixes: quit_reset: state 6 tasks 2 sims 1"
+    "ts3fixes: quit_game reset_sim: state 6 sims 101 tasks 0",
+    "ts3fixes: quit_game reset_sim: state 6 sims 1 tasks 2"
    ],
    "noMatch": [
-    "ts3fixes: quit_reset: not done, state 7 sims 3",
-    "ts3fixes: quit_reset: state 6 tasks 0 sims 0"
+    "ts3fixes: quit_game reset_sim: state 7 sims 3 tasks 0",
+    "ts3fixes: quit_game reset_sim: state 6 sims 0 tasks 0"
    ]
   },
   "^ts3fixes: quitsimreset: state=7 sims=\\d+ skipped=0 ms=([2-9]\\d{3}|\\d{5,}) final why=off$": {
@@ -549,7 +549,7 @@
   },
   {
    "id": "quit-sim-reset-savequit-off-r3",
-   "note": "[est 12 min] quit-sim-reset-savequit-off-r3: save and quit to desktop (state 6) Rerun 3: the reset task asks for the quit and logs quit_reset.",
+   "note": "[est 12 min] quit-sim-reset-savequit-off-r3: save and quit to desktop (state 6) Rerun 3: the reset task asks for the quit and logs quit_game reset_sim.",
    "asi": "game-copy/ts3native.asi.quit-reload-join-1229-steam167",
    "iniBase": "game-copy/ts3native.ini.quit-reload-join-1229-steam167",
    "fixesPackage": "game-copy/ts3fixes.package.quit-reload-join-1229-steam167",
@@ -579,7 +579,7 @@
     "^ts3native 0[.]36[.]379-clrel1228 ": 1,
     "^(ts3fixes: )?savefail: savefail_ours \\d+ savefail_game \\d+ savefail_unknown \\d+ ": 1,
     "^ts3fixes: quitsimreset: state=6 sims=\\d+ skipped=0 ms=\\d+( first| final)? why=off$": 1,
-    "^ts3fixes: quit_reset: state 6 tasks \\d+ sims [1-9]\\d*$": 1
+    "^ts3fixes: quit_game reset_sim: state 6 sims [1-9]\\d* tasks \\d+$": 1
    },
    "logForbid": {
     "^FAIL\\b": 0,
@@ -615,7 +615,7 @@
   },
   {
    "id": "quit-sim-reset-savequit-on-r3",
-   "note": "[est 12 min] quit-sim-reset-savequit-on-r3: save and quit to desktop (state 6) Rerun 3: the reset task asks for the quit and logs quit_reset.",
+   "note": "[est 12 min] quit-sim-reset-savequit-on-r3: save and quit to desktop (state 6) Rerun 3: the reset task asks for the quit and logs quit_game reset_sim.",
    "asi": "game-copy/ts3native.asi.quit-reload-join-1229-steam167",
    "iniBase": "game-copy/ts3native.ini.quit-reload-join-1229-steam167",
    "fixesPackage": "game-copy/ts3fixes.package.quit-reload-join-1229-steam167",
@@ -645,7 +645,7 @@
     "^ts3native 0[.]36[.]379-clrel1228 ": 1,
     "^(ts3fixes: )?savefail: savefail_ours \\d+ savefail_game \\d+ savefail_unknown \\d+ ": 1,
     "^ts3fixes: quitsimreset: state=6 sims=\\d+ skipped=[1-9]\\d* ms=\\d+( first| final)?$": 1,
-    "^ts3fixes: quit_reset: state 6 tasks \\d+ sims [1-9]\\d*$": 1
+    "^ts3fixes: quit_game reset_sim: state 6 sims [1-9]\\d* tasks \\d+$": 1
    },
    "logForbid": {
     "^FAIL\\b": 0,

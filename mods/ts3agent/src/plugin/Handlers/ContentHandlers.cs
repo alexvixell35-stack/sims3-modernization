@@ -290,18 +290,22 @@ namespace Ts3Agent
         }
 
         // test only, read-only. sim_census {"mark":true} remembers the description ids (survives a load); sim_census {} compares.
-        // missing: marked ids no household has now; dupes: an id listed twice, or on more than one Sim object
+        // missing: marked ids no household has now; dupes: an id listed twice, or on more than one Sim object. The service household is
+        // counted apart (missingService): EA swaps its Sims all the time, also without our mod. missingSims / newSims: who it was
+        const string kCensusService = "service: ";
         static object SimCensus(Args a)
         {
             List<ulong> marked = DomainState<List<ulong>>("ts3agent.content.census");
             Dictionary<ulong, bool> ids = new Dictionary<ulong, bool>();
             Dictionary<ulong, bool> bodies = new Dictionary<ulong, bool>();
-            int dupes = 0, missing = 0, noBody = 0;
+            Dictionary<ulong, string> names = new Dictionary<ulong, string>(), was = DomainState<Dictionary<ulong, string>>("ts3agent.content.censusnames");
+            int dupes = 0, missing = 0, missingService = 0, noBody = 0;
             foreach (Household h in Household.sHouseholdList)
                 foreach (SimDescription d in h.AllSimDescriptions)
                 {
                     if (ids.ContainsKey(d.SimDescriptionId)) dupes++;
                     ids[d.SimDescriptionId] = true;
+                    names[d.SimDescriptionId] = (h.IsServiceNpcHousehold ? kCensusService : "") + d.FullName + " | " + h.Name;
                     if (d.CreatedSim == null) noBody++;
                 }
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
@@ -310,14 +314,25 @@ namespace Ts3Agent
                 if (bodies.ContainsKey(s.SimDescription.SimDescriptionId)) dupes++;
                 bodies[s.SimDescription.SimDescriptionId] = true;
             }
-            if (a.Bool("mark", false)) { marked.Clear(); marked.AddRange(ids.Keys); }
-            foreach (ulong id in marked) if (!ids.ContainsKey(id)) missing++;
+            if (a.Bool("mark", false)) { marked.Clear(); marked.AddRange(ids.Keys); was.Clear(); foreach (KeyValuePair<ulong, string> n in names) was[n.Key] = n.Value; }
+            List<object> gone = new List<object>(), added = new List<object>();
+            foreach (ulong id in marked)
+                if (!ids.ContainsKey(id))
+                {
+                    string n;
+                    if (was.TryGetValue(id, out n) && n.StartsWith(kCensusService)) missingService++; else missing++;
+                    gone.Add(n ?? id.ToString());
+                }
+            if (marked.Count > 0) foreach (ulong id in ids.Keys) if (!marked.Contains(id)) added.Add(names[id]);
             Dictionary<string, object> r = new Dictionary<string, object>();
             r["marked"] = marked.Count;
             r["ids"] = ids.Count;
             r["noBody"] = noBody;
             r["missing"] = missing;
             r["dupes"] = dupes;
+            r["missingService"] = missingService;
+            if (gone.Count > 0) r["missingSims"] = gone;
+            if (added.Count > 0) r["newSims"] = added;
             // the ids themselves, for a check that has to outlive the game process (quit-cycle.ts --record / --expect)
             if (a.Bool("list", false))
             {
