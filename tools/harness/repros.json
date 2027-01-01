@@ -317459,7 +317459,7 @@
     "bug": "an insect jar stays grey in the pocket after a meal that did not happen (docs/12733)",
     "fix": "ts3fixes LooseEnds.cs: jarfree (default on, EA bug fix), docs/12733",
     "save": "any world",
-    "note": "Into the Future (EP11) installed. A Sim with a butterfly jar is made in the family; within one step she stands outside the world, where no free spot is. Source LooseEnds.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future (EP11) installed. A Sim with a butterfly jar is made in the family; within one step she stands in the sea, at a place the check picks where no free spot can be reached (outside the world, tried in multi-06a, the game does find one). Source LooseEnds.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
     "expect": "A Sim with no room around her is told to eat an insect from her pocket. off: the jar stays in use, BROKEN. on: it is free, FIXED. In both arms a jar that another order had marked stays marked.",
     "switches": [
       "jarfree"

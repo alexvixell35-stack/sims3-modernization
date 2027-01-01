@@ -282,6 +282,31 @@ namespace Ts3Fixes
             finally { eat.Cleanup(); }
         }
 
+        // EA's own questions in RouteToAndPlaceJig, asked before: no room here, and none that can be reached.
+        static bool LsnNoRoom(IGameObject jig)
+        {
+            Vector3 pos = sLsnEater.Position, fwd = sLsnEater.ForwardVector;
+            if (World.TestObjectPlacement(jig.ObjectId, TestObjectPlacementBooleans.Routable, pos)) return false;
+            if (!GlobalFunctions.FindGoodLocationInSameRoom(jig, ref pos, ref fwd, true)) return true;
+            return !sLsnEater.CreateRoute().PlanToPoint(pos).Succeeded();
+        }
+
+        // A place in the sea where she finds no room, the first of the town's; the Sim stays there.
+        static bool LsnToSea(IGameObject jig, out int tried)
+        {
+            tried = 0;
+            for (float x = 32f; x < 2048f && tried < 40; x += 96f)
+                for (float z = 32f; z < 2048f && tried < 40; z += 96f)
+                {
+                    Vector3 at = new Vector3(x, World.GetTerrainHeight(x, z), z);
+                    if (World.GetTerrainType(at) != TerrainType.WorldSea) continue;
+                    tried++;
+                    sLsnEater.SetPosition(at);
+                    if (LsnNoRoom(jig)) return true;
+                }
+            return false;
+        }
+
         static string LsnJarForce(string what, Sim me)
         {
             if (what == "clean" || what == "make")
@@ -301,15 +326,14 @@ namespace Ts3Fixes
             if (!LsnThere(sLsnEater, me) || sLsnJarOf == null || !sLsnEater.Inventory.Contains(sLsnJarOf)) return "no Sim with a jar; verdict: SETUP";
             Inventory pocket = sLsnEater.Inventory;
             pocket.SetNotInUse(sLsnJarOf);
-            Vector3 home = sLsnEater.Position, pos, fwd = sLsnEater.ForwardVector;
+            Vector3 home = sLsnEater.Position;
+            int tried;
             IGameObject jig = GlobalFunctions.CreateObjectOutOfWorld("performer_jig"), insect = sLsnJarOf.MakeInsect();
             bool room, moth = insect is Insect, before = pocket.GetInUse(sLsnJarOf), ate = false, grey, other;
             try
             {
-                sLsnEater.SetPosition(Vector3.OutOfWorld);
-                pos = sLsnEater.Position;
-                room = World.TestObjectPlacement(jig.ObjectId, TestObjectPlacementBooleans.Routable, pos) || GlobalFunctions.FindGoodLocationInSameRoom(jig, ref pos, ref fwd, true);
-                if (room || !moth || before) return "a spot found " + room + ", insect made " + moth + ", jar in use before " + before + "; verdict: SETUP";
+                room = !LsnToSea(jig, out tried);
+                if (room || !moth || before) return "a spot found " + room + " at " + tried + " places in the sea, insect made " + moth + ", jar in use before " + before + "; verdict: SETUP";
                 LsnZero(kLsnJar);
                 ate = LsnEat();
                 grey = pocket.GetInUse(sLsnJarOf);
