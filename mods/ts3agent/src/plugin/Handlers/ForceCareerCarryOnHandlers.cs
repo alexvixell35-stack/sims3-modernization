@@ -133,7 +133,7 @@ namespace Ts3Agent
         static Lot sFccwLot;
         static Sim sFccwChild;
         static Vector3 sFccwWas, sFccwSpot;
-        static bool sFccwStill;
+        static bool sFccwStill, sFccwChildStill;
         static readonly List<IGameObject> sFccwAll = new List<IGameObject>();
         delegate bool FccwGhostFn(Vector3 position, out SimDescription ghost);
         static Delegate FccwFn(Type d, object o, Type t, string m, Type[] args) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFccwAll, null, args, null)); }  // bind-ok: EA's concrete methods
@@ -265,6 +265,19 @@ namespace Ts3Agent
             ((Dictionary<ulong, Opportunity>)FccwGet(s.OpportunityManager, typeof(Sims3.Gameplay.Utilities.GenericManager<OpportunityNames, Opportunity, Opportunity>), "mValues"))[(ulong)OpportunityCategory.Career] = c;
         }
 
+        // Free will that is only switched off is not enough: EA's search then finds nothing and sends a townsperson home. A Sim who counts as
+        // waiting for the search is left alone by it.
+        static void FccwStay(Sim s, bool on)
+        {
+            if (on)
+            {
+                s.Autonomy.IncrementAutonomyDisabled();
+                Sims3.Gameplay.Autonomy.AutonomyManager.RemoveActor(s);
+            }
+            else s.Autonomy.DecrementAutonomyDisabled();
+            s.Autonomy.InAutonomyManagerQueue = on;
+        }
+
         static void FccwBegin(OccupationNames career, int level)
         {
             Sim s = FccwHire(career, level);
@@ -273,7 +286,7 @@ namespace Ts3Agent
             sFccwSpot = s.Position;
             s.GreetSimOnLot(sFccwLot);
             FccwTest(s);
-            if (!sFccwPlay) { s.Autonomy.IncrementAutonomyDisabled(); sFccwStill = true; }
+            if (!sFccwPlay) { FccwStay(s, true); sFccwStill = true; }
             foreach (CommodityKind k in new CommodityKind[] { CommodityKind.Hunger, CommodityKind.Energy, CommodityKind.Bladder }) s.Motives.SetMax(k);
         }
 
@@ -288,6 +301,7 @@ namespace Ts3Agent
                     foreach (Sim c in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (sFccwChild == null && c.SimDescription.Child && c.IsHuman && !c.IsSelectable && c.InWorld && c.Parent == null && !c.IsSleeping && c.Service == null) sFccwChild = c;
                     if (sFccwChild == null) throw new McpException("no child NPC in the world");
                     sFccwWas = sFccwChild.Position;
+                    if (!sFccwPlay) { FccwStay(sFccwChild, true); sFccwChildStill = true; }
                     sFccwChild.InteractionQueue.CancelAllInteractions();
                     sFccwJob = FccwFireJob(JobId.SmallFires, TaskId.TrappedSims);
                     GlobalFunctions.PlaceAtGoodLocation(sFccwChild, new World.FindGoodLocationParams(sFccwHired.Position), false);
@@ -476,6 +490,14 @@ namespace Ts3Agent
             if (!s.InteractionQueue.IsInteractionQueueEmpty()) throw new McpException(kFccwSwitch[part] + "_force: the Sim is still busy (longer waitS after setup)");
             // he may have walked off to another lot since the setup; EA takes the order, and the fix goes on, only on the lot of the target
             if ((part == 1 || part == 3 || part == 5 || part == 6) && s.LotCurrent != sFccwAll[0].LotCurrent) FrspStand(s, sFccwAll[0].Position);
+            if (part == 0)
+            {
+                if (sFccwChild == null || sFccwChild.HasBeenDestroyed) throw new McpException("setup: the child was removed from the world since the setup");
+                if (s.LotCurrent != sFccwLot) FrspStand(s, sFccwSpot);
+                sFccwChild.InteractionQueue.CancelAllInteractions();
+                if (sFccwChild.LotCurrent != sFccwLot) FrspStand(sFccwChild, sFccwSpot);
+                if (s.LotCurrent != sFccwLot || sFccwChild.LotCurrent != sFccwLot) throw new McpException("setup: the firefighter or the child is not on the lot of the job");
+            }
             // an angry ghost insults or slaps the hunter first and the fix waits for that; here none may be at it
             if (part == 2)
             {
@@ -588,7 +610,7 @@ namespace Ts3Agent
         {
             if (sFccwHired != null && !sFccwHired.HasBeenDestroyed)
             {
-                if (sFccwStill) sFccwHired.Autonomy.DecrementAutonomyDisabled();
+                if (sFccwStill) FccwStay(sFccwHired, false);
                 FccwStats(true);
                 if (sFccwHired.OpportunityManager != null) ((Dictionary<ulong, Opportunity>)FccwGet(sFccwHired.OpportunityManager, typeof(Sims3.Gameplay.Utilities.GenericManager<OpportunityNames, Opportunity, Opportunity>), "mValues")).Remove((ulong)OpportunityCategory.Career);
             }
@@ -600,7 +622,12 @@ namespace Ts3Agent
                 FirefighterEmergencySituation f = (FirefighterEmergencySituation)FccwGet(sFccwJob, typeof(FireFightingJob), "mSituation");
                 if (f != null) { FccwSet(sFccwJob, typeof(FireFightingJob), "mSituation", null); f.Exit(); }
             }
-            if (sFccwChild != null && !sFccwChild.HasBeenDestroyed) sFccwChild.SetPosition(sFccwWas);
+            if (sFccwChild != null && !sFccwChild.HasBeenDestroyed)
+            {
+                if (sFccwChildStill && sFccwChild.Autonomy != null) FccwStay(sFccwChild, false);
+                sFccwChild.SetPosition(sFccwWas);
+            }
+            sFccwChildStill = false;
             FccwFire();
             foreach (GameObject g in sFccwMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFccwMade.Clear(); sFccwAll.Clear();
