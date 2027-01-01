@@ -330779,6 +330779,15 @@
         "note": "the clock must run: a carrier walks now"
       },
       {
+        "cmd": "patches",
+        "args": {
+          "blockeduse": false
+        },
+        "mustMatch": "\"blockeduse\":false",
+        "waitS": 1,
+        "note": "our own blockeduse puts a carrier on a blocked slot, then no delivery fails: off for this part"
+      },
+      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.MailreachnoteCheck",
@@ -330830,6 +330839,13 @@
       {
         "cmd": "patches",
         "args": {
+          "blockeduse": true
+        },
+        "note": "back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
           "deliveryretry": true
         },
         "note": "switch back to the default"
@@ -330859,6 +330875,13 @@
           ]
         },
         "note": "fridge and carrier are taken away"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "blockeduse": true
+        },
+        "note": "back to the default"
       }
     ],
     "regexCases": {
