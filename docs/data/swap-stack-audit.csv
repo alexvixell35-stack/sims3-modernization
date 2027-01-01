@@ -1306,7 +1306,7 @@ RmdHook.CounterHook,SinkCounter,CanRouteToSink,ReachMemoDish.cs,CounterOrig,yes,
 RmdHook.DwHook,Dishwasher,CanRouteToDishwasher,ReachMemoDish.cs,DwOrig,yes,Dishwasher::CanRouteToDishwasher > Dishwasher::CreateRoute > .. 9 .. > StateMachineClient::RequestState,reachmemodish (docs/721 §6),"keep, stub remap (SavedStacks.cs)"
 TdpHook.InitHook,Terrain.RouteAway,Init,ToddlerStep.cs,InitOrig,no,no path to a yield in 1 overload(s),ToddlerStep,keep
 TdpAskHook.RunHook,GetSelfPickedUp,Run,ToddlerStep.cs,RunOrig,yes,GetSelfPickedUp::Run > Sims3.Gameplay.Interactions.InteractionDefinition`3::CreateInstance > .. 5 .. > StateMachineClient::RequestState,ToddlerStep,"keep, stub remap (SavedStacks.cs)"
-FwaHook.PlanToLotHook,Lot,PlanToLotEx,ToddlerStep.cs,PlanToLotOrig,no,no path to a yield in 1 overload(s),ToddlerStep,keep
+FwyHook.PlanToLotHook,Lot,PlanToLotEx,ToddlerStep.cs,PlanToLotOrig,no,no path to a yield in 1 overload(s),ToddlerStep,keep
 TrsSelHook.SelHook,Genetics,SelectGeneticTrait,TraitScan.cs,SelOrig,?,not recomputed (no call graph here),TraitScan,"keep, stub remap (SavedStacks.cs)"
 TrsWeightsHook.AddHook,Genetics,AddWeights,TraitScan.cs,AddOrig,?,not recomputed (no call graph here),TraitScan,"keep, stub remap (SavedStacks.cs)"
 TrsScopeHook.InhHook,Genetics,InheritTraits,TraitScan.cs,InhOrig,?,not recomputed (no call graph here),TraitScan,"keep, stub remap (SavedStacks.cs)"

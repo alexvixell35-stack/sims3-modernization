@@ -16,24 +16,24 @@ namespace Ts3Fixes
     //   GetSelfPickedUp.Run asks no one while his last request still waits with a Sim on the lot. Only his own request (nothing ordered for the carrier) is
     //   held back. A player's order to pick him up does not go through this method.
     // farwalk (choice, EA's draw without a distance limit): on an autonomous trip to a community lot EA draws 50 % and then forbids the car, however far it
-    //   is: GoToCommunityLot always, VisitCommunityLot only without a front door or when the way to it failed. Lot.PlanToLotEx is called right after the draw: for an unplayed Sim and a lot farther than kFwaFar the car is allowed again, as on every other trip. Which car,
+    //   is: GoToCommunityLot always, VisitCommunityLot only without a front door or when the way to it failed. Lot.PlanToLotEx is called right after the draw: for an unplayed Sim and a lot farther than kFwyFar the car is allowed again, as on every other trip. Which car,
     //   taxi or bicycle, and whether to drive at all, stays with EA. firejobgoal (docs/2001) swaps the same method; the swaps stack in either order.
     //   visitcar (UnseenVisitTrip.cs, docs/584, off) changes the draw itself, only for visits of unseen townspeople, from 30 m. With both on it comes first and
-    //   farwalk finds the car allowed. From kFwaFar on farwalk does its work too, for seen Sims and GoToCommunityLot as well.
+    //   farwalk finds the car allowed. From kFwyFar on farwalk does its work too, for seen Sims and GoToCommunityLot as well.
     public static partial class Fixes
     {
         const int kTdp = 123400;  // toddlers refused the step aside (off) / given their own point (on) / errors / second requests (off) / held back (on)
-        const int kFwa = 123410;  // far trips on foot by the draw (off) / car allowed again (on) / errors
+        const int kFwy = 123410;  // far trips on foot by the draw (off) / car allowed again (on) / errors
         const int kSnrSaved = 123420;  // StairNear.cs: second searches left out after "no destination"
         // Straight line, metres. EA has no number for how far a Sim may walk: Car.GetWorldDrivingMinimumDistance (30 m, visitcar's limit) is the least worth
         // a car. In long runs a walk took about an hour per 100 m, and streets are longer than the straight line: 150 m is about two hours.
-        internal const float kFwaFar = 150f;
+        internal const float kFwyFar = 150f;
 
         static void ApplyToddlerStep()
         {
             Patch(typeof(Terrain.RouteAway), "Init", typeof(TdpHook), "InitHook", "InitOrig");
             Patch(typeof(GetSelfPickedUp), "Run", Type.EmptyTypes, typeof(TdpAskHook), "RunHook", "RunOrig");
-            Patch(typeof(Lot), "PlanToLotEx", typeof(FwaHook), "PlanToLotHook", "PlanToLotOrig");
+            Patch(typeof(Lot), "PlanToLotEx", typeof(FwyHook), "PlanToLotHook", "PlanToLotOrig");
         }
 
         static int TdpLevel(Vector3 p)
@@ -113,7 +113,7 @@ namespace Ts3Fixes
         }
 
         // The Sim walks there only because of EA's draw: all that else takes the car away is asked here.
-        static bool FwaTrip(Lot lot, Route route)
+        static bool FwyTrip(Lot lot, Route route)
         {
             if (route == null || route.GetOption(Route.RouteOption.EnablePlanningAsCar) || route.Follower == null) return false;
             Sim s = route.Follower.Target as Sim;
@@ -124,37 +124,37 @@ namespace Ts3Fixes
             if (s.IsInRidingPosture || s.RoutingComponent == null || s.RoutingComponent.RoutingParent != null) return false;
             Sims3.Gameplay.Objects.Hoverboard board = s.GetActiveHoverboard();
             if (board != null && board.UsingHoverboardAlways) return false;
-            return FwaDistance(s, lot) > kFwaFar;
+            return FwyDistance(s, lot) > kFwyFar;
         }
 
-        static float FwaDistance(Sim s, Lot lot)
+        static float FwyDistance(Sim s, Lot lot)
         {
             Vector3 d = lot.GetEntraceTargetPoint() - s.Position;
             d.y = 0f;
             return d.Length();
         }
 
-        static void FwaBefore(Lot lot, Route route)
+        static void FwyBefore(Lot lot, Route route)
         {
             int[] c = PatchCounters();
             try
             {
-                if (!FwaTrip(lot, route)) return;
-                if (!ShortcutOn("farwalk")) { c[kFwa]++; return; }
+                if (!FwyTrip(lot, route)) return;
+                if (!ShortcutOn("farwalk")) { c[kFwy]++; return; }
                 route.SetOption(Route.RouteOption.EnablePlanningAsCar, true);
-                c[kFwa + 1]++;
+                c[kFwy + 1]++;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { c[kFwa + 2]++; }
+            catch (Exception) { c[kFwy + 2]++; }
         }
 
-        public class FwaHook
+        public class FwyHook
         {
-            // On the stack this is "Ts3Fixes.Fixes+FwaHook.PlanToLotEx" above "Lot.PlanToLotOrig", also with the switch off. What reads the callers of a
+            // On the stack this is "Ts3Fixes.Fixes+FwyHook.PlanToLotEx" above "Lot.PlanToLotOrig", also with the switch off. What reads the callers of a
             // plan (UnseenFallbackCore.cs: unseen boat trips; RouteSourcesCore.cs) takes it for Lot.PlanToLotEx: the class name must end in "Hook".
             public RoutePlanResult PlanToLotHook(Route route)
             {
-                FwaBefore((Lot)(object)this, route);
+                FwyBefore((Lot)(object)this, route);
                 return PlanToLotOrig(route);
             }
             public RoutePlanResult PlanToLotOrig(Route route) { return default(RoutePlanResult); } // receives Lot.PlanToLotEx

@@ -211,18 +211,18 @@ namespace Ts3Fixes
         }
 
         // ---- farwalk ----
-        static readonly FieldInfo sFwaActive = typeof(InteractionQueue).GetField("mIsHeadInteractionActive", kInstAll), sFwaList = typeof(InteractionQueue).GetField("mInteractionList", kInstAll);
+        static readonly FieldInfo sFwyActive = typeof(InteractionQueue).GetField("mIsHeadInteractionActive", kInstAll), sFwyList = typeof(InteractionQueue).GetField("mInteractionList", kInstAll);
 
         // The plan EA makes after the draw said "no car". car: may he drive now; legs: parts of the planned way by car (-1 = no way).
-        static void FwaAsk(Sim s, Lot lot, bool alone, out bool car, out int legs)
+        static void FwyAsk(Sim s, Lot lot, bool alone, out bool car, out int legs)
         {
             InteractionInstance trip = VisitCommunityLot.Singleton.CreateInstance(lot, s, new InteractionPriority(alone ? InteractionPriorityLevel.Autonomous : InteractionPriorityLevel.UserDirected), alone, true);
-            List<InteractionInstance> list = (List<InteractionInstance>)sFwaList.GetValue(s.InteractionQueue);
-            object was = sFwaActive.GetValue(s.InteractionQueue);
+            List<InteractionInstance> list = (List<InteractionInstance>)sFwyList.GetValue(s.InteractionQueue);
+            object was = sFwyActive.GetValue(s.InteractionQueue);
             list.Insert(0, trip);
             try
             {
-                sFwaActive.SetValue(s.InteractionQueue, true);
+                sFwyActive.SetValue(s.InteractionQueue, true);
                 Route r = s.CreateRoute();
                 r.SetOption(Route.RouteOption.EnablePlanningAsCar, false);
                 r.SetRouteMetaType(Route.RouteMetaType.GoCommunityLot);
@@ -234,11 +234,11 @@ namespace Ts3Fixes
             finally
             {
                 list.Remove(trip);
-                sFwaActive.SetValue(s.InteractionQueue, was);
+                sFwyActive.SetValue(s.InteractionQueue, was);
             }
         }
 
-        static string FwaMake(Sim me)
+        static string FwyMake(Sim me)
         {
             TdpClean();
             Sim a = TdpSim(CASAgeGenderFlags.Adult, Household.NpcHousehold, me.Position), b = TdpSim(CASAgeGenderFlags.Child, Household.NpcHousehold, me.Position);
@@ -247,7 +247,7 @@ namespace Ts3Fixes
             return "a grown townsperson and a child made, ready True";
         }
 
-        static string FwaForce(Sim me)
+        static string FwyForce(Sim me)
         {
             Sim a = sTdpSims[0], b = sTdpSims[1];
             if (a.HasBeenDestroyed || b.HasBeenDestroyed || IsPlayerSim(a) || IsPlayerSim(b)) return "a test Sim is gone or counts as played; verdict: SETUP";
@@ -257,19 +257,19 @@ namespace Ts3Fixes
             foreach (Lot l in LotManager.AllLots)
             {
                 if (l.IsWorldLot || !l.IsCommunityLot || l.IsDivingLot || l.IsHouseboatLot()) continue;
-                float d = FwaDistance(a, l);
+                float d = FwyDistance(a, l);
                 if (d > 300f && d < best) { tries++; best = d; far = l; }
             }
             if (far == null) return "no community lot farther than 300 m; verdict: SETUP";
             bool grown, child, order, mine, close;
             int gl, cl, ol, ml, nl;
-            FwaAsk(a, far, true, out grown, out gl);
-            FwaAsk(b, far, true, out child, out cl);
-            FwaAsk(a, far, false, out order, out ol);
-            FwaAsk(me, far, true, out mine, out ml);
-            FwaAsk(a, me.LotHome, true, out close, out nl);
+            FwyAsk(a, far, true, out grown, out gl);
+            FwyAsk(b, far, true, out child, out cl);
+            FwyAsk(a, far, false, out order, out ol);
+            FwyAsk(me, far, true, out mine, out ml);
+            FwyAsk(a, me.LotHome, true, out close, out nl);
             string line = "community lot " + best.ToString("0") + " m away, no car by the draw: grown townsperson may drive " + grown + ", parts by car " + gl + "; child " + child + ", " + cl
-                + "; controls: ordered " + order + ", your own Sim " + mine + ", lot " + FwaDistance(a, me.LotHome).ToString("0") + " m away " + close;
+                + "; controls: ordered " + order + ", your own Sim " + mine + ", lot " + FwyDistance(a, me.LotHome).ToString("0") + " m away " + close;
             if (gl < 0 || cl < 0) return line + "; no way to that lot; verdict: SETUP";
             bool well = !order && !mine && !close && ol <= 0 && ml <= 0;
             return line + "; verdict: " + (!well ? "WRONG" : !grown && !child && gl == 0 && cl == 0 ? "BROKEN" : grown && child && gl > 0 && cl > 0 ? "FIXED" : "WRONG");
@@ -293,11 +293,11 @@ namespace Ts3Fixes
                 else if (what == "make")
                 {
                     for (int i = 0; i < 5; i++) c[slot + i] = 0;
-                    line += slot == kTdp ? TdpMake(me) : FwaMake(me);
+                    line += slot == kTdp ? TdpMake(me) : FwyMake(me);
                 }
                 else if (what != "force") line += "unknown word; verdict: SETUP";
                 else if (sTdpMade != made) line += "\"make\" comes first; verdict: SETUP";
-                else line += slot == kTdp ? TdpForce(me) : FwaForce(me);
+                else line += slot == kTdp ? TdpForce(me) : FwyForce(me);
             }
             catch (ResetException) { throw; }
             catch (Exception ex) { line += "failed: " + ex.GetType().Name + " " + ex.Message; }
@@ -306,6 +306,6 @@ namespace Ts3Fixes
         }
 
         public static object ToddlerStepCheck(string what) { return TdpCheck("toddlerstep", what, kTdp, "toddlers"); }
-        public static object FarWalkCheck(string what) { return TdpCheck("farwalk", what, kFwa, "walkers"); }
+        public static object FarWalkCheck(string what) { return TdpCheck("farwalk", what, kFwy, "walkers"); }
     }
 }
