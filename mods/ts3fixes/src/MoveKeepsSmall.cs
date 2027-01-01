@@ -101,7 +101,40 @@ namespace Ts3Fixes
             m.HasBeenTuned = true;
             PatchCounters()[kSmkCycle + 1]++;
             // EA set the sound when the object was made, before it was tuned: once more, as its own tuning order does
-            if (sSmkSound != null) m.SetCarSoundSpec(new RouteSoundSpec(((SmkName)Bind(typeof(SmkName), m, sSmkSound))(), null));
+            if (sSmkSound == null) return;
+            string name = SmkSoundOf(m);
+            m.SetCarSoundSpec(new RouteSoundSpec(name, null));
+            sSmkHeard = name; sSmkHeardOn = new WeakReference(m);
+        }
+
+        // The motorcycle's own sound: Bind calls exactly the method it is given, and the one Bicycle declares answers with the sound of a bicycle
+        static string SmkSoundOf(Motorcycle m) { return ((SmkName)Bind(typeof(SmkName), m, BodyOn(m.GetType(), sSmkSound)))(); }
+
+        // for the check only: the last sound a copied motorcycle was given, and which one it was
+        static string sSmkHeard;
+        static WeakReference sSmkHeardOn;
+
+        // After motorcyclekeep_force run (before its undo): the sound given to the copy, next to what its own class says tuned and untuned, and the bicycle's.
+        static string SmkSoundLine()
+        {
+            string line = "motorcyclekeep sound (switch " + (ShortcutOn("motorcyclekeep") ? "on" : "off") + "): ";
+            Motorcycle m = sSmkHeardOn == null ? null : sSmkHeardOn.Target as Motorcycle;
+            if (sSmkSound == null) return line + "SKIPPED, the sound method was not found";
+            if (m == null || m.HasBeenDestroyed) return line + "SKIPPED, no copied motorcycle was given a sound or it is gone";
+            if (!m.HasBeenTuned) return line + "SKIPPED, the copy is not tuned";
+            string tuned = null, plain = null, bicycle = ((SmkName)Bind(typeof(SmkName), m, sSmkSound))();
+            for (Type t = m.GetType(); t != null && tuned == null; t = t.BaseType)
+            {
+                MethodInfo own = t.GetMethod("GetRouteSoundSpecString", kSmkAll | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null);
+                if (own == null) continue;
+                SmkName say = (SmkName)Bind(typeof(SmkName), m, own);
+                tuned = say();
+                m.HasBeenTuned = false;
+                try { plain = say(); } finally { m.HasBeenTuned = true; }
+            }
+            line += m.GetType().Name + " got " + sSmkHeard + ", own tuned " + tuned + ", own untuned " + plain + ", bicycle " + bicycle;
+            if (tuned == bicycle || tuned == plain) return line + "; SKIPPED, this kind has no sound of its own for a tuned exhaust";
+            return line + "; verdict: " + (sSmkHeard == tuned ? "FIXED" : sSmkHeard == bicycle ? "BROKEN" : "UNEXPECTED");
         }
 
         public class SmkStreamHook
@@ -147,11 +180,12 @@ namespace Ts3Fixes
             if (PatchCounters()[slot + 2]++ < 5) DiagLine((slot == kSmkFert ? "fertilizerkeep" : slot == kSmkPotion ? "potionkeep" : "motorcyclekeep") + ": error " + e.GetType().Name + ": " + e.Message + " " + e.StackTrace);
         }
 
-        // MoveKeepsSmallCheck run: both hooks are in. result: one counter line per switch (also to ts3native.log).
+        // MoveKeepsSmallCheck run: both hooks are in. sound: see SmkSoundLine. result: one counter line per switch (also to ts3native.log).
         public static object MoveKeepsSmallCheck(string what)
         {
             if (what == "run") { int n = EpSwapCount(typeof(SmkStreamHook)); return "movekeepssmall check: hooks " + n + " of 2; verdict: " + (n == 2 ? "OK" : "UNEXPECTED"); }
-            if (what != "result") return "movekeepssmall <run|result>";
+            if (what == "sound") { string line = SmkSoundLine(); DiagLine(line); return line; }
+            if (what != "result") return "movekeepssmall <run|sound|result>";
             return SmkLine("fertilizerkeep", kSmkFert) + "\n" + SmkLine("potionkeep", kSmkPotion) + "\n" + SmkLine("motorcyclekeep", kSmkCycle);
         }
 

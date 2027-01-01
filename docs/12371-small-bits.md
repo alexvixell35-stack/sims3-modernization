@@ -38,6 +38,7 @@ The three `keep` switches add what is missing to EA's export, under keys of our 
 - **Player sees:** a motorcycle with a tuned exhaust sounds normal again after a trip or in a library copy.
 - **Cause:** `Motorcycle` does not write `HasBeenTuned`. A move in town is fine: EA moves the motorcycle itself.
 - **Fix:** the mark is written, and the sound is set again as EA's tuning order does.
+- **Repaired:** the sound was asked for with the method of `Bicycle`, so the copy got the sound of a bicycle until the next load. Now the motorcycle's own class is asked, so it gets its own tuned sound. For this `BodyOn` (`DelegateBind.cs`) compares the method and no longer the object that stands for it: the game gives another object for a method kept since its start, and the search then ended in an error. The same lines are in the repair of docs/12293. (1 Jan 2027, not yet run in game)
 
 ## `ensorcelroommate` (118663-118665)
 
@@ -50,6 +51,6 @@ The three `keep` switches add what is missing to EA's export, under keys of our 
 ## Repros
 
 - `draftblock-force`: an NPC draws the last part of his own sheet with EA's order. Off, it stays on the table; on, it is in his inventory. EA's test is also asked about old sheets. Controls: a sheet at the family's home, of a living painter, of the played Sim, the player's menu, an empty table; with the home counted as a dorm for one call, his own sheet may go and others stay. The painter carries three older sheets: with the fourth the oldest is sold and his household gets the money. A second run gives him the record of a Sim who was played: he keeps all four. Not shown: a real dorm, a Sim who really was played, that free will picks the table, and a Sim who clears an old sheet and then draws.
-- `fertilizerkeep-force`, `potionkeep-force`, `motorcyclekeep-force`: EA's packing (not for the motorcycle) and the export and import of an inventory. Controls: the copy of a new thing and an export without our keys stay as new. Not shown: a real move, a real trip, a library file, finishing the potion, the sound.
+- `fertilizerkeep-force`, `potionkeep-force`, `motorcyclekeep-force`: EA's packing (not for the motorcycle) and the export and import of an inventory. Controls: the copy of a new thing and an export without our keys stay as new. Not shown: a real move, a real trip, a library file, finishing the potion. The motorcycle test also compares the name of the sound the copy was given with what its own class says for a tuned one; nobody has listened to it.
 - `ensorcelroommate-force`: a real spell, then EA's step after a death. The rest of the family stands in the list of roommates for that one call. Controls: one more playable Sim, a living genie. Not shown: a real death, burial and ending.
 - `smallkeep-save`: the three copies in the family inventory through a save and a load. It deletes its own save, also after a failure.

@@ -330769,6 +330769,18 @@
         "args": {
           "path": "Ts3Fixes.Fixes.MoveKeepsSmallCheck",
           "args": [
+            "sound"
+          ]
+        },
+        "mustMatch": "motorcyclekeep sound \\(switch on\\): .*verdict: FIXED",
+        "max": 400,
+        "note": "the copy was given the tuned sound of its own class, not the bicycle's"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsSmallCheck",
+          "args": [
             "result"
           ]
         },
@@ -330860,6 +330872,15 @@
         ],
         "noMatch": [
           "{\"result\": \"movekeepssmall check: hooks 0 of 2; verdict: UNEXPECTED\"}"
+        ]
+      },
+      "motorcyclekeep sound \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"result\": \"motorcyclekeep sound (switch on): MotorcycleRacing got veh_mcycle_racing_mod_loop, own tuned veh_mcycle_racing_mod_loop, own untuned veh_mcycle_racing_loop, bicycle veh_bicycle_loop; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"motorcyclekeep sound (switch on): MotorcycleRacing got veh_bicycle_loop, own tuned veh_mcycle_racing_mod_loop, own untuned veh_mcycle_racing_loop, bicycle veh_bicycle_loop; verdict: BROKEN\"}",
+          "{\"result\": \"motorcyclekeep sound (switch on): SKIPPED, no copied motorcycle was given a sound or it is gone\"}"
         ]
       }
     }
