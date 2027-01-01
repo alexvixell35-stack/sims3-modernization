@@ -330011,6 +330011,190 @@
     "cleanup": []
   },
   {
+    "id": "boardstuck-force",
+    "bug": "a Sim at home who is still at boarding school stays so for life: no school, no job, no trip (docs/2314)",
+    "fix": "ts3fixes BoardStuck.cs: boardstuck (default on), docs/2314",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "boardstuck"
+    ],
+    "expect": "off: 'verdict: BROKEN' after a save and a load. on: 'verdict: FIXED' after the next. The pupil who waits for the car stays enrolled both times.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boardstuck": false
+        },
+        "waitS": 1,
+        "note": "the switch off"
+      },
+      {
+        "cmd": "board_stuck_force",
+        "args": {
+          "op": "set"
+        },
+        "max": 900,
+        "waitS": 12,
+        "note": "two stuck Sims and one who waits for the car"
+      },
+      {
+        "cmd": "board_stuck_force",
+        "args": {
+          "op": "fill"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "what the school keeps and what the Sim has now"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "BoardStuck"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "BoardStuck.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "BoardStuck.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 70
+      },
+      {
+        "cmd": "board_stuck_force",
+        "args": {
+          "op": "check"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "nothing has changed",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boardstuck": true
+        },
+        "waitS": 1,
+        "note": "the switch on"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "BoardStuck"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "BoardStuck.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "BoardStuck.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 70
+      },
+      {
+        "cmd": "board_stuck_force",
+        "args": {
+          "op": "check"
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "the stuck ones are free",
+        "mustMatch": "verdict: FIXED"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
