@@ -330011,6 +330011,189 @@
     "cleanup": []
   },
   {
+    "id": "boatmood-force",
+    "bug": "Carpooling and Feeling Alive never end after a boat trip (docs/2306)",
+    "fix": "ts3fixes LooseEnds2306.cs: boatmood (default on), docs/2306",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "boatmood"
+    ],
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "boatmood": false
+        },
+        "waitS": 1,
+        "note": "the switch off"
+      },
+      {
+        "cmd": "boatmood_force",
+        "args": {},
+        "max": 600,
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatmood": true
+        },
+        "waitS": 1,
+        "note": "the switch on"
+      },
+      {
+        "cmd": "boatmood_force",
+        "args": {},
+        "max": 600,
+        "mustMatch": "verdict: FIXED"
+      }
+    ]
+  },
+  {
+    "id": "mummyclone-force",
+    "bug": "A Clone Drone copy of a playable mummy can never go home or use a door (docs/2306)",
+    "fix": "ts3fixes LooseEnds2306.cs: mummyclone (default on), docs/2306",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "mummyclone"
+    ],
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mummyclone": false
+        },
+        "waitS": 1,
+        "note": "the switch off"
+      },
+      {
+        "cmd": "mummyclone_force",
+        "args": {},
+        "max": 600,
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mummyclone": true
+        },
+        "waitS": 1,
+        "note": "the switch on"
+      },
+      {
+        "cmd": "mummyclone_force",
+        "args": {},
+        "max": 600,
+        "mustMatch": "verdict: FIXED"
+      }
+    ]
+  },
+  {
+    "id": "dadbirth-force",
+    "bug": "An abducted man's pregnancy is lost when the birth is interrupted (docs/2306)",
+    "fix": "ts3fixes LooseEnds2306.cs: dadbirth (default on), docs/2306",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "dadbirth"
+    ],
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dadbirth": false
+        },
+        "waitS": 1,
+        "note": "the switch off"
+      },
+      {
+        "cmd": "dadbirth_force",
+        "args": {},
+        "max": 600,
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dadbirth": true
+        },
+        "waitS": 1,
+        "note": "the switch on"
+      },
+      {
+        "cmd": "dadbirth_force",
+        "args": {},
+        "max": 600,
+        "mustMatch": "verdict: FIXED"
+      }
+    ]
+  },
+  {
+    "id": "poolhome-force",
+    "bug": "When the last alien leaves the alien household, the game destroys it and keeps using it (docs/2306)",
+    "fix": "ts3fixes LooseEnds2306.cs: poolhome (default on), docs/2306",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "poolhome"
+    ],
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolhome": false
+        },
+        "waitS": 1,
+        "note": "the switch off"
+      },
+      {
+        "cmd": "poolhome_force",
+        "args": {
+          "op": "empty"
+        },
+        "waitS": 4
+      },
+      {
+        "cmd": "poolhome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "poolhome": true
+        },
+        "waitS": 1,
+        "note": "the switch on"
+      },
+      {
+        "cmd": "poolhome_force",
+        "args": {
+          "op": "empty"
+        },
+        "waitS": 4
+      },
+      {
+        "cmd": "poolhome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "verdict: FIXED"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
