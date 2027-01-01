@@ -140,6 +140,7 @@ namespace Ts3Fixes
             if (OverlayComponent.sReactionEnumToStringCache == null || !OverlayComponent.sReactionEnumToStringCache.ContainsKey(type)
                 || !IdleManager.sReactionAnimations.ContainsKey(type) || s.IdleManager == null || !s.IdleManager.TestReactionAnimation(type, ownChild, true))
                 return ReactOverlayCore.kWhyNoClip;
+            if (ShortcutOn("overlaystuck") && OvsNoVersion(type, s)) return ReactOverlayCore.kWhyNoClip;  // docs/12672: no version for this posture or age
             return ReactOverlayCore.kWhyNone;
         }
 

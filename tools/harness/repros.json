@@ -316926,6 +316926,596 @@
     }
   },
   {
+    "id": "overlaystuck-force",
+    "bug": "a Sim frightened while seated never reacts again (docs/12672)",
+    "fix": "ts3fixes OverlayStuck.cs: overlaystuck (default on, EA bug fix), docs/12672",
+    "save": "any world",
+    "note": "A grown Sim of the family awake at home, and a dining chair anywhere in town. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Seated, Terrified has no version. off: it stays in the list, arms and head stay in use, Cheer gets a thought bubble only, BROKEN. on: all free, Cheer gets the whole body, FIXED. The same some seconds later. cut: Terrified breaks off with a forced error, same outcome. leftover: a reaction that a reset left in the list, off: still there after Cheer began, BROKEN, on: gone, FIXED.",
+    "switches": [
+      "overlaystuck"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "overlaystuck": false
+        },
+        "mustMatch": "\"overlaystuck\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OverlayStuckCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 8,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OverlayStuckCheck",
+          "args": [
+            "later"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OverlayStuckCheck",
+          "args": [
+            "cut"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OverlayStuckCheck",
+          "args": [
+            "left"
+          ]
+        },
+        "mustMatch": "after the calls of a reset: Terrified still listed True, body free True, next reaction Cheer gets OverlayUpperbody",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OverlayStuckCheck",
+          "args": [
+            "leftover"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OverlayStuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "overlaystuck": true
+        },
+        "mustMatch": "\"overlaystuck\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OverlayStuckCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 8,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OverlayStuckCheck",
+          "args": [
+            "later"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OverlayStuckCheck",
+          "args": [
+            "cut"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OverlayStuckCheck",
+          "args": [
+            "left"
+          ]
+        },
+        "mustMatch": "after the calls of a reset: Terrified still listed True, body free True, next reaction Cheer gets OverlayUpperbody",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OverlayStuckCheck",
+          "args": [
+            "leftover"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OverlayStuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "overlaystuck": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "overlaystuck force (switch off): seated: Terrified has no version True (standing it has one True), body free before True; after it: still listed True, arms in use True, head in use True; next reaction Cheer gets ThoughtBubble; verdict: BROKEN",
+          "overlaystuck later (switch off): some seconds later: Terrified still listed True, arms in use True, other reactions running 0; verdict: BROKEN",
+          "overlaystuck cut (switch off): body free before True, Terrified broke off True; after it: still listed True, arms in use True, head in use True; next reaction Cheer gets ThoughtBubble; verdict: BROKEN",
+          "overlaystuck leftover (switch off): after Cheer began: Terrified still listed True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "overlaystuck force (switch on): seated: Terrified has no version True (standing it has one True), body free before True; after it: still listed False, arms in use False, head in use False; next reaction Cheer gets OverlayUpperbody; verdict: FIXED",
+          "overlaystuck later (switch on): some seconds later: Terrified still listed False, arms in use False, other reactions running 0; verdict: FIXED",
+          "overlaystuck cut (switch on): body free before True, Terrified broke off True; after it: still listed False, arms in use False, head in use False; next reaction Cheer gets OverlayUpperbody; verdict: FIXED",
+          "overlaystuck leftover (switch on): after Cheer began: Terrified still listed False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "overlaystuck result (switch off): would 121750=1, done 121751=0, errors 121752=0"
+        ],
+        "noMatch": [
+          "overlaystuck result (switch off): would 121750=0, done 121751=0, errors 121752=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "overlaystuck force (switch on): seated: Terrified has no version True (standing it has one True), body free before True; after it: still listed False, arms in use False, head in use False; next reaction Cheer gets OverlayUpperbody; verdict: FIXED",
+          "overlaystuck later (switch on): some seconds later: Terrified still listed False, arms in use False, other reactions running 0; verdict: FIXED",
+          "overlaystuck cut (switch on): body free before True, Terrified broke off True; after it: still listed False, arms in use False, head in use False; next reaction Cheer gets OverlayUpperbody; verdict: FIXED",
+          "overlaystuck leftover (switch on): after Cheer began: Terrified still listed False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "overlaystuck force (switch on): seated: Terrified has no version True (standing it has one True), body free before True; after it: still listed False, arms in use False, head in use False; next reaction Cheer gets OverlayUpperbody; verdict: WRONG",
+          "overlaystuck later (switch on): some seconds later: Terrified still listed False, arms in use False, other reactions running 0; verdict: WRONG",
+          "overlaystuck cut (switch on): body free before True, Terrified broke off True; after it: still listed False, arms in use False, head in use False; next reaction Cheer gets OverlayUpperbody; verdict: WRONG",
+          "overlaystuck leftover (switch on): after Cheer began: Terrified still listed False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "overlaystuck result (switch on): would 121750=0, done 121751=1, errors 121752=0"
+        ],
+        "noMatch": [
+          "overlaystuck result (switch on): would 121750=0, done 121751=1, errors 121752=2",
+          "overlaystuck result (switch on): would 121750=0, done 121751=0, errors 121752=0"
+        ]
+      },
+      "after the calls of a reset: Terrified still listed True, body free True, next reaction Cheer gets OverlayUpperbody": {
+        "match": [
+          "overlaystuck left (switch off): after the calls of a reset: Terrified still listed True, body free True, next reaction Cheer gets OverlayUpperbody"
+        ],
+        "noMatch": [
+          "overlaystuck left (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "talkheadstuck-force",
+    "bug": "a Sim who talked in a group with busy hands never reacts with the whole body again (docs/12672)",
+    "fix": "ts3fixes TalkHeadStuck.cs: talkheadstuck (default on, EA bug fix), docs/12672",
+    "save": "any world",
+    "note": "A grown Sim of the family awake at home. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The talk plays on the face with the head free before. off: when it is over the head is in use by nobody and Cheer gets the face only, BROKEN. on: the head is free, Cheer gets the whole body, FIXED.",
+    "switches": [
+      "talkheadstuck"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "talkheadstuck": false
+        },
+        "mustMatch": "\"talkheadstuck\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TalkHeadStuckCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "arms busy, head free before True, talk plays on OverlayFace, head in use True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.TalkHeadStuckCheck",
+            "args": [
+              "later"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"later\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TalkHeadStuckCheck",
+          "args": [
+            "later"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TalkHeadStuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "talkheadstuck": true
+        },
+        "mustMatch": "\"talkheadstuck\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TalkHeadStuckCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "arms busy, head free before True, talk plays on OverlayFace, head in use True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.TalkHeadStuckCheck",
+            "args": [
+              "later"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"later\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TalkHeadStuckCheck",
+          "args": [
+            "later"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TalkHeadStuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "talkheadstuck": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "talkheadstuck later (switch off): talk is over, head in use by nobody True, other reactions running 0, next reaction Cheer gets OverlayFace; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "talkheadstuck later (switch on): talk is over, head in use by nobody False, other reactions running 0, next reaction Cheer gets OverlayUpperbody; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "talkheadstuck result (switch off): would 121760=1, done 121761=0, errors 121762=0"
+        ],
+        "noMatch": [
+          "talkheadstuck result (switch off): would 121760=0, done 121761=0, errors 121762=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "talkheadstuck later (switch on): talk is over, head in use by nobody False, other reactions running 0, next reaction Cheer gets OverlayUpperbody; verdict: FIXED"
+        ],
+        "noMatch": [
+          "talkheadstuck later (switch on): talk is over, head in use by nobody False, other reactions running 0, next reaction Cheer gets OverlayUpperbody; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "talkheadstuck result (switch on): would 121760=0, done 121761=1, errors 121762=0"
+        ],
+        "noMatch": [
+          "talkheadstuck result (switch on): would 121760=0, done 121761=1, errors 121762=2",
+          "talkheadstuck result (switch on): would 121760=0, done 121761=0, errors 121762=0"
+        ]
+      },
+      "arms busy, head free before True, talk plays on OverlayFace, head in use True": {
+        "match": [
+          "talkheadstuck force (switch off): arms busy, head free before True, talk plays on OverlayFace, head in use True"
+        ],
+        "noMatch": [
+          "talkheadstuck force (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

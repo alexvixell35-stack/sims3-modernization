@@ -768,6 +768,7 @@ namespace Ts3Fixes
                 case "outfitmissing": return EpLive(typeof(OutfitMissingHook), 1, "sSohNoChange", sSohNoChange, null);
                 case "outfitwaitend": return EpLive(typeof(OutfitWaitHook), 1, "sSohSim", sSohSim, null, "sSohDisposed", sSohDisposed, typeof(bool), "sSohStarted", sSohStarted, typeof(bool), "sSohNoChange", sSohNoChange, typeof(bool), "sSohReady", sSohReady, typeof(bool), "sSohAborted", sSohAborted, null);
                 case "outfitwaitpoll": return EpJoin(EpLive(typeof(OutfitWaitHook), 1, "sSohSim", sSohSim, null, "sSohDisposed", sSohDisposed, typeof(bool), "sSohStarted", sSohStarted, typeof(bool), "sSohNoChange", sSohNoChange, typeof(bool), "sSohReady", sSohReady, typeof(bool), "sSohAborted", sSohAborted, null), EpLive(typeof(SwapCbHook), 1));
+                case "overlaystuck": return EpLive(typeof(OvsHook), 1);
                 case "overmaxgoal": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CrxCloneHook), 2), EpLive(typeof(CrxEmbezzleHook), 0)), EpLive(typeof(CrxGoalHook), 1)), EpLive(typeof(CrxJnAlarmHook), 0)), EpLive(typeof(CrxLeAlarmHook), 0)), EpLive(typeof(CrxLeaveHook), 0)), EpLive(typeof(CrxLoadHook), 0)), EpLive(typeof(CrxSelectHook), 0)), EpLive(typeof(CrxXpHook), 0));
                 case "overmaxgoalhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CrxCloneHook), 2), EpLive(typeof(CrxEmbezzleHook), 0)), EpLive(typeof(CrxGoalHook), 1)), EpLive(typeof(CrxJnAlarmHook), 0)), EpLive(typeof(CrxLeAlarmHook), 0)), EpLive(typeof(CrxLeaveHook), 0)), EpLive(typeof(CrxLoadHook), 0)), EpLive(typeof(CrxSelectHook), 0)), EpLive(typeof(CrxXpHook), 0));
                 case "overtimetone": return EpLive(typeof(OtHook), 1);
@@ -1140,6 +1141,7 @@ namespace Ts3Fixes
                 case "tagunseen": return EpLive(typeof(TagLoopHook), 2);
                 case "takeallrefused": return EpLive(typeof(TarHook), 1, "sTarSim", sTarSim, null);
                 case "takeariskguard": return EpLive(typeof(TakeARiskHook), 1);
+                case "talkheadstuck": return EpLive(typeof(OvsHook), 1);
                 case "talkoccupationchance": return EpLive(typeof(BTaoHook), 1);
                 case "technophobegame": return EpJoin(EpJoin(EpLive(typeof(TpgGamesHook), 1), EpLive(typeof(TpgPokerHook), 1)), EpLive(typeof(TpgTabletHook), 1));
                 case "teenjobcarpool": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CprHorseHook), 0), EpLive(typeof(CprSchoolHook), 0)), EpLive(typeof(CprSkipHook), 0)), EpLive(typeof(CprTeenHook), 0, "sCprPickUp", sCprPickUp, null)), EpLive(typeof(CprWorkHook), 0));
