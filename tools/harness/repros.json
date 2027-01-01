@@ -316930,7 +316930,7 @@
     "bug": "after a trip a child who grew up keeps getting scavenger hunt calls, and a new child gets none (docs/12685)",
     "fix": "ts3fixes LeftAfter.cs: scavengerage (default on, EA bug fix), docs/12685",
     "save": "any world",
-    "note": "Generations (EP4) installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Generations (EP4) installed. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2399a).",
     "expect": "The birthday listener is taken out of the event tracker, as a trip does, then the load step and the game's own start of the list run. off: a child who grows up stays on the list and a new child does not get on it, BROKEN. on: both are right, FIXED. Then a grown Sim is put on the list and the load step runs. off: stays, BROKEN. on: taken off with the alarm, while a child stays with the alarm, FIXED. In both steps an alarm of somebody else that has the old number of the entry must still run.",
     "switches": [
       "scavengerage"
@@ -317125,7 +317125,7 @@
     "bug": "after a trip a new fire does not drive off mosquitoes and a wedding does not count for magic gnomes (docs/12685)",
     "fix": "ts3fixes LeftAfter.cs: deadlisteners (default on, EA bug fix), docs/12685",
     "save": "any world",
-    "note": "Generations (EP4) installed for the gnome. A mosquito spawner is made when the town has none. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Generations (EP4) installed for the gnome. A mosquito spawner is made when the town has none. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2399a).",
     "expect": "A mosquito is put on a spawner and the game's \"a fire was lit\" is sent there, before and after the listener is lost as on a trip. off: the second mosquito stays, BROKEN. on: gone, FIXED. Then a magic gnome starts again after the same loss. off: the wedding listener stays dead, BROKEN. on: a new one is registered, FIXED.",
     "switches": [
       "deadlisteners"
@@ -317416,7 +317416,7 @@
     "bug": "goods on consignment at home are sold again on the first trip to France, China or Egypt (docs/12685)",
     "fix": "ts3fixes LeftAfter.cs: consigntrip (default on, EA bug fix), docs/12685",
     "save": "any world",
-    "note": "Any town. Read from the run what stands after the verdict of the off arm: what the sale abroad paid, or what it threw. Neither is known yet. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Any town. Read from the run what stands after the verdict of the off arm: what the sale abroad paid, or what it threw. Neither is known yet. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2399a).",
     "expect": "A grown Sim hands a chair to all three shops, and the chair is destroyed as when the home world closes. The quit step runs, then the daily sale with a sure chance. off: the goods are still listed, and the sale pays or throws, BROKEN. on: the lists are empty and nothing is paid, FIXED.",
     "switches": [
       "consigntrip"
@@ -317631,7 +317631,7 @@
     "bug": "the daycare of a new game never gets a problem child because the last save had one (docs/12685)",
     "fix": "ts3fixes LeftAfter.cs: problemchildgone (default on, EA bug fix), docs/12685",
     "save": "any world",
-    "note": "A home world, no trip, with at least one resident family. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A home world, no trip, with at least one resident family. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2399a).",
     "expect": "A grown Sim has a daycare with a resident as its problem child: the load step keeps the id. Without that daycare the quit step runs, then the load step with the id of the resident, then with the id of nobody. off: the daycare is told all three times that there is a problem child already, BROKEN. on: never, FIXED.",
     "switches": [
       "problemchildgone"
@@ -317796,7 +317796,7 @@
     "bug": "the lifetime wish Made the Most of My Time is not paid when the time statue comes last (docs/12685)",
     "fix": "ts3fixes LeftAfter.cs: madethemost (default on, EA bug fix), docs/12685",
     "save": "any world",
-    "note": "Into the Future (EP11) installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future (EP11) installed. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2399a).",
     "expect": "A grown Sim gets the wish and both visits, then the game gives the time statue. off: the wish stays open, BROKEN. on: it is paid, FIXED. Then the same with a statue that was there before the load, and the load step. Same results.",
     "switches": [
       "madethemost"

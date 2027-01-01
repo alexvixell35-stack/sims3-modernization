@@ -1,6 +1,6 @@
 # 12685. State that outlives its world, and a lifetime wish that is not paid (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/LeftAfter.cs` (checks: `LeftAfterChecks.cs`). No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2399a). Source `mods/ts3fixes/src/LeftAfter.cs` (checks: `LeftAfterChecks.cs`). No tuning file changes, nothing new in a save.
 Five bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -42,3 +42,17 @@ It works with `consignlistnull` (pull request 1897), which fills an empty static
 ## Test
 
 `scavengerage-force`, `deadlisteners-force`, `consigntrip-force`, `problemchildgone-force` and `madethemost-force`. No world is left. What the game drops when it leaves one is dropped by hand, then the quit or load step is called, then the game's own next step. For the birthdays only the age of a grown Sim is changed, for the moment of one call, and the game's own handler is called when the event tracker knows it; another alarm gets the entry's old number, and it must still run afterwards. For the problem child a daycare job with that child is put on a grown Sim for the moment of the calls. For the sale a chair is handed in, is destroyed, and the game's own daily sale runs with a sure chance. What it paid or threw is printed after the verdict; the numbers are read from the run.
+
+## Result (2027-01-01, run solo-2399a)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `scavengerage` | After a trip a child grows up, and a toddler becomes a child | The first stays on the hunt list, the second does not get on it | The first leaves it, the second gets on it; also a grown Sim from an old save is taken off |
+| `deadlisteners` | A fire is lit near mosquitoes, a wedding is held, both after a trip | One mosquito stays, the wedding is not heard | None stays, it is heard |
+| `consigntrip` | Goods handed in at all three shops at home, then the next world | Still listed there; the daily sale there paid 1526 | Not listed; it paid 0 |
+| `problemchildgone` | A problem child from before, one nobody looks after, one who does not exist | The daycare still believes it has one | It does not; one who is in care is kept |
+| `madethemost` | The time statue completes the lifetime wish | Not paid | Paid once |
+
+Forced: the steps of leaving and loading were called, no real trip was made. Not seen in a natural run.
