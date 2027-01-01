@@ -207,16 +207,18 @@ namespace Ts3Fixes
 
         static uint EvrLevel() { return (uint)sEvrAsked.GetValue(null); }
 
-        // The note in the alarm list, or null. EA's own daily roll repeats.
-        static object EvrFindNote()
+        // EA's daily roll, also while another fix hooks it: the hooked method then answers to the class of that hook, so a comparison
+        // of DeclaringType with NpcParty finds no note. The method itself stays the same one (docs/576).
+        static bool EvrIsRoll(Delegate call) { return call != null && call.Method.MethodHandle.Value == sEvrRoll.MethodHandle.Value; }
+
+        // The notes in the alarm list; one at most, more only from a build that did not find its own. EA's own daily roll repeats.
+        static List<object> EvrNotes()
         {
+            List<object> notes = new List<object>();
             foreach (IList timers in ((IDictionary)sEvrTimers.GetValue(AlarmManager.Global)).Values)
                 foreach (object t in timers)
-                {
-                    Delegate call = (Delegate)sEvrCall.GetValue(t);
-                    if (call != null && call.Method.Name == sEvrRoll.Name && call.Method.DeclaringType == typeof(NpcParty) && !(bool)sEvrRepeats.GetValue(t, null) && (float)sEvrLength.GetValue(t) > 0f) return t;
-                }
-            return null;
+                    if ((float)sEvrLength.GetValue(t) > 0f && !(bool)sEvrRepeats.GetValue(t, null) && EvrIsRoll((Delegate)sEvrCall.GetValue(t))) notes.Add(t);
+            return notes;
         }
 
         // Makes the note say what the static says.
@@ -226,13 +228,13 @@ namespace Ts3Fixes
             {
                 if (!ShortcutOn("celebinvitelost") || AlarmManager.Global == null) return;
                 uint level = EvrLevel();
-                object note = EvrFindNote();
-                if (note != null && (level == 0 || (float)sEvrLength.GetValue(note) != level))
+                bool there = false;
+                foreach (object note in EvrNotes())
                 {
-                    AlarmManager.Global.RemoveAlarm((AlarmHandle)sEvrHandle.GetValue(note));
-                    note = null;
+                    if (!there && level != 0 && (float)sEvrLength.GetValue(note) == level) there = true;
+                    else AlarmManager.Global.RemoveAlarm((AlarmHandle)sEvrHandle.GetValue(note));
                 }
-                if (level == 0 || note != null) return;
+                if (level == 0 || there) return;
                 AlarmHandle h = AlarmManager.Global.AddAlarm(kEvrNoteDays, TimeUnit.Days, (AlarmTimerCallback)Bind(typeof(AlarmTimerCallback), null, sEvrRoll), "Ts3Fixes celebinvitelost", AlarmType.AlwaysPersisted, null);
                 foreach (object t in (IList)((IDictionary)sEvrTimers.GetValue(AlarmManager.Global))[h]) sEvrLength.SetValue(t, (float)level);
             }
@@ -259,8 +261,8 @@ namespace Ts3Fixes
             try
             {
                 if (!ShortcutOn("celebinvitelost") || AlarmManager.Global == null) return;
-                object note = EvrFindNote();
-                uint level = note == null ? 0u : (uint)(float)sEvrLength.GetValue(note), now = EvrLevel();
+                List<object> notes = EvrNotes();
+                uint level = notes.Count == 0 ? 0u : (uint)(float)sEvrLength.GetValue(notes[0]), now = EvrLevel();
                 if (level == now) return;
                 sEvrAsked.SetValue(null, level);
                 if (level != 0) EvrDone(EvrLevel() == level, kEvrCeleb);

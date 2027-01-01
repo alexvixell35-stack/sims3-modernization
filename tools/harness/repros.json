@@ -330831,8 +330831,8 @@
     "bug": "the request is a single value that belongs to the next party. The end of any other NPC party sets it to 0, the daily roll sets it to 0 before it has found a host, and it is not saved (docs/12232)",
     "fix": "ts3fixes EventRest.cs: celebinvitelost (default on, EA bug fix), docs/12232",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A great party with a celebrity among the guests earns the invitation, and then another NPC party ends in the same night, no host fits the next day, or the game is saved and loaded. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 114662 up). on: 'verdict: FIXED' (fixed 114663 up). errors 114664 = 0.",
+    "note": "Case trace: A great party with a celebrity among the guests earns the invitation, and then another NPC party ends in the same night, no host fits the next day, or the game is saved and loaded. Built 2026-12-23. Run before 1 Jan 2027: without a load it passed in both arms. The 'hooked' step and the 'clean' step (1 Jan 2027) are not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114662 up). on: 'verdict: FIXED' (fixed 114663 up). errors 114664 = 0. hooked: off 'verdict: BROKEN', on 'verdict: FIXED'.",
     "switches": [
       "celebinvitelost"
     ],
@@ -330899,6 +330899,17 @@
         "note": "off arm: undo the setup"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebinvitelostCheck",
+          "args": [
+            "hooked"
+          ]
+        },
+        "mustMatch": "celebinvitelost hooked \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm: nothing is noted, a new session starts without the invitation"
+      },
+      {
         "cmd": "patches",
         "args": {
           "celebinvitelost": true
@@ -330951,6 +330962,17 @@
         "note": "on arm: undo the setup"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebinvitelostCheck",
+          "args": [
+            "hooked"
+          ]
+        },
+        "mustMatch": "celebinvitelost hooked \\(switch on\\): .*errors 0; verdict: FIXED",
+        "note": "on arm: the noted invitation is found while EA's daily roll is hooked (1 Jan 2027)"
+      },
+      {
         "cmd": "patches",
         "args": {
           "celebinvitelost": true
@@ -330972,6 +330994,16 @@
           "op": "undo"
         },
         "note": "undo the setup"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebinvitelostCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "note": "a note left by the test goes"
       }
     ],
     "regexCases": {
@@ -331026,6 +331058,23 @@
           "celebinvitelost result (switch off): would 114662=1, fixed 114663=0, errors 114664=0",
           "celebinvitelost result (switch on): would 114662=1, fixed 114663=1, errors 114664=2",
           "celebinvitelost result (switch on): would 114662=1, fixed 114663=0, errors 114664=0"
+        ]
+      },
+      "celebinvitelost hooked \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "celebinvitelost hooked (switch off): EA's daily roll answers to class EvrAskHook (set for this test); notes after the request 0, level after a new session 0, notes after a second look -1, notes after the party -1, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "celebinvitelost hooked (switch on): EA's daily roll answers to class EvrAskHook (set for this test); notes after the request 1, level after a new session 3, notes after a second look 1, notes after the party 0, errors 0; verdict: FIXED"
+        ]
+      },
+      "celebinvitelost hooked \\(switch on\\): .*errors 0; verdict: FIXED": {
+        "match": [
+          "celebinvitelost hooked (switch on): EA's daily roll answers to class EvrAskHook (set for this test); notes after the request 1, level after a new session 3, notes after a second look 1, notes after the party 0, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "celebinvitelost hooked (switch on): EA's daily roll answers to class EvrAskHook (set for this test); notes after the request 1, level after a new session 0, notes after a second look -1, notes after the party -1, errors 0; verdict: BROKEN",
+          "celebinvitelost hooked (switch off): EA's daily roll answers to class EvrAskHook (set for this test); notes after the request 0, level after a new session 0, notes after a second look -1, notes after the party -1, errors 0; verdict: BROKEN"
         ]
       }
     }
@@ -331222,8 +331271,8 @@
     "bug": "an earned celebrity invitation is lost over a load (docs/12232)",
     "fix": "ts3fixes EventRest.cs: celebinvitelost (default on, EA bug fix), docs/12232",
     "save": "Baseline-BP-Spring",
-    "note": "One real save and one load: an invitation is earned with celebinvitelost on, the game is saved, the static is cleared as a new session does it, the save is loaded, and the invitation is read again. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "before the save: verdict FIXED. after the load: verdict KEPT.",
+    "note": "One real save and one load: an invitation is earned with celebinvitelost on, the game is saved, the static is cleared as a new session does it, the save is loaded, and the invitation is read again. Built 2026-12-23. Run before the repair of 1 Jan 2027: it failed once, with level 0 after the load. The repaired code is not yet run in game. The step after the load shows that failure only in a build that also holds fix/npcparties1225 (holidayparty hooks EA's daily roll): its line must then say 'answers to class NpaRollHook'. With this branch alone it says 'class NpcParty': that proves only the way without a hook, which the code before the repair passes too. The 'hooked' step plays the hooked case in memory, not through a real save.",
+    "expect": "before the save: verdict FIXED. after the load: verdict KEPT; 'class NpaRollHook' = the repaired case over a real save (build with fix/npcparties1225), 'class NpcParty' = only the way without a hook. hooked: verdict FIXED (in memory). clean: verdict CLEAN.",
     "switches": [
       "celebinvitelost"
     ],
@@ -331357,6 +331406,36 @@
         "note": "the invitation after the load"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebinvitelostCheck",
+          "args": [
+            "hooked"
+          ]
+        },
+        "mustMatch": "celebinvitelost hooked \\(switch on\\): .*errors 0; verdict: FIXED",
+        "note": "the same with a hooked daily roll, in memory"
+      },
+      {
+        "cmd": "celebinvitelost_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup; the party linked at the load stays"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebinvitelostCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "celebinvitelost clean \\(switch on\\): .*verdict: CLEAN",
+        "note": "a note left by the test goes"
+      },
+      {
         "cmd": "delete_scratch",
         "args": {
           "saves": [
@@ -331374,6 +331453,23 @@
           "celebinvitelost": true
         },
         "note": "switch back to the default"
+      },
+      {
+        "cmd": "celebinvitelost_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup, before or after the load"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebinvitelostCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "note": "a note left by the test goes"
       }
     ],
     "regexCases": {
@@ -331395,10 +331491,10 @@
       },
       "after the load: .*verdict: KEPT": {
         "match": [
-          "{\"line\": \"celebinvitelost after the load: invitation of level 3; verdict: KEPT\"}"
+          "{\"line\": \"celebinvitelost after the load: invitation of level 3; verdict: KEPT; EA's daily roll answers to class NpcParty\"}"
         ],
         "noMatch": [
-          "{\"line\": \"celebinvitelost after the load: invitation of level 0; verdict: BROKEN\"}"
+          "{\"line\": \"celebinvitelost after the load: invitation of level 0; verdict: BROKEN; EA's daily roll answers to class NpaRollHook\"}"
         ]
       },
       "\"ready\":\\s*true": {
@@ -331407,6 +331503,24 @@
         ],
         "noMatch": [
           "{\"ready\": false}"
+        ]
+      },
+      "celebinvitelost hooked \\(switch on\\): .*errors 0; verdict: FIXED": {
+        "match": [
+          "celebinvitelost hooked (switch on): EA's daily roll answers to class EvrAskHook (set for this test); notes after the request 1, level after a new session 3, notes after a second look 1, notes after the party 0, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "celebinvitelost hooked (switch on): EA's daily roll answers to class EvrAskHook (set for this test); notes after the request 1, level after a new session 0, notes after a second look -1, notes after the party -1, errors 0; verdict: BROKEN",
+          "celebinvitelost hooked (switch off): EA's daily roll answers to class EvrAskHook (set for this test); notes after the request 0, level after a new session 0, notes after a second look -1, notes after the party -1, errors 0; verdict: BROKEN"
+        ]
+      },
+      "celebinvitelost clean \\(switch on\\): .*verdict: CLEAN": {
+        "match": [
+          "celebinvitelost clean (switch on): request of level 0, notes before 0, notes left 0; verdict: CLEAN"
+        ],
+        "noMatch": [
+          "celebinvitelost clean (switch on): request of level 0, notes before 1, notes left 1; verdict: LEFT OVER",
+          "celebinvitelost clean (switch off): request of level 0, notes before 0, notes left 0; verdict: CLEAN"
         ]
       }
     }

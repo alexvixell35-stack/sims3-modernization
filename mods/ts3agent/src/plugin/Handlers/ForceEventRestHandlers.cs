@@ -63,7 +63,7 @@ namespace Ts3Agent
         static NpcParty sFerqNpc, sFerqTest;  // the party that was planned already, the party of the test
         static uint sFerqLevel;
         static ulong sFerqHostId;
-        static bool sFerqMade, sFerqFlirty, sFerqAttractive, sFerqHad, sFerqStatics, sFerqBug;
+        static bool sFerqMade, sFerqFlirty, sFerqAttractive, sFerqHad, sFerqStatics, sFerqForgot, sFerqBug;
         static string sFerqWhat;
 
         static Delegate FerqFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFerqAll)); }  // bind-ok: EA's concrete method
@@ -90,7 +90,15 @@ namespace Ts3Agent
         static object FerqDo(string what, Dictionary<string, object> r)
         {
             if (what == "note") { sFerqHostId = sFerqA.SimDescriptionId; r["ready"] = true; return r; }
-            if (what == "forget") { sFerqLevelF.SetValue(null, 0u); sFerqNpc = null; sFerqLevel = 0u; r["ready"] = true; return r; }
+            if (what == "forget")
+            {
+                // a load follows and links the party of the save itself: the undo must not write the party of before over it
+                sFerqLevelF.SetValue(null, 0u);
+                sFerqForgot = sFerqStatics;
+                sFerqStatics = false;
+                r["ready"] = true;
+                return r;
+            }
             if (what == "retry")
             {
                 SimDescription d = SimDescription.Find(sFerqHostId);
@@ -102,7 +110,7 @@ namespace Ts3Agent
             {
                 uint level = (uint)sFerqLevelF.GetValue(null);
                 sFerqLevelF.SetValue(null, 0u);
-                r["line"] = "celebinvitelost after the load: invitation of level " + level + "; verdict: " + (level == 3u ? "KEPT" : "BROKEN");
+                r["line"] = "celebinvitelost after the load: invitation of level " + level + "; verdict: " + (level == 3u ? "KEPT" : "BROKEN") + "; EA's daily roll answers to class " + typeof(NpcParty).GetMethod("ScheduleTodaysParty", kFerqAll).DeclaringType.Name;
                 return r;
             }
             throw new McpException("do: note|forget|retry|celeb");
@@ -304,8 +312,14 @@ namespace Ts3Agent
                 sFerqPartyF.SetValue(null, sFerqNpc);
                 sFerqLevelF.SetValue(null, sFerqLevel);
             }
+            else if (sFerqForgot)
+            {
+                // without a load in between the planned party is still in EA's list, and is linked again; after a load it is not
+                if (sFerqNpc != null && sFerqPartyF.GetValue(null) == null && Situation.sAllSituations.Contains(sFerqNpc)) sFerqPartyF.SetValue(null, sFerqNpc);
+                sFerqLevelF.SetValue(null, sFerqLevel);
+            }
             sFerqProm = null; sFerqA = null; sFerqB = null; sFerqGuest = null; sFerqBooth = null; sFerqParty = null; sFerqNpc = null; sFerqTest = null;
-            sFerqLevel = 0u; sFerqMade = false; sFerqFlirty = false; sFerqAttractive = false; sFerqHad = false; sFerqStatics = false; sFerqBug = false; sFerqWhat = null;
+            sFerqLevel = 0u; sFerqMade = false; sFerqFlirty = false; sFerqAttractive = false; sFerqHad = false; sFerqStatics = false; sFerqForgot = false; sFerqBug = false; sFerqWhat = null;
             sFerqSet = false; sFerqBase = null;
         }
     }
