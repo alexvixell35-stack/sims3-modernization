@@ -38,7 +38,7 @@ The Weather Stone's Eclipsing Fog is plain heavy fog. A vampire in it still heat
 right before the burn test and does not use it, which looks like a removed check. With the fix, no vampire gets Heating Up while a
 fog summoned by a vampire lies, and a moodlet from before the fog ends. The fog lies while a stone is in `AfterSuccessfulSummon` with the
 type `EclipsingFog` and the weather is fog. The stone leaves that state on EA's weather-stopped event.
-The town is searched for stones at most once a sim minute for all vampires together, also when it has none, and only for a vampire EA would let heat up or who has the moodlet (1 Jan 2027, not yet run in game).
+The town is searched for stones at most once a sim minute for all vampires together, also when it has none, and only for a vampire EA would let heat up or who has the moodlet (1 Jan 2027, proven in game, run solo-1658r).
 
 The user of this fork decided on 2026-12-23 that the game should work this way, so it is ON by default. It changes
 balance: a vampire who can summon the fog has safe days outside. The unused read is a hint of what EA wanted, not a proof. A community mod,
