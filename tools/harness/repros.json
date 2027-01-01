@@ -316926,6 +316926,1205 @@
     }
   },
   {
+    "id": "scavengerage-force",
+    "bug": "after a trip a child who grew up keeps getting scavenger hunt calls, and a new child gets none (docs/12685)",
+    "fix": "ts3fixes LeftAfter.cs: scavengerage (default on, EA bug fix), docs/12685",
+    "save": "any world",
+    "note": "Generations (EP4) installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The birthday listener is taken out of the event tracker, as a trip does, then the load step and the game's own start of the list run. off: a child who grows up stays on the list and a new child does not get on it, BROKEN. on: both are right, FIXED. Then a grown Sim is put on the list and the load step runs. off: stays, BROKEN. on: taken off with the alarm, while a child stays with the alarm, FIXED. In both steps an alarm of somebody else that has the old number of the entry must still run.",
+    "switches": [
+      "scavengerage"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scavengerage": false
+        },
+        "mustMatch": "\"scavengerage\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScavengerAgeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScavengerAgeCheck",
+          "args": [
+            "old"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScavengerAgeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scavengerage": true
+        },
+        "mustMatch": "\"scavengerage\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScavengerAgeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScavengerAgeCheck",
+          "args": [
+            "old"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScavengerAgeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "scavengerage": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "scavengerage force (switch off): birthdays followed before the trip True; after it a child who grows up leaves the list False, a toddler who becomes a child gets on it False, an alarm with the old number still runs True; verdict: BROKEN",
+          "scavengerage old (switch off): on the list as a child True with a hunt alarm True, a child stays with the alarm after the load step True, a grown Sim is off it with the alarm False, also with an old alarm number False, the alarm that has this number here still runs True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "scavengerage force (switch on): birthdays followed before the trip True; after it a child who grows up leaves the list True, a toddler who becomes a child gets on it True, an alarm with the old number still runs True; verdict: FIXED",
+          "scavengerage old (switch on): on the list as a child True with a hunt alarm True, a child stays with the alarm after the load step True, a grown Sim is off it with the alarm True, also with an old alarm number True, the alarm that has this number here still runs True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "scavengerage result (switch off): would 122430=1, done 122431=0, errors 122432=0"
+        ],
+        "noMatch": [
+          "scavengerage result (switch off): would 122430=0, done 122431=0, errors 122432=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "scavengerage force (switch on): birthdays followed before the trip True; after it a child who grows up leaves the list True, a toddler who becomes a child gets on it True, an alarm with the old number still runs True; verdict: FIXED",
+          "scavengerage old (switch on): on the list as a child True with a hunt alarm True, a child stays with the alarm after the load step True, a grown Sim is off it with the alarm True, also with an old alarm number True, the alarm that has this number here still runs True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "scavengerage force (switch on): birthdays followed before the trip True; after it a child who grows up leaves the list True, a toddler who becomes a child gets on it True, an alarm with the old number still runs True; verdict: WRONG",
+          "scavengerage old (switch on): on the list as a child True with a hunt alarm True, a child stays with the alarm after the load step True, a grown Sim is off it with the alarm True, also with an old alarm number True, the alarm that has this number here still runs True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "scavengerage result (switch on): would 122430=0, done 122431=1, errors 122432=0"
+        ],
+        "noMatch": [
+          "scavengerage result (switch on): would 122430=0, done 122431=1, errors 122432=2",
+          "scavengerage result (switch on): would 122430=0, done 122431=0, errors 122432=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "deadlisteners-force",
+    "bug": "after a trip a new fire does not drive off mosquitoes and a wedding does not count for magic gnomes (docs/12685)",
+    "fix": "ts3fixes LeftAfter.cs: deadlisteners (default on, EA bug fix), docs/12685",
+    "save": "any world",
+    "note": "Generations (EP4) installed for the gnome. A mosquito spawner is made when the town has none. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A mosquito is put on a spawner and the game's \"a fire was lit\" is sent there, before and after the listener is lost as on a trip. off: the second mosquito stays, BROKEN. on: gone, FIXED. Then a magic gnome starts again after the same loss. off: the wedding listener stays dead, BROKEN. on: a new one is registered, FIXED.",
+    "switches": [
+      "deadlisteners"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deadlisteners": false
+        },
+        "mustMatch": "\"deadlisteners\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadListenersCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadListenersCheck",
+          "args": [
+            "mosquito"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadListenersCheck",
+          "args": [
+            "gnome"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadListenersCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "cleaned",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadListenersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deadlisteners": true
+        },
+        "mustMatch": "\"deadlisteners\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadListenersCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadListenersCheck",
+          "args": [
+            "mosquito"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadListenersCheck",
+          "args": [
+            "gnome"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadListenersCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "cleaned",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadListenersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeadListenersCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deadlisteners": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "deadlisteners mosquito (switch off): mosquitoes left after a fire is lit: before the trip 0, after it 1; verdict: BROKEN",
+          "deadlisteners gnome (switch off): weddings are heard: before the trip True, after it by itself False, with the quit step False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "deadlisteners mosquito (switch on): mosquitoes left after a fire is lit: before the trip 0, after it 0; verdict: FIXED",
+          "deadlisteners gnome (switch on): weddings are heard: before the trip True, after it by itself False, with the quit step True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "deadlisteners result (switch off): would 122440=1, done 122441=0, errors 122442=0"
+        ],
+        "noMatch": [
+          "deadlisteners result (switch off): would 122440=0, done 122441=0, errors 122442=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "deadlisteners mosquito (switch on): mosquitoes left after a fire is lit: before the trip 0, after it 0; verdict: FIXED",
+          "deadlisteners gnome (switch on): weddings are heard: before the trip True, after it by itself False, with the quit step True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "deadlisteners mosquito (switch on): mosquitoes left after a fire is lit: before the trip 0, after it 0; verdict: WRONG",
+          "deadlisteners gnome (switch on): weddings are heard: before the trip True, after it by itself False, with the quit step True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "deadlisteners result (switch on): would 122440=0, done 122441=1, errors 122442=0"
+        ],
+        "noMatch": [
+          "deadlisteners result (switch on): would 122440=0, done 122441=1, errors 122442=2",
+          "deadlisteners result (switch on): would 122440=0, done 122441=0, errors 122442=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "deadlisteners make (switch off): ready True"
+        ],
+        "noMatch": [
+          "deadlisteners make (switch off): not found"
+        ]
+      },
+      "cleaned": {
+        "match": [
+          "deadlisteners clean (switch off): cleaned"
+        ],
+        "noMatch": [
+          "deadlisteners clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "consigntrip-force",
+    "bug": "goods on consignment at home are sold again on the first trip to France, China or Egypt (docs/12685)",
+    "fix": "ts3fixes LeftAfter.cs: consigntrip (default on, EA bug fix), docs/12685",
+    "save": "any world",
+    "note": "Any town. Read from the run what stands after the verdict of the off arm: what the sale abroad paid, or what it threw. Neither is known yet. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A grown Sim hands a chair to all three shops, and the chair is destroyed as when the home world closes. The quit step runs, then the daily sale with a sure chance. off: the goods are still listed, and the sale pays or throws, BROKEN. on: the lists are empty and nothing is paid, FIXED.",
+    "switches": [
+      "consigntrip"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consigntrip": false
+        },
+        "mustMatch": "\"consigntrip\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ConsignTripCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True: handed in 1/1/1, worth something True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ConsignTripCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ConsignTripCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "consigntrip": true
+        },
+        "mustMatch": "\"consigntrip\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ConsignTripCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True: handed in 1/1/1, worth something True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ConsignTripCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ConsignTripCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "consigntrip": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "consigntrip force (switch off): goods from home 1/1/1, gone True; in the next world 1/1/1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "consigntrip force (switch on): goods from home 1/1/1, gone True; in the next world 0/0/0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "consigntrip result (switch off): would 122450=1, done 122451=0, errors 122452=0"
+        ],
+        "noMatch": [
+          "consigntrip result (switch off): would 122450=0, done 122451=0, errors 122452=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "consigntrip force (switch on): goods from home 1/1/1, gone True; in the next world 0/0/0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "consigntrip force (switch on): goods from home 1/1/1, gone True; in the next world 0/0/0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "consigntrip result (switch on): would 122450=0, done 122451=1, errors 122452=0"
+        ],
+        "noMatch": [
+          "consigntrip result (switch on): would 122450=0, done 122451=1, errors 122452=2",
+          "consigntrip result (switch on): would 122450=0, done 122451=0, errors 122452=0"
+        ]
+      },
+      "ready True: handed in 1/1/1, worth something True": {
+        "match": [
+          "consigntrip make (switch off): ready True: handed in 1/1/1, worth something True"
+        ],
+        "noMatch": [
+          "consigntrip make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "problemchildgone-force",
+    "bug": "the daycare of a new game never gets a problem child because the last save had one (docs/12685)",
+    "fix": "ts3fixes LeftAfter.cs: problemchildgone (default on, EA bug fix), docs/12685",
+    "save": "any world",
+    "note": "A home world, no trip, with at least one resident family. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A grown Sim has a daycare with a resident as its problem child: the load step keeps the id. Without that daycare the quit step runs, then the load step with the id of the resident, then with the id of nobody. off: the daycare is told all three times that there is a problem child already, BROKEN. on: never, FIXED.",
+    "switches": [
+      "problemchildgone"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "problemchildgone": false
+        },
+        "mustMatch": "\"problemchildgone\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProblemChildGoneCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProblemChildGoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "problemchildgone": true
+        },
+        "mustMatch": "\"problemchildgone\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProblemChildGoneCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ProblemChildGoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "problemchildgone": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "problemchildgone force (switch off): a problem child in the family's daycare is kept after a load True; the daycare is told there is a problem child already: after the world was left True, for a resident nobody looks after True, for a Sim who does not exist True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "problemchildgone force (switch on): a problem child in the family's daycare is kept after a load True; the daycare is told there is a problem child already: after the world was left False, for a resident nobody looks after False, for a Sim who does not exist False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "problemchildgone result (switch off): would 122460=1, done 122461=0, errors 122462=0"
+        ],
+        "noMatch": [
+          "problemchildgone result (switch off): would 122460=0, done 122461=0, errors 122462=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "problemchildgone force (switch on): a problem child in the family's daycare is kept after a load True; the daycare is told there is a problem child already: after the world was left False, for a resident nobody looks after False, for a Sim who does not exist False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "problemchildgone force (switch on): a problem child in the family's daycare is kept after a load True; the daycare is told there is a problem child already: after the world was left False, for a resident nobody looks after False, for a Sim who does not exist False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "problemchildgone result (switch on): would 122460=0, done 122461=1, errors 122462=0"
+        ],
+        "noMatch": [
+          "problemchildgone result (switch on): would 122460=0, done 122461=1, errors 122462=2",
+          "problemchildgone result (switch on): would 122460=0, done 122461=0, errors 122462=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "madethemost-force",
+    "bug": "the lifetime wish Made the Most of My Time is not paid when the time statue comes last (docs/12685)",
+    "fix": "ts3fixes LeftAfter.cs: madethemost (default on, EA bug fix), docs/12685",
+    "save": "any world",
+    "note": "Into the Future (EP11) installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A grown Sim gets the wish and both visits, then the game gives the time statue. off: the wish stays open, BROKEN. on: it is paid, FIXED. Then the same with a statue that was there before the load, and the load step. Same results.",
+    "switches": [
+      "madethemost"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "madethemost": false
+        },
+        "mustMatch": "\"madethemost\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MadeTheMostCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MadeTheMostCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MadeTheMostCheck",
+          "args": [
+            "load"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MadeTheMostCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MadeTheMostCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "cleaned",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MadeTheMostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "madethemost": true
+        },
+        "mustMatch": "\"madethemost\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MadeTheMostCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MadeTheMostCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MadeTheMostCheck",
+          "args": [
+            "load"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MadeTheMostCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MadeTheMostCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "cleaned",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MadeTheMostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MadeTheMostCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "madethemost": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "madethemost look (switch off): the lifetime wish is paid False, counted as paid 0, as errors 0; verdict: BROKEN",
+          "madethemost look (switch off): the lifetime wish is paid False, counted as paid 0, as errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "madethemost look (switch on): the lifetime wish is paid True, counted as paid 1, as errors 0; verdict: FIXED",
+          "madethemost look (switch on): the lifetime wish is paid True, counted as paid 1, as errors 0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "madethemost result (switch off): would 122470=1, done 122471=0, errors 122472=0"
+        ],
+        "noMatch": [
+          "madethemost result (switch off): would 122470=0, done 122471=0, errors 122472=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "madethemost look (switch on): the lifetime wish is paid True, counted as paid 1, as errors 0; verdict: FIXED",
+          "madethemost look (switch on): the lifetime wish is paid True, counted as paid 1, as errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "madethemost look (switch on): the lifetime wish is paid True, counted as paid 1, as errors 0; verdict: WRONG",
+          "madethemost look (switch on): the lifetime wish is paid True, counted as paid 1, as errors 0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "madethemost result (switch on): would 122470=0, done 122471=1, errors 122472=0"
+        ],
+        "noMatch": [
+          "madethemost result (switch on): would 122470=0, done 122471=1, errors 122472=2",
+          "madethemost result (switch on): would 122470=0, done 122471=0, errors 122472=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "madethemost load (switch off): ready True"
+        ],
+        "noMatch": [
+          "madethemost load (switch off): not found"
+        ]
+      },
+      "cleaned": {
+        "match": [
+          "madethemost clean (switch off): cleaned"
+        ],
+        "noMatch": [
+          "madethemost clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
