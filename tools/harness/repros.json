@@ -330011,6 +330011,46 @@
     "cleanup": []
   },
   {
+    "id": "stalefuture-force",
+    "bug": "The second new game of a session leaves the town's service Sims in a dead household, with NRaas Traveler (docs/2308)",
+    "fix": "ts3fixes StaleFuture.cs: stalefuture (default on), docs/2308",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "stalefuture"
+    ],
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stalefuture": false
+        },
+        "waitS": 1,
+        "note": "the switch off"
+      },
+      {
+        "cmd": "stalefuture_force",
+        "args": {},
+        "max": 600,
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stalefuture": true
+        },
+        "waitS": 1,
+        "note": "the switch on"
+      },
+      {
+        "cmd": "stalefuture_force",
+        "args": {},
+        "max": 600,
+        "mustMatch": "verdict: FIXED"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
