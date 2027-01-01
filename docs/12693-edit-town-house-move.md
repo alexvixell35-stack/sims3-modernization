@@ -1,6 +1,6 @@
 # 12693. The family's house is moved in Edit Town (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/EditTownMove.cs` (checks: `EditTownMoveChecks.cs`). No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2408b). Source `mods/ts3fixes/src/EditTownMove.cs` (checks: `EditTownMoveChecks.cs`). No tuning file changes, nothing new in a save.
 Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -42,3 +42,18 @@ Not covered: bills on their way are still lost, as before. Love letters in the m
 ## Test
 
 `edittownmail-force`, `edittownmaid-force` and `edittowncar-force` call the game's own begin, build, end and cancel on the family's home, in the tool's order but outside Edit Town's screen, and read both lots. The house is put back. On the way back in `edittowncar-force` nobody is selected, and the cars are read after the family is selected again. The step before another world is called alone, the family does not leave. Not tested: Edit Town's own screen, a home without a mailbox, a real move to another world, a houseboat, an apartment.
+
+## Result (2027-01-01, run solo-2408b)
+
+Sunset Valley, simler90's core installed. No errors counted. The home was really turned and moved by Edit Town's own steps.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `edittownmail` | The home is turned on its own lot | Mail on its way and mail on show are gone | Both are still there |
+| `edittownmail` | A move is cancelled | Nothing lost | Nothing lost |
+| `edittownmail` | The step before a move to another town | The newspapers stay in the old mailbox | They are in a Sim's pocket; the bill stays |
+| `edittownmaid` | The home is moved to another lot | The maid is asked for at the old lot | She is asked for at the new lot |
+| `edittowncar` | The home is moved, a Sim has a match day | The car comes to the old lot and brings the Sim back there | Both use the new lot |
+| `edittowncar` | The home is moved back with nobody selected | The same fault | Right |
+
+Forced: Edit Town's steps were called by the test, not by hand. Not seen in a natural run.

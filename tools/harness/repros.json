@@ -316930,7 +316930,7 @@
     "bug": "mail on its way is lost when the house is moved or turned in Edit Town, and all mail on a move to another world (docs/12693)",
     "fix": "ts3fixes EditTownMove.cs: edittownmail (default on, EA bug fix), docs/12693",
     "save": "any world",
-    "note": "The played family lives in a house (no apartment, no houseboat), and a free lot of the same size is in town. The home is built anew several times: the objects in it are new ones afterwards. No newspaper in the mailbox. Source EditTownMove.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "The played family lives in a house (no apartment, no houseboat), and a free lot of the same size is in town. The home is built anew several times: the objects in it are new ones afterwards. No newspaper in the mailbox. Source EditTownMove.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2408b).",
     "expect": "The home is built again on its own lot by the game's own steps, then a move to a free lot is cancelled, then the step before a move to another world runs (on its way / on show / newspapers on show in all). off: after the turn the hidden thing is gone and the one on show is a copy, and no pocket has the mail, BROKEN. on: each is there once, and in the end in the pocket, only the bill stays, FIXED.",
     "switches": [
       "edittownmail"
@@ -317183,7 +317183,7 @@
     "bug": "the maid stays at the empty old lot when the house is moved in Edit Town (docs/12693)",
     "fix": "ts3fixes EditTownMove.cs: edittownmaid (default on, EA bug fix), docs/12693",
     "save": "any world",
-    "note": "The played family lives in a house (no apartment, no houseboat), and a free lot of the same size is in town. The home is built anew several times: the objects in it are new ones afterwards. Source EditTownMove.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "The played family lives in a house (no apartment, no houseboat), and a free lot of the same size is in town. The home is built anew several times: the objects in it are new ones afterwards. Source EditTownMove.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2408b).",
     "expect": "The maid is asked for, then the home is moved to a free lot and back by the game's own steps. off: nobody has asked for her at the new lot, BROKEN. on: she is asked for at the new lot and not at the old one, and the other way round after the way back, FIXED.",
     "switches": [
       "edittownmaid"
@@ -317436,7 +317436,7 @@
     "bug": "the match-day car of an athlete goes to the old lot after the house was moved in Edit Town (docs/12693)",
     "fix": "ts3fixes EditTownMove.cs: edittowncar (default on, EA bug fix), docs/12693",
     "save": "any world",
-    "note": "The played family lives in a house (no apartment, no houseboat), and a free lot of the same size is in town. The home is built anew several times: the objects in it are new ones afterwards. A grown Sim who is no elder; a stadium in town. Source EditTownMove.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "The played family lives in a house (no apartment, no houseboat), and a free lot of the same size is in town. The home is built anew several times: the objects in it are new ones afterwards. A grown Sim who is no elder; a stadium in town. Source EditTownMove.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2408b).",
     "expect": "A Sim gets the sports job on a level with matches, then the home is moved to a free lot and back by the game's own steps. The cars are then ordered for the free lot, and nobody is selected on the way back. off: both match cars have the old address each time, BROKEN. on: the new one, FIXED. Both arms: the car of other days has the new address.",
     "switches": [
       "edittowncar"
