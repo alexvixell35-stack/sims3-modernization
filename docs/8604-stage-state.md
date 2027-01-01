@@ -56,7 +56,7 @@ otherwise.
 
 - Cause: a show switches off every lamp of the lot and at the end switches all of them on and to automatic, whatever they were before.
 - When: Hold a show on the stage at home: afterwards all lamps are lit, also those the player had switched off.
-- Fix: lamps under the player's control are noted at the start of the show and set back at its end. Automatic lamps stay as EA leaves them. The note is not saved: a show that goes on after a load ends with EA's lights.
+- Fix: lamps under the player's control are noted at the start of the show and set back at its end. Automatic lamps are not handled here: after a show the game leaves them switched on and marked as set by hand, so they no longer switch themselves (corrected 1 Jan 2027; `showlamps`, docs/12711, #2425, puts that right). The note is not saved: a show that goes on after a load ends with EA's lights.
 
 ## Overlap
 
