@@ -330015,8 +330015,8 @@
     "bug": "When a Sim or pet is removed, everyone in town is walked again for each of its outfits (docs/12588)",
     "fix": "ts3fixes OutfitOnce.cs: outfitonce (default on, EA bug fix), docs/12588",
     "save": "Baseline-SV-Spring",
-    "note": "Bridgeport, simler90's core installed. Built 2026-12-28 from code, proven in game 2026-12-28 (solo-2229a).",
-    "expect": "outfits of 25 Sims asked by EA's rule and by ours: no difference. off: a test pet loses its outfits the old way, 'verdict: BROKEN' (would 120737 up). on: one walk for all of them, 'verdict: FIXED' (answered 120738 up). errors 120741 = 0.",
+    "note": "Bridgeport, simler90's core installed. Built 2026-12-28 from code, proven in game 2026-12-28 (solo-2229a). 'speed' (1 Jan 2027) not yet run in game.",
+    "expect": "outfits of 25 Sims asked by EA's rule and by ours: no difference. off: a test pet loses its outfits the old way, 'verdict: BROKEN' (would 120737 up). on: one walk for all of them, 'verdict: FIXED' (answered 120738 up). errors 120741 = 0. speed: same marks by the list and by the Dictionary, twins (same instance id, other group) never found, the new way not slower for any timed set (usual Sim, richest Sim, sixty): 'verdict: FIXED'; else 'NOT FASTER: <set>'.",
     "switches": [
       "outfitonce"
     ],
@@ -330127,6 +330127,20 @@
         "max": 900,
         "timeoutS": 60,
         "note": "on arm counters"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OutfitonceCheck",
+          "args": [
+            "speed"
+          ]
+        },
+        "mustMatch": "outfitonce speed \\(switch on\\).*twins found 0, differ 0; verdict: FIXED",
+        "max": 1400,
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: every outfit of the town looked for among three timed sets of outfits (about six, the most, sixty), the first version's list against ours: same marks, and not slower for any set"
       }
     ],
     "cleanup": [
@@ -330170,6 +330184,15 @@
         ],
         "noMatch": [
           "outfitonce result (switch on): would 120737=9, answered 120738=7, errors 120741=2, bars 4"
+        ]
+      },
+      "outfitonce speed \\(switch on\\).*twins found 0, differ 0; verdict: FIXED": {
+        "match": [
+          "outfitonce speed (switch on): town 201, outfits 1240, listing the town us 2500; usual Sim 6 keys: us a walk list 400, now 280; richest Sim 14 keys: us a walk list 600, now 290; sixty 60 keys: us a walk list 1500, now 320; found 61, twin keys 60, twins found 0, differ 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "outfitonce speed (switch on): town 201, outfits 1240, listing the town us 2500; usual Sim 6 keys: us a walk list 400, now 280; richest Sim 14 keys: us a walk list 600, now 290; sixty 60 keys: us a walk list 1500, now 320; found 61, twin keys 60, twins found 3, differ 3; verdict: WRONG",
+          "outfitonce speed (switch on): town 201, outfits 1240, listing the town us 2500; usual Sim 6 keys: us a walk list 400, now 500; richest Sim 14 keys: us a walk list 600, now 290; sixty 60 keys: us a walk list 1500, now 320; found 61, twin keys 60, twins found 0, differ 0; verdict: NOT FASTER: usual Sim"
         ]
       }
     }

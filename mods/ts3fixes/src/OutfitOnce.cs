@@ -15,7 +15,12 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         const int kOoSlot = 120737;
-        sealed class OoRun { public SimDescriptionCore Who; public bool Walked, InTown; public List<ResourceKey> Keys; public bool[] Worn; }
+        // First: place in Keys by instance id. Seen: one bit per instance id, which turns away nearly every outfit of the town before the Dictionary is asked.
+        sealed class OoRun
+        {
+            public SimDescriptionCore Who; public bool Walked, InTown; public readonly List<ResourceKey> Keys = new List<ResourceKey>(); public bool[] Worn;
+            public readonly Dictionary<ulong, int> First = new Dictionary<ulong, int>(); public ulong Seen;
+        }
         static OoRun sOoRun;            // the clear function that runs now (they never pause)
         static FieldInfo sOoOutfits, sOoMaternity;
 
@@ -40,28 +45,46 @@ namespace Ts3Fixes
             if (!ShortcutOn("outfitonce")) { c[kOoSlot]++; return before; }
             try
             {
-                OoRun r = new OoRun();
-                r.Who = (SimDescriptionCore)who;
-                r.Keys = new List<ResourceKey>();
-                OoKeys(from.GetValue(who) as Hashtable, r.Keys);
-                r.Worn = new bool[r.Keys.Count];
-                sOoRun = r;
+                sOoRun = OoRunOf((SimDescriptionCore)who, from.GetValue(who) as Hashtable);
             }
             catch (Exception) { c[kOoSlot + 4]++; }
             return before;
         }
 
-        static void OoKeys(Hashtable map, List<ResourceKey> to)
+        static OoRun OoRunOf(SimDescriptionCore who, Hashtable map)
+        {
+            OoRun r = new OoRun();
+            r.Who = who;
+            OoKeys(map, r);
+            r.Worn = new bool[r.Keys.Count];
+            return r;
+        }
+        static void OoKeys(Hashtable map, OoRun r)
         {
             if (map == null) return;
             foreach (object v in map.Values)
             {
                 ArrayList l = v as ArrayList;
                 if (l == null) continue;
-                for (int i = 0; i < l.Count; i++) { SimOutfit o = l[i] as SimOutfit; if (o != null && OoFind(to, o.Key) < 0) to.Add(o.Key); }
+                for (int i = 0; i < l.Count; i++) { SimOutfit o = l[i] as SimOutfit; if (o != null) OoAdd(r, o.Key); }
             }
         }
-        static int OoFind(List<ResourceKey> l, ResourceKey k) { for (int i = 0; i < l.Count; i++) if (l[i] == k) return i; return -1; }
+        static ulong OoBit(ulong id) { return 1UL << (int)((id ^ id >> 32) & 63); }
+        static void OoAdd(OoRun r, ResourceKey k)
+        {
+            if (OoFind(r, k) >= 0) return;
+            if (!r.First.ContainsKey(k.InstanceId)) r.First[k.InstanceId] = r.Keys.Count;
+            r.Seen |= OoBit(k.InstanceId);
+            r.Keys.Add(k);
+        }
+        // the place of this very key (instance, type and group), -1 = not one of this Sim's
+        static int OoFind(OoRun r, ResourceKey k)
+        {
+            int i;
+            if ((r.Seen & OoBit(k.InstanceId)) == 0 || !r.First.TryGetValue(k.InstanceId, out i)) return -1;
+            for (; i < r.Keys.Count; i++) if (r.Keys[i] == k) return i;
+            return -1;
+        }
 
         static void OoMark(Hashtable map, OoRun r)
         {
@@ -70,7 +93,7 @@ namespace Ts3Fixes
             {
                 ArrayList l = v as ArrayList;
                 if (l == null) continue;
-                for (int i = 0; i < l.Count; i++) { int k = OoFind(r.Keys, ((SimOutfit)l[i]).Key); if (k >= 0) r.Worn[k] = true; }
+                for (int i = 0; i < l.Count; i++) { int k = OoFind(r, ((SimOutfit)l[i]).Key); if (k >= 0) r.Worn[k] = true; }
             }
         }
         static bool OoHas(Hashtable map, ResourceKey key)
@@ -88,7 +111,7 @@ namespace Ts3Fixes
         // null = not ours to answer
         static bool? OoWorn(OoRun r, SimOutfit outfit)
         {
-            int k = OoFind(r.Keys, outfit.Key);
+            int k = OoFind(r, outfit.Key);
             if (k < 0) return null;
             if (!r.Walked)
             {
