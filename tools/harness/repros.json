@@ -316926,6 +316926,1301 @@
     }
   },
   {
+    "id": "scandone-force",
+    "bug": "a Sim scanned by a Plumbot keeps standing there when the scan is over (docs/12732)",
+    "fix": "ts3fixes RestSpots.cs: scandone (default on, EA bug fix), docs/12732",
+    "save": "any world",
+    "note": "Into the Future (EP11) installed, free ground outside on the home lot. A Plumbot and a Sim are made in the family. Source RestSpots.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A Plumbot scans a Sim, from the order to the end. 10 minutes later, off: the Sim still has the order to be scanned, BROKEN. on: it is gone, FIXED. In both arms the order of another scan stays when a scan is cleaned up.",
+    "switches": [
+      "scandone"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scandone": false
+        },
+        "mustMatch": "\"scandone\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScanDoneCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "Plumbot and Sim ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScanDoneCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "scan ordered True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ScanDoneCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScanDoneCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScanDoneCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScanDoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scandone": true
+        },
+        "mustMatch": "\"scandone\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScanDoneCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "Plumbot and Sim ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScanDoneCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "scan ordered True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ScanDoneCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScanDoneCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScanDoneCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScanDoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScanDoneCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scandone": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "scandone look (switch off): the scan played True; 10 minutes after it the other Sim still waits to be scanned True; the order of another scan stays True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "scandone look (switch on): the scan played True; 10 minutes after it the other Sim still waits to be scanned False; the order of another scan stays True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "scandone result (switch off): would 124160=1, done 124161=0, errors 124162=0"
+        ],
+        "noMatch": [
+          "scandone result (switch off): would 124160=0, done 124161=0, errors 124162=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "scandone look (switch on): the scan played True; 10 minutes after it the other Sim still waits to be scanned False; the order of another scan stays True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "scandone look (switch on): the scan played True; 10 minutes after it the other Sim still waits to be scanned False; the order of another scan stays True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "scandone result (switch on): would 124160=0, done 124161=1, errors 124162=0"
+        ],
+        "noMatch": [
+          "scandone result (switch on): would 124160=0, done 124161=1, errors 124162=2",
+          "scandone result (switch on): would 124160=0, done 124161=0, errors 124162=0"
+        ]
+      },
+      "Plumbot and Sim ready True": {
+        "match": [
+          "scandone make (switch off): Plumbot and Sim ready True"
+        ],
+        "noMatch": [
+          "scandone make (switch off): not found"
+        ]
+      },
+      "scan ordered True": {
+        "match": [
+          "scandone start (switch off): scan ordered True"
+        ],
+        "noMatch": [
+          "scandone start (switch off): not found"
+        ]
+      },
+      "taken away": {
+        "match": [
+          "scandone clean (switch off): taken away"
+        ],
+        "noMatch": [
+          "scandone clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "petnewbed-force",
+    "bug": "after a move a pet walks to the old house to lie down (docs/12732)",
+    "fix": "ts3fixes RestSpots.cs: petnewbed (default on, EA bug fix), docs/12732",
+    "save": "any world",
+    "note": "Pets (EP5) installed, another lot in town, free ground outside on the home lot. A dog and a horse are made in the family. The chance to use the favourite spot is 100 % for the test and is put back. Source RestSpots.cs. Expected counts: off would 2, on done 2. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A dog and a horse at home have their favourite sleeping spot on the nearest other lot, as after a move. The dog lies down of its own will, the horse is told to nap. off: both set out for the other lot, BROKEN. on: both lie down at home, FIXED.",
+    "switches": [
+      "petnewbed"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petnewbed": false
+        },
+        "mustMatch": "\"petnewbed\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetNewBedCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "dog and horse ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetNewBedCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "both told to lie down True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetNewBedCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 90,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetNewBedCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetNewBedCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetNewBedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petnewbed": true
+        },
+        "mustMatch": "\"petnewbed\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetNewBedCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "dog and horse ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetNewBedCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "both told to lie down True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PetNewBedCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 90,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetNewBedCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetNewBedCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetNewBedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetNewBedCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petnewbed": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "petnewbed look (switch off): the dog lies down at the old house, the horse naps at the old house; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "petnewbed look (switch on): the dog lies down at home, the horse naps at home; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petnewbed result (switch off): would 124170=1, done 124171=0, errors 124172=0"
+        ],
+        "noMatch": [
+          "petnewbed result (switch off): would 124170=0, done 124171=0, errors 124172=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "petnewbed look (switch on): the dog lies down at home, the horse naps at home; verdict: FIXED"
+        ],
+        "noMatch": [
+          "petnewbed look (switch on): the dog lies down at home, the horse naps at home; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "petnewbed result (switch on): would 124170=0, done 124171=1, errors 124172=0"
+        ],
+        "noMatch": [
+          "petnewbed result (switch on): would 124170=0, done 124171=1, errors 124172=2",
+          "petnewbed result (switch on): would 124170=0, done 124171=0, errors 124172=0"
+        ]
+      },
+      "dog and horse ready True": {
+        "match": [
+          "petnewbed make (switch off): dog and horse ready True"
+        ],
+        "noMatch": [
+          "petnewbed make (switch off): not found"
+        ]
+      },
+      "both told to lie down True": {
+        "match": [
+          "petnewbed start (switch off): both told to lie down True"
+        ],
+        "noMatch": [
+          "petnewbed start (switch off): not found"
+        ]
+      },
+      "taken away": {
+        "match": [
+          "petnewbed clean (switch off): taken away"
+        ],
+        "noMatch": [
+          "petnewbed clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "freerein-force",
+    "bug": "the player's order Give Free Rein vanishes when one idea of the horse fails (docs/12732)",
+    "fix": "ts3fixes RestSpots.cs: freerein (default on, EA bug fix), docs/12732",
+    "save": "any world",
+    "note": "Pets (EP5) installed, free will of pets at its highest, free ground outside on the home lot. A rider and a horse are made in the family. Source RestSpots.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A rider gives free rein by order. The horse gets the idea to look at a thing that no way leads to. off: free rein is gone, BROKEN. on: it goes on, FIXED. In both arms it is over after the player cancels it.",
+    "switches": [
+      "freerein"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "freerein": false
+        },
+        "mustMatch": "\"freerein\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeReinCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "rider and horse ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeReinCheck",
+          "args": [
+            "mount"
+          ]
+        },
+        "mustMatch": "mounting ordered True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 30,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeReinCheck",
+          "args": [
+            "ride"
+          ]
+        },
+        "mustMatch": "free rein ordered True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 8,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeReinCheck",
+          "args": [
+            "idea"
+          ]
+        },
+        "mustMatch": "idea given True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 8,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FreeReinCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeReinCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeReinCheck",
+          "args": [
+            "cancel"
+          ]
+        },
+        "mustMatch": "cancelled by the player",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeReinCheck",
+          "args": [
+            "over"
+          ]
+        },
+        "mustMatch": "free rein over True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeReinCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeReinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "freerein": true
+        },
+        "mustMatch": "\"freerein\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeReinCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "rider and horse ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeReinCheck",
+          "args": [
+            "mount"
+          ]
+        },
+        "mustMatch": "mounting ordered True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 30,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeReinCheck",
+          "args": [
+            "ride"
+          ]
+        },
+        "mustMatch": "free rein ordered True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 8,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeReinCheck",
+          "args": [
+            "idea"
+          ]
+        },
+        "mustMatch": "idea given True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 8,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FreeReinCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeReinCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeReinCheck",
+          "args": [
+            "cancel"
+          ]
+        },
+        "mustMatch": "cancelled by the player",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeReinCheck",
+          "args": [
+            "over"
+          ]
+        },
+        "mustMatch": "free rein over True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeReinCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeReinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FreeReinCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "freerein": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "freerein look (switch off): the horse's idea failed; free rein goes on False, the rider is on the horse True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "freerein look (switch on): the horse's idea failed; free rein goes on True, the rider is on the horse True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "freerein result (switch off): would 124180=1, done 124181=0, errors 124182=0"
+        ],
+        "noMatch": [
+          "freerein result (switch off): would 124180=0, done 124181=0, errors 124182=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "freerein look (switch on): the horse's idea failed; free rein goes on True, the rider is on the horse True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "freerein look (switch on): the horse's idea failed; free rein goes on True, the rider is on the horse True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "freerein result (switch on): would 124180=0, done 124181=1, errors 124182=0"
+        ],
+        "noMatch": [
+          "freerein result (switch on): would 124180=0, done 124181=1, errors 124182=2",
+          "freerein result (switch on): would 124180=0, done 124181=0, errors 124182=0"
+        ]
+      },
+      "rider and horse ready True": {
+        "match": [
+          "freerein make (switch off): rider and horse ready True"
+        ],
+        "noMatch": [
+          "freerein make (switch off): not found"
+        ]
+      },
+      "mounting ordered True": {
+        "match": [
+          "freerein mount (switch off): mounting ordered True"
+        ],
+        "noMatch": [
+          "freerein mount (switch off): not found"
+        ]
+      },
+      "free rein ordered True": {
+        "match": [
+          "freerein ride (switch off): free rein ordered True"
+        ],
+        "noMatch": [
+          "freerein ride (switch off): not found"
+        ]
+      },
+      "idea given True": {
+        "match": [
+          "freerein idea (switch off): idea given True"
+        ],
+        "noMatch": [
+          "freerein idea (switch off): not found"
+        ]
+      },
+      "cancelled by the player": {
+        "match": [
+          "freerein cancel (switch off): cancelled by the player"
+        ],
+        "noMatch": [
+          "freerein cancel (switch off): not found"
+        ]
+      },
+      "free rein over True": {
+        "match": [
+          "freerein over (switch off): free rein over True"
+        ],
+        "noMatch": [
+          "freerein over (switch off): not found"
+        ]
+      },
+      "taken away": {
+        "match": [
+          "freerein clean (switch off): taken away"
+        ],
+        "noMatch": [
+          "freerein clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

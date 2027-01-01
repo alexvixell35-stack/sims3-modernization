@@ -764,6 +764,10 @@ RxDanceHook.ExitHook,MusicalInstrument,RemoveEnjoyingMusicCallback,Reactions.cs,
 RxInterviewHook.LoopHook,Sim.Interview,LoopDel,Reactions.cs,LoopOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"
 RxMournHook.ReactHook,Urnstone,UrnstoneHeartBrokenReaction,Reactions.cs,ReactOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"
 RxHbTravelHook.AddHook,BuffHeartBroken,OnAddition,Reactions.cs,AddOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"
+RtksHook.CleanHook,Sim.RobotScan,Cleanup,RestSpots.cs,CleanOrig,yes,Sim+RobotScan::Cleanup > InteractionInstance::Cleanup > .. 2 .. > StateMachineClient::RequestState,RestSpots,"keep, stub remap (SavedStacks.cs)"
+RtkbNapHook.RunHook,Sim.HorseNap,Run,RestSpots.cs,RunOrig,yes,Sim+HorseNap::Run > InteractionInstance::AnimateSim > StateMachineClient::RequestState,RestSpots,"keep, stub remap (SavedStacks.cs)"
+RtkbLieHook.JigHook,PetSurfacePosture.LayDownHere,CreateAndRouteToJig,RestSpots.cs,JigOrig,yes,PetSurfacePosture+LayDownHere::CreateAndRouteToJig > ScubaBuoy::AddToWorld > ScubaBuoy::StartUpStateMachine > StateMachineClient::RequestState,RestSpots,"keep, stub remap (SavedStacks.cs)"
+RtkrQueueHook.CleanHook,InteractionQueue,CleanupInteraction,RestSpots.cs,CleanOrig,yes,InteractionQueue::CleanupInteraction > Harvester+Harvest::Cleanup > StateMachineClient::RequestState,RestSpots,"keep, stub remap (SavedStacks.cs)"
 SnOneHook.WriteHook,one,Write,SaveNames.cs,WriteOrig,no,"read by hand in the IL: the save serializer, no sleep below it",swapdelegates: names in saves,keep
 SnManyHook.WriteHook,many,Write,SaveNames.cs,WriteOrig,no,"read by hand in the IL: the save serializer, no sleep below it",swapdelegates: names in saves,keep
 SnOneHook.PrecreateHook,one,Precreate,SaveNames.cs,PrecreateOrig,no,"read by hand in the IL: the save serializer, no sleep below it",swapdelegates: names in saves,keep

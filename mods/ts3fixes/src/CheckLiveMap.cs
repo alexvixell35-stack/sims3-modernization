@@ -410,6 +410,7 @@ namespace Ts3Fixes
                 case "foreigndead": return EpLive(typeof(ForeignDeadHook), 1);
                 case "frankentopicbot": return EpJoin(EpLive(typeof(SavGetHook), 1), EpLive(typeof(SavJuicedHook), 2));
                 case "frankentopicbothh": return EpJoin(EpLive(typeof(SavGetHook), 1), EpLive(typeof(SavJuicedHook), 2));
+                case "freerein": return EpJoin(EpJoin(EpLive(typeof(RtkbLieHook), 1), EpLive(typeof(RtkbNapHook), 0)), EpLive(typeof(RtkrQueueHook), 1));
                 case "freshclothingresume": return EpLive(typeof(BFcHook), 1, "sFcMap", sFcMap, null);
                 case "fridgeff": return EpJoin(EpLive(typeof(FfHaveHook), 1, "sFfThing", sFfThing, null), EpLive(typeof(FfLeftHook), 0, "sFfChosen", sFfChosen, null));
                 case "fridgefflog": return EpJoin(EpLive(typeof(FfHaveHook), 1, "sFfThing", sFfThing, null), EpLive(typeof(FfLeftHook), 0, "sFfChosen", sFfChosen, null));
@@ -805,6 +806,7 @@ namespace Ts3Fixes
                 case "petfoodtest": return EpLive(typeof(PftHook), 1);
                 case "petharvestvfx": return EpLive(typeof(B13PvHook), 2);
                 case "petidletrace": return EpLive(typeof(PtHook), 0);
+                case "petnewbed": return EpJoin(EpJoin(EpLive(typeof(RtkbLieHook), 1), EpLive(typeof(RtkbNapHook), 0)), EpLive(typeof(RtkrQueueHook), 1));
                 case "petpoolghost": return EpLive(typeof(BPgHook), 1, "sPpgIds", sPpgIds, null);
                 case "petpoolorphan": return EpLive(typeof(PetPoolOrphanHook), 2);
                 case "petpuddletile": return EpLive(typeof(PetPuddleHook), 2);
@@ -966,6 +968,7 @@ namespace Ts3Fixes
                 case "savedstacks": return EpLive(typeof(SavedStackHook), 1);
                 case "savestackdump": return EpLive(typeof(SmReadHook), 3);
                 case "savestackmap": return EpLive(typeof(SmWriteHook), 1);
+                case "scandone": return EpJoin(EpJoin(EpJoin(EpLive(typeof(RtkbLieHook), 1), EpLive(typeof(RtkbNapHook), 0)), EpLive(typeof(RtkrQueueHook), 1)), EpLive(typeof(RtksHook), 0, "sRtksJig", sRtksJig, null));
                 case "scarepriority": return EpJoin(EpJoin(EpLive(typeof(SpMegaHook), 0), EpLive(typeof(SpScareHook), 0)), EpLive(typeof(SpShockHook), 0));
                 case "scavengernolot": return EpLive(typeof(BScHook), 1);
                 case "schoolbusskip": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CprHorseHook), 0), EpLive(typeof(CprSchoolHook), 0)), EpLive(typeof(CprSkipHook), 0)), EpLive(typeof(CprTeenHook), 0, "sCprPickUp", sCprPickUp, null)), EpLive(typeof(CprWorkHook), 0));
