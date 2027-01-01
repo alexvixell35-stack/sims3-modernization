@@ -1,6 +1,6 @@
 # 12701. What a trip, a move, a shoot-out and a contest leave behind (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/ChipsStay.cs`, checks in `ChipsStayChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-01a and multi-03a). Source `mods/ts3fixes/src/ChipsStay.cs`, checks in `ChipsStayChecks.cs`. No tuning file changes, nothing new in a save.
 Four bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -48,3 +48,16 @@ In the vault the game sorts the lowest score first, which is another bug (`vault
 `splitrelic-force`: a claimed axe on the home lot, and the game's own event for one grown Sim who moves to another household. Nobody really moves.
 `soccertickets-force`: the payment that `Run` makes, for four scores. The home lot counts as a festival lot for that moment.
 `contestlist-force`: an arboretum and a vault in no world, two family Sims on each list, one with the contest as his first order. Then the contest closes while the cancelled one still has the order, once just cancelled and once walking out. Then the clock goes a day on, and back. The states of the orders are set by hand.
+
+## Result (2027-01-01, run multi-01a and multi-03a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `chipsstay` | When a copy of a trait chip goes, a Plumbot loses the trait, the learned skill, the wish and the name of the chip still inside | All stay. Taking the chip out still works, and an old save gets the wish back after loading |
+| `soccertickets` | A shoot-out broken off before the first kick pays both 10 festival tickets, one broken off at 1:0 pays 25 and 5 | Nothing. A full match pays as before (10 and 10 for a draw, 25 and 5 for a win) |
+| `splitrelic` | A move breaks off with an error when the mover owns a relic that stands in the world | The move goes on and the family keeps the relic |
+| `contestlist` | Who cancels stays on the list of the arboretum and vault contest, and neither can enter the next day | Taken off the list, both may enter the next day. Who finished still counts |
+
+Forced: the game's own code was called with test Sims and objects. No whole match or contest was played.

@@ -316930,7 +316930,7 @@
     "bug": "a Plumbot who comes home from a trip loses what his chips give (docs/12701)",
     "fix": "ts3fixes ChipsStay.cs: chipsstay (default on, EA bug fix), docs/12701",
     "save": "any world",
-    "note": "Into the Future (EP11) installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future (EP11) installed. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01a and multi-03a).",
     "expect": "A Plumbot with the chips Cleaner, Ability to Learn and Sentience, a cooking skill, a lifetime wish and a new name; a copy with the same number is thrown away. off: all five are gone, BROKEN. on: all five are there, FIXED. Then his wish is ended as in an older save: off it stays gone, on the same wish is back. Both arms: his own chips still take their effects along when they are thrown away with him.",
     "switches": [
       "chipsstay"
@@ -317157,7 +317157,7 @@
     "bug": "moving a part of the family out breaks off when a claimed Pangu's Axe stands in the world (docs/12701)",
     "fix": "ts3fixes ChipsStay.cs: splitrelic (default on, EA bug fix), docs/12701",
     "save": "any world",
-    "note": "World Adventures (EP1) installed. The selected family has two Sims or more, one of them grown, and no Pangu's Axe; another household is in town. Built 2026-12-31 from code, not yet run in game.",
+    "note": "World Adventures (EP1) installed. The selected family has two Sims or more, one of them grown, and no Pangu's Axe; another household is in town. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01a and multi-03a).",
     "expect": "The owner of an axe on the home lot moves out. off: the event ends with NullReferenceException, BROKEN. on: it goes on, and a Sim who stays owns the axe, FIXED. Both arms: an axe in the pocket goes to the family inventory.",
     "switches": [
       "splitrelic"
@@ -317322,7 +317322,7 @@
     "bug": "a shoot-out that was cancelled pays festival tickets (docs/12701)",
     "fix": "ts3fixes ChipsStay.cs: soccertickets (default on, EA bug fix), docs/12701",
     "save": "any world",
-    "note": "Seasons (EP8) installed. Two Sims of the selected family are in the world with room in the inventory. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Seasons (EP8) installed. Two Sims of the selected family are in the world with room in the inventory. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01a and multi-03a).",
     "expect": "Four scores are paid out. off: 0:0 pays like a draw and 1:0 like a win, BROKEN. on: both pay nothing, FIXED. Both arms: full matches pay as before.",
     "switches": [
       "soccertickets"
@@ -317503,7 +317503,7 @@
     "bug": "a Sim who was called away from a contest stays on its list (docs/12701)",
     "fix": "ts3fixes ChipsStay.cs: contestlist (default on, EA bug fix), docs/12701",
     "save": "any world",
-    "note": "Supernatural (EP7) installed. Two Sims of the selected family are in the world. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Supernatural (EP7) installed. Two Sims of the selected family are in the world. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01a and multi-03a).",
     "expect": "Two Sims on the list, one inside and one cancelled; then the contest closes while the cancelled one is still walking out; then a day later. off: the cancelled one is still listed, the other is second, and the next day both are still listed, BROKEN. on: he is off the list, the other is first, and the next day the list is empty, FIXED.",
     "switches": [
       "contestlist"
