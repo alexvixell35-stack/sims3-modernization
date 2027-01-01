@@ -316930,7 +316930,7 @@
     "bug": "a Sim whose walk was cut off without waking him stands still for hours (docs/12713)",
     "fix": "ts3fixes FrozenWalk.cs: frozenwalk (default on, EA bug fix), docs/12713",
     "save": "any world",
-    "note": "A grown Sim of the family is at home and has 4 to 12 m of room to walk. The check clears the orders of the grown Sims at home. Time must run. Built 2026-12-31 from code. 2027-01-01: off arm, first half BROKEN in game; the rest not yet run.",
+    "note": "A grown Sim of the family is at home and has 4 to 12 m of room to walk. The check clears the orders of the grown Sims at home. Time must run. Built 2026-12-31 from code. Built, proven in game 2027-01-01 (multi-05a).",
     "expect": "A Sim walks, and his routing part is reset alone. off: the walk still sleeps after two looks, BROKEN. on: it has ended as a failed walk, without an exception, FIXED. Then the same with a second walk of the Sim before the looks.",
     "switches": [
       "frozenwalk"

@@ -1,6 +1,6 @@
 # 12713. A walk that was cut off without waking the Sim (2027-01-01)
 
-Status: built from code. In game only the fault is shown so far: with the switch off the forced walk still slept after 31 sim-minutes (Sunset Valley, 1 January 2027). The fix itself is NOT YET PROVEN in game. Source `mods/ts3fixes/src/FrozenWalk.cs`, check `FrozenWalkChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
+Status: proven in game 2027-01-01 (forced run multi-05a). Source `mods/ts3fixes/src/FrozenWalk.cs`, check `FrozenWalkChecks.cs`. No tuning file changes, nothing new in a save. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -44,3 +44,13 @@ Not covered:
 ## Test
 
 `frozenwalk-force`: a grown Sim of the family walks a few metres, and as soon as the walk sleeps `RoutingComponent.OnReset` is called alone. Then the same again, with a second walk of the Sim before the looks. Before every walk the check clears the Sim's exit reasons, as EA does before every order: a cancelled order leaves `UserCanceled` on him, and then each walk ends before it sleeps. The check makes the frozen state. It does not show what makes it in play.
+
+## Result (2027-01-01, run multi-05a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `frozenwalk` | His list of walks is emptied. 10 and 12 sim-minutes later the Sim is still asleep in the walk | After 9 and 12 sim-minutes the walk has ended as a failed one, without an error. Also right after a second walk |
+
+Forced: only the routing part of a walking Sim was reset, as is suspected of ErrorTrap. What empties the list in a real game is still not shown.
