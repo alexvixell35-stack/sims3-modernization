@@ -58,7 +58,7 @@ namespace Ts3Agent
         static InteractionInstance sFwtqOrder, sFwtqFirst;
         static readonly List<GameObject> sFwtqHeld = new List<GameObject>();
         static bool sFwtqBug, sFwtqDone, sFwtqReleased;
-        static string sFwtqWhat;
+        static string sFwtqWhat, sFwtqWhy = "";
         static Sim sFwtqKeepSim, sFwtqKeepHolder;
         static GameObject sFwtqKeepObj;
         static Vector3 sFwtqFrom, sFwtqFromSim;
@@ -253,8 +253,10 @@ namespace Ts3Agent
                 float min = (SimClock.CurrentTicks - sFwtqSince) / (float)minute;
                 sFwtqWhat = cook ? "a cook with a pan is sent to a busy stove" + (sFwtqFree != null ? ", another one is free" : "") + ": pan on a stove " + there + ", on the other one " + (sFwtqFree != null && object.ReferenceEquals(sFwtqPan.Parent, sFwtqFree)) + ", after " + (int)min + " minutes" + (sFwtqAgain > 0 ? ", busy stove taken again " + sFwtqAgain + " times" : "")
                     : "a second Sim is ordered to a busy shower: got his turn " + there + ", after " + (int)min + " minutes";
+                sFwtqWhat += " (busy one let go " + sFwtqReleased + ", exit reason " + sFwtqSim.ExitReason + ", before: " + sFwtqWhy + ")";
             }
             if (!sFwtqDone) r["why"] = "the second Sim does " + (sFwtqSim.CurrentInteraction == null ? "nothing" : sFwtqSim.CurrentInteraction.GetType().Name) + ", walks " + sFwtqSim.IsRouting + ", " + (int)(sFwtqSim.Position - sFwtqObj.Position).Length() + " m away";
+            if (!sFwtqDone) sFwtqWhy = (string)r["why"];
             r["ready"] = sFwtqDone; r["released"] = sFwtqReleased; r["there"] = there; r["gone"] = gone;
             return r;
         }
@@ -418,7 +420,7 @@ namespace Ts3Agent
             }
             sFwtqMoved = false; sFwtqHygiene = null; sFwtqTries = 0; sFwtqPolls = 0;
             sFwtqSim = null; sFwtqHolder = null; sFwtqLot = null; sFwtqObj = null; sFwtqFree = null; sFwtqPan = null; sFwtqOrder = null; sFwtqFirst = null;
-            sFwtqBug = false; sFwtqDone = false; sFwtqReleased = false; sFwtqWhat = null; sFwtqSince = 0; sFwtqBegan = 0;
+            sFwtqBug = false; sFwtqDone = false; sFwtqReleased = false; sFwtqWhat = null; sFwtqWhy = ""; sFwtqSince = 0; sFwtqBegan = 0;
             sFwtqSet = false; sFwtqBase = null;
         }
     }

@@ -188,15 +188,21 @@ namespace Ts3Fixes
             }
         }
 
+        static List<GameObject> WtuFreeTwins(Sim s, GameObject t, GameObject[] all)
+        {
+            List<GameObject> free = new List<GameObject>();
+            foreach (GameObject o in all) if (!object.ReferenceEquals(o, t) && WtuTwinFree(s, o)) free.Add(o);
+            WtuDropClaimed(free, s);
+            return free;
+        }
+
         // The nearest free one of the same kind on the lot whose own test passes and whose route plan succeeds.
         static InteractionInstance WtuFindTwin(Sim s, InteractionInstance ia, GameObject t)
         {
             Lot lot = t.LotCurrent;
             GameObject[] all = lot == null || lot.IsWorldLot ? null : LswObjects(lot, WtuKind(t, ia));
             if (all == null) return null;
-            List<GameObject> free = new List<GameObject>();
-            foreach (GameObject o in all) if (!object.ReferenceEquals(o, t) && WtuTwinFree(s, o)) free.Add(o);
-            WtuDropClaimed(free, s);
+            List<GameObject> free = WtuFreeTwins(s, t, all);
             free.Sort(delegate (GameObject a, GameObject b) { return WtuRank(s, t, a).CompareTo(WtuRank(s, t, b)); });
             foreach (GameObject o in free)
             {

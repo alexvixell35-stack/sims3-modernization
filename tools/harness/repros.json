@@ -330011,313 +330011,376 @@
     "cleanup": []
   },
   {
-    "id": "evictwait-force",
-    "bug": "these objects join the line with a flag that ends the wait in its first round when the Sim in front has an order of the same rank. The waiting time EA wrote for them is only used against Sims with a lower rank (docs/12170)",
-    "fix": "ts3fixes WaitTurn.cs: evictwait (default on, EA bug fix), docs/12170",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Two Sims of the family are ordered to the same shower: the second one walks there, shakes his head and drops the order. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 112000 up). on: 'verdict: FIXED' (fixed 112001 up). errors 112002 = 0.",
-    "switches": [
-      "evictwait"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
+      "id": "evictwait-force",
+      "bug": "these objects join the line with a flag that ends the wait in its first round when the Sim in front has an order of the same rank. The waiting time EA wrote for them is only used against Sims with a lower rank (docs/12170)",
+      "fix": "ts3fixes WaitTurn.cs: evictwait (default on, EA bug fix), docs/12170",
+      "save": "Baseline-BP-Spring",
+      "note": "Case trace: Two Sims of the family are ordered to the same shower: the second one walks there, shakes his head and drops the order. Built 2026-12-22 from code, not yet run in game.",
+      "expect": "off: 'verdict: BROKEN' (would 112000 up). on: 'verdict: FIXED' (fixed 112001 up). errors 112002 = 0.",
+      "switches": [
+        "evictwait"
+      ],
+      "steps": [
+        {
+          "cmd": "clock_hour",
+          "args": {
+            "hour": 10
+          },
+          "setup": true,
+          "waitS": 1,
+          "note": "daytime, Sims instantiated"
         },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
+        {
+          "cmd": "set_speed",
+          "args": {
+            "speed": "normal"
+          },
+          "waitS": 1,
+          "setup": true
         },
-        "waitS": 1,
-        "setup": true
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "evictwait": false
+        {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.EvictwaitCheck",
+            "args": [
+              "twinmake"
+            ]
+          },
+          "note": "two more showers on the lot",
+          "waitS": 3,
+          "timeoutS": 30,
+          "mustMatch": "two showers made, ready True"
         },
-        "mustMatch": "\"evictwait\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "evictwait_force",
-        "args": {
-          "op": "setup"
+        {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.EvictwaitCheck",
+            "args": [
+              "twins"
+            ]
+          },
+          "note": "the free ones, one of them ordered by another Sim",
+          "waitS": 1,
+          "timeoutS": 30,
+          "mustMatch": "evictwait twins: .*verdict: FIXED"
         },
-        "waitS": 2,
-        "note": "off arm: the first Sim is ordered to take a shower at home"
-      },
-      {
-        "cmd": "evictwait_force",
-        "args": {
-          "op": "do",
-          "what": "first"
+        {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.EvictwaitCheck",
+            "args": [
+              "twinclean"
+            ]
+          },
+          "note": "the showers are taken away",
+          "waitS": 1,
+          "timeoutS": 30,
+          "mustMatch": "taken away"
         },
-        "waitS": 1,
-        "note": "the first Sim is in the shower",
-        "until": {
+        {
+          "cmd": "patches",
+          "args": {
+            "evictwait": false
+          },
+          "mustMatch": "\"evictwait\":false",
+          "waitS": 1,
+          "note": "arm off"
+        },
+        {
+          "cmd": "evictwait_force",
+          "args": {
+            "op": "setup"
+          },
+          "waitS": 2,
+          "note": "off arm: the first Sim is ordered to take a shower at home"
+        },
+        {
           "cmd": "evictwait_force",
           "args": {
             "op": "do",
             "what": "first"
           },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 150
-        }
-      },
-      {
-        "cmd": "evictwait_force",
-        "args": {
-          "op": "trigger"
+          "waitS": 1,
+          "note": "the first Sim is in the shower",
+          "until": {
+            "cmd": "evictwait_force",
+            "args": {
+              "op": "do",
+              "what": "first"
+            },
+            "all": [
+              {
+                "path": "ready",
+                "equals": true
+              }
+            ],
+            "everyS": 1,
+            "maxS": 150
+          }
         },
-        "waitS": 1,
-        "note": "off arm: the active Sim is ordered to the same shower; five minutes later the first one is told to stop"
-      },
-      {
-        "cmd": "evictwait_force",
-        "args": {
-          "op": "do",
-          "what": "end"
+        {
+          "cmd": "evictwait_force",
+          "args": {
+            "op": "trigger"
+          },
+          "waitS": 1,
+          "note": "off arm: the active Sim is ordered to the same shower; five minutes later the first one is told to stop"
         },
-        "waitS": 1,
-        "note": "the order ends",
-        "until": {
+        {
           "cmd": "evictwait_force",
           "args": {
             "op": "do",
             "what": "end"
           },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 150
-        }
-      },
-      {
-        "cmd": "evictwait_force",
-        "args": {
-          "op": "read"
+          "waitS": 1,
+          "note": "the order ends",
+          "until": {
+            "cmd": "evictwait_force",
+            "args": {
+              "op": "do",
+              "what": "end"
+            },
+            "all": [
+              {
+                "path": "ready",
+                "equals": true
+              }
+            ],
+            "everyS": 1,
+            "maxS": 150
+          }
         },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.EvictwaitCheck",
-          "args": [
-            "result"
-          ]
+        {
+          "cmd": "evictwait_force",
+          "args": {
+            "op": "read"
+          },
+          "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+          "note": "off arm verdict"
         },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "evictwait_force",
-        "args": {
-          "op": "undo"
+        {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.EvictwaitCheck",
+            "args": [
+              "result"
+            ]
+          },
+          "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+          "note": "off arm counters (also written to ts3native.log)"
         },
-        "waitS": 5,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "evictwait": true
+        {
+          "cmd": "evictwait_force",
+          "args": {
+            "op": "undo"
+          },
+          "waitS": 5,
+          "note": "off arm: undo the setup"
         },
-        "mustMatch": "\"evictwait\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "evictwait_force",
-        "args": {
-          "op": "setup"
+        {
+          "cmd": "patches",
+          "args": {
+            "evictwait": true
+          },
+          "mustMatch": "\"evictwait\":true",
+          "waitS": 1,
+          "note": "arm on"
         },
-        "waitS": 2,
-        "note": "on arm: the first Sim is ordered to take a shower at home"
-      },
-      {
-        "cmd": "evictwait_force",
-        "args": {
-          "op": "do",
-          "what": "first"
+        {
+          "cmd": "evictwait_force",
+          "args": {
+            "op": "setup"
+          },
+          "waitS": 2,
+          "note": "on arm: the first Sim is ordered to take a shower at home"
         },
-        "waitS": 1,
-        "note": "the first Sim is in the shower",
-        "until": {
+        {
           "cmd": "evictwait_force",
           "args": {
             "op": "do",
             "what": "first"
           },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 150
-        }
-      },
-      {
-        "cmd": "evictwait_force",
-        "args": {
-          "op": "trigger"
+          "waitS": 1,
+          "note": "the first Sim is in the shower",
+          "until": {
+            "cmd": "evictwait_force",
+            "args": {
+              "op": "do",
+              "what": "first"
+            },
+            "all": [
+              {
+                "path": "ready",
+                "equals": true
+              }
+            ],
+            "everyS": 1,
+            "maxS": 150
+          }
         },
-        "waitS": 1,
-        "note": "on arm: the active Sim is ordered to the same shower; five minutes later the first one is told to stop"
-      },
-      {
-        "cmd": "evictwait_force",
-        "args": {
-          "op": "do",
-          "what": "end"
+        {
+          "cmd": "evictwait_force",
+          "args": {
+            "op": "trigger"
+          },
+          "waitS": 1,
+          "note": "on arm: the active Sim is ordered to the same shower; five minutes later the first one is told to stop"
         },
-        "waitS": 1,
-        "note": "the order ends",
-        "until": {
+        {
           "cmd": "evictwait_force",
           "args": {
             "op": "do",
             "what": "end"
           },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 150
-        }
-      },
-      {
-        "cmd": "evictwait_force",
-        "args": {
-          "op": "read"
+          "waitS": 1,
+          "note": "the order ends",
+          "until": {
+            "cmd": "evictwait_force",
+            "args": {
+              "op": "do",
+              "what": "end"
+            },
+            "all": [
+              {
+                "path": "ready",
+                "equals": true
+              }
+            ],
+            "everyS": 1,
+            "maxS": 150
+          }
         },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.EvictwaitCheck",
-          "args": [
-            "result"
+        {
+          "cmd": "evictwait_force",
+          "args": {
+            "op": "read"
+          },
+          "mustMatch": "\\(switch on\\).*verdict: FIXED",
+          "note": "on arm verdict"
+        },
+        {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.EvictwaitCheck",
+            "args": [
+              "result"
+            ]
+          },
+          "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+          "note": "on arm counters (also written to ts3native.log)"
+        },
+        {
+          "cmd": "evictwait_force",
+          "args": {
+            "op": "undo"
+          },
+          "waitS": 5,
+          "note": "on arm: undo the setup"
+        },
+        {
+          "cmd": "patches",
+          "args": {
+            "evictwait": true
+          },
+          "note": "switch back to the default"
+        }
+      ],
+      "cleanup": [
+        {
+          "cmd": "patches",
+          "args": {
+            "evictwait": true
+          },
+          "note": "switch back to the default"
+        },
+        {
+          "cmd": "evictwait_force",
+          "args": {
+            "op": "undo"
+          },
+          "note": "undo the setup"
+        }
+      ],
+      "regexCases": {
+        "\\(switch off\\).*verdict: BROKEN": {
+          "match": [
+            "{\"line\": \"evictwait force (switch off): a second Sim is ordered to a busy shower: got his turn False, after 2 minutes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          ],
+          "noMatch": [
+            "{\"line\": \"evictwait force (switch on): a second Sim is ordered to a busy shower: got his turn False, after 2 minutes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+            "{\"line\": \"evictwait force (switch off): a second Sim is ordered to a busy shower: got his turn False, after 2 minutes; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
           ]
         },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "evictwait_force",
-        "args": {
-          "op": "undo"
+        "\\(switch on\\).*verdict: FIXED": {
+          "match": [
+            "{\"line\": \"evictwait force (switch on): a second Sim is ordered to a busy shower: got his turn False, after 2 minutes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          ],
+          "noMatch": [
+            "{\"line\": \"evictwait force (switch off): a second Sim is ordered to a busy shower: got his turn False, after 2 minutes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+            "{\"line\": \"evictwait force (switch on): a second Sim is ordered to a busy shower: got his turn False, after 2 minutes; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          ]
         },
-        "waitS": 5,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "evictwait": true
+        "\"evictwait\":false": {
+          "match": [
+            "{\"evictwait\":false,\"x\":true}"
+          ],
+          "noMatch": [
+            "{\"evictwait\":true}"
+          ]
         },
-        "note": "switch back to the default"
+        "\"evictwait\":true": {
+          "match": [
+            "{\"evictwait\":true}"
+          ],
+          "noMatch": [
+            "{\"evictwait\":false}"
+          ]
+        },
+        "\\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "evictwait result (switch off): would 112000=1, fixed 112001=0, errors 112002=0"
+          ],
+          "noMatch": [
+            "evictwait result (switch on): would 112000=1, fixed 112001=1, errors 112002=0",
+            "evictwait result (switch off): would 112000=0, fixed 112001=0, errors 112002=0"
+          ]
+        },
+        "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+          "match": [
+            "evictwait result (switch on): would 112000=1, fixed 112001=1, errors 112002=0"
+          ],
+          "noMatch": [
+            "evictwait result (switch off): would 112000=1, fixed 112001=0, errors 112002=0",
+            "evictwait result (switch on): would 112000=1, fixed 112001=1, errors 112002=2",
+            "evictwait result (switch on): would 112000=1, fixed 112001=0, errors 112002=0"
+          ]
+        },
+        "two showers made, ready True": {
+          "match": [
+            "evictwait twinmake: two showers made, ready True"
+          ],
+          "noMatch": [
+            "evictwait twinmake: no shower at home; verdict: SETUP"
+          ]
+        },
+        "taken away": {
+          "match": [
+            "evictwait twinclean: taken away"
+          ],
+          "noMatch": [
+            "evictwait twinmake: no shower at home; verdict: SETUP"
+          ]
+        },
+        "evictwait twins: .*verdict: FIXED": {
+          "match": [
+            "evictwait twins: both new ones free before the order True; 3 showers, free 2, asked one by one 2, same answer for 3; the ordered one left out, the other kept True; verdict: FIXED"
+          ],
+          "noMatch": [
+            "evictwait twins: both new ones free before the order True; 3 showers, free 2, asked one by one 2, same answer for 3; the ordered one left out, the other kept True; verdict: BROKEN"
+          ]
+        }
       }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "evictwait": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "evictwait_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"evictwait force (switch off): a second Sim is ordered to a busy shower: got his turn False, after 2 minutes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"evictwait force (switch on): a second Sim is ordered to a busy shower: got his turn False, after 2 minutes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"evictwait force (switch off): a second Sim is ordered to a busy shower: got his turn False, after 2 minutes; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"evictwait force (switch on): a second Sim is ordered to a busy shower: got his turn False, after 2 minutes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"evictwait force (switch off): a second Sim is ordered to a busy shower: got his turn False, after 2 minutes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"evictwait force (switch on): a second Sim is ordered to a busy shower: got his turn False, after 2 minutes; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"evictwait\":false": {
-        "match": [
-          "{\"evictwait\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"evictwait\":true}"
-        ]
-      },
-      "\"evictwait\":true": {
-        "match": [
-          "{\"evictwait\":true}"
-        ],
-        "noMatch": [
-          "{\"evictwait\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "evictwait result (switch off): would 112000=1, fixed 112001=0, errors 112002=0"
-        ],
-        "noMatch": [
-          "evictwait result (switch on): would 112000=1, fixed 112001=1, errors 112002=0",
-          "evictwait result (switch off): would 112000=0, fixed 112001=0, errors 112002=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "evictwait result (switch on): would 112000=1, fixed 112001=1, errors 112002=0"
-        ],
-        "noMatch": [
-          "evictwait result (switch off): would 112000=1, fixed 112001=0, errors 112002=0",
-          "evictwait result (switch on): would 112000=1, fixed 112001=1, errors 112002=2",
-          "evictwait result (switch on): would 112000=1, fixed 112001=0, errors 112002=0"
-        ]
-      }
-    }
-  },
+    },
   {
     "id": "cookwait-force",
     "bug": "the step tries the stove once. When it is in use, or already holds a dish, the pan goes to a counter and the order ends. There is no line for stoves and grills (docs/12170)",
