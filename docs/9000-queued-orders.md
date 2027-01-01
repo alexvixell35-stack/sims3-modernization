@@ -48,7 +48,7 @@ Save (2026-12-26): a hook that waits inside an event holds only the number of it
 - Cause: InteractionQueue.RemoveLowerPriorityInteractions cancels everything in front of a new entry with a higher priority. An action added with AddNext stands in front, so only the running one stops; the same action added with Add stands at the end, so the whole queue goes. EA uses Add for most reactions.
 - When: A ghost passes, a bar fight breaks out, someone goes into labour, a birthday cake is lit, a burglar comes, a Sim is shooed out of a room: everything the player had queued for that Sim is gone.
 - Fix: an action with a priority of High, Privacy, CriticalNPCBehavior or RequiredNPCBehavior that would throw out a waiting order is put in front of the first such order. That is where EA's AddNext puts it. The running action stops as before. Several actions of one event keep their order. Fire, birth, aging, death and travel (the levels Fire, Pregnancy, Aging, MaxDeath, ESRB), an arrest, a child sent home because of the curfew, and the player's own actions go EA's way. The reaction to a contraction has the level Pregnancy but only concerns bystanders, so it is included.
-- Repair: the orders of a child whom EA sends home, or to a grown-up, in the curfew hours are cleared as in EA. They used to stay, and each one would have led the child out of the house again, to be turned back. (1 Jan 2027, not yet run in game)
+- Repair: the orders of a child whom EA sends home, or to a grown-up, in the curfew hours are cleared as in EA. They used to stay, and each one would have led the child out of the house again, to be turned back. (1 Jan 2027, proven in game, run solo-1824r)
 
 ## protestorders
 
