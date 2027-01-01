@@ -316930,7 +316930,7 @@
     "bug": "a whole night in the dream pod gives no Well Rested and no other moodlet of the morning (docs/12719)",
     "fix": "ts3fixes RightSims.cs: dreampodrest (default on, EA bug fix), docs/12719",
     "save": "any world",
-    "note": "Into the Future (EP11) installed. A grown Sim of the family is at home, with free ground for the pod. Source RightSims.cs. Run 1 Jan 2027 (multi-02a): off BROKEN; in multi-02a (on) and multi-03a (off) the sleep ended early each time the pod stood inside at the front door (cause open), so it now stands outside. With the pod outside not yet run in game. She does nothing of her own in the test, a broken night is slept again from the start, and the line names the reason of the end.",
+    "note": "Into the Future (EP11) installed. A grown Sim of the family is at home, with free ground for the pod. Source RightSims.cs. Run 1 Jan 2027 (multi-02a): off BROKEN; in multi-02a (on) and multi-03a (off) the sleep ended early each time the pod stood inside at the front door (cause open), so it now stands outside. With the pod outside proven in game 2027-01-01 (multi-05a and multi-02a). She does nothing of her own in the test, a broken night is slept again from the start, and the line names the reason of the end.",
     "expect": "A Sim of the family sleeps in a dream pod from Energy 90 until she wakes. She is Lucky (chance 100 % and no minimum of hours for the test) and has sore muscles to come. off: no moodlet, BROKEN. on: Well Rested with the strength of the pod, Feeling Lucky and sore muscles, each once, FIXED.",
     "switches": [
       "dreampodrest"
@@ -317387,7 +317387,7 @@
     "bug": "on a stakeout a private investigator watches a cat, a dog or a horse (docs/12719)",
     "fix": "ts3fixes RightSims.cs: stakeouthuman (default on, EA bug fix), docs/12719",
     "save": "any world",
-    "note": "Ambitions (EP2) and Pets (EP5) installed, a town with residents. Source RightSims.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Ambitions (EP2) and Pets (EP5) installed, a town with residents. Source RightSims.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-05a and multi-02a).",
     "expect": "Six households get a cat. The game's own method sets up 100 stakeouts, each is called off at once. off: an animal is among the two in some of them, BROKEN. on: in none, FIXED. In both arms two are found every time and the game's list for others is whole.",
     "switches": [
       "stakeouthuman"
@@ -317564,7 +317564,7 @@
     "bug": "a witch pupil never brings a classmate home, because her hidden broom counts as a vehicle (docs/12719)",
     "fix": "ts3fixes RightSims.cs: broomfriend (default on, EA bug fix), docs/12719",
     "save": "any world",
-    "note": "Supernatural (EP7) installed. The family has a pupil without a vehicle, club today or detention, and another household has one who is in the world. Source RightSims.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Supernatural (EP7) installed. The family has a pupil without a vehicle, club today or detention, and another household has one who is in the world. Source RightSims.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-05a and multi-02a).",
     "expect": "A pupil and a classmate count as being on one lot away from home. The bus asks for its riders there three times with a chance of 100 % for a guest: without a vehicle, with the hidden broom, with the broom and a bicycle. off: the hidden broom ends the question about friends, BROKEN. on: pupil and guest take the bus, FIXED. In both arms a guest comes without a vehicle, and none with the bicycle.",
     "switches": [
       "broomfriend"
@@ -317729,7 +317729,7 @@
     "bug": "a child looks for monsters under a tent or an igloo and then refuses to sleep there (docs/12719)",
     "fix": "ts3fixes RightSims.cs: notentmonster (default on, EA bug fix), docs/12719",
     "save": "any world",
-    "note": "Supernatural (EP7) and World Adventures (EP1) installed, an ordinary bed (no bunk bed) in the town. The selected Sim has no monster moodlet. Source RightSims.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Supernatural (EP7) and World Adventures (EP1) installed, an ordinary bed (no bunk bed) in the town. The selected Sim has no monster moodlet. Source RightSims.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-05a and multi-02a).",
     "expect": "A tent and a bed are made, so that they start up in this arm. off: the tent has the order to look for monsters, the game's rule allows the igloo, and a Sim afraid of the tent may not sleep there, BROKEN. on: none of it, FIXED. In both arms the ordinary bed keeps all of it.",
     "switches": [
       "notentmonster"

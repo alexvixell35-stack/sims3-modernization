@@ -1,6 +1,6 @@
 # 12719. Packs that forget each other (2027-01-01)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/RightSims.cs` and `RightSimsChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-05a and multi-02a). Sources `mods/ts3fixes/src/RightSims.cs` and `RightSimsChecks.cs`. No tuning file changes, nothing new in a save.
 Four bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -29,3 +29,16 @@ Not covered: the fairy house, the treehouse, the sarcophagus and the altar give 
 ## Test
 
 `stakeouthuman-force`, `dreampodrest-force`, `broomfriend-force` and `notentmonster-force`. The dream pod test is a real sleep from Energy 90 until the Sim wakes; a sleep that ends below Energy 93 counts for nothing and is started again. The others call the game's own code. In the one for the witch a pupil and a classmate count as being on a lot away from home for that step, because the game refuses a ride home to a Sim who is at home; a brother or sister is not asked. Vehicles, lots and school fields are put back afterwards; the two pupils stay acquainted. The test game is never saved.
+
+## Result (2027-01-01, run multi-05a, the last three multi-02a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `dreampodrest` | After a full sleep in the pod: no Well Rested, no Feeling Lucky, sore muscles still to come | Well Rested with the strength of the pod, Feeling Lucky and sore muscles |
+| `stakeouthuman` | 100 stakeouts: an animal is among the two | No animal. Always two to watch |
+| `broomfriend` | A witch with the hidden broom gets no friend | She brings a friend and takes the bus. With a broom and a bicycle of her own she rides home in both |
+| `notentmonster` | Monsters under a tent and an igloo, and the tent is greyed out for a child who was afraid of it | None, and the child can sleep there. Under a bed they stay |
+
+Forced: the Sim really slept in the pod, with the chance for the lucky moodlet set to 100 %. For the others the game's own code was called.
