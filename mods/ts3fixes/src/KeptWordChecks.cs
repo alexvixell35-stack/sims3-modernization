@@ -339,7 +339,8 @@ namespace Ts3Fixes
                 KwPlace(sKwPrey, human);
                 feather.CatHuntingComponent.SetCatcher(pet);
                 feather.CatHuntingComponent.IsUnconscious = true;
-                pet.SkillManager.AddElement(Sims3.Gameplay.Skills.SkillNames.CatHunting);  // the tuning asks for level 1
+                Sims3.Gameplay.Skills.Skill hunt = pet.SkillManager.AddElement(Sims3.Gameplay.Skills.SkillNames.CatHunting);  // the tuning asks for level 1
+                if (hunt != null && hunt.SkillLevel < 1) hunt.ForceSkillLevelUp(1);
                 KwLiking(pet, human, 20f);
                 for (int i = 0; i < 2; i++) human.InteractionQueue.Add(KwWait.Singleton.CreateInstance(human, human, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
                 return "test Sims ready " + (KwCount(human, typeof(KwWait.Definition)) == 2);
