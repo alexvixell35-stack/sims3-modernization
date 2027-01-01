@@ -316930,7 +316930,7 @@
     "bug": "the police notice says that you are fined, but no money is taken when the arrest failed (docs/12696)",
     "fix": "ts3fixes RightPay.cs: fineistaken (default on, EA bug fix), docs/12696",
     "save": "any world",
-    "note": "A family with a teen or a child, and a grown Sim at home. Streaking and street art need University Life, the check does not. The family funds are put back in the same step. Source RightPay.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A family with a teen or a child, and a grown Sim at home. Streaking and street art need University Life, the check does not. The family funds are put back in the same step. Source RightPay.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2415a and solo-2415b).",
     "expect": "The game's own states for the arrest and for the lecture at home are entered with a teen (or a child) of the family, whom the game refuses because of the age, then the arrest once more with only 200 in the family. off: the refused arrest takes 0, BROKEN. on: 500, and 200 from the poor family, FIXED. Both arms: the refused lecture takes 500, once.",
     "switches": [
       "fineistaken"
@@ -317107,7 +317107,7 @@
     "bug": "the raid on the criminal hideout counts Athletic and Logic only at level 10 (docs/12696)",
     "fix": "ts3fixes RightPay.cs: raidskill (default on, EA bug fix), docs/12696",
     "save": "any world",
-    "note": "Any world, the selected family has a grown Sim at home. A test Sim gets the skills. Source RightPay.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Any world, the selected family has a grown Sim at home. A test Sim gets the skills. Source RightPay.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2415a and solo-2415b).",
     "expect": "The game's own score for a test Sim without skills, with 9 and 9, and with 10 and 10. off: 9 and 9 give 0.0, BROKEN. on: 1.8, FIXED. Both arms: 0.0 without skills and 2.0 with 10 and 10.",
     "switches": [
       "raidskill"
@@ -317284,7 +317284,7 @@
     "bug": "a pet that is called over comes, and the Sim does nothing with it (docs/12696)",
     "fix": "ts3fixes RightPay.cs: petcalled (default on, EA bug fix), docs/12696",
     "save": "any world",
-    "note": "Pets (EP5) installed, a grown Sim of the family at home with free ground 9 to 14 m away (the game wants 7 m). A kitten is added to the family and taken away again. Source RightPay.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, a grown Sim of the family at home with free ground 9 to 14 m away (the game wants 7 m). A kitten is added to the family and taken away again. Source RightPay.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2415a and solo-2415b).",
     "expect": "A kitten with a deed that can be praised: the game refuses both talks of its coin, so chance plays no part. First the order after a rescue from death, then a real call. off: nothing is ordered, BROKEN. on: plain petting both times, FIXED.",
     "switches": [
       "petcalled"
@@ -317596,7 +317596,7 @@
     "bug": "a Sim watches the body sculptor for good although the other Sim never starts (docs/12696)",
     "fix": "ts3fixes RightPay.cs: sculptwatch (default on, EA bug fix), docs/12696",
     "save": "any world",
-    "note": "Any world (the machine is from the base game), a grown Sim of the family at home. The machine and two test Sims are made by the check. Source RightPay.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Any world (the machine is from the base game), a grown Sim of the family at home. The machine and two test Sims are made by the check. Source RightPay.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2415a and solo-2415b).",
     "expect": "The game's own state after the talk, with the machine taken by a third Sim, with a free one, and with the other Sim giving up a moment later. off: the asker is sent to watch and stays, BROKEN. on: he is not, FIXED. Both arms: with a free machine he watches.",
     "switches": [
       "sculptwatch"

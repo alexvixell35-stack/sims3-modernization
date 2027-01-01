@@ -1,6 +1,6 @@
 # 12696. Four answers nobody looked at (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/RightPay.cs` (checks: `RightPayChecks.cs`). No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2415a and solo-2415b). Source `mods/ts3fixes/src/RightPay.cs` (checks: `RightPayChecks.cs`). No tuning file changes, nothing new in a save.
 Four bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -46,3 +46,16 @@ Four bugs of the game. Mutation run: skipped.
 ## Test
 
 `fineistaken-force`, `raidskill-force`, `petcalled-force` and `sculptwatch-force`. Forced: the officer stands there at once and arrests the teen of the family. Without a teen it is a child, who stands for the same refusal: the game's own test wants a young adult. The raid itself is not run, only its score. The talk before the body sculptor is left out. The praise after a dog's trick has no check.
+
+## Result (2027-01-01, runs solo-2415a and solo-2415b)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `fineistaken` | The police refuse to arrest a teen or child: the notice is shown, 0 taken | 500 taken; a family with 200 pays 200. The fine after a lecture at home is 500 in both |
+| `raidskill` | Athletic 9 and Logic 9 count 0.0: the raid fails at mood 0 | They count 1.8: big success at mood 0. Level 10 and 10 count 2.0 in both, no skills 0.0 in both |
+| `petcalled` | The kitten comes, nothing is ordered | The Sim pets the kitten, also after a rescue from death |
+| `sculptwatch` | The asker is sent to watch and stays, although the other Sim never starts | The asker isn't sent, or stops when the other gives up. With a free machine the asker still watches |
+
+Forced: the game's own steps were called directly with test Sims, and the kitten was called with a real order. No whole arrest or raid was played. Not seen in a natural run.
