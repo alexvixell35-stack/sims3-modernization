@@ -1,6 +1,6 @@
 # 12706. A bedtime story in a small room (2027-01-01)
 
-Status: built from code; the forced test has not passed in game yet (1 Jan 2027: the fix missed one result of the engine, repaired after that run, not run again). Source `mods/ts3fixes/src/StoryBed.cs` (check: `StoryBedChecks.cs`); the hook is the one of `readwalk` in `ReadWalk.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-07a). Source `mods/ts3fixes/src/StoryBed.cs` (check: `StoryBedChecks.cs`); the hook is the one of `readwalk` in `ReadWalk.cs`. No tuning file changes, nothing new in a save.
 A bug of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -28,3 +28,13 @@ The walk to 3-5 m is only there to keep the parent out of the child's way. When 
 ## Test
 
 `storybed-force`: a closed room of 4x4 tiles is built on the empty lot of a family made for the test (that family is selected first, and the one before again at the end) and a double bed put into it, almost in the middle: the farthest corner is 2.97 m from the bed's middle. The check asks the game's planner first: no floor 3-5 m from the bed, but a way to the bed. Then a parent outside and a child inside get the game's own two halves of the story. Both arms use the same bed; the Sims are reset between them, and the bed is only moved when nobody uses it. The line says which half ended by itself, both exit reasons, how the plan for 3-5 m ended and who was named as the blocker.
+
+## Result (2027-01-01, run multi-07a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `storybed` | A parent outside the small room: no place 3 to 5 m from the bed, the parent gives up and the child's half is cancelled | He waits where he is until the child is in bed, then sits down and reads |
+
+Forced: a family and a small closed bedroom made for the test, the order and the walk are the game's own. An earlier run showed a gap in the fix: with a Sim standing in the way the game reports "no path" and not "no place", and the parent still gave up. That answer is now taken too, and this run had exactly that case.
