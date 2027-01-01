@@ -317164,6 +317164,7 @@
         "args": {
           "name": "Vale",
           "funds": 32000,
+          "empty_lot": true,
           "sims": [
             {
               "key": "a",
@@ -317198,6 +317199,7 @@
         "cmd": "buy_object",
         "args": {
           "type": "Cavaletti",
+          "near": "@household.LotHome",
           "name": "jump",
           "max_tries": 20000,
           "free": true,

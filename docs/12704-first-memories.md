@@ -30,7 +30,7 @@ A page is written hidden, and the game shows it from a queue, one page per step.
 Held back:
 
 - a first WooHoo of a Sim who had one before: the game sends no event then.
-- all recipes, unless this recipe was the one that made it 28. Otherwise a Sim who knew more for years would get the page with the next one.
+- all recipes, unless this recipe was the one that completed them. The question goes to the game's own test, so it also fits `menumaven` (docs/501), which wants every recipe of the install instead of 28 (1 Jan 2027, not yet run in game: before, the two fixes together never gave the page). Otherwise a Sim who knew more for years would get the page with the next one.
 - a second page for one trip (less than 12 hours after the last one). A Sim who travels alone and goes home by his own order gets the event twice.
 - a foal page about the father.
 - a foal page about a horse that was cloned at the science lab. The game sends the event of a birth for it, with the cloned horse in the place of the mother.

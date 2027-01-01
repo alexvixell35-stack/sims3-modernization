@@ -88,11 +88,17 @@ namespace Ts3Fixes
             return false;
         }
 
-        // Learned this very moment, not long ago: the event comes with every new recipe, also far above EA's number.
-        static bool FmLastRecipe(Sim s)
+        // Learned this very moment, not long ago: the event comes with every new recipe, also long after the last one that was missing.
+        // Asked of the game's own test with and without the new recipe: menumaven (docs/501) wants every recipe of this install there, not EA's 28.
+        static bool FmLastRecipe(Sim s, LearnRecipeEvent e)
         {
             Cooking k = s == null || s.SkillManager == null ? null : s.SkillManager.GetSkill<Cooking>(SkillNames.Cooking);
-            return k != null && k.KnownRecipes != null && k.KnownRecipes.Count == (int)sFmMaven.GetValue(null);
+            if (k == null || k.KnownRecipes == null || e == null || e.Recipe == null || !k.IsMenuMaven()) return false;
+            int at = k.KnownRecipes.LastIndexOf(e.Recipe.Key);
+            if (at < 0) return false;
+            k.KnownRecipes.RemoveAt(at);
+            try { return !k.IsMenuMaven(); }
+            finally { k.KnownRecipes.Insert(at, e.Recipe.Key); }
         }
 
         // EA said no. Would it be yes without the wish's question, and is the page right? The science lab sends the event of a birth
@@ -100,7 +106,7 @@ namespace Ts3Fixes
         static bool FmMissed(LifeEventManager m, object data, ActiveDreamNode node, Event e, uint id, int slot)
         {
             if (node == null || (bool)sFmIgnore.GetValue(data) || !DreamsAndPromisesManager.RunFeedbackFunction(node, e, true)) return false;
-            bool hold = id == kFmFoal ? !(e is PregnancyEvent) || FmByFather(e) || !FmOurs(e, node) : id == kFmTrip ? FmJustHad(m, id) : id == kFmRecipes && !FmLastRecipe(e.Actor as Sim);
+            bool hold = id == kFmFoal ? !(e is PregnancyEvent) || FmByFather(e) || !FmOurs(e, node) : id == kFmTrip ? FmJustHad(m, id) : id == kFmRecipes && !FmLastRecipe(e.Actor as Sim, e as LearnRecipeEvent);
             if (hold) PatchCounters()[slot + 3]++;
             return !hold;
         }

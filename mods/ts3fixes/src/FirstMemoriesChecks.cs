@@ -125,14 +125,28 @@ namespace Ts3Fixes
         }
 
         // ---- firstmemories -------------------------------------------------------------------------------------------
-        static Cooking FmCook(Sim s, int known)
+        // A cook who lacks the last two recipes of those the game asks for (EA's 28, or every one of this install with menumaven on), or none of them.
+        // last: these two, and one more that is asked for by nobody yet.
+        static Cooking FmCook(Sim s, bool knowsAll, List<Recipe> last)
         {
             s.SkillManager.AddAutomaticSkill(SkillNames.Cooking);
             Cooking k = s.SkillManager.GetSkill<Cooking>(SkillNames.Cooking);
             if (k == null) return null;
             if (k.KnownRecipes == null) k.KnownRecipes = new List<string>();
             k.KnownRecipes.Clear();
-            for (int i = 0; i < known; i++) k.KnownRecipes.Add("check" + i);
+            List<Recipe> learned = new List<Recipe>();
+            last.Clear();
+            foreach (Recipe r in Recipe.Recipes)
+            {
+                if (r == null || r.Key == null || k.KnownRecipes.Contains(r.Key)) continue;
+                if (k.IsMenuMaven()) { last.Add(r); break; }
+                k.KnownRecipes.Add(r.Key);
+                learned.Add(r);
+            }
+            if (!k.IsMenuMaven() || learned.Count < 3 || last.Count != 1) return null;
+            last.Insert(0, learned[learned.Count - 1]);
+            last.Insert(0, learned[learned.Count - 2]);
+            if (!knowsAll) for (int i = 0; i < 2; i++) k.KnownRecipes.Remove(last[i].Key);
             return k;
         }
 
@@ -180,16 +194,17 @@ namespace Ts3Fixes
             }
             finally { b.SimDescription.Pregnancy = null; }
 
-            int all = (int)sFmMaven.GetValue(null);
-            Cooking k = FmCook(a, all - 2), old = FmCook(had, all + 3);
-            if (k == null || old == null || Recipe.Recipes.Count < 3) return "no cooking skill or no recipes; verdict: SETUP";
-            k.AddRecipe(Recipe.Recipes[0]);
+            List<Recipe> last = new List<Recipe>(), lastOld = new List<Recipe>();
+            Cooking k = FmCook(a, false, last), old = FmCook(had, true, lastOld);
+            if (k == null || old == null) return "no cooking skill or too few recipes; verdict: SETUP";
+            int known = k.KnownRecipes.Count;
+            k.AddRecipe(last[0]);
             int shortOf = FmPages(a, kFmRecipes);
-            k.AddRecipe(Recipe.Recipes[1]);
+            k.AddRecipe(last[1]);
             int full = FmPages(a, kFmRecipes);
-            k.AddRecipe(Recipe.Recipes[2]);
-            int more = FmPages(a, kFmRecipes), count = k.KnownRecipes.Count;
-            old.AddRecipe(Recipe.Recipes[0]);
+            k.AddRecipe(last[2]);
+            int more = FmPages(a, kFmRecipes), count = k.KnownRecipes.Count - known;
+            old.AddRecipe(lastOld[2]);
             int long0 = FmPages(had, kFmRecipes);
 
             FmTripEnd(a, 3);
@@ -206,7 +221,7 @@ namespace Ts3Fixes
             sFmFirst.Clear();
             sFmFirst.Add(a);
             sFmFirst.Add(b);
-            bool well = kiss == 2 && before == 0 && not == 0 && shortOf == 0 && long0 == 0 && t3 == 0 && count == all + 1;
+            bool well = kiss == 2 && before == 0 && not == 0 && shortOf == 0 && long0 == 0 && t3 == 0 && count == 3;
             bool none = w1 + w2 + again + his + full + more + t5 + twice + next + seen == 0;
             bool right = w1 == 1 && w2 == 1 && again == 2 && his == 1 && full == 1 && more == 1 && t5 == 1 && twice == 1 && next == 2 && seen == 2;
             return "first kiss " + kiss + "; WooHoo " + w1 + "+" + w2 + ", again " + again + ", had it before " + before + "; pregnant by him " + his + ", by another " + not + "; recipes one short " + shortOf + ", all " + full
