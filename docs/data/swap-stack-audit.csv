@@ -587,6 +587,12 @@ OccWolfRevertHook.RevertHook,OccultWerewolf.TransformationBase,RemoveWerewolfFor
 OccGoHomeHook.GoHomeHook,BuffTransformationCallback,OnRemovalOfZombification,OccultFix.cs,GoHomeOrig,?,not recomputed (no call graph here),OccultFix,"keep, stub remap (SavedStacks.cs)"
 OccFreezeHook.TimeoutHook,BuffZombieFreeze,OnTimeout,OccultFix.cs,TimeoutOrig,?,not recomputed (no call graph here),---- 6. brainfreezechance,"keep, stub remap (SavedStacks.cs)"
 OccMermaidHook.SetupHook,OccultMermaid,SetupSimHandlers,OccultFix.cs,SetupOrig,?,not recomputed (no call graph here),OccultFix,"keep, stub remap (SavedStacks.cs)"
+LtrHook.FloorHook,sLtrUse,TryPushPeeOnFloor,OrdersRefused.cs,FloorOrig,?,not found in the index: sLtrUse::TryPushPeeOnFloor,OrdersRefused,"keep, stub remap (SavedStacks.cs)"
+LtrHook.RunHook,sLtrUse,Run,OrdersRefused.cs,RunOrig,?,not found in the index: sLtrUse::Run,OrdersRefused,"keep, stub remap (SavedStacks.cs)"
+SplHook.RunHook,Terrain.AutonomousPlayInSand,Run,OrdersRefused.cs,RunOrig,yes,Terrain+AutonomousPlayInSand::Run > Sims3.Gameplay.Interactions.InteractionDefinition`3::CreateInstance > .. 5 .. > StateMachineClient::RequestState,OrdersRefused,"keep, stub remap (SavedStacks.cs)"
+MlkTestHook.TestHook,sMlkDef,Test,OrdersRefused.cs,TestOrig,?,not found in the index: sMlkDef::Test,OrdersRefused,"keep, stub remap (SavedStacks.cs)"
+MlkHook.StartHook,MeteorShower,StartBroadcaster,OrdersRefused.cs,StartOrig,no,no path to a yield in 1 overload(s),OrdersRefused,keep
+WtcHook.PushHook,FutureFoodSynthesizer,PushRoleStartingInteraction,OrdersRefused.cs,PushOrig,yes,FutureFoodSynthesizer::PushRoleStartingInteraction > Sims3.Gameplay.Interactions.InteractionDefinition`3::CreateInstance > .. 5 .. > StateMachineClient::RequestState,OrdersRefused,"keep, stub remap (SavedStacks.cs)"
 PfThrowHook.MoodHook,BeingRiddenPosture,OnHorseMoodChanged,PetFix.cs,MoodOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
 PfSpotHook.SpotHook,PetManager,CheckForChangeOfFavoriteSleepingSpot,PetFix.cs,SpotOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
 PfShooHook.RunHook,sPfShooType,Run,PetFix.cs,RunOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"

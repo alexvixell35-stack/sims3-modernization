@@ -316926,6 +316926,1361 @@
     }
   },
   {
+    "id": "litterrefuse-force",
+    "bug": "a cat that refuses a dirty litter box, or is scared there, leaves without going anywhere (docs/12683)",
+    "fix": "ts3fixes OrdersRefused.cs: litterrefuse (default on, EA bug fix), docs/12683",
+    "save": "any world",
+    "note": "Pets (EP5) installed. The selected Sim is on its home lot with room for three litter boxes that a cat can reach. Source OrdersRefused.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A proud cat in need visits a very dirty box, a skittish one in need a clean box that scares it, a neat one without need a very dirty box. off: both orders are refused and both cats are still in need, BROKEN. on: both have gone beside the box, FIXED. The third turns away in both arms.",
+    "switches": [
+      "litterrefuse"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "LitterBoxCheap",
+          "name": "litter",
+          "free": true,
+          "near": "home",
+          "must_place": true,
+          "label": "box1"
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a litter box on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "LitterBoxCheap",
+          "name": "litter",
+          "free": true,
+          "near": "home",
+          "must_place": true,
+          "label": "box2"
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a litter box on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "LitterBoxCheap",
+          "name": "litter",
+          "free": true,
+          "near": "home",
+          "must_place": true,
+          "label": "box3"
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a litter box on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "litterrefuse": false
+        },
+        "mustMatch": "\"litterrefuse\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LitterRefuseCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LitterRefuseCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "a proud cat sent to a very dirty box, a skittish one to a clean box, both in need, and a neat one without need to a very dirty box: ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.LitterRefuseCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 180,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LitterRefuseCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LitterRefuseCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LitterRefuseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "litterrefuse": true
+        },
+        "mustMatch": "\"litterrefuse\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LitterRefuseCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LitterRefuseCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "a proud cat sent to a very dirty box, a skittish one to a clean box, both in need, and a neat one without need to a very dirty box: ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.LitterRefuseCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 180,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LitterRefuseCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LitterRefuseCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LitterRefuseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LitterRefuseCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "litterrefuse": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "litterrefuse look (switch off): refused orders 2, orders made here 0; the proud cat has gone False, the skittish cat has gone False, the neat cat without need has turned away True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "litterrefuse look (switch on): refused orders 0, orders made here 2; the proud cat has gone True, the skittish cat has gone True, the neat cat without need has turned away True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "litterrefuse result (switch off): would 122310=1, done 122311=0, errors 122312=0"
+        ],
+        "noMatch": [
+          "litterrefuse result (switch off): would 122310=0, done 122311=0, errors 122312=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "litterrefuse look (switch on): refused orders 0, orders made here 2; the proud cat has gone True, the skittish cat has gone True, the neat cat without need has turned away True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "litterrefuse look (switch on): refused orders 0, orders made here 2; the proud cat has gone True, the skittish cat has gone True, the neat cat without need has turned away True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "litterrefuse result (switch on): would 122310=0, done 122311=1, errors 122312=0"
+        ],
+        "noMatch": [
+          "litterrefuse result (switch on): would 122310=0, done 122311=1, errors 122312=2",
+          "litterrefuse result (switch on): would 122310=0, done 122311=0, errors 122312=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "litterrefuse make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "litterrefuse make (switch off): not found"
+        ]
+      },
+      "a proud cat sent to a very dirty box, a skittish one to a clean box, both in need, and a neat one without need to a very dirty box: ready True": {
+        "match": [
+          "litterrefuse force (switch off): a proud cat sent to a very dirty box, a skittish one to a clean box, both in need, and a neat one without need to a very dirty box: ready True"
+        ],
+        "noMatch": [
+          "litterrefuse force (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "litterrefuse clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "litterrefuse clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sandplay-force",
+    "bug": "children on a beach lot never start playing in the sand by themselves (docs/12683)",
+    "fix": "ts3fixes OrdersRefused.cs: sandplay (default on, EA bug fix), docs/12683",
+    "save": "any world",
+    "note": "Generations (EP4) or Island Paradise (EP10) installed, a town with sand on a community lot, the selected Sim is on its home lot. Works with simler90's core too, which repairs the same line. Source OrdersRefused.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A child stands on sand and wants to play by herself. The game's own order is refused in both arms. off: nothing follows, BROKEN. on: one order to play is in the queue, FIXED.",
+    "switches": [
+      "sandplay"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sandplay": false
+        },
+        "mustMatch": "\"sandplay\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SandPlayCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SandPlayCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SandPlayCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SandPlayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sandplay": true
+        },
+        "mustMatch": "\"sandplay\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SandPlayCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SandPlayCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SandPlayCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SandPlayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SandPlayCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sandplay": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "sandplay force (switch off): a child on sand: the game's own order taken False, starts to play False, orders to play 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "sandplay force (switch on): a child on sand: the game's own order taken False, starts to play True, orders to play 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sandplay result (switch off): would 122320=1, done 122321=0, errors 122322=0"
+        ],
+        "noMatch": [
+          "sandplay result (switch off): would 122320=0, done 122321=0, errors 122322=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "sandplay force (switch on): a child on sand: the game's own order taken False, starts to play True, orders to play 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "sandplay force (switch on): a child on sand: the game's own order taken False, starts to play True, orders to play 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "sandplay result (switch on): would 122320=0, done 122321=1, errors 122322=0"
+        ],
+        "noMatch": [
+          "sandplay result (switch on): would 122320=0, done 122321=1, errors 122322=2",
+          "sandplay result (switch on): would 122320=0, done 122321=0, errors 122322=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "sandplay make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "sandplay make (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "sandplay clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "sandplay clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "meteorlook-force",
+    "bug": "Sims in the open away from home do not react to a meteor shower (docs/12683)",
+    "fix": "ts3fixes OrdersRefused.cs: meteorlook (default on, EA bug fix), docs/12683",
+    "save": "any world",
+    "note": "Into the Future (EP11) installed, a community lot with a room near a place in the open, the selected Sim is on its home lot. Source OrdersRefused.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A real meteor shower over a test woman in the open on a community lot, with another woman in a room within 20 m. off: no reaction in her queue after the game's warning step, BROKEN. on: she reacts, FIXED. The woman indoors on the same lot gets the order in both arms, as in the game.",
+    "switches": [
+      "meteorlook"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meteorlook": false
+        },
+        "mustMatch": "\"meteorlook\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeteorLookCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeteorLookCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "a meteor shower over a woman in the open on a community lot, another one indoors, ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeteorLookCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeteorLookCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeteorLookCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meteorlook": true
+        },
+        "mustMatch": "\"meteorlook\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeteorLookCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeteorLookCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "a meteor shower over a woman in the open on a community lot, another one indoors, ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeteorLookCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeteorLookCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeteorLookCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeteorLookCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meteorlook": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "meteorlook look (switch off): allowed on other lots False, she reacts to the shower False, the woman indoors on the same lot reacts as in the game True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "meteorlook look (switch on): allowed on other lots True, she reacts to the shower True, the woman indoors on the same lot reacts as in the game True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "meteorlook result (switch off): would 122330=1, done 122331=0, errors 122332=0"
+        ],
+        "noMatch": [
+          "meteorlook result (switch off): would 122330=0, done 122331=0, errors 122332=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "meteorlook look (switch on): allowed on other lots True, she reacts to the shower True, the woman indoors on the same lot reacts as in the game True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "meteorlook look (switch on): allowed on other lots True, she reacts to the shower True, the woman indoors on the same lot reacts as in the game True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "meteorlook result (switch on): would 122330=0, done 122331=1, errors 122332=0"
+        ],
+        "noMatch": [
+          "meteorlook result (switch on): would 122330=0, done 122331=1, errors 122332=2",
+          "meteorlook result (switch on): would 122330=0, done 122331=0, errors 122332=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "meteorlook make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "meteorlook make (switch off): not found"
+        ]
+      },
+      "a meteor shower over a woman in the open on a community lot, another one indoors, ready True": {
+        "match": [
+          "meteorlook force (switch off): a meteor shower over a woman in the open on a community lot, another one indoors, ready True"
+        ],
+        "noMatch": [
+          "meteorlook force (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "meteorlook clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "meteorlook clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "waitercomes-force",
+    "bug": "a cafeteria waiter on another community lot never comes to work (docs/12683)",
+    "fix": "ts3fixes OrdersRefused.cs: waitercomes (default on, EA bug fix), docs/12683",
+    "save": "any world",
+    "note": "Into the Future (EP11) installed, a far community lot with room for a food synthesizer, the selected Sim is on its home lot. Source OrdersRefused.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Two rounds of the role for a waiter on another community lot. off: no order at all, BROKEN. on: one order, to come to the cafeteria, FIXED. The step after it only says where she is.",
+    "switches": [
+      "waitercomes"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "FutureFoodSynthesizer",
+          "name": "synthesizer",
+          "free": true,
+          "near": "@far",
+          "must_place": true
+        },
+        "waitS": 5,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a food synthesizer on a far community lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "waitercomes": false
+        },
+        "mustMatch": "\"waitercomes\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaiterComesCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaiterComesCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 30,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaiterComesCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "she is at the cafeteria",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaiterComesCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaiterComesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "waitercomes": true
+        },
+        "mustMatch": "\"waitercomes\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaiterComesCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaiterComesCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 30,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaiterComesCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "she is at the cafeteria",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaiterComesCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims and things taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaiterComesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaiterComesCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "waitercomes": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "waitercomes force (switch off): a cafeteria waiter on another community lot, two rounds of the role: orders 0, to come to the cafeteria 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "waitercomes force (switch on): a cafeteria waiter on another community lot, two rounds of the role: orders 1, to come to the cafeteria 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "waitercomes result (switch off): would 122340=1, done 122341=0, errors 122342=0"
+        ],
+        "noMatch": [
+          "waitercomes result (switch off): would 122340=0, done 122341=0, errors 122342=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "waitercomes force (switch on): a cafeteria waiter on another community lot, two rounds of the role: orders 1, to come to the cafeteria 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "waitercomes force (switch on): a cafeteria waiter on another community lot, two rounds of the role: orders 1, to come to the cafeteria 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "waitercomes result (switch on): would 122340=0, done 122341=1, errors 122342=0"
+        ],
+        "noMatch": [
+          "waitercomes result (switch on): would 122340=0, done 122341=1, errors 122342=2",
+          "waitercomes result (switch on): would 122340=0, done 122341=0, errors 122342=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "waitercomes make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "waitercomes make (switch off): not found"
+        ]
+      },
+      "she is at the cafeteria": {
+        "match": [
+          "waitercomes look (switch off): she is at the cafeteria"
+        ],
+        "noMatch": [
+          "waitercomes look (switch off): not found"
+        ]
+      },
+      "test Sims and things taken away, failed 0": {
+        "match": [
+          "waitercomes clean (switch off): test Sims and things taken away, failed 0"
+        ],
+        "noMatch": [
+          "waitercomes clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
