@@ -174,7 +174,7 @@ namespace Ts3Fixes
             if (sDshCommonRule.TryGetValue(t, out r)) return r;
             MethodInfo m = t.GetMethod("IsAllowedThrough", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null,
                 new Type[] { typeof(int), typeof(int), typeof(Sim) }, null);
-            r = m != null && m.DeclaringType == typeof(CommonDoor);
+            r = m != null && (m.DeclaringType == typeof(CommonDoor) || RmnEaDoorRule(m));  // RmnEaDoorRule: resortmgrnull's guard on EA's rule
             sDshCommonRule[t] = r;
             return r;
         }

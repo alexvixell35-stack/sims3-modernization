@@ -42,18 +42,32 @@ namespace Ts3Fixes
     {
         const int kRmnWould = 30140, kRmnFixed = 30141, kRmnErrors = 30142, kRmnSite = 30143;  // site slots 30143..30146
         static ConstructorInfo sRmnVipDefCtor;
+        static IntPtr sRmnDoorRule;  // CommonDoor.IsAllowedThrough with our guard on EA's own body (zero: not swapped, or a mod's body below it)
         static string sRmnMissing = "";
 
         static void ApplyResortMgrNull()
         {
             if (!ShortcutOn("resortmgrnull")) return;
+            MethodInfo door = typeof(CommonDoor).GetMethod("IsAllowedThrough", new Type[] { typeof(int), typeof(int), typeof(Sim) });
+            bool eaDoor = door != null && door.DeclaringType == typeof(CommonDoor);  // false: a mod replaced it before us
             Patch(typeof(CommonDoor), "IsAllowedThrough", new Type[] { typeof(int), typeof(int), typeof(Sim) }, typeof(RmnDoorHook), "AllowedHook", "AllowedOrig");
+            if (eaDoor && OwnSwap(door)) sRmnDoorRule = door.MethodHandle.Value;
             Patch(typeof(InteractionDefinitionUtilities), "ResortTests", null, typeof(RmnTestsHook), "TestsHook", "TestsOrig");
             Patch(typeof(Sim), "Kill", new Type[] { typeof(SimDescription.DeathType), typeof(GameObject), typeof(bool) }, typeof(RmnKillHook), "KillHook", "KillOrig");
             Type def = typeof(Sim.RouteToVIPRoom).GetNestedType("Definition", BindingFlags.Public | BindingFlags.NonPublic);
             sRmnVipDefCtor = def != null ? def.GetConstructor(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, new Type[] { typeof(Lot) }, null) : null;
             if (sRmnVipDefCtor == null) { sRmnMissing = "Sim.RouteToVIPRoom+Definition(Lot)"; AppliedLog().Add("resortmgrnull: not found: " + sRmnMissing); return; }
             Patch(def, "AddInteractions", new Type[] { typeof(InteractionObjectPair), typeof(Sim), typeof(Sim), typeof(List<InteractionObjectPair>) }, typeof(RmnVipHook), "AddHook", "AddOrig");
+        }
+
+        // Is m EA's CommonDoor.IsAllowedThrough under our door guard? A swapped method reads as declared by the hook's class, so the
+        // door table and the door memo (DoorMirror.cs, DoorShare.cs) took every ordinary door for a mod's. OwnSwap: a mod that
+        // replaced the method after us still counts as a mod. The guard changes no answer they keep: it only says "locked", at a
+        // VIP door of a resort lot; the memo keeps "unlocked" answers off resort lots, DoorShare and the door table's rule only
+        // the lock type Anybody.
+        static bool RmnEaDoorRule(MethodInfo m)
+        {
+            return m != null && sRmnDoorRule != IntPtr.Zero && m.MethodHandle.Value == sRmnDoorRule && OwnSwap(m);
         }
 
         // Pure (also used by the check): does the guard answer in place of EA's throw? Only for the null-manager state, and

@@ -193,7 +193,7 @@ namespace Ts3Fixes
                 if (sModDoor.TryGetValue(t, out r)) return r;
                 System.Reflection.MethodInfo m = t.GetMethod("IsAllowedThrough", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic,
                     null, new Type[] { typeof(int), typeof(int), typeof(Sims3.Gameplay.Actors.Sim) }, null);
-                r = m != null && !UfPreCore.GameAssembly(m.DeclaringType.Assembly.GetName().Name);
+                r = m != null && !RmnEaDoorRule(m) && !UfPreCore.GameAssembly(m.DeclaringType.Assembly.GetName().Name);  // RmnEaDoorRule: resortmgrnull's guard on EA's rule
                 sModDoor[t] = r;
                 return r;
             }
@@ -228,11 +228,20 @@ namespace Ts3Fixes
                 Type o;
                 if (sAllowedOwner.TryGetValue(t, out o)) return o;
                 System.Reflection.MethodInfo m = t.GetMethod("IsAllowedThrough", new Type[] { typeof(int), typeof(int), typeof(Sim) });
-                o = m != null ? m.DeclaringType : null;
+                o = m == null ? null : RmnEaDoorRule(m) ? typeof(CommonDoor) : m.DeclaringType;
                 sAllowedOwner[t] = o;
                 return o;
             }
             static bool Overridden(Type t) { return AllowedOwner(t) != typeof(CommonDoor); }
+
+            // for ResortMgrNullCheck doors: the two rules for one door type, and a fresh read of a lot's doors (-1 = refused)
+            internal static bool CheckMod(Type t) { return ModDoorRule(t); }
+            internal static bool CheckOverridden(Type t) { return Overridden(t); }
+            internal static int CheckRead(ulong lotId)
+            {
+                List<DoorRecord> into = new List<DoorRecord>();
+                return ReadLotDoors(lotId, into) ? into.Count : -1;
+            }
 
             // [DoorFast] rule d (v921c): kGenderOwn when IsAllowedThrough is DoorSingleGender's own, with the door's mGender as
             // kDoorMale / kDoorFemale (an unreadable or other value: no gender bit, no prediction)

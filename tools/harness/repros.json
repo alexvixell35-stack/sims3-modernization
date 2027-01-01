@@ -330127,6 +330127,18 @@
         "note": "on arm counters (also written to ts3native.log)"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortMgrNullCheck",
+          "args": [
+            "doors"
+          ]
+        },
+        "mustMatch": "reads as the guard's: mod False.*verdict: FIXED",
+        "max": 400,
+        "note": "on arm: with the guard on CommonDoor.IsAllowedThrough an ordinary door of the town still counts as the game's own (no mod's door, no own rule, common rule) and its lot's doors can be read for the door table; controls: a single-gender door keeps its own rule, a mod's door type stays a mod's; read only"
+      },
+      {
         "cmd": "patches",
         "args": {
           "resortmgrnull": true
@@ -330202,6 +330214,15 @@
           "resortmgrnull result (switch off): would 30140=3, fixed 30141=0, errors 30142=0, door 30143=1, tests 30144=1, vipmenu 30145=1, kill 30146=0",
           "resortmgrnull result (switch on): would 30140=3, fixed 30141=3, errors 30142=2, door 30143=2, tests 30144=2, vipmenu 30145=2, kill 30146=0",
           "resortmgrnull result (switch on): would 30140=3, fixed 30141=0, errors 30142=0, door 30143=2, tests 30144=2, vipmenu 30145=2, kill 30146=0"
+        ]
+      },
+      "reads as the guard's: mod False.*verdict: FIXED": {
+        "match": [
+          "resortmgrnull doors (switch on): DoorSingleModern reads as the guard's: mod False, own rule False, common True, lot doors read 7; controls: gender True, mod True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "resortmgrnull doors (switch on): DoorSingleModern reads as the guard's: mod True, own rule True, common False, lot doors read -1; controls: gender True, mod True; verdict: BROKEN",
+          "resortmgrnull doors (switch on): SKIPPED: no lot with an ordinary door (0 lots with a mod's door)"
         ]
       }
     }
