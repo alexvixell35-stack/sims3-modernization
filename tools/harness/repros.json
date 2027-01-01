@@ -316930,8 +316930,8 @@
     "bug": "a parent gives up a bedtime story when no floor is free 3 to 5 m from the bed in its room (docs/12706)",
     "fix": "ts3fixes StoryBed.cs: storybed (default on, EA bug fix), docs/12706",
     "save": "any world",
-    "note": "A family with a child is made on an empty lot and selected; the room of 4x4 tiles is built there. Runs 1 Jan 2027 (multi-01b, multi-01c, multi-03a) failed at build_layout: the family was made, but another one was still selected, so its lot was used. readwalk may be on or off. Source StoryBed.cs. Built 2026-12-31 from code, the check not yet run in game.",
-    "expect": "A parent outside the small room and a child inside get the game's own story. off: the parent gives up, BROKEN. on: he waits, sits down and reads, FIXED. SETUP with the distance, the plan and the rooms when the ring round the bed is not empty or the bed cannot be reached, and with the number of users when the bed is still in use.",
+    "note": "A family with a child is made on an empty lot and selected; the room of 4x4 tiles is built there. Runs 1 Jan 2027 (multi-01b, multi-01c, multi-03a) failed at build_layout: the family was made, but another one was still selected, so its lot was used. In multi-05a the room was right and the parent was asked to go 3-5 m away, but a Sim outside the room was named as the blocker, so the engine said 'no path' with 0 candidates and not 'no destination': the fix and its counter did not know that result. Both are taken since then. readwalk may be on or off. Source StoryBed.cs. Repaired 1 Jan 2027, not yet run again in game.",
+    "expect": "A parent outside the small room and a child inside get the game's own story. off: the parent gives up, BROKEN. on: he waits, sits down and reads, FIXED. SETUP with the distance, the plan and the rooms when the ring round the bed is not empty or the bed cannot be reached, and with the number of users when the bed is still in use. The look line names which half ended by itself, both exit reasons, the plan with its blocker, and what both Sims do.",
     "switches": [
       "storybed"
     ],
@@ -317206,7 +317206,7 @@
           ]
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "max": 900,
+        "max": 1600,
         "timeoutS": 60,
         "note": "off arm"
       },
@@ -317379,7 +317379,7 @@
           ]
         },
         "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "max": 900,
+        "max": 1600,
         "timeoutS": 60,
         "note": "on arm"
       },
@@ -317453,7 +317453,7 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "storybed look (switch off): asked for a place 3-5 m away True, story given up True, parent reads at the bed False; verdict: BROKEN"
+          "storybed look (switch off): asked for a place 3-5 m away True, story given up True, parent reads at the bed False (ended first by itself: parent; ends: child failed at 20.52 h, exit None, cancelled by CanceledByScript, parent failed at 20.53 h, exit RouteFailed; plan for 3-5 m: FailedBecauseNoPathToDestination, candidates 0, blocker Ben Vale, now 3.9 m from the bed in room 0; child in the bed False, does nothing in room 1, 1.8 m from the bed; parent does nothing in room 0, 7.7 m from the bed; readwalk: nothing); verdict: BROKEN"
         ],
         "noMatch": [
           "storybed look (switch on): asked for a place 3-5 m away True, story given up False, parent reads at the bed True; verdict: FIXED"

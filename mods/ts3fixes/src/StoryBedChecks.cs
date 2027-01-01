@@ -28,6 +28,8 @@ namespace Ts3Fixes
         static InteractionInstance sStbStory, sStbHalf;
         static Vector3 sStbMid, sStbOut, sStbFwd;   // the room's middle, the parent's place, the way from the bed to the door
         static string sStbEnd = "";   // EA's own callback of the parent's order: completed or failed
+        static string sStbEnds = "", sStbFirst = "";   // both halves in the order of their callbacks, with the exit reasons; the one that ended by itself
+        static bool sStbRead;   // a look saw the parent read: that stays true when the story is over
         static bool sStbHeld;
 
         static void StbClean()
@@ -41,7 +43,37 @@ namespace Ts3Fixes
             }
             sStbHeld = false;
             if (sStbBook != null && !sStbBook.HasBeenDestroyed) sStbBook.Destroy();
-            sStbParent = sStbChild = null; sStbBook = null; sStbStory = sStbHalf = null; sStbEnd = "";
+            sStbParent = sStbChild = null; sStbBook = null; sStbStory = sStbHalf = null; StbForget();
+        }
+
+        static void StbForget() { sStbEnd = sStbEnds = sStbFirst = ""; sStbRead = false; sStbPlan = default(RoutePlanResult); }
+
+        // EA's callback of one half. EA cancels the other half before it calls back, so the order alone does not say who ended first:
+        // the half that nobody cancelled did.
+        static void StbEnded(bool parent, InteractionInstance half, Sim s, bool ok)
+        {
+            if (half == null || half != (parent ? sStbStory : sStbHalf)) return;   // a story of the arm before
+            string who = parent ? "parent" : "child";
+            if (parent) sStbEnd = ok ? "completed" : "failed";
+            sStbEnds += (sStbEnds.Length > 0 ? ", " : "") + who + (ok ? " completed" : " failed") + " at " + SimClock.HoursPassedOfDay.ToString("0.00") + " h, exit " + s.ExitReason
+                + (half.Cancelled ? ", cancelled by " + half.CancelledReason : "");
+            if (!half.Cancelled && sStbFirst.Length == 0) sStbFirst = who;
+        }
+
+        // How the 3-5 m plan ended and what the engine names as the blocker.
+        static string StbPlanSays()
+        {
+            string t = sStbPlan.mType + ", candidates " + sStbPlan.mNumCandidatePointsGenerated;
+            GameObject o = sStbPlan.mBlockerObjectId == 0 ? null : GameObject.GetObject(new ObjectGuid(sStbPlan.mBlockerObjectId));
+            if (o == null) return t + ", blocker " + (sStbPlan.mBlockerObjectId == 0 ? "none" : "gone");
+            Sim s = o as Sim;
+            return t + ", blocker " + (s != null ? s.FullName : o.GetType().Name) + ", now " + (o.Position - sStbBed.Position).Length().ToString("0.0") + " m from the bed in room " + o.RoomId;
+        }
+
+        static string StbDoes(Sim s)
+        {
+            InteractionInstance i = s.InteractionQueue.GetCurrentInteraction(), t = s.InteractionQueue.TransitionInteraction;
+            return (i == null ? "nothing" : i.GetType().Name) + (t == null ? "" : " by " + t.GetType().Name) + " in room " + s.RoomId + ", " + (s.Position - sStbBed.Position).Length().ToString("0.0") + " m from the bed";
         }
 
         // The room behind a door to the outside, as the set-up step built it: its number and middle. The points lie 0.25 m off the wall
@@ -148,22 +180,27 @@ namespace Ts3Fixes
             }
             string line = "parent far away " + (far > 5f) + ", bed and child in the room " + inRoom + ", no floor 3-5 m from the bed " + none + ", way to the bed: parent " + way + ", child " + childWay;
             if (far <= 5f || !inRoom || !none || !way || !childWay)
-                return line + " (distance " + far.ToString("0.0") + ", plan " + sStbPlan + ", places " + seats + ", rooms " + sStbBed.RoomId + "/" + sStbChild.RoomId + "/" + sStbParent.RoomId + "); verdict: SETUP";
-            sStbEnd = ""; sStbPlan = "";
+                return line + " (distance " + far.ToString("0.0") + ", plan " + StbPlanSays() + ", places " + seats + ", rooms " + sStbBed.RoomId + "/" + sStbChild.RoomId + "/" + sStbParent.RoomId + "); verdict: SETUP";
+            string asked = " (plan for 3-5 m: " + StbPlanSays() + ")";
+            StbForget();
             InteractionPriority order = new InteractionPriority(InteractionPriorityLevel.UserDirected);
-            sStbHalf = sStbBed.GetBeReadToSleepSingleton().CreateInstance(sStbParent, sStbChild, order, false, true);
-            sStbStory = sStbBed.GetReadToSleepSingleton().CreateInstanceWithCallbacks(sStbChild, sStbParent, order, false, true, null,
-                delegate { sStbEnd = "completed"; }, delegate { sStbEnd = "failed"; });
+            InteractionInstance half = null, story = null;
+            half = sStbBed.GetBeReadToSleepSingleton().CreateInstanceWithCallbacks(sStbParent, sStbChild, order, false, true, null,
+                delegate(Sim s, float x) { StbEnded(false, half, s, true); }, delegate(Sim s, float x) { StbEnded(false, half, s, false); });
+            sStbHalf = half;
+            story = sStbBed.GetReadToSleepSingleton().CreateInstanceWithCallbacks(sStbChild, sStbParent, order, false, true, null,
+                delegate(Sim s, float x) { StbEnded(true, story, s, true); }, delegate(Sim s, float x) { StbEnded(true, story, s, false); });
+            sStbStory = story;
             sStbStory.LinkedInteractionInstance = sStbHalf;
             ((IReadToSleepInteraction)sStbStory).ReservedBook = sStbBook;
-            return line + ", story ordered " + sStbParent.InteractionQueue.Add(sStbStory);
+            return line + ", story ordered " + sStbParent.InteractionQueue.Add(sStbStory) + asked;
         }
 
         static string StbChildGoes()
         {
             if (sStbStory == null) return "no go before; verdict: SETUP";
             bool waits = sStbParent.InteractionQueue.GetCurrentInteraction() == sStbStory;
-            if (!waits) return "the parent's story does not run, end: " + sStbEnd + "; verdict: SETUP";
+            if (!waits) return "the parent's story does not run, ended: " + sStbEnds + "; verdict: SETUP";
             return "parent waits for the child True, child told " + sStbChild.InteractionQueue.Add(sStbHalf);
         }
 
@@ -172,11 +209,14 @@ namespace Ts3Fixes
             if (sStbStory == null) return "no go before; verdict: SETUP";
             int[] c = PatchCounters();
             bool runs = sStbParent.InteractionQueue.HasInteraction(sStbStory), childIn = sStbChild.Posture != null && sStbChild.Posture.Container == sStbBed;
-            bool reads = sStbEnd == "completed" || runs && childIn && !StbFar(sStbParent, sStbBed) && (sStbParent.Position - sStbBed.Position).Length() < 2.3f
-                && sStbParent.InteractionQueue.RunningInteraction is ReadBook;
+            if (sStbEnd == "completed" || runs && childIn && !StbFar(sStbParent, sStbBed) && (sStbParent.Position - sStbBed.Position).Length() < 2.3f
+                && sStbParent.InteractionQueue.RunningInteraction is ReadBook) sStbRead = true;
+            bool reads = sStbRead;
             string line = "asked for a place 3-5 m away " + (c[kStb] + c[kStb + 1] > 0) + ", story given up " + (sStbEnd == "failed" && !reads) + ", parent reads at the bed " + reads;
-            if (c[kStb] + c[kStb + 1] == 0) return line + " (last plan '" + sStbPlan + "', child in the bed " + childIn + ", end '" + sStbEnd + "'); verdict: SETUP";
-            if (!reads && sStbEnd.Length == 0) return line + ", still on the way, child in the bed " + childIn + "; verdict: SETUP";
+            line += " (ended first by itself: " + (sStbFirst.Length > 0 ? sStbFirst : "nobody") + "; ends: " + (sStbEnds.Length > 0 ? sStbEnds : "none") + "; plan for 3-5 m: " + StbPlanSays()
+                + "; child in the bed " + childIn + ", does " + StbDoes(sStbChild) + "; parent does " + StbDoes(sStbParent) + "; readwalk: " + (sRwLast.IndexOf(sStbChild.FullName, StringComparison.Ordinal) >= 0 ? sRwLast : "nothing") + ")";
+            if (c[kStb] + c[kStb + 1] == 0) return line + "; verdict: SETUP";
+            if (!reads && sStbEnd.Length == 0) return line + ", still on the way; verdict: SETUP";
             return line + "; verdict: " + (reads && c[kStb + 1] > 0 ? "FIXED" : !reads && c[kStb] > 0 ? "BROKEN" : "WRONG");
         }
 
