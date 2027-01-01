@@ -195,6 +195,8 @@ namespace Ts3Fixes
                 case "chessdefeated": return EpLive(typeof(B12CdHook), 1, "sCdRank", sCdRank, typeof(int), "sCdBest", sCdBest, typeof(int), "sCdWho", sCdWho, null, "sCdBest", sCdBest, null);
                 case "chestuselist": return EpLive(typeof(ChestUseListHook), 0);
                 case "childleavestalk": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TkmByeHook), 0, "sTkmSim", sTkmSim, null), EpLive(typeof(TkmCleanHook), 0)), EpLive(typeof(TkmEndHook), 0)), EpLive(typeof(TkmIconHook), 0)), EpLive(typeof(TkmLeaveHook), 0)), EpLive(typeof(TkmPlayHook), 0));
+                case "chipmood": return EpJoin(EpJoin(EpLive(typeof(PmdBrokeHook), 2), EpLive(typeof(PmdHomeHook), 1)), EpLive(typeof(PmdHook), 1));
+                case "chipskills": return EpLive(typeof(CkpHook), 1);
                 case "cleandefer": return EpLive(typeof(CdHook), 1);
                 case "cleandeferhh": return EpLive(typeof(CdHook), 1);
                 case "cleandeferlog": return EpLive(typeof(CdHook), 1);
@@ -1158,6 +1160,7 @@ namespace Ts3Fixes
                 case "tombfogskip": return EpLive(typeof(WgHook), 0);
                 case "tooltipthrottle": return EpLive(typeof(TooltipThrottleHook), 0);
                 case "toweloutdoors": return EpLive(typeof(ToHook), 1);
+                case "townbotchips": return EpJoin(EpJoin(EpJoin(EpLive(typeof(TbcBuyHook), 1), EpLive(typeof(TbcMakeHook), 1)), EpLive(typeof(TbcOutHook), 0)), EpLive(typeof(TbcStoryHook), 0, "sTbcHome", sTbcHome, typeof(ulong)));
                 case "trainboost": return EpLive(typeof(TbHook), 1, "sTbShape", sTbShape, typeof(float), "sTbSkillMult", sTbSkillMult, typeof(float), "sTbSkillMult", sTbSkillMult, "static", "sTbShapeMult", sTbShapeMult, typeof(float), "sTbShapeMult", sTbShapeMult, "static");
                 case "trainsimgone": return EpLive(typeof(BTgHook), 1);
                 case "traitcancel": return EpLive(typeof(TrcEndHook), 0);
