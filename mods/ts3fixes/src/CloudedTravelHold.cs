@@ -101,12 +101,12 @@ namespace Ts3Fixes
 
         static int ThLeft() { try { return SgOut().Count + sSgNoScript.Count + sSgShort.Count; } catch (Exception) { return -1; } }
 
-        // one normal save up to EA's write; false = the save would have been refused, or it threw
+        // one normal save up to EA's write; false = refused, lots still out, or it threw
         static bool ThAttempt()
         {
             int token = SaveGate.Enter(System.Environment.TickCount), carried;
             sCarryRedo = true;   // nothing carried, and the whole hold is one save for "asked before"
-            try { return SbRunOnce(false, CloudedSaveGuardCore.kHold, delegate { return kThDry; }, out carried) == kThDry; }   // any other result: the write was not reached
+            try { return SbRunOnce(false, CloudedSaveGuardCore.kHold, delegate { return kThDry; }, out carried) == kThDry && ThLeft() == 0; }   // any other result: the write was not reached. Lots still out no longer refuse it, so they are counted here
             catch (Sims3.SimIFace.ResetException) { throw; }
             catch (Exception x) { ThLog("attempt threw " + x.GetType().Name + ": " + x.Message); return false; }   // a try without progress
             finally { sCarryRedo = false; SaveGate.Leave(token); }
