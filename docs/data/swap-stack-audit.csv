@@ -531,6 +531,12 @@ FodMealHook.AddHook,BuffMeal,OnAddition,FoodFix.cs,AddOrig,?,not recomputed (no 
 FodMealHook.ShouldHook,BuffMeal,ShouldAdd,FoodFix.cs,ShouldOrig,?,not recomputed (no call graph here),FoodFix,"keep, stub remap (SavedStacks.cs)"
 FodPrefHook.PrefHook,SimDescription,RandomizePreferences,FoodFix.cs,PrefOrig,?,not recomputed (no call graph here),FoodFix,"keep, stub remap (SavedStacks.cs)"
 FodFridgeHook.UseHook,Recipe,UseUpIngredientsForOneServing,FoodFix.cs,UseOrig,?,not recomputed (no call graph here),FoodFix,"keep, stub remap (SavedStacks.cs)"
+KmBoxHook.FigurineHook,MusicBox,CreateFigurine,KeptMore.cs,FigurineOrig,yes,MusicBox::CreateFigurine > GlobalFunctions::CreateObjectParentedToSlot > .. 3 .. > StateMachineClient::RequestState,KeptMore,"keep, stub remap (SavedStacks.cs)"
+KmVoiceHook.AddHook,OccultRobot,OnAddition,KeptMore.cs,AddOrig,yes,OccultRobot::OnAddition > OccultFrankenstein::SetupInstantiatedSim > Motives::UpdateMotives > Simulator::Sleep,KeptMore,"keep, stub remap (SavedStacks.cs)"
+KmFriendHook.AddHook,OccultImaginaryFriend,OnAddition,KeptMore.cs,AddOrig,yes,OccultImaginaryFriend::OnAddition > OccultFrankenstein::SetupInstantiatedSim > Motives::UpdateMotives > Simulator::Sleep,KeptMore,"keep, stub remap (SavedStacks.cs)"
+KmKegHook.SetHook,UpgradableComponent,set_CurrentUpgrade,KeptMore.cs,SetOrig,no,no path to a yield in 1 overload(s),KeptMore,keep
+KmBreakHook.BreakHook,RepairableComponent,BreakObject,KeptMore.cs,BreakOrig,yes,RepairableComponent::BreakObject > RepairableComponent::BreakObject > TattooChairReal+TattooChairRealRepairableComponent::OnBroken > StateMachineClient::RequestState,KeptMore,"keep, stub remap (SavedStacks.cs)"
+KmRepairHook.RepairedHook,Jukebox.JukeboxRepairable,OnRepaired,KeptMore.cs,RepairedOrig,yes,Jukebox+JukeboxRepairable::OnRepaired > Jukebox::TurnOn > Jukebox::PlayJukeBoxSong > Simulator::Sleep,KeptMore,"keep, stub remap (SavedStacks.cs)"
 LftLearnHook.LearnHook,Relationship,ConsiderLearningAboutTargetSim,Leftovers.cs,LearnOrig,?,not recomputed (no call graph here),Leftovers,"keep, stub remap (SavedStacks.cs)"
 LsfGhostHook.GhostHook,Urnstone,GhostToSim,LifeStageFix.cs,GhostOrig,?,not recomputed (no call graph here),LifeStageFix,"keep, stub remap (SavedStacks.cs)"
 LsfGenderHook.GenderHook,Pregnancy,DetermineGenderOfBaby,LifeStageFix.cs,GenderOrig,?,not recomputed (no call graph here),LifeStageFix,"keep, stub remap (SavedStacks.cs)"

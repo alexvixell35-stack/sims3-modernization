@@ -316926,6 +316926,961 @@
     }
   },
   {
+    "id": "musicboxkept-force",
+    "bug": "a music box taken along on a trip or packed for a move is destroyed when it is unpacked (docs/12721)",
+    "fix": "ts3fixes KeptMore.cs: musicboxkept (default on, EA bug fix), docs/12721",
+    "save": "any world",
+    "note": "Ambitions (EP2) installed. The home lot has free ground. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A music box is put into a pocket of its own, which the game packs and unpacks into another one; then a copy of the bought one is made. off: 0 boxes come out and the copy fails, BROKEN. on: 1 box with its figurine, and the copy works, FIXED.",
+    "switches": [
+      "musicboxkept"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "MusicBoxGirlyBallerina",
+          "name": "musicbox",
+          "max_tries": 20000,
+          "free": true,
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "one real music box; the check makes more like it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "musicboxkept": false
+        },
+        "mustMatch": "\"musicboxkept\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MusicBoxKeptCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MusicBoxKeptCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "musicboxkept": true
+        },
+        "mustMatch": "\"musicboxkept\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MusicBoxKeptCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MusicBoxKeptCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "musicboxkept": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "musicboxkept force (switch off): music boxes packed 1, unpacked 0, with its figurine False; a copy works False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "musicboxkept force (switch on): music boxes packed 1, unpacked 1, with its figurine True; a copy works True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "musicboxkept result (switch off): would 123700=1, done 123701=0, errors 123702=0"
+        ],
+        "noMatch": [
+          "musicboxkept result (switch off): would 123700=0, done 123701=0, errors 123702=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "musicboxkept force (switch on): music boxes packed 1, unpacked 1, with its figurine True; a copy works True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "musicboxkept force (switch on): music boxes packed 1, unpacked 1, with its figurine True; a copy works True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "musicboxkept result (switch on): would 123700=0, done 123701=1, errors 123702=0"
+        ],
+        "noMatch": [
+          "musicboxkept result (switch on): would 123700=0, done 123701=1, errors 123702=2",
+          "musicboxkept result (switch on): would 123700=0, done 123701=0, errors 123702=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "botvoice-force",
+    "bug": "a Plumbot has another voice after a move or a trip (docs/12721)",
+    "fix": "ts3fixes KeptMore.cs: botvoice (default on, EA bug fix), docs/12721",
+    "save": "any world",
+    "note": "Into the Future (EP11) installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Five Plumbots are built without a body. One gets voice C and pitch 0.70, which no roll gives (1.2 to 1.6); his kind is packed, lost and restored by the game. off: a new roll, BROKEN. on: 0.70 and C, FIXED. Both arms: new ones have voices by chance, and one with the value of a town list gets a roll.",
+    "switches": [
+      "botvoice"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botvoice": false
+        },
+        "mustMatch": "\"botvoice\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotVoiceCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotVoiceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botvoice": true
+        },
+        "mustMatch": "\"botvoice\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotVoiceCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotVoiceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "botvoice": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "botvoice force (switch off): voice kept False; new ones get a voice by chance True, one of the town without a voice gets one True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "botvoice force (switch on): voice kept True; new ones get a voice by chance True, one of the town without a voice gets one True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "botvoice result (switch off): would 123710=1, done 123711=0, errors 123712=0"
+        ],
+        "noMatch": [
+          "botvoice result (switch off): would 123710=0, done 123711=0, errors 123712=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "botvoice force (switch on): voice kept True; new ones get a voice by chance True, one of the town without a voice gets one True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "botvoice force (switch on): voice kept True; new ones get a voice by chance True, one of the town without a voice gets one True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "botvoice result (switch on): would 123710=0, done 123711=1, errors 123712=0"
+        ],
+        "noMatch": [
+          "botvoice result (switch on): would 123710=0, done 123711=1, errors 123712=2",
+          "botvoice result (switch on): would 123710=0, done 123711=0, errors 123712=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "friendpattern-force",
+    "bug": "an imaginary friend made real gets a costume of another pattern at the first birthday after a move (docs/12721)",
+    "fix": "ts3fixes KeptMore.cs: friendpattern (default on, EA bug fix), docs/12721",
+    "save": "any world",
+    "note": "Generations (EP4) installed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Three friends with the patterns Stars1, Dots2 and Stripes3 are made without a body; the kind is packed, lost and restored, and the costume of the next age is made. off: patterns by chance, BROKEN (all three right by chance: 1 in 1728). on: all three the same, and one set to another pattern as in an old save is put right, FIXED.",
+    "switches": [
+      "friendpattern"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "friendpattern": false
+        },
+        "mustMatch": "\"friendpattern\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendPatternCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendPatternCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "friendpattern": true
+        },
+        "mustMatch": "\"friendpattern\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendPatternCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendPatternCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "friendpattern": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "friendpattern force (switch off): all patterns kept False, next birthday the same costume False, put right in an old save False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "friendpattern force (switch on): all patterns kept True, next birthday the same costume True, put right in an old save True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "friendpattern result (switch off): would 123720=1, done 123721=0, errors 123722=0"
+        ],
+        "noMatch": [
+          "friendpattern result (switch off): would 123720=0, done 123721=0, errors 123722=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "friendpattern force (switch on): all patterns kept True, next birthday the same costume True, put right in an old save True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "friendpattern force (switch on): all patterns kept True, next birthday the same costume True, put right in an old save True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "friendpattern result (switch on): would 123720=0, done 123721=1, errors 123722=0"
+        ],
+        "noMatch": [
+          "friendpattern result (switch on): would 123720=0, done 123721=1, errors 123722=2",
+          "friendpattern result (switch on): would 123720=0, done 123721=0, errors 123722=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "kegrefill-force",
+    "bug": "an empty juice keg that gets the refill upgrade by magic or science stays empty for good (docs/12721)",
+    "fix": "ts3fixes KeptMore.cs: kegrefill (default on, EA bug fix), docs/12721",
+    "save": "any world",
+    "note": "University Life (EP9) installed. The home lot has free ground. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The bought keg is emptied and gets the upgrade as the spell sets it, then it is emptied again with the upgrade, as in an old save, and the step after a load runs. off: 0 servings both times, BROKEN. on: full both times, FIXED. Both arms: empty without the upgrade stays empty, one serving left stays one.",
+    "switches": [
+      "kegrefill"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "JuiceKeg",
+          "name": "keg",
+          "max_tries": 20000,
+          "free": true,
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "one real juice keg"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kegrefill": false
+        },
+        "mustMatch": "\"kegrefill\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KegRefillCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KegRefillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kegrefill": true
+        },
+        "mustMatch": "\"kegrefill\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KegRefillCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KegRefillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "kegrefill": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "kegrefill force (switch off): an empty keg is full after the upgrade by magic False, a stuck one after a load False; empty without it stays empty True, one serving left stays one True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "kegrefill force (switch on): an empty keg is full after the upgrade by magic True, a stuck one after a load True; empty without it stays empty True, one serving left stays one True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "kegrefill result (switch off): would 123730=1, done 123731=0, errors 123732=0"
+        ],
+        "noMatch": [
+          "kegrefill result (switch off): would 123730=0, done 123731=0, errors 123732=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "kegrefill force (switch on): an empty keg is full after the upgrade by magic True, a stuck one after a load True; empty without it stays empty True, one serving left stays one True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "kegrefill force (switch on): an empty keg is full after the upgrade by magic True, a stuck one after a load True; empty without it stays empty True, one serving left stays one True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "kegrefill result (switch on): would 123730=0, done 123731=1, errors 123732=0"
+        ],
+        "noMatch": [
+          "kegrefill result (switch on): would 123730=0, done 123731=1, errors 123732=2",
+          "kegrefill result (switch on): would 123730=0, done 123731=0, errors 123732=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jukeboxquiet-force",
+    "bug": "a jukebox that was off when it broke starts to play when it is repaired (docs/12721)",
+    "fix": "ts3fixes KeptMore.cs: jukeboxquiet (default on, EA bug fix), docs/12721",
+    "save": "any world",
+    "note": "A pack with a jukebox installed. The home lot has free ground. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The bought jukebox, off, is broken and repaired by the game's own calls, the repair twice as a Plumbot does it; then it is switched on, broken and repaired. off: it plays the first time, BROKEN. on: it stays off, FIXED. Both arms: the one that played goes on.",
+    "switches": [
+      "jukeboxquiet"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "JukeboxCheap",
+          "name": "jukebox",
+          "max_tries": 20000,
+          "free": true,
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "one real jukebox on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jukeboxquiet": false
+        },
+        "mustMatch": "\"jukeboxquiet\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukeboxQuietCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.JukeboxQuietCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukeboxQuietCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukeboxQuietCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jukeboxquiet": true
+        },
+        "mustMatch": "\"jukeboxquiet\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukeboxQuietCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.JukeboxQuietCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukeboxQuietCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JukeboxQuietCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jukeboxquiet": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "jukeboxquiet look (switch off): off when it broke, silent after the repair False, one that played goes on True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "jukeboxquiet look (switch on): off when it broke, silent after the repair True, one that played goes on True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "jukeboxquiet result (switch off): would 123740=1, done 123741=0, errors 123742=0"
+        ],
+        "noMatch": [
+          "jukeboxquiet result (switch off): would 123740=0, done 123741=0, errors 123742=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "jukeboxquiet look (switch on): off when it broke, silent after the repair True, one that played goes on True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "jukeboxquiet look (switch on): off when it broke, silent after the repair True, one that played goes on True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "jukeboxquiet result (switch on): would 123740=0, done 123741=1, errors 123742=0"
+        ],
+        "noMatch": [
+          "jukeboxquiet result (switch on): would 123740=0, done 123741=1, errors 123742=2",
+          "jukeboxquiet result (switch on): would 123740=0, done 123741=0, errors 123742=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "jukeboxquiet force (switch off): ready True"
+        ],
+        "noMatch": [
+          "jukeboxquiet force (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

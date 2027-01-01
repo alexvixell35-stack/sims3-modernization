@@ -1457,6 +1457,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpOccultPick = true;    // spoccultpick (docs/588 B10 §9): story occult removals pick a random occult Sim, not always the first
         [Tunable] public static bool kTownMatch = true;    // ON by default (better choice for NPCs); townmatch (docs/12385): befriend, antagonize and romance actions choose among up to 4 valid Sims by EA's own random + trait + star sign score
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
+        [Tunable] public static bool kMusicBoxKept = true;  // ON by default (EA bug fix); musicboxkept (docs/12721): a music box survives a pocket taken along, a move and a placed lot
+        [Tunable] public static bool kBotVoice = true;  // ON by default (EA bug fix); botvoice (docs/12721): a Plumbot keeps his voice when his kind is restored after a move, a trip or from the library
+        [Tunable] public static bool kFriendPattern = true;  // ON by default (EA bug fix); friendpattern (docs/12721): an imaginary friend made real keeps the pattern of his costume after a move
+        [Tunable] public static bool kKegRefill = true;  // ON by default (EA bug fix); kegrefill (docs/12721): an empty juice keg that gets the refill upgrade by magic or science is filled
+        [Tunable] public static bool kJukeboxQuiet = true;  // ON by default (EA bug fix); jukeboxquiet (docs/12721): a jukebox that was off when it broke stays off after the repair
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)
