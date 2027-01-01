@@ -330823,7 +330823,7 @@
         },
         "mustMatch": "mailreachnote blockedread result \\(switch on\\): .*verdict: FIXED",
         "max": 600,
-        "note": "the walk to the slot failed, the walk to 5 m took the exit reason away, the note came all the same"
+        "note": "the delivery failed on the way, the note came once; the answer says whether there was a second walk"
       },
       {
         "cmd": "reflect_call",
@@ -330978,7 +330978,7 @@
         ],
         "noMatch": [
           "mailreachnote blockedread result (switch on): carrier 5.4 m away, 123: no way noted before the walk up to 5 m False, still told by the exit reasons at the end False, notes shown 0, errors 0; verdict: BROKEN",
-          "mailreachnote blockedread result (switch on): carrier 5.4 m away, 123: no way noted before the walk up to 5 m True, still told by the exit reasons at the end True, notes shown 1, errors 0; skipped: RouteFailed was still there at the end, this is not the case of two walks"
+          "mailreachnote blockedread result (switch on): carrier 5.4 m away, 123: no way noted before the walk up to 5 m True, still told by the exit reasons at the end True, notes shown 0, errors 0; one walk, told by the exit reasons at the end; verdict: BROKEN"
         ]
       }
     }

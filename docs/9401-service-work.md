@@ -77,4 +77,4 @@ otherwise.
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 `deliveryretry-force` also runs these checks on the on arm: `DeliveryretryCheck quit` and, for `mailreachnote`, which has no repro of its own,
 `MailreachnoteCheck reasons` (the exit reasons one by one; no carrier walks) and `MailreachnoteCheck blocked`, `blockedgo`, `blockedread`, `blockedend` (with our `blockeduse` off for that part: it puts the carrier on the blocked slot, and then no delivery fails)
-(a real delivery by a Sim of our own: a copy of the family's fridge stands on the mailbox's slot, the ground at 5 m is free; one note must come).
+(a real delivery by a Sim of our own: a copy of the family's fridge stands on the mailbox's slot, the ground at 5 m is free; one note must come. The answer says whether the carrier came close on his first walk or needed the second one: in run solo-1774r it was one walk, so the second walk has not been seen in the game yet).

@@ -76,8 +76,8 @@ namespace Ts3Fixes
         }
 
         // MailreachnoteCheck blocked, blockedgo, blockedread, blockedend: EA's real PutMail by a Sim of our own. A copy of the family's fridge stands
-        // on the mailbox's slot, he stands more than 5 m away and the ground at 5 m is free. So the first walk fails, EA's second one works and takes
-        // RouteFailed away again. The note must come all the same. Every premise is printed.
+        // on the mailbox's slot, he stands more than 5 m away and the ground at 5 m is free. Either the first walk fails, EA's second one works and
+        // takes RouteFailed away again, or he comes close on the first and there is no second. The note must come once in both. The answer says which it was.
         class SwkPutDef : InteractionDefinition<Sim, Mailbox, Mailbox.PutMail>
         {
             protected override bool Test(Sim a, Mailbox target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return true; }
@@ -187,7 +187,7 @@ namespace Ts3Fixes
             string say = "carrier " + SwkFar(a, sSwkBox).ToString("0.0") + " m away, " + (sSwkMailSeen.Length == 0 ? "the failed delivery was not seen" : sSwkMailSeen) + ", notes shown " + notes + ", errors " + errs + "; ";
             if (a.InteractionQueue.HasInteraction(sSwkPut)) return say + "skipped: he is not done yet";
             if (!sSwkMailSeen.StartsWith(sSwkMan.SimDescriptionId + ":")) return say + "skipped: his delivery did not fail, or another carrier came between";
-            if (sSwkMailSeen.EndsWith("True")) return say + "skipped: RouteFailed was still there at the end, this is not the case of two walks";
+            say += sSwkMailSeen.EndsWith("True") ? "one walk, told by the exit reasons at the end; " : "two walks, told by what was noted before the second; ";
             return say + "verdict: " + (notes == 1 && errs == 0 ? "FIXED" : "BROKEN");
         }
 
