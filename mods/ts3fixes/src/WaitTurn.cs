@@ -166,11 +166,26 @@ namespace Ts3Fixes
             return false;
         }
 
+        // Without the question whether another Sim has it in his queue: that one walks over every Sim of the world.
         static bool WtuTwinFree(Sim s, GameObject o)
         {
             if (o == null || o.HasBeenDestroyed || !o.InWorld || o.Charred || o.InUse || o.ActorsUsingMe.Count > 0) return false;
             if (o.SimLine != null && o.SimLine.HasMembers() || o.Repairable != null && o.Repairable.Broken) return false;
-            return !LswClaimed(o, s) && !WtuClosed(s, o);
+            return !WtuClosed(s, o);
+        }
+
+        // LswClaimed for the whole list: one walk over the Sims takes out everything that is a target in somebody else's queue.
+        static void WtuDropClaimed(List<GameObject> free, Sim self)
+        {
+            if (free.Count == 0) return;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (s == null || s == self || s.InteractionQueue == null) continue;
+                foreach (InteractionInstance ii in s.InteractionQueue.InteractionList)
+                    if (ii != null && ii.Target != null)
+                        for (int i = free.Count - 1; i >= 0; i--) if (object.ReferenceEquals(ii.Target, free[i])) free.RemoveAt(i);
+                if (free.Count == 0) return;
+            }
         }
 
         // The nearest free one of the same kind on the lot whose own test passes and whose route plan succeeds.
@@ -181,6 +196,7 @@ namespace Ts3Fixes
             if (all == null) return null;
             List<GameObject> free = new List<GameObject>();
             foreach (GameObject o in all) if (!object.ReferenceEquals(o, t) && WtuTwinFree(s, o)) free.Add(o);
+            WtuDropClaimed(free, s);
             free.Sort(delegate (GameObject a, GameObject b) { return WtuRank(s, t, a).CompareTo(WtuRank(s, t, b)); });
             foreach (GameObject o in free)
             {
@@ -190,7 +206,7 @@ namespace Ts3Fixes
                 r.DoRouteFail = false;
                 r.PlanToPointRadialRange(o, o.PositionOnFloor, 0f, 1.5f, RouteDistancePreference.PreferNearestToRouteDestination, RouteOrientationPreference.TowardsObject, lot.LotId, new int[] { o.RoomId });
                 if (s.HasExitReason(ExitReason.Canceled)) return null;
-                if (r.PlanResult.Succeeded() && WtuTwinFree(s, o)) return ni;  // asked again: the plan takes time
+                if (r.PlanResult.Succeeded() && WtuTwinFree(s, o) && !LswClaimed(o, s)) return ni;  // asked again: the plan takes time
             }
             return null;
         }
