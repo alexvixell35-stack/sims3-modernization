@@ -1,6 +1,6 @@
 # 12671. A win that breaks off, and a picnic without a plate (2026-12-31)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/Treats.cs` and one call in `PicnicCamera.cs`, checks in `TreatsChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2382f). Sources `mods/ts3fixes/src/Treats.cs` and one call in `PicnicCamera.cs`, checks in `TreatsChecks.cs`. No tuning file changes, nothing new in a save.
 Two bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -26,3 +26,15 @@ From the code, customers of the proprietor of a show venue pay although they got
 - `picnicplate-force`: the game's own steps on a table. The placing with the mouse is left out, so the check calls the fix's step itself and not the whole Serve action. That the hook sits in Serve is asked separately.
 
 Each check first looks whether the hooks of its switch are in place, and answers `verdict: SETUP` when one is missing.
+
+## Result (2027-01-01, run solo-2382f)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `breathend` | The asked Sim wins, the loser stands on the ground | NullReferenceException, no win, no moodlet | The turn ends well, the winner gets the moodlet |
+| `breathend` | The Sim who asked wins (control) | Ends well | Ends well |
+| `picnicplate` | A hungry Sim serves a basket on a picnic table | No plate in the queue | The plate of the table is in the queue |
+
+Forced: only the last step of the contest and the steps after placing the basket. The same results came in an earlier run (solo-2382c). Not seen in a natural run.

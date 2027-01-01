@@ -316930,7 +316930,7 @@
     "bug": "the winner of a breath-holding contest is reset when the loser has left the pool (docs/12671)",
     "fix": "ts3fixes Treats.cs: breathend (default on, EA bug fix), docs/12671",
     "save": "any world",
-    "note": "Any town, no pool needed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Any town, no pool needed. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2382f).",
     "expect": "The winner's turn ends beside a loser who stands on the ground. off: NullReferenceException, BROKEN. on: done, with the moodlet of a Daredevil, FIXED.",
     "switches": [
       "breathend"
@@ -317145,7 +317145,7 @@
     "bug": "a hungry Sim who serves a picnic basket on a picnic table takes no plate (docs/12671)",
     "fix": "ts3fixes Treats.cs: picnicplate (default on, EA bug fix), docs/12671",
     "save": "any world",
-    "note": "Any town, the selected Sim has a home. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Any town, the selected Sim has a home. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2382f).",
     "expect": "The game's own plate is taken on the blanket and refused on the table. off: no plate in the queue, BROKEN. on: the plate of the table, FIXED.",
     "switches": [
       "picnicplate"
