@@ -1,6 +1,6 @@
 # 12721. Music boxes, voices, costumes, kegs and jukeboxes that do not stay what they were (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/KeptMore.cs`, checks `KeptMoreChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-02a and multi-03a). Source `mods/ts3fixes/src/KeptMore.cs`, checks `KeptMoreChecks.cs`. No tuning file changes, nothing new in a save.
 Five bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -32,3 +32,17 @@ Not covered: music boxes that are gone already. A voice or a costume that has ch
 ## Test
 
 `musicboxkept-force`, `botvoice-force`, `friendpattern-force`, `kegrefill-force` and `jukeboxquiet-force`. The first puts a real music box into a pocket of its own, packs and unpacks it with the game's own `Inventory.ExportContent` and `ImportContent`, and makes a copy. Voices and costumes are tested by packing and restoring the kind of Sims without a body. No real trip, move, spell or load is made.
+
+## Result (2027-01-01, run multi-02a and multi-03a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `botvoice` | A Plumbot's chosen voice is replaced by a random one | The voice stays. New Plumbots still get one by chance |
+| `friendpattern` | An imaginary friend's patterns change with a birthday | All stay, and an old save is put right |
+| `kegrefill` | An empty keg stays empty after the upgrade by magic | Full, also one that was stuck in a save. Without the upgrade it stays empty |
+| `jukeboxquiet` | A jukebox that was off when it broke plays after the repair | Silent. One that played goes on |
+| `musicboxkept` | A music box that is packed is gone after unpacking | It comes back with its figurine |
+
+Forced: the game's own code was called with test Sims and objects. No real move or trip.

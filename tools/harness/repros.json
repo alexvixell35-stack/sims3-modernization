@@ -316930,7 +316930,7 @@
     "bug": "a music box taken along on a trip or packed for a move is destroyed when it is unpacked (docs/12721)",
     "fix": "ts3fixes KeptMore.cs: musicboxkept (default on, EA bug fix), docs/12721",
     "save": "any world",
-    "note": "Ambitions (EP2) installed. The home lot has free ground. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Ambitions (EP2) installed. The home lot has free ground. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-02a and multi-03a).",
     "expect": "A music box is put into a pocket of its own, which the game packs and unpacks into another one; then a copy of the bought one is made. off: 0 boxes come out and the copy fails, BROKEN. on: 1 box with its figurine, and the copy works, FIXED.",
     "switches": [
       "musicboxkept"
@@ -317095,7 +317095,7 @@
     "bug": "a Plumbot has another voice after a move or a trip (docs/12721)",
     "fix": "ts3fixes KeptMore.cs: botvoice (default on, EA bug fix), docs/12721",
     "save": "any world",
-    "note": "Into the Future (EP11) installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future (EP11) installed. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-02a and multi-03a).",
     "expect": "Five Plumbots are built without a body. One gets voice C and pitch 0.70, which no roll gives (1.2 to 1.6); his kind is packed, lost and restored by the game. off: a new roll, BROKEN. on: 0.70 and C, FIXED. Both arms: new ones have voices by chance, and one with the value of a town list gets a roll.",
     "switches": [
       "botvoice"
@@ -317260,7 +317260,7 @@
     "bug": "an imaginary friend made real gets a costume of another pattern at the first birthday after a move (docs/12721)",
     "fix": "ts3fixes KeptMore.cs: friendpattern (default on, EA bug fix), docs/12721",
     "save": "any world",
-    "note": "Generations (EP4) installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Generations (EP4) installed. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-02a and multi-03a).",
     "expect": "Three friends with the patterns Stars1, Dots2 and Stripes3 are made without a body; the kind is packed, lost and restored, and the costume of the next age is made. off: patterns by chance, BROKEN (all three right by chance: 1 in 1728). on: all three the same, and one set to another pattern as in an old save is put right, FIXED.",
     "switches": [
       "friendpattern"
@@ -317425,7 +317425,7 @@
     "bug": "an empty juice keg that gets the refill upgrade by magic or science stays empty for good (docs/12721)",
     "fix": "ts3fixes KeptMore.cs: kegrefill (default on, EA bug fix), docs/12721",
     "save": "any world",
-    "note": "University Life (EP9) installed. The home lot has free ground. Built 2026-12-31 from code, not yet run in game.",
+    "note": "University Life (EP9) installed. The home lot has free ground. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-02a and multi-03a).",
     "expect": "The bought keg is emptied and gets the upgrade as the spell sets it, then it is emptied again with the upgrade, as in an old save, and the step after a load runs. off: 0 servings both times, BROKEN. on: full both times, FIXED. Both arms: empty without the upgrade stays empty, one serving left stays one.",
     "switches": [
       "kegrefill"
@@ -317604,7 +317604,7 @@
     "bug": "a jukebox that was off when it broke starts to play when it is repaired (docs/12721)",
     "fix": "ts3fixes KeptMore.cs: jukeboxquiet (default on, EA bug fix), docs/12721",
     "save": "any world",
-    "note": "A pack with a jukebox installed. The home lot has free ground. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A pack with a jukebox installed. The home lot has free ground. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-02a and multi-03a).",
     "expect": "The bought jukebox, off, is broken and repaired by the game's own calls, the repair twice as a Plumbot does it; then it is switched on, broken and repaired. off: it plays the first time, BROKEN. on: it stays off, FIXED. Both arms: the one that played goes on.",
     "switches": [
       "jukeboxquiet"
