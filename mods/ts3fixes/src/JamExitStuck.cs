@@ -70,14 +70,15 @@ namespace Ts3Fixes
         static void JesPass()
         {
             bool on = ShortcutOn("jamexitstuck"), hh = ShortcutOn("jamexitstuckhh");
-            // both switches off: the same read-only tracking still runs (one GetObjects<BandInstrument> every 10 sim-minutes),
-            // so a stuck leaver counts as would [97933] and nothing is written
+            // both switches off: the world is not searched. Only a controller tracked before (or handed over by the forced repro) is still
+            // read: a stuck leaver of it counts as would [97933] and nothing is written
             if (sJesJammers == null) { sJes.Clear(); sJesCtl.Clear(); return; }
             int[] c = PatchCounters();
             Dictionary<JamController, bool> ctl = new Dictionary<JamController, bool>();  // controller -> an instrument points at it
             foreach (JamController jc in sJesCtl.Keys) ctl[jc] = false;
-            foreach (BandInstrument b in Sims3.Gameplay.Queries.GetObjects<BandInstrument>())
-                if (b != null && b.JamController != null) ctl[b.JamController] = true;
+            if (on || hh)
+                foreach (BandInstrument b in Sims3.Gameplay.Queries.GetObjects<BandInstrument>())
+                    if (b != null && b.JamController != null) ctl[b.JamController] = true;
             sJesCtl.Clear();
             Dictionary<JamInfo, JesTrack> next = new Dictionary<JamInfo, JesTrack>();
             foreach (KeyValuePair<JamController, bool> kv in ctl)
