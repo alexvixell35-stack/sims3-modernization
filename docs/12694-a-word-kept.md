@@ -1,6 +1,6 @@
 # 12694. Four promises the game does not keep (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/KeptWord.cs`, checks in `KeptWordChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2409a, solo-2409b, solo-2409c). Source `mods/ts3fixes/src/KeptWord.cs`, checks in `KeptWordChecks.cs`. No tuning file changes, nothing new in a save.
 Four bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -39,3 +39,21 @@ The game draws for a reaction (80 %) again every 15 minutes while a townsperson 
 ## Test
 
 `toadkiss-force`, `fansgreet-force`, `catpresentagain-force` and `giftfunds-force`, with test Sims that are taken away again. The first two run the game's own code in one step. In the third a cat really walks, in the fourth the gifts are really carried over. The child of the first test is a test Sim too. The second also allows the greeting on its own for one cheer and looks that the game's own order still comes. The fourth writes down the liking between the two gifts. The cat's case of a Sim who has walked off uses the same lines as the busy Sim, but has no test of its own. The family's money is put back.
+
+## Result (2027-01-01, runs solo-2409a, solo-2409b and solo-2409c)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `toadkiss` | A stranger (liking 0) agrees to kiss a toad | The kiss is never ordered | It is ordered |
+| `toadkiss` | The other one is a toad too, or a child | No kiss | The same |
+| `toadkiss` | Liking 20 | The kiss is ordered | The same |
+| `fansgreet` | Two admirers cheer for a star, the draw set to 100 % greeting | Nobody comes over | The first comes over, the second does not while the first is on the way |
+| `fansgreet` | The greeting is allowed on its own | The game's own order comes | The same, nothing added |
+| `catpresentagain` | A cat brings her catch to a Sim who has other orders, so nobody reacts | The catch counts as presented | She can present it again |
+| `giftfunds` | A donation of 10,000 with 500 there | 500 paid, 10,000 counted | Nothing paid, nothing counted |
+| `giftfunds` | A donation of 1,000 with 20,000 there | Paid and counted | The same |
+| `giftfunds` | Two gifts of 1,000 ordered with 1,000 there | Both arrive, 2,000 in all, both raise the friendship | One arrives, the second costs and gives nothing |
+
+Forced: the draws, the money and the moodlet were set by the test. Not seen in a natural run.

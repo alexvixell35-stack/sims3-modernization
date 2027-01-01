@@ -316930,7 +316930,7 @@
     "bug": "a Sim agrees to kiss a toad and then does not do it (docs/12694)",
     "fix": "ts3fixes KeptWord.cs: toadkiss (default on, EA bug fix), docs/12694",
     "save": "any world",
-    "note": "Supernatural (EP7) installed. A grown Sim of the family is at home. Source KeptWord.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Supernatural (EP7) installed. A grown Sim of the family is at home. Source KeptWord.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2409a, solo-2409b, solo-2409c).",
     "expect": "A test Sim with the toad moodlet asks four other test Sims. off: only the friend with liking 20 gets the order to kiss, the stranger with liking 0 does not, BROKEN. on: both, FIXED. In both arms neither another toad nor a test child gets it, the child because of the age.",
     "switches": [
       "toadkiss"
@@ -317207,7 +317207,7 @@
     "bug": "admirers of a famous musician, politician or athlete never come over to greet (docs/12694)",
     "fix": "ts3fixes KeptWord.cs: fansgreet (default on, EA bug fix), docs/12694",
     "save": "any world",
-    "note": "A grown Sim of the family is at home, awake, not at work, eating, in the bathroom or talking. Source KeptWord.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A grown Sim of the family is at home, awake, not at work, eating, in the bathroom or talking. Source KeptWord.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2409a, solo-2409b, solo-2409c).",
     "expect": "Two test Sims cheer for a Sim of the family, with the draws set to 100 % greeting for that step. off: nobody comes over, BROKEN. on: the first does, the second not while the first is on the way, FIXED. In both arms the order of the game itself still comes when the greeting is allowed on its own.",
     "switches": [
       "fansgreet"
@@ -317484,7 +317484,7 @@
     "bug": "a catch the cat presented to a busy Sim can never be presented again (docs/12694)",
     "fix": "ts3fixes KeptWord.cs: catpresentagain (default on, EA bug fix), docs/12694",
     "save": "any world",
-    "note": "Pets (EP5) installed. A grown Sim of the family is at home with free ground around. Source KeptWord.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed. A grown Sim of the family is at home with free ground around. Source KeptWord.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2409a, solo-2409b, solo-2409c).",
     "expect": "A test cat is ordered to present a feather to a test Sim with two orders. off: nobody reacts and the feather counts as presented, BROKEN. on: nobody reacts and it can be presented again, FIXED.",
     "switches": [
       "catpresentagain"
@@ -317849,7 +317849,7 @@
     "bug": "gifts and donations arrive although the family no longer has the money (docs/12694)",
     "fix": "ts3fixes KeptWord.cs: giftfunds (default on, EA bug fix), docs/12694",
     "save": "any world",
-    "note": "A town with a city hall. A grown Sim of the family is at home and free to walk. The family's money is changed and put back. Source KeptWord.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A town with a city hall. A grown Sim of the family is at home and free to walk. The family's money is changed and put back. Source KeptWord.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2409a, solo-2409b, solo-2409c).",
     "expect": "A donation of 10,000 with 500 there, then two gifts of 1,000 with 1,000 there. off: 10,000 are counted and both gifts arrive, BROKEN. on: nothing is paid or counted, one gift arrives and the second raises no liking, FIXED. A donation that is covered goes through in both arms.",
     "switches": [
       "giftfunds"
