@@ -187,6 +187,8 @@ namespace Ts3Fixes
                 // the saved university town: two days into a fall of seven
                 if (!SeasonsManager.Enabled) return "stand-in made False; verdict: SETUP";
                 object m = sSgoInst.GetValue(null), p = sSgoProg.GetValue(m);
+                // In the first two days of a town the season would begin before the clock does, and the game counts that start wrongly.
+                SimClock.TicksAdvanced += SimClock.ConvertToTicks(7f, TimeUnit.Days);
                 SeasonsManager.SetSeasonLength(Season.Fall, 7u);
                 SeasonsManager.ForceRequestSeason(Season.Fall);
                 DateAndTime now = SimClock.CurrentTime();
