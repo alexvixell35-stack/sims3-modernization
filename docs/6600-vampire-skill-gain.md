@@ -57,7 +57,7 @@ vampire without night benefits. The minute keeps the moodlet list unchanged whil
 
 All three places that ask for the night here (export, return from a trip, end of Too Much Sun) use the world's fixed sunset and sunrise, the
 hours of the two alarms, and not `SimClock.IsNightTime`. With `darkisnight` (docs/12702) that one also says yes in the dark hours of a winter
-day, and the share would be given twice. (1 Jan 2027, not yet run in game)
+day, and the share would be given twice. (1 Jan 2027, proven in game, run solo-1655w)
 
 ## Existing saves
 
