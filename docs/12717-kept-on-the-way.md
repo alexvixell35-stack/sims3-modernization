@@ -56,4 +56,4 @@ Sunset Valley, simler90's core installed, in one game together with 11 other pul
 
 Forced: the game's own export and import were called for test objects and Sims. No real trip or move was made.
 
-Repair (1 Jan 2027, not yet run in game): the hooks now go in after `simdescindex` (docs/359). That fix checks the unswapped `SimDescription.ImportContent` and stood down when this one came first, so looking up a Sim by id was as slow as in the unmodded game.
+Repair (1 Jan 2027, proven in game, run multi-08a): the hooks now go in after `simdescindex` (docs/359). That fix checks the unswapped `SimDescription.ImportContent` and stood down when this one came first, so looking up a Sim by id was as slow as in the unmodded game.
