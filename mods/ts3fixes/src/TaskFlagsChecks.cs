@@ -164,6 +164,11 @@ namespace Ts3Fixes
             return "ready " + (sTfA != null && sTfB != null) + " (service Sims " + sTfGuests.Count + ")";
         }
 
+        static bool TfNearB()
+        {
+            return TfPlace(sTfB, sTfObjB, true, 6f, out sTfNear) || TfPlace(sTfB, sTfObjB, true, 12f, out sTfNear) || TfPlace(sTfB, sTfObjB, true, 20f, out sTfNear);
+        }
+
         static string TfStart()
         {
             if (sTfA == null || sTfB == null) return "nothing was set up; verdict: SETUP";
@@ -176,7 +181,17 @@ namespace Ts3Fixes
             if (sTfObjA == null || sTfObjB == null) return "no copy of the fridge";
             // the good places first, tried with the fridge on them; then both go where nobody can walk to
             if (!TfPlace(sTfA, sTfObjA, true, 30f, out sTfFar)) return "no place 30 m away can be reached";
-            if (!TfPlace(sTfB, sTfObjB, true, 6f, out sTfNear) && !TfPlace(sTfB, sTfObjB, true, 12f, out sTfNear) && !TfPlace(sTfB, sTfObjB, true, 20f, out sTfNear)) return "no place outside near the second Sim can be reached";
+            bool near1 = TfNearB();
+            // a service Sim's random place on the lot can be a closed corner: put her on the open ground the first Sim can walk to
+            for (int i = 0; !near1 && i < 8 && sTfGuests.Contains(sTfB); i++)
+            {
+                Vector3 v = new Vector3(sTfFar.x + 4f * (float)Math.Cos(i * Math.PI / 4), 0f, sTfFar.z + 4f * (float)Math.Sin(i * Math.PI / 4));
+                v.y = World.GetTerrainHeight(v.x, v.z);
+                if (!UfOutdoorGround(v)) continue;
+                sTfB.SetPosition(v);
+                near1 = TfNearB();
+            }
+            if (!near1) return "no place outside near the second Sim can be reached (service Sim " + sTfGuests.Contains(sTfB) + ", from " + sTfB.Position + ")";
             Vector3 no = Vector3.Zero;
             bool far = false;
             for (float d = 100f; !far && d < 260f; d += 40f)  // neither may reach his own: one place can be closed for the first and open for the second
