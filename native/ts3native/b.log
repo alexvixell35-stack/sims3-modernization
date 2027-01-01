@@ -1,0 +1,28 @@
+'vswhere.exe' is not recognized as an internal or external command,
+operable program or batch file.
+ts3native.cpp
+   Creating library out\ts3native.lib and object out\ts3native.exp
+selftest.cpp
+   Creating library out\selftest.lib and object out\selftest.exp
+decompress-test.cpp
+   Creating library out\decompress-test.lib and object out\decompress-test.exp
+saveslim-tool.cpp
+   Creating library out\saveslim-tool.lib and object out\saveslim-tool.exp
+waterjps-test.cpp
+   Creating library out\waterjps-test.lib and object out\waterjps-test.exp
+savecompress-test.cpp
+   Creating library out\savecompress-test.lib and object out\savecompress-test.exp
+steerro-test.cpp
+   Creating library out\steerro-test.lib and object out\steerro-test.exp
+dxdiag-vram.cpp
+detour publish order: 200 installs under a spinning caller, slot set before the jmp
+detour call rel32: trampoline reaches the live callee (7, want 7)
+trampoline pool: 2048 x 32 bytes in 2 block(s) (1 new), slots 16-aligned, RWX, zero-filled
+pause gate route epoch: stale results and claims planned again, same-epoch results collected
+stuckcheckcap PROBE (docs/163 §10): marked own START cut at PlanDeadlineMs on the worker, one START per mark ok
+unseen fallback strict (docs/202 §3.1.1): overrun p99 per path without host waits, floor 30, start 80, cut >= setting / 2, pre-search lock-wait fail ok
+unseen fallback (docs/202): MARK -> job under ufUs, one START per mark, CUT? once, sync deadline, job end ok
+CutOnWait (docs/850): scope gate (household / unknown never), sites, one ask per job, deadline = start + min run and never later, ClosestWaypoints_Find exit for asked jobs only, stale ask, probe / stuck-check / no deadline / no worker slot never ok
+H2 IC window: slot swap (other owner left), start held inside the IC, nesting, ret-N leave, drop before a job wait, unwound frame dropped, running at entry, Mode 0, off-sim ok
+refcount guard: level kept to the caller's return, no hits, Mode 0, two queries, off-sim, unlisted caller, unwound frame dropped, drop before a wait, claimed job collected without deadlock
+JobYield (docs/183): counters v109; JOBBUSY off / on / nested / no job, step-aside loop ends with the job; sim job waits at collect / drop, yieldable flag, none counted without a job, >= 300 ms line; records parked / back / dropped, cap, switch off, followed route ok; op 3 own job done (docs/664)
