@@ -383,6 +383,7 @@ namespace Ts3Fixes
                 ObjectGuid task = Simulator.CurrentTask;
                 sDgTasks.Add(task);
                 sDgRan = "begun";
+                if (sDgForce != 0) DgLetIn();
                 try { bool r = RunOrig(); sDgRan = "ended " + r; return r; }
                 catch (ArgumentException e)
                 {

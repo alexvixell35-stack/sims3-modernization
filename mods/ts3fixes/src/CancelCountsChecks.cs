@@ -378,6 +378,24 @@ namespace Ts3Fixes
             return teen.InteractionQueue.Add(sCacOrder);
         }
 
+        // Called when the prank has begun (check only). The test house has a covered porch: the place at its door lies in a room, and a stranger
+        // who was not let in may not walk there. The order itself is taken before, as the stranger she is.
+        static void DgLetIn()
+        {
+            Sim teen = sCacSims[0];
+            Door door = Sim.ActiveActor.LotHome.FindFrontDoor();
+            sDgWhere = "";
+            foreach (Slot k in door.GetRoutingSlotsOnSide(door.GetOutdoorSide() != CommonDoor.tSide.Front ? CommonDoor.tSide.Back : CommonDoor.tSide.Front))
+            {
+                Route r = teen.CreateRoute();
+                r.DoRouteFail = false;
+                r.PlanToSlot(door, k);
+                sDgWhere += " room " + World.GetRoomId(door.LotCurrent.LotId, door.GetPositionOfSlot(k), eRoomDefinition.LightBlocking) + " plan " + r.PlanResult.mType;
+            }
+            teen.GreetSimOnLot(door.LotCurrent);
+        }
+        static string sDgWhere = "";
+
         static string DgWhy(Sim teen)
         {
             InteractionInstanceParameters p = sCacOrder.GetInteractionParameters();
@@ -418,13 +436,14 @@ namespace Ts3Fixes
             if (!gone && teen.InteractionQueue.HasInteraction(sCacOrder)) return "the teen is still at it; verdict: SETUP";
             if (c[kDg] + c[kDg + 1] == 0)  // the walk failed or somebody spoke to the teen: once more
             {
-                string why = "; the prank ended before the draw, its run " + sDgRan + ", why " + teen.ExitReason + ", outside " + teen.IsOutside + ", does " + (teen.CurrentInteraction == null ? "nothing" : teen.CurrentInteraction.GetType().Name);
+                string why = "; the prank ended before the draw, at the door as a stranger:" + sDgWhere + ", its run " + sDgRan + ", why " + teen.ExitReason + ", outside " + teen.IsOutside + ", does " + (teen.CurrentInteraction == null ? "nothing" : teen.CurrentInteraction.GetType().Name);
                 Door door = me.LotHome.FindFrontDoor();
                 return sCacText + why + ", asked again " + (door != null && DgAsk(teen, door) ? "True" : "False" + DgWhy(teen)) + "; verdict: SETUP";
             }
             sDgForce = 0;
             bool drew = c[kDg] + c[kDg + 1] > 0, mood = !gone && teen.BuffManager.HasElement(BuffNames.SuccessfulPrank), pranked = me.LotHome.LastTimePranked != DateAndTime.Invalid;
             bool alone = sCacText.IndexOf("toddler at home True") >= 0;
+            DiagLine("ditchgrown: the door's outer places for a stranger:" + sDgWhere);
             return sCacText + "; the prank got as far as the draw " + drew + ", somebody came " + pranked + ", moodlet for the prank " + (gone ? "not to be seen, the teen has run away" : mood.ToString())
                 + "; verdict: " + (!drew ? "SETUP" : alone && !pranked && !mood ? "BROKEN" : !alone && pranked && (mood || gone) ? "FIXED" : "WRONG");
         }
