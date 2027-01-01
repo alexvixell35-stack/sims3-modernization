@@ -316930,7 +316930,7 @@
     "bug": "a vampire heats up under the dark winter sky (docs/12702)",
     "fix": "ts3fixes NightLamps.cs: darkisnight (default on, EA bug fix), docs/12702",
     "save": "any world",
-    "note": "Seasons (EP8) and a pack with vampires (EP3 or EP7) installed, a town with seasons. Any season but winter. The selected Sim has a home lot with free ground, and a grown Sim of the family is no vampire. A service Sim is made and turned into a vampire. Source NightLamps.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Seasons (EP8) and a pack with vampires (EP3 or EP7) installed, a town with seasons. Any season but winter. The selected Sim has a home lot with free ground, and a grown Sim of the family is no vampire. A service Sim is made and turned into a vampire. Source NightLamps.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2419a).",
     "expect": "First: the season sends winter hours, and the sunset the script is told does not move; else UNEXPECTED. The game is asked at noon, in a dark afternoon, a dark morning and late in the evening with the numbers of full winter. off: in the dark hours it is no night and the vampire is in the sun, BROKEN. on: night, and no sun, FIXED. Both arms: noon and evening as ever, and a vampire made in the dark morning does not get the powers of the night, and Read Mind is offered at night only.",
     "switches": [
       "darkisnight"
@@ -317157,7 +317157,7 @@
     "bug": "the lamps near a bowling lane turn white for good (docs/12702)",
     "fix": "ts3fixes NightLamps.cs: bowlinglamps (default on, EA bug fix), docs/12702",
     "save": "any world",
-    "note": "University Life (EP9) installed. The selected Sim has a home lot with room for a lane, and a lamp stands somewhere in town. Source NightLamps.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "University Life (EP9) installed. The selected Sim has a home lot with room for a lane, and a lamp stands somewhere in town. Source NightLamps.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2419a).",
     "expect": "Three lamps: blue, a custom colour, and never coloured. Off is called at a lane that was not cosmic, then two lanes go on and off one after the other. off: all white both times, BROKEN. on: their own colours, also in what a save would hold, and purple is kept while one lane is on, FIXED.",
     "switches": [
       "bowlinglamps"
@@ -317397,7 +317397,7 @@
     "bug": "a repaired karaoke machine or dance sphere still looks broken (docs/12702)",
     "fix": "ts3fixes NightLamps.cs: brokenfx (default on, EA bug fix), docs/12702",
     "save": "any world",
-    "note": "Showtime (EP6) installed. The selected Sim has a home lot with room for both machines. Source NightLamps.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Showtime (EP6) installed. The selected Sim has a home lot with room for both machines. Source NightLamps.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2419a).",
     "expect": "Both machines are broken as by a spell, repaired as by an alien, broken again, and their start-up runs as on a load. off: no effect, then one that stays, then none, BROKEN. on: an effect after each break and after the load, none after the repair, FIXED.",
     "switches": [
       "brokenfx"

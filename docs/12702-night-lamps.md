@@ -1,6 +1,6 @@
 # 12702. The dark hours of winter, the lamps of a bowling lane, and machines that look broken (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/NightLamps.cs` (checks: `NightLampsChecks.cs`). No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2419a). Source `mods/ts3fixes/src/NightLamps.cs` (checks: `NightLampsChecks.cs`). No tuning file changes, nothing new in a save.
 Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -69,3 +69,17 @@ Now the effect starts when the component breaks and stops when it is repaired, h
 ## Test
 
 `darkisnight-force`, `bowlinglamps-force`, `brokenfx-force`. The first gives every season winter's numbers, lets the season's own update send them, and checks that the world's hours did not move. Then it asks at four hours and puts the clock and the numbers back. No real save and load is made.
+
+## Result (2027-01-01, run solo-2419a)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `darkisnight` | In a dark winter afternoon and morning it is not night, and a vampire is in the sun | It is night and the vampire isn't in the sun. Noon stays day, late evening stays night |
+| `bowlinglamps` | Lamps in blue, a custom colour and the default all end up white; a save made meanwhile holds purple | All three get their own colour back, and the save holds it |
+| `brokenfx` | Broken by a spell: no effect. After an alien's repair: the effect stays. Loaded while broken: none | The effect is there while the machine is broken, also after loading, and gone after the repair. Karaoke machine and dance sphere alike |
+
+The run also showed what was only read from code before: in winter the world still gives the same hours (6 to 18) while the sky is light from 8 to 15:30. The fixed hours for the daily alarms and Read Mind stay as they were.
+
+Forced: winter hours were set by the test and the game's own steps were called. No whole winter day, no evening of cosmic bowling and no real save and load were played. Not seen in a natural run.
