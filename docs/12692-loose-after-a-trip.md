@@ -1,6 +1,6 @@
 # 12692. What a trip or a load leaves loose (2027-01-01)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/TripLoose.cs` and `BirthRoute.cs` (checks: `TripLooseChecks.cs`). No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2407a). Sources `mods/ts3fixes/src/TripLoose.cs` and `BirthRoute.cs` (checks: `TripLooseChecks.cs`). No tuning file changes, nothing new in a save.
 Two bugs of the game and one of ours. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -35,3 +35,20 @@ Two bugs of the game and one of ours. Mutation run: skipped.
 ## Test
 
 `localwish-force`, `gifttravel-force` and `birthroute-force` (function `BirthQuitCheck`). No real trip, save or load is made. The local is a mini Sim made by hand, the name of the world is set by the game's own override. The quit handler is called by hand after the check has proved that it is registered, and the trip, the open other town and the game state are set for the moment of the call.
+
+## Result (2027-01-01, run solo-2407a)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `localwish` | A wish about a local of a travel world is tested at home | Stops with an error, for every age tried | Judged by age like any other wish |
+| `localwish` | The wish next to it, due to be thrown away | Not looked at | Thrown away as it should be |
+| `localwish` | The test of a wish fails for another reason | The error goes on | A promised wish stays, a new one is dropped |
+| `gifttravel` | A wedding gift is due in the future or at university, nobody there can give | The morning is lost | Noted, and a parcel comes at home |
+| `gifttravel` | A friend who can give lives there | One parcel there | The same |
+| `gifttravel` | The spouse stayed at home | Stops with an error | The morning is noted |
+| `birthroute` | Three tries of a birth on record, then back to the main menu | The next save starts with them | Cleared |
+| `birthroute` | The same on a trip | Kept | Kept |
+
+Forced: the wishes, the gift alarm and the quit handler. Not seen in a natural run.

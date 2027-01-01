@@ -316930,7 +316930,7 @@
     "bug": "after a trip one wish about a local stops the care of all wishes of that Sim (docs/12692)",
     "fix": "ts3fixes TripLoose.cs: localwish (default on, EA bug fix), docs/12692",
     "save": "any world",
-    "note": "Generations (EP4), Supernatural (EP7) and Late Night (EP3) installed, for the three wishes. A grown Sim of the family whose home world this is. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Generations (EP4), Supernatural (EP7) and Late Night (EP3) installed, for the three wishes. A grown Sim of the family whose home world this is. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2407a).",
     "expect": "A wish \"Give ... what for\" about a mini Sim is promised, and next to it one that has to be thrown away; the game updates the wishes. off: the update breaks off (not seen from outside, because dnpupdateguard is on), the retest stays due and the second wish stays, BROKEN. on: it goes through, the second wish is gone and the first stays; the answers by age are the game's own, a promised wish whose check fails stays, a script reset goes on, FIXED.",
     "switches": [
       "localwish"
@@ -317095,7 +317095,7 @@
     "bug": "wedding gifts of mornings at university or in the future are lost (docs/12692)",
     "fix": "ts3fixes TripLoose.cs: gifttravel (default on, EA bug fix), docs/12692",
     "save": "any world",
-    "note": "Generations (EP4) installed. The family has a mailbox and a grown Sim; a friend, and a spouse where there is none, are made and removed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Generations (EP4) installed. The family has a mailbox and a grown Sim; a friend, and a spouse where there is none, are made and removed. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2407a).",
     "expect": "The gift alarm rings in the future and at university with a friend who lives there: one parcel each, nothing noted, in both arms. Then with nobody there who can give: in World Adventures, in the future and at university, and the couple comes home. off: only World Adventures is noted, no parcel, BROKEN. on: each is noted, one parcel in the mailbox, FIXED.",
     "switches": [
       "gifttravel"
@@ -317260,7 +317260,7 @@
     "bug": "births replayed by loading the same save count on, and the fourth one changes its kind (docs/12692)",
     "fix": "ts3fixes BirthQuit.cs: birthroute (default on, EA bug fix), docs/12692",
     "save": "any world",
-    "note": "Any world. The switch is an old one; only its part at a world quit is tested. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Any world. The switch is an old one; only its part at a world quit is tested. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2407a).",
     "expect": "A mother with three tries on record; the quit handler runs as on a trip, as on the way to another town, as for the menu from that town and as for the menu from home. off: the record stays, the next birth waits 60 minutes and is the other kind, BROKEN. on: the trip and the switch of towns keep it, both quits to the menu forget it, the alarm stays, FIXED.",
     "switches": [
       "birthroute"
