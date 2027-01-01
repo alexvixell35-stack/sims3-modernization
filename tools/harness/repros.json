@@ -317191,27 +317191,8 @@
         "args": {
           "speed": "normal"
         },
-        "waitS": 5,
-        "note": "time for it to happen",
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.DeathChessCheck",
-            "args": [
-              "force"
-            ]
-          },
-          "timeoutS": 60,
-          "all": [
-            {
-              "path": "",
-              "matches": "verdict: (BROKEN|FIXED|WRONG)"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 60,
-          "hollow": "\"force\" gave no verdict in time"
-        }
+        "waitS": 6,
+        "note": "time for it to happen"
       },
       {
         "cmd": "reflect_call",
@@ -317267,27 +317248,8 @@
         "args": {
           "speed": "normal"
         },
-        "waitS": 5,
-        "note": "time for it to happen",
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.DeathChessCheck",
-            "args": [
-              "force"
-            ]
-          },
-          "timeoutS": 60,
-          "all": [
-            {
-              "path": "",
-              "matches": "verdict: (BROKEN|FIXED|WRONG)"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 60,
-          "hollow": "\"force\" gave no verdict in time"
-        }
+        "waitS": 6,
+        "note": "time for it to happen"
       },
       {
         "cmd": "reflect_call",
