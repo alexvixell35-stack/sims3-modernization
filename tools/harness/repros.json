@@ -317311,12 +317311,12 @@
           "all": [
             {
               "path": "",
-              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+              "matches": "to the near park |verdict: SETUP"
             }
           ],
           "everyS": 5,
           "maxS": 60,
-          "hollow": "\"nearlook\" gave no verdict in time"
+          "hollow": "\"nearlook\" gave no answer in time"
         }
       },
       {
@@ -317351,12 +317351,12 @@
           "all": [
             {
               "path": "",
-              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+              "matches": "begun (True|False)|verdict: SETUP"
             }
           ],
           "everyS": 5,
           "maxS": 60,
-          "hollow": "\"far\" gave no verdict in time"
+          "hollow": "\"far\" gave no answer in time"
         }
       },
       {
@@ -317509,12 +317509,12 @@
           "all": [
             {
               "path": "",
-              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+              "matches": "to the near park |verdict: SETUP"
             }
           ],
           "everyS": 5,
           "maxS": 60,
-          "hollow": "\"nearlook\" gave no verdict in time"
+          "hollow": "\"nearlook\" gave no answer in time"
         }
       },
       {
@@ -317549,12 +317549,12 @@
           "all": [
             {
               "path": "",
-              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+              "matches": "begun (True|False)|verdict: SETUP"
             }
           ],
           "everyS": 5,
           "maxS": 60,
-          "hollow": "\"far\" gave no verdict in time"
+          "hollow": "\"far\" gave no answer in time"
         }
       },
       {
