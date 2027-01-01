@@ -1,6 +1,6 @@
 # 12682. A flag for our own calls counts only for the Sim whose call it is (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/TaskFlags.cs`, check `TaskFlagsChecks.cs`. No tuning file changes, nothing new in a save. These are mistakes of our own fixes, not of the game. Mutation run: skipped.
+Status: proven in game 2027-01-01 (forced run solo-2395d). Source `mods/ts3fixes/src/TaskFlags.cs`, check `TaskFlagsChecks.cs`. No tuning file changes, nothing new in a save. These are mistakes of our own fixes, not of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -45,3 +45,17 @@ Frames (docs/130 §11): every walk to a slot list or to a seat is one frame deep
 ## Test
 
 `flagpertask-force`. First the four flags are set as if another Sim's task had set them, read, and the world-quit step is called by hand (the world is not really left). The same step shows that a second try without a front leaves no mark. Then two Sims walk to a fridge each. Both fridges stand where nobody can walk to; each is put in a good place when its Sim's second try begins. The good places are on open ground and were tried with the fridge standing there. The second Sim starts while the first walks his second try. The answer is given only when both walks are over and both Sims are back where they stood.
+
+## Result (2027-01-01, run solo-2395d)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Case | Off | On |
+|---|---|---|
+| A mark set by another Sim is taken for an own one (four marks) | 4 of 4 | 0 of 4 |
+| A mark the Sim has set himself is recognised | 4 of 4 | 4 of 4 |
+| Marks still set after the world was left | 4 | 0 |
+| Two Sims whose first try fails, the first one walks his second try | The second gets no second try and does not arrive | The second gets his second try and arrives |
+| 60 objects asked whether somebody has them (22 and 32 were taken) | | Same answers as before |
+
+Three earlier runs stopped in the set-up of the walking case. Forced. Not seen in a natural run.
