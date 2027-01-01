@@ -1,6 +1,6 @@
 # 12669. Orders that vanish or can't work (2026-12-31)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/DeadOrders.cs`, checks `DeadOrdersChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2380b and solo-2380c). Source `mods/ts3fixes/src/DeadOrders.cs`, checks `DeadOrdersChecks.cs`. No tuning file changes, nothing new in a save.
 Four bugs of the game, all Sims. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -33,3 +33,18 @@ From the code the list of Give Gift on an inventory item seemed to contain pets.
 ## Test
 
 `<switch>-force` for each. `make` puts test Sims beside the selected one (`sprayguest`: a woman in a room, a second one in the garden), `clean` takes them away, also when a run stops early. `sprayguest` and `tubequeue` read the game's lists and tests in one step. `wallmailreturn` and `floorservo` give the real order and look at the outcome later.
+
+## Result (2027-01-01, runs solo-2380b and solo-2380c)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `tubequeue` | A ride is ordered and another order waits behind it | The ride may not start any more | It may |
+| `tubequeue` | A second floor is ordered | Refused | Refused |
+| `sprayguest` | Guest in the garden, who can't be sprayed | Listed | Not listed |
+| `sprayguest` | A woman in a room | Listed | Listed |
+| `wallmailreturn` | A Sim who does not live there returns a stolen item | Keeps it | Gives it back and gets the moodlet |
+| `floorservo` | A Plumbot is told to use a servo juice on the floor | It stays there | It is used and the motive goes up |
+
+Forced. The elevator check asks the game's queue and test before the start, no ride was taken. The wall mailbox is the game's class on the model of a street mailbox. Not seen in a natural run.

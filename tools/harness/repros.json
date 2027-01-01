@@ -316930,7 +316930,7 @@
     "bug": "an ordered tube elevator ride disappears when another order waits behind it (docs/12669)",
     "fix": "ts3fixes DeadOrders.cs: tubequeue (default on, EA bug fix), docs/12669",
     "save": "any world",
-    "note": "Into the Future (EP11) installed. No tube elevator is needed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future (EP11) installed. No tube elevator is needed. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2380b and solo-2380c).",
     "expect": "A test Sim gets a floor order, a second floor (refused either way) and another order. off: the ride may not start any more, BROKEN. on: it may, FIXED.",
     "switches": [
       "tubequeue"
@@ -317207,7 +317207,7 @@
     "bug": "the mosquito spray lists guests in the garden, whom it cannot spray (docs/12669)",
     "fix": "ts3fixes DeadOrders.cs: sprayguest (default on, EA bug fix), docs/12669",
     "save": "any world",
-    "note": "Island Paradise (EP10) installed. The selected Sim is on a home lot (not a flat) with a furnished room and a thing in the garden on the ground. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Island Paradise (EP10) installed. The selected Sim is on a home lot (not a flat) with a furnished room and a thing in the garden on the ground. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2380b and solo-2380c).",
     "expect": "One woman stands in a room, another in the garden. The game only lets the first be sprayed. off: both are in the list, BROKEN. on: only the first, FIXED.",
     "switches": [
       "sprayguest"
@@ -317484,7 +317484,7 @@
     "bug": "a stolen item cannot be returned at the wall mailbox of a building the Sim does not live in (docs/12669)",
     "fix": "ts3fixes DeadOrders.cs: wallmailreturn (default on, EA bug fix), docs/12669",
     "save": "any world",
-    "note": "A selected Sim on the home lot, with free ground near. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A selected Sim on the home lot, with free ground near. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2380b and solo-2380c).",
     "expect": "A test Sim who does not live here holds an item stolen from the selected Sim and gets the order at a wall mailbox. off: the item stays, BROKEN. on: it is given back, FIXED.",
     "switches": [
       "wallmailreturn"
@@ -317849,7 +317849,7 @@
     "bug": "a Plumbot does not use a servo juice that stands on the floor (docs/12669)",
     "fix": "ts3fixes DeadOrders.cs: floorservo (default on, EA bug fix), docs/12669",
     "save": "any world",
-    "note": "Into the Future (EP11) installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future (EP11) installed. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2380b and solo-2380c).",
     "expect": "A test Plumbot with a half-full maintenance motive gets the order for a juice on the floor. off: it stays there, BROKEN. on: it is used and the motive is up, FIXED.",
     "switches": [
       "floorservo"
