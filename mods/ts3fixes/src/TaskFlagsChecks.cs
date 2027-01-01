@@ -160,7 +160,7 @@ namespace Ts3Fixes
             if (sTfB == null && PizzaDelivery.Instance == null) return "fewer than two grown Sims stand at home and there is no pizza service";
             Vector3 at = sTfA != null ? sTfA.Position : a.Position;
             if (sTfA == null) sTfA = TfGuest(at);
-            if (sTfB == null) sTfB = TfGuest(at);
+            if (sTfB == null) sTfB = TfGuest(a.LotHome.GetRandomPosition(false, true));  // outside: her goal lies outside too
             return "ready " + (sTfA != null && sTfB != null) + " (service Sims " + sTfGuests.Count + ")";
         }
 
@@ -176,7 +176,7 @@ namespace Ts3Fixes
             if (sTfObjA == null || sTfObjB == null) return "no copy of the fridge";
             // the good places first, tried with the fridge on them; then both go where nobody can walk to
             if (!TfPlace(sTfA, sTfObjA, true, 30f, out sTfFar)) return "no place 30 m away can be reached";
-            if (!TfPlace(sTfB, sTfObjB, true, 6f, out sTfNear)) return "no place outside near the second Sim can be reached";
+            if (!TfPlace(sTfB, sTfObjB, true, 6f, out sTfNear) && !TfPlace(sTfB, sTfObjB, true, 12f, out sTfNear) && !TfPlace(sTfB, sTfObjB, true, 20f, out sTfNear)) return "no place outside near the second Sim can be reached";
             Vector3 no;
             if (!TfPlace(sTfA, sTfObjA, false, 100f, out no)) return "every place can be reached";
             sTfObjB.SetPosition(new Vector3(no.x + 1.5f, no.y, no.z));
