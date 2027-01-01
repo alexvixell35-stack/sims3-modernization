@@ -1,6 +1,6 @@
 # 12710. Seasons on a trip, and a fixed full moon whose night does not stop (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/SeasonsGo.cs` (checks: `SeasonsGoChecks.cs`); the hook of `moonoption` is in `MoonOptions.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-01b and multi-01c). Source `mods/ts3fixes/src/SeasonsGo.cs` (checks: `SeasonsGoChecks.cs`); the hook of `moonoption` is in `MoonOptions.cs`. No tuning file changes, nothing new in a save.
 Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -44,3 +44,15 @@ The same page is hooked by `optionsweatherkeep` and `moonlockapply` (docs/6701).
 ## Test
 
 `seasonoptions-force`, `seasonreturn-force`, `moonoption-force`, each in one step. For the first two the town's own seasons are put aside and stand-ins are made, closed and opened by the game's own code. "On a trip" and "another town open in Edit Town" are set for that moment; no town is really left. The way over the main menu into another game is played the same way: the trip and Edit Town data are emptied and the game's own call before a world is loaded is made. That `SeasonsManager.Shutdown` still finds the seasons of home and the trip flag when the town has been left is read from the code and the game's own start and stop lists, not seen: the first real trip has to show it (counter 123301 goes up on the first visit). The same holds for the first time Edit Town opens the other town. Snow and leaves are not looked at, only the numbers they follow. The moon test holds the moon on full by `World.ForceLunarPhase`, as the game does when it loads with that option; the normal cycle is not tested. The color of the light in the full-moon night cannot be read.
+
+## Result (2027-01-01, run multi-01b and multi-01c)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `seasonoptions` | On the first visit winter and snow are on although home has them off. Changes in Edit Town reach neither home nor the next town | Home's settings on the first visit and in the next town. What was changed there stays on the next visit. Another game gets none of it |
+| `seasonreturn` | Two days into a fall of seven, after 4 days away, 0.86 of the season is gone | 0.29, as before the trip. The days left are the same in both |
+| `moonoption` | A fixed phase of the moon goes on with the next night | It stays. A moon that is not fixed goes on |
+
+Forced: the game's own steps were called with a stand-in season. No real trip, and Edit Town is not opened, so that the options survive the loading screen is read from code only. The numbers behind snow and leaves are read, not the picture.
