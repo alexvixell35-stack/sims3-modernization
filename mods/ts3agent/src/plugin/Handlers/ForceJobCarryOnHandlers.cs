@@ -678,6 +678,18 @@ namespace Ts3Agent
             sFcyShift = null;
         }
 
+        static int sFcyClicks, sFcyAway;
+        static string sFcySeen = "", sFcyLast = "";  // what stood first in his queue, one after the other
+
+        static void FcyWayClick(Sim s)
+        {
+            InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(GoToOccupationJobLocation.Singleton, sFcyWayLot), s, new InteractionPriority(InteractionPriorityLevel.UserDirected), AutonomySearchType.None, InteractionFlags.UserDirected);
+            GreyedOutTooltipCallback no = null;
+            InteractionTestResult t = GoToOccupationJobLocation.Singleton.Test(ref p, ref no);
+            if (!InteractionDefinitionUtilities.IsPass(t)) throw new McpException("EA refuses the way to the job: " + t);
+            if (!s.InteractionQueue.Add(((InteractionDefinition)GoToOccupationJobLocation.Singleton).CreateInstanceFromParameters(ref p))) throw new McpException("EA's queue refused the way to the job");
+        }
+
         static void FcyWayStart(Dictionary<string, object> r)
         {
             if (ModOn("doctorcarryon") != true) throw new McpException("the way needs the switch on");
@@ -698,12 +710,9 @@ namespace Ts3Agent
             sFcyJob = FcyPut(new MedicalJob(FcySpec(s.Occupation, OccupationNames.Medical, JobId.Innoculation, best)), best, true);  // accepted, not set up
             s.Motives.MaxEverything();
             FcyEmpty(s);
-            InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(GoToOccupationJobLocation.Singleton, best), s, new InteractionPriority(InteractionPriorityLevel.UserDirected), AutonomySearchType.None, InteractionFlags.UserDirected);
-            GreyedOutTooltipCallback no = null;
-            InteractionTestResult t = GoToOccupationJobLocation.Singleton.Test(ref p, ref no);
-            if (!InteractionDefinitionUtilities.IsPass(t)) throw new McpException("EA refuses the way to the job: " + t);
-            if (!s.InteractionQueue.Add(((InteractionDefinition)GoToOccupationJobLocation.Singleton).CreateInstanceFromParameters(ref p))) throw new McpException("EA's queue refused the way to the job");
+            FcyWayClick(s);
             sFcyOutside = s.Position;
+            sFcyClicks = 1; sFcyAway = 0; sFcySeen = ""; sFcyLast = "";
             sFcyLeg = 1;
             sFcyOnLot = sFcyTripOnLot = sFcyIdle = sFcyLooks = 0;
             sFcyWayEnd = null; sFcyWayNote = "";
@@ -727,6 +736,11 @@ namespace Ts3Agent
                     ordered = true;
                     if (i is ITakeSimToWorkLocation && i.Target == sFcyWayLot) trip = true;
                 }
+                InteractionInstance first = s.InteractionQueue.GetHeadInteraction(); string head = first == null ? "nothing" : first.GetType().Name;
+                if (head != sFcyLast) { sFcyLast = head; if (sFcySeen.Length < 200) sFcySeen += " " + head; }
+                // EA let go of the click on the way (no car, no way): click again, as a player would, at most twice
+                sFcyAway = on || ordered || sFcyLeg != 1 ? 0 : sFcyAway + 1;
+                if (sFcyAway >= 5 && sFcyClicks < 3) { sFcyAway = 0; sFcyClicks++; FcyWayClick(s); }
                 if (on) { sFcyOnLot++; if (trip) sFcyTripOnLot++; }
                 else if (sFcyLeg == 1) sFcyOutside = s.Position;
                 if (on && v != null)  // a patient waits, whoever else comes
@@ -768,7 +782,7 @@ namespace Ts3Agent
             string q = "";
             if (s != null && !s.HasBeenDestroyed) foreach (InteractionInstance i in s.InteractionQueue.InteractionList) q += " " + i.GetType().Name + (i.Autonomous ? " by himself" : i.GetInteractionParameters().UserDirected ? " clicked" : " " + i.GetPriority().Level);
             r["line"] = "doctorcarryon way (switch " + (ModOn("doctorcarryon") == true ? "on" : "off") + "):" + sFcyWayNote + " leg " + sFcyLeg + ", looks " + sFcyLooks + ", on the lot " + (s != null && !s.HasBeenDestroyed && s.LotCurrent == sFcyWayLot)
-                + ", job set up " + (sFcyJob != null && sFcyJob.HasBeenSetup) + ", working hours " + (s != null && !s.HasBeenDestroyed && s.Occupation != null && s.Occupation.IsWorkHour(SimClock.CurrentTime())) + ", situation " + (s != null && !s.HasBeenDestroyed && VaccinationSessionSituation.GetVaccinationSessionSituation(s) != null) + ", queue:" + q + "; verdict: " + (sFcyWayEnd ?? "NOT YET");
+                + ", job set up " + (sFcyJob != null && sFcyJob.HasBeenSetup) + ", working hours " + (s != null && !s.HasBeenDestroyed && s.Occupation != null && s.Occupation.IsWorkHour(SimClock.CurrentTime())) + ", situation " + (s != null && !s.HasBeenDestroyed && VaccinationSessionSituation.GetVaccinationSessionSituation(s) != null) + ", queue:" + q + ", clicks " + sFcyClicks + ", seen:" + sFcySeen + (sFcyWayEnd == null ? "; still looking" : "; verdict: " + sFcyWayEnd);
             return r;
         }
 
