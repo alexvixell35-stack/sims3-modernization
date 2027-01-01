@@ -1,6 +1,6 @@
 # 12684. State left over from the last world, and one affair counted several times (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/LeftOvers22.cs` (checks: `LeftOvers22Checks.cs`). No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2397a). Source `mods/ts3fixes/src/LeftOvers22.cs` (checks: `LeftOvers22Checks.cs`). No tuning file changes, nothing new in a save.
 Four bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -34,3 +34,16 @@ Four bugs of the game. Mutation run: skipped.
 ## Test
 
 `stereorank-force`, `allergytrip-force`, `gardencount-force` and `onescandal-force`. No world is left. What the game drops when it leaves one (the alarm, the listener) is dropped by hand, then the quit or load step is called, then the game's own next step: a stereo is placed, `HealthManager.Startup` runs and a Sim's "went in or out" is sent, the count is asked for. For the scandal the three reports are sent in the game's order with two test actions. The first draw is made a sure loss and the later ones sure wins, so the result does not depend on luck. A second step does the same for a cuddle on a bed: the start, the cuddle, a kiss, the same cuddle again, then a new kiss and a new cuddle. The `stereorank` check also gives the stereos of the lot the ranks a sale leaves (no 0) and runs the load step. How many reports one real act sends is read from the code, not measured.
+
+## Result (2027-01-01, run solo-2397a)
+
+Sunset Valley, simler90's core installed.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `stereorank` | The step of leaving the world, the step of a load, and a stereo that is sold | No stereo has a rank again in any of the three | A stereo has a rank in all three |
+| `allergytrip` | The game notices a Sim going in or out, after the step of a trip and the next load step | No | Yes, registered once |
+| `gardencount` | Gardeners counted too many in the next save | 50 | 0 |
+| `onescandal` | One act whose first draw is lost | Drawn again, a scandal for both | Not drawn again, none; the next act draws again |
+
+Forced: the steps of leaving and loading were called, no real trip was made. Not seen in a natural run.

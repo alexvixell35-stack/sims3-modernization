@@ -316930,7 +316930,7 @@
     "bug": "after a stereo was bought and the world left while paused, no stereo drives the wall speakers any more (docs/12684)",
     "fix": "ts3fixes LeftOvers22.cs: stereorank (default on, EA bug fix), docs/12684",
     "save": "any world",
-    "note": "Base game. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Base game. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2397a).",
     "expect": "A stereo is placed and the alarm that ranks it is lost, as when the world is left while paused. First the quit step runs and the stereo is placed again, then the same with the load step. At last the stereos of the lot get the ranks that a sale of the best one leaves, and the load step runs. off: the stereo gets no rank either time and none leads after the sale, BROKEN. on: it is ranked both times and one leads, FIXED.",
     "switches": [
       "stereorank"
@@ -317358,7 +317358,7 @@
     "bug": "after a trip nobody gets the spring allergy outdoors, and a cold no longer runs shorter indoors (docs/12684)",
     "fix": "ts3fixes LeftOvers22.cs: allergytrip (default on, EA bug fix), docs/12684",
     "save": "any world",
-    "note": "Seasons (EP8) installed. A grown Sim of the selected family is given a cold for the moment of the check. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Seasons (EP8) installed. A grown Sim of the selected family is given a cold for the moment of the check. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2397a).",
     "expect": "The listener is taken out of the event tracker, as a trip does, and the game's own start of the health manager runs. Then the load step. The cold's \"indoors\" is set to both values and must become the true one when a Sim goes in or out. off: it stays as it was set, BROKEN. on: the game puts it right, FIXED.",
     "switches": [
       "allergytrip"
@@ -317523,7 +317523,7 @@
     "bug": "the count of gardening townspeople stays frozen in a save with an earlier clock (docs/12684)",
     "fix": "ts3fixes LeftOvers22.cs: gardencount (default on, EA bug fix), docs/12684",
     "save": "any world",
-    "note": "Base game. The save must be older than one Sim hour. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Base game. The save must be older than one Sim hour. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2397a).",
     "expect": "The last count is put 50 too high and a week ahead of the clock, then the quit step runs and the game is asked. off: still 50 too many, BROKEN. on: the true number, FIXED.",
     "switches": [
       "gardencount"
@@ -317688,7 +317688,7 @@
     "bug": "one affair act of a played celebrity rolls for the scandal several times (docs/12684)",
     "fix": "ts3fixes LeftOvers22.cs: onescandal (default on, EA bug fix), docs/12684",
     "save": "any world",
-    "note": "Late Night (EP3) installed. A grown Sim of the selected family is made a one-star celebrity with a partner for the moment of the check, a second grown Sim is in town. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Late Night (EP3) installed. A grown Sim of the selected family is made a one-star celebrity with a partner for the moment of the check, a second grown Sim is in town. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2397a).",
     "expect": "One WooHoo is reported three times as the game does. The first draw is lost, every later one would be won. off: the later ones bring the scandal, both as the one who asks and as the one asked, BROKEN. on: no scandal, FIXED. Both arms: a won first draw brings it, and so does the next act. Then a cuddle on a bed: the start draws and loses, and the cuddle and the same cuddle after a kiss must not draw again, while the next kiss and the next cuddle do.",
     "switches": [
       "onescandal"
