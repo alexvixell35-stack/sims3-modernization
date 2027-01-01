@@ -1104,6 +1104,7 @@ namespace Ts3Fixes
                 case "sprelcount": return EpLive(typeof(BSpCollectHook), 1, "sCoLot", sCoLot, null, "sCoHh", sCoHh, null, "sCoSim", sCoSim, null, "sCoAll", sCoAll, null);
                 case "springdancemail": return EpJoin(EpLive(typeof(Ssn15DanceHook), 1), EpLive(typeof(Ssn15GrantHook), 0));
                 case "sprinklerbasement": return EpLive(typeof(SprinklerBasementHook), 1);
+                case "sprinklerdawn": return EpLive(typeof(UpsHook), 2);
                 case "sprinklersnowshelter": return EpJoin(EpLive(typeof(RandPosBasementHook), 1), EpLive(typeof(SprinklerSnowHook), 1));
                 case "sproommatecap": return EpLive(typeof(RcpHook), 1);
                 case "sproommatejob": return EpLive(typeof(BSpRoommateHook), 1, "sRjSd", sRjSd, null);
@@ -1246,6 +1247,7 @@ namespace Ts3Fixes
                 case "unseenservicewait": return EpLive(typeof(SvcRunHook), 1);
                 case "unseentraffic": return EpJoin(EpJoin(EpJoin(EpLive(typeof(DisposeSaveHook), 1), EpLive(typeof(FadeDestroyHook), 1)), EpLive(typeof(ParkingSpotHook), 0)), EpLive(typeof(TrafficReleaseHook), 1));
                 case "upgradefailalarm": return EpLive(typeof(UfaHook), 2);
+                case "upgradestay": return EpLive(typeof(UpsHook), 2);
                 case "vacationalarms": return EpLive(typeof(B12VaHook), 1, "sVaSingle", sVaSingle, null, "sVaSingle", sVaSingle, "static", "sVaMake", sVaMake, 0, "sVaHour", sVaHour, typeof(float), "sVaHour", sVaHour, "static");
                 case "vaccinationfill": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SfxBallHook), 1), EpLive(typeof(SfxGiftHook), 1, "sSfxGiftBad", sSfxGiftBad, null, "sSfxGiftAge", sSfxGiftAge, null, "sSfxGiftTrait", sSfxGiftTrait, null)), EpLive(typeof(SfxGiftOpenHook), 1)), EpLive(typeof(SfxIoHook), 1)), EpLive(typeof(SfxLoveHook), 0)), EpLive(typeof(SfxSnowHook), 2)), EpLive(typeof(SfxVacHook), 1)), EpLive(typeof(SfxVacRouteHook), 1));
                 case "vacexitreturn": return EpJoin(EpLive(typeof(VacListenerHook), 4), EpLive(typeof(VacTripHook), 1));

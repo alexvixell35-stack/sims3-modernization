@@ -316926,6 +316926,562 @@
     }
   },
   {
+    "id": "upgradestay-force",
+    "bug": "an upgraded TV or college brain machine loses the upgrade after a move, and it counts as done (docs/12699)",
+    "fix": "ts3fixes UpgradeStay.cs: upgradestay (default on, EA bug fix), docs/12699",
+    "save": "any world",
+    "note": "University (EP9) installed. The home lot has free ground outdoors. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A TV and machines at level 2 and 3 are packed and unpacked, others get the upgrade as by tinkering or the spell, and a TV and a machine are left as the fault leaves them in a save. off: all have basic channels or level 1, BROKEN. on: all have what the upgrade says, FIXED. Both arms: another upgrade brings no channels, and a machine at level 3 stays there.",
+    "switches": [
+      "upgradestay"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "TVCheap",
+          "name": "tv",
+          "max_tries": 20000,
+          "free": true,
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "one real TVCheap (channels 1 of 2); the check makes more like it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "upgradestay": false
+        },
+        "mustMatch": "\"upgradestay\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UpgradeStayCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UpgradeStayCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UpgradeStayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "upgradestay": true
+        },
+        "mustMatch": "\"upgradestay\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UpgradeStayCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UpgradeStayCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UpgradeStayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UpgradeStayCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "upgradestay": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "upgradestay force (switch off): TV channels (1, all 2): copy 1, spell 1, old save 1, another upgrade 1; brain machine: copy of 2 is 1, copy of 3 is 1, spell for 3 1, old save with 3 1, a 3 keeps 3; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "upgradestay force (switch on): TV channels (1, all 2): copy 2, spell 2, old save 2, another upgrade 1; brain machine: copy of 2 is 2, copy of 3 is 3, spell for 3 3, old save with 3 3, a 3 keeps 3; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "upgradestay result (switch off): would 122950=1, done 122951=0, errors 122952=0"
+        ],
+        "noMatch": [
+          "upgradestay result (switch off): would 122950=0, done 122951=0, errors 122952=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "upgradestay force (switch on): TV channels (1, all 2): copy 2, spell 2, old save 2, another upgrade 1; brain machine: copy of 2 is 2, copy of 3 is 3, spell for 3 3, old save with 3 3, a 3 keeps 3; verdict: FIXED"
+        ],
+        "noMatch": [
+          "upgradestay force (switch on): TV channels (1, all 2): copy 2, spell 2, old save 2, another upgrade 1; brain machine: copy of 2 is 2, copy of 3 is 3, spell for 3 3, old save with 3 3, a 3 keeps 3; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "upgradestay result (switch on): would 122950=0, done 122951=1, errors 122952=0"
+        ],
+        "noMatch": [
+          "upgradestay result (switch on): would 122950=0, done 122951=1, errors 122952=2",
+          "upgradestay result (switch on): would 122950=0, done 122951=0, errors 122952=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "upgradestay make (switch off): ready True"
+        ],
+        "noMatch": [
+          "upgradestay make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sprinklerdawn-force",
+    "bug": "a self-watering sprinkler does not turn on in the morning after a move (docs/12699)",
+    "fix": "ts3fixes UpgradeStay.cs: sprinklerdawn (default on, EA bug fix), docs/12699",
+    "save": "any world",
+    "note": "No snow. The home lot has free ground outdoors. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "One sprinkler is upgraded as by a Sim (the control), one is its copy, one gets the upgrade as by tinkering or the spell; then the morning alarm rings after a minute. off: only the control is on, BROKEN. on: all three are on, FIXED.",
+    "switches": [
+      "sprinklerdawn"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sprinklerdawn": false
+        },
+        "mustMatch": "\"sprinklerdawn\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprinklerDawnCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True, one alarm after two calls True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprinklerDawnCheck",
+          "args": [
+            "dawn"
+          ]
+        },
+        "mustMatch": "asked True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.SprinklerDawnCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprinklerDawnCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprinklerDawnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sprinklerdawn": true
+        },
+        "mustMatch": "\"sprinklerdawn\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprinklerDawnCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True, one alarm after two calls True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprinklerDawnCheck",
+          "args": [
+            "dawn"
+          ]
+        },
+        "mustMatch": "asked True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.SprinklerDawnCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprinklerDawnCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprinklerDawnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprinklerDawnCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sprinklerdawn": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "sprinklerdawn look (switch off): turns on by itself at: upgraded by a Sim 5.0, its copy none, by the spell none; the alarm rang, is on: True, False, False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "sprinklerdawn look (switch on): turns on by itself at: upgraded by a Sim 5.0, its copy 5.0, by the spell 5.0; the alarm rang, is on: True, True, True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sprinklerdawn result (switch off): would 122960=1, done 122961=0, errors 122962=0"
+        ],
+        "noMatch": [
+          "sprinklerdawn result (switch off): would 122960=0, done 122961=0, errors 122962=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "sprinklerdawn look (switch on): turns on by itself at: upgraded by a Sim 5.0, its copy 5.0, by the spell 5.0; the alarm rang, is on: True, True, True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "sprinklerdawn look (switch on): turns on by itself at: upgraded by a Sim 5.0, its copy 5.0, by the spell 5.0; the alarm rang, is on: True, True, True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "sprinklerdawn result (switch on): would 122960=0, done 122961=1, errors 122962=0"
+        ],
+        "noMatch": [
+          "sprinklerdawn result (switch on): would 122960=0, done 122961=1, errors 122962=2",
+          "sprinklerdawn result (switch on): would 122960=0, done 122961=0, errors 122962=0"
+        ]
+      },
+      "ready True, one alarm after two calls True": {
+        "match": [
+          "sprinklerdawn make (switch off): ready True, one alarm after two calls True"
+        ],
+        "noMatch": [
+          "sprinklerdawn make (switch off): not found"
+        ]
+      },
+      "asked True": {
+        "match": [
+          "sprinklerdawn dawn (switch off): asked True"
+        ],
+        "noMatch": [
+          "sprinklerdawn dawn (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
