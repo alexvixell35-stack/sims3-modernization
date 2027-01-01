@@ -110,12 +110,14 @@ namespace Ts3Fixes
                 case "bouncerrole": return EpLive(typeof(B12BrHook), 3, "sBrDist", sBrDist, typeof(float), "sBrDist", sBrDist, "static");
                 case "bouncerskip": return EpJoin(EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(BouncerHook), 1)), EpLive(typeof(VehicleLegHook), 1));
                 case "bowlcosmicalarm": return EpJoin(EpJoin(EpLive(typeof(S3CrowdHook), 0), EpLive(typeof(S3LaneHook), 0)), EpLive(typeof(S3RelicHook), 0));
+                case "bowlinglamps": return EpJoin(EpJoin(EpJoin(EpLive(typeof(NlKaraokeHook), 0), EpLive(typeof(NlLaneHook), 0)), EpLive(typeof(NlRepairHook), 0)), EpLive(typeof(NlSphereHook), 0));
                 case "bowlinglane": return EpJoin(EpLive(typeof(BlBowlHook), 0), EpLive(typeof(BlLaneHook), 0));
                 case "boxstallwait": return EpJoin(EpLive(typeof(BswLetHook), 0), EpLive(typeof(BswPutHook), 0));
                 case "boxstallwaithh": return EpJoin(EpLive(typeof(BswLetHook), 0), EpLive(typeof(BswPutHook), 0));
                 case "brainfreezechance": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(OccBiteHook), 2), EpLive(typeof(OccCureHook), 1)), EpLive(typeof(OccFreezeHook), 1)), EpLive(typeof(OccGoHomeHook), 1)), EpLive(typeof(OccMermaidHook), 0, "sOccMermAlarm", sOccMermAlarm, null)), EpLive(typeof(OccWolfFxHook), 1)), EpLive(typeof(OccWolfRevertHook), 1)), EpLive(typeof(OccZombieHook), 2));
                 case "bribeguard": return EpLive(typeof(BrHook), 1, "sBrDict", sBrDict, null);
                 case "bridgeguard": return EpJoin(EpJoin(EpLive(typeof(BridgeGuardHook), 1, "sBgSim", sBgSim, null), EpLive(typeof(BridgeGuardStanceHook), 1)), EpLive(typeof(LoopIdleHook), 0));
+                case "brokenfx": return EpJoin(EpJoin(EpLive(typeof(NlKaraokeHook), 0), EpLive(typeof(NlRepairHook), 0)), EpLive(typeof(NlSphereHook), 0));
                 case "broompickusable": return EpLive(typeof(BpuHook), 0);
                 case "bsltwguard": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LtwBsHook), 3), EpLive(typeof(LtwCashHook), 1)), EpLive(typeof(LtwCountHook), 2)), EpLive(typeof(LtwRecurseHook), 1)), EpLive(typeof(LtwRetestHook), 0, "sLtwRetestFlag", sLtwRetestFlag, typeof(bool)));
                 case "bsltwguardhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LtwBsHook), 3), EpLive(typeof(LtwCashHook), 1)), EpLive(typeof(LtwCountHook), 2)), EpLive(typeof(LtwRecurseHook), 1)), EpLive(typeof(LtwRetestHook), 0, "sLtwRetestFlag", sLtwRetestFlag, typeof(bool)));
@@ -238,6 +240,7 @@ namespace Ts3Fixes
                 case "dancegainstop": return EpLive(typeof(HreDanceHook), 0, "sHreRunning", sHreRunning, null);
                 case "dancetargetexit": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RxDanceHook), 1), EpLive(typeof(RxFireHook), 1)), EpLive(typeof(RxHbTravelHook), 1)), EpLive(typeof(RxInterviewHook), 1)), EpLive(typeof(RxMournHook), 0)), EpLive(typeof(RxShyHook), 0, "sRxShyCount", sRxShyCount, null, "sRxShyCount", sRxShyCount, "static")), EpLive(typeof(RxVampHook), 2));
                 case "dancetargetexithh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RxDanceHook), 1), EpLive(typeof(RxFireHook), 1)), EpLive(typeof(RxHbTravelHook), 1)), EpLive(typeof(RxInterviewHook), 1)), EpLive(typeof(RxMournHook), 0)), EpLive(typeof(RxShyHook), 0, "sRxShyCount", sRxShyCount, null, "sRxShyCount", sRxShyCount, "static")), EpLive(typeof(RxVampHook), 2));
+                case "darkisnight": return EpJoin(EpJoin(EpJoin(EpLive(typeof(NlKaraokeHook), 0), EpLive(typeof(NlNightHook), 0)), EpLive(typeof(NlRepairHook), 0)), EpLive(typeof(NlSphereHook), 0));
                 case "datadiscputback": return EpJoin(EpLive(typeof(DdpAddHook), 1), EpLive(typeof(DdpDumpHook), 1));
                 case "datehalfresult": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DatAskHook), 0), EpLive(typeof(DatBeginHook), 0)), EpLive(typeof(DatEndHook), 0)), EpLive(typeof(DatHomeHook), 0)), EpLive(typeof(DatLeaveHook), 0)), EpLive(typeof(DatNoticeHook), 0)), EpLive(typeof(DatOutHook), 0)), EpLive(typeof(DatOverHook), 0)), EpLive(typeof(DatReadyHook), 0));
                 case "datenpcask": return EpLive(typeof(DfStartHook), 1);

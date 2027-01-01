@@ -316926,6 +316926,664 @@
     }
   },
   {
+    "id": "darkisnight-force",
+    "bug": "a vampire heats up under the dark winter sky (docs/12702)",
+    "fix": "ts3fixes NightLamps.cs: darkisnight (default on, EA bug fix), docs/12702",
+    "save": "any world",
+    "note": "Seasons (EP8) and a pack with vampires (EP3 or EP7) installed, a town with seasons. Any season but winter. The selected Sim has a home lot with free ground, and a grown Sim of the family is no vampire. A service Sim is made and turned into a vampire. Source NightLamps.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "First: the season sends winter hours, and the sunset the script is told does not move; else UNEXPECTED. The game is asked at noon, in a dark afternoon, a dark morning and late in the evening with the numbers of full winter. off: in the dark hours it is no night and the vampire is in the sun, BROKEN. on: night, and no sun, FIXED. Both arms: noon and evening as ever, and a vampire made in the dark morning does not get the powers of the night, and Read Mind is offered at night only.",
+    "switches": [
+      "darkisnight"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "darkisnight": false
+        },
+        "mustMatch": "\"darkisnight\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DarkIsNightCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "vampire made True, ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DarkIsNightCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DarkIsNightCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "darkisnight": true
+        },
+        "mustMatch": "\"darkisnight\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DarkIsNightCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "vampire made True, ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DarkIsNightCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DarkIsNightCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DarkIsNightCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "darkisnight": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "darkisnight force (switch off): world 6.0-18.0, winter sky 8.0-15.5, sent by the season True, world hours the same as before True; noon: night False, vampire in the sun True; dark afternoon: night False, vampire in the sun True; dark morning: night False, vampire in the sun True; late evening: night True, vampire in the sun False; fixed hours kept for the alarms True; Read Mind offered: noon False, dark afternoon False, dark morning False, late evening True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "darkisnight force (switch on): world 6.0-18.0, winter sky 8.0-15.5, sent by the season True, world hours the same as before True; noon: night False, vampire in the sun True; dark afternoon: night True, vampire in the sun False; dark morning: night True, vampire in the sun False; late evening: night True, vampire in the sun False; fixed hours kept for the alarms True; Read Mind offered: noon False, dark afternoon False, dark morning False, late evening True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "darkisnight result (switch off): would 123060=1, done 123061=0, errors 123062=0"
+        ],
+        "noMatch": [
+          "darkisnight result (switch off): would 123060=0, done 123061=0, errors 123062=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "darkisnight force (switch on): world 6.0-18.0, winter sky 8.0-15.5, sent by the season True, world hours the same as before True; noon: night False, vampire in the sun True; dark afternoon: night True, vampire in the sun False; dark morning: night True, vampire in the sun False; late evening: night True, vampire in the sun False; fixed hours kept for the alarms True; Read Mind offered: noon False, dark afternoon False, dark morning False, late evening True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "darkisnight force (switch on): world 6.0-18.0, winter sky 8.0-15.5, sent by the season True, world hours the same as before True; noon: night False, vampire in the sun True; dark afternoon: night True, vampire in the sun False; dark morning: night True, vampire in the sun False; late evening: night True, vampire in the sun False; fixed hours kept for the alarms True; Read Mind offered: noon False, dark afternoon False, dark morning False, late evening True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "darkisnight result (switch on): would 123060=0, done 123061=1, errors 123062=0"
+        ],
+        "noMatch": [
+          "darkisnight result (switch on): would 123060=0, done 123061=1, errors 123062=2",
+          "darkisnight result (switch on): would 123060=0, done 123061=0, errors 123062=0"
+        ]
+      },
+      "vampire made True, ready True": {
+        "match": [
+          "darkisnight make (switch off): vampire made True, ready True"
+        ],
+        "noMatch": [
+          "darkisnight make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bowlinglamps-force",
+    "bug": "the lamps near a bowling lane turn white for good (docs/12702)",
+    "fix": "ts3fixes NightLamps.cs: bowlinglamps (default on, EA bug fix), docs/12702",
+    "save": "any world",
+    "note": "University Life (EP9) installed. The selected Sim has a home lot with room for a lane, and a lamp stands somewhere in town. Source NightLamps.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Three lamps: blue, a custom colour, and never coloured. Off is called at a lane that was not cosmic, then two lanes go on and off one after the other. off: all white both times, BROKEN. on: their own colours, also in what a save would hold, and purple is kept while one lane is on, FIXED.",
+    "switches": [
+      "bowlinglamps"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BowlingLane",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a bowling lane on the home lot; the check makes a second one and three lamps"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bowlinglamps": false
+        },
+        "mustMatch": "\"bowlinglamps\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BowlingLampsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BowlingLampsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BowlingLampsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bowlinglamps": true
+        },
+        "mustMatch": "\"bowlinglamps\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BowlingLampsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BowlingLampsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BowlingLampsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BowlingLampsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bowlinglamps": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "bowlinglamps force (switch off): set Blue CustomColor Default; off at a lane that was not cosmic: White White White; two lanes cosmic True, a save would hold Purple Purple Purple; one off, purple kept False; both off: White White White; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "bowlinglamps force (switch on): set Blue CustomColor Default; off at a lane that was not cosmic: Blue CustomColor Default; two lanes cosmic True, a save would hold Blue CustomColor Default; one off, purple kept True; both off: Blue CustomColor Default; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bowlinglamps result (switch off): would 123070=1, done 123071=0, errors 123072=0"
+        ],
+        "noMatch": [
+          "bowlinglamps result (switch off): would 123070=0, done 123071=0, errors 123072=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "bowlinglamps force (switch on): set Blue CustomColor Default; off at a lane that was not cosmic: Blue CustomColor Default; two lanes cosmic True, a save would hold Blue CustomColor Default; one off, purple kept True; both off: Blue CustomColor Default; verdict: FIXED"
+        ],
+        "noMatch": [
+          "bowlinglamps force (switch on): set Blue CustomColor Default; off at a lane that was not cosmic: Blue CustomColor Default; two lanes cosmic True, a save would hold Blue CustomColor Default; one off, purple kept True; both off: Blue CustomColor Default; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "bowlinglamps result (switch on): would 123070=0, done 123071=1, errors 123072=0"
+        ],
+        "noMatch": [
+          "bowlinglamps result (switch on): would 123070=0, done 123071=1, errors 123072=2",
+          "bowlinglamps result (switch on): would 123070=0, done 123071=0, errors 123072=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "bowlinglamps make (switch off): ready True"
+        ],
+        "noMatch": [
+          "bowlinglamps make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "brokenfx-force",
+    "bug": "a repaired karaoke machine or dance sphere still looks broken (docs/12702)",
+    "fix": "ts3fixes NightLamps.cs: brokenfx (default on, EA bug fix), docs/12702",
+    "save": "any world",
+    "note": "Showtime (EP6) installed. The selected Sim has a home lot with room for both machines. Source NightLamps.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Both machines are broken as by a spell, repaired as by an alien, broken again, and their start-up runs as on a load. off: no effect, then one that stays, then none, BROKEN. on: an effect after each break and after the load, none after the repair, FIXED.",
+    "switches": [
+      "brokenfx"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "KaraokeMachine",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a karaoke machine on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "ElectroDanceSphere",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "a dance sphere on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "brokenfx": false
+        },
+        "mustMatch": "\"brokenfx\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BrokenFxCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BrokenFxCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "brokenfx": true
+        },
+        "mustMatch": "\"brokenfx\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BrokenFxCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BrokenFxCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "brokenfx": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "brokenfx force (switch off): karaoke machine broken by a spell: shown False; repaired True: still shown True; loaded while broken: shown False; dance sphere broken by a spell: shown False; repaired True: still shown True; loaded while broken: shown False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "brokenfx force (switch on): karaoke machine broken by a spell: shown True; repaired True: still shown False; loaded while broken: shown True; dance sphere broken by a spell: shown True; repaired True: still shown False; loaded while broken: shown True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "brokenfx result (switch off): would 123080=1, done 123081=0, errors 123082=0"
+        ],
+        "noMatch": [
+          "brokenfx result (switch off): would 123080=0, done 123081=0, errors 123082=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "brokenfx force (switch on): karaoke machine broken by a spell: shown True; repaired True: still shown False; loaded while broken: shown True; dance sphere broken by a spell: shown True; repaired True: still shown False; loaded while broken: shown True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "brokenfx force (switch on): karaoke machine broken by a spell: shown True; repaired True: still shown False; loaded while broken: shown True; dance sphere broken by a spell: shown True; repaired True: still shown False; loaded while broken: shown True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "brokenfx result (switch on): would 123080=0, done 123081=1, errors 123082=0"
+        ],
+        "noMatch": [
+          "brokenfx result (switch on): would 123080=0, done 123081=1, errors 123082=2",
+          "brokenfx result (switch on): would 123080=0, done 123081=0, errors 123082=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

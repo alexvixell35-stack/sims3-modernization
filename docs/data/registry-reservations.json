@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12702",
+      "kind": "doc",
+      "from": 12702,
+      "to": 12702,
+      "by": "nightlamps",
+      "what": "darkisnight, bowlinglamps, brokenfx",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-123060",
+      "kind": "fixes",
+      "from": 123060,
+      "to": 123089,
+      "by": "nightlamps",
+      "what": "darkisnight 123060-123062, bowlinglamps 123070-123072, brokenfx 123080-123082",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

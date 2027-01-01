@@ -72,7 +72,10 @@ namespace Ts3Fixes
 
         public class FnStartHook
         {
-            public static void StartHook()
+            // The zombie alarm ends at the fixed sunrise and EA sets its own at the fixed sunset: no longer night here (darkisnight, NightLamps.cs).
+            public static void StartHook() { sNlPlain++; try { StartHook_v037(); } finally { sNlPlain--; } }
+
+            public static void StartHook_v037()
             {
                 StartOrig();
                 try
