@@ -80,8 +80,10 @@ namespace Ts3Fixes
 
         static string KmBoxStep(string what, Sim me)
         {
-            MusicBox real = KmFirst<MusicBox>();
-            if (real == null) return "no music box in the world; verdict: SETUP";
+            MusicBox real = KmFirst<MusicBox>(), made = null;
+            // Build mode has none: they come from the consignment shop (Ambitions).
+            if (real == null) real = made = GlobalFunctions.CreateObjectOutOfWorld("musicBoxGirlyBallerina", ProductVersion.EP2) as MusicBox;
+            if (real == null) return "no music box could be made; verdict: SETUP";
             FieldInfo shown = typeof(InventoryModel).GetField("mInventoryItemStacks", kInstAll);
             System.Collections.IList panel = shown == null || me.InventoryComp == null ? null : shown.GetValue(me.InventoryComp.InventoryUIModel) as System.Collections.IList;
             if (panel == null) return "the list of the inventory panel was not found; verdict: SETUP";
@@ -92,6 +94,7 @@ namespace Ts3Fixes
             {
                 panel.Clear();
                 foreach (object stack in own) panel.Add(stack);
+                if (made != null && !made.HasBeenDestroyed) made.Destroy();
             }
         }
 

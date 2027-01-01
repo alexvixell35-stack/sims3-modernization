@@ -316972,20 +316972,6 @@
         "note": "a selected Sim; a fresh town has none"
       },
       {
-        "cmd": "buy_object",
-        "args": {
-          "type": "MusicBoxGirlyBallerina",
-          "name": "musicbox",
-          "max_tries": 20000,
-          "free": true,
-          "must_place": true
-        },
-        "waitS": 3,
-        "timeoutS": 120,
-        "setup": true,
-        "note": "one real music box; the check makes more like it"
-      },
-      {
         "cmd": "patches",
         "args": {
           "musicboxkept": false
