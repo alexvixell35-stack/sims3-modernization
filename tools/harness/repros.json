@@ -128547,7 +128547,6 @@
         },
         "max": 900,
         "waitS": 1,
-        "timeoutS": 60,
         "note": "the bookcase is taken away"
       },
       {
