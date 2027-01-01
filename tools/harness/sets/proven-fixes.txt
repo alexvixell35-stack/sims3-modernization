@@ -669,4 +669,6 @@ reachmemofirehh
 # agingscan / startdup / activeactornull (docs/746), default off, built 2026-12-09 from code, NOT RUN in game:
 #   agingscan
 # townmatch, townjobs (docs/12385), built 2026-12-23: default ON (better choice for NPCs), so not listed.
-# hookedcaller, guardname (docs/12736), built 2027-01-01: hookedcaller default ON, guardname default OFF and not to be turned on before its hooks are checked for the second thread, so neither is listed.
+# hookedcaller (docs/12736), built 2027-01-01: default ON, so not listed.
+# guardname (docs/12736), default off, built 2027-01-01 from code, NOT RUN in game; not to be turned on before its hooks are checked for the second thread:
+#   guardname
