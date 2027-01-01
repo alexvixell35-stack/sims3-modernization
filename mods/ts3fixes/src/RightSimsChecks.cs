@@ -292,14 +292,14 @@ namespace Ts3Fixes
 
         // ---- broomfriend: the bus asks three times: no vehicle, the hidden broom, the hidden broom and a bicycle ------------
 
-        static string BrfAsk(Sim kid, Sim mate, Lot away, out bool friend, out bool bus, out bool ride)
+        static string BrfdqcAsk(Sim kid, Sim mate, Lot away, out bool friend, out bool bus, out bool ride)
         {
             School c = kid.School;
             c.SimToBringOver = null; c.SimToVisit = null;
             mate.School.SimToBringOver = null; mate.School.SimToVisit = null;
-            sBrfAsked.SetValue(c, false);
+            sBrfdqcAsked.SetValue(c, false);
             List<Sim> list = ((RgsPick)Bind(typeof(RgsPick), c, typeof(School).GetMethod("PickUpYoungsters", kInstAll)))(away, null, true, kid.SimDescription.Age);  // true: only who is on that lot, so no brother or sister
-            InteractionInstance r = BrfRide(kid);
+            InteractionInstance r = BrfdqcRide(kid);
             friend = c.SimToBringOver == mate && mate.School.SimToVisit == kid;
             bus = list != null && list.Contains(kid) && (!friend || list.Contains(mate));
             ride = r != null;
@@ -308,7 +308,7 @@ namespace Ts3Fixes
         }
 
         // A lot that is home to neither of them and where nobody of the family is: at home the game refuses the order to ride home.
-        static Lot BrfAway(Sim kid, Sim mate)
+        static Lot BrfdqcAway(Sim kid, Sim mate)
         {
             foreach (Lot l in LotManager.AllLots)
             {
@@ -321,12 +321,12 @@ namespace Ts3Fixes
         }
 
         // Would the game take the order to ride home that PickUpYoungsters gives?
-        static bool BrfCanRide(Sim kid, GameObject v)
+        static bool BrfdqcCanRide(Sim kid, GameObject v)
         {
             return CarOwnable.GoHome.Singleton.CreateInstance(v, kid, kid.InheritedPriority(), false, true).Test();
         }
 
-        static string BrfForce(string what, Sim me)
+        static string BrfdqcForce(string what, Sim me)
         {
             Sim kid = null, mate = null;
             string why = "";
@@ -337,7 +337,7 @@ namespace Ts3Fixes
                 if (s.School.CurentDetentionStatus != School.DetentionStatus.NoDetention) { why += " detention;"; continue; }
                 if (s.BuffManager.HasElement(BuffNames.Grounded)) { why += " grounded;"; continue; }
                 if (AfterschoolActivity.HasAfterschoolActivityOnDays(s, SimClock.CurrentDayOfWeek)) { why += " club today;"; continue; }
-                if (BrfRide(s) != null || s.CurrentInteraction is Sims3.Gameplay.Core.GoHome || s.InteractionQueue.HasInteractionOfType(Sims3.Gameplay.Core.GoHome.Singleton)) { why += " on the way home;"; continue; }
+                if (BrfdqcRide(s) != null || s.CurrentInteraction is Sims3.Gameplay.Core.GoHome || s.InteractionQueue.HasInteractionOfType(Sims3.Gameplay.Core.GoHome.Singleton)) { why += " on the way home;"; continue; }
                 kid = s;
             }
             if (kid == null) return "no pupil in the family who can be used:" + why + " verdict: SETUP";
@@ -345,12 +345,12 @@ namespace Ts3Fixes
                 if (d.IsHuman && d.CreatedSim != null && d.Household != me.Household && d.LotHome != null && d.LotHome != kid.LotHome && d.CreatedSim.School != null) { mate = d.CreatedSim; break; }
             if (mate == null) return "no pupil of another household in the world; verdict: SETUP";
 
-            Lot away = BrfAway(kid, mate);
+            Lot away = BrfdqcAway(kid, mate);
             if (away == null) return "no lot without the family; verdict: SETUP";
 
             School c = kid.School, m = mate.School;
             FieldInfo lot = typeof(GameObject).GetField("mLotCurrent", kInstAll);
-            object lotWas = lot.GetValue(mate), kidLotWas = lot.GetValue(kid), askedWas = sBrfAsked.GetValue(c);
+            object lotWas = lot.GetValue(mate), kidLotWas = lot.GetValue(kid), askedWas = sBrfdqcAsked.GetValue(c);
             Sim over = c.SimToBringOver, visit = c.SimToVisit, mOver = m.SimToBringOver, mVisit = m.SimToVisit;
             float chance = c.SchoolTuning.BringSomeoneHomeChance;
             List<SimDescription> mates = new List<SimDescription>(c.Coworkers);
@@ -363,23 +363,23 @@ namespace Ts3Fixes
                 c.Coworkers.Clear();
                 c.Coworkers.Add(mate.SimDescription);
                 c.SchoolTuning.BringSomeoneHomeChance = 100f;
-                RgsZero(kBrf);
+                RgsZero(kBrfdqc);
                 bool f0, b0, r0, f1, b1, r1, f2 = false, b2 = false, r2 = false;
-                string line = "no vehicle: " + BrfAsk(kid, mate, away, out f0, out b0, out r0);
+                string line = "no vehicle: " + BrfdqcAsk(kid, mate, away, out f0, out b0, out r0);
                 kid.GrantWitchTraitBroom(true);
-                GameObject broom = BrfBroom(kid) as GameObject;
+                GameObject broom = BrfdqcBroom(kid) as GameObject;
                 if (broom == null) return line + "; the game gave no hidden broom (Supernatural not installed?); verdict: SETUP";
                 made.Add(broom);
-                if (!BrfCanRide(kid, broom)) return line + "; the pupil may not ride the broom; verdict: SETUP";  // ridehomeveh has that case
-                line += "; hidden broom: " + BrfAsk(kid, mate, away, out f1, out b1, out r1);
+                if (!BrfdqcCanRide(kid, broom)) return line + "; the pupil may not ride the broom; verdict: SETUP";  // ridehomeveh has that case
+                line += "; hidden broom: " + BrfdqcAsk(kid, mate, away, out f1, out b1, out r1);
                 GameObject bike = GlobalFunctions.CreateObjectOutOfWorld(kid.SimDescription.Child ? "BicycleChildStreet" : "BicycleAdultStreet",
                     "Sims3.Gameplay.Objects.Vehicles." + (kid.SimDescription.Child ? "ChildBicycle" : "AdultBicycle"), null) as GameObject;
                 if (!(bike is IOwnableVehicle) || !kid.Inventory.TryToAdd(bike)) { if (bike != null) bike.Destroy(); return line + "; no bicycle; verdict: SETUP"; }
                 made.Add(bike);
-                if (!BrfCanRide(kid, bike)) return line + "; the pupil may not ride the bicycle; verdict: SETUP";
-                line += "; broom and bicycle: " + BrfAsk(kid, mate, away, out f2, out b2, out r2);
+                if (!BrfdqcCanRide(kid, bike)) return line + "; the pupil may not ride the bicycle; verdict: SETUP";
+                line += "; broom and bicycle: " + BrfdqcAsk(kid, mate, away, out f2, out b2, out r2);
                 bool rest = f0 && b0 && !r0 && !f2 && !b2 && r2;
-                return line + RgsVerdict("broomfriend", kBrf, rest && !f1 && !b1 && r1, rest && f1 && b1 && !r1);
+                return line + RgsVerdict("broomfriend", kBrfdqc, rest && !f1 && !b1 && r1, rest && f1 && b1 && !r1);
             }
             finally
             {
@@ -388,13 +388,13 @@ namespace Ts3Fixes
                 c.Coworkers.AddRange(mates);
                 lot.SetValue(mate, lotWas);
                 lot.SetValue(kid, kidLotWas);
-                sBrfAsked.SetValue(c, askedWas);
+                sBrfdqcAsked.SetValue(c, askedWas);
                 c.SimToBringOver = over; c.SimToVisit = visit; m.SimToBringOver = mOver; m.SimToVisit = mVisit;
                 foreach (GameObject o in made) { kid.Inventory.TryToRemove(o); o.Destroy(); }
             }
         }
 
-        public static object BroomFriendCheck(string what) { return RgsCheck("broomfriend", what, kBrf, BrfForce); }
+        public static object BroomFriendCheck(string what) { return RgsCheck("broomfriend", what, kBrfdqc, BrfdqcForce); }
 
         // ---- notentmonster: make (a tent and a bed like the bought ones start up under this arm's switch), look, clean -----
 

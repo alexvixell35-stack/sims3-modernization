@@ -316930,7 +316930,7 @@
     "bug": "a whole night in the dream pod gives no Well Rested and no other moodlet of the morning (docs/12719)",
     "fix": "ts3fixes RightSims.cs: dreampodrest (default on, EA bug fix), docs/12719",
     "save": "any world",
-    "note": "Into the Future (EP11) installed. A grown Sim of the family is at home, with free ground for the pod. Source RightSims.cs. Run 1 Jan 2027 (multi-02a): off BROKEN; in multi-02a (on) and multi-03a (off) the sleep ended early each time the pod stood inside at the front door (cause open), so it now stands outside. Since then she does nothing of her own in the test, a broken night is slept again from the start, and the line names the reason of the end.",
+    "note": "Into the Future (EP11) installed. A grown Sim of the family is at home, with free ground for the pod. Source RightSims.cs. Run 1 Jan 2027 (multi-02a): off BROKEN; in multi-02a (on) and multi-03a (off) the sleep ended early each time the pod stood inside at the front door (cause open), so it now stands outside. With the pod outside not yet run in game. She does nothing of her own in the test, a broken night is slept again from the start, and the line names the reason of the end.",
     "expect": "A Sim of the family sleeps in a dream pod from Energy 90 until she wakes. She is Lucky (chance 100 % and no minimum of hours for the test) and has sore muscles to come. off: no moodlet, BROKEN. on: Well Rested with the strength of the pod, Feeling Lucky and sore muscles, each once, FIXED.",
     "switches": [
       "dreampodrest"

@@ -34,14 +34,14 @@ namespace Ts3Fixes
     {
         const int kShu = 123620;  // stakeouts with an animal (off) / with the animals left out (on) / errors
         const int kDpr = 123630;  // Well Rested refused, mornings with something due (off) / Well Rested given, such mornings served (on) / errors
-        const int kBrf = 123640;  // times the friends were not asked about (off) / asked about (on) / errors
+        const int kBrfdqc = 123640;  // times the friends were not asked about (off) / asked about (on) / errors
         const int kNtm = 123650;  // tents with monsters (off) / without (on) / errors
         const BindingFlags kRgsStat = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         delegate bool RgsShouldAdd(BuffManager bm, MoodAxis axis, int mood);
         static readonly MethodInfo sDprBase = typeof(Buff).GetMethod("ShouldAdd", kInstAll);
         static readonly FieldInfo sDprStart = typeof(BedDreamPod.DreamPodSleep).GetField("mInteractionStartTime", kInstAll),
-            sBrfAsked = typeof(School).GetField("mCheckedForVisitingToday", kInstAll);
+            sBrfdqcAsked = typeof(School).GetField("mCheckedForVisitingToday", kInstAll);
         static readonly Type sNtmOrder = typeof(Bed).Assembly.GetType("Sims3.Gameplay.Objects.Beds.CheckForMonsters");
         static readonly string[] kDprNumbers = { "kBadNightSleepBuffChance", "kUnluckyTraitHoursToGainBuff", "kFeelingUnluckySleepBuffChance", "kLuckyTraitHoursToGainBuff", "kFeelingLuckySleepBuffChance",
             "kGrumpyTraitHoursToGainBuff", "kOutOfSortsSleepBuffChance", "kUnstableTraitHoursToGainBuff", "kUnstableSleepBuffChanceCeiling" };
@@ -61,8 +61,8 @@ namespace Ts3Fixes
                 Patch(typeof(TeenMoodSwings), "TryToGiveMoodSwing", new Type[] { typeof(Sim) }, typeof(DprWakeHook), "SwingHook", "SwingOrig");
             }
 
-            if (sBrfAsked == null) AppliedLog().Add("broomfriend: not found: School.mCheckedForVisitingToday");
-            else Patch(typeof(School), "PickUpYoungsters", new Type[] { typeof(Lot), typeof(Lot), typeof(bool), typeof(CASAgeGenderFlags) }, typeof(BrfHook), "PickHook", "PickOrig");
+            if (sBrfdqcAsked == null) AppliedLog().Add("broomfriend: not found: School.mCheckedForVisitingToday");
+            else Patch(typeof(School), "PickUpYoungsters", new Type[] { typeof(Lot), typeof(Lot), typeof(bool), typeof(CASAgeGenderFlags) }, typeof(BrfdqcHook), "PickHook", "PickOrig");
 
             if (sNtmOrder == null) AppliedLog().Add("notentmonster: not found: CheckForMonsters");
             else Patch(sNtmOrder, "TypeIsRestricted", new Type[] { typeof(Type) }, typeof(NtmTypeHook), "TypeHook", "TypeOrig");
@@ -220,53 +220,53 @@ namespace Ts3Fixes
         // ---- broomfriend -------------------------------------------------------------------------------------------------
 
         // The broom of the witch trait, when the pupil carries no other vehicle. A broom or bike one can see is the player's choice.
-        static IOwnableVehicle BrfBroom(Sim s)
+        static IOwnableVehicle BrfdqcBroom(Sim s)
         {
             if (s.Inventory == null || s.Inventory.Find<IOwnableVehicle>(delegate(IGameObject v, object data) { return !(v is BoatOwnable) && !(v is IHiddenInInventory); }) != null) return null;
             return s.Inventory.Find<IOwnableVehicle>(delegate(IGameObject v, object data) { return !(v is BoatOwnable) && v is IHiddenInInventory; });
         }
 
-        static InteractionInstance BrfRide(Sim s)
+        static InteractionInstance BrfdqcRide(Sim s)
         {
             foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i is CarOwnable.GoHome) return i;
             return null;
         }
 
-        static List<Sim> BrfHaveRide()
+        static List<Sim> BrfdqcHaveRide()
         {
             List<Sim> have = new List<Sim>();
             if (Sim.ActiveActor != null && Sim.ActiveActor.Household != null)
-                foreach (Sim s in Sim.ActiveActor.Household.Sims) if (s.School != null && BrfRide(s) != null) have.Add(s);
+                foreach (Sim s in Sim.ActiveActor.Household.Sims) if (s.School != null && BrfdqcRide(s) != null) have.Add(s);
             return have;
         }
 
         // Is this a pupil EA has just told to fly home, and still without an answer about friends? paired: her guest is waiting for the bus.
-        static bool BrfDue(Sim s, Lot start, bool here, CASAgeGenderFlags age, List<Sim> list, List<Sim> had, out bool paired)
+        static bool BrfdqcDue(Sim s, Lot start, bool here, CASAgeGenderFlags age, List<Sim> list, List<Sim> had, out bool paired)
         {
             School c = s.School;
             paired = c != null && c.SimToBringOver != null;
-            if (c == null || s.SimDescription.Age != age || (s.LotCurrent != start && here) || c.SimToVisit != null || list.Contains(s) || had.Contains(s) || BrfBroom(s) == null) return false;
+            if (c == null || s.SimDescription.Age != age || (s.LotCurrent != start && here) || c.SimToVisit != null || list.Contains(s) || had.Contains(s) || BrfdqcBroom(s) == null) return false;
             if (AfterschoolActivity.HasAfterschoolActivityOnDays(s, SimClock.CurrentDayOfWeek)) return false;
-            return paired || !((bool)sBrfAsked.GetValue(c) || c.CurentDetentionStatus != School.DetentionStatus.NoDetention || s.BuffManager.HasElement(BuffNames.Grounded)
+            return paired || !((bool)sBrfdqcAsked.GetValue(c) || c.CurentDetentionStatus != School.DetentionStatus.NoDetention || s.BuffManager.HasElement(BuffNames.Grounded)
                 || s.CurrentInteraction is Sims3.Gameplay.Core.GoHome);
         }
 
         // Takes back the ride EA has just put in her queue. It has not begun: the bus asks from its own task.
-        static bool BrfStay(Sim s)
+        static bool BrfdqcStay(Sim s)
         {
-            InteractionInstance i = BrfRide(s);
+            InteractionInstance i = BrfdqcRide(s);
             if (i == null) return false;
             s.InteractionQueue.CancelInteraction(i, false);
             return true;
         }
 
-        public class BrfHook
+        public class BrfdqcHook
         {
             public List<Sim> PickHook(Lot startLot, Lot destLot, bool bCheckCurrentLot, CASAgeGenderFlags age)
             {
                 List<Sim> had = null;  // who was to ride home before the bus asked: an order of the player, or the broom of a day without friends
-                try { had = BrfHaveRide(); }
-                catch (Exception) { PatchCounters()[kBrf + 2]++; }
+                try { had = BrfdqcHaveRide(); }
+                catch (Exception) { PatchCounters()[kBrfdqc + 2]++; }
                 List<Sim> list = PickOrig(startLot, destLot, bCheckCurrentLot, age);
                 try
                 {
@@ -276,14 +276,14 @@ namespace Ts3Fixes
                     {
                         Sim s = sims[n];
                         bool paired;
-                        if (!BrfDue(s, startLot, bCheckCurrentLot, age, list, had, out paired)) continue;
-                        if (!ShortcutOn("broomfriend")) { if (!paired) PatchCounters()[kBrf]++; continue; }
+                        if (!BrfdqcDue(s, startLot, bCheckCurrentLot, age, list, had, out paired)) continue;
+                        if (!ShortcutOn("broomfriend")) { if (!paired) PatchCounters()[kBrfdqc]++; continue; }
                         School school = s.School;
-                        bool rode = BrfStay(s);
+                        bool rode = BrfdqcStay(s);
                         if (!paired)
                         {
                             school.FriendsAfterSchool();
-                            PatchCounters()[kBrf + 1]++;
+                            PatchCounters()[kBrfdqc + 1]++;
                         }
                         if (school.SimToVisit != null || s.HasBeenDestroyed) continue;  // she goes along with her friend
                         if (school.SimToBringOver != null)
@@ -292,11 +292,11 @@ namespace Ts3Fixes
                             list.Add(school.SimToBringOver);
                         }
                         else if (rode)  // no friend today: home on the broom, as EA has it
-                            s.InteractionQueue.AddAfterCheckingForDuplicates(CarOwnable.GoHome.Singleton.CreateInstance(BrfBroom(s), s, s.InheritedPriority(), false, true));
+                            s.InteractionQueue.AddAfterCheckingForDuplicates(CarOwnable.GoHome.Singleton.CreateInstance(BrfdqcBroom(s), s, s.InheritedPriority(), false, true));
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kBrf + 2]++; }
+                catch (Exception) { PatchCounters()[kBrfdqc + 2]++; }
                 return list;
             }
             public List<Sim> PickOrig(Lot startLot, Lot destLot, bool bCheckCurrentLot, CASAgeGenderFlags age) { return null; } // receives School.PickUpYoungsters
