@@ -23,6 +23,8 @@ namespace Ts3Fixes
     //     kPaparazziCooldownHours (2) returns false before doing anything (no jig, no route). EA's mFollowingSimId still names
     //     that celebrity, so the role's next pulses pick another celebrity on the lot or none. A follow the celebrity asked
     //     for (CalledToFollow, CallOverPaparazzi) is never refused.
+    //     The asker is mostly the paparazzo's own autonomy, which may ask again at once. So a refused follow does what EA's failed follow
+    //     does before it gives up (a few steps, an idle, 7-20 sim-minutes of waiting) and ends early when something else is queued.
     // (c) a follow whose first route to the celebrity failed starts no cooldown (docs/12249): EA gave nothing for it.
     // Household rule (docs/12249, which takes this one switch out of docs/1024's rule): a household (or selected, or unknown-scope,
     // IsPlayerSim) celebrity keeps EA's paparazzi completely: every follow gives points and In The Limelight, for the player
@@ -35,6 +37,8 @@ namespace Ts3Fixes
         static readonly IdentitySerialCore sPpcInst = new IdentitySerialCore();  // the follow token: a serial per instance, not its hash code
         static FieldInfo sPpcLoopTime;
         static int sPpcMinute = -1, sPpcLogged;
+        static ulong sPpcRefused;   // the follow PpcBeforeRun refused last; nothing yields between that and the look at it in RunHook
+        static long sPpcWaited;     // for the check: the sim ticks the last refused follow of the check waited
 
         static void ApplyPaparazziCooldown()
         {
@@ -78,9 +82,29 @@ namespace Ts3Fixes
             long now = SimClock.CurrentTicks, cd = PpcCooldownTicks();
             if (!sPpc.Cooling(pap.ObjectId.Value, celeb.ObjectId.Value, now, cd)) return false;
             PatchCounters()[4095]++;
+            sPpcRefused = fc.Id;
+            if (fc == sPpgFirst || fc == sPpgSecond) sPpgRefused++;
             float left = (float)sPpc.Left(pap.ObjectId.Value, celeb.ObjectId.Value, now, cd) / Math.Max(1L, SimClock.ConvertToTicks(1f, TimeUnit.Minutes));
             PpcLog(pap.FullName + " does not follow " + celeb.FullName + " again yet (" + left.ToString("0") + " sim-min of the cooldown left)");
             return true;
+        }
+
+        // A refused follow waits like EA's own failed one (FollowCelebrity.Run), so the same Sim is not asked for several times a second.
+        // The wait is cut short by an exit reason or by the next order in the queue, for example a call by another celebrity.
+        // The celebrity he was refused for cannot call him meanwhile (CallOverPaparazzi.Definition.Test), as in EA's own wait.
+        static void PpcWaitABit(RolePaparazzi.FollowCelebrity fc)
+        {
+            Sim pap = fc.Actor;
+            long start = SimClock.CurrentTicks;
+            if (pap.InteractionQueue.Count <= 1)
+            {
+                float[] near = RolePaparazzi.FollowCelebrity.kPaparazziWanderRange;
+                pap.Wander(near[0], near[1], false, RouteDistancePreference.NoPreference, false);
+                pap.LoopIdle();
+            }
+            int left = RandomUtil.GetInt(RolePaparazzi.FollowCelebrity.kPaparazziFailedIdleTicks[0], RolePaparazzi.FollowCelebrity.kPaparazziFailedIdleTicks[1]);
+            for (; left > 0 && pap.InteractionQueue.Count <= 1 && !pap.HasExitReason(ExitReason.Default); left -= 25) Simulator.Sleep(25u);
+            if (fc == sPpgFirst || fc == sPpgSecond) sPpcWaited = SimClock.CurrentTicks - start;
         }
 
         static void PpcAfterRun(RolePaparazzi.FollowCelebrity fc)
@@ -112,8 +136,10 @@ namespace Ts3Fixes
         }
 
         // Test only (docs/12249): asks our own two questions about follows that are never run. No points, no moodlet, no route.
+        // again, againlook, called, againclean: the repair of 1 Jan 2027, see PaparazziAgainChecks.cs.
         public static object PaparazziCooldownCheck(string what)
         {
+            if (what != null && (what.StartsWith("again") || what == "called")) return PpgCheck(what);
             Sim me = PlumbBob.SelectedActor, pap = null, star = null;
             foreach (Sim s in LotManager.Actors)
             {
@@ -139,12 +165,26 @@ namespace Ts3Fixes
                 new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
             sPpcLoopTime.SetValue(fc, loopTime);
             PpcAfterRun(fc);
-            return PpcBeforeRun(fc);
+            bool refused = PpcBeforeRun(fc);
+            sPpcRefused = 0;
+            return refused;
         }
 
         public class PpcHook
         {
             public bool RunHook()
+            {
+                bool r = RunHook_v037();
+                RolePaparazzi.FollowCelebrity fc = (object)this as RolePaparazzi.FollowCelebrity;
+                if (!r && fc != null && sPpcRefused == fc.Id)
+                {
+                    sPpcRefused = 0;
+                    PpcWaitABit(fc);
+                }
+                return r;
+            }
+
+            public bool RunHook_v037()
             {
                 bool on = ShortcutOn("paparazzicooldown");
                 RolePaparazzi.FollowCelebrity fc = on ? (object)this as RolePaparazzi.FollowCelebrity : null;

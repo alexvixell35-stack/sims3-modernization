@@ -16,6 +16,10 @@ Decompiled and built, NOT RUN in game. No new switch, no new counter, no tuning 
   follow that began counts: EA draws `mLoopTime` when the paparazzo has reached the celebrity. A follow that began and lost its way
   later still counts, as before. A failed follow does not remove the two hours of an earlier good one.
 - The price: after a failed route EA may pick the same celebrity again soon. EA's own wait after a failure and `backoff` limit it.
+- A refused paparazzo asked for the same celebrity again several times a second, by his own autonomy. Now a refusal is followed by
+  EA's own wait after a failed follow (1 Jan 2027, not yet run in game). Any other order cuts it short, such as a call by another
+  celebrity, for example one of the player's family. The celebrity he was refused for can call him only after the wait, as after EA's
+  own failed follow: `CallOverPaparazzi` is not offered while his current action is a follow of the caller.
 - A trip changes nothing: the household of the celebrity is compared with the active household, which stays the same abroad.
 - simler90's core: `FollowCelebrity.Run` is not among the methods it changes (docs/data/mod-method-diff.csv lists only
   `RolePaparazzi.EndRole`).
@@ -69,7 +73,7 @@ Sim who falls ill inside keeps it for the full, longer time until he has gone ou
 
 | Repro | Good result |
 |---|---|
-| `paparazziown-check` | own celebrity False, other celebrity True, after a failed route False, FIXED |
+| `paparazziown-check` | own celebrity False, other celebrity True, after a failed route False, FIXED; `againlook`: the refused follow waits 200 sim ticks or more, FIXED; `called`: a follow queued behind a refused one ends the wait and runs at once, FIXED |
 | `routememo-check` | `door` and `build`: four lines each, all FIXED |
 | `servicefadewalk-reaper` | the Reaper's object is gone within two sim-minutes, walked +0, FIXED. Do not save afterwards |
 

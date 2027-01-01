@@ -42,10 +42,14 @@ counted in [4096].
   body, so the follow ends exactly as EA ends it. A seen moment runs EA's body and restarts the 10-minute wait. A photo or
   notes loop animation started by the last EA call simply keeps looping until the next one.
 - **(b) re-follow cooldown:** when a follow's `Run` returns, the pair (paparazzo, celebrity) is kept with the sim time.
-  A new `FollowCelebrity.Run` of the same pair within `kPaparazziCooldownHours` (2) returns false before doing anything
-  (no jig, no route). EA's `mFollowingSimId` was set to that celebrity by `StartFollowingSim`, so the role's next pulses
+  A new `FollowCelebrity.Run` of the same pair within `kPaparazziCooldownHours` (2) is refused (no jig, no route to the
+  celebrity). EA's `mFollowingSimId` was set to that celebrity by `StartFollowingSim`, so the role's next pulses
   pick another celebrity on the lot, or none; the paparazzo leaves the lot at EA's `kStayOnLotTime`. A follow the
   celebrity asked for (`CalledToFollow`, Call Over Paparazzi) is never refused.
+  Repair (1 Jan 2027, not yet run in game): not only the role's pulse asks, the paparazzo's own autonomy does too, and it asked again
+  several times a second after a refusal. A refused follow now waits like EA's own failed one (a few steps, an idle, 250-750
+  ticks) before it returns false. It ends early when another order is queued, such as a call by another celebrity. The celebrity he was
+  refused for cannot call him during the wait: EA's `CallOverPaparazzi` test says no while his current action is a follow of the caller.
 
 Counters: [4094] callbacks skipped (stretched checks), [4095] follows refused by the cooldown, [4096] follows left to EA
 for an exempt Sim, [4097] errors. Agent `paparazzicooldown_stretched`, `_refused`, `_exempt`, `_errors`.

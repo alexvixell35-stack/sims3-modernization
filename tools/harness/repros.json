@@ -330012,11 +330012,11 @@
   },
   {
     "id": "paparazziown-check",
-    "bug": "paparazzicooldown (default on) refused paparazzi follows of the player's own celebrity for two sim-hours, and started those two hours also after a follow whose first route failed: no celebrity points, no In The Limelight (docs/12249 §1)",
+    "bug": "paparazzicooldown (default on) refused paparazzi follows of the player's own celebrity for two sim-hours, and started those two hours also after a follow whose first route failed: no celebrity points, no In The Limelight (docs/12249 §1); and a refused paparazzo asked for the same celebrity again several times a second (docs/12249 §1)",
     "fix": "ts3fixes PaparazziCooldown.cs: paparazzicooldown (default on), docs/12249 §1",
     "save": "any save with a selected Sim and two adult townspeople in the world",
-    "note": "PaparazziCooldownCheck makes follow instances that are never run and asks our own rule: own celebrity, another celebrity (control, must be refused), another celebrity after a failed route.",
-    "expect": "'verdict: FIXED'. SETUP is no verdict.",
+    "note": "PaparazziCooldownCheck makes follow instances that are never run and asks our own rule: own celebrity, another celebrity (control, must be refused), another celebrity after a failed route. again, againlook, called: two test Sims at the mailbox, a celebrity and a paparazzo whose cooldown runs; he follows her in his own queue, then again with a call behind it. Needs Late Night (EP3). No switch for the old behaviour: BROKEN is what the old code printed. Not yet run in game.",
+    "expect": "'verdict: FIXED'. SETUP is no verdict. The refused follow lasts 200 sim ticks or more, and a called follow queued behind a refused one starts at once.",
     "steps": [
       {
         "cmd": "patches",
@@ -330037,8 +330037,103 @@
         "waitS": 2,
         "note": "ask",
         "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaparazziCooldownCheck",
+          "args": [
+            "again"
+          ]
+        },
+        "waitS": 1,
+        "max": 900,
+        "note": "two test Sims; he follows the same celebrity once more",
+        "mustMatch": "the cooldown runs, follow asked True"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for the refused follow to end",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PaparazziCooldownCheck",
+            "args": [
+              "againlook"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "againlook \\(switch on\\).*verdict: FIXED"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 90,
+          "hollow": "\"againlook\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaparazziCooldownCheck",
+          "args": [
+            "called"
+          ]
+        },
+        "waitS": 1,
+        "max": 900,
+        "note": "behind another refused follow comes one marked as called; asked again while the first has not ended",
+        "mustMatch": "called \\(switch on\\).*verdict: FIXED",
+        "mustMatchRetryS": 30
       }
-    ]
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaparazziCooldownCheck",
+          "args": [
+            "againclean"
+          ]
+        },
+        "max": 400,
+        "waitS": 1,
+        "note": "takes the test Sims away"
+      }
+    ],
+    "regexCases": {
+      "the cooldown runs, follow asked True": {
+        "match": [
+          "paparazzicooldown again (switch on): the cooldown runs, follow asked True"
+        ],
+        "noMatch": [
+          "paparazzicooldown again (switch on): no test Sims could be made; verdict: SETUP"
+        ]
+      },
+      "againlook \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "paparazzicooldown againlook (switch on): follow refused 1 time, ended after a wait of 437 sim ticks; verdict: FIXED"
+        ],
+        "noMatch": [
+          "paparazzicooldown againlook (switch on): follow refused 1 time, ended after a wait of -1 sim ticks; verdict: BROKEN"
+        ]
+      },
+      "called \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "paparazzicooldown called (switch on): a second follow refused True and over True after 0 sim ticks, the called follow runs True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "paparazzicooldown called (switch on): a second follow refused True and over True after 0 sim ticks, the called follow runs False; verdict: BROKEN",
+          "paparazzicooldown called (switch on): not yet: second follow still there True, refused so far 1; verdict: SETUP"
+        ]
+      }
+    }
   },
   {
     "id": "routememo-check",
