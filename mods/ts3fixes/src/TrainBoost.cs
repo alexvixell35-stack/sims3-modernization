@@ -124,7 +124,6 @@ namespace Ts3Fixes
         // The gain of the one Sim such an action can raise, as it was before.
         class TbMark
         {
-            internal bool Done;
             internal object Action;
             internal Sim Who;
             internal SkillNames Skill;
@@ -191,19 +190,30 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[2567]++; }
         }
 
+        // End of a Store action. Only a number stands in the hook's frame: with an object of ours there the game could not save the
+        // action, and its own undo would never come after a load. Nothing behind the number: a normal end, or the action came
+        // back with a save and the game's undo ran.
+        static void TbEnd(long h)
+        {
+            TbMark m = SaveHold.Get<TbMark>(h);
+            if (m == null) return;
+            SaveHold.Drop(h);
+            TbUndoStore(m);
+        }
+
         // "Train" at the ballet barre
         public class TbBarreHook
         {
             public bool RunHook()
             {
-                TbMark m = TbStart(this);
+                long m = SaveHold.Put(TbStart(this));
                 try
                 {
                     bool r = RunOrig();
-                    m.Done = true;
+                    SaveHold.Drop(m);
                     return r;
                 }
-                finally { if (!m.Done) TbUndoStore(m); }
+                finally { TbEnd(m); }
             }
             public bool RunOrig() { return false; }
         }
@@ -213,14 +223,14 @@ namespace Ts3Fixes
         {
             public bool RunHook()
             {
-                TbMark m = TbStart(this);
+                long m = SaveHold.Put(TbStart(this));
                 try
                 {
                     bool r = RunOrig();
-                    m.Done = true;
+                    SaveHold.Drop(m);
                     return r;
                 }
-                finally { if (!m.Done) TbUndoStore(m); }
+                finally { TbEnd(m); }
             }
             public bool RunOrig() { return false; }
         }
@@ -230,14 +240,14 @@ namespace Ts3Fixes
         {
             public bool RunHook()
             {
-                TbMark m = TbStart(this);
+                long m = SaveHold.Put(TbStart(this));
                 try
                 {
                     bool r = RunOrig();
-                    m.Done = true;
+                    SaveHold.Drop(m);
                     return r;
                 }
-                finally { if (!m.Done) TbUndoStore(m); }
+                finally { TbEnd(m); }
             }
             public bool RunOrig() { return false; }
         }
@@ -247,14 +257,14 @@ namespace Ts3Fixes
         {
             public bool RunHook()
             {
-                TbMark m = TbStart(this);
+                long m = SaveHold.Put(TbStart(this));
                 try
                 {
                     bool r = RunOrig();
-                    m.Done = true;
+                    SaveHold.Drop(m);
                     return r;
                 }
-                finally { if (!m.Done) TbUndoStore(m); }
+                finally { TbEnd(m); }
             }
             public bool RunOrig() { return false; }
         }
