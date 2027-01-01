@@ -119,6 +119,9 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x005AF66D, 0x0056D61D},
     {0x005AF67E, 0x0056D62E},
     {0x005B07A0, 0x006D8C90},
+    {0x005B8870, 0x00000000},
+    {0x005BAFC0, 0x00000000},
+    {0x005BB000, 0x00000000},
     {0x005BF1FB, 0x00000000},
     {0x005BF5E0, 0x005BFE40},
     {0x005BFAB0, 0x005C0310},
@@ -444,6 +447,8 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x006DCD90, 0x006DCAC0},
     {0x006DD160, 0x00000000},
     {0x006DD353, 0x006DD083},
+    {0x006E3540, 0x00000000},
+    {0x006E3BF0, 0x00000000},
     {0x006E4720, 0x006E4390},
     {0x006E4770, 0x006E43E0},
     {0x006EA260, 0x006EA0F0},
@@ -493,6 +498,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x0072DBD0, 0x0072DB50},
     {0x00731D00, 0x00731C10},
     {0x00731D40, 0x00731C50},
+    {0x00731D8B, 0x00000000},
     {0x007324E0, 0x007323F0},
     {0x00733E70, 0x00733CB0},
     {0x00734710, 0x00734520},
@@ -1753,7 +1759,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x00E597F0 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
 // unresolved: 0x00E59841 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
 // unresolved: 0x00E59872 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
-constexpr int ts3addr_count = 1725;
+constexpr int ts3addr_count = 1731;
 // unresolved: 0x0061A340 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x0061A410 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x005A2C00 xref-none native/ts3native/allocsites-owners.h:16 (+1)
@@ -1889,3 +1895,9 @@ constexpr int ts3addr_count = 1725;
 // unresolved: 0x004DAED1 no-retail-1.67-address native/ts3native/dirwatch.cpp
 // unresolved: 0x004DAF06 no-retail-1.67-address native/ts3native/dirwatch.cpp
 // unresolved: 0x004DAF22 no-retail-1.67-address native/ts3native/dirwatch.cpp
+// unresolved: 0x005B8870 no-retail-1.67-address native/ts3native/eafix.cpp ([EaCrashFixes] PresetTableLock, docs/12740: no exe of this build on hand)
+// unresolved: 0x005BAFC0 no-retail-1.67-address native/ts3native/eafix.cpp ([EaCrashFixes] PresetTableLock, docs/12740: no exe of this build on hand)
+// unresolved: 0x005BB000 no-retail-1.67-address native/ts3native/eafix.cpp ([EaCrashFixes] PresetTableLock, docs/12740: no exe of this build on hand)
+// unresolved: 0x006E3540 no-retail-1.67-address native/ts3native/condemned.cpp ([CondemnedCount], docs/12740: no exe of this build on hand)
+// unresolved: 0x006E3BF0 no-retail-1.67-address native/ts3native/condemned.cpp ([CondemnedCount], docs/12740: no exe of this build on hand)
+// unresolved: 0x00731D8B no-retail-1.67-address native/ts3native/condemned.cpp ([CondemnedCount], docs/12740: no exe of this build on hand)

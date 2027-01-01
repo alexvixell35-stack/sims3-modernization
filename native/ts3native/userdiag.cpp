@@ -663,6 +663,8 @@ static void UdModulesLines() {
     Log("diag: d3d9.dll from %s; %d modules outside Windows and Bin (overlays, injectors)", d9from, other);
 }
 
+static void PzSummary(const char* why);  // eafix.cpp: [EaCrashFixes] PresetTableLock totals (docs/12740)
+static void CdSummary(const char* why);  // condemned.cpp: [CondemnedCount] totals (docs/12740 §2)
 static const char* MdWorldEvent(const char* worldLine);  // memdiag.cpp: "travel,world-switch" / "world-switch" / NULL
 static void VqFlush(const char* why);  // eafix.cpp: [EaCrashFixes] VbFreeDelay ring, blocks past their delay freed (docs/67 §44.1)
 static char g_udTxt[480];  // the ts3fixes text line being received (UdTextMsg below)
@@ -801,6 +803,8 @@ static u8 UdTextMsg(DWORD lo, DWORD hi) {
                 g_udTxtN = 0;
                 return 1;
             }
+            if (const char* const at = !strncmp(g_udTxt, "world:", 6) ? "world load" : !strcmp(g_udTxt, "world quit") ? "world quit" : NULL)
+                PzSummary(at), CdSummary(at);
             if (UdHitchLine(g_udTxt)) {  // own, larger cap
                 static LONG s_hcLines;
                 if (s_hcLines++ < kUdHitchLines) Log("ts3fixes: %s", g_udTxt);

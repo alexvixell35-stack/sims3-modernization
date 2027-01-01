@@ -1678,6 +1678,23 @@ Separate struct of `LONG`, not versioned (`[RouteSnap] DoorMemoX=3`, switch `doo
 | 0x2C-0x37 | `writers[3]`: calls of the §9 writer hooks `CommonDoor.HouseholdSimChanged`, `PetPool.UpdateSimDescriptionId`, `PetPool.Copy` (op 36 hi 5 / 6 / 7, count only; docs/585 §9); "door memo x writer hooks:" line |
 | 0x38-0x3F | `staleAsk`: mode 1 / 2 / 3 rows found valid whose generation, delegate or lot hold moved while the checked ask was out, not compared (docs/585 §10); `staleDiff`: of those, the live answer differed (a self-check FAIL before); "door memo x mode 3:" line |
 
+## ts3native `ts3native_presettable` export (`PresetTableCounters` in `native/ts3native/eafix.cpp`)
+
+Separate struct of `LONG`, not versioned (`[EaCrashFixes] PresetTableLock`, docs/12740). Append fields at the end only. The `ts3native_counters` layout is unchanged. `[3]` = main thread, sim thread, any other.
+
+| Offsets | Fields |
+|---|---|
+| 0x00-0x1F | `on` (all three hooks installed), `finds[3]` (lookups, `0x5BB000`), `hits` (of those, found), `inserts[3]` (`0x5BAFC0`) |
+| 0x20-0x47 | `twice` (the key was there already: two threads loaded the same template; harmless), `clears` (`0x5B8870`), `waitFind[3]`, `waitInsert[3]`, `waitClear` (another thread was inside), `clash` (of all waits, those where one of the two was an insert or a clear: the old fault's window) |
+
+## ts3native `ts3native_condemned` export (`CondemnedCounters` in `native/ts3native/condemned.cpp`)
+
+Separate struct of `LONG`, not versioned (`[CondemnedCount] Enabled`, docs/12740 §2). Append fields at the end only.
+
+| Offsets | Fields |
+|---|---|
+| 0x00-0x27 | `on` (both detours installed), `mainAsks` (calls of `0x6E3BF0` on the main thread: it never pushes there), `pushSim`, `pushOther` (pushes off the main thread), `drains`, `flushes` (calls of `0x6E3540` with argument 0 / 1), `drainOff` (of those, not on the main thread), `maxDrain`, `maxFlush` (largest vector found, in entries), `fromFull` (pushes from more than 16 different places) |
+
 ## ts3native `ts3native_slavelink` export (`SlaveLinkCounters` in `native/ts3native/eafix.cpp`)
 
 Separate struct of `LONG`, not versioned (`[EaCrashFixes] SlaveUnlink` and `DeadSlaveTrip`, docs/143 §8.11). Append fields at the end only. The `ts3native_counters` layout is unchanged.

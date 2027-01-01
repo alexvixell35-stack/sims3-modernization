@@ -133,6 +133,7 @@
  "Experimental": ["ts3native.cpp"],
  "Diag": ["modtime.cpp", "nonsim.cpp", "taskseam.cpp"],
  "PcCheck": ["pccheck.cpp"],
+ "CondemnedCount": ["condemned.cpp"],
  "AdaptDiag": ["adaptdiag.cpp"],
  "ImageGuard": ["imgguard.cpp"],
  "DirWatchGuard": ["dirwatch.cpp"]

@@ -15115,6 +15115,7 @@ int main(int argc, char** argv) {
     TestMintPairs();  // docs/139 §3 pair census
     TestS3ssCompat();  // docs/539 §22
     TestEaCrashFixes();
+    TestCondemnedCount();  // docs/12740 §2
     TestImageGuard();
     TestUolCalls();
     TestPkgLock();

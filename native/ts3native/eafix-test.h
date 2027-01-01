@@ -476,6 +476,233 @@ static void TestVbDelay() {
            "flush frees all due; VbGuard owner from the 0xA84D00 frame: ok\n", kVqCap);
 }
 
+// [EaCrashFixes] PresetTableLock (docs/12740): a table of our own with the game's layout and rules, and stand-ins for its functions
+struct PztNode { DWORD key[4]; DWORD tmpl[34]; PztNode* next; };  // template +0x10, next +0x98
+struct PztTable { DWORD vt; DWORD* buckets; DWORD n, count; };
+static_assert(offsetof(PztNode, tmpl) == 0x10 && offsetof(PztNode, next) == 0x98, "the game's node");
+static PztNode g_pztNodes[4096];
+static DWORD g_pztBuckets[8];  // 7 buckets + the end mark
+static PztTable g_pztT = {0, g_pztBuckets, 7, 0};
+static volatile LONG g_pztIn, g_pztMost, g_pztBad;
+static void PztEnter() {
+    const LONG n = InterlockedIncrement(&g_pztIn);
+    if (n > g_pztMost) g_pztMost = n;
+}
+static PztNode* PztSeek(const DWORD* key) {
+    for (PztNode* p = (PztNode*)(uintptr_t)g_pztBuckets[(key[0] ^ key[3]) % 7]; p; p = p->next)
+        if (!memcmp(p->key, key, 16)) return p;
+    return NULL;
+}
+static void __fastcall PztFind(const DWORD* table, void*, DWORD* pair, const DWORD* key) {
+    assert(table == (const DWORD*)&g_pztT);
+    PztEnter();
+    PztNode* const p = PztSeek(key);
+    pair[0] = p ? (DWORD)(uintptr_t)p : g_pztBuckets[7];
+    InterlockedDecrement(&g_pztIn);
+}
+static void __fastcall PztCopy(void* to, void*, const void* from) {
+    PztEnter();
+    memcpy(to, from, sizeof(g_pztNodes[0].tmpl));
+    InterlockedDecrement(&g_pztIn);
+}
+static void __cdecl PztInsert(const DWORD* key, const void* tmpl) {
+    PztEnter();
+    if (!PztSeek(key)) {  // linked first, filled afterwards, as the game does
+        PztNode* const p = &g_pztNodes[g_pztT.count++];
+        memcpy(p->key, key, 16), memset(p->tmpl, 0, sizeof(p->tmpl));
+        DWORD& b = g_pztBuckets[(key[0] ^ key[3]) % 7];
+        p->next = (PztNode*)(uintptr_t)b, b = (DWORD)(uintptr_t)p;
+        YieldProcessor();
+        memcpy(p->tmpl, tmpl, sizeof(p->tmpl));
+    }
+    InterlockedDecrement(&g_pztIn);
+}
+static void __cdecl PztClear() { memset(g_pztBuckets, 0, 28), g_pztT.count = 0; }
+// The frame of 0x5BB000 at 0x5BB01F: ebp = the template, esi = the key, two arguments pushed; answers as its two ways out do.
+static DWORD g_pztEsp;
+static __declspec(naked) void PztEnd() {  // al = the answer
+    __asm {
+        cmp esp, g_pztEsp                  // the two arguments were taken off
+        jne bad
+        cmp ebx, 0x11223344
+        jne bad
+        cmp edi, 0x55667788
+        jne bad
+        cmp esi, [esp + 20]
+        jne bad
+        cmp ebp, [esp + 24]
+        je fine
+    bad:
+        int 3
+    fine:
+        pop edi
+        pop ebx
+        pop esi
+        pop ebp
+        ret
+    }
+}
+static __declspec(naked) void PztFound() {
+    __asm {
+        mov al, 1
+        jmp PztEnd
+    }
+}
+static __declspec(naked) void PztMissed() {
+    __asm {
+        xor al, al
+        jmp PztEnd
+    }
+}
+static __declspec(naked) bool __cdecl PztLookup(const DWORD*, void*) {
+    __asm {
+        push ebp
+        push esi
+        push ebx
+        push edi
+        mov esi, [esp + 20]
+        mov ebp, [esp + 24]
+        mov ebx, 0x11223344
+        mov edi, 0x55667788
+        mov g_pztEsp, esp
+        push esi
+        push eax
+        jmp PzGetStub
+    }
+}
+static DWORD g_pztSim;
+static DWORD WINAPI PztWaiter(void* key) {  // the "sim thread" of this test
+    DWORD got[34];
+    g_pztSim = GetCurrentThreadId();
+    PzFindCopy((const DWORD*)key, got);
+    return 0;
+}
+static DWORD WINAPI PztThread(void* arg) {
+    const DWORD salt = (DWORD)(uintptr_t)arg;
+    for (DWORD i = 1; i <= 2000; i++) {
+        DWORD key[4] = {i, 0, 0, 0}, t[34], got[34];
+        for (DWORD& x : t) x = i * 7 + 1;
+        if (i % 2 == salt) PzInsertHook(key, t);  // each thread adds half of the keys and looks for the other's
+        for (int r = 0; r < 4; r++) {
+            key[0] = i + (DWORD)r % 2;
+            if (PzFindCopy(key, got))
+                for (DWORD x : got) if (x != key[0] * 7 + 1) InterlockedIncrement(&g_pztBad);
+        }
+    }
+    return 0;
+}
+static void TestPresetTableLock() {
+    PresetTableCounters& k = ts3native_presettable;
+    const DWORD main0 = g_mainTid;
+    const DWORD* const sim0 = g_rtSimTidSlot;
+    g_mainTid = GetCurrentThreadId(), g_rtSimTidSlot = &g_pztSim, g_pztSim = 1;
+    g_pzHitAt = (DWORD)(uintptr_t)&PztFound, g_pzMissAt = (DWORD)(uintptr_t)&PztMissed;
+    g_pzInsert = &PztInsert, g_pzClear = &PztClear, g_pzFind = &PztFind, g_pzCopy = &PztCopy, g_pzTable = (const DWORD*)&g_pztT;
+    g_pztBuckets[7] = 0xFFFFFFFF;
+    InitializeCriticalSectionAndSpinCount(&g_pzLock, 1000);
+    memset(&k, 0, sizeof(k));
+    // the lookup's head, the game's operands: where the install takes table, find and copy from
+    assert(sizeof(kPzGetHead) == 0x5B && *(const DWORD*)(kPzGetHead + kPzSite + 1) == 0x11559C0 && kPzGetHead[kPzMiss] == 0xE8 &&
+           0x5BB000 + kPzFindEnd + *(const LONG*)(kPzGetHead + kPzFindEnd - 4) == 0x5B7350 &&
+           0x5BB000 + kPzCopyEnd + *(const LONG*)(kPzGetHead + kPzCopyEnd - 4) == 0x5BAE60);
+    DWORD a[4] = {5, 6, 7, 8}, b[4] = {5, 6, 7, 9}, t[34], u[34], got[34] = {};
+    for (int i = 0; i < 34; i++) t[i] = 100 + i, u[i] = 900 + i;
+    assert(!PztLookup(a, got) && !got[0] && k.finds[0] == 1 && !k.hits);
+    PzInsertHook(a, t);
+    assert(PztLookup(a, got) && !memcmp(got, t, sizeof(t)) && !PztLookup(b, got) && k.hits == 1 && k.finds[0] == 3 && k.inserts[0] == 1);
+    PzInsertHook(a, u);  // what a second thread that missed too does: the first template stays
+    assert(PztLookup(a, got) && !memcmp(got, t, sizeof(t)) && k.twice == 1 && g_pztT.count == 1 && g_pzSaid[PZ_TWICE] == 1 && g_pzSaid[PZ_INSERT] == 1);
+    PzClearHook();
+    assert(!PztLookup(a, got) && k.clears == 1 && !g_pztT.count && !g_pztBad);
+    // a thread that has to wait: counted for its own side, with a line
+    LONG tries = 0;
+    while (!k.waitFind[1] && tries < 20) {  // again when a busy machine did not run the waiter before the lock was left
+        tries++;
+        EnterCriticalSection(&g_pzLock);
+        g_pzIn = g_mainTid, g_pzInWhat = PZ_ADD;
+        g_pztSim = 0;
+        HANDLE w = CreateThread(NULL, 0, &PztWaiter, a, 0, NULL);
+        while (!*(volatile DWORD*)&g_pztSim) Sleep(1);
+        Sleep(50);
+        LeaveCriticalSection(&g_pzLock);
+        WaitForSingleObject(w, INFINITE), CloseHandle(w);
+    }
+    assert(k.finds[1] == tries && k.waitFind[1] == 1 && !k.waitFind[0] && k.clash == 1 && g_pzSaid[PZ_WAIT] == 1);
+    // two threads: one inside at a time, every template found is whole
+    g_pztMost = 0;
+    HANDLE h[2];
+    g_pztSim = 1;  // the last waiter has ended: Windows may give its number to one of the two threads below
+    for (DWORD i = 0; i < 2; i++) h[i] = CreateThread(NULL, 0, &PztThread, (void*)(uintptr_t)i, 0, NULL);
+    WaitForMultipleObjects(2, h, TRUE, INFINITE);
+    for (HANDLE x : h) CloseHandle(x);
+    assert(g_pztMost == 1 && !g_pztBad && k.inserts[2] == 2000 && k.finds[2] == 16000 && g_pztT.count == 2000 && g_pzSaid[PZ_INSERT] >= kPzLines);
+    DeleteCriticalSection(&g_pzLock);
+    memset(&k, 0, sizeof(k)), memset((void*)g_pzSaid, 0, sizeof(g_pzSaid));
+    g_pzIn = 0;
+    g_mainTid = main0, g_rtSimTidSlot = sim0;
+    printf("EaCrashFixes PresetTableLock: found / not found through the stub with registers and stack kept, a second insert keeps the first template, clear, "
+           "a wait counted for its thread, two threads one at a time with whole templates: ok\n");
+}
+
+// [CondemnedCount] (docs/12740 §2)
+static DWORD g_cdtTake;
+static DWORD __fastcall CdtPush(u8*, void*, const DWORD*) { return g_cdtTake; }
+static void __fastcall CdtDrain(u8* self, void*, DWORD) { *(DWORD*)(self + 0x22C) = *(DWORD*)(self + 0x228); }
+// The stack as the game has it at a push: a caller (up), the code that gives up the reference (rel), the shared Release 0x731D40, the slot. The two
+// registers the Release saves hold a code address here: it must not be taken for a caller.
+static __declspec(naked) DWORD __cdecl CdtGamePush(u8*, const DWORD*, DWORD, DWORD, DWORD) {  // (self, res, rel, up, saved)
+    __asm {
+        mov ecx, [esp + 4]
+        mov eax, [esp + 8]
+        mov edx, [esp + 12]
+        push dword ptr [esp + 16]  // up
+        push edx                   // rel: the return address of the Release
+        mov edx, [esp + 28]
+        push edx                   // its saved esi
+        push edx                   // its saved edi
+        push kCdRelRet             // the slot's return address
+        push esi                   // the slot's saved esi
+        push eax                   // res, taken off by the push
+        call CdPushHook
+        add esp, 24
+        ret
+    }
+}
+static void TestCondemnedCount() {
+    CondemnedCounters& k = ts3native_condemned;
+    const DWORD main0 = g_mainTid;
+    const DWORD* const sim0 = g_rtSimTidSlot;
+    static DWORD s_sim = 1, s_res[2] = {0x1234, 1};
+    static u8 s_sys[0x240];
+    g_mainTid = GetCurrentThreadId(), g_rtSimTidSlot = &s_sim;
+    g_cdPush = &CdtPush, g_cdDrain = &CdtDrain;
+    memset(&k, 0, sizeof(k));
+    g_cdtTake = 0xABCDEF00;  // al = 0: the main thread's answer, the rest of eax passes through
+    assert(CdPushHook(s_sys, NULL, s_res) == 0xABCDEF00 && k.mainAsks == 1 && !k.pushOther && !g_cdFrom[0].n);
+    g_cdtTake = 1;
+    for (int i = 0; i < 3; i++) CdPushHook(s_sys, NULL, s_res);
+    s_sim = GetCurrentThreadId();
+    CdPushHook(s_sys, NULL, s_res);
+    LONG kept = k.fromFull;
+    for (const CdFrom& f : g_cdFrom) kept += f.n;
+    assert(k.pushOther == 3 && k.pushSim == 1 && kept == 4);
+    // the shared Release is stepped over: the code that called it is named, and the next one above
+    memset(g_cdFrom, 0, sizeof(g_cdFrom));
+    const DWORD rel = TS3A(0x00401000) + 0x10, up = rel + 0x10, saved = rel + 0x20;
+    for (int i = 0; i < 2; i++) assert(CdtGamePush(s_sys, s_res, rel, up, saved) == 1);
+    assert(g_cdFrom[0].n == 2 && g_cdFrom[0].rel == rel && g_cdFrom[0].up == up && !g_cdFrom[1].n && k.pushSim == 3);
+    DWORD* const v = (DWORD*)(s_sys + 0x228);
+    v[0] = 0x1000, v[1] = 0x1014;
+    CdDrainHook(s_sys, NULL, 0);
+    assert(v[1] == v[0] && k.drains == 1 && k.maxDrain == 5);
+    v[1] = 0x1008, CdDrainHook(s_sys, NULL, 0);
+    v[1] = 0x1020, CdDrainHook(s_sys, NULL, 1);
+    assert(k.drains == 2 && k.maxDrain == 5 && k.flushes == 1 && k.maxFlush == 8 && !k.drainOff);
+    memset(&k, 0, sizeof(k)), memset(g_cdFrom, 0, sizeof(g_cdFrom)), g_cdSaid = 0;
+    g_mainTid = main0, g_rtSimTidSlot = sim0;
+    printf("CondemnedCount: answer passed on, pushes by thread and caller, the shared Release stepped over, largest vector of drains and flushes: ok\n");
+}
+
 static void TestEaCrashFixes() {
     static_assert(offsetof(Ts3nCounters, caOn) == 0x5480 && offsetof(Ts3nCounters, caSkip) == 0x5484 &&
                       offsetof(Ts3nCounters, caOther) == 0x5490 && offsetof(Ts3nCounters, caOverflow) == 0x549C &&
@@ -866,6 +1093,7 @@ static void TestEaCrashFixes() {
            "site patched once; "
            "MintDivGuard 18 normal div/rem cases on the game's path, INT_MIN / -1 to the overflow stub, INT_MIN %% -1 = 0, "
            "table patched once: ok\n");
+    TestPresetTableLock();
     TestSlaveLink();
     TestVbDelay();
 }

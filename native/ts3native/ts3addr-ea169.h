@@ -114,6 +114,9 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x005AF66D, 0x005AFFDD},
     {0x005AF67E, 0x005AFFEE},
     {0x005B07A0, 0x00601540},
+    {0x005B8870, 0x00000000},
+    {0x005BAFC0, 0x00000000},
+    {0x005BB000, 0x00000000},
     {0x005BF1FB, 0x006226AB},
     {0x005BF5E0, 0x005C03D0},
     {0x005BFAB0, 0x005C08A0},
@@ -440,6 +443,8 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x006DCD90, 0x006DDC10},
     {0x006DD160, 0x006DDFE0},
     {0x006DD353, 0x006DE1D3},
+    {0x006E3540, 0x00000000},
+    {0x006E3BF0, 0x00000000},
     {0x006E4720, 0x006E54E0},
     {0x006E4770, 0x006E5530},
     {0x006EA260, 0x006EB070},
@@ -487,6 +492,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x0072DBD0, 0x0072E9F0},
     {0x00731D00, 0x00732A50},
     {0x00731D40, 0x00732A90},
+    {0x00731D8B, 0x00000000},
     {0x007324E0, 0x00733150},
     {0x00733E70, 0x00734B60},
     {0x00734710, 0x00735400},
@@ -1819,4 +1825,10 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x01183538 no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x0118353C no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x011835D4 no-ea-1.69-address native/ts3native/fglprof.cpp (docs/670, docs/671)
-constexpr int ts3addr_count = 1711;
+// unresolved: 0x005B8870 no-ea-1.69-address native/ts3native/eafix.cpp ([EaCrashFixes] PresetTableLock, docs/12740: no exe of this build on hand)
+// unresolved: 0x005BAFC0 no-ea-1.69-address native/ts3native/eafix.cpp ([EaCrashFixes] PresetTableLock, docs/12740: no exe of this build on hand)
+// unresolved: 0x005BB000 no-ea-1.69-address native/ts3native/eafix.cpp ([EaCrashFixes] PresetTableLock, docs/12740: no exe of this build on hand)
+// unresolved: 0x006E3540 no-ea-1.69-address native/ts3native/condemned.cpp ([CondemnedCount], docs/12740: no exe of this build on hand)
+// unresolved: 0x006E3BF0 no-ea-1.69-address native/ts3native/condemned.cpp ([CondemnedCount], docs/12740: no exe of this build on hand)
+// unresolved: 0x00731D8B no-ea-1.69-address native/ts3native/condemned.cpp ([CondemnedCount], docs/12740: no exe of this build on hand)
+constexpr int ts3addr_count = 1717;

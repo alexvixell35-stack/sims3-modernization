@@ -972,6 +972,181 @@ static bool ApplySlaveLink(const wchar_t* ini) {
     return keep;
 }
 
+// ---- PresetTableLock (docs/12740) ----
+// EA keeps every parsed preset template ("CAS/Complate") in one hash table at 0x11559C0: +4 buckets, +8 their number, +0xC entries; a node is a
+// 16-byte key, the template at +0x10 and the next node at +0x98. The sim thread (ApplyPresetToPart 0x5AB440, InjectHairColors 0x5AB810,
+// InjectEyebrowColor 0x5ABB90) and the main thread (SimService update 0x5F1140 -> 0x5EEFB0 -> 0x5E8770) both reach it through 0x5BE6B0 with no
+// lock. The insert 0x5BAFC0 links an empty node (0x5B8550) and fills it afterwards (0x5BAE60); the grow 0x5B7010 moves the nodes one by one and
+// frees the old bucket array; the lookup 0x5BB000 walks a bucket (0x5B7350) and copies the template it finds (0x5BAE60) [verified disassembly].
+// Fix: one lock over the whole insert, over find + compare + copy inside the lookup, and over the clear 0x5B8870 (world shutdown message
+// 0x38E3C6C). A miss leaves the lock before the game loads and parses the resource. Order of locks: inside ours run only the string pool (its
+// critical section 0x11CE778) and the EA heap (its own); neither ever calls into the table, so the order cannot turn round (docs/12740).
+// Two threads that both miss may both insert: EA keeps the first template and drops the second one, as on one thread (counted: twice).
+struct PresetTableCounters { volatile LONG on, finds[3], hits, inserts[3], twice, clears, waitFind[3], waitInsert[3], waitClear, clash; };
+// Own export block (docs/registry.md). [3] = main, sim, other thread. Written under the lock.
+extern "C" __declspec(dllexport) PresetTableCounters ts3native_presettable = {0, {0, 0, 0}, 0, {0, 0, 0}, 0, 0, {0, 0, 0}, {0, 0, 0}, 0, 0};
+static const DWORD kPzInsert = TS3A(0x005BAFC0), kPzGet = TS3A(0x005BB000), kPzClear = TS3A(0x005B8870);  // EA 1.69, retail 1.67: row 0 (SKIP)
+static const u8 kPzInsertPro[] = {0x83, 0xEC, 0x10, 0x8B, 0x4C, 0x24, 0x14};  // sub esp,10h ; mov ecx,[esp+14h]
+static const u8 kPzClearPro[] = {0xA1, 0xC8, 0x59, 0x15, 0x01};               // mov eax,[11559C8h] (the bucket number)
+// The lookup from its entry to the first instruction of its miss path: the stub below stands in for +0x1F..+0x48.
+static const u8 kPzGetHead[] = {
+    0x81, 0xEC, 0x00, 0x01, 0x00, 0x00, 0x55, 0x8B, 0xE9, 0x8B, 0x45, 0x00, 0x8B, 0x50, 0x10, 0x56, 0xFF, 0xD2,  // frame, ebp = this, reset it
+    0x8B, 0xB4, 0x24, 0x0C, 0x01, 0x00, 0x00, 0x56, 0x8D, 0x44, 0x24, 0x10, 0x50,                                // esi = key ; push key, &pair
+    0xB9, 0xC0, 0x59, 0x15, 0x01,                                                                                // +1F mov ecx,table
+    0xE8, 0x27, 0xC3, 0xFF, 0xFF,                                                                                // +24 call find
+    0x8B, 0x44, 0x24, 0x0C, 0x8B, 0x0D, 0xC8, 0x59, 0x15, 0x01, 0x8B, 0x15, 0xC4, 0x59, 0x15, 0x01,              // +29 found? node == the end
+    0x3B, 0x04, 0x8A, 0x74, 0x18, 0x83, 0xC0, 0x10, 0x50, 0x8B, 0xCD,                                            //     mark of the bucket array
+    0xE8, 0x17, 0xFE, 0xFF, 0xFF,                                                                                // +44 call copy
+    0x5E, 0xB0, 0x01, 0x5D, 0x81, 0xC4, 0x00, 0x01, 0x00, 0x00, 0xC2, 0x04, 0x00,                                // +49 return true
+    0xE8, 0xC5, 0x4C, 0xEF, 0xFF};                                                                               // +56 miss: the resource manager
+static const DWORD kPzSite = 0x1F, kPzFindEnd = 0x29, kPzCopyEnd = 0x49, kPzMiss = 0x56;
+typedef void(__fastcall* PzFindFn)(const DWORD* table, void* edx, DWORD* pair, const DWORD* key);  // thiscall, ret 8
+typedef void(__fastcall* PzCopyFn)(void* to, void* edx, const void* from);                         // thiscall, ret 4
+typedef void(__cdecl* PzInsertFn)(const DWORD* key, const void* tmpl);
+typedef void(__cdecl* PzClearFn)();
+static PzInsertFn g_pzInsert;
+static PzClearFn g_pzClear;
+static PzFindFn g_pzFind;
+static PzCopyFn g_pzCopy;
+static const DWORD* g_pzTable;
+static DWORD g_pzHitAt, g_pzMissAt;  // where the lookup goes on: +0x49, +0x56
+static CRITICAL_SECTION g_pzLock;
+static DWORD g_pzIn;                 // the thread inside, or the last one (under the lock)
+enum { PZ_LOOKUP, PZ_ADD, PZ_CLEAR };
+static int g_pzInWhat;               // and what it did
+static const char* const kPzWhat[] = {"a lookup", "an insert", "the clear"};
+enum { PZ_INSERT, PZ_WAIT, PZ_TWICE, PZ_CLEARED, PZ_KINDS };
+static volatile LONG g_pzSaid[PZ_KINDS];
+static const LONG kPzLines = 20;  // of each kind
+
+static bool PzSay(int kind) { return g_pzSaid[kind] < kPzLines && InterlockedIncrement(&g_pzSaid[kind]) <= kPzLines; }
+static int PzWho(DWORD tid) { return tid == g_mainTid ? 0 : tid == *(const volatile DWORD*)g_rtSimTidSlot ? 1 : 2; }  // the slot: a game global
+// In. meet.who = the thread this one had to wait for, 0 = nobody was inside. Two lookups that meet do no harm; any other pair would have been the
+// fault (clash).
+struct PzMeet { DWORD who; int did; };
+static PzMeet PzEnter(DWORD tid, int what) {
+    PzMeet m = {0, 0};
+    if (!TryEnterCriticalSection(&g_pzLock)) {
+        EnterCriticalSection(&g_pzLock);
+        m.who = g_pzIn, m.did = g_pzInWhat;  // the last one before us
+        if (m.who && (what != PZ_LOOKUP || m.did != PZ_LOOKUP)) ts3native_presettable.clash++;
+    }
+    g_pzIn = tid, g_pzInWhat = what;
+    return m;
+}
+static void PzMeetLine(DWORD tid, int what, const PzMeet& m) {  // after the lock is left
+    if (m.who && (what != PZ_LOOKUP || m.did != PZ_LOOKUP) && PzSay(PZ_WAIT))
+        Log("ea fix: PresetTableLock: %s on thread %lu (%s) waited for %s on thread %lu (%s): without the lock both were in the table", kPzWhat[what], tid,
+            FxThr(tid), kPzWhat[m.did], m.who, FxThr(m.who));
+}
+
+// The find, the compare and the copy of 0x5BB000, as the game does them. False = not in the table.
+static bool __stdcall PzFindCopy(const DWORD* key, void* to) {
+    const DWORD tid = GetCurrentThreadId();
+    const int w = PzWho(tid);
+    PresetTableCounters& k = ts3native_presettable;
+    bool hit = false;
+    const PzMeet m = PzEnter(tid, PZ_LOOKUP);
+    __try {
+        k.finds[w]++;
+        if (m.who) k.waitFind[w]++;
+        DWORD pair[2] = {0, 0};
+        g_pzFind(g_pzTable, NULL, pair, key);
+        hit = pair[0] != ((const DWORD*)(uintptr_t)g_pzTable[1])[g_pzTable[2]];  // the word past the buckets = "not found"
+        if (hit) g_pzCopy(to, NULL, (const void*)(uintptr_t)(pair[0] + 0x10)), k.hits++;
+    } __finally { LeaveCriticalSection(&g_pzLock); }
+    PzMeetLine(tid, PZ_LOOKUP, m);
+    return hit;
+}
+// In place of `mov ecx,11559C0h` at 0x5BB01F, by jump: esi = the key, ebp = the template to fill, both arguments of the game's find on the stack.
+// The code at both targets reads esi, ebp and esp only (eax, ecx, edx and the flags are dead there).
+static __declspec(naked) void PzGetStub() {
+    __asm {
+        add esp, 8
+        push ebp
+        push esi
+        call PzFindCopy
+        test al, al
+        je miss
+        jmp dword ptr [g_pzHitAt]
+    miss:
+        jmp dword ptr [g_pzMissAt]
+    }
+}
+static void __cdecl PzInsertHook(const DWORD* key, const void* tmpl) {
+    const DWORD tid = GetCurrentThreadId();
+    const int w = PzWho(tid);
+    PresetTableCounters& k = ts3native_presettable;
+    DWORD n = 0, buckets = 0;
+    bool twice = false;
+    const PzMeet m = PzEnter(tid, PZ_ADD);
+    __try {
+        k.inserts[w]++;
+        if (m.who) k.waitInsert[w]++;
+        const DWORD before = g_pzTable[3];
+        g_pzInsert(key, tmpl);
+        n = g_pzTable[3], buckets = g_pzTable[2];
+        twice = n == before;
+        if (twice) k.twice++;
+    } __finally { LeaveCriticalSection(&g_pzLock); }
+    PzMeetLine(tid, PZ_ADD, m);
+    if (PzSay(twice ? PZ_TWICE : PZ_INSERT))
+        Log("ea fix: PresetTableLock: insert on thread %lu (%s), key %08lX-%08lX-%08lX-%08lX%s, %lu templates in %lu buckets", tid, FxThr(tid), key[0], key[1],
+            key[2], key[3], twice ? " was in the table already (two threads loaded it): the game keeps the first" : "", n, buckets);
+}
+static void __cdecl PzClearHook() {
+    const DWORD tid = GetCurrentThreadId();
+    DWORD n = 0;
+    const PzMeet m = PzEnter(tid, PZ_CLEAR);
+    __try {
+        ts3native_presettable.clears++;
+        if (m.who) ts3native_presettable.waitClear++;
+        n = g_pzTable[3];
+        g_pzClear();
+    } __finally { LeaveCriticalSection(&g_pzLock); }
+    PzMeetLine(tid, PZ_CLEAR, m);
+    if (PzSay(PZ_CLEARED)) Log("ea fix: PresetTableLock: the game cleared the table (%lu templates) on thread %lu (%s)", n, tid, FxThr(tid));
+}
+
+// world load / quit (userdiag.cpp, sim thread)
+static void PzSummary(const char* why) {
+    static LONG s_n;
+    const PresetTableCounters& k = ts3native_presettable;
+    if (!k.on || ++s_n > 50) return;
+    Log("ea fix: PresetTableLock totals at %s (main / sim / other): finds %ld / %ld / %ld (found %ld), inserts %ld / %ld / %ld, finds that waited %ld / %ld / "
+        "%ld, inserts that waited %ld / %ld / %ld, clears %ld (waited %ld); of these waits %ld were not just two finds; loaded by two threads %ld", why, k.finds[0], k.finds[1], k.finds[2], k.hits, k.inserts[0],
+        k.inserts[1], k.inserts[2], k.waitFind[0], k.waitFind[1], k.waitFind[2], k.waitInsert[0], k.waitInsert[1], k.waitInsert[2], k.clears, k.waitClear, k.clash,
+        k.twice);
+}
+static bool ApplyPresetTableLock(const wchar_t* ini) {
+    if (!GetPrivateProfileIntW(L"EaCrashFixes", L"PresetTableLock", 1, ini)) return false;
+    const volatile DWORD at[3] = {kPzInsert, kPzGet, kPzClear};  // volatile: a test the compiler cannot fold (/W4 /WX, unreachable code on a 0 row)
+    if (!at[0] || !at[1] || !at[2]) {
+        Log("SKIP ea fix: PresetTableLock (docs/12740): the template table's functions are not mapped on " TS3A_HOST_NAME ": not installed");
+        return false;
+    }
+    u8* const get = (u8*)(uintptr_t)at[1];
+    if (!Matches((const void*)(uintptr_t)at[0], kPzInsertPro, sizeof(kPzInsertPro)) || !Matches(get, kPzGetHead, sizeof(kPzGetHead)) ||
+        !Matches((const void*)(uintptr_t)at[2], kPzClearPro, sizeof(kPzClearPro))) {
+        Log("SKIP ea fix: PresetTableLock: the bytes of a table function differ (another hook owns it): not installed");
+        return false;
+    }
+    // table, find and copy: the lookup's own operands (checked above)
+    g_pzTable = (const DWORD*)(uintptr_t)*(const DWORD*)(get + kPzSite + 1);
+    g_pzFind = (PzFindFn)(get + kPzFindEnd + *(const LONG*)(get + kPzFindEnd - 4));
+    g_pzCopy = (PzCopyFn)(get + kPzCopyEnd + *(const LONG*)(get + kPzCopyEnd - 4));
+    g_pzHitAt = (DWORD)(uintptr_t)get + kPzCopyEnd, g_pzMissAt = (DWORD)(uintptr_t)get + kPzMiss;
+    InitializeCriticalSectionAndSpinCount(&g_pzLock, 1000);
+    const bool ins = InstallDetour("ea fix PresetTableLock insert 0x5BAFC0", at[0], kPzInsertPro, sizeof(kPzInsertPro), (void*)PzInsertHook, &g_pzInsert) != NULL;
+    const bool clr = InstallDetour("ea fix PresetTableLock clear 0x5B8870", at[2], kPzClearPro, sizeof(kPzClearPro), (void*)PzClearHook, &g_pzClear) != NULL;
+    const bool fnd = InstallDetour("ea fix PresetTableLock find + copy 0x5BB01F", at[1] + kPzSite, get + kPzSite, 5, (void*)PzGetStub) != NULL;
+    const bool all = ins && clr && fnd;
+    ts3native_presettable.on = all ? 1 : 0;
+    Log("%s ea fix: PresetTableLock (docs/12740): the table of parsed preset templates is used by one thread at a time",
+        all ? "OK  " : ins || clr || fnd ? "PART" : "SKIP");
+    return ins || clr || fnd;
+}
+
 // [EaCrashFixes] VbFreeDelayMs (docs/67 §44, default 0 = off; Steam 1.67 and EA 1.69): EA use after free of a vertex buffer wrapper.
 // 0xA85DF0 releases the wrapper at +0x70 of its owner (0xEC17A0, last ref: deleting dtor 0x61A410 / 0x61A340, then free
 // 0x4E3F70) while a queued draw item still runs the draw callback 0xA84D00 with the old pointer (VbGuard caught it 23-894 ms
@@ -1158,6 +1333,7 @@ static bool ApplyEaCrashFixes(const wchar_t* ini) {
     keep = ApplyLotLevelPastEnd(ini) || keep;
     keep = ApplyGeomNoMaterial(ini) || keep;
     keep = ApplyMintDivGuard(ini) || keep;
+    keep = ApplyPresetTableLock(ini) || keep;
     keep = ApplySlaveLink(ini) || keep;
     keep = ApplyVbFreeDelay(ini) || keep;
     keep = ApplySimNoTexture(ini) || keep;
