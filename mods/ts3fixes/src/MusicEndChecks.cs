@@ -42,6 +42,7 @@ namespace Ts3Fixes
         static string sMeText = "";
 
         static Sim sMeWho;
+        static bool sMeStill;  // her autonomy is off for the test
 
         // The selected Sim, or a grown one of the household when a child is selected. The same one until "clean".
         static Sim MeWho()
@@ -64,7 +65,13 @@ namespace Ts3Fixes
                 int[] c = PatchCounters();
                 Sim me = MeWho();
                 if (what == "result") line += "would " + slot + "=" + c[slot] + ", done " + (slot + 1) + "=" + c[slot + 1] + ", errors " + (slot + 2) + "=" + c[slot + 2];
-                else if (what == "clean") { line += MeClean(me); sMeWho = null; }
+                else if (what == "clean") 
+                {
+                    line += MeClean(me);
+                    if (sMeStill && me != null && !me.HasBeenDestroyed) me.Autonomy.DecrementAutonomyDisabled();
+                    sMeStill = false;
+                    sMeWho = null;
+                }
                 else if (me == null || me.LotHome == null || !me.SimDescription.TeenOrAbove || !me.IsHuman) line += "no grown Sim of the family at home; verdict: SETUP";
                 else line += step(what, me);
             }
@@ -135,22 +142,32 @@ namespace Ts3Fixes
             if (song != 0) Audio.StopObjectSound(me.ObjectId, song);
         }
 
+        static bool[] sMeNow;
+
+        // Song held, plays, moodlet, can be started again; the last says whether the fix was on.
+        static bool[] MeState(PortableMp3Player p, Sim me)
+        {
+            Type t = typeof(PortableMp3Player).GetNestedType("ListenToMusicInInventory", kMeNest);
+            return new bool[] { sMeSong.GetValue(p) != null, (bool)sMeOn.GetValue(p), me.BuffManager.HasElement(BuffNames.EnjoyingMusic), MeMake(t, p, me, false).Test(), ShortcutOn("mp3end") };
+        }
+
         static string MeEndStep(string what, Sim me)
         {
             if (what == "look")
             {
                 PortableMp3Player p = sMePlayer;
                 if (p == null) return "no player; verdict: SETUP";
-                bool song = sMeSong.GetValue(p) != null, plays = (bool)sMeOn.GetValue(p), mood = me.BuffManager.HasElement(BuffNames.EnjoyingMusic);
+                if (sMeNow == null || sMeNow[4]) sMeNow = MeState(p, me);  // switch off: as it was right after the timer, before a talk could stop the player
+                bool song = sMeNow[0], plays = sMeNow[1], mood = sMeNow[2], menu = sMeNow[3];
                 if (song && !mood) return "the music is being stopped; verdict: SETUP";
-                Type t = typeof(PortableMp3Player).GetNestedType("ListenToMusicInInventory", kMeNest);
-                bool menu = MeMake(t, p, me, false).Test();
                 bool bad = song && !plays && mood && !menu, good = !song && !plays && !mood && menu;
                 bool bad0 = sMeText.IndexOf("later 1") >= 0 && sMeText.IndexOf("Random False") >= 0 && sMeText.IndexOf("Stop False") >= 0 && sMeText.IndexOf("song after a load False") >= 0 && sMeText.IndexOf("right after a load False") >= 0, good0 = sMeText.IndexOf("later 0") >= 0 && sMeText.IndexOf("Random True") >= 0 && sMeText.IndexOf("Stop True") >= 0 && sMeText.IndexOf("song after a load True") >= 0 && sMeText.IndexOf("right after a load True") >= 0;
                 return sMeText + "time over: song still held " + song + ", moodlet " + mood + ", can be started again " + menu + "; verdict: " + (bad && bad0 ? "BROKEN" : good && good0 ? "FIXED" : "WRONG");
             }
             MeClean(me);
             MeZero(kMeEnd);
+            if (!sMeStill) { me.Autonomy.IncrementAutonomyDisabled(); sMeStill = true; }
+            me.InteractionQueue.CancelAllInteractions();
             PortableMp3Player a = MePlayerLike(), b = MePlayerLike(), r = MePlayerLike(), q = MePlayerLike(), d = MePlayerLike(), f = MePlayerLike();
             if (a == null || b == null || r == null || q == null || d == null || f == null) return "no MP3 player in this world; verdict: SETUP";
             if (!me.Inventory.TryToAdd(a) || !me.Inventory.TryToAdd(b) || !me.Inventory.TryToAdd(r) || !me.Inventory.TryToAdd(q) || !me.Inventory.TryToAdd(d) || !me.Inventory.TryToAdd(f)) return "no room in the inventory; verdict: SETUP";
@@ -211,6 +228,7 @@ namespace Ts3Fixes
             sMePlayer = b;
             bool on = (bool)sMeOn.GetValue(b), mood0 = me.BuffManager.HasElement(BuffNames.EnjoyingMusic);
             b.EndAutonomyPlay();
+            sMeNow = MeState(b, me);
             sMeText = "end alarms first " + before + ", later " + after + ", next song waits " + waits + ", goes on after Random " + goes + ", starts again after Stop " + again + ", next song after a load " + next + ", Stop right after a load " + early + "; ";
             return "ready " + (before == 1 && waits && sounds && starts && on && mood0);
         }
