@@ -23,7 +23,7 @@ otherwise.
 - When: To dive for an afternoon the player watches the Repressurizing moodlet and orders each dive again.
 - Fix: when a dive the player ordered ends because the air is out (Gasping For Air, not his own Return To Surface), the Sim dives again when Repressurizing ends. Only when nothing was ordered since, no need shows a bad moodlet, the Sim is not tired, still at the same dive lot in the water or in a boat that lies still, and EA's dive tests pass. The order can be cancelled like the first; any other order ends it. An order is what EA marks `UserDirected`, by its flag (all from a pie menu) or its priority level (the home button, an invitation). The diving suit stays the one he chose. Of this session only: nothing is saved.
 
-- Repair: a reaction of EA in the queue at the end of the pause (to a SimBot, mummy, ghost or death; not autonomous either) counted as an order and ended the help for good. Now the Sim is looked at again a minute later, at most ten times (1 Jan 2027, not yet run in game).
+- Repair: a reaction of EA in the queue at the end of the pause (to a SimBot, mummy, ghost or death; not autonomous either) counted as an order and ended the help for good. Now the Sim is looked at again a minute later, at most ten times (1 Jan 2027, proven in game, run solo-1837r).
 
 ## Overlap
 
