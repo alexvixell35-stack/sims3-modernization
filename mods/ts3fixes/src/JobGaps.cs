@@ -4,6 +4,7 @@ using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.ActiveCareer.ActiveCareers;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
@@ -38,7 +39,8 @@ namespace Ts3Fixes
             sJgpSpec = typeof(Job).GetField("Specification", kInstAll), sJgpLot = sJgpSpec == null ? null : sJgpSpec.FieldType.GetField("mLot", kInstAll);
         delegate bool JgpCouldFn(InteriorDesigner.Renovation.Action action);
         static readonly Type sJgpJoin = typeof(Pool).Assembly.GetType("Sims3.Gameplay.Pools.JoinSkinnyDipping"), sJgpAsk = typeof(Pool).Assembly.GetType("Sims3.Gameplay.Pools.AskToJoinSkinnyDipping"),
-            sJgpJoinDef = sJgpJoin == null ? null : sJgpJoin.GetNestedType("Definition", kInstAll);
+            sJgpJoinDef = sJgpJoin == null ? null : sJgpJoin.GetNestedType("Definition", kInstAll), sJgpSwimHere = typeof(Pool).Assembly.GetType("Sims3.Gameplay.Pools.SwimHere");
+        static readonly FieldInfo sJgpSwim = sJgpSwimHere == null ? null : sJgpSwimHere.GetField("SkinnyDipSingleton", BindingFlags.Static | BindingFlags.Public);  // the player's Skinny Dip, on the water
         static InteractionInstance sJgpOrder;  // the Join or Ask order whose Run pushes right now; that Run never waits
 
         static void ApplyJobGaps()
@@ -52,7 +54,7 @@ namespace Ts3Fixes
             }
             Patch(typeof(Stylist), "IsJobValidForSim", new Type[] { typeof(Sim), typeof(JobId) }, typeof(JgpBeardHook), "ValidHook", "ValidOrig");
             Patch(typeof(FishBowlBase), "OnHandToolDragDrop", Type.EmptyTypes, typeof(JgpBowlHook), "DropHook", "DropOrig");
-            if (sJgpJoin == null || sJgpAsk == null || sJgpJoinDef == null) { AppliedLog().Add("dipreason: not found: JoinSkinnyDipping or AskToJoinSkinnyDipping"); return; }
+            if (sJgpJoin == null || sJgpAsk == null || sJgpJoinDef == null || sJgpSwim == null) { AppliedLog().Add("dipreason: not found: JoinSkinnyDipping, AskToJoinSkinnyDipping or SwimHere.SkinnyDipSingleton"); return; }
             Patch(sJgpJoinDef, "Test", new Type[] { typeof(Sim), typeof(Sim), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, typeof(JgpJoinTestHook), "TestHook", "TestOrig");
             Patch(sJgpJoin, "Run", Type.EmptyTypes, typeof(JgpJoinRunHook), "RunHook", "RunOrig");
             Patch(sJgpAsk, "Run", Type.EmptyTypes, typeof(JgpAskRunHook), "RunHook", "RunOrig");
@@ -219,7 +221,8 @@ namespace Ts3Fixes
         }
 
         // The player's order that EA's push would lose, as an order of the player; null = EA's push is right as it is. EA marks it as the Sim's own idea, and GetInPool
-        // then refuses a tired or Hydrophobic Sim. A guest who was asked still stays out when tired (a tired swimmer can drown) or not let in.
+        // then refuses a tired or Hydrophobic Sim. The same order with the mark of the player does not help: EA's tuning allows GetInPool only to Sims by themselves, and
+        // never to a tired one. The player's Skinny Dip is SwimHere, on the water. A guest who was asked still stays out when tired (a tired swimmer can drown) or not let in.
         static InteractionInstance JgpOrder(Sim actor, Pool pool, InteractionPriority priority, bool cancellable)
         {
             InteractionInstance order = sJgpOrder;
@@ -227,8 +230,29 @@ namespace Ts3Fixes
             if (order.InstanceActor != actor && !actor.IsSelectable && (actor.BuffManager.HasAnyElement(BuffNames.Fatigued, BuffNames.Exhausted)
                 || pool.LotCurrent == null || !actor.IsAllowedInRoom(pool.LotCurrent.LotId, pool.RoomId))) return null;
             if (GetInPool.SkinnyDipSingleton.CreateInstance(pool, actor, priority, true, cancellable).Test()) return null;
-            InteractionInstance mine = GetInPool.SkinnyDipSingleton.CreateInstance(pool, actor, priority, false, cancellable);
-            return mine.Test() ? mine : null;
+            return JgpSwim(actor, pool, priority, cancellable);
+        }
+
+        // Skinny Dip as if the player had clicked the water of this pool, at the lane nearest to the Sim; null when the game's own test of that order says no.
+        static InteractionInstance JgpSwim(Sim actor, Pool pool, InteractionPriority priority, bool cancellable)
+        {
+            if (pool is IBuildableFountain || pool.PoolPortalComponent == null) return null;
+            GameObjectHit water = new GameObjectHit(GameObjectHitType.WaterPool);
+            bool found = false;
+            foreach (Slot lane in pool.PoolPortalComponent.GetRoutingSlotsForGroup(PoolPortalComponent.RoutingSlotGroup.Inside))
+            {
+                if (lane == Slot.None) continue;  // a closed lane
+                Vector3 at = pool.GetPositionOfSlot(lane);
+                if (found && (at - actor.Position).LengthSqr() >= (water.mPoint - actor.Position).LengthSqr()) continue;
+                water.mPoint = at;
+                found = true;
+            }
+            if (!found) return null;
+            InteractionDefinition swim = (InteractionDefinition)sJgpSwim.GetValue(null);
+            InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(swim, Terrain.Singleton), actor, priority, false, cancellable, water);
+            GreyedOutTooltipCallback why = null;
+            // SwimHere's own Test() asks only about the towel, so the definition is asked, as the menu does
+            return InteractionDefinitionUtilities.IsPass(swim.Test(ref p, ref why)) ? swim.CreateInstanceFromParameters(ref p) : null;
         }
 
         static bool JgpPushed(Sim actor, Pool pool, InteractionPriority priority, bool cancellable)

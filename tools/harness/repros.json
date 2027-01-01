@@ -317761,8 +317761,8 @@
     "bug": "the order Join Skinny Dipping vanishes when the Sim is pregnant, tired or afraid of water (docs/12727)",
     "fix": "ts3fixes JobGaps.cs: dipreason (default on, EA bug fix), docs/12727",
     "save": "any world",
-    "note": "A town with a pool that has no child or teen near it at that moment; the check looks for one in the whole town and says SETUP when there is none. Nobody walks there. Source JobGaps.cs. Expected counts: off would 3, on done 3. Built 2026-12-31 from code, not yet run in game.",
-    "expect": "The game's own menu test and the start of its two orders, read from the queue. off: offered to a pregnant Sim, and a tired Sim and one afraid of water get no order, BROKEN. on: grey with the game's text, and both orders are there, FIXED. In both arms a Sim who can goes, and a tired Sim does not go by herself or as a guest.",
+    "note": "A town with a pool that has no child or teen near it at that moment; the check looks for one in the whole town and says SETUP when there is none. Nobody walks there. Source JobGaps.cs. Expected counts: off would 3, on done 3. Run multi-03a (2027-01-01): off BROKEN, on WRONG, because the fix gave an order that the game's tuning keeps from the player (GetInPool: DisallowUserDirected, never when Fatigued). It now gives the player's own order on the water (SwimHere); that is not yet run in game.",
+    "expect": "The game's own menu test and the start of its two orders, read from the queue. off: offered to a pregnant Sim, and a tired Sim and one afraid of water get no order, BROKEN. on: grey with the game's text, and both orders are there, FIXED. In both arms a Sim who can goes, the game allows the plain order Skinny Dip on the water to the tired Sim and the one afraid of water (else SETUP), and a tired Sim does not go by herself or as a guest.",
     "switches": [
       "dipreason"
     ],
@@ -317984,10 +317984,10 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "dipreason force (switch off): a Sim who can: offered and goes True; pregnant: offered True, grey with the game's reason False; tired: goes on the player's order False, by herself False, asked as a guest False; afraid of water and asked: goes False; verdict: BROKEN"
+          "dipreason force (switch off): a Sim who can: offered and goes True; the player's plain Skinny Dip here: tired True, afraid of water True; orders to another place 0; pregnant: offered True, grey with the game's reason False; tired: goes on the player's order False, by herself False, asked as a guest False; afraid of water and asked: goes False; verdict: BROKEN"
         ],
         "noMatch": [
-          "dipreason force (switch on): a Sim who can: offered and goes True; pregnant: offered False, grey with the game's reason True; tired: goes on the player's order True, by herself False, asked as a guest False; afraid of water and asked: goes True; verdict: FIXED"
+          "dipreason force (switch on): a Sim who can: offered and goes True; the player's plain Skinny Dip here: tired True, afraid of water True; orders to another place 0; pregnant: offered False, grey with the game's reason True; tired: goes on the player's order True, by herself False, asked as a guest False; afraid of water and asked: goes True; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -318000,10 +318000,10 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "dipreason force (switch on): a Sim who can: offered and goes True; pregnant: offered False, grey with the game's reason True; tired: goes on the player's order True, by herself False, asked as a guest False; afraid of water and asked: goes True; verdict: FIXED"
+          "dipreason force (switch on): a Sim who can: offered and goes True; the player's plain Skinny Dip here: tired True, afraid of water True; orders to another place 0; pregnant: offered False, grey with the game's reason True; tired: goes on the player's order True, by herself False, asked as a guest False; afraid of water and asked: goes True; verdict: FIXED"
         ],
         "noMatch": [
-          "dipreason force (switch on): a Sim who can: offered and goes True; pregnant: offered False, grey with the game's reason True; tired: goes on the player's order True, by herself False, asked as a guest False; afraid of water and asked: goes True; verdict: WRONG"
+          "dipreason force (switch on): a Sim who can: offered and goes True; the player's plain Skinny Dip here: tired True, afraid of water True; orders to another place 0; pregnant: offered False, grey with the game's reason True; tired: goes on the player's order True, by herself False, asked as a guest False; afraid of water and asked: goes True; verdict: WRONG"
         ]
       },
       "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {

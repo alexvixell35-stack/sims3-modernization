@@ -389,8 +389,9 @@ namespace Ts3Fixes
 
         static string JgpDipMake() { return "test Sims ready " + (JgpPerson(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female) && JgpPerson(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female)); }
 
-        // The order's own Run; true when the one who is to join then has Skinny Dip in her queue. The queue is emptied in the same step.
-        static bool JgpGoes(Type order, Sim actor, Sim target, Sim joiner, bool autonomous)
+        // The order's own Run; true when the one who is to join then has Skinny Dip in this pool in her queue: as her own idea or as the player's order on the water.
+        // An order on the water that is not aimed at this pool counts in lost. The queue is emptied in the same step.
+        static bool JgpGoes(Type order, Sim actor, Sim target, Sim joiner, bool autonomous, Pool pool, ref int lost)
         {
             InteractionDefinition def = (InteractionDefinition)order.GetField("Singleton", BindingFlags.Static | BindingFlags.Public).GetValue(null);
             InteractionPriority p = new InteractionPriority(autonomous ? InteractionPriorityLevel.Autonomous : InteractionPriorityLevel.UserDirected);
@@ -398,10 +399,21 @@ namespace Ts3Fixes
             joiner.InteractionQueue.CancelAllInteractions();
             ((JgpRunFn)Bind(typeof(JgpRunFn), i, order.GetMethod("Run", kInstAll)))();
             bool goes = false;
-            foreach (InteractionInstance q in joiner.InteractionQueue.InteractionList) goes = goes || q is GetInPool;
+            foreach (InteractionInstance q in joiner.InteractionQueue.InteractionList)
+            {
+                if (q.InteractionDefinition == GetInPool.SkinnyDipSingleton && q.Target == pool) goes = true;
+                else if (q.InteractionDefinition == sJgpSwim.GetValue(null))
+                {
+                    if (Pool.GetPoolNearestPoint(q.GetTargetPosition()) == pool) goes = true;
+                    else lost++;
+                }
+            }
             joiner.InteractionQueue.CancelAllInteractions();
             return goes;
         }
+
+        // The game's own answer whether the player may order Skinny Dip here, without Join.
+        static bool JgpPlain(Sim a, Pool pool) { return JgpSwim(a, pool, new InteractionPriority(InteractionPriorityLevel.UserDirected), true) != null; }
 
         // A pool where this Sim may go skinny dipping now, also by herself: no child or teen near it, and she may be there.
         static Pool JgpQuietPool(Sim a, out int seen)
@@ -447,7 +459,8 @@ namespace Ts3Fixes
             MethodInfo round = typeof(SimDescription).GetMethod("set_IsVisuallyPregnant", kInstAll);
             object poseWas = pose.GetValue(b), lookWas = look.GetValue(b);
             SwimmingInPool swims = new SwimmingInPool(pool, b);
-            bool able, expecting, tired, self, shy, guest;
+            bool able, expecting, tired, self, shy, guest, tiredMay, shyMay;
+            int lost = 0;
             string reason = "", eas = Localization.LocalizeString(a.IsFemale, "Gameplay/Actors/Sim:PregnantFailure");
             try
             {
@@ -460,7 +473,7 @@ namespace Ts3Fixes
                 JgpTestFn test = (JgpTestFn)Bind(typeof(JgpTestFn), def, sJgpJoinDef.GetMethod("Test", kInstAll, null, new Type[] { typeof(Sim), typeof(Sim), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null));
                 GreyedOutTooltipCallback why = null;
                 bool may = test(a, b, false, ref why);
-                able = may && JgpGoes(sJgpJoin, a, b, a, false);
+                able = may && JgpGoes(sJgpJoin, a, b, a, false, pool, ref lost);
                 if (!able) return "a Sim who can: offered " + may + ", goes False; verdict: SETUP";
                 JgpRoundFn belly = (JgpRoundFn)Bind(typeof(JgpRoundFn), sJgpPeople[0], round);  // bind-ok: EA's concrete setter, hooked by doorgen: Invoke would throw
                 belly(true);
@@ -473,13 +486,15 @@ namespace Ts3Fixes
                 finally { belly(false); }
                 a.TraitManager.AddElement(TraitNames.Hydrophobic);
                 if (!a.HasTrait(TraitNames.Hydrophobic)) return "Hydrophobic False; verdict: SETUP";
-                shy = JgpGoes(sJgpAsk, b, a, a, false);
+                shyMay = JgpPlain(a, pool);
+                shy = JgpGoes(sJgpAsk, b, a, a, false, pool, ref lost);
                 a.TraitManager.RemoveElement(TraitNames.Hydrophobic);
                 a.BuffManager.AddElement(BuffNames.Fatigued, Origin.None);
                 if (!a.BuffManager.HasElement(BuffNames.Fatigued)) return "Fatigued False; verdict: SETUP";
-                tired = JgpGoes(sJgpJoin, a, b, a, false);
-                self = JgpGoes(sJgpJoin, a, b, a, true);
-                guest = JgpGoes(sJgpAsk, b, a, a, false);
+                tiredMay = JgpPlain(a, pool);
+                tired = JgpGoes(sJgpJoin, a, b, a, false, pool, ref lost);
+                self = JgpGoes(sJgpJoin, a, b, a, true, pool, ref lost);
+                guest = JgpGoes(sJgpAsk, b, a, a, false, pool, ref lost);
             }
             finally
             {
@@ -489,8 +504,9 @@ namespace Ts3Fixes
                 JgpNoGuest(a);
             }
             bool told = !expecting && reason.Length > 0 && reason == eas;
-            return "a Sim who can: offered and goes True; pregnant: offered " + expecting + ", grey with the game's reason " + told + "; tired: goes on the player's order " + tired + ", by herself " + self + ", asked as a guest " + guest
-                + "; afraid of water and asked: goes " + shy + "; verdict: " + (self || guest ? "WRONG" : told && tired && shy ? "FIXED" : expecting && !tired && !shy ? "BROKEN" : "WRONG");
+            // Without the plain order there is nothing that Join could have lost.
+            return "a Sim who can: offered and goes True; the player's plain Skinny Dip here: tired " + tiredMay + ", afraid of water " + shyMay + "; orders to another place " + lost + "; pregnant: offered " + expecting + ", grey with the game's reason " + told + "; tired: goes on the player's order " + tired + ", by herself " + self + ", asked as a guest " + guest
+                + "; afraid of water and asked: goes " + shy + "; verdict: " + (!tiredMay || !shyMay ? "SETUP" : self || guest || lost > 0 ? "WRONG" : told && tired && shy ? "FIXED" : expecting && !tired && !shy ? "BROKEN" : "WRONG");
         }
 
         public static object DipReasonCheck(string what) { return JgpCheck("dipreason", what, kJgpDip, JgpDipMake, JgpDipForce); }
