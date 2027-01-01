@@ -21,7 +21,7 @@ A kind that existed once is never remembered. After four empty lot searches for 
 
 Nothing is answered during a world load or off the Sim thread. Every 64th answer is compared with the engine's; one difference ends the shortcut for the session (120622 must stay 0).
 
-Repair: the hooks go in before those of every other fix that waits for the tuning. Two other fixes search for Sims while they go in; the game compiles a search at its first use, and a compiled method takes no hook, so together with them this fix did nothing, and only an error in the list of hooks told it. If a search still comes first, a line "absentquery: OFF for this session" is in the log once, at the first world load, also when the tuning is only read then (the fix is off for that session in this case). (1 Jan 2027, not yet run in game)
+Repair: the hooks go in before those of every other fix that waits for the tuning. Two other fixes search for Sims while they go in; the game compiles a search at its first use, and a compiled method takes no hook, so together with them this fix did nothing, and only an error in the list of hooks told it. If a search still comes first, a line "absentquery: OFF for this session" is in the log once, at the first world load, also when the tuning is only read then (the fix is off for that session in this case). (1 Jan 2027, proven in game, run solo-2209r)
 
 Not covered: searches within a radius, and global objects (`GetGlobalObjects`).
 
