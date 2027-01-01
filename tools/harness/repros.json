@@ -330015,7 +330015,7 @@
     "bug": "Townspeople never give the parties EA prepared for a new house, a baby, a wedding or a promotion (docs/12572)",
     "fix": "ts3fixes ReasonParty.cs: reasonparty (default on, EA bug fix), docs/12572",
     "save": "Baseline-SV-Spring",
-    "note": "Needs a town with families, couples and jobs. Proven in game 2026-12-28 (5 passes). The step 'twice' (one occasion gives one party) is of 1 Jan 2027, not yet run in game.",
+    "note": "Needs a town with families, couples and jobs. Proven in game 2026-12-28 (5 passes). The step 'twice' (one occasion gives one party) is of 1 Jan 2027, proven in game, run solo-2206r.",
     "expect": "off: 0 of 4, 'verdict: BROKEN' (would 120612 up). on: 4 of 4, 'verdict: FIXED' (fixed 120613 up). Control 'verdict: OK' in both arms. errors 120614 = 0.",
     "switches": [
       "reasonparty"
