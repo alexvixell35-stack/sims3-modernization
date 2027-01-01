@@ -291,10 +291,11 @@ namespace Ts3Fixes
             return false;
         }
 
-        static void ClstEnter(ClstKind k, object hole, Sim s, float score, int at)
+        // EA's list sorts by itself: the higher score comes first.
+        static void ClstEnter(ClstKind k, object hole, Sim s, float score)
         {
             object x = Activator.CreateInstance(k.Contestant, new object[] { s, score });
-            k.List.FieldType.GetMethod("Insert", kInstAll).Invoke(k.List.GetValue(hole), new object[] { at, x });
+            k.List.FieldType.GetMethod("Add", kInstAll).Invoke(k.List.GetValue(hole), new object[] { x });
         }
 
         static readonly FieldInfo sClstState = typeof(InteractionInstance).GetField("mInteractionState", kInstAll), sClstExit = typeof(Sim).GetField("mExitReason", kInstAll);
@@ -335,8 +336,8 @@ namespace Ts3Fixes
                 if (!open()) return "no contest at its hour";
                 order = ClstOrder(k, hole, stays);
                 if (!order.StandardEntryCalled || order.StandardExitCalled || stays.InteractionQueue.GetHeadInteraction() != order) return "the order is not the first one or not inside";
-                ClstEnter(k, hole, gone, 50f, 0);
-                ClstEnter(k, hole, stays, 5f, 1);
+                ClstEnter(k, hole, gone, 50f);
+                ClstEnter(k, hole, stays, 5f);
                 open();  // the look that the loop of the one inside takes all the time
                 bool left = ClstListed(k, hole, gone), inside = ClstListed(k, hole, stays);
                 int place = ClstPlace(k, hole, stays);
@@ -347,7 +348,7 @@ namespace Ts3Fixes
                 int[] places = new int[2];
                 for (int i = 0; i < 2; i++)
                 {
-                    if (!ClstListed(k, hole, gone)) ClstEnter(k, hole, gone, 50f, 0);
+                    if (!ClstListed(k, hole, gone)) ClstEnter(k, hole, gone, 50f);
                     if (i == 0) sClstExit.SetValue(gone, ExitReason.UserCanceled);
                     else { sClstExit.SetValue(gone, ExitReason.None); ClstState(late, "StandardExitDoNotValidateUseList"); }
                     k.Open.SetValue(hole, true);

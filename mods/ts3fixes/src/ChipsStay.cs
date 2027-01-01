@@ -207,6 +207,7 @@ namespace Ts3Fixes
         {
             internal readonly Type Building, Order, Contestant;
             internal readonly FieldInfo List, Open, Who;
+            internal readonly MethodInfo Drop;  // EA's ListSorted is no IList and keeps its own count
             internal ClstKind(Type building, string order, string list)
             {
                 const BindingFlags nested = BindingFlags.Public | BindingFlags.NonPublic;
@@ -216,8 +217,9 @@ namespace Ts3Fixes
                 List = building.GetField(list, kInstAll);
                 Open = building.GetField("mCompetitionInProgress", kInstAll);
                 Who = Contestant == null ? null : Contestant.GetField("mSim", kInstAll);
+                Drop = List == null ? null : List.FieldType.GetMethod("RemoveAt", kInstAll);  // swapinvoke-ok: ListSorted.RemoveAt, which nothing swaps
             }
-            internal bool Ready { get { return Order != null && Open != null && Who != null; } }
+            internal bool Ready { get { return Order != null && Open != null && Who != null && Drop != null; } }
         }
         static readonly ClstKind sClstArb = new ClstKind(typeof(Arboretum), "EnterGardeningCompetition", "mGardeningContestants"),
             sClstVault = new ClstKind(typeof(VaultOfAntiquity), "EnterTriviaCompetition", "mTriviaContestants");
@@ -254,7 +256,7 @@ namespace Ts3Fixes
             }
             if (gone == null) return;
             if (!on) { c[kClst] += gone.Count; return; }
-            for (int i = gone.Count - 1; i >= 0; i--) { ((System.Collections.IList)list).RemoveAt(gone[i]); c[kClst + 1]++; }
+            for (int i = gone.Count - 1; i >= 0; i--) { k.Drop.Invoke(list, new object[] { gone[i] }); c[kClst + 1]++; }
         }
 
         static bool ClstOpen(ClstKind k, object hole)
