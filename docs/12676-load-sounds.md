@@ -1,6 +1,6 @@
 # 12676. What a load loses: songs, a running washer, coloured bubbles (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/LoadSounds.cs` (checks: `LoadSoundsChecks.cs`). No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2387b and solo-2387f). Source `mods/ts3fixes/src/LoadSounds.cs` (checks: `LoadSoundsChecks.cs`). No tuning file changes, nothing new in a save.
 Five bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -48,3 +48,21 @@ The two do not touch the same objects. `mp3end` looks after the portable MP3 pla
 ## Test
 
 `songend-force`, `jukeboxload-force`, `gnomemusic-force`, `washersound-force` and `bubblecolor-force`. **None of them makes a real save and load.** For the first three a sound is stopped with its number left standing and the game's own `Sound.PersistPostLoad` starts it again, as a load does. Then our step after a load is called. The end of a song is brought on by stopping the sound: the game then makes the call if the sound has one. For the gnome the hour is a minute during that step. For the washing machine the hum is started as the game does it, then the sound is stopped and its number stays; the end of that wash is put off by a day, so that it does not end during the test. That a sound is heard is not measured, only that the game gave it a new number. The bubble column is started by its own `OnStartup` with bubbles that write down their colour, because the game's effects do not tell it; the column has the looks of a lamp and stays out of the world. Serenade and practice are not played in the test, only their call is looked up. That a song which is over is left alone is tested by setting that exit reason for one call of our step; no listeners take part.
+
+## Result (2027-01-01, runs solo-2387b and solo-2387f)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case, after the steps of a load | Off | On |
+|---|---|---|---|
+| `songend` | A song that was being played on an instrument is over | Goes on playing, no composition counted | Ends, one composition counted |
+| `jukeboxload` | The jukebox's song is over | No next song, the jukebox still says that it plays | The next song starts |
+| `gnomemusic` | The music's time is over | Music still on | Music off |
+| `washersound` | A wash is running | No hum | The hum is back |
+| `bubblecolor` | Red bubbles were chosen | The colour is lost, the old bubbles stay | Red again, the old bubbles end |
+
+A song that was already over is left alone, and bubbles without a chosen colour stay without one.
+
+`washersound` needed several tries: the set-up of its test failed in the first run, and a later run showed that the name of the hum depends on the model of the machine. The fix was corrected for that before run solo-2387f.
+
+Forced: the steps of a load were called, no save was loaded. Not seen in a natural run.

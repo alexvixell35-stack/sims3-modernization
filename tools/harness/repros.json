@@ -316930,7 +316930,7 @@
     "bug": "a Sim who played a composition when the game was saved goes on in silence after loading and never stops (docs/12676)",
     "fix": "ts3fixes LoadSounds.cs: songend (default on, EA bug fix), docs/12676",
     "save": "any world",
-    "note": "A grown Sim of the family is a teen or older, on its home lot and free. Its guitar skill is raised to 5. Two guitars are bought, so that the second arm does not wait until the first one is put back. Not saved. Sound must be on: without it the game gives no number and the check says SETUP. Source LoadSounds.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A grown Sim of the family is a teen or older, on its home lot and free. Its guitar skill is raised to 5. Two guitars are bought, so that the second arm does not wait until the first one is put back. Not saved. Sound must be on: without it the game gives no number and the check says SETUP. Source LoadSounds.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2387b and solo-2387f).",
     "expect": "A grown Sim of the family plays a composition on a bought guitar. His song is put in the state a load leaves and the game's own step starts it again, then it ends. off: he plays on and nothing is counted, BROKEN. on: he stops and the composition is counted, FIXED.",
     "switches": [
       "songend"
@@ -317291,7 +317291,7 @@
     "bug": "a jukebox that was on when the game was saved falls silent after one song (docs/12676)",
     "fix": "ts3fixes LoadSounds.cs: jukeboxload (default on, EA bug fix), docs/12676",
     "save": "any world",
-    "note": "Showtime (EP6) installed, room for a jukebox on the home lot. Sound must be on: without it the game gives no number and the check says SETUP. Source LoadSounds.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Showtime (EP6) installed, room for a jukebox on the home lot. Sound must be on: without it the game gives no number and the check says SETUP. Source LoadSounds.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2387b and solo-2387f).",
     "expect": "The jukebox is on with a song as a load leaves it, and with the number of an alarm that is gone. The song ends. off: no next song, and it still says that it plays, BROKEN. on: the next song comes, FIXED.",
     "switches": [
       "jukeboxload"
@@ -317687,7 +317687,7 @@
     "bug": "the music of the singing gnome never stops after loading (docs/12676)",
     "fix": "ts3fixes LoadSounds.cs: gnomemusic (default on, EA bug fix), docs/12676",
     "save": "any world",
-    "note": "Showtime (EP6) installed. Sound must be on: without it the game gives no number and the check says SETUP. Source LoadSounds.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Showtime (EP6) installed. Sound must be on: without it the game gives no number and the check says SETUP. Source LoadSounds.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2387b and solo-2387f).",
     "expect": "A singing gnome with its endless music as a load leaves it; the hour is a minute during that step. off: still on after that time, BROKEN. on: off, FIXED.",
     "switches": [
       "gnomemusic"
@@ -318052,7 +318052,7 @@
     "bug": "a washing machine that was running when the game was saved is silent after loading (docs/12676)",
     "fix": "ts3fixes LoadSounds.cs: washersound (default on, EA bug fix), docs/12676",
     "save": "any world",
-    "note": "Ambitions (EP2) installed, room for a washing machine on the home lot. The off and on arm use the same machine; the end of its wash is put off by a day, so that it runs through both. Sound must be on: without it the game gives no number and the check says SETUP. Source LoadSounds.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Ambitions (EP2) installed, room for a washing machine on the home lot. The off and on arm use the same machine; the end of its wash is put off by a day, so that it runs through both. Sound must be on: without it the game gives no number and the check says SETUP. Source LoadSounds.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2387b and solo-2387f).",
     "expect": "The game's own wash is started. When it is heard, its sound is stopped and the number stays, as after a load, then the step after a load runs. off: no new sound, BROKEN. on: a new one, FIXED.",
     "switches": [
       "washersound"
@@ -318382,7 +318382,7 @@
     "bug": "a bubble column loses its chosen colour after loading (docs/12676)",
     "fix": "ts3fixes LoadSounds.cs: bubblecolor (default on, EA bug fix), docs/12676",
     "save": "any world",
-    "note": "Showtime (EP6) installed and one lamp in the world. Source LoadSounds.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Showtime (EP6) installed and one lamp in the world. Source LoadSounds.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2387b and solo-2387f).",
     "expect": "A column with the colour red is started by the game's own OnStartup, as on a load, and its bubbles write down their colour. off: no colour, and the old bubbles go on, BROKEN. on: red, and the old ones end, FIXED. A column without a chosen colour stays plain in both arms.",
     "switches": [
       "bubblecolor"
