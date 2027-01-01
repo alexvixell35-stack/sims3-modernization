@@ -316926,6 +316926,1090 @@
     }
   },
   {
+    "id": "futurejobs-force",
+    "bug": "professions without work in Oasis Landing are offered and wished for there (docs/12720)",
+    "fix": "ts3fixes FutureHome.cs: futurejobs (default on, EA bug fix), docs/12720",
+    "save": "any world",
+    "note": "Ambitions (EP2), World Adventures (EP1) and Into the Future (EP11) installed, a town with a hospital, a grown Sim in the family who is neither private eye, painter, bot builder nor in Medical. Source FutureHome.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The tests of the game for the orders and the wishes, at home, in Oasis Landing and at University. off: the same answers everywhere, BROKEN. on: Private Eye, the wish for Medical and the trip are refused where they make no sense, painter and bot builder stay, FIXED.",
+    "switches": [
+      "futurejobs"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "futurejobs": false
+        },
+        "mustMatch": "\"futurejobs\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureJobsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureJobsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "futurejobs": true
+        },
+        "mustMatch": "\"futurejobs\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureJobsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureJobsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "futurejobs": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "futurejobs force (switch off): at home: order on the computer True, Private Eye True, painter True, bot builder True, wishes: Private Eye shown, Medical shown, painter shown, bot builder shown, trip shown; in Oasis Landing: order on the computer True, Private Eye True, painter True, bot builder True, wishes: Private Eye shown, Medical shown, painter shown, bot builder shown, trip shown; at University: order on the computer True, Private Eye True, painter True, bot builder True, wishes: Private Eye shown, Medical shown, painter shown, bot builder shown, trip shown; own job untouched True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "futurejobs force (switch on): at home: order on the computer True, Private Eye True, painter True, bot builder True, wishes: Private Eye shown, Medical shown, painter shown, bot builder shown, trip shown; in Oasis Landing: order on the computer False, Private Eye False, painter True, bot builder True, wishes: Private Eye hidden, Medical hidden, painter shown, bot builder shown, trip hidden; at University: order on the computer True, Private Eye True, painter True, bot builder True, wishes: Private Eye shown, Medical shown, painter shown, bot builder shown, trip hidden; own job untouched True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "futurejobs result (switch off): would 123660=1, done 123661=0, errors 123662=0"
+        ],
+        "noMatch": [
+          "futurejobs result (switch off): would 123660=0, done 123661=0, errors 123662=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "futurejobs force (switch on): at home: order on the computer True, Private Eye True, painter True, bot builder True, wishes: Private Eye shown, Medical shown, painter shown, bot builder shown, trip shown; in Oasis Landing: order on the computer False, Private Eye False, painter True, bot builder True, wishes: Private Eye hidden, Medical hidden, painter shown, bot builder shown, trip hidden; at University: order on the computer True, Private Eye True, painter True, bot builder True, wishes: Private Eye shown, Medical shown, painter shown, bot builder shown, trip hidden; own job untouched True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "futurejobs force (switch on): at home: order on the computer True, Private Eye True, painter True, bot builder True, wishes: Private Eye shown, Medical shown, painter shown, bot builder shown, trip shown; in Oasis Landing: order on the computer False, Private Eye False, painter True, bot builder True, wishes: Private Eye hidden, Medical hidden, painter shown, bot builder shown, trip hidden; at University: order on the computer True, Private Eye True, painter True, bot builder True, wishes: Private Eye shown, Medical shown, painter shown, bot builder shown, trip hidden; own job untouched True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "futurejobs result (switch on): would 123660=0, done 123661=1, errors 123662=0"
+        ],
+        "noMatch": [
+          "futurejobs result (switch on): would 123660=0, done 123661=1, errors 123662=2",
+          "futurejobs result (switch on): would 123660=0, done 123661=0, errors 123662=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "futureambition-force",
+    "bug": "an Ambitious visitor to Oasis Landing becomes Anxious to Advance because his job could not come along (docs/12720)",
+    "fix": "ts3fixes FutureHome.cs: futureambition (default on, EA bug fix), docs/12720",
+    "save": "any world",
+    "note": "Into the Future (EP11) installed, a town with a hospital, an office, a city hall or a restaurant. Source FutureHome.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A test Sim takes a real job, leaves and arrives; the game takes the job off. off: she gets the moodlet, BROKEN. on: she does not, FIXED. In both arms she gets it without a job at home, and when the job at home was one that works there.",
+    "switches": [
+      "futureambition"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "futureambition": false
+        },
+        "mustMatch": "\"futureambition\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureAmbitionCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureAmbitionCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureAmbitionCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureAmbitionCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "futureambition": true
+        },
+        "mustMatch": "\"futureambition\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureAmbitionCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureAmbitionCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureAmbitionCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureAmbitionCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureAmbitionCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "futureambition": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "futureambition force (switch off): at home without a job: anxious True; job at home True, taken off in Oasis Landing True: anxious there True; was Astronomer and quit there: anxious True, was painter and quit there: anxious True; had no job at home either: anxious there True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "futureambition force (switch on): at home without a job: anxious True; job at home True, taken off in Oasis Landing True: anxious there False; was Astronomer and quit there: anxious True, was painter and quit there: anxious True; had no job at home either: anxious there True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "futureambition result (switch off): would 123670=1, done 123671=0, errors 123672=0"
+        ],
+        "noMatch": [
+          "futureambition result (switch off): would 123670=0, done 123671=0, errors 123672=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "futureambition force (switch on): at home without a job: anxious True; job at home True, taken off in Oasis Landing True: anxious there False; was Astronomer and quit there: anxious True, was painter and quit there: anxious True; had no job at home either: anxious there True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "futureambition force (switch on): at home without a job: anxious True; job at home True, taken off in Oasis Landing True: anxious there False; was Astronomer and quit there: anxious True, was painter and quit there: anxious True; had no job at home either: anxious there True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "futureambition result (switch on): would 123670=0, done 123671=1, errors 123672=0"
+        ],
+        "noMatch": [
+          "futureambition result (switch on): would 123670=0, done 123671=1, errors 123672=2",
+          "futureambition result (switch on): would 123670=0, done 123671=0, errors 123672=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "futureambition make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "futureambition make (switch off): not found"
+        ]
+      },
+      "test Sims taken away, failed 0": {
+        "match": [
+          "futureambition clean (switch off): test Sims taken away, failed 0"
+        ],
+        "noMatch": [
+          "futureambition clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "babychoice-force",
+    "bug": "what was chosen for an unborn baby in Oasis Landing is lost on the way home (docs/12720)",
+    "fix": "ts3fixes FutureHome.cs: babychoice (default on, EA bug fix), docs/12720",
+    "save": "any world",
+    "note": "Any town. Source FutureHome.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A pregnancy with a chosen baby goes through the packing, unpacking and merge of the game. off: nothing is left, BROKEN. on: sex, hair, eyes and traits are all there, both for a pregnancy from the trip and one from before it, FIXED.",
+    "switches": [
+      "babychoice"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babychoice": false
+        },
+        "mustMatch": "\"babychoice\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabyChoiceCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabyChoiceCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabyChoiceCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabyChoiceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babychoice": true
+        },
+        "mustMatch": "\"babychoice\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabyChoiceCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabyChoiceCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabyChoiceCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabyChoiceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabyChoiceCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babychoice": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "babychoice force (switch off): chosen all, after packing nothing; at home, pregnancy from the trip: nothing, from before it: nothing, nothing chosen: nothing; packed with a choice 2; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "babychoice force (switch on): chosen all, after packing all; at home, pregnancy from the trip: all, from before it: all, nothing chosen: nothing; packed with a choice 2; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "babychoice result (switch off): would 123680=1, done 123681=0, errors 123682=0"
+        ],
+        "noMatch": [
+          "babychoice result (switch off): would 123680=0, done 123681=0, errors 123682=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "babychoice force (switch on): chosen all, after packing all; at home, pregnancy from the trip: all, from before it: all, nothing chosen: nothing; packed with a choice 2; verdict: FIXED"
+        ],
+        "noMatch": [
+          "babychoice force (switch on): chosen all, after packing all; at home, pregnancy from the trip: all, from before it: all, nothing chosen: nothing; packed with a choice 2; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "babychoice result (switch on): would 123680=0, done 123681=1, errors 123682=0"
+        ],
+        "noMatch": [
+          "babychoice result (switch on): would 123680=0, done 123681=1, errors 123682=2",
+          "babychoice result (switch on): would 123680=0, done 123681=0, errors 123682=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "babychoice make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "babychoice make (switch off): not found"
+        ]
+      },
+      "test Sims taken away, failed 0": {
+        "match": [
+          "babychoice clean (switch off): test Sims taken away, failed 0"
+        ],
+        "noMatch": [
+          "babychoice clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "paradoxdive-force",
+    "bug": "a time paradox that runs out under water has no effect (docs/12720)",
+    "fix": "ts3fixes FutureHome.cs: paradoxdive (default on, EA bug fix), docs/12720",
+    "save": "any world",
+    "note": "Island Paradise (EP10) and Into the Future (EP11) installed, the selected Sim is on its home lot. A test Sim dies. Source FutureHome.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The last moodlet of the paradox ends while a test Sim counts as diving. off: nothing has happened 20 minutes after she surfaced, BROKEN. on: she dies, FIXED. While she counts as being on no lot, nothing may happen yet.",
+    "switches": [
+      "paradoxdive"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "paradoxdive": false
+        },
+        "mustMatch": "\"paradoxdive\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ParadoxDiveCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ParadoxDiveCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "death allowed on land True, refused under water True, given under water False, off every lot False, waits on True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ParadoxDiveCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ParadoxDiveCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ParadoxDiveCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ParadoxDiveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "paradoxdive": true
+        },
+        "mustMatch": "\"paradoxdive\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ParadoxDiveCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "test Sims ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ParadoxDiveCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "death allowed on land True, refused under water True, given under water False, off every lot False, waits on True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ParadoxDiveCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ParadoxDiveCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ParadoxDiveCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "test Sims taken away, failed 0",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ParadoxDiveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ParadoxDiveCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "paradoxdive": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "paradoxdive look (switch off): the paradox took effect after surfacing False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "paradoxdive look (switch on): the paradox took effect after surfacing True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "paradoxdive result (switch off): would 123690=1, done 123691=0, errors 123692=0"
+        ],
+        "noMatch": [
+          "paradoxdive result (switch off): would 123690=0, done 123691=0, errors 123692=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "paradoxdive look (switch on): the paradox took effect after surfacing True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "paradoxdive look (switch on): the paradox took effect after surfacing True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "paradoxdive result (switch on): would 123690=0, done 123691=1, errors 123692=0"
+        ],
+        "noMatch": [
+          "paradoxdive result (switch on): would 123690=0, done 123691=1, errors 123692=2",
+          "paradoxdive result (switch on): would 123690=0, done 123691=0, errors 123692=0"
+        ]
+      },
+      "test Sims ready True": {
+        "match": [
+          "paradoxdive make (switch off): test Sims ready True"
+        ],
+        "noMatch": [
+          "paradoxdive make (switch off): not found"
+        ]
+      },
+      "death allowed on land True, refused under water True, given under water False, off every lot False, waits on True": {
+        "match": [
+          "paradoxdive force (switch off): death allowed on land True, refused under water True, given under water False, off every lot False, waits on True"
+        ],
+        "noMatch": [
+          "paradoxdive force (switch off): not found"
+        ]
+      },
+      "test Sims taken away, failed 0": {
+        "match": [
+          "paradoxdive clean (switch off): test Sims taken away, failed 0"
+        ],
+        "noMatch": [
+          "paradoxdive clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

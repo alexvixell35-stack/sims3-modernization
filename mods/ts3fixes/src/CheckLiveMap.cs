@@ -55,6 +55,7 @@ namespace Ts3Fixes
                 case "autslicetime": return EpJoin(EpLive(typeof(ArmLotCacheHook), 0), EpLive(typeof(ArmPairHook), 0));
                 case "awardkeep": return EpLive(typeof(AwardKeepHook), 1);
                 case "awkwardscience": return EpLive(typeof(B12AsHook), 1, "sAsOwner", sAsOwner, null);
+                case "babychoice": return EpLive(typeof(FhbHook), 0);
                 case "babymachineleft": return EpJoin(EpLive(typeof(CloGuestHook), 0), EpLive(typeof(CloMachineHook), 0));
                 case "backoff": return EpLive(typeof(RouteBackoffHook), 4);
                 case "badsecretkey": return EpLive(typeof(BSxHook), 1);
@@ -438,6 +439,8 @@ namespace Ts3Fixes
                 case "fundsnochange": return EpLive(typeof(FncHook), 1);
                 case "funexittest": return EpJoin(EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxFunHook), 3)), EpLive(typeof(AfxPickHook), 1));
                 case "funexittesthh": return EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxPickHook), 1));
+                case "futureambition": return EpLive(typeof(FhaHook), 1);
+                case "futurejobs": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FhjAcceptHook), 1), EpLive(typeof(FhjAddHook), 1)), EpLive(typeof(FhjProprietorHook), 0)), EpLive(typeof(FhjSalonHook), 0)), EpLive(typeof(FhjShowHook), 1)), EpLive(typeof(FhjStageHook), 0)), EpLive(typeof(FhjStationHook), 0)), EpLive(typeof(FhjStylistHook), 0)), EpLive(typeof(FhjWishHook), 2));
                 case "genealogycycle": return EpLive(typeof(GgHook), 4, "sGgAnc", sGgAnc, null);
                 case "geniebanish": return EpLive(typeof(GbHook), 0);
                 case "ghostageupgrave": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(GlAgeUpHook), 0, "sGlStandardExit", sGlStandardExit, 2), EpLive(typeof(GlChessHook), 0)), EpLive(typeof(GlGenieHook), 0)), EpLive(typeof(GlReaperRunHook), 0)), EpLive(typeof(GlSpawnHook), 0));
@@ -778,6 +781,7 @@ namespace Ts3Fixes
                 case "paparazziradius": return EpLive(typeof(PrHook), 1, "sPrJig", sPrJig, null);
                 case "paparazzizeroweight": return EpJoin(EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2)), EpLive(typeof(FfmPapHook), 2));
                 case "paparazzizeroweighthh": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
+                case "paradoxdive": return EpLive(typeof(FhpHook), 1);
                 case "partybuffstay": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DatAskHook), 0), EpLive(typeof(DatBeginHook), 0)), EpLive(typeof(DatEndHook), 0)), EpLive(typeof(DatHomeHook), 0)), EpLive(typeof(DatLeaveHook), 0)), EpLive(typeof(DatNoticeHook), 0)), EpLive(typeof(DatOverHook), 0)), EpLive(typeof(DatReadyHook), 0));
                 case "partychairs": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SnwBallHook), 0), EpLive(typeof(SnwCleanHook), 0)), EpLive(typeof(SnwEventsHook), 0)), EpLive(typeof(SnwLoopHook), 0)), EpLive(typeof(SnwTailHook), 0)), EpLive(typeof(SnwVictoryHook), 0));
                 case "partycleanupnull": return EpLive(typeof(BPcHapHook), 1, "sPcMotives", sPcMotives, null);

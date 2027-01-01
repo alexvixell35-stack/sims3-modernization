@@ -17513,6 +17513,46 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12720",
+      "kind": "doc",
+      "from": 12720,
+      "to": 12720,
+      "by": "futurehome",
+      "what": "futurejobs, futureambition, babychoice, paradoxdive",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-123660",
+      "kind": "fixes",
+      "from": 123660,
+      "to": 123699,
+      "by": "futurehome",
+      "what": "futurejobs 123660-123662, futureambition 123670-123672, babychoice 123680-123682, paradoxdive 123690-123692",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12720",
+      "kind": "doc",
+      "from": 12720,
+      "to": 12720,
+      "by": "futurehome",
+      "what": "futurejobs, futureambition, babychoice, paradoxdive",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-123660",
+      "kind": "fixes",
+      "from": 123660,
+      "to": 123692,
+      "by": "futurehome",
+      "what": "futurejobs 123660-123662, futureambition 123670-123672, babychoice 123680-123682, paradoxdive 123690-123692",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

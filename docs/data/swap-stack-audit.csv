@@ -2153,3 +2153,18 @@ TwmHook.KnownHook,StoryAction,SelectRandomSimDescriptionWithRelationship,TownMat
 TjbHook.ChooseHook,sTjbType,ChooseRandomCareer,TownMatch.cs,ChooseOrig,no,"hand: one EA draw, no call that yields",townjobs (docs/12385): marks the Sim while the job is drawn,keep
 TjbWeightHook.WeightHook,sTjbCand,get_Weight,TownMatch.cs,WeightOrig,no,"hand: skill, degree and trait lookups",townjobs (docs/12385): EA's weight times the fit of the career,keep
 CgbHook.DisposeHook,InventoryComponent,Dispose,ContainerGiveBack.cs,DisposeOrig,no,"hand: InventoryComponent.Dispose > Inventory.Dispose > DestroyItems, no yield; the hook adds Inventory.MoveObjectsTo (TryToAdd / Destroy), no yield","containergiveback (docs/2185): buy-mode sell of a treasure chest, nectar rack, insect cabinet or toy box gives the stored items back to the family inventory; swapped only when on at load",keep
+FhjSalonHook.TestHook,salon,Test,FutureHome.cs,TestOrig,?,not found in the index: salon::Test,FutureHome,"keep, stub remap (SavedStacks.cs)"
+FhjStationHook.TestHook,station,Test,FutureHome.cs,TestOrig,?,not found in the index: station::Test,FutureHome,"keep, stub remap (SavedStacks.cs)"
+FhjStylistHook.TestHook,stylist,Test,FutureHome.cs,TestOrig,?,not found in the index: stylist::Test,FutureHome,"keep, stub remap (SavedStacks.cs)"
+FhjProprietorHook.TestHook,proprietor,Test,FutureHome.cs,TestOrig,?,not found in the index: proprietor::Test,FutureHome,"keep, stub remap (SavedStacks.cs)"
+FhjStageHook.TestHook,stage,Test,FutureHome.cs,TestOrig,?,not found in the index: stage::Test,FutureHome,"keep, stub remap (SavedStacks.cs)"
+FhjAcceptHook.AcceptHook,XpBasedCareer,CanAcceptCareer,FutureHome.cs,AcceptOrig,yes,XpBasedCareer::CanAcceptCareer > Occupation::CanAcceptCareer > .. 9 .. > Simulator::Sleep,FutureHome,"keep, stub remap (SavedStacks.cs)"
+FhjAddHook.AddHook,ActiveCareer,CanAddActiveCareer,FutureHome.cs,AddOrig,no,no path to a yield in 1 overload(s),"City hall, police station, science lab, lifeguard chair, self-employment (which stays), a stylist who joins",keep
+FhjShowHook.ShowHook,CareerSelectionModel,ShowActiveCareerSelection,FutureHome.cs,ShowOrig,yes,CareerSelectionModel::ShowActiveCareerSelection > Simulator::Sleep,"The window itself: computer, laptop, newspaper, and every order above that was given","keep, stub remap (SavedStacks.cs)"
+FhjWishHook.JobHook,DreamsAndPromisesDelegateFunctions,JoinACareerCheckFunction,FutureHome.cs,JobOrig,no,no path to a yield in 1 overload(s),The answer EA gives in the holiday worlds: the wish waits out of sight until the Sim is somewhere it can come,keep
+FhjWishHook.TripHook,DreamsAndPromisesDelegateFunctions,GoOnVacationCheckFunction,FutureHome.cs,TripOrig,no,no path to a yield in 1 overload(s),The answer EA gives in the holiday worlds: the wish waits out of sight until the Sim is somewhere it can come,keep
+FhaHook.AnxiousHook,Sim,AddAnxiousToAdvance,FutureHome.cs,AnxiousOrig,yes,Sim::AddAnxiousToAdvance > BuffManager::AddElement > .. 4 .. > Simulator::Sleep,FutureHome,"keep, stub remap (SavedStacks.cs)"
+FhbHook.InHook,Pregnancy,ImportContent,FutureHome.cs,InOrig,no,no path to a yield in 1 overload(s),FutureHome,keep
+FhbHook.MergeHook,Pregnancy,MergeData,FutureHome.cs,MergeOrig,no,no path to a yield in 1 overload(s),FutureHome,keep
+FhbHook.OutHook,Pregnancy,ExportContent,FutureHome.cs,OutOrig,no,no path to a yield in 1 overload(s),FutureHome,keep
+FhpHook.TimeoutHook,BuffDoIEvenExist,OnTimeout,FutureHome.cs,TimeoutOrig,yes,BuffDoIEvenExist::OnTimeout > Sims3.Gameplay.Interactions.InteractionDefinition`3::CreateInstance > .. 5 .. > StateMachineClient::RequestState,FutureHome,"keep, stub remap (SavedStacks.cs)"
