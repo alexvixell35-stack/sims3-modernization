@@ -210,35 +210,18 @@ namespace Ts3Fixes
 
         // ---- questflagleft ----
 
-        // The reader of EA's table can leave empty entries (kEventNone) behind for steps a quest does not have.
-        static bool CqSteps(Opportunity p) { foreach (Opportunity.OpportunitySharedData.EventInfo e in p.EventList) if (e != null && e.mEventId != EventTypeId.kEventNone) return true; return false; }
+        // Two quests of the base game with a Sim as target and no giver, no thing of their own and no step before the end. The career one needs no certain job here:
+        // it is accepted directly.
+        const OpportunityNames kCqCareer = OpportunityNames.JournalismCareer_Coworker, kCqSkill = OpportunityNames.CookingSkill_Advise;
 
-        // How many quests are left after each condition of CqPlain, for a set-up that finds none.
-        static string CqCensus(OpportunityCategory cat)
+        static Opportunity CqPlain(Sim a, OpportunityNames guid, OpportunityCategory cat)
         {
-            int[] n = new int[7];
-            foreach (Opportunity p in ((Dictionary<ulong, Opportunity>)sOaShared.GetValue(null)).Values)
-            {
-                Opportunity.OpportunitySharedData d = p.SharedData;
-                bool[] ok = { p.GetType() == typeof(Opportunity) && p.OpportunityCategory == cat, d.mTargetType == OpportunityTargetTypes.Sim && d.mTargetData != null, d.mSourceType == OpportunityTargetTypes.Undefined, p.SetupObjectType == OpportunityObjectTypes.Undefined,
-                    p.Timeout == Opportunity.OpportunitySharedData.TimeoutCondition.None, p.CompletionEvent != null && (p.CompletionEvent.mEventId == EventTypeId.kDeliveredToSim || p.CompletionEvent.mEventId == EventTypeId.kWentToWork), !CqSteps(p) };
-                for (int i = 0; i < 7 && ok[i]; i++) n[i]++;
-            }
-            string s = "";
-            foreach (int i in n) s += (s.Length == 0 ? "" : "/") + i;
-            return s;
-        }
-
-        // A plain "bring or do something for this Sim" quest of the category: no thing of its own, no giver, no time limit.
-        static Opportunity CqPlain(Sim a, OpportunityCategory cat)
-        {
-            foreach (Opportunity p in ((Dictionary<ulong, Opportunity>)sOaShared.GetValue(null)).Values)
-            {
-                Opportunity.OpportunitySharedData d = p.SharedData;
-                if (p.GetType() == typeof(Opportunity) && p.OpportunityCategory == cat && d.mTargetType == OpportunityTargetTypes.Sim && d.mTargetData != null && d.mSourceType == OpportunityTargetTypes.Undefined && p.SetupObjectType == OpportunityObjectTypes.Undefined
-                    && p.Timeout == Opportunity.OpportunitySharedData.TimeoutCondition.None && p.CompletionEvent != null && (p.CompletionEvent.mEventId == EventTypeId.kDeliveredToSim || p.CompletionEvent.mEventId == EventTypeId.kWentToWork) && !CqSteps(p)) return CqNew(a, p.Guid);
-            }
-            return null;
+            Opportunity o = CqNew(a, guid);
+            if (o == null || o.OpportunityCategory != cat) return null;
+            CqSay(guid + ": target " + o.TargetType + " " + o.TargetData + ", giver " + o.SourceType + ", thing " + o.SetupObjectType);
+            o.TargetType = OpportunityTargetTypes.Sim;
+            o.SourceType = OpportunityTargetTypes.Undefined;
+            return o;
         }
 
         static string CqMake()
@@ -246,8 +229,8 @@ namespace Ts3Fixes
             CqClean();
             Sim a = CqPick(true);
             if (a == null || sCqAccept == null) return "a played Sim with room for a career and a skill quest " + (a != null) + "; verdict: SETUP";
-            Opportunity one = CqPlain(a, OpportunityCategory.Career), two = CqPlain(a, OpportunityCategory.Skill);
-            if (one == null || two == null) return "career quest " + (one != null) + ", skill quest " + (two != null) + "; left after category, target, giver, thing, time, end, steps: career " + CqCensus(OpportunityCategory.Career) + ", skill " + CqCensus(OpportunityCategory.Skill) + "; verdict: SETUP";
+            Opportunity one = CqPlain(a, kCqCareer, OpportunityCategory.Career), two = CqPlain(a, kCqSkill, OpportunityCategory.Skill);
+            if (one == null || two == null) return "career quest " + (one != null) + " (in EA's table " + (OpportunityManager.GetStaticOpportunity(kCqCareer) != null) + "), skill quest " + (two != null) + " (in EA's table " + (OpportunityManager.GetStaticOpportunity(kCqSkill) != null) + "); verdict: SETUP";
             Service service = PizzaDelivery.Instance;
             SimDescription d = service == null ? null : Service.CreateSimDescription(service, CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Female);
             Sim s = d == null ? null : service.CreateNpcSim(d, a.Position);
