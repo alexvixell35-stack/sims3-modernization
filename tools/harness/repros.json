@@ -316930,7 +316930,7 @@
     "bug": "a Sim scanned by a Plumbot keeps standing there when the scan is over (docs/12732)",
     "fix": "ts3fixes RestSpots.cs: scandone (default on, EA bug fix), docs/12732",
     "save": "any world",
-    "note": "Into the Future (EP11) installed, free ground outside on the home lot. A Plumbot and a Sim are made in the family. Source RestSpots.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future (EP11) installed, free ground outside on the home lot. A Plumbot and a Sim are made in the family. Source RestSpots.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-05a).",
     "expect": "A Plumbot scans a Sim, from the order to the end. 10 minutes later, off: the Sim still has the order to be scanned, BROKEN. on: it is gone, FIXED. In both arms the order of another scan stays when a scan is cleaned up.",
     "switches": [
       "scandone"
@@ -317295,7 +317295,7 @@
     "bug": "after a move a pet walks to the old house to lie down (docs/12732)",
     "fix": "ts3fixes RestSpots.cs: petnewbed (default on, EA bug fix), docs/12732",
     "save": "any world",
-    "note": "Pets (EP5) installed, another lot in town, free ground outside on the home lot. A dog and a horse are made in the family. The chance to use the favourite spot is 100 % for the test and is put back. Source RestSpots.cs. Expected counts: off would 2, on done 2. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, another lot in town, free ground outside on the home lot. A dog and a horse are made in the family. The chance to use the favourite spot is 100 % for the test and is put back. Source RestSpots.cs. Expected counts: off would 2, on done 2. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-05a).",
     "expect": "A dog and a horse at home have their favourite sleeping spot on the nearest other lot, as after a move. The dog lies down of its own will, the horse is told to nap. off: both set out for the other lot, BROKEN. on: both lie down at home, FIXED.",
     "switches": [
       "petnewbed"
@@ -317660,7 +317660,7 @@
     "bug": "the player's order Give Free Rein vanishes when one idea of the horse fails (docs/12732)",
     "fix": "ts3fixes RestSpots.cs: freerein (default on, EA bug fix), docs/12732",
     "save": "any world",
-    "note": "Pets (EP5) installed, free will of pets at its highest, free ground outside on the home lot. A rider and a horse are made in the family. Source RestSpots.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, free will of pets at its highest, free ground outside on the home lot. A rider and a horse are made in the family. Source RestSpots.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-05a).",
     "expect": "A rider gives free rein by order. The horse gets the idea to look at a thing that no way leads to. off: free rein is gone, BROKEN. on: it goes on, FIXED. In both arms it is over after the player cancels it.",
     "switches": [
       "freerein"

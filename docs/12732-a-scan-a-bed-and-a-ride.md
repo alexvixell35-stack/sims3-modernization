@@ -1,6 +1,6 @@
 # 12732. A scan, a bed and a ride that end wrongly (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/RestSpots.cs`, checks in `RestSpotsChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-05a). Source `mods/ts3fixes/src/RestSpots.cs`, checks in `RestSpotsChecks.cs`. No tuning file changes, nothing new in a save.
 Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -28,3 +28,15 @@ Not covered: pets with a favourite bed or basket (an object), which is not used 
 ## Test
 
 `scandone-force`, `petnewbed-force` and `freerein-force`. Each makes its own Sims and animals in the family, without free will, and takes them away again.
+
+## Result (2027-01-01, run multi-05a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `scandone` | 10 minutes after the scan the other Sim still waits to be scanned | The Sim is free. The order of another scan stays |
+| `petnewbed` | The dog lies down and the horse naps at the old house | Both do it at home |
+| `freerein` | The horse cannot reach what it wants to look at, and free rein is gone | Free rein goes on, and the rider stays on the horse |
+
+Forced: the scan, the two lie-downs and the ride were really played in the game. The far sleeping spot was written in by the test instead of a real move.
