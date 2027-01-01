@@ -316930,7 +316930,7 @@
     "bug": "a trait chip sold at the bot shop is paid as if every chip were worth 600 (docs/12730)",
     "fix": "ts3fixes ChipsWorth.cs: chipprice (default on, EA bug fix), docs/12730",
     "save": "any world",
-    "note": "Into the Future (EP11) and Ambitions (EP2) installed. A grown Sim of the family is in town without the Consignment skill, the moodlet Made a Good Sale and the traits Suave Seller and Born Salesman. Source ChipsWorth.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future (EP11) and Ambitions (EP2) installed. A grown Sim of the family is in town without the Consignment skill, the moodlet Made a Good Sale and the traits Suave Seller and Born Salesman. Source ChipsWorth.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-04a).",
     "expect": "The game's daily sale sells two Sentience chips and a Cleaner chip, then a made Sim buys three chips. off: 1020, 660 and 1020 are paid and the fair prices feel like a rip-off and a good deal, BROKEN. on: 2745, 1776 and 221, and only the chip at 60% is a good deal, FIXED. Both arms: a good sale on day 1 and none on day 3, and the six chips looked at have their old price fields again.",
     "switches": [
       "chipprice"
@@ -317107,7 +317107,7 @@
     "bug": "a trait chip carried on a trip is worth 0 afterwards (docs/12730)",
     "fix": "ts3fixes ChipsWorth.cs: chipworth (default on, EA bug fix), docs/12730",
     "save": "any world",
-    "note": "Into the Future (EP11) installed. Source ChipsWorth.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future (EP11) installed. Source ChipsWorth.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-04a).",
     "expect": "A Sentience chip goes through the step by which the game packs and unpacks a pocket. off: worth 0, BROKEN. on: 1615 as before, FIXED.",
     "switches": [
       "chipworth"
@@ -317284,7 +317284,7 @@
     "bug": "moving somebody into a family in Edit Town takes its child out of boarding school (docs/12730)",
     "fix": "ts3fixes ChipsWorth.cs: pupilsstay (default on, EA bug fix), docs/12730",
     "save": "any world",
-    "note": "Generations (EP4) installed, an empty house in town. Source ChipsWorth.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Generations (EP4) installed, an empty house in town. Source ChipsWorth.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-04a).",
     "expect": "Two made families; a teen of the first is at boarding school, the second moves in with the first by the game's own Edit Town move. off: the teen is out of school and in town, BROKEN. on: still at school, FIXED. Both arms: the move ends well and the money is right.",
     "switches": [
       "pupilsstay"
@@ -317549,7 +317549,7 @@
     "bug": "a singer is never offered the Sing-A-Gram wishes (docs/12730)",
     "fix": "ts3fixes ChipsWorth.cs: singwishes (default on, EA bug fix), docs/12730",
     "save": "any world",
-    "note": "Showtime (EP6) installed. Source ChipsWorth.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Showtime (EP6) installed. Source ChipsWorth.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-04a).",
     "expect": "The game's own test of the four wishes for a made Sim. off: none for anybody, BROKEN. on: two for a singer of level 1, all four at level 3, none for a Sim who is no singer, FIXED. Both arms: wishes for a gig still ask for the venue.",
     "switches": [
       "singwishes"

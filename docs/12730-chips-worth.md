@@ -1,6 +1,6 @@
 # 12730. What a trait chip is worth, and two more slips (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/ChipsWorth.cs`, checks in `ChipsWorthChecks.cs`; two lines in `EpBatch2Logic.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-04a). Source `mods/ts3fixes/src/ChipsWorth.cs`, checks in `ChipsWorthChecks.cs`; two lines in `EpBatch2Logic.cs`. No tuning file changes, nothing new in a save.
 Four bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -47,3 +47,16 @@ Skipping the removal alone is not enough: the same loop would then put the pupil
 ## Test
 
 `chipprice-force`, `chipworth-force`, `pupilsstay-force` and `singwishes-force`. The first runs the game's daily sale with one chip of the seller on the list until it is sold; the seller's skill and the family's money are put back. A second chip, whose owner does not exist, stays on the list. Its price fields, and those of the three chips bought, are compared before and after, and with the fix on the check also wants to see that each of them was changed in between. No register is made or destroyed: the buying step uses nothing of it. The second runs the game's pack and unpack step without a trip. The third makes two families, puts one into an empty house and runs the game's own move between them, outside Edit Town. The fourth asks the game's own node test; the made Sim is a singer only for that moment, and three finished jobs are handed straight to the wish's own counting step; no event is sent, so the wish's listener is not tested.
+
+## Result (2027-01-01, run multi-04a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `chipprice` | Every trait chip counts as worth 600 at the bot shop. Sentience (1615) sells for 1020 and 660, Cleaner (130) for 1020. Buying Sentience at its price feels like a rip-off, Cleaner like a good deal | Sentience sells for 2745 and 1776, Cleaner for 221. At its own price neither moodlet comes, at 60 % a good deal. The chips themselves are not changed |
+| `chipworth` | A chip worth 1615 is worth 0 after a trip | 1615 |
+| `singwishes` | A singer is never offered the four Sing-A-Gram wishes | At level 1 the two she can get, at level 3 all four. Not offered to somebody who is no singer |
+| `pupilsstay` | When somebody is moved into the family in Edit Town, its pupil at boarding school is taken out and stands in town | The pupil stays at school. The move itself, the money and the new member are right in both |
+
+Forced: the game's own code was called with test Sims and chips. Edit Town is not opened and no real trip is made.
