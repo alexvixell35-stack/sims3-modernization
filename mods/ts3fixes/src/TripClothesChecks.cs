@@ -140,6 +140,7 @@ namespace Ts3Fixes
         // ---- deathchess ----------------------------------------------------------------------------------------------
         static string DchMake(Sim me)
         {
+            sDchUrns.Clear();  // the dead of the arm before came back: three new ones
             for (int i = 0; i < 3; i++)
             {
                 Sim s = TcNpc(PizzaDelivery.Instance, me);
