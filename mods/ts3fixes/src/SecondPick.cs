@@ -150,6 +150,16 @@ namespace Ts3Fixes
             return false;
         }
 
+        static StylingStation sSckWatch;  // harness check only: the station whose order is looked at
+        static string sSckWhy = "";
+
+        static void SckNote(StylingStation.GetMakeover m, bool r)
+        {
+            if (sSckWatch == null || m.Target != sSckWatch) return;
+            sSckWhy = "the order ended " + r + ", begun " + m.StandardEntryCalled + ", exit reason " + m.Actor.ExitReason + ", users " + m.Target.UseCount + ", "
+                + (m.Actor.Position - m.Target.GetPositionOfSlot(Slot.RoutingSlot_0)).Length().ToString("0.0") + " m from the platform, other half " + (m.LinkedInteractionInstance != null);
+        }
+
         public class SckStationHook
         {
             public bool OrderHook()
@@ -184,6 +194,7 @@ namespace Ts3Fixes
             {
                 bool r = SitOrig();
                 StylingStation.GetMakeover me = (StylingStation.GetMakeover)(object)this;
+                SckNote(me, r);
                 try
                 {
                     if (!SckOrdered(me, true) || r || me.StandardEntryCalled || me.Styler == null || me.Styler.HasBeenDestroyed || me.Actor.HasExitReason() || !SckTaken(me.Target, me.Styler)) return r;

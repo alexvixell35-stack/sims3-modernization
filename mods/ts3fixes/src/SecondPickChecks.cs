@@ -83,6 +83,7 @@ namespace Ts3Fixes
             T o = GlobalFunctions.CreateObjectOutOfWorld(real.GetResourceKey()) as T;
             if (o == null) return null;
             sSckThings.Add(o);
+            o.SetPosition(near);  // when there is no good place
             SckSpot(o, near);
             o.AddToWorld();
             return o;
@@ -108,7 +109,8 @@ namespace Ts3Fixes
             sSckThings.Clear();
             sSckOrders.Clear();
             sSckHome = null;
-            sSckNear = sSckFar = null;
+            sSckNear = sSckFar = sSckWatch = null;
+            sSckWhy = "";
             sSckFarSeen = sSckReady = false;
             sSckLine = "";
             return "test Sims and things taken away, failed " + bad;
@@ -218,6 +220,8 @@ namespace Ts3Fixes
             bool again = SckOrderIt(customer, stylist);
             StylingStation second = SckGoesTo(customer);
             sSckNear.AddToUseList(other);  // taken before the customer is there
+            sSckWhy = "no order has ended";
+            sSckWatch = sSckNear;
             sSckReady = given && again && second == sSckNear && first != null;
             sSckLine = "nearest station taken: sent to the free one " + (first == sSckFar) + "; nearest free: sent to it " + (second == sSckNear);
             return sSckLine + ", ready " + sSckReady + (sSckReady ? "" : "; verdict: SETUP");
@@ -233,7 +237,7 @@ namespace Ts3Fixes
             int seen = PatchCounters()[ShortcutOn("freestation") ? kSckStation + 1 : kSckStation];  // 1 = the first order, 2 = also the customer standing at the taken one
             string line = sSckLine + "; taken during the walk: ";
             if (!sSckFarSeen && now == sSckNear) return line + "still walking; verdict: SETUP";
-            return line + "went on to the free one " + sSckFarSeen + ", taken stations met " + seen + "; verdict: " + (!sSckReady || seen != 2 ? "SETUP" : first && sSckFarSeen ? "FIXED" : !first && !sSckFarSeen ? "BROKEN" : "WRONG");
+            return line + "went on to the free one " + sSckFarSeen + ", taken stations met " + seen + (seen == 2 ? "" : " (" + sSckWhy + "; the stylist does " + (sSckSims[0].CurrentInteraction == null ? "nothing" : sSckSims[0].CurrentInteraction.GetType().Name) + ")") + "; verdict: " + (!sSckReady || seen != 2 ? "SETUP" : first && sSckFarSeen ? "FIXED" : !first && !sSckFarSeen ? "BROKEN" : "WRONG");
         }
 
         // ---- freepethouse --------------------------------------------------------------------------------------------------
@@ -244,6 +248,7 @@ namespace Ts3Fixes
             foreach (IPetHouse h in me.LotHome.GetObjects<IPetHouse>()) real = h as GameObject;
             if (real == null) return "no pet house at home; verdict: SETUP";
             GameObject two = SckLike<GameObject>(real, real.Position);
+            sSckHome = me.Household;  // the game allows this only to pets at their own home
             SckPet(CASAgeGenderFlags.Dog, CASAgeGenderFlags.Male, real.Position);
             SckPet(CASAgeGenderFlags.Dog, CASAgeGenderFlags.Female, real.Position);
             SckPet(CASAgeGenderFlags.Dog, CASAgeGenderFlags.Female, real.Position);
@@ -312,7 +317,8 @@ namespace Ts3Fixes
 
         static string SckCoolForce(Sim me)
         {
-            Sim actor = sSckSims[0], target = sSckSims[1], friend = sSckSims[2], dog = sSckSims[3];
+            Sim actor = me, target = sSckSims[1], friend = sSckSims[2], dog = sSckSims[3];  // me: the others share a house and know each other
+            foreach (Sim s in new Sim[] { sSckSims[0], friend, dog }) Relationship.Get(target, s, true).LTR.ForceChangeState(LongTermRelationshipTypes.Acquaintance);
             bool any1, any2, petFriend = SckFriends(target, dog);
             int people1, pets1, people2, pets2;
             string line = "her friends are a dog " + petFriend + ": " + SckCoolOne(actor, target, out any1, out people1, out pets1);
@@ -326,8 +332,9 @@ namespace Ts3Fixes
 
         static string SckCakeMake(Sim me)
         {
-            WeddingCake real = SckNewest<WeddingCake>(me.LotHome);
-            if (real == null) return "no wedding cake at home; verdict: SETUP";
+            WeddingCake[] cakes = Sims3.Gameplay.Queries.GetObjects<WeddingCake>();  // the bought one has no place yet: it is for a table
+            if (cakes.Length == 0) return "no wedding cake in the game; verdict: SETUP";
+            WeddingCake real = cakes[cakes.Length - 1];
             sSckLot = null;
             foreach (Lot l in LotManager.AllLots)
             {
