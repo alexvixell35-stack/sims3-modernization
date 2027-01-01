@@ -508597,14 +508597,22 @@
           "retryOn": {
             "path": "",
             "matches": "found=True",
-            "maxS": 240
+            "maxS": 1140
           },
           "everyS": 5,
-          "maxS": 300,
-          "sameMaxS": 300,
+          "maxS": 1200,
+          "sameMaxS": 1200,
           "hollow": "the resort did not page out (first)"
         },
         "note": "page the resort out (first); all three objects gone"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2,
+        "note": "a town Sim's visit would page the lot in again (clc-l3resortstaff-0101b: after 10 s)"
       },
       {
         "cmd": "game_state",
@@ -508621,6 +508629,16 @@
         },
         "mustMatch": "post=p1 record=True same=True found=False",
         "note": "the drop kept the records"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "NRaas.RegisterSpace.Helpers.ServicePoolCleanup.Task.Perform",
+          "args": []
+        },
+        "waitS": 5,
+        "note": "NRaas Register's own clean-up (3 in the morning, and at each world load) while the lot is out: it disposed the hired Sim as Too Many; skipped without NRaas Register",
+        "optional": true
       },
       {
         "cmd": "reflect_call",
@@ -508661,6 +508679,14 @@
         },
         "mustMatch": "post=p1 record=True same=True found=False",
         "note": "records kept after the passes (first)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "before the page-in"
       },
       {
         "cmd": "reflect_call",
@@ -508732,11 +508758,11 @@
           "retryOn": {
             "path": "",
             "matches": "found=True",
-            "maxS": 240
+            "maxS": 1140
           },
           "everyS": 5,
-          "maxS": 300,
-          "sameMaxS": 300,
+          "maxS": 1200,
+          "sameMaxS": 1200,
           "hollow": "the resort did not page out (second)"
         },
         "note": "page the resort out (second); all three objects gone"
@@ -508821,6 +508847,43 @@
         "note": "reload"
       },
       {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 30,
+        "note": "Overwatch's delayed load steps run"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "resort-hire:p1:#1:1"
+          ]
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+            "args": [
+              "resort-hire:p1:#1:1"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "hire post=p1 .* ok=True$"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 400,
+          "sameMaxS": 400,
+          "hollow": "nobody hired on post p1 of the staffed resort"
+        },
+        "note": "hired again: NRaas Overwatch (CleanupServicePools, each world load) empties the record of every post whose worker is not on shift, loaded lots too (clc-l3resortstaff-0101c)"
+      },
+      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
@@ -508845,14 +508908,22 @@
           "retryOn": {
             "path": "",
             "matches": "found=True",
-            "maxS": 240
+            "maxS": 1140
           },
           "everyS": 5,
-          "maxS": 300,
-          "sameMaxS": 300,
+          "maxS": 1200,
+          "sameMaxS": 1200,
           "hollow": "the resort did not page out (after the load)"
         },
         "note": "page the resort out (after the load); all three objects gone"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2,
+        "note": "a town Sim's visit would page the lot in again (clc-l3resortstaff-0101b: after 10 s)"
       },
       {
         "cmd": "game_state",
@@ -508869,6 +508940,16 @@
         },
         "mustMatch": "post=p1 record=True same=True found=False",
         "note": "records in the loaded save"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "NRaas.RegisterSpace.Helpers.ServicePoolCleanup.Task.Perform",
+          "args": []
+        },
+        "waitS": 5,
+        "note": "NRaas Register's own clean-up (3 in the morning, and at each world load) while the lot is out: it disposed the hired Sim as Too Many; skipped without NRaas Register",
+        "optional": true
       },
       {
         "cmd": "reflect_call",
@@ -508909,6 +508990,14 @@
         },
         "mustMatch": "post=p1 record=True same=True found=False",
         "note": "records kept after the passes (after the load)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "before the page-in"
       },
       {
         "cmd": "reflect_call",

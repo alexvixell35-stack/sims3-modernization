@@ -110,3 +110,18 @@ Per record the pass also logs `resortstaff: pass-record id= lot= record= hired= 
 - `resortstaff-keep-ip`: page-out `maxS`/`sameMaxS` 300, `retryOn` 290; cleanup prints `recloud-poll` (the refusal reason) on fail.
 - No earlier wrong-lot stop added: a pin is judged only after the family switch, so the first page-out step is the first reliable point [inferred].
 - Queue `release-resortstaff-rerun5-1230-ea`: `ts3fixes`, `ts3agent`, `ts3native.asi` `.resortstaff5-1230-ea169` from `8cf46a8848`, ini `release-queues-1230-ea169` (native source unchanged since it). Selftests resortstaff and householdexempt pass. Needs a new gate.
+
+## NRaas empties or disposes the staff of a resort that is out (2027-01-01, Steam 1.67, PASS)
+- Cause [verified, decompiled Register and Overwatch]: NRaas takes a post that is not in the world for a deleted one. Register's
+  `ServicePoolCleanup` disposes the hired Sim as "Too Many", and every NRaas Sim disposal swaps his record for an empty one. EA's next pass hires
+  a stranger. Seen in game: `hired=...DCC0 uniform=1`, then `hired=0 uniform=-1`, then another Sim.
+- Fix (`CloudedResortStaff.cs`): the record of every post that is out is remembered (`sRsfRec`) and put back on a staffing pass, a move and the
+  page-in. `Service.IsSimAssignedTask` answers yes for a Sim hired for a post that is out, so Register leaves him alone.
+- `resortstaff-keep-ip`: the page-out waits up to 1200 s (guests and visitors on the lot refuse it), the game is paused while the lot is out (a
+  visitor paged it in after 10 s), NRaas Register's clean-up is called twice while the lot is out (skipped without NRaas), and the post is hired
+  again after the load.
+- Why hired again: Overwatch's `CleanupServicePools` empties every record with nobody on shift at each world load, on loaded lots too. That is not
+  clouding. It has its own fix on `main` (PR #2411, `staffkeep`).
+- Result: all steps PASS. Same Sim and uniform while out, after the page-in, and after save and load. The job itself is marked FAIL for one
+  script error file: an NRaas ErrorTrap correction list of destroyed doors, without an exception.
+- Not tested: EA 1.69; a resort that is already out when Overwatch's load step runs; bar posts as the post under test.

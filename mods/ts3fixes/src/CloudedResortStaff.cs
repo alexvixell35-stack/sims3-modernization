@@ -26,14 +26,39 @@ namespace Ts3Fixes
             if (sRsfInfo == null) { DiagLine("resortstaff: ResortWorker.mWorkerInfo not found, hooks off"); return; }
             Patch(typeof(ResortWorker), "UnregisterObject", new Type[] { typeof(ObjectGuid) }, typeof(RsfIdHook), "UnregisterHook", "UnregisterOrig");
             Patch(typeof(ResortWorker), "UnregisterObject", new Type[] { typeof(GameObject) }, typeof(RsfObjectHook), "DisposeHook", "DisposeOrig");
+            Patch(typeof(Service), "IsSimAssignedTask", new Type[] { typeof(SimDescription) }, typeof(RsfTaskHook), "TaskHook", "TaskOrig");
         }
 
         // world load: the lots left out, with the ids of the mark; quit: nothing is out
         static void RsfWorld(bool born)
         {
-            sRsf.Clear(); sRsfKept = sRsfMoved = sRsfGone = sRsfHeld = 0;
+            sRsf.Clear(); sRsfRec.Clear(); sRsfKept = sRsfMoved = sRsfGone = sRsfHeld = 0;
             int n = born ? CbCount() : 0;
             for (int i = 0; i < n; i++) { ulong lot = CloudedIc.Id(i); List<ulong> ids; sCiMark.TryGetValue(lot, out ids); sRsf.Out(lot, ids); }
+            if (born && RsfOn()) RsfNoteOut();
+        }
+
+        // The record of every post that is out, as it was. NRaas takes a missing post for a deleted one: Overwatch (world load) and every
+        // module's Sim disposal swap the record for an empty one, and Register disposes of the hired Sim (RsfTaskHook).
+        static readonly Dictionary<ulong, ResortWorker.WorkerInfo> sRsfRec = new Dictionary<ulong, ResortWorker.WorkerInfo>();
+
+        static void RsfNoteOut()
+        {
+            if (sRsf.Count == 0 && CbCount() == 0) return;
+            foreach (ResortWorker w in RsfServices())
+            {
+                Dictionary<ObjectGuid, ResortWorker.WorkerInfo> all = RsfRecords(w);
+                if (all == null) continue;
+                foreach (KeyValuePair<ObjectGuid, ResortWorker.WorkerInfo> e in all) if (GameObject.GetObject(e.Key) == null) sRsfRec[e.Key.Value] = e.Value;
+            }
+        }
+
+        static void RsfPutBack(Dictionary<ObjectGuid, ResortWorker.WorkerInfo> all, ObjectGuid id)
+        {
+            ResortWorker.WorkerInfo was, now;
+            if (!sRsfRec.TryGetValue(id.Value, out was) || !all.TryGetValue(id, out now) || now == was) return;
+            all[id] = was;
+            DiagLine("resortstaff: put back id=0x" + id.Value.ToString("X16") + " hired=0x" + was.DesiredSimDescriptionID.ToString("X16") + " over=0x" + now.DesiredSimDescriptionID.ToString("X16"));
         }
 
         static Dictionary<ObjectGuid, ResortWorker.WorkerInfo> RsfRecords(ResortWorker w)
@@ -60,6 +85,7 @@ namespace Ts3Fixes
             if (!RsfOn() || all == null || !all.TryGetValue(id, out info)) return false;   // off: EA only, no shift ended here
             RsfEndShift(w, info);
             bool keep = dispose ? sRsf.KeepOnDispose(id.Value) : sRsf.KeepOnPass(GameObject.GetObject(id) != null, CbCount() > 0);
+            if (keep && sRsfRec.ContainsKey(id.Value)) RsfPutBack(all, id); else if (keep) sRsfRec[id.Value] = info;
             bool mine = false;
             foreach (RsfHire h in sRsfHires.Values) if (h.Id == id.Value) mine = true;
             if (keep && (mine ? ++sRsfHeld : ++sRsfKept) <= 20) CbDiag("resortstaff: kept id=0x" + id.Value.ToString("X16") + " hired=0x" + info.DesiredSimDescriptionID.ToString("X16") + (dispose ? " drop" : " pass"));
@@ -83,8 +109,9 @@ namespace Ts3Fixes
             {
                 Dictionary<ObjectGuid, ResortWorker.WorkerInfo> all = RsfRecords(w);
                 ResortWorker.WorkerInfo old;
+                if (all != null) RsfPutBack(all, new ObjectGuid(from));
                 if (all == null || !ResortStaffCore.Move(all, new ObjectGuid(from), new ObjectGuid(to), out old)) continue;
-                sRsfMoved++;
+                sRsfMoved++; sRsfRec.Remove(from);
                 if (old != null) RsfEndShift(w, old);
                 GameObject g = GameObject.GetObject(new ObjectGuid(from));   // the id's new holder may be a post too: it gets its own empty record
                 if (g != null && g.ResortStaffedObjectComponent != null) w.RegisterObject(g);
@@ -98,6 +125,7 @@ namespace Ts3Fixes
         {
             RgPageIn(lot, whole);   // CloudedResortGuests.cs, own switch
             List<ulong> ids = sRsf.In(lot, whole, v => GameObject.GetObject(new ObjectGuid(v)) != null);
+            if (RsfOn()) RsfBackIn();
             if (ids.Count == 0 || !RsfOn()) return;
             try
             {
@@ -112,12 +140,34 @@ namespace Ts3Fixes
                         if (!all.TryGetValue(id, out info) || GameObject.GetObject(id) != null) continue;
                         RsfEndShift(w, info);
                         all.Remove(id);
+                        sRsfRec.Remove(v);
                         sRsfGone++;
                         DiagLine("resortstaff: object 0x" + v.ToString("X16") + " did not come back, record removed");
                     }
                 }
             }
             catch (Exception x) { DiagLine("resortstaff: page-in lot=0x" + lot.ToString("X16") + " threw " + x.GetType().Name); }
+        }
+
+        // posts that are in the world again: their own record, whatever replaced it meanwhile
+        static void RsfBackIn()
+        {
+            foreach (ulong v in new List<ulong>(sRsfRec.Keys))
+            {
+                ObjectGuid id = new ObjectGuid(v);
+                if (GameObject.GetObject(id) == null) continue;
+                foreach (ResortWorker w in RsfServices()) { Dictionary<ObjectGuid, ResortWorker.WorkerInfo> all = RsfRecords(w); if (all != null) RsfPutBack(all, id); }
+                sRsfRec.Remove(v);
+            }
+        }
+
+        // hired for a post that is out
+        static bool RsfHiredAway(SimDescription d)
+        {
+            if (d == null || sRsfRec.Count == 0 || !RsfOn()) return false;
+            foreach (KeyValuePair<ulong, ResortWorker.WorkerInfo> e in sRsfRec)
+                if (e.Value.DesiredSimDescriptionID == d.SimDescriptionId && GameObject.GetObject(new ObjectGuid(e.Key)) == null) return true;
+            return false;
         }
 
         // harness op "resort-staff": every record, for the before / out / after comparison
@@ -404,6 +454,13 @@ namespace Ts3Fixes
                 if (!RsfUnregister((ResortWorker)(object)this, ownerObjectID, false)) UnregisterOrig(ownerObjectID);
             }
             public void UnregisterOrig(ObjectGuid ownerObjectID) { }
+        }
+
+        // NRaas Register's pool clean-up asks this before it disposes of a resort worker whose post it does not find
+        public class RsfTaskHook
+        {
+            public bool TaskHook(SimDescription sim) { return TaskOrig(sim) || ((object)this is ResortWorker && RsfHiredAway(sim)); }
+            public bool TaskOrig(SimDescription sim) { return false; }
         }
 
         // only ResortStaffedObjectComponent.Dispose calls this overload: a sale, or our drop

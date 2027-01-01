@@ -41,9 +41,12 @@ const wiring = (s: Src): [string, boolean][] => {
     ['world load and quit', id.includes('static void CiResWorld(bool born)\n        {\n            RsfWorld(born);')],
     ['urn path', s['CloudedIdentityUrn.cs'].includes('if (isIn) { CiResPageIn(lot); RsfPageIn(lot, false); }')],
     ['Dispose is asked by id, the staffing pass by what is out', rs.includes('bool keep = dispose ? sRsf.KeepOnDispose(id.Value) : sRsf.KeepOnPass(GameObject.GetObject(id) != null, CbCount() > 0);')],
-    ['world change: forget, then note what the load left out', before(rs, 'sRsf.Clear(); sRsfKept', 'sCiMark.TryGetValue(lot, out ids); sRsf.Out(lot, ids);')],
+    ['world change: forget, then note what the load left out', before(rs, 'sRsf.Clear(); sRsfRec.Clear(); sRsfKept', 'sCiMark.TryGetValue(lot, out ids); sRsf.Out(lot, ids);')],
     ['page-in check: switch first, a record goes only without its object, its shift ended before', rs.includes('sRsf.In(lot, whole, v => GameObject.GetObject(new ObjectGuid(v)) != null);') && rs.includes('if (ids.Count == 0 || !RsfOn()) return;') && /if \(!all\.TryGetValue\(id, out info\) \|\| GameObject\.GetObject\(id\) != null\) continue;\s*RsfEndShift\(w, info\);\s*all\.Remove\(id\);/.test(rs)],
     ['a move ends the shift of the record it replaces', rs.includes('if (old != null) RsfEndShift(w, old);')],
+    ['records of posts that are out: forgotten at a world change, noted at load', rs.includes('sRsfRec.Clear();') && before(rs, 'sRsf.Out(lot, ids);', 'if (born && RsfOn()) RsfNoteOut();')],
+    ['a record a mod replaced comes back: pass, move, page-in', unreg.includes('if (keep && sRsfRec.ContainsKey(id.Value)) RsfPutBack(all, id); else if (keep) sRsfRec[id.Value] = info;') && before(rs, 'RsfPutBack(all, new ObjectGuid(from));', 'ResortStaffCore.Move(all') && before(rs, 'if (RsfOn()) RsfBackIn();', 'if (ids.Count == 0 || !RsfOn()) return;')],
+    ['a Sim hired for a post that is out counts as assigned, resort workers only', rs.includes('return TaskOrig(sim) || ((object)this is ResortWorker && RsfHiredAway(sim));')],
     ['hooks applied', s['CloudedBorn.cs'].includes('ApplyCloudedResortStaff();')],
   ];
 };
@@ -84,7 +87,7 @@ const WMUT: [string, string, string, string][] = [
   ['short page-in taken as whole', 'CloudedIdentity.cs', 'RsfPageIn(id, false);', 'RsfPageIn(id, true);'],
   ['broken drop names every object', 'CloudedRecloud.cs', 's.Vector.FindAll(o => RcObj(o) != null)', 's.Vector'],
   ['Dispose answered as a staffing pass', 'CloudedResortStaff.cs', 'bool keep = dispose ?', 'bool keep = !dispose ?'],
-  ['world quit keeps the lots', 'CloudedResortStaff.cs', 'sRsf.Clear(); sRsfKept', 'sRsfKept'],
+  ['world quit keeps the lots', 'CloudedResortStaff.cs', 'sRsf.Clear(); sRsfRec.Clear(); sRsfKept', 'sRsfRec.Clear(); sRsfKept'],
   ['world load notes no lots', 'CloudedResortStaff.cs', 'sRsf.Out(lot, ids);', ''],
   ['found reads inverted', 'CloudedResortStaff.cs', 'v => GameObject.GetObject(new ObjectGuid(v)) != null)', 'v => GameObject.GetObject(new ObjectGuid(v)) == null)'],
   ['switch off still removes records', 'CloudedResortStaff.cs', 'ids.Count == 0 || !RsfOn()', 'ids.Count == 0'],
