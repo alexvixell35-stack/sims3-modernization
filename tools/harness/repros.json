@@ -316930,7 +316930,7 @@
     "bug": "the gathering at a fire pit never ends for family and friends, and the next fire gathers nobody (docs/12729)",
     "fix": "ts3fixes SmallEnds.cs: firepitends (default on, EA bug fix), docs/12729",
     "save": "any world",
-    "note": "A pack with a fire pit installed, free ground on the home lot. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A pack with a fire pit installed, free ground on the home lot. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-06a and multi-04a).",
     "expect": "Two Sims of one household are made on the lot, near the pit. Fire on, fire out, fire on again, then an end as without the fix and the step after a load. off: somebody is still at the gathering, the pit is taken, the second fire gathers nobody, BROKEN. on: none of it, FIXED.",
     "switches": [
       "firepitends"
@@ -317172,7 +317172,7 @@
     "bug": "a parent rocks a child who is too hungry to sleep for ever (docs/12729)",
     "fix": "ts3fixes SmallEnds.cs: rockhungry (default on, EA bug fix), docs/12729",
     "save": "any world",
-    "note": "Generations (EP4) installed, free ground on the home lot. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Generations (EP4) installed, free ground on the home lot. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-06a and multi-04a).",
     "expect": "The loop step of the chair is asked for a tired toddler, fed and then very hungry, before and after the time of the chair. off: it does not end for the hungry one, BROKEN. on: it ends after the time and not before, FIXED. Both arms: the fed one gets the sleep order and is rocked on.",
     "switches": [
       "rockhungry"
@@ -317364,7 +317364,7 @@
     "bug": "riding a whole jumping course gives no Fun of its own (docs/12729)",
     "fix": "ts3fixes SmallEnds.cs: coursefun (default on, EA bug fix), docs/12729",
     "save": "any world",
-    "note": "Pets (EP5) installed, room for a horse jump on a far community lot and on one without jumps. Normal speed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, room for a horse jump on a far community lot and on one without jumps. Normal speed. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-06a and multi-04a).",
     "expect": "A rider and a horse are made, she mounts and rides the course for 15 minutes with Fun and Social set to 30, then it is cancelled. Every ride lifts both alike; the course's share is what Fun rises more. off: the course gives no Fun, share about 0, BROKEN. on: share about 10 (40 an hour), and the ride ends its gains itself after the cancel, FIXED. Needs that stand still: SETUP.",
     "switches": [
       "coursefun"
@@ -317644,7 +317644,7 @@
     "bug": "the wish for three romances at once never comes true (docs/12729)",
     "fix": "ts3fixes SmallEnds.cs: threeromances (default on, EA bug fix), docs/12729",
     "save": "any world",
-    "note": "Supernatural (EP7) installed. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Supernatural (EP7) installed. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-06a and multi-04a).",
     "expect": "A Sim with that wish promised gets two and then three romances, and the game retests promised wishes each time. off: open both times, BROKEN. on: fulfilled with three and not with two, FIXED.",
     "switches": [
       "threeromances"

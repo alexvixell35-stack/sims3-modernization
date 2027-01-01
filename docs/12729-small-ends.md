@@ -1,6 +1,6 @@
 # 12729. Four small ends the game forgets (2027-01-01)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/SmallEnds.cs` and `SmallEndsChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-06a and multi-04a). Sources `mods/ts3fixes/src/SmallEnds.cs` and `SmallEndsChecks.cs`. No tuning file changes, nothing new in a save.
 Four bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -34,3 +34,16 @@ Not covered: the wish is not offered to a Sim who already has three romances, as
 - The chair's loop is called with the time set by hand. Nobody sits in the chair, and the child is not carried.
 - The ride is real: mount, course, 15 minutes, cancel. The game lets the needs of a Sim run only near the player (the played family, its lot, the screen), so the test holds its rider in that state; before that her needs stood still with and without the fix. Every ride gives Fun and Social alike and the course's row has only Fun, so the test sets both to 30 and counts how much more Fun rises than Social: about 10 in 15 minutes with the fix, about 0 without. It goes over one jump, a copy of the bought one on a community lot without other jumps. The test reads that the ride ended its gains itself, before the game's clean-up. A reset, a jump sold during the ride and a rider who stops early by himself are not tested.
 - For the wish the game's own retest runs on a copy of the wish manager. How the slot empties and the points come is not tested.
+
+## Result (2027-01-01, run multi-06a, the other three multi-04a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `firepitends` | The first fire is out: a Sim is still at it and the pit counts as taken. A second fire gathers nobody | Both are free, and the second fire gathers them again |
+| `rockhungry` | A baby who is tired but too hungry to sleep: the rocking goes on even after its time | It ends when its time is over. A fed baby falls asleep in both |
+| `coursefun` | In 16 minutes of the course Fun and Social both rise by 5, what any ride gives | Fun rises by 9.9 more, of the 10.8 in the game's table. Breaking off ends the gain |
+| `threeromances` | The Sim has 3 romances and the wish for 3 stays open | It comes true with the third, not with the second |
+
+Forced: a real horse with a rider rode the course. The test kept the rider's needs running, as the game does for a family you play.
