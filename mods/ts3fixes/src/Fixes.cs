@@ -932,6 +932,7 @@ namespace Ts3Fixes
             ApplyPregReveal();  // PregReveal.cs (docs/5003): pregreveal, ON; swaps Pregnancy.HourlyCallback and ShowPregnancy.Definition.Test only when on at load
             ApplyTreehouseTrait();  // TreehouseTrait.cs (docs/5004): treehousetrait, ON; swaps Treehouse.TryForBaby.OnWooHooFinished only when on at load
             ApplyGroupieClear();  // GroupieClear.cs (docs/5006): groupieclear, ON; swaps GroupingSituation.OnParticipantRemoved only when on at load
+            ApplyTripFavFood();   // docs/2299 (TripFavFood.cs)
             try { Alloc87Sync(); } catch (Exception) { }  // docs/625: before any save loads, when the tuning turns them on
         }
 
@@ -3787,6 +3788,7 @@ namespace Ts3Fixes
                 case "townjobs": return Instantiator.kTownJobs;  // TownMatch.cs (docs/12385): story progression's job draw also weighs how the career suits the Sim, ON (better choice)
                 case "spjobatwork": return Instantiator.kSpJobAtWork;
                 case "sprecheck": return Instantiator.kSpRecheck;
+                case "tripfavfood": return Instantiator.kTripFavFood;  // TripFavFood.cs, docs/2299: the human favourite food of a Sim who became a vampire or mermaid on a trip is kept for the cure
                 case "sppensionprompt": return Instantiator.kSpPensionPrompt;
                 case "hhcleanupdup": return Instantiator.kHhCleanupDup;
                 case "virtualhomeshare": return Instantiator.kVirtualHomeShare;
