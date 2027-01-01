@@ -20,7 +20,9 @@ namespace Ts3Fixes
     // outfit and the interaction goes on. Fields Init sets before the throw (mInitMethod, mSim, mCategory, mIndex) are
     // already set. Any other exception, and a NullReferenceException with the outfit present, is rethrown. No cost on the
     // normal path (one try block). An EA bug fix: applies to every Sim (EA throws for household Sims too).
-    // Not fixed: a pregnant Sim whose normal Special list is not empty gets the wrong special outfit at that index (no throw).
+    // A pregnant Sim whose normal Special list is not empty gets the wrong special outfit at that index (no throw): fixed by
+    // specialoutfits (TailAndDew.cs, docs/12716), which keeps these outfits in the normal list. While that switch is on, the
+    // natural case above no longer comes here; this guard stays for it being off and for names already wrong in a save.
     // Counters [3985] missing outfits guarded, [3986] missing outfit with the switch off (EA throws), [3987] errors in the
     // guard (the original exception is rethrown).
     public static partial class Fixes

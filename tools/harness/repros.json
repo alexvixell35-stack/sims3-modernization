@@ -316926,6 +316926,893 @@
     }
   },
   {
+    "id": "specialoutfits-force",
+    "bug": "a Sim who first snorkelled while pregnant never gets the snorkel gear again (docs/12716)",
+    "fix": "ts3fixes TailAndDew.cs: specialoutfits (default on, EA bug fix), docs/12716",
+    "save": "any world",
+    "note": "Base game. A Sim is made for the test and taken away in the same step; she is never in the world. A second Sim is made beside the selected Sim for the change of clothes. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A pregnant Sim puts on a special outfit by its key. off: she keeps her clothes, BROKEN. on: she wears it, FIXED. Then: scuba gear before, snorkel gear during a pregnancy, then the birth, then an old save with three wrong names, and one of a waxed Sim. off: the snorkel gear is the scuba gear, during and after, and the wrong names stay, BROKEN. on: it is right both times, and only the right name is left, FIXED. Both arms: the body hair of the waxed Sim is kept. Last, shoes are put on all outfits in a pregnancy. off: the two special outfits are wrong, or the game throws ArgumentOutOfRangeException. on: no error, both are right.",
+    "switches": [
+      "specialoutfits"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "specialoutfits": false
+        },
+        "mustMatch": "\"specialoutfits\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpecialOutfitsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "Sim made True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpecialOutfitsCheck",
+          "args": [
+            "wear"
+          ]
+        },
+        "mustMatch": "pregnant shape True, change of clothes queued True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.SpecialOutfitsCheck",
+            "args": [
+              "worn"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"worn\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpecialOutfitsCheck",
+          "args": [
+            "worn"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpecialOutfitsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpecialOutfitsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "specialoutfits": true
+        },
+        "mustMatch": "\"specialoutfits\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpecialOutfitsCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "Sim made True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpecialOutfitsCheck",
+          "args": [
+            "wear"
+          ]
+        },
+        "mustMatch": "pregnant shape True, change of clothes queued True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.SpecialOutfitsCheck",
+            "args": [
+              "worn"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"worn\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpecialOutfitsCheck",
+          "args": [
+            "worn"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpecialOutfitsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpecialOutfitsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpecialOutfitsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "specialoutfits": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "specialoutfits worn (switch off): put on by its key while pregnant: change over True, suit worn False; verdict: BROKEN",
+          "specialoutfits force (switch off): made while pregnant: right outfit then False, after the birth False (name there True, scuba gear instead True), scuba gear right True, taken out in a pregnancy, list right True; old save: wrong names found 3, names left 4 of 4, the right one still right True, next dive right False; waxed Sim: names left 2 of 2, hair kept True, next dive right False; shoes put on all outfits while pregnant, two special ones made in the pregnancy: error none, both outfits right False; made before it: error ArgumentOutOfRangeException, both outfits right False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "specialoutfits worn (switch on): put on by its key while pregnant: change over True, suit worn True; verdict: FIXED",
+          "specialoutfits force (switch on): made while pregnant: right outfit then True, after the birth True (name there True, scuba gear instead False), scuba gear right True, taken out in a pregnancy, list right True; old save: wrong names found 3, names left 1 of 4, the right one still right True, next dive right True; waxed Sim: names left 1 of 2, hair kept True, next dive right True; shoes put on all outfits while pregnant, two special ones made in the pregnancy: error none, both outfits right True; made before it: error none, both outfits right True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "specialoutfits result (switch off): would 123510=1, done 123511=0, errors 123512=0"
+        ],
+        "noMatch": [
+          "specialoutfits result (switch off): would 123510=0, done 123511=0, errors 123512=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "specialoutfits worn (switch on): put on by its key while pregnant: change over True, suit worn True; verdict: FIXED",
+          "specialoutfits force (switch on): made while pregnant: right outfit then True, after the birth True (name there True, scuba gear instead False), scuba gear right True, taken out in a pregnancy, list right True; old save: wrong names found 3, names left 1 of 4, the right one still right True, next dive right True; waxed Sim: names left 1 of 2, hair kept True, next dive right True; shoes put on all outfits while pregnant, two special ones made in the pregnancy: error none, both outfits right True; made before it: error none, both outfits right True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "specialoutfits worn (switch on): put on by its key while pregnant: change over True, suit worn True; verdict: WRONG",
+          "specialoutfits force (switch on): made while pregnant: right outfit then True, after the birth True (name there True, scuba gear instead False), scuba gear right True, taken out in a pregnancy, list right True; old save: wrong names found 3, names left 1 of 4, the right one still right True, next dive right True; waxed Sim: names left 1 of 2, hair kept True, next dive right True; shoes put on all outfits while pregnant, two special ones made in the pregnancy: error none, both outfits right True; made before it: error none, both outfits right True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "specialoutfits result (switch on): would 123510=0, done 123511=1, errors 123512=0"
+        ],
+        "noMatch": [
+          "specialoutfits result (switch on): would 123510=0, done 123511=1, errors 123512=2",
+          "specialoutfits result (switch on): would 123510=0, done 123511=0, errors 123512=0"
+        ]
+      },
+      "Sim made True": {
+        "match": [
+          "specialoutfits make (switch off): Sim made True"
+        ],
+        "noMatch": [
+          "specialoutfits make (switch off): not found"
+        ]
+      },
+      "pregnant shape True, change of clothes queued True": {
+        "match": [
+          "specialoutfits wear (switch off): pregnant shape True, change of clothes queued True"
+        ],
+        "noMatch": [
+          "specialoutfits wear (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tailcolour-force",
+    "bug": "a mermaid with a colour moodlet keeps her legs in the water (docs/12716)",
+    "fix": "ts3fixes TailAndDew.cs: tailcolour (default on, EA bug fix), docs/12716",
+    "save": "any world",
+    "note": "Island Paradise (EP10) and Into the Future (EP11, the pink moodlet) installed. A mermaid is made beside the selected Sim. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A mermaid gets the pink moodlet and then her tail. off: she is thought to wear it, but her legs are there, BROKEN. on: the tail is there, in the colour, FIXED. Both arms: she is coloured and without tail again on land.",
+    "switches": [
+      "tailcolour"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tailcolour": false
+        },
+        "mustMatch": "\"tailcolour\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TailColourCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "mermaid True, tail outfit there True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TailColourCheck",
+          "args": [
+            "colour"
+          ]
+        },
+        "mustMatch": "outfit pending False, moodlet given True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.TailColourCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TailColourCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TailColourCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tailcolour": true
+        },
+        "mustMatch": "\"tailcolour\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TailColourCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "mermaid True, tail outfit there True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TailColourCheck",
+          "args": [
+            "colour"
+          ]
+        },
+        "mustMatch": "outfit pending False, moodlet given True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.TailColourCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TailColourCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TailColourCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TailColourCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tailcolour": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "tailcolour look (switch off): in the water: the game thinks she wears the tail True, tail seen False, in the colour True; on land again without tail, in the colour True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "tailcolour look (switch on): in the water: the game thinks she wears the tail True, tail seen True, in the colour True; on land again without tail, in the colour True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tailcolour result (switch off): would 123520=1, done 123521=0, errors 123522=0"
+        ],
+        "noMatch": [
+          "tailcolour result (switch off): would 123520=0, done 123521=0, errors 123522=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "tailcolour look (switch on): in the water: the game thinks she wears the tail True, tail seen True, in the colour True; on land again without tail, in the colour True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "tailcolour look (switch on): in the water: the game thinks she wears the tail True, tail seen True, in the colour True; on land again without tail, in the colour True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "tailcolour result (switch on): would 123520=0, done 123521=1, errors 123522=0"
+        ],
+        "noMatch": [
+          "tailcolour result (switch on): would 123520=0, done 123521=1, errors 123522=2",
+          "tailcolour result (switch on): would 123520=0, done 123521=0, errors 123522=0"
+        ]
+      },
+      "mermaid True, tail outfit there True": {
+        "match": [
+          "tailcolour make (switch off): mermaid True, tail outfit there True"
+        ],
+        "noMatch": [
+          "tailcolour make (switch off): not found"
+        ]
+      },
+      "outfit pending False, moodlet given True": {
+        "match": [
+          "tailcolour colour (switch off): outfit pending False, moodlet given True"
+        ],
+        "noMatch": [
+          "tailcolour colour (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "thunderonce-force",
+    "bug": "thunder startles each pet as many times as there are pets at home (docs/12716)",
+    "fix": "ts3fixes TailAndDew.cs: thunderonce (default on, EA bug fix), docs/12716",
+    "save": "any world",
+    "note": "Pets (EP5) and Seasons (EP8) installed. Three cats are made on the home lot of the selected Sim. Rain is not needed. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Three thunders are counted, then one that startles for sure. off: as many startle checks for the lot as there are animals, BROKEN. on: one, FIXED. Both arms: the sure thunder startles some.",
+    "switches": [
+      "thunderonce"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "thunderonce": false
+        },
+        "mustMatch": "\"thunderonce\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ThunderOnceCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "cats made 3",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ThunderOnceCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ThunderOnceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "thunderonce": true
+        },
+        "mustMatch": "\"thunderonce\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ThunderOnceCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "cats made 3",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ThunderOnceCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ThunderOnceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ThunderOnceCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "thunderonce": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "thunderonce force (switch off): as many as animals True; a sure thunder startles some True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "thunderonce force (switch on): startle checks for the lot in one thunder 1.0, as many as animals False; a sure thunder startles some True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "thunderonce result (switch off): would 123530=1, done 123531=0, errors 123532=0"
+        ],
+        "noMatch": [
+          "thunderonce result (switch off): would 123530=0, done 123531=0, errors 123532=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "thunderonce force (switch on): startle checks for the lot in one thunder 1.0, as many as animals False; a sure thunder startles some True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "thunderonce force (switch on): startle checks for the lot in one thunder 1.0, as many as animals False; a sure thunder startles some True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "thunderonce result (switch on): would 123530=0, done 123531=1, errors 123532=0"
+        ],
+        "noMatch": [
+          "thunderonce result (switch on): would 123530=0, done 123531=1, errors 123532=2",
+          "thunderonce result (switch on): would 123530=0, done 123531=0, errors 123532=0"
+        ]
+      },
+      "cats made 3": {
+        "match": [
+          "thunderonce make (switch off): cats made 3"
+        ],
+        "noMatch": [
+          "thunderonce make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

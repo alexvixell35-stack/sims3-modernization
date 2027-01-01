@@ -1074,6 +1074,7 @@ namespace Ts3Fixes
                 case "spclonedict": return EpJoin(EpLive(typeof(BSpBigHook), 2), EpLive(typeof(BSpSmallHook), 2));
                 case "spcollectnull": return EpLive(typeof(BSpCollectHook), 1, "sCoLot", sCoLot, null, "sCoHh", sCoHh, null, "sCoSim", sCoSim, null, "sCoAll", sCoAll, null);
                 case "spcreatemovein": return EpLive(typeof(BSpComboHook), 1, "sCmSpec", sCmSpec, null, "sCmLot", sCmLot, typeof(ulong));
+                case "specialoutfits": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ThoCheckHook), 0), EpLive(typeof(TlcHook), 0)), EpLive(typeof(WsoHook), 0)), EpLive(typeof(WsoSimHook), 0));
                 case "speedlockowner": return EpLive(typeof(BbLockHook), 3, "sBbOn", sBbOn, typeof(bool), "sBbOn", sBbOn, "static");
                 case "speedrecalclock": return EpLive(typeof(GfRecalcHook), 1, "sGfSetSpeed", sGfSetSpeed, 2);
                 case "speedskiplevel": return EpLive(typeof(GfSpeedHook), 1);
@@ -1138,6 +1139,7 @@ namespace Ts3Fixes
                 case "synctime": return EpLive(typeof(SfHook), 1);
                 case "tagjigleak": return EpJoin(EpLive(typeof(TjlHook), 0), EpLive(typeof(TusRunHook), 0, "sTutorFirst", sTutorFirst, null));
                 case "tagunseen": return EpLive(typeof(TagLoopHook), 2);
+                case "tailcolour": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ThoCheckHook), 0), EpLive(typeof(TlcHook), 0)), EpLive(typeof(WsoHook), 0)), EpLive(typeof(WsoSimHook), 0));
                 case "takeallrefused": return EpLive(typeof(TarHook), 1, "sTarSim", sTarSim, null);
                 case "takeariskguard": return EpLive(typeof(TakeARiskHook), 1);
                 case "talkoccupationchance": return EpLive(typeof(BTaoHook), 1);
@@ -1150,6 +1152,7 @@ namespace Ts3Fixes
                 case "tendskip": return EpLive(typeof(TsRouteHook), 0);
                 case "tendskiphh": return EpLive(typeof(TsRouteHook), 0);
                 case "termlenguard": return EpLive(typeof(TlCourseHook), 2);
+                case "thunderonce": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ThoCheckHook), 0), EpLive(typeof(TlcHook), 0)), EpLive(typeof(WsoHook), 0)), EpLive(typeof(WsoSimHook), 0));
                 case "tileguard": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TgCreateHook), 0), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
                 case "tileguardhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TgCreateHook), 0), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
                 case "timeralarmleak": return EpLive(typeof(W86TimerHook), 1);
