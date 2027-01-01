@@ -330015,7 +330015,7 @@
     "bug": "a deadline is an hour of one world's clock. The game notes it at the departure and forgets to hand it over; in the new world every opportunity gets its full time again and it runs there, while the clock at home stands still (docs/10703)",
     "fix": "ts3fixes OppDeadline.cs: oppdeadlinetrip (default on, EA bug fix), docs/10703",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim takes an opportunity with a deadline, without a fixed place, and goes on a trip that is longer than the deadline. It runs out abroad and counts as failed, and at home it is gone as well, although there no hour has passed. The other way round an opportunity from the trip starts with its full time again at home. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: A Sim takes an opportunity with a deadline, without a fixed place, and goes on a trip that is longer than the deadline. It runs out abroad and counts as failed, and at home it is gone as well, although there no hour has passed. The other way round an opportunity from the trip starts with its full time again at home. Built 2026-12-22 from code, not yet run in game. Added 2027-01-01, on arm only, after the trips: the same opportunity on a later trip does not get an old deadline, and the notes go when another save is loaded.",
     "expect": "off: 'verdict: BROKEN' (would 94090 up). on: 'verdict: FIXED' (fixed 94091 up). errors 94092 = 0.",
     "switches": [
       "oppdeadlinetrip"
@@ -330402,6 +330402,30 @@
         "note": "on arm: undo the setup"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppdeadlinetripCheck",
+          "args": [
+            "again"
+          ]
+        },
+        "mustMatch": "oppdeadlinetrip again result \\(switch on\\): .*verdict: FIXED",
+        "max": 600,
+        "note": "the same opportunity again on a later trip: not the old deadline"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppdeadlinetripCheck",
+          "args": [
+            "quit"
+          ]
+        },
+        "mustMatch": "oppdeadlinetrip quit result \\(switch on\\): .*verdict: FIXED",
+        "max": 600,
+        "note": "the notes stay on the way to a trip and go for another save"
+      },
+      {
         "cmd": "patches",
         "args": {
           "oppdeadlinetrip": true
@@ -330477,6 +330501,24 @@
           "oppdeadlinetrip result (switch off): would 94090=1, fixed 94091=0, errors 94092=0",
           "oppdeadlinetrip result (switch on): would 94090=1, fixed 94091=1, errors 94092=2",
           "oppdeadlinetrip result (switch on): would 94090=1, fixed 94091=0, errors 94092=0"
+        ]
+      },
+      "oppdeadlinetrip again result \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "oppdeadlinetrip again result (switch on): Name begun abroad with 2 days left, noted here 1 day ago before an earlier trip: old note still there False, days left at home 2; verdict: FIXED"
+        ],
+        "noMatch": [
+          "oppdeadlinetrip again result (switch on): Name begun abroad with 2 days left, noted here 1 day ago before an earlier trip: old note still there True, days left at home -1; verdict: BROKEN",
+          "oppdeadlinetrip again result (switch on): skipped: not at home"
+        ]
+      },
+      "oppdeadlinetrip quit result \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "oppdeadlinetrip quit result (switch on): notes kept on the way to a trip (flag seen True) True, left for another save 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "oppdeadlinetrip quit result (switch on): notes kept on the way to a trip (flag seen True) True, left for another save 2; verdict: BROKEN",
+          "oppdeadlinetrip quit result (switch on): skipped: our step at the end of a world is not in"
         ]
       }
     }

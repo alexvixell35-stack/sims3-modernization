@@ -56,6 +56,27 @@ namespace Ts3Fixes
             if (!ShortcutOn("oppdeadlinetrip") || !OdtHave("oppdeadlinetrip", sOdtLoss, "Opportunity.mLossTime")) return;
             Patch(typeof(OpportunityManager), "StoreOpportunitiesForTravel", Type.EmptyTypes, typeof(OdtStoreHook), "StoreHook", "StoreOrig");
             Patch(typeof(OpportunityManager), "AcceptOpportunityFromTravel", new Type[] { typeof(OpportunityHistory.OpportunityExportInfo), typeof(Opportunity) }, typeof(OdtAcceptHook), "AcceptHook", "AcceptOrig");
+            World.OnWorldQuitEventHandler -= OdtWorldQuit;
+            World.OnWorldQuitEventHandler += OdtWorldQuit;
+            sOdtQuitIn = true;
+        }
+
+        static bool sOdtQuitIn;  // for the check
+
+        // Another save: the same family has the same ids there. Not on the way to or from a trip, nor to another town that is edited (also during
+        // a trip): the notes are needed on the other side.
+        static void OdtWorldQuit(object sender, EventArgs e)
+        {
+            if (GameStates.IsTravelling || GameStates.IsEditingOtherTown) return;
+            sOdtTimes.Clear(); sOdtFrom.Clear();
+        }
+
+        // What this Sim held here before an earlier trip counts no more: the same opportunity may come again, begun elsewhere.
+        static void OdtForget(OpportunityManager m, WorldName here)
+        {
+            string sim = m.Actor.SimDescription.SimDescriptionId + "|", at = "|" + (ulong)here;
+            foreach (string k in new List<string>(sOdtTimes.Keys))
+                if (k.StartsWith(sim, StringComparison.Ordinal) && k.EndsWith(at, StringComparison.Ordinal)) sOdtTimes.Remove(k);
         }
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
@@ -93,6 +114,7 @@ namespace Ts3Fixes
                     OpportunityManager m = (OpportunityManager)(object)this;
                     WorldName here = GameUtils.GetCurrentWorld();
                     long now = SimClock.CurrentTicks;
+                    OdtForget(m, here);
                     foreach (Opportunity o in m.List)
                     {
                         if (!OdtByClock(o.Timeout) || o.TimeoutTime.Ticks == 0) continue;
