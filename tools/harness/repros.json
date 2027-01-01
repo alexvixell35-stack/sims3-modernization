@@ -330627,8 +330627,8 @@
     "bug": "a Sim whose Botinitus runs out at work walks out of the shift to turn into a PlantSim (docs/10800)",
     "fix": "ts3fixes OccultAtWork.cs: botinitusatwork (default on, EA bug fix), docs/10800",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: BuffBotinitusMinorous.OnRemoval adds the change with critical priority. Its twin BuffPoisoned asks for the rabbit hole first. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 95009 up). on: 'verdict: FIXED' (fixed 95010 up). errors 95011 = 0.",
+    "note": "Case trace: BuffBotinitusMinorous.OnRemoval adds the change with critical priority. Its twin BuffPoisoned asks for the rabbit hole first. Built 2026-12-22 from code, not yet run in game. Ops dive and surfaced (1 Jan 2027, not yet run in game): SIMULATED dive; for the one call to EA the NPC's lot counts as a dive site and he as on its bed. EA's ScubaLotTests must refuse the change, else no case. Ops cure and cured (1 Jan 2027, not yet run in game), on arm only: SIMULATED cure in the science lab; EA's cure counts as his present action and its last two calls are made. Each case takes a Sim of its own, because the fix still looks after the Sim of the case before.",
+    "expect": "off: 'verdict: BROKEN' (would 95009 up). on: 'verdict: FIXED' (fixed 95010 up). errors 95011 = 0. Dive case, 8 game minutes after surfacing: off he never turns (BROKEN), on he does (FIXED). Cure case, on: EA queues the change and takes it out again, 8 game minutes later he is still human (FIXED).",
     "switches": [
       "botinitusatwork"
     ],
@@ -330695,6 +330695,49 @@
         "note": "off arm: undo the setup"
       },
       {
+        "cmd": "botinitusatwork_force",
+        "args": {
+          "op": "dive"
+        },
+        "waitS": 1,
+        "note": "off arm: the illness ends under water, then 8 game minutes",
+        "max": 700,
+        "until": {
+          "cmd": "botinitusatwork_force",
+          "args": {
+            "op": "surfaced"
+          },
+          "all": [
+            {
+              "path": "minutes",
+              "atLeast": 8
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "timeoutS": 60
+      },
+      {
+        "cmd": "botinitusatwork_force",
+        "args": {
+          "op": "surfaced"
+        },
+        "waitS": 1,
+        "note": "off arm: botinitusatwork dive case",
+        "max": 700,
+        "mustMatch": "botinitusatwork dive case \\(switch off\\).*errors 0\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "botinitusatwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: dive case undone",
+        "max": 700
+      },
+      {
         "cmd": "patches",
         "args": {
           "botinitusatwork": true
@@ -330745,6 +330788,92 @@
         },
         "waitS": 1,
         "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "botinitusatwork_force",
+        "args": {
+          "op": "dive"
+        },
+        "waitS": 1,
+        "note": "on arm: the illness ends under water, then 8 game minutes",
+        "max": 700,
+        "until": {
+          "cmd": "botinitusatwork_force",
+          "args": {
+            "op": "surfaced"
+          },
+          "all": [
+            {
+              "path": "minutes",
+              "atLeast": 8
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "timeoutS": 60
+      },
+      {
+        "cmd": "botinitusatwork_force",
+        "args": {
+          "op": "surfaced"
+        },
+        "waitS": 1,
+        "note": "on arm: botinitusatwork dive case",
+        "max": 700,
+        "mustMatch": "botinitusatwork dive case \\(switch on\\).*errors 0\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "botinitusatwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: dive case undone",
+        "max": 700
+      },
+      {
+        "cmd": "botinitusatwork_force",
+        "args": {
+          "op": "cure"
+        },
+        "waitS": 1,
+        "note": "on arm: the science lab cures the illness, then 8 game minutes",
+        "max": 700,
+        "until": {
+          "cmd": "botinitusatwork_force",
+          "args": {
+            "op": "cured"
+          },
+          "all": [
+            {
+              "path": "minutes",
+              "atLeast": 8
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "timeoutS": 60
+      },
+      {
+        "cmd": "botinitusatwork_force",
+        "args": {
+          "op": "cured"
+        },
+        "waitS": 1,
+        "note": "on arm: botinitusatwork cure case",
+        "max": 700,
+        "mustMatch": "botinitusatwork cure case \\(switch on\\).*errors 0\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "botinitusatwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: cure case undone",
+        "max": 700
       },
       {
         "cmd": "patches",
@@ -330822,6 +330951,33 @@
           "botinitusatwork result (switch off): would 95009=1, fixed 95010=0, errors 95011=0",
           "botinitusatwork result (switch on): would 95009=1, fixed 95010=1, errors 95011=2",
           "botinitusatwork result (switch on): would 95009=1, fixed 95010=0, errors 95011=0"
+        ]
+      },
+      "botinitusatwork dive case \\(switch off\\).*errors 0\\).*verdict: BROKEN": {
+        "match": [
+          "botinitusatwork dive case (switch off): 8 minutes after surfacing (EA's refusal under water: Special_ScubaTestsFailed, under water would +1, fixed +0, errors 0), he turns into a PlantSim False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "botinitusatwork dive case (switch on): 8 minutes after surfacing (EA's refusal under water: Special_ScubaTestsFailed, under water would +0, fixed +1, errors 0), he turns into a PlantSim True; verdict: FIXED",
+          "botinitusatwork dive case (switch off): 8 minutes after surfacing (EA's refusal under water: Special_ScubaTestsFailed, under water would +0, fixed +0, errors 1), he turns into a PlantSim True; verdict: NOBUG, errors"
+        ]
+      },
+      "botinitusatwork dive case \\(switch on\\).*errors 0\\).*verdict: FIXED": {
+        "match": [
+          "botinitusatwork dive case (switch on): 8 minutes after surfacing (EA's refusal under water: Special_ScubaTestsFailed, under water would +0, fixed +1, errors 0), he turns into a PlantSim True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "botinitusatwork dive case (switch off): 8 minutes after surfacing (EA's refusal under water: Special_ScubaTestsFailed, under water would +1, fixed +0, errors 0), he turns into a PlantSim False; verdict: BROKEN",
+          "botinitusatwork dive case (switch on): 8 minutes after surfacing (EA's refusal under water: Special_ScubaTestsFailed, under water would +0, fixed +0, errors 1), he turns into a PlantSim True; verdict: NOBUG, errors"
+        ]
+      },
+      "botinitusatwork cure case \\(switch on\\).*errors 0\\).*verdict: FIXED": {
+        "match": [
+          "botinitusatwork cure case (switch on): 8 minutes after the cure (EA queued the change True, left in the queue after the cure False, in the cure would +0, fixed +0, errors 0), he turns into a PlantSim False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "botinitusatwork cure case (switch on): 8 minutes after the cure (EA queued the change False, left in the queue after the cure False, in the cure would +0, fixed +1, errors 0), he turns into a PlantSim True; verdict: BROKEN",
+          "botinitusatwork cure case (switch on): 8 minutes after the cure (EA queued the change False, left in the queue after the cure False, in the cure would +0, fixed +0, errors 0), he turns into a PlantSim False; verdict: NOBUG"
         ]
       }
     }

@@ -7,6 +7,7 @@ using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Controllers;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Objects.RabbitHoles;
 using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
@@ -71,7 +72,14 @@ namespace Ts3Fixes
 
         // ---- after the shift ---------------------------------------------------------------------------------------------
 
-        // Looks every 5 minutes, as EA's own full-moon check does, until the Sim is out of the rabbit hole. Not kept in a save.
+        // Where EA's queue refuses the change and nobody looks at its answer: on the sea bed, on stage during a show, and with a fire on the lot.
+        static bool OawCannotNow(Sim s)
+        {
+            return s.IsOnDivingFloor || s.OccupationAsPerformanceCareer != null && s.OccupationAsPerformanceCareer.IsPerformingAShow || s.Autonomy != null && s.Autonomy.IsFireOnLot;
+        }
+
+        // Looks every 5 minutes, as EA's own full-moon check does, until the Sim is out of the rabbit hole (for the PlantSim: and up from a
+        // dive). Not kept in a save.
         static void OawAfter(Sim s, bool wolf, int slot)
         {
             AlarmManager.Global.AddAlarm(5f, TimeUnit.Minutes, delegate
@@ -79,7 +87,7 @@ namespace Ts3Fixes
                 try
                 {
                     if (s.HasBeenDestroyed || s.InteractionQueue == null || s.OccultManager == null) return;
-                    if (s.RabbitHoleCurrent != null) { OawAfter(s, wolf, slot); return; }
+                    if (s.RabbitHoleCurrent != null || !wolf && OawCannotNow(s)) { OawAfter(s, wolf, slot); return; }
                     if (wolf) OccultWerewolf.ForceTransformation(s);
                     else if (!s.OccultManager.HasAnyOccultType())
                         s.InteractionQueue.AddNext(Sim.BecomePlantSim.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.CriticalNPCBehavior), false, false));
@@ -130,7 +138,10 @@ namespace Ts3Fixes
         // Three kinds of action that EA adds from the clock, wherever the Sim is. Refused in a rabbit hole:
         //   the freak-out of the moonlight madness: nobody sees it; the moodlet and its next freak-outs stay;
         //   the vampire's turn: BuffVampireBite then gives the occult itself, EA's branch for a queue that says no;
-        //   the PlantSim's turn: comes when he is out.
+        //   the PlantSim's turn: comes when he is out. Also refused on the sea bed: EA's own test (ScubaLotTests) lets only diving actions
+        //   into the queue there, and BuffBotinitusMinorous never looks at the answer, so the turn was lost for good.
+        //   Not refused while he is being cured in the science lab: EA takes the illness away there and then takes the turn out of the queue
+        //   again. Refused, EA found nothing to take out, and the cured Sim turned later.
         static bool OawRefuse(InteractionInstance entry)
         {
             string sw;
@@ -142,7 +153,7 @@ namespace Ts3Fixes
             try
             {
                 Sim s = entry.InstanceActor;
-                if (s == null || s.RabbitHoleCurrent == null || !OawTry(sw, slot)) return false;
+                if (s == null || s.RabbitHoleCurrent == null && !(slot == kOawPlant && OawCannotNow(s)) || slot == kOawPlant && s.CurrentInteraction is ScienceLab.CurePlantSim || !OawTry(sw, slot)) return false;
                 if (slot == kOawPlant) OawAfter(s, false, slot);
                 OawDone(true, slot);
                 return true;

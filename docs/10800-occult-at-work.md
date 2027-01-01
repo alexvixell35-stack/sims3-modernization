@@ -9,7 +9,7 @@ shipped tuning.
 | `moonatwork` | on | 95000 / 95001 / 95002 | a werewolf in a rabbit hole changes when he has come out |
 | `lunacyatwork` | on | 95003 / 95004 / 95005 | the moonlight madness does not make a Sim walk out of work or school |
 | `biteatwork` | on | 95006 / 95007 / 95008 | a bitten Sim who turns in a rabbit hole becomes a vampire there |
-| `botinitusatwork` | on | 95009 / 95010 / 95011 | a Sim with Botinitus turns into a PlantSim after he has come out |
+| `botinitusatwork` | on | 95009 / 95010 / 95011 | a Sim with Botinitus turns into a PlantSim after he has come out, or up from a dive |
 | `zombiepickbusy` | on | 95012 / 95013 / 95014 | the full moon does not make a zombie of a Sim who is with somebody, or at work |
 
 95015-95029 are spare.
@@ -36,7 +36,7 @@ shipped tuning.
 
 - Cause: a Sim whose Botinitus runs out at work walks out of the shift to turn into a PlantSim
 - When: BuffBotinitusMinorous.OnRemoval adds the change with critical priority. Its twin BuffPoisoned asks for the rabbit hole first.
-- Fix: in a rabbit hole the change is not added; every 5 minutes it is looked whether he is out, and then he turns. This wait is not kept in a save: after a load in that time he stays human, as after EA's poison ivy.
+- Fix: in a rabbit hole the change is not added; every 5 minutes it is looked whether he is out, and then he turns. The same for a Sim on the sea bed when the illness ends (1 Jan 2027, not yet run in game): EA's queue takes only diving actions there, nobody looks at its answer, and the change was lost. It also waits for a performer on stage during a show and while there is a fire on the lot, where the queue refuses it too; these two have no test of their own. Only this change waits in these cases; the other switches still look at rabbit holes only. This wait is not kept in a save: after a load in that time he stays human, as after EA's poison ivy. Not while the science lab cures him (1 Jan 2027, not yet run in game): EA's cure takes the illness away, which adds the change, and then takes the change out of the queue. The fix refused it first, so EA found nothing and the cured Sim turned after all.
 
 ## zombiepickbusy
 
@@ -62,4 +62,6 @@ shipped tuning.
 ## Repros
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
-`verdict: BROKEN`, on `verdict: FIXED`, errors 0. The NPC does not really go to work: for the one call to EA his posture says that he is in a rabbit hole.
+`verdict: BROKEN`, on `verdict: FIXED`, errors 0. The NPC does not really go to work: for the one call to EA his posture says that he is in a rabbit hole. `botinitusatwork` has ops dive and surfaced (1 Jan 2027, not yet run in game): for the one call his lot counts as a dive
+site; 8 game minutes later the test looks whether he turns. A real dive is not made. Ops cure and cured (1 Jan 2027, not yet run in game; on arm only, EA has no fault here): the last two calls of EA's cure
+are made with the cure as his present action; 8 game minutes later he must still be human.
