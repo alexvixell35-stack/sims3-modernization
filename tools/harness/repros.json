@@ -316930,7 +316930,7 @@
     "bug": "a babysitter on duty is sent to the prom and rides in the limousine (docs/12743)",
     "fix": "ts3fixes PackDays.cs: promsitter (default on, EA bug fix), docs/12743",
     "save": "Baseline-SV",
-    "note": "Generations installed, a school in town. Sunset Valley, as for all three. No hour needed. Source PackDays.cs. Built 2027-01-01 from code, not yet run in game.",
+    "note": "Generations installed, a school in town. Sunset Valley, as for all three. No hour needed. Source PackDays.cs. Built 2027-01-01 from code, proven in game 2027-01-01 (multi-16a).",
     "expect": "Two test teens on the home lot, one at work as a babysitter. The game looks for prom guests and limousine riders. off: it takes both, BROKEN. on: only the other teen, and the babysitter when the teens are sent again while she is free, FIXED.",
     "switches": [
       "promsitter"
@@ -317207,7 +317207,7 @@
     "bug": "an allowed field trip is lost when the next school day is a snow day (docs/12743)",
     "fix": "ts3fixes PackDays.cs: tripsnow (default on, EA bug fix), docs/12743",
     "save": "Baseline-SV",
-    "note": "Generations installed, Seasons for the holiday. An elementary school and a place for field trips in town. Sunset Valley, as for all three. No hour or weather needed. Source PackDays.cs. Built 2027-01-01 from code, not yet run in game.",
+    "note": "Generations installed, Seasons for the holiday. An elementary school and a place for field trips in town. Sunset Valley, as for all three. No hour or weather needed. Source PackDays.cs. Built 2027-01-01 from code, proven in game 2027-01-01 (multi-16a).",
     "expect": "School starts four times for a test child with an allowed trip: two snow days, a holiday, an ordinary day. off: the trip is started while the child has no school, BROKEN. on: only on the ordinary day, FIXED.",
     "switches": [
       "tripsnow"
@@ -317484,7 +317484,7 @@
     "bug": "guests in an ordinary town bring dishes of the food synthesizer (docs/12743)",
     "fix": "ts3fixes PackDays.cs: guestfuturefood (default on, EA bug fix), docs/12743",
     "save": "Baseline-SV",
-    "note": "Into the Future installed. Sunset Valley, as for all three. Source PackDays.cs. Built 2027-01-01 from code, not yet run in game.",
+    "note": "Into the Future installed. Sunset Valley, as for all three. Source PackDays.cs. Built 2027-01-01 from code, proven in game 2027-01-01 (multi-16a).",
     "expect": "The game makes its list of dishes for a test guest without the Cooking skill and at level 1, and 40 dishes from the second. off: four dishes of the future in both lists and some among the 40, BROKEN. on: none, all others still there, FIXED.",
     "switches": [
       "guestfuturefood"

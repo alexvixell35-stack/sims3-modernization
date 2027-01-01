@@ -1,6 +1,6 @@
 # 12743. Prom evening, a snow day and food from the future (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/PackDays.cs`, check `PackDaysChecks.cs`. No tuning file changes, nothing new in a save. Three bugs of the game. Mutation run: skipped.
+Status: proven in game 2027-01-01 (forced run multi-16a). Source `mods/ts3fixes/src/PackDays.cs`, check `PackDaysChecks.cs`. No tuning file changes, nothing new in a save. Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -43,3 +43,15 @@ simler90's core has the same bodies for all of these methods.
 - `promsitter`: a prom of today is made without its notice and alarms, and the town list holds the test family only, so that no other teen is sent. One test teen gets the babysitter service, as the game does when she starts work. Then her work is taken away and the teens are sent a second time by hand: this shows that a free babysitter is not left out, not that the game asks her again after work. A whole babysitter's evening is not played.
 - `tripsnow`: the snow day is set by hand and the date of the next holiday is moved. The step half an hour later (`BeginFieldTrip`) is not run, because it sends a grown Sim of the town to the school. Judged is whether the alarm is set while the child has no school. In a season without a holiday the line says "holiday not tried".
 - `guestfuturefood`: the game's list twice, and 40 dishes made from it.
+
+## Result (2027-01-01, run multi-16a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `promsitter` | A babysitter on duty is sent to the prom and is on the list of the limousine | She is not. The other teen goes, and so does the same babysitter when she is free |
+| `tripsnow` | The field trip is started and lost on a snow day, a second snow day and a holiday | It waits each time and starts on the next school day |
+| `guestfuturefood` | Guests can bring 4 dishes of the future: 4 of 67, and 4 of 16 at Cooking level 1 | None. Bar snacks and dishes from abroad stay: 63 and 12 in the lists |
+
+Forced: the prom, the service and the school mornings were made by the test. Not shown: a whole babysitter's evening, and the bus trip itself.
