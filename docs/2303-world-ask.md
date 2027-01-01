@@ -8,8 +8,9 @@ Status: `[WorldAsk]` (`worldask.cpp`), on by default. Steam 1.67 only. Tested in
 world in neither list it goes through every folder with `.world` files, opens each file, reads which world it is (`0x5A2110`), compares it
 with the one asked for and forgets it. [disassembly] On the test PC that is 61 ms for each new world. [measured]
 
-A game with mods asks for many worlds at the first load: NRaas Traveler and others ask for each world they know, EA asks for the home world of
-each Sim of another town. In one load (Bridgeport) these questions took about 2.4 s together. [sampled]
+The game asks when it looks up a Sim of another town (`MiniSimDescription.Find`). In one load (Bridgeport) it asked for one or two new worlds,
+about 0.1 s together. [sampled] The same question in play is a hitch of 61 ms or more, once per world. The fix `worldinst` (docs/2087, not merged
+yet) asks ahead during the load to avoid that hitch; asking for all 29 worlds cost it 1.8 s there.
 
 ## 2. The fix
 
@@ -29,7 +30,7 @@ first miss.
 In game (Steam 1.67), every value of EA's world list and one made-up number, asked at the main menu, once with the switch off and once on:
 30 of 30 answers are the same. `world files: all read, 21 worlds`.
 
-In a test build with other fixes, the 29 questions of one fix at the end of a world load took 1,781 ms before and 94 ms after.
+In a test build in which `worldinst` asks for all 29 worlds at the end of the load, that step took 1,781 ms before and 94 ms after.
 
 ## 4. Not covered
 
