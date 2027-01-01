@@ -330023,6 +330023,41 @@
     ],
     "steps": [
       {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
         "cmd": "clock_hour",
         "args": {
           "hour": 10
@@ -330203,6 +330238,18 @@
         "note": "own on: only Energy (frozen by the lock) restored, Hygiene kept, kept 29613 up"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueMotiveLockCheck",
+          "args": [
+            "loaded"
+          ]
+        },
+        "mustMatch": "\\(switch on, own on\\): .*loaded inside [1-9]\\d*, after leaving 0; verdict: FIXED",
+        "max": 600,
+        "note": "on: a townsperson saved in a bar gets tired again after leaving"
+      },
+      {
         "cmd": "patches",
         "args": {
           "venuemotivelock": true,
@@ -330229,6 +330276,14 @@
       }
     ],
     "regexCases": {
+      "\\(switch on, own on\\): .*loaded inside [1-9]\\d*, after leaving 0; verdict: FIXED": {
+        "match": [
+          "venuemotivelock loaded (switch on, own on): a place with the lock True, a townsperson with both needs running True, a kind of lot without it True; standing still inside 2, after leaving 0; loaded inside 2, after leaving 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "venuemotivelock loaded (switch on, own on): a place with the lock True, a townsperson with both needs running True, a kind of lot without it True; standing still inside 2, after leaving 0; loaded inside 2, after leaving 2; verdict: BROKEN"
+        ]
+      },
       "\"venuemotivelock\":false": {
         "match": [
           "{\"venuemotivelock\":false,\"counters\":{}}"
