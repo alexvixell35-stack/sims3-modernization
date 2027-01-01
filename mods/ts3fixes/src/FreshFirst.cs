@@ -63,6 +63,26 @@ namespace Ts3Fixes
             if (gone != null) foreach (ulong id in gone) sFsqRepeat.Remove(id);
         }
 
+        // Out of view? A held Sim asks every 2 ticks: "not seen" is kept for 12 ticks (a third of a sim-minute). A Sim who comes into view is
+        // queued at most that much later. "Seen" is never kept. Ids and ticks only.
+        const int kErqKeepTicks = 12;
+        static readonly Dictionary<ulong, long> sErqUnseen = new Dictionary<ulong, long>();
+        static int sErqAsks, sErqKept;  // read by the checks
+
+        static void ErqWorldLoad() { sErqUnseen.Clear(); sErqAsks = 0; sErqKept = 0; }
+
+        static bool ErqOutOfView(Sim s)
+        {
+            sErqAsks++;
+            ulong id = s.ObjectId.Value;
+            long now = SimClock.CurrentTicks, at;
+            if (sErqUnseen.TryGetValue(id, out at) && now >= at && now - at < kErqKeepTicks) { sErqKept++; return true; }
+            if (SafeUfWhyCut(s) != 0) return false;
+            if (sErqUnseen.Count > 2000) sErqUnseen.Clear();  // Sims who left town
+            sErqUnseen[id] = now;
+            return true;
+        }
+
         // true: this idle Sim is not queued now; its own loop asks again
         static bool ErqHold(Autonomy a)
         {
@@ -73,7 +93,7 @@ namespace Ts3Fixes
                 float last = (float)sAutonomyLastTime.GetValue(a), since = SimClock.ElapsedTime(TimeUnit.Minutes) - last;
                 if (since >= Autonomy.AutonomyDelayNormal || !AutQueueCore.FoundNothing(since, a.TimeSinceInteractionQueueBecameEmpty, last != 0f)) return false;
                 Sim s = a.Actor;
-                if (s == null || s.HasBeenDestroyed || IsPlayerSim(s) || SafeUfWhyCut(s) != 0 || UnseenParkHook.ParkExempt(a, s)) return false;
+                if (s == null || s.HasBeenDestroyed || s.SimDescription == null || IsPlayerSim(s) || UnseenParkHook.ParkExempt(a, s) || !ErqOutOfView(s)) return false;
                 if (!ShortcutOn("emptyrest")) { c[kErqWould]++; return false; }
                 c[kErqWould + 1]++;
                 return true;

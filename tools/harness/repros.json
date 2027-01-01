@@ -317203,12 +317203,38 @@
         "note": "on arm"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EmptyRestCheck",
+          "args": [
+            "forget"
+          ]
+        },
+        "mustMatch": "kept answers dropped",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "the counts of the town's asks start at 0"
+      },
+      {
         "cmd": "set_speed",
         "args": {
           "speed": "normal"
         },
-        "waitS": 2,
+        "waitS": 20,
         "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EmptyRestCheck",
+          "args": [
+            "unseen"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "the kept answer 'not seen': kept, looked at anew after 12 ticks, count and time"
       },
       {
         "cmd": "reflect_call",
@@ -317253,10 +317279,13 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "emptyrest force (switch on): the one who just found nothing is queued again at once false, the one who finished something is queued true; verdict: FIXED"
+          "emptyrest force (switch on): the one who just found nothing is queued again at once false, the one who finished something is queued true; verdict: FIXED",
+          "emptyrest unseen (switch on): in the town so far 900 asks, 700 answered from memory; held True and again True, from memory 0 then 1, looked at anew after 12 ticks True, a Sim in view is noticed at once False, after 12 ticks True, 2000 asks within one tick (the old time is a lower bound) old/new 6000/900 us, new/old 900/6000 us, old with the lot worked out each time 15000 us, saved in the town at least 1695 us; verdict: FIXED"
         ],
         "noMatch": [
-          "emptyrest force (switch on): the one who just found nothing is queued again at once false, the one who finished something is queued true; verdict: WRONG"
+          "emptyrest force (switch on): the one who just found nothing is queued again at once false, the one who finished something is queued true; verdict: WRONG",
+          "emptyrest unseen (switch on): in the town so far 900 asks, 700 answered from memory; held True and again True, from memory 0 then 1, looked at anew after 12 ticks True, a Sim in view is noticed at once False, after 12 ticks False, 2000 asks within one tick (the old time is a lower bound) old/new 6000/900 us, new/old 900/6000 us, old with the lot worked out each time 15000 us, saved in the town at least 1695 us; verdict: WRONG",
+          "emptyrest unseen (switch on): in the town so far 900 asks, 0 answered from memory; held True and again True, from memory 0 then 1, looked at anew after 12 ticks True, a Sim in view is noticed at once False, after 12 ticks True, 2000 asks within one tick (the old time is a lower bound) old/new 6000/900 us, new/old 900/6000 us, old with the lot worked out each time 15000 us, saved in the town at least -405 us; verdict: NO GAIN IN TOWN"
         ]
       },
       "\\(switch on\\): .*errors \\d+=0\\b": {
@@ -317265,6 +317294,14 @@
         ],
         "noMatch": [
           "emptyrest result (switch on): would 120987=1, done 120988=1, errors 120989=2"
+        ]
+      },
+      "kept answers dropped": {
+        "match": [
+          "emptyrest forget (switch on): kept answers dropped"
+        ],
+        "noMatch": [
+          "emptyrest forget (switch on): failed: NullReferenceException"
         ]
       }
     }

@@ -66,7 +66,7 @@ namespace Ts3Fixes
         }
 
         // world load: the old world's manager and Sims are gone
-        static void AutQueueWorldLoad() { sAqStamp.Clear(); sAqHhStamped = 0; sAqRun = 0; sFsqRepeat.Clear(); sFsqRun = 0; }
+        static void AutQueueWorldLoad() { sAqStamp.Clear(); sAqHhStamped = 0; sAqRun = 0; sFsqRepeat.Clear(); sFsqRun = 0; ErqWorldLoad(); }
 
         public class AqMgrHook
         {

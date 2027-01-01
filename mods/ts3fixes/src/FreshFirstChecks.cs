@@ -42,6 +42,8 @@ namespace Ts3Fixes
             {
                 int[] c = PatchCounters();
                 if (what == "result") line += FsqCounts(w);
+                else if (what == "unseen") line += ErqSeenCheck();
+                else if (what == "forget") { ErqWorldLoad(); line += "kept answers dropped"; }
                 else
                 {
                     const BindingFlags f = BindingFlags.Static | BindingFlags.Instance | BindingFlags.NonPublic;
@@ -54,6 +56,66 @@ namespace Ts3Fixes
             catch (Exception ex) { line += "failed: " + ex.GetType().Name + " " + ex.Message; }
             DiagLine(line);
             return line;
+        }
+
+        // The old ask keeps part of its work for the rest of the tick (is the lot in view, the native table). All asks here fall in one tick, so
+        // the plain old time is a lower bound of what the game pays. newTick: the lot is worked out anew each time, as for the first Sim of a lot
+        // in a tick; Sims who share a lot pay less than that.
+        static uint ErqTime(Sim s, bool old, bool newTick)
+        {
+            uint t = SrcNowUs();
+            for (int i = 0; i < 2000; i++)
+                if (!old) ErqOutOfView(s);
+                else
+                {
+                    if (newTick) sUfLotTick = -1;
+                    SafeUfWhyCut(s);
+                }
+            return SrcNowUs() - t;
+        }
+
+        // The kept "not seen". The gain is judged by the town's own asks since "forget" and the lower bound of the old time. SIMULATED: the age of the mark and when the townsperson was searched last. Real: who can be seen.
+        static string ErqSeenCheck()
+        {
+            int asks = sErqAsks, hits = sErqKept;
+            string town = "in the town so far " + asks + " asks, " + hits + " answered from memory; ";
+            List<Autonomy> who = FsqTownies();
+            Sim me = Sim.ActiveActor;
+            if (who.Count == 0) return town + "no idle townsperson out of view; verdict: SETUP";
+            if (me == null || SafeUfWhyCut(me) == 0) return town + "no selected Sim in view; verdict: SETUP";
+            Autonomy a = who[0];
+            Sim s = a.Actor;
+            ulong id = s.ObjectId.Value, mine = me.ObjectId.Value;
+            object last = sAutonomyLastTime.GetValue(a);
+            long now = SimClock.CurrentTicks;
+            bool held, heldAgain, askedAgain, lateSeen, seen;
+            int first, second;
+            try
+            {
+                sAutonomyLastTime.SetValue(a, SimClock.ElapsedTime(TimeUnit.Minutes) - 1f);
+                sErqUnseen.Remove(id);
+                int k = sErqKept;
+                held = ErqHold(a); first = sErqKept - k;
+                heldAgain = ErqHold(a); second = sErqKept - k - first;
+                sErqUnseen[id] = now - kErqKeepTicks;
+                k = sErqKept;
+                askedAgain = ErqHold(a) && sErqKept == k;
+                // the selected Sim is in view: with a mark of 11 ticks ago it still counts as not seen, with one of 12 ticks ago no more
+                sErqUnseen[mine] = now - kErqKeepTicks + 1;
+                lateSeen = !ErqOutOfView(me);
+                sErqUnseen[mine] = now - kErqKeepTicks;
+                seen = !ErqOutOfView(me);
+            }
+            finally { sAutonomyLastTime.SetValue(a, last); sErqUnseen.Remove(mine); }
+            uint o1 = ErqTime(s, true, false), n1 = ErqTime(s, false, false), n2 = ErqTime(s, false, false), o2 = ErqTime(s, true, false), top = ErqTime(s, true, true);
+            long saved = (hits * (long)(o1 + o2) - asks * (long)(n1 + n2)) / 4000;  // less the look into the table that every ask pays
+            sErqAsks = asks;
+            sErqKept = hits;
+            bool right = held && heldAgain && first == 0 && second == 1 && askedAgain && seen;
+            return town + "held " + held + " and again " + heldAgain + ", from memory " + first + " then " + second + ", looked at anew after " + kErqKeepTicks + " ticks " + askedAgain
+                + ", a Sim in view is noticed at once " + lateSeen + ", after " + kErqKeepTicks + " ticks " + seen + ", 2000 asks within one tick (the old time is a lower bound) old/new " + o1 + "/" + n1 + " us, new/old " + n2 + "/" + o2
+                + " us, old with the lot worked out each time " + top + " us, saved in the town at least " + saved + " us; verdict: "
+                + (!right ? "WRONG" : hits == 0 || hits < asks / 10 ? "NO GAIN IN TOWN" : n1 >= o1 || n2 >= o2 || saved <= 0 ? "GAIN NOT SHOWN" : "FIXED");
         }
 
         static string FsqForce(object mgr, List<Autonomy> who, bool rest, int w, int[] c)
@@ -114,7 +176,7 @@ namespace Ts3Fixes
             {
                 int[] c = PatchCounters();
                 return "freshfirst waits: picks with something new " + c[kFsqWould + 3] + " (mean " + AqMean(c[kFsqWould + 4], c[kFsqWould + 3]) + "), repeats " + c[kFsqWould + 5] + " (mean "
-                    + AqMean(c[kFsqWould + 6], c[kFsqWould + 5]) + "), moved ahead " + c[kFsqWould + 1] + ", rests asked " + c[kErqWould + 1] + ", errors " + (c[kFsqWould + 2] + c[kErqWould + 2]);
+                    + AqMean(c[kFsqWould + 6], c[kFsqWould + 5]) + "), moved ahead " + c[kFsqWould + 1] + ", rests asked " + c[kErqWould + 1] + ", looks at the view asked " + sErqAsks + " from memory " + sErqKept + ", errors " + (c[kFsqWould + 2] + c[kErqWould + 2]);
             }
             return FsqCheck("freshfirst", kFsqWould, what);
         }
