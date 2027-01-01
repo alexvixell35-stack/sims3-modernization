@@ -34,7 +34,7 @@ moves no Sim. Source `mods/ts3fixes/src/WorkPushRetry.cs`, check `Fixes.WorkPush
   - he is no guest at a party (see below);
   - the queue holds no player-ordered entry (a selectable Sim's non-autonomous entry);
   - the work interaction's own test would pass (`IsAllowedToWork()` or `ShouldBeAtWork()`).
-- Repair (1 Jan 2027, not yet run in game): a guest at a party is not asked, only looked at again; when the party ends inside the window he is
+- Repair (1 Jan 2027, proven in game, run solo-1443r): a guest at a party is not asked, only looked at again; when the party ends inside the window he is
   asked then. EA's push first shows the notice that he has to leave and only then makes the entry, whose `Test` refuses a guest who is not
   selectable (`Party.IsGuestAtAParty`) [verified, decompiled]. Without this rule every re-ask showed the notice again, up to five times per
   guest at a party on the active household's lot. EA's own single notice stays.
