@@ -88,7 +88,9 @@ namespace Ts3Fixes
             int other = me.LotHome.GetObjects<IGameObject>(RmfBroken).Count;
             if (all.Length == 0 || other > 0) return "dishwashers " + all.Length + ", broken things at home " + other + "; verdict: SETUP";
             sRmfObject = all[all.Length - 1];
-            her.TraitManager.AddElement(TraitNames.Handy);  // no shocks, which are drawn by lot
+            her.TraitManager.RemoveAllElements();  // a full list refuses the trait without a word
+            her.TraitManager.AddElement(TraitNames.Handy);  // no shocks, which are drawn by lot and can kill
+            if (!her.HasTrait(TraitNames.Handy)) return "the test Sim did not get the Handy trait; verdict: SETUP";
             sRmfObject.Repairable.BreakObject(null, false);
             typeof(RepairableComponent).GetField("mRepairPercentageRemaining", kInstAll).SetValue(sRmfObject.Repairable, 0.2f);  // four fifths done, so that it is quick
             ChoSpot(her, sRmfObject.Position);
@@ -313,7 +315,8 @@ namespace Ts3Fixes
                     for (int i = 0; i < sims; i++) ok &= ChoWoman(me);
                     line += "test Sims ready " + ok + (ok ? "" : "; verdict: SETUP");
                 }
-                else if (sChoSims.Count < sims || sChoSims[0].HasBeenDestroyed) line += "\"make\" comes first; verdict: SETUP";
+                else if (sChoSims.Count < sims) line += "\"make\" comes first; verdict: SETUP";
+                else if (sChoSims[0].HasBeenDestroyed) line += "the test Sim is gone; verdict: SETUP";
                 else if (what == "look") line += RmfLook(me);
                 else if (what != "force") line += "unknown word; verdict: SETUP";
                 else line += slot == kRmf ? RmfForce(me) : slot == kGpk ? GpkForce(me) : slot == kCsq ? CsqForce(me) : SpwForce(me);
