@@ -17520,7 +17520,7 @@
       "from": 12690,
       "to": 12690,
       "by": "wishcounts",
-      "what": "countwishkept, perfectplants, ltwalreadydone",
+      "what": "countwishkept, perfectplants, ltwalreadydone, wishknownside",
       "at": "2026-12-31T12:00:00.000Z",
       "worktree": "<worktree>"
     },
@@ -17530,7 +17530,7 @@
       "from": 122620,
       "to": 122659,
       "by": "wishcounts",
-      "what": "countwishkept 122620-122622, perfectplants 122630-122632, ltwalreadydone 122640-122642",
+      "what": "countwishkept 122620-122622, perfectplants 122630-122632, ltwalreadydone 122640-122642, wishknownside 122650-122652",
       "at": "2026-12-31T12:00:00.000Z",
       "worktree": "<worktree>"
     }

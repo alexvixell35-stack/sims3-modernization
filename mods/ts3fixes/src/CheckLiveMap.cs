@@ -1331,6 +1331,7 @@ namespace Ts3Fixes
                 case "wishfullmoonhh": return EpLive(typeof(WcMoonHook), 1);
                 case "wishgolfrange": return EpLive(typeof(WcGolfHook), 1);
                 case "wishkillremove": return EpLive(typeof(WnlNodeHook), 0);
+                case "wishknownside": return EpJoin(EpJoin(EpLive(typeof(CwkHook), 2), EpLive(typeof(KnsHook), 3)), EpLive(typeof(LadHook), 0));
                 case "wishlifetimeload": return EpLive(typeof(WcLoadHook), 1);
                 case "wishlikingempty": return EpLive(typeof(WcLikingHook), 1);
                 case "wishmealsubject": return EpLive(typeof(WcMealHook), 2);

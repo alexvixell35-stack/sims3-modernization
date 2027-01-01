@@ -209,6 +209,69 @@ namespace Ts3Fixes
 
         public static object CountWishKeptCheck(string what) { return WcCheck("countwishkept", what, kCwk, CwkForce); }
 
+        // ---- wishknownside -------------------------------------------------------------------------------------------------
+        const uint kKnsEvil = 3168782846u, kKnsSnob = 2696082434u;  // "Find out $sim is evil", "Learn that $sim is a snob"
+
+        static string KnsAsk(ActiveDreamNode n) { return n.Test() == ActiveNodeBase.CheckResult.kBecomeActive ? "open" : "dropped"; }
+
+        static string KnsForce(string what, Sim me)
+        {
+            FieldInfo known = typeof(InformationLearnedAboutSim).GetField("TraitsKnown", kInstAll);
+            if (known == null) return "field of the known traits missing; verdict: SETUP";
+            SimDescription x = null;
+            bool evil = false;
+            List<TraitNames> seen = new List<TraitNames>();
+            foreach (Household h in Household.sHouseholdList)
+            {
+                if (h == me.Household || h.IsSpecialHousehold || h.LotHome == null) continue;
+                foreach (SimDescription d in h.SimDescriptions)
+                {
+                    evil = d.TraitManager.HasElement(TraitNames.Evil);
+                    if (!d.IsHuman || d.CreatedSim == null || !d.IsContactable || d.IsDead || d.TraitManager.CountVisibleTraits() < 3 || !evil && !d.TraitManager.HasElement(TraitNames.Snob)) continue;
+                    foreach (Trait t in d.TraitManager.List) if (t.IsVisible) seen.Add(t.Guid);
+                    x = d;
+                    break;
+                }
+                if (x != null) break;
+            }
+            if (x == null) return "no evil resident and no snob; verdict: SETUP";
+
+            TraitNames one = evil ? TraitNames.Evil : TraitNames.Snob;
+            Relationship pair = Relationship.Get(me.SimDescription, x, true);
+            InformationLearnedAboutSim mine = pair.InformationAbout(x), his = pair.InformationAbout(me.SimDescription);
+            object wasMine = known.GetValue(mine), wasHis = known.GetValue(his);
+            ActiveDreamNode a = null, b = null;
+            string mutual, iKnow, heKnows, iKnowOne, heKnowsOne, text;
+            try
+            {
+                ActiveNodeBase.NodeSubject who = ActiveNodeBase.NodeSubject.Create(DreamNodePrimitive.InputSubjectType.Sim, (IMiniSimDescription)x);
+                a = CwkWish(me, kCwkTraits, 2, who);
+                b = CwkWish(me, evil ? kKnsEvil : kKnsSnob, 0, who);
+                List<TraitNames> none = new List<TraitNames>();
+                known.SetValue(mine, none); known.SetValue(his, none);
+                mutual = KnsAsk(a) + "/" + KnsAsk(b);
+                known.SetValue(mine, new List<TraitNames>(seen));
+                iKnow = KnsAsk(a); iKnowOne = KnsAsk(b);
+                known.SetValue(mine, none); known.SetValue(his, new List<TraitNames>(seen));
+                heKnows = KnsAsk(a); heKnowsOne = KnsAsk(b);
+                a.InternalCount = 1f;
+                text = a.AmountCompleted;
+            }
+            finally
+            {
+                known.SetValue(mine, wasMine);
+                known.SetValue(his, wasHis);
+                if (a != null) a.RemoveListenerFromTracker();
+                if (b != null) b.RemoveListenerFromTracker();
+            }
+            bool right = iKnow == "dropped" && iKnowOne == "dropped" && heKnows == "open" && heKnowsOne == "open";
+            bool wrong = iKnow == "open" && iKnowOne == "open" && heKnows == "dropped" && heKnowsOne == "dropped";
+            return "two traits/one trait, nobody knows anything: " + mutual + "; the Sim knows all: " + iKnow + "/" + iKnowOne + "; only the other one knows all: " + heKnows + "/" + heKnowsOne + "; one learned is shown as " + text.Trim()
+                + WcVerdict(mutual != "open/open", right || wrong, wrong);
+        }
+
+        public static object WishKnownSideCheck(string what) { return WcCheck("wishknownside", what, kKns, KnsForce); }
+
         // ---- perfectplants -------------------------------------------------------------------------------------------------
         const uint kPplWish = 3631643856u;  // "*Have at least $n different perfect plants"
         static readonly List<Plant> sPplMade = new List<Plant>();

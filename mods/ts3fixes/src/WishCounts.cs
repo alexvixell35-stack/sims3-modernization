@@ -1,11 +1,15 @@
 using System;
 using System.Collections.Generic;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.DreamsAndPromises;
 using Sims3.Gameplay.EventSystem;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Objects.Gardening;
 using Sims3.Gameplay.Skills;
+using Sims3.Gameplay.Socializing;
+using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.UI.CAS;
 using Sims3.UI.Controller;
@@ -13,7 +17,7 @@ using DreamsAndPromisesDelegateFunctions = Sims3.Gameplay.Objects.DreamsAndPromi
 
 namespace Ts3Fixes
 {
-    // Three wishes that EA judges wrongly (docs/12690), each ON by default (EA bug). No tuning change, nothing new in a save. Every judge asks EA first and
+    // Wishes that EA judges wrongly (docs/12690), each switch ON by default (EA bug). No tuning change, nothing new in a save. Every judge asks EA first and
     // looks again only at the one wrong answer.
     public static partial class Fixes
     {
@@ -21,11 +25,16 @@ namespace Ts3Fixes
         const int kPpl = 122630;  // perfectplants: last plants that do not count (off) / counted (on) / errors
         const int kLad = 122640;  // ltwalreadydone: fulfilled wishes left open (off) / completed (on) / errors
 
+        const int kKns = 122650;  // wishknownside: wrong answers and wrong numbers shown (off) / put right (on) / errors
+
         static void ApplyWishCounts()
         {
             Type[] node = new Type[] { typeof(ActiveDreamNode) };
             Patch(typeof(DreamsAndPromisesDelegateFunctions), "LearnNTraitsAboutSimCheckFunction", node, typeof(CwkHook), "TraitsHook", "TraitsOrig");
             Patch(typeof(DreamsAndPromisesDelegateFunctions), "CatchNNewTypesOfFishCheckFunction", node, typeof(CwkHook), "FishHook", "FishOrig");
+            Patch(typeof(DreamsAndPromisesDelegateFunctions), "FindOutSimIsEvilCheckFunction", node, typeof(KnsHook), "EvilHook", "EvilOrig");
+            Patch(typeof(DreamsAndPromisesDelegateFunctions), "LearnSimIsASnobCheckFunction", node, typeof(KnsHook), "SnobHook", "SnobOrig");
+            Patch(typeof(DreamsAndPromisesDelegateFunctions), "LearnNTraitsAboutSimCountFunction", node, typeof(KnsHook), "TextHook", "TextOrig");
             Patch(typeof(DreamsAndPromisesDelegateFunctions), "HaveNDifferentPerfectPlantsFeedbackFunction", new Type[] { typeof(Event), typeof(ActiveDreamNode) }, typeof(PplHook), "PlantsHook", "PlantsOrig");
             if (sLtwPromises == null) AppliedLog().Add("ltwalreadydone: not found: DreamsAndPromisesManager.mPromiseNodes");
             else Patch(typeof(DreamsAndPromisesManager), "OnLifetimeWishChanged", Type.EmptyTypes, typeof(LadHook), "ChangedHook", "ChangedOrig");
@@ -53,7 +62,10 @@ namespace Ts3Fixes
                     if (node.Subject.mType != DreamNodePrimitive.InputSubjectType.Sim) return ea;
                     IMiniSimDescription x = node.Subject.SimDescription;
                     IMiniRelationship r = x == null ? null : node.Owner.SimDescription.GetMiniRelationship(x);
-                    enough = r != null && CwkEnough(r.KnownTraitsCount(x), node.NodeInstance.InputNumber, node.InternalCount, x.CountVisibleTraits());
+                    if (r == null) return ea;
+                    InformationLearnedAboutSim page = KnsPage(node);
+                    if (page != null && !ShortcutOn("wishknownside")) return ea;  // EA looked at the other Sim's page: nothing was counted twice
+                    enough = CwkEnough(page != null ? page.NumTraitsKnown() : r.KnownTraitsCount(x), node.NodeInstance.InputNumber, node.InternalCount, x.CountVisibleTraits());
                 }
                 if (!enough) return ea;
                 if (!ShortcutOn("countwishkept")) { c[kCwk]++; return ea; }
@@ -66,10 +78,81 @@ namespace Ts3Fixes
 
         public class CwkHook
         {
-            public static ActiveNodeBase.CheckResult TraitsHook(ActiveDreamNode node) { return CwkJudge(TraitsOrig(node), node, false); }
+            public static ActiveNodeBase.CheckResult TraitsHook(ActiveDreamNode node) { return CwkJudge(KnsTraits(TraitsOrig(node), node), node, false); }
             public static ActiveNodeBase.CheckResult TraitsOrig(ActiveDreamNode node) { return default(ActiveNodeBase.CheckResult); } // receives LearnNTraitsAboutSimCheckFunction
             public static ActiveNodeBase.CheckResult FishHook(ActiveDreamNode node) { return CwkJudge(FishOrig(node), node, true); }
             public static ActiveNodeBase.CheckResult FishOrig(ActiveDreamNode node) { return default(ActiveNodeBase.CheckResult); } // receives CatchNNewTypesOfFishCheckFunction
+        }
+
+        // ---- wishknownside -------------------------------------------------------------------------------------------------
+        // Relationship.KnownTraits(x) answers what X knows about the other Sim. The wishes "learn N traits about X", "find out X is evil" and "learn that X is a
+        // snob" ask it for what their owner knows about X. So they look at the wrong page. A mini relationship (X is in another world) has one page only, the right one.
+        static InformationLearnedAboutSim KnsPage(ActiveDreamNode node)
+        {
+            SimDescription x = node.Subject.SimDescription as SimDescription;
+            Relationship r = x == null ? null : node.Owner.SimDescription.GetMiniRelationship(x) as Relationship;
+            return r == null ? null : r.InformationAbout(x);
+        }
+
+        static ActiveNodeBase.CheckResult KnsAnswer(ActiveNodeBase.CheckResult ea, bool open)
+        {
+            ActiveNodeBase.CheckResult right = open ? ActiveNodeBase.CheckResult.kBecomeActive : ActiveNodeBase.CheckResult.kThrowAway;
+            if (right == ea) return ea;
+            if (!ShortcutOn("wishknownside")) { PatchCounters()[kKns]++; return ea; }
+            PatchCounters()[kKns + 1]++;
+            return right;
+        }
+
+        static ActiveNodeBase.CheckResult KnsTraits(ActiveNodeBase.CheckResult ea, ActiveDreamNode node)
+        {
+            try
+            {
+                if (node.Subject.mType != DreamNodePrimitive.InputSubjectType.Sim) return ea;
+                InformationLearnedAboutSim page = KnsPage(node);
+                if (page == null || !node.Subject.SimDescription.IsHuman) return ea;
+                return KnsAnswer(ea, page.NumTraitsKnown() + node.NodeInstance.InputNumber <= node.Subject.SimDescription.CountVisibleTraits());
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kKns + 2]++; return ea; }
+        }
+
+        static ActiveNodeBase.CheckResult KnsTrait(ActiveNodeBase.CheckResult ea, ActiveDreamNode node, TraitNames trait)
+        {
+            try
+            {
+                if (node.Subject.mType != DreamNodePrimitive.InputSubjectType.Sim) return ea;
+                InformationLearnedAboutSim page = KnsPage(node);
+                if (page == null || !node.Subject.SimDescription.HasTrait((ulong)trait)) return ea;
+                return KnsAnswer(ea, !page.KnowsTrait(trait));
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kKns + 2]++; return ea; }
+        }
+
+        public class KnsHook
+        {
+            public static ActiveNodeBase.CheckResult EvilHook(ActiveDreamNode node) { return KnsTrait(EvilOrig(node), node, TraitNames.Evil); }
+            public static ActiveNodeBase.CheckResult EvilOrig(ActiveDreamNode node) { return default(ActiveNodeBase.CheckResult); } // receives FindOutSimIsEvilCheckFunction
+            public static ActiveNodeBase.CheckResult SnobHook(ActiveDreamNode node) { return KnsTrait(SnobOrig(node), node, TraitNames.Snob); }
+            public static ActiveNodeBase.CheckResult SnobOrig(ActiveDreamNode node) { return default(ActiveNodeBase.CheckResult); } // receives LearnSimIsASnobCheckFunction
+
+            // "1/2" under the wish: EA shows what X knows about the owner. Shown here: what was learned since the wish began, which is what fulfils it.
+            public static string TextHook(ActiveDreamNode node)
+            {
+                string ea = TextOrig(node);
+                try
+                {
+                    if (node.Subject.mType != DreamNodePrimitive.InputSubjectType.Sim || KnsPage(node) == null) return ea;
+                    string right = Localization.LocalizeString("Gameplay/Objects/DreamsAndPromises/DreamsAndPromisesDelegateFunctions:GeneralProgressText", (int)node.InternalCount, node.NodeInstance.InputNumber);
+                    if (right == ea) return ea;
+                    if (!ShortcutOn("wishknownside")) { PatchCounters()[kKns]++; return ea; }
+                    PatchCounters()[kKns + 1]++;
+                    return right;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kKns + 2]++; return ea; }
+            }
+            public static string TextOrig(ActiveDreamNode node) { return null; } // receives LearnNTraitsAboutSimCountFunction
         }
 
         // ---- perfectplants -------------------------------------------------------------------------------------------------

@@ -1157,6 +1157,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCountWishKept value="True" />
     <kPerfectPlants value="True" />
     <kLtwAlreadyDone value="True" />
+    <kWishKnownSide value="True" />
     <kTownJobs value="True" />
     <kSpJobAtWork value="True" />
     <kSpRecheck value="True" />
