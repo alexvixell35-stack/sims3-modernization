@@ -316926,313 +316926,354 @@
     }
   },
   {
-    "id": "yarddoor-force",
-    "bug": "a visitor who is not greeted cannot pass the door of a walled front yard, so nobody gets to the bell (docs/12688)",
-    "fix": "ts3fixes YardDoor.cs: yarddoor (default on, EA bug fix), docs/12688",
-    "save": "any world",
-    "note": "The home lot has 5x5 free tiles, a mailbox and a house with a normal outer door. Source YardDoor.cs. Built 2026-12-31 from code, not yet run in game.",
-    "expect": "The game plans the walk of a stranger from the mailbox. off: no way into the yard, BROKEN. on: into the yard, FIXED. In both arms not into the house and not through a locked yard door. SETUP with the list of doors when the yard is not open air for the game.",
-    "switches": [
-      "yarddoor"
-    ],
-    "steps": [
-      {
-        "cmd": "make_household",
-        "args": {
-          "name": "Vale",
-          "funds": 32000,
-          "sims": [
-            {
-              "key": "a",
-              "first": "Ada",
-              "last": "Vale",
-              "age": "YoungAdult",
-              "gender": "Female",
-              "traits": [
-                "Artistic",
-                "Virtuoso"
-              ]
-            },
-            {
-              "key": "b",
-              "first": "Ben",
-              "last": "Vale",
-              "age": "YoungAdult",
-              "gender": "Male",
-              "traits": [
-                "Artistic",
-                "Virtuoso"
-              ]
-            }
-          ]
+      "id": "yarddoor-force",
+      "bug": "a visitor who is not greeted cannot pass the door of a walled front yard, so nobody gets to the bell (docs/12688)",
+      "fix": "ts3fixes YardDoor.cs: yarddoor (default on, EA bug fix), docs/12688",
+      "save": "any world",
+      "note": "The test builds a house and a walled yard on an empty home lot. Source YardDoor.cs. Built 2027-01-01 from code, not yet run in game.",
+      "expect": "The game plans the walk of a stranger from the mailbox. off: no way into the yard, BROKEN. on: into the yard, FIXED. In both arms not into the house and not through a locked yard door. SETUP with the list of doors when the yard is not open air for the game.",
+      "switches": [
+        "yarddoor"
+      ],
+      "steps": [
+        {
+          "cmd": "make_household",
+          "args": {
+            "name": "Vale",
+            "funds": 60000,
+            "sims": [
+              {
+                "key": "a",
+                "first": "Ada",
+                "last": "Vale",
+                "age": "YoungAdult",
+                "gender": "Female",
+                "traits": [
+                  "Artistic",
+                  "Virtuoso"
+                ]
+              },
+              {
+                "key": "b",
+                "first": "Ben",
+                "last": "Vale",
+                "age": "YoungAdult",
+                "gender": "Male",
+                "traits": [
+                  "Artistic",
+                  "Virtuoso"
+                ]
+              }
+            ],
+            "empty_lot": true
+          },
+          "setup": true,
+          "timeoutS": 300,
+          "waitS": 8,
+          "note": "a selected Sim on an empty home lot"
         },
-        "setup": true,
-        "timeoutS": 300,
-        "waitS": 8,
-        "note": "a selected Sim; a fresh town has none"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 12
+        {
+          "cmd": "clock_hour",
+          "args": {
+            "hour": 12
+          },
+          "waitS": 2,
+          "setup": true,
+          "note": "a time of day when visits are allowed"
         },
-        "waitS": 2,
-        "setup": true,
-        "note": "a time of day when visits are allowed"
-      },
-      {
-        "cmd": "build_layout",
-        "args": {
-          "map": [
-            "E E E",
-            "E X E",
-            "E E E"
-          ],
-          "house": true,
-          "margin": 0,
-          "roof": false,
-          "lights": 0
-        },
-        "waitS": 3,
-        "setup": true,
-        "until": {
+        {
           "cmd": "build_layout",
           "args": {
-            "result": true
+            "map": [
+              "E E E",
+              "E X E",
+              "E E E"
+            ],
+            "house": true,
+            "margin": 0,
+            "roof": true,
+            "lights": 0,
+            "origin": [
+              3,
+              3
+            ]
           },
-          "all": [
-            {
-              "path": "passed",
-              "equals": true
-            }
+          "waitS": 3,
+          "setup": true,
+          "until": {
+            "cmd": "build_layout",
+            "args": {
+              "result": true
+            },
+            "all": [
+              {
+                "path": "passed",
+                "equals": true
+              }
+            ],
+            "failOn": "error",
+            "everyS": 3,
+            "maxS": 300
+          },
+          "note": "the house: one roofed room with a real door"
+        },
+        {
+          "cmd": "build_layout",
+          "args": {
+            "map": [
+              "E E E",
+              "E X E",
+              "E E E"
+            ],
+            "house": true,
+            "margin": 0,
+            "roof": false,
+            "lights": 0,
+            "origin": [
+              10,
+              3
+            ]
+          },
+          "waitS": 3,
+          "setup": true,
+          "until": {
+            "cmd": "build_layout",
+            "args": {
+              "result": true
+            },
+            "all": [
+              {
+                "path": "passed",
+                "equals": true
+              }
+            ],
+            "failOn": "error",
+            "everyS": 3,
+            "maxS": 300
+          },
+          "note": "beside it a walled yard without a roof, with a real door"
+        },
+        {
+          "cmd": "patches",
+          "args": {
+            "yarddoor": false
+          },
+          "mustMatch": "\"yarddoor\":false",
+          "waitS": 1,
+          "timeoutS": 60,
+          "note": "arm off"
+        },
+        {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.YardDoorCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "mustMatch": "visitor made",
+          "max": 900,
+          "timeoutS": 60,
+          "note": "off arm set-up"
+        },
+        {
+          "cmd": "set_speed",
+          "args": {
+            "speed": "normal"
+          },
+          "waitS": 5,
+          "note": "time for it to happen"
+        },
+        {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.YardDoorCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+          "max": 900,
+          "timeoutS": 60,
+          "note": "off arm"
+        },
+        {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.YardDoorCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "mustMatch": "all taken away",
+          "max": 900,
+          "timeoutS": 60,
+          "note": "off arm set-up"
+        },
+        {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.YardDoorCheck",
+            "args": [
+              "result"
+            ]
+          },
+          "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+          "max": 900,
+          "timeoutS": 60,
+          "note": "off arm counters"
+        },
+        {
+          "cmd": "patches",
+          "args": {
+            "yarddoor": true
+          },
+          "mustMatch": "\"yarddoor\":true",
+          "waitS": 1,
+          "timeoutS": 60,
+          "note": "arm on"
+        },
+        {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.YardDoorCheck",
+            "args": [
+              "make"
+            ]
+          },
+          "mustMatch": "visitor made",
+          "max": 900,
+          "timeoutS": 60,
+          "note": "on arm set-up"
+        },
+        {
+          "cmd": "set_speed",
+          "args": {
+            "speed": "normal"
+          },
+          "waitS": 5,
+          "note": "time for it to happen"
+        },
+        {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.YardDoorCheck",
+            "args": [
+              "force"
+            ]
+          },
+          "mustMatch": "\\(switch on\\).*verdict: FIXED",
+          "max": 900,
+          "timeoutS": 60,
+          "note": "on arm"
+        },
+        {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.YardDoorCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "mustMatch": "all taken away",
+          "max": 900,
+          "timeoutS": 60,
+          "note": "on arm set-up"
+        },
+        {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.YardDoorCheck",
+            "args": [
+              "result"
+            ]
+          },
+          "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+          "max": 900,
+          "timeoutS": 60,
+          "note": "on arm counters"
+        }
+      ],
+      "cleanup": [
+        {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.YardDoorCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "max": 400,
+          "waitS": 3,
+          "note": "puts the forced state back"
+        },
+        {
+          "cmd": "patches",
+          "args": {
+            "yarddoor": true
+          },
+          "waitS": 1,
+          "note": "switch back to the default"
+        }
+      ],
+      "regexCases": {
+        "\\(switch off\\).*verdict: BROKEN": {
+          "match": [
+            "yarddoor force (switch off): yard door 0/5 light 0/0; not greeted True, family gets in True; visitor into the yard False, into the house False, through a locked yard door False; verdict: BROKEN"
           ],
-          "failOn": "error",
-          "everyS": 3,
-          "maxS": 300
-        },
-        "note": "a walled yard without a roof, with a real door, on the first free ground of the home lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "yarddoor": false
-        },
-        "mustMatch": "\"yarddoor\":false",
-        "waitS": 1,
-        "timeoutS": 60,
-        "note": "arm off"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.YardDoorCheck",
-          "args": [
-            "make"
+          "noMatch": [
+            "yarddoor force (switch on): yard door 0/5 light 0/0; not greeted True, family gets in True; visitor into the yard True, into the house False, through a locked yard door False; verdict: FIXED"
           ]
         },
-        "mustMatch": "visitor made",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "off arm set-up"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 5,
-        "note": "time for it to happen"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.YardDoorCheck",
-          "args": [
-            "force"
+        "\\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "yarddoor result (switch off): would 122560=1, done 122561=0, errors 122562=0"
+          ],
+          "noMatch": [
+            "yarddoor result (switch off): would 122560=0, done 122561=0, errors 122562=0"
           ]
         },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "off arm"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.YardDoorCheck",
-          "args": [
-            "clean"
+        "\\(switch on\\).*verdict: FIXED": {
+          "match": [
+            "yarddoor force (switch on): yard door 0/5 light 0/0; not greeted True, family gets in True; visitor into the yard True, into the house False, through a locked yard door False; verdict: FIXED"
+          ],
+          "noMatch": [
+            "yarddoor force (switch on): yard door 0/5 light 0/0; not greeted True, family gets in True; visitor into the yard True, into the house False, through a locked yard door False; verdict: WRONG"
           ]
         },
-        "mustMatch": "all taken away",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "off arm set-up"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.YardDoorCheck",
-          "args": [
-            "result"
+        "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+          "match": [
+            "yarddoor result (switch on): would 122560=0, done 122561=1, errors 122562=0"
+          ],
+          "noMatch": [
+            "yarddoor result (switch on): would 122560=0, done 122561=1, errors 122562=2",
+            "yarddoor result (switch on): would 122560=0, done 122561=0, errors 122562=0"
           ]
         },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "off arm counters"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "yarddoor": true
-        },
-        "mustMatch": "\"yarddoor\":true",
-        "waitS": 1,
-        "timeoutS": 60,
-        "note": "arm on"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.YardDoorCheck",
-          "args": [
-            "make"
+        "visitor made": {
+          "match": [
+            "yarddoor make (switch off): visitor made"
+          ],
+          "noMatch": [
+            "yarddoor make (switch off): not found"
           ]
         },
-        "mustMatch": "visitor made",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "on arm set-up"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 5,
-        "note": "time for it to happen"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.YardDoorCheck",
-          "args": [
-            "force"
+        "all taken away": {
+          "match": [
+            "yarddoor clean (switch off): all taken away"
+          ],
+          "noMatch": [
+            "yarddoor clean (switch off): not found"
           ]
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "on arm"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.YardDoorCheck",
-          "args": [
-            "clean"
-          ]
-        },
-        "mustMatch": "all taken away",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "on arm set-up"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.YardDoorCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
-        "max": 900,
-        "timeoutS": 60,
-        "note": "on arm counters"
+        }
       }
-    ],
-    "cleanup": [
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.YardDoorCheck",
-          "args": [
-            "clean"
-          ]
-        },
-        "max": 400,
-        "waitS": 3,
-        "note": "puts the forced state back"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "yarddoor": true
-        },
-        "waitS": 1,
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "yarddoor force (switch off): yard door 0/5 light 0/0; not greeted True, family gets in True; visitor into the yard False, into the house False, through a locked yard door False; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "yarddoor force (switch on): yard door 0/5 light 0/0; not greeted True, family gets in True; visitor into the yard True, into the house False, through a locked yard door False; verdict: FIXED"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "yarddoor result (switch off): would 122560=1, done 122561=0, errors 122562=0"
-        ],
-        "noMatch": [
-          "yarddoor result (switch off): would 122560=0, done 122561=0, errors 122562=0"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "yarddoor force (switch on): yard door 0/5 light 0/0; not greeted True, family gets in True; visitor into the yard True, into the house False, through a locked yard door False; verdict: FIXED"
-        ],
-        "noMatch": [
-          "yarddoor force (switch on): yard door 0/5 light 0/0; not greeted True, family gets in True; visitor into the yard True, into the house False, through a locked yard door False; verdict: WRONG"
-        ]
-      },
-      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
-        "match": [
-          "yarddoor result (switch on): would 122560=0, done 122561=1, errors 122562=0"
-        ],
-        "noMatch": [
-          "yarddoor result (switch on): would 122560=0, done 122561=1, errors 122562=2",
-          "yarddoor result (switch on): would 122560=0, done 122561=0, errors 122562=0"
-        ]
-      },
-      "visitor made": {
-        "match": [
-          "yarddoor make (switch off): visitor made"
-        ],
-        "noMatch": [
-          "yarddoor make (switch off): not found"
-        ]
-      },
-      "all taken away": {
-        "match": [
-          "yarddoor clean (switch off): all taken away"
-        ],
-        "noMatch": [
-          "yarddoor clean (switch off): not found"
-        ]
-      }
-    }
-  },
+    },
   {
     "id": "doorfallback-force",
     "bug": "a guest who cannot walk to the front door leaves although he stands on the lot (docs/12688)",
     "fix": "ts3fixes YardDoor.cs: doorfallback (default on, EA bug fix), docs/12688",
     "save": "any world",
-    "note": "The house has a door between two rooms, a mailbox and no call box, and somebody of the family is at home. Source YardDoor.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "The house has a door between two rooms, a mailbox and no call box, and somebody of the family is at home. Source YardDoor.cs. Built 2027-01-01 from code, not yet run in game.",
     "expect": "A stranger is ordered to visit a home whose front door she cannot reach. off: the visit ends, BROKEN. on: she waits outside to be let in and is not greeted, FIXED.",
     "switches": [
       "doorfallback"
