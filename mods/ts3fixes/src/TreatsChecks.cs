@@ -109,14 +109,32 @@ namespace Ts3Fixes
             typeof(Role).GetField("mSim", kInstAll).SetValue(role, sJpdHost.SimDescription);
             typeof(Role).GetField("mRoleGivingObject", kInstAll).SetValue(role, stage);
             sJpdHost.SimDescription.AssignedRole = role;
-            JpdMakeGlass glass = (JpdMakeGlass)Delegate.CreateDelegate(typeof(JpdMakeGlass), typeof(Bar).GetMethod("MakeGlass", BindingFlags.Static | BindingFlags.NonPublic));  // bind-ok
-            for (int i = 0; i < 2; i++) { IGlass g = glass(); g.SetHiddenFlags(HiddenFlags.Nothing); g.ParentToSlot(sJpdTray, BarTray.ContainmentSlots[i]); }
-            sJpdTray.ParentToSlot(sJpdHost, Sim.ContainmentSlots.RightHand);
+            JpdFill();
             me.BuffManager.RemoveElement(BuffNames.Juiced);
             me.InteractionQueue.CancelAllInteractions();
             sJpdBusy = Sim.WaitToBeTalkedTo.Singleton.CreateInstance(sJpdHost, me, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             me.InteractionQueue.AddNext(sJpdBusy);
             return "proprietor and three customers ready, glasses on the tray " + JpdGlasses(sJpdTray) + ", tray in hand " + (sJpdHost.GetObjectInRightHand() == sJpdTray);
+        }
+
+        // Two glasses on the tray, the tray in the hand. Asked again right before the round: a Sim who stands about puts away what is in the hand.
+        static void JpdFill()
+        {
+            if (sJpdTray == null || sJpdTray.HasBeenDestroyed)
+            {
+                sJpdTray = Sims3.Gameplay.GlobalFunctions.CreateObject("barTray", sJpdHost.Position, sJpdHost.Level, Vector3.UnitZ) as BarTray;
+                if (sJpdTray == null) return;
+                sTrtMade.Add(sJpdTray);
+            }
+            JpdMakeGlass glass = (JpdMakeGlass)Delegate.CreateDelegate(typeof(JpdMakeGlass), typeof(Bar).GetMethod("MakeGlass", BindingFlags.Static | BindingFlags.NonPublic));  // bind-ok
+            for (int i = 0; i < 2; i++)
+            {
+                if (sJpdTray.GetContainedObject(BarTray.ContainmentSlots[i]) != null) continue;
+                IGlass g = glass();
+                g.SetHiddenFlags(HiddenFlags.Nothing);
+                g.ParentToSlot(sJpdTray, BarTray.ContainmentSlots[i]);
+            }
+            if (sJpdHost.GetObjectInRightHand() != sJpdTray) sJpdTray.ParentToSlot(sJpdHost, Sim.ContainmentSlots.RightHand);
         }
 
         // Only a wait that still stands in the queue and is already tied to the tray, as the player finds it on the screen.
@@ -151,7 +169,9 @@ namespace Ts3Fixes
 
         static string JpdStart(Sim me)
         {
-            if (sJpdHost == null || sJpdTray == null || sJpdHost.GetObjectInRightHand() != sJpdTray || JpdGlasses(sJpdTray) != 2) return "the tray is not ready; verdict: SETUP";
+            if (sJpdHost == null || sJpdHost.HasBeenDestroyed) return "the proprietor is gone; verdict: SETUP";
+            JpdFill();
+            if (sJpdTray == null || sJpdHost.GetObjectInRightHand() != sJpdTray || JpdGlasses(sJpdTray) != 2) return "the tray is not ready: in hand " + (sJpdTray != null && sJpdHost.GetObjectInRightHand() == sJpdTray) + ", glasses " + (sJpdTray == null ? -1 : JpdGlasses(sJpdTray)) + "; verdict: SETUP";
             if (sJpdBuyers[0] != me || sJpdBusy == null || me.CurrentInteraction != sJpdBusy) return "the played Sim is not in the wait that keeps it busy; verdict: SETUP";
             Proprietor role = (Proprietor)sJpdHost.SimDescription.AssignedRole;
             Lot at = role.RoleGivingObject.LotCurrent;
