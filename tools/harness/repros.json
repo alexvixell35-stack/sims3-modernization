@@ -316930,7 +316930,7 @@
     "bug": "a Sim frightened while seated never reacts again (docs/12672)",
     "fix": "ts3fixes OverlayStuck.cs: overlaystuck (default on, EA bug fix), docs/12672",
     "save": "any world",
-    "note": "A grown Sim of the family awake at home, and a dining chair anywhere in town. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A grown Sim of the family awake at home, and a dining chair anywhere in town. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2384a).",
     "expect": "Seated, Terrified has no version. off: it stays in the list, arms and head stay in use, Cheer gets a thought bubble only, BROKEN. on: all free, Cheer gets the whole body, FIXED. The same some seconds later. cut: Terrified breaks off with a forced error, same outcome. leftover: a reaction that a reset left in the list, off: still there after Cheer began, BROKEN, on: gone, FIXED.",
     "switches": [
       "overlaystuck"
@@ -317267,7 +317267,7 @@
     "bug": "a Sim who talked in a group with busy hands never reacts with the whole body again (docs/12672)",
     "fix": "ts3fixes TalkHeadStuck.cs: talkheadstuck (default on, EA bug fix), docs/12672",
     "save": "any world",
-    "note": "A grown Sim of the family awake at home. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A grown Sim of the family awake at home. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2384a).",
     "expect": "The talk plays on the face with the head free before. off: when it is over the head is in use by nobody and Cheer gets the face only, BROKEN. on: the head is free, Cheer gets the whole body, FIXED.",
     "switches": [
       "talkheadstuck"

@@ -1,6 +1,6 @@
 # 12672. Sims that stop reacting (2026-12-31)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/OverlayStuck.cs` (with the hook), `TalkHeadStuck.cs`, checks in `OverlayStuckChecks.cs`; one line in `ReactOverlay.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2384a). Sources `mods/ts3fixes/src/OverlayStuck.cs` (with the hook), `TalkHeadStuck.cs`, checks in `OverlayStuckChecks.cs`; one line in `ReactOverlay.cs`. No tuning file changes, nothing new in a save.
 Two bugs of the game, the first with two causes. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -37,3 +37,16 @@ Not covered: a Sim whose body is already noted as in use by the first bug in a s
 ## Test
 
 `overlaystuck-force`: a Sim of the family gets the game's sitting posture on a real chair for the length of one call, then Terrified, then Cheer standing; read again some seconds later. `cut`: Terrified breaks off with an error, made by an empty row in the reaction table for the length of one call; this stands in for a real reset in the middle of a reaction, which was not forced. `left` and `leftover`: a list entry as a stuck reaction leaves it, the two calls that `Sim.DoReset` makes, then Cheer. `talkheadstuck-force`: the hands are set to busy, the Sim gets the game's talk reaction, and after its end Cheer.
+
+## Result (2027-01-01, run solo-2384a)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `overlaystuck` | Terrified while seated, no version for it | Stays listed, arms and head stay in use. The next Cheer is a thought bubble only, and the lock is still there some seconds later | All free, Cheer gets the whole body |
+| `overlaystuck` | Terrified breaks off with an error | The same lock | All free, Cheer gets the whole body |
+| `overlaystuck` | An entry left in the list by a reset | Still listed after Cheer began | Gone |
+| `talkheadstuck` | Group talk with busy arms, head free | Head in use by nobody afterwards, Cheer plays on the face only | Head free, Cheer gets the whole body |
+
+Forced. The error is made by hand in place of a real reset in the middle of a reaction, and the leftover entry is written by hand. Not seen in a natural run, and how often it happens in play was not counted.
