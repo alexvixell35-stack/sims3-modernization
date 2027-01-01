@@ -345,8 +345,8 @@ namespace Ts3Fixes
                 return "she is reset now; verdict: SETUP";
             }
             bool lost = sRpkSecond.HasBeenDestroyed, back = sRpkHit && RpkHome(sRpkSecond, me.LotHome);
-            string line = "she was reset with the second sample on the station " + sRpkHit + ", it is back in the house " + back;
-            return line + (lost || back ? HktVerdict(lost && !sRpkHit && c[kRpk] == 3, back && c[kRpk + 1] == 3) : " (doing " + HktDoing(she) + ", in a pocket " + sRpkSecond.InInventory + "); verdict: SETUP");
+            string line = "she was reset with the second sample on the station " + sRpkHit + ", it is back in the house " + back + (c[kRpk] + c[kRpk + 1] == 3 ? "" : ", pick-ups counted " + (c[kRpk] + c[kRpk + 1]));  // others in town pick things up too
+            return line + (lost || back ? HktVerdict(lost && !sRpkHit && c[kRpk] >= 3, back && c[kRpk + 1] >= 3) : " (doing " + HktDoing(she) + ", in a pocket " + sRpkSecond.InInventory + "); verdict: SETUP");
         }
 
         // ---- sculptworth
