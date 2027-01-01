@@ -330112,6 +330112,18 @@
         },
         "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
         "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AbsentqueryCheck",
+          "args": [
+            "first"
+          ]
+        },
+        "mustMatch": "first \\(switch on\\): ready True.*verdict: FIXED",
+        "max": 600,
+        "note": "the four hooks went in, before any other fix of the tuned list"
       }
     ],
     "cleanup": [
@@ -330125,6 +330137,15 @@
       }
     ],
     "regexCases": {
+      "first \\(switch on\\): ready True.*verdict: FIXED": {
+        "match": [
+          "absentquery first (switch on): ready True, searches hooked 4 of 4, place after the start of the list 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "absentquery first (switch on): ready False, searches hooked 2 of 4, place after the start of the list 19; verdict: BROKEN",
+          "absentquery first (switch on): ready True, searches hooked 4 of 4, place after the start of the list 19; verdict: BROKEN"
+        ]
+      },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
           "{\"line\": \"absentquery force (switch off): 800 searches found 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
@@ -330280,6 +330301,18 @@
         },
         "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
         "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LotlistsCheck",
+          "args": [
+            "first"
+          ]
+        },
+        "mustMatch": "first \\(switch on\\): searches ready True, call box ready True.*verdict: FIXED",
+        "max": 800,
+        "note": "the searches went in before any other fix of the tuned list, and the call box hook was accepted"
       }
     ],
     "cleanup": [
@@ -330323,6 +330356,16 @@
         ],
         "noMatch": [
           "lotlists result (switch on): would 120625=0, fixed 120626=1, errors 120627=1"
+        ]
+      },
+      "first \\(switch on\\): searches ready True, call box ready True.*verdict: FIXED": {
+        "match": [
+          "lotlists first (switch on): searches ready True, call box ready True; [absentquery first (switch on): ready True, searches hooked 4 of 4, place after the start of the list 1]; verdict: FIXED"
+        ],
+        "noMatch": [
+          "lotlists first (switch on): searches ready False, call box ready True; [absentquery first (switch on): ready False, searches hooked 2 of 4, place after the start of the list 19]; verdict: BROKEN",
+          "lotlists first (switch on): searches ready True, call box ready False; [absentquery first (switch on): ready True, searches hooked 4 of 4, place after the start of the list 1]; verdict: BROKEN",
+          "lotlists first (switch on): searches ready True, call box ready True; [absentquery first (switch on): ready True, searches hooked 4 of 4, place after the start of the list 19]; verdict: BROKEN"
         ]
       }
     }

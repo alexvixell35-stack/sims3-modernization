@@ -17,6 +17,8 @@ Script sampler, two new towns, 5,721 samples: 14 in the first, 11 in the second,
 
 Sims: the answer is `Lot.GetAllActors()`. The lists leave out Bonehilda, so once her coffin has been seen the engine searches as before. Only the form without a room is answered. The world lot is left out: the engine finds no Sims there, the lists hold those in the open (first run solo-2212a: 0 against 10).
 
+Repair: the searches of docs/12574 go in before every other fix that waits for the tuning, and the call box hook of this one right after, near the top of the list. Together with other fixes that search for Sims while they go in, the searches took no hook and the Sims were searched as before. If a hook is refused, a line "lotlists: OFF for this session" names the part that is off. Check: `LotlistsCheck first` in `lotlists-force`. (1 Jan 2027, not yet run in game)
+
 Call box: the one found last time, while it exists, is in the world and stands on that lot. "None" is not remembered.
 
 Every 64th answer is compared with the engine's; other Sims or another call box end the shortcut for the session (120629 must stay 0). The order of the Sims may differ and is counted.

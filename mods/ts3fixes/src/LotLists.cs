@@ -19,12 +19,20 @@ namespace Ts3Fixes
         const int kLlsSlot = 120625;
         static readonly int kSwLls = SwSlot("lotlists");
         static readonly Dictionary<Lot, Callbox> sLlsBox = new Dictionary<Lot, Callbox>();
-        static bool sLlsOff;
+        static bool sLlsOff, sLlsBoxReady;
         static int sLlsAnswers;
 
         static void ApplyLotLists()
         {
             Patch(typeof(Lot), "FindCallbox", Type.EmptyTypes, typeof(LlsHook), "FindHook", "FindOrig");
+            sLlsBoxReady = sSwapsByHook.ContainsKey(typeof(LlsHook));
+            if (!sAbqReady || !sLlsBoxReady)
+            {
+                string off = "lotlists: OFF for this session:" + (sAbqReady ? "" : " the Sims of a lot (the object searches are not hooked)") + (sLlsBoxReady ? "" : " the call box (Lot.FindCallbox is not hooked)");
+                AppliedLog().Add(off);
+                sAbqLate = sAbqLate == null ? off : sAbqLate + "; " + off;  // written by AbqLateLog (AbsentQuery.cs)
+                World.OnWorldLoadFinishedEventHandler += delegate { AbqLateLog(); };
+            }
             World.OnWorldLoadStartedEventHandler += delegate { sLlsBox.Clear(); };
             World.OnWorldQuitEventHandler += delegate { sLlsBox.Clear(); };
         }
