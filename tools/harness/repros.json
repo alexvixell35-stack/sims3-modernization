@@ -330011,6 +330011,160 @@
     "cleanup": []
   },
   {
+      "id": "workafterreset-force",
+      "bug": "A Sim reset at the workplace in the middle of a shift stays at home for the rest of the day.",
+      "fix": "ts3fixes ResetSpread.cs workafterreset (default on), docs/2089",
+      "save": "Baseline-IP-Spring",
+      "expect": "off: not on the way back, BROKEN. on: on the way back, FIXED",
+      "switches": [
+        "workafterreset"
+      ],
+      "steps": [
+        {
+          "cmd": "clock_hour",
+          "args": {
+            "hour": 7
+          },
+          "setup": true,
+          "waitS": 1,
+          "note": "to the next morning: a new game starts on a Sunday, when nobody has a shift"
+        },
+        {
+          "cmd": "clock_hour",
+          "args": {
+            "hour": 10
+          },
+          "setup": true,
+          "waitS": 1,
+          "note": "daytime, shifts and school go on"
+        },
+        {
+          "cmd": "autopilot",
+          "args": {
+            "enabled": false
+          },
+          "optional": true,
+          "setup": true,
+          "note": "nobody else answers dialogs"
+        },
+        {
+          "cmd": "set_speed",
+          "args": {
+            "speed": "normal"
+          },
+          "setup": true,
+          "waitS": 1
+        },
+        {
+          "cmd": "patches",
+          "args": {
+            "workafterreset": false
+          },
+          "mustMatch": "\"workafterreset\":false",
+          "waitS": 1,
+          "note": "arm off"
+        },
+        {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ResetSpreadCheck",
+            "args": [
+              "work"
+            ]
+          },
+          "note": "a Sim with a shift is reset at the workplace",
+          "mustMatch": "is reset at the workplace",
+          "waitS": 9
+        },
+        {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ResetSpreadCheck",
+            "args": [
+              "workread"
+            ]
+          },
+          "note": "is the way back ordered",
+          "mustMatch": "workafterreset \\(switch off\\).*verdict: BROKEN"
+        },
+        {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ResetSpreadCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "note": "everybody out",
+          "mustMatch": "done",
+          "waitS": 3
+        },
+        {
+          "cmd": "patches",
+          "args": {
+            "workafterreset": true
+          },
+          "mustMatch": "\"workafterreset\":true",
+          "waitS": 1,
+          "note": "arm on"
+        },
+        {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ResetSpreadCheck",
+            "args": [
+              "work"
+            ]
+          },
+          "note": "a Sim with a shift is reset at the workplace",
+          "mustMatch": "is reset at the workplace",
+          "waitS": 9
+        },
+        {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ResetSpreadCheck",
+            "args": [
+              "workread"
+            ]
+          },
+          "note": "is the way back ordered",
+          "mustMatch": "workafterreset \\(switch on\\).*verdict: FIXED"
+        },
+        {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ResetSpreadCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "note": "everybody out",
+          "mustMatch": "done",
+          "waitS": 3
+        }
+      ],
+      "cleanup": [
+        {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ResetSpreadCheck",
+            "args": [
+              "clean"
+            ]
+          },
+          "note": "everybody out"
+        },
+        {
+          "cmd": "patches",
+          "args": {
+            "workafterreset": true
+          },
+          "note": "switch back to the default"
+        }
+      ]
+    },
+    {
     "id": "resetspread-check",
     "bug": "One reset pupil (a household split during school) resets everybody in the school: all go home with homework, none goes back; a toddler is put on a fire escape and stays there; a far broadcaster can miss every pulse, so its moodlet stays (docs/2089)",
     "fix": "ts3fixes ResetSpread.cs holeresetone, workafterreset, laddertoddler; Fixes.cs unseenbroadcast; CandidateLoops.cs safespotcap",

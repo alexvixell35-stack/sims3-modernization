@@ -31,6 +31,9 @@ namespace Ts3Fixes
             {
                 MethodInfo o = c.GetMethod(m.Name, inst, null, sig, null);
                 if (o == null && iface) o = c.GetMethod(m.DeclaringType.FullName.Replace('+', '.') + "." + m.Name, inst, null, sig, null);  // explicit implementation
+                // A MethodInfo kept since the start of the game is not the object a lookup gives now, though the method is the same
+                // (seen in game: every walk from a kept one ended in "no body"): compare the method, not the object.
+                if (o != null && !iface && !o.IsAbstract && o.GetBaseDefinition().MethodHandle.Value == root.MethodHandle.Value) return o;
                 if (o == null || o.IsAbstract) continue;
                 if (iface || o.GetBaseDefinition() == root) return o;  // same vtable slot, not a `new` method that hides it
             }
