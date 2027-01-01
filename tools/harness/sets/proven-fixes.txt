@@ -670,5 +670,3 @@ reachmemofirehh
 #   agingscan
 # townmatch, townjobs (docs/12385), built 2026-12-23: default ON (better choice for NPCs), so not listed.
 # pizzakept, schoolkept, friendkept, ringcolour, nanitemade (docs/12717), built 2026-12-31: default ON, so not listed.
-# pizzakept, schoolkept, friendkept, ringcolour, nanitemade (docs/12717), built 2026-12-31: default ON, so not listed.
-# pizzakept, schoolkept, friendkept, ringcolour, nanitemade (docs/12717), built 2026-12-31: default ON, so not listed.

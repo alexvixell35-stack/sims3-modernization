@@ -17533,46 +17533,6 @@
       "what": "pizzakept 123540-123542, schoolkept 123550-123552, friendkept 123560-123562, ringcolour 123570-123572, nanitemade 123580-123582",
       "at": "2026-12-31T12:00:00.000Z",
       "worktree": "<worktree>"
-    },
-    {
-      "id": "doc-12717",
-      "kind": "doc",
-      "from": 12717,
-      "to": 12717,
-      "by": "movekept",
-      "what": "pizzakept, schoolkept, friendkept, ringcolour, nanitemade",
-      "at": "2026-12-31T12:00:00.000Z",
-      "worktree": "<worktree>"
-    },
-    {
-      "id": "fixes-123540",
-      "kind": "fixes",
-      "from": 123540,
-      "to": 123582,
-      "by": "movekept",
-      "what": "pizzakept 123540-123542, schoolkept 123550-123552, friendkept 123560-123562, ringcolour 123570-123572, nanitemade 123580-123582",
-      "at": "2026-12-31T12:00:00.000Z",
-      "worktree": "<worktree>"
-    },
-    {
-      "id": "doc-12717",
-      "kind": "doc",
-      "from": 12717,
-      "to": 12717,
-      "by": "movekept",
-      "what": "pizzakept, schoolkept, friendkept, ringcolour, nanitemade",
-      "at": "2026-12-31T12:00:00.000Z",
-      "worktree": "<worktree>"
-    },
-    {
-      "id": "fixes-123540",
-      "kind": "fixes",
-      "from": 123540,
-      "to": 123582,
-      "by": "movekept",
-      "what": "pizzakept 123540-123542, schoolkept 123550-123552, friendkept 123560-123562, ringcolour 123570-123572, nanitemade 123580-123582",
-      "at": "2026-12-31T12:00:00.000Z",
-      "worktree": "<worktree>"
     }
   ]
 }
