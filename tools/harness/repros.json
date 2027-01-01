@@ -316930,7 +316930,7 @@
     "bug": "the family's boat at a port is lost when the family moves to another town (docs/12695)",
     "fix": "ts3fixes LeftBoat.cs: moveboat (default on, EA bug fix), docs/12695",
     "save": "any world",
-    "note": "Island Paradise (EP10) installed, any town with a community lot. A grown Sim of the family is on the home lot, and the family has two Sims or more. No world is left: only the flag that says so is set during the call. A reserved car of the family goes into its pocket. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Island Paradise (EP10) installed, any town with a community lot. A grown Sim of the family is on the home lot, and the family has two Sims or more. No world is left: only the flag that says so is set during the call. A reserved car of the family goes into its pocket. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2410a, solo-2410b).",
     "expect": "A test boat of the family on another lot. off: after the game's export for a move it is still out there, BROKEN. on: it is in the pocket, FIXED. In both arms it stays where it is without a move and while somebody sits in it.",
     "switches": [
       "moveboat"
@@ -317095,7 +317095,7 @@
     "bug": "after a prank at work that went wrong the victim is called rude, not the prankster (docs/12695)",
     "fix": "ts3fixes LeftBoat.cs: prankside (default on, EA bug fix), docs/12695",
     "save": "any world",
-    "note": "Any town. Two test Sims are made and taken away in the same call. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Any town. Two test Sims are made and taken away in the same call. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2410a, solo-2410b).",
     "expect": "The game's own prank on a coworker after a quarrel, until the result is an insult. off: the victim seems rude, is told as the one who insulted, and can apologize, BROKEN. on: the prankster, FIXED.",
     "switches": [
       "prankside"
@@ -317260,7 +317260,7 @@
     "bug": "bathroomwait sends a Sim to the toilet although free will is off (docs/12695)",
     "fix": "ts3fixes BathroomWait.cs: bathroomwait, repair of 1 Jan 2027, docs/12695",
     "save": "any world",
-    "note": "The selected Sim is grown, awake, on the home lot and has no order of the player; a free toilet and a free shower are there, and the family has two Sims or more. showerpee and showerpeehh are on (default). One arm only: there is no switch for the old behaviour. Built 2027-01-01 from code, not yet run in game.",
+    "note": "The selected Sim is grown, awake, on the home lot and has no order of the player; a free toilet and a free shower are there, and the family has two Sims or more. showerpee and showerpeehh are on (default). One arm only: there is no switch for the old behaviour. Built 2027-01-01 from code, proven in game 2027-01-01 (solo-2410a, solo-2410b).",
     "expect": "Everything in use, then free, with a full bladder. Free will lowest or off for the selected Sim: nobody is sent, FIXED. Free will on: the Sim waits and is sent, and takes the shower in place of an accident, which shows that the case is there.",
     "switches": [
       "bathroomwait"

@@ -1,6 +1,6 @@
 # 12695. A boat left behind, a prank blamed on the victim, and free will off (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/LeftBoat.cs` (checks: `LeftBoatChecks.cs`). No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2410a, solo-2410b). Source `mods/ts3fixes/src/LeftBoat.cs` (checks: `LeftBoatChecks.cs`). No tuning file changes, nothing new in a save.
 Two bugs of the game, and a repair of our own fix `bathroomwait`. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -47,3 +47,19 @@ Our other fixes in main that can start something for a played Sim:
 ## Test
 
 `moveboat-force` and `prankside-force`, each in one command. `moveboat` runs the game's export as far as the pockets three times: no move, a move with somebody in the boat, and a move. No world is left. `prankside` makes two test Sims and plays the game's prank until the result is an insult, and listens to the game's event of it. `bathroomwait-force`, new word `freewill`: all toilets and showers in use, then free, with free will lowest, off for the selected Sim, and on. Its line carries the counters, read inside the same call.
+
+## Result (2027-01-01, runs solo-2410a and solo-2410b)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `moveboat` | The family moves to another town, its empty boat is moored elsewhere | The boat stays behind | It is in the Sim's pocket, the mooring is free |
+| `moveboat` | No move | The boat stays where it is | The same |
+| `moveboat` | Somebody sits in the boat | It stays | The same |
+| `prankside` | A prank at work ends as an insult | The victim seems rude, is told as the one who insulted and can apologize | The prankster, in all three |
+| `bathroomwait` (repaired) | Free will lowest, or off for the selected Sim, a full bladder | Not run | Nobody is sent to the toilet |
+| `showershare` (repaired) | Free will lowest, a full bladder | Not run | Nobody is sent to the shower |
+| Both | Free will on | Not run | The Sim waits, and is sent when one is free |
+
+Forced: the game's own export and prank were called by the test. Not seen in a natural run.
