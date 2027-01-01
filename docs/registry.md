@@ -1687,6 +1687,14 @@ Separate struct of `LONG`, not versioned (`[EaCrashFixes] SlaveUnlink` and `Dead
 | 0x00-0x17 | `unlinkOn` (SlaveUnlink installed), `tripOn` (DeadSlaveTrip installed), `sets` (slave lists recorded at Route.Start, 0x955809), `unlinks` (destroyed slaves taken off a live master list; "ea fix: SlaveUnlink" lines), `overflow` (slaves not recorded: 64-pair table full), `tripHits` (destroyed slave answered null at an avoidance read; "ea fix: DeadSlaveTrip" lines, stays 0 with SlaveUnlink=1) |
 | 0x18-0x23 | `cap` (pairs the table holds now: 64, doubled when every pair is live, up to 65,536), `hw` (most pairs held at once), `grows` (times it doubled; "ea fix: SlaveUnlink: ... table grown" lines); docs/321 H4, 0.36.299-ucap1. `overflow` now counts only lists refused at the 65,536-pair ceiling |
 
+## ts3native `ts3native_devlist` export (`DevListCounters` in `native/ts3native/eafix.cpp`)
+
+Separate struct of `LONG`, not versioned (`[EaCrashFixes] DeviceListLock`, docs/12737). Append fields at the end only. The `ts3native_counters` layout is unchanged.
+
+| Offsets | Fields |
+|---|---|
+| 0x00-0x27 | `on` (both detours installed), `adds`, `removes` (calls of `0x610500` / `0x610550`), `addOff`, `removeOff` (of those, not on the main thread), `waits` (the lock was held by another thread), `noFind` (the game's remove did not reach its listener; above 0 is normal, the lot lighting manager is removed twice: `0xAE4994`, then `0xADCD87`), `unlinked` (of those, a neighbour still pointed to it and was corrected), `badTail` (before an add `head.prev` did not point back to the head), `oddLinks` (a listener was reached but its own links did not agree). Only `unlinked`, `badTail` and `oddLinks` must stay 0 |
+
 ## ts3native `ts3native_lanea` export (`Ts3nLaneA` in `native/ts3native/lanea.cpp`)
 
 docs/321 §10 (0.36.299-cp34): lane A consumers. `version` (1), `n` (8), then per row five `LONG`: `on` (its `[LaneA]` key),

@@ -177,6 +177,8 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x0060F020, 0x006100B0},
     {0x0060F030, 0x006100C0},
     {0x0060F074, 0x00610104},
+    {0x00610500, 0x00000000},
+    {0x00610550, 0x00000000},
     {0x006112A4, 0x00612384},
     {0x006112B9, 0x00612399},
     {0x006119F0, 0x00612A00},
@@ -1717,6 +1719,8 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x01234374, 0x0128E6F4},
 };
 // master fold 2026-11-15 (docs/232 §8): addresses of master code newer than rc1111g, no EA 1.69 row yet (0 = their feature SKIPs on EA)
+// unresolved: 0x00610500 no-ea-1.69-address native/ts3native/eafix.cpp ([EaCrashFixes] DeviceListLock, docs/12737: no exe of this build on hand)
+// unresolved: 0x00610550 no-ea-1.69-address native/ts3native/eafix.cpp ([EaCrashFixes] DeviceListLock, docs/12737: no exe of this build on hand)
 // unresolved: 0x00612640 no-ea-1.69-address native/ts3native/dxdiagcache.cpp ([Startup] DxDiagCache, no decrypted EA exe on hand)
 // unresolved: 0x0061BCE0 no-ea-1.69-address native/ts3native/routespeed.cpp (docs/663)
 // unresolved: 0x00631A60 no-ea-1.69-address native/ts3native/ts3native.cpp:4941
@@ -1819,4 +1823,4 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x01183538 no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x0118353C no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x011835D4 no-ea-1.69-address native/ts3native/fglprof.cpp (docs/670, docs/671)
-constexpr int ts3addr_count = 1711;
+constexpr int ts3addr_count = 1713;
