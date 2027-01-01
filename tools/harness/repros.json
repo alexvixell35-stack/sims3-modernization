@@ -317010,7 +317010,7 @@
             "look"
           ]
         },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "mustMatch": "\\(switch off\\): visible in the book: WooHoo 0\\+0, pregnant by him 0, all recipes 0, long trips 0",
         "max": 900,
         "timeoutS": 60,
         "note": "off arm"
@@ -317067,7 +317067,7 @@
             "look"
           ]
         },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "mustMatch": "\\(switch on\\): visible in the book: WooHoo 1\\+1, pregnant by him 1, all recipes 1, long trips 2",
         "max": 900,
         "timeoutS": 60,
         "note": "on arm"
