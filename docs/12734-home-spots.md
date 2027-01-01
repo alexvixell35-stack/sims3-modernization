@@ -1,6 +1,6 @@
 # 12734. Home spots, and two children who cannot get out (2027-01-01)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/HomeSpots.cs` and `HomeSpotsChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-09a). Sources `mods/ts3fixes/src/HomeSpots.cs` and `HomeSpotsChecks.cs`. No tuning file changes, nothing new in a save.
 The first two are faults of our own fixes, the last two are the game's. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -33,3 +33,16 @@ Not covered: the cause of the endless story. Whether the high chair in the run t
 ## Test
 
 `gohomeindoor-force` and `spotwait-force`: a test family gets an empty house out of view and is sent home with the game's own order. The first also asks for a second spot for a Sim in view, which must be refused. `burntchairout-force` asks the game's own tests for a whole and a burnt high chair and crib; it does not walk a Sim through the action. The chair and the crib it buys are taken away at the end. `storybedfree-force` holds a test child in the child's half of the story and moves the fix's clock back by 61 minutes, as the real hang cannot be made on purpose.
+
+## Result (2027-01-01, run multi-09a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `gohomeindoor` | Two Sims sent home unseen from a far lot both stand in the garden | Both stand in the room behind the front door. 3 searches for a spot, 3 ms in all; one trip used the kept spot |
+| `spotwait` | Five Sims sent home in the same moment: 3 of 5 are brought home, the others are refused because the check of the tick is used up | All 5 are brought home, with one tick of waiting |
+| `burntchairout` | Burnt high chair and crib: a child can be put in, but not taken out | Taken out yes, put in no. Whole ones work both ways in both |
+| `storybedfree` | The reader has gone, the child stays in the bedtime story | The child is asked to stop, then reset, and is free. With a reader, and right after she left, nothing happens |
+
+Forced: the Sims were sent home with the game's own order. The child was held in the story on purpose and the 61 minutes were given by the fix's own clock. What causes the endless story in a real game is still not shown.

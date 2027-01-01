@@ -316930,7 +316930,7 @@
     "bug": "a townie whose trip home nobody sees is put down in the garden (docs/12734)",
     "fix": "ts3fixes HomeSpots.cs: gohomeindoor (default on, fix of our own code), docs/12734",
     "save": "any world",
-    "note": "A town with an empty house out of view that has room for two behind its front door (Sunset Valley has several). The camera stays at the home lot. Source HomeSpots.cs. Built 2027-01-01 from code, not yet run in game.",
+    "note": "A town with an empty house out of view that has room for two behind its front door (Sunset Valley has several). The camera stays at the home lot. Source HomeSpots.cs. Built 2027-01-01 from code, proven in game 2027-01-01 (multi-09a).",
     "expect": "Two test Sims on a far community lot are sent home with the game's own order. off: at least one of them stands in the garden, BROKEN. on: both in the room behind the front door, FIXED. Before that a Sim in view asks for a second spot and gets none (ready True).",
     "switches": [
       "gohomeindoor"
@@ -317295,7 +317295,7 @@
     "bug": "of several unseen trips in one tick only the first finds a spot (docs/12734)",
     "fix": "ts3fixes HomeSpots.cs: spotwait (default on, fix of our own code), docs/12734",
     "save": "any world",
-    "note": "A town with an empty house with a front door out of view. The camera stays at the home lot. Source HomeSpots.cs. Built 2027-01-01 from code, not yet run in game.",
+    "note": "A town with an empty house with a front door out of view. The camera stays at the home lot. Source HomeSpots.cs. Built 2027-01-01 from code, proven in game 2027-01-01 (multi-09a).",
     "expect": "Five test Sims are sent home in the same moment to a house whose spots are not known. off: some are refused because the check of the tick was used up, BROKEN. on: they wait and all five are brought home, FIXED.",
     "switches": [
       "spotwait"
@@ -317660,7 +317660,7 @@
     "bug": "a toddler in a burnt high chair or crib is never taken out, and others are put in (docs/12734)",
     "fix": "ts3fixes HomeSpots.cs: burntchairout (default on, EA bug fix), docs/12734",
     "save": "any world",
-    "note": "The selected Sim has a home lot with room for a high chair and a crib. Both are taken away when the last arm is done, or by the cleanup. Source HomeSpots.cs. Built 2027-01-01 from code, not yet run in game.",
+    "note": "The selected Sim has a home lot with room for a high chair and a crib. Both are taken away when the last arm is done, or by the cleanup. Source HomeSpots.cs. Built 2027-01-01 from code, proven in game 2027-01-01 (multi-09a).",
     "expect": "The game's own tests for a whole and a burnt high chair and crib. off: into the burnt one yes, out of it no, BROKEN. on: out yes, in no, FIXED. Whole ones pass both in both arms.",
     "switches": [
       "burntchairout"
@@ -317991,7 +317991,7 @@
     "bug": "a child stays in the bedtime story for days after the reader has gone (docs/12734)",
     "fix": "ts3fixes HomeSpots.cs: storybedfree (default on, EA bug fix), docs/12734",
     "save": "any world",
-    "note": "The selected Sim has a home lot. The real hang cannot be made on purpose: the child is held in that action by the check. Source HomeSpots.cs. Built 2027-01-01 from code, not yet run in game.",
+    "note": "The selected Sim has a home lot. The real hang cannot be made on purpose: the child is held in that action by the check. Source HomeSpots.cs. Built 2027-01-01 from code, proven in game 2027-01-01 (multi-09a).",
     "expect": "A test child held in the child's half of the story, 61 minutes by the fix's clock. With a reader and right after she has gone nothing happens in both arms. off: the child stays, BROKEN. on: an exit reason, then a reset, and the child is free, FIXED.",
     "switches": [
       "storybedfree"
