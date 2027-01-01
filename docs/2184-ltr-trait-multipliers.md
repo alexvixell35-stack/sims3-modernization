@@ -32,7 +32,7 @@ hooks and with either switch off. The self-check fails when one of the two trait
 `officeheroboth` (docs/2056) gives the Office Hero who is Sim B his multiplier too, in a hook on the same method. With both fixes
 on, such a hero got it twice: x4 on gains and x0.25 on losses. Now this fix leaves the Office Hero to the other one where that is
 in the build and on for the pair (`officeherobothhh` for a pair with a player's Sim), and corrects him itself everywhere else. So it is EA's 2 and 0.5 in
-any order of the hooks and with any of the four switches. The Bot Fan part is not touched by this. Where the other fix does the work, 11500 does not count. (1 Jan 2027, not yet run in game)
+any order of the hooks and with any of the four switches. The Bot Fan part is not touched by this. Where the other fix does the work, 11500 does not count. (1 Jan 2027, proven in game, run solo-1234s)
 
 ## Fix
 
