@@ -20,7 +20,9 @@ namespace Ts3Fixes
     // both ON by default; docs/12380.
     //
     // invitecomeover: a friend calls and asks to hang out. If he has a home the button reads "I'll Come Over", but
-    // RandomInvitationCall.OnAnswered acts only for a caller without a home (it sends him to the player) [verified, decompiled].
+    // RandomInvitationCall.OnAnswered acts only for a caller without a home [verified, decompiled]. It sends him to the player, but
+    // only if he has a body in town; FindCallParticipants wants a caller with a body to be at home, so the homeless ones it picks have
+    // none, and nobody came. Such a caller now gets a body and EA's VisitLot for the player's home (NvsHeComes).
     // The Sim who answered now gets EA's own VisitLot for the caller's home, as an order of the player that he can cancel, at the end
     // of his queue. simler90's core queues the same visit in the same method [verified, its body read]: a visit that is already there
     // is left alone and none is added. EA picks only callers who are at home. If EA's test says no to the visit (too late, nobody
@@ -77,7 +79,7 @@ namespace Ts3Fixes
             SimDescription caller = sPiCaller.GetValue(call) as SimDescription;
             Sim me = call.TargetSim;
             Lot home = caller == null || caller.Household == null ? null : caller.Household.LotHome;
-            if (home == null || home == LotManager.GetWorldLot()) return;  // EA's own case: he comes to the player
+            if (home == null || home == LotManager.GetWorldLot()) { NvsHeComes(caller, me); return; }
             if (me == null || me.HasBeenDestroyed || me.InteractionQueue == null || me.LotHome == home) return;
             if (NvsVisitQueued(me, home)) { PatchCounters()[kNvsOverThere]++; return; }
             if (!ShortcutOn("invitecomeover")) { PatchCounters()[kNvsOverWould]++; return; }
@@ -91,12 +93,36 @@ namespace Ts3Fixes
             if (!string.IsNullOrEmpty(why)) me.ShowTNSIfSelectable(why, StyledNotification.NotificationStyle.kGameMessagePositive);
         }
 
+        // A caller without a home: EA sends him to the player, but only if he has a body in town, and the call picks only homeless callers
+        // without one. He gets it the way EA's own invitation call gives it (Phone.CallInviteOver.GetSimToLot), and the same visit.
+        static void NvsHeComes(SimDescription caller, Sim me)
+        {
+            Lot to = me == null || me.HasBeenDestroyed ? null : me.LotHome;
+            if (to == null || caller == null || caller.Household == null || !caller.IsValidDescription || caller.CreatedSim != null) return;  // with a body: EA has sent him
+            if (!ShortcutOn("invitecomeover")) { PatchCounters()[kNvsOverWould]++; return; }
+            Sim he = caller.Instantiate(to);
+            // EA's set-up of a SimBot's body can wait a moment (Motives.UpdateMotives)
+            if (he == null || he.HasBeenDestroyed || he.InteractionQueue == null) { PatchCounters()[kNvsOverErrors]++; return; }
+            he.SocialComponent.SetInvitedOver(to);
+            InteractionPriority p = new InteractionPriority(InteractionPriorityLevel.UserDirected);
+            if (he.InteractionQueue.Add(to.IsBaseCampLotType ? GoToLot.Singleton.CreateInstance(to, he, p, false, true) : VisitLot.Singleton.CreateInstance(to, he, p, false, true)))
+            {
+                PatchCounters()[kNvsOverDone]++;
+                return;
+            }
+            PatchCounters()[kNvsOverNo]++;
+            string why = NvsWhyNot(he, to);
+            Sim.MakeSimGoHome(he, false);  // he does not stay in front of the house
+            if (!string.IsNullOrEmpty(why) && !me.HasBeenDestroyed) me.ShowTNSIfSelectable(why, StyledNotification.NotificationStyle.kGameMessagePositive);
+        }
+
         public class NvsOverHook
         {
             public void OverHook()
             {
                 OverOrig();
                 try { NvsComeOver((PhoneCall)(object)this); }
+                catch (ResetException) { throw; }
                 catch (Exception e) { NvsFail("invitecomeover", kNvsOverErrors, e); }
             }
             public void OverOrig() { }

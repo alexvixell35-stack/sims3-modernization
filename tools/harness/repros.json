@@ -330015,7 +330015,7 @@
     "bug": "A friend calls and asks to hang out, the player takes \"I'll Come Over\", and nobody goes anywhere: RandomInvitationCall.OnAnswered acts only for a caller without a home (docs/12380)",
     "fix": "ts3fixes NpcVisits.cs: invitecomeover (default on), docs/12380",
     "save": "any home town",
-    "note": "SIMULATED: EA's own call object with a townsperson who is at home, EA's private OnAnswered called directly with the answer yes; the visits in the queue of the Sim who answered are counted. EA's visiting hours are moved for the call. Control in both arms: no visit after \"No Thanks\", no second one if the visit is already ordered (what simler90's core does), and EA's queue takes the same visit when it is ordered directly. With simler90's core the off arm is right already. Not covered: the phone, the dialog, the trip, the notice when the visit is not possible. Makes and removes test Sims named Nvs in one call: don't save.",
+    "note": "SIMULATED: EA's own call object with a townsperson who is at home, EA's private OnAnswered called directly with the answer yes; the visits in the queue of the Sim who answered are counted. EA's visiting hours are moved for the call. Control in both arms: no visit after \"No Thanks\", no second one if the visit is already ordered (what simler90's core does), and EA's queue takes the same visit when it is ordered directly. With simler90's core the off arm is right already. The steps without a home need a selected Sim whose house takes visits: somebody of the household is at home, or there is a callbox. Not covered: the phone, the dialog, the trip, the notice when the visit is not possible. Makes and removes test Sims named Nvs in one call: don't save.",
     "expect": "off: 'verdict: BROKEN' (would 119921 up). on: 'verdict: FIXED' (fixed 119922 up). Errors = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
     "switches": [
       "invitecomeover"
@@ -330069,6 +330069,16 @@
         "note": "off arm counters (also in ts3native.log)"
       },
       {
+        "cmd": "invitecomeover_force",
+        "args": {
+          "op": "homeless"
+        },
+        "mustMatch": "\\(switch off\\).*without a home.*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm: a caller without a home and without a body; somebody of the selected Sim's household must be at home and the house must take visits (EA's own test is asked first, 'setup:' names its reason)"
+      },
+      {
         "cmd": "patches",
         "args": {
           "invitecomeover": true
@@ -330103,6 +330113,16 @@
         },
         "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
         "note": "on arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "invitecomeover_force",
+        "args": {
+          "op": "homeless"
+        },
+        "mustMatch": "\\(switch on\\).*without a home.*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm: a caller without a home and without a body comes to the player's home"
       }
     ],
     "cleanup": [
@@ -330115,6 +330135,23 @@
       }
     ],
     "regexCases": {
+      "\\(switch off\\).*without a home.*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"invitecomeover force (switch off), simulated: a caller without a home and without a body, the answer is yes: has a body False, visits to the player's home 0; after \\\"No Thanks\\\" a body False; a homeless caller who has a body, EA's own visit 1; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"invitecomeover force (switch off), simulated: a caller without a home and without a body, the answer is yes: has a body True, visits to the player's home 1; after \\\"No Thanks\\\" a body False; a homeless caller who has a body, EA's own visit 1; control ok; would 0, fixed 0, errors 0; verdict: UNCLEAR\"}"
+        ]
+      },
+      "\\(switch on\\).*without a home.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"invitecomeover force (switch on), simulated: a caller without a home and without a body, the answer is yes: has a body True, visits to the player's home 1; after \\\"No Thanks\\\" a body False; a homeless caller who has a body, EA's own visit 1; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"invitecomeover force (switch on), simulated: a caller without a home and without a body, the answer is yes: has a body True, visits to the player's home 0; after \\\"No Thanks\\\" a body False; a homeless caller who has a body, EA's own visit 1; control ok; would 0, fixed 0, errors 0; verdict: UNCLEAR\"}",
+          "{\"line\": \"invitecomeover force (switch on), simulated: a caller without a home and without a body, the answer is yes: has a body True, visits to the player's home 1; after \\\"No Thanks\\\" a body False; a homeless caller who has a body, EA's own visit 0; control failed; would 0, fixed 1, errors 0; verdict: BAD\"}"
+        ]
+      },
       "verdict: OK": {
         "match": [
           "invitecomeover check (switch on): rules True, hooks 2 of 2; verdict: OK; would"
