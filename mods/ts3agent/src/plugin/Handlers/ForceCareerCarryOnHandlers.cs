@@ -513,6 +513,8 @@ namespace Ts3Agent
             }
             string left = part == 1 || part == 2 ? FccwLeft(part) : "";
             FccwFitNow(s);
+            // put on the lot of a stranger a moment ago, EA may have given him the order to go home already; nothing of it has begun
+            if (!s.InteractionQueue.IsInteractionQueueEmpty()) s.InteractionQueue.CancelAllInteractions();
             InteractionInstance first = FccwFirst(part), head = s.InteractionQueue.GetHeadInteraction();
             // DeQueue below ends the head; with anything else there the order would still wait and look like the fix's work
             if (head != first) throw new McpException(kFccwSwitch[part] + "_force: setup: the order is not at the head of the queue, " + (head == null ? "nothing" : head.GetType().FullName) + " is");
