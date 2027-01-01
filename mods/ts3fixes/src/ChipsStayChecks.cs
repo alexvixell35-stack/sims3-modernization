@@ -244,11 +244,16 @@ namespace Ts3Fixes
             if (!GameUtils.IsInstalled(ProductVersion.EP8)) return "Seasons is not installed; verdict: SETUP";
             SoccerGoal goal = null;
             foreach (SoccerGoal g in Sims3.Gameplay.Queries.GetObjects<SoccerGoal>()) if (g.LotCurrent != null && !g.LotCurrent.IsWorldLot && g.InWorld) { goal = g; break; }
+            bool away = goal == null;  // bought but not put down: it only has to count as standing on a lot
+            if (away) foreach (SoccerGoal g in Sims3.Gameplay.Queries.GetObjects<SoccerGoal>()) if (!g.HasBeenDestroyed) { goal = g; break; }
+            FieldInfo on = typeof(GameObject).GetField("mLotCurrent", kInstAll);
             Sim a = null, b = null;
             foreach (Sim s in me.Household.Sims) if (s.IsSelectable && s.Inventory != null) { if (a == null) a = s; else if (b == null) b = s; }
             FieldInfo type = typeof(Lot).GetField("mMetaAutonomyType", kInstAll);
             if (sStktNumber == null) return "no ticket class; verdict: SETUP";
-            if (goal == null || b == null || type == null || sStktKicks == null) return "goal " + (goal != null) + ", two Sims " + (b != null) + ", lot type " + (type != null) + "; verdict: SETUP";
+            if (goal == null || b == null || type == null || sStktKicks == null || on == null || away && goal.Parent != null) return "goal " + (goal != null) + ", two Sims " + (b != null) + ", lot type " + (type != null) + "; verdict: SETUP";
+            object onWas = on.GetValue(goal);
+            if (away) on.SetValue(goal, me.LotHome);
             Lot lot = goal.LotCurrent;
             object was = type.GetValue(lot);
             int k = (int)sStktKicks.GetValue(null), x0 = StktCount(a), y0 = StktCount(b);
@@ -263,6 +268,7 @@ namespace Ts3Fixes
             finally
             {
                 type.SetValue(lot, was);
+                if (away) on.SetValue(goal, onWas);
                 StktBack(a, x0);
                 StktBack(b, y0);
             }
