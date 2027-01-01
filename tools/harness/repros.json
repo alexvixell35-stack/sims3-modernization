@@ -330011,6 +330011,262 @@
     "cleanup": []
   },
   {
+    "id": "birthdayretry-force",
+    "bug": "After a load with NRaas Overwatch a Sim who is busy when the birthday comes stays in the old age for another day (docs/2309)",
+    "fix": "ts3fixes BirthdayRetry.cs: birthdayretry (default on), docs/2309",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "birthdayretry"
+    ],
+    "expect": "off: 'verdict: BROKEN', still a young adult. on: 'verdict: FIXED', and the Sim grows up after one more save and load.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "birthdayretry": false
+        },
+        "waitS": 1,
+        "note": "the switch off"
+      },
+      {
+        "cmd": "birthdayretry_force",
+        "args": {
+          "op": "arm"
+        }
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "BdayRetry"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "BdayRetry.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "BdayRetry.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "birthdayretry_force",
+        "args": {
+          "op": "kind"
+        },
+        "note": "with Overwatch the alarm that repeated before the save is a one-time alarm now"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "birthdayretry": false
+        },
+        "waitS": 1,
+        "note": "off"
+      },
+      {
+        "cmd": "birthdayretry_force",
+        "args": {
+          "op": "busy"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 8
+      },
+      {
+        "cmd": "birthdayretry_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 600,
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "birthdayretry_force",
+        "args": {
+          "op": "free"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 8
+      },
+      {
+        "cmd": "birthdayretry_force",
+        "args": {
+          "op": "age"
+        },
+        "note": "still young adult: nobody tries again today"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "birthdayretry": true
+        },
+        "waitS": 1,
+        "note": "on"
+      },
+      {
+        "cmd": "birthdayretry_force",
+        "args": {
+          "op": "busy"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 8
+      },
+      {
+        "cmd": "birthdayretry_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 600,
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "BdayRetry"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "BdayRetry.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "BdayRetry.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "birthdayretry_force",
+        "args": {
+          "op": "kind"
+        },
+        "note": "the alarm of this fix is saved and read back"
+      },
+      {
+        "cmd": "birthdayretry_force",
+        "args": {
+          "op": "free"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "birthdayretry_force",
+          "args": {
+            "op": "age"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": ", Adult, "
+            }
+          ],
+          "everyS": 4,
+          "maxS": 180
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
