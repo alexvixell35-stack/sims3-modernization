@@ -316930,7 +316930,7 @@
     "bug": "a won game of dominoes or juice pong does not count as a won game (docs/12733)",
     "fix": "ts3fixes LooseEnds.cs: dominowins (default on, EA bug fix), docs/12733",
     "save": "any world",
-    "note": "Showtime (EP6) and University Life (EP9) installed, free ground outside on the home lot, room for two more Sims in the family. Two Sims are made in the family. Source LooseEnds.cs. The counters are set to 0 before each game. Expected counts at the end: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Showtime (EP6) and University Life (EP9) installed, free ground outside on the home lot, room for two more Sims in the family. Two Sims are made in the family. Source LooseEnds.cs. The counters are set to 0 before each game. Expected counts at the end: off would 1, on done 1. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-06a and multi-08a).",
     "expect": "Two Sims play dominoes, then juice pong, from the order to the end. off: no message that a game was played, won or lost, BROKEN. on: five messages, each once and for the right Sim, FIXED.",
     "switches": [
       "dominowins"
@@ -317459,7 +317459,7 @@
     "bug": "an insect jar stays grey in the pocket after a meal that did not happen (docs/12733)",
     "fix": "ts3fixes LooseEnds.cs: jarfree (default on, EA bug fix), docs/12733",
     "save": "any world",
-    "note": "Into the Future (EP11) installed. A Sim with a butterfly jar is made in the family; within one step she stands on a thing of her lot (else in the sea), where she can't eat at once: no free spot near, no way to it, or the short walk there is cut off. Source LooseEnds.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Into the Future (EP11) installed. A Sim with a butterfly jar is made in the family; within one step she stands on a thing of her lot (else in the sea), where she can't eat at once: no free spot near, no way to it, or the short walk there is cut off. Source LooseEnds.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-06a and multi-08a).",
     "expect": "A Sim with no room around her is told to eat an insect from her pocket. off: the jar stays in use, BROKEN. on: it is free, FIXED. In both arms a jar that another order had marked stays marked.",
     "switches": [
       "jarfree"
@@ -317736,7 +317736,7 @@
     "bug": "a grounded teen is still grounded as a young adult when another Sim was selected at the end of the birthday (a cake, or the player changed the Sim) (docs/12733)",
     "fix": "ts3fixes LooseEnds.cs: grownpunished (default on, EA bug fix), docs/12733",
     "save": "any world",
-    "note": "Generations (EP4) installed. A teen is made in the family and punished by the selected Sim. SIMULATED: the birthday's own step for moodlets is called with the new age, not a whole birthday, which opens dialogs for a played teen. Another Sim is selected, as in a birthday with a cake; for the selected Sim the game ends the punishment itself at the end of AgeUp.Run (ForceSelectActor), so there is no bug there. Source LooseEnds.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Generations (EP4) installed. A teen is made in the family and punished by the selected Sim. SIMULATED: the birthday's own step for moodlets is called with the new age, not a whole birthday, which opens dialogs for a played teen. Another Sim is selected, as in a birthday with a cake; for the selected Sim the game ends the punishment itself at the end of AgeUp.Run (ForceSelectActor), so there is no bug there. Source LooseEnds.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-06a and multi-08a).",
     "expect": "While another Sim is selected, a punished teen goes through the birthday's step for moodlets, first as a new teen, then as a new young adult. off: the young adult is still punished, BROKEN. on: she is free of it, FIXED. In both arms the new teen stays punished.",
     "switches": [
       "grownpunished"
@@ -318013,7 +318013,7 @@
     "bug": "a diving spot marked by the resort clerk stops glowing early and is not marked again (docs/12733)",
     "fix": "ts3fixes LooseEnds.cs: diveglow (default on, EA bug fix), docs/12733",
     "save": "any world",
-    "note": "Island Paradise (EP10) installed, a town without diving lots of its own (Sunset Valley); in another one the check says SETUP. The home lot passes for a diving lot within one step; the marks of the player are put back. Source LooseEnds.cs. Expected counts: off would 2, on done 2. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Island Paradise (EP10) installed, a town without diving lots of its own (Sunset Valley); in another one the check says SETUP. The home lot passes for a diving lot within one step; the marks of the player are put back. Source LooseEnds.cs. Expected counts: off would 2, on done 2. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-06a and multi-08a).",
     "expect": "A spot marked an hour ago, then a lot is cleaned; then a spot marked 7 hours ago, and the clerk is asked. off: the glow is gone and no new mark comes, BROKEN. on: it glows on and is marked again, FIXED. In both arms a mark of 7 hours ago goes and a live one is not made anew.",
     "switches": [
       "diveglow"

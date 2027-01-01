@@ -1,6 +1,6 @@
 # 12733. Won games, an insect jar, a punished teen and a marked diving spot (2027-01-01)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/LooseEnds.cs` and `LooseEndsChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-06a and multi-08a). Sources `mods/ts3fixes/src/LooseEnds.cs` and `LooseEndsChecks.cs`. No tuning file changes, nothing new in a save.
 Four bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -34,3 +34,16 @@ Two of these count a little more than the bug. With `grownpunished` off, a punis
 ## Test
 
 `dominowins-force`, `jarfree-force`, `grownpunished-force` and `diveglow-force`. The first plays both games with two Sims made for the test, from the order to the end. Only the last stone and the score before the last throws are set by hand, and every throw hits. For juice pong the guest wins. For `grownpunished` the step of the birthday is called while another Sim is selected, not a whole birthday: a whole one of a played teen opens dialogs. That the game's clean-up at the end does not come in that case is read from the code. For `diveglow` the home lot passes for a diving lot within one step, so it needs a town without diving lots.
+
+## Result (2027-01-01, run multi-08a, the other three multi-06a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `dominowins` | A finished game of dominoes or juice pong is not counted as played, won or lost | It is counted once, for the right Sims |
+| `jarfree` | Your Sim can't start the meal where she stands, and the jar stays in use | The jar is free again. A jar that another order has marked stays marked |
+| `grownpunished` | The teen is a young adult and the punishment has not ended | It ends. A punished child who becomes a teen stays punished in both |
+| `diveglow` | After a lot was cleaned the marked spot no longer glows, and 7 hours later the spot is not marked again | It glows, and is marked again after 7 hours |
+
+Forced: the Sims and things are made for the test, the orders are the game's own. For the punishment the step of the birthday was called while another Sim was selected, not a whole birthday. For the diving spot the home lot stood in for a diving lot.
