@@ -316926,6 +316926,677 @@
     }
   },
   {
+    "id": "ghosthomecoming-force",
+    "bug": "a played ghost who had a birthday on a trip is deleted from the family on the way home (docs/12718)",
+    "fix": "ts3fixes GhostTrip.cs: ghosthomecoming (default on, EA bug fix), docs/12718",
+    "save": "any world",
+    "note": "Any town, no trip going on. Two Sims are made and taken away again. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Two played ghosts with their own stones lose their bodies as on the way home; one of them is on the list of those who get a new body. off: both are deleted, BROKEN. on: that one is still a Sim with family and career, FIXED. Both arms: the other one is deleted.",
+    "switches": [
+      "ghosthomecoming"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghosthomecoming": false
+        },
+        "mustMatch": "\"ghosthomecoming\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostHomecomingCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "started True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.GhostHomecomingCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostHomecomingCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostHomecomingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghosthomecoming": true
+        },
+        "mustMatch": "\"ghosthomecoming\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostHomecomingCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "started True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.GhostHomecomingCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostHomecomingCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostHomecomingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghosthomecoming": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "ghosthomecoming look (switch off): both stones thrown away with the old bodies True; the ghost who comes home: still a Sim False, in the family False, with a career False; the other ghost deleted True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "ghosthomecoming look (switch on): both stones thrown away with the old bodies True; the ghost who comes home: still a Sim True, in the family True, with a career True; the other ghost deleted True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ghosthomecoming result (switch off): would 123590=1, done 123591=0, errors 123592=0"
+        ],
+        "noMatch": [
+          "ghosthomecoming result (switch off): would 123590=0, done 123591=0, errors 123592=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "ghosthomecoming look (switch on): both stones thrown away with the old bodies True; the ghost who comes home: still a Sim True, in the family True, with a career True; the other ghost deleted True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "ghosthomecoming look (switch on): both stones thrown away with the old bodies True; the ghost who comes home: still a Sim True, in the family True, with a career True; the other ghost deleted True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "ghosthomecoming result (switch on): would 123590=0, done 123591=1, errors 123592=0"
+        ],
+        "noMatch": [
+          "ghosthomecoming result (switch on): would 123590=0, done 123591=1, errors 123592=2",
+          "ghosthomecoming result (switch on): would 123590=0, done 123591=0, errors 123592=0"
+        ]
+      },
+      "started True": {
+        "match": [
+          "ghosthomecoming force (switch off): started True"
+        ],
+        "noMatch": [
+          "ghosthomecoming force (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "foodbeforebite-force",
+    "bug": "a Sim who became a vampire or mermaid on a trip keeps vampire food or kelp as favourite food after the cure at home (docs/12718)",
+    "fix": "ts3fixes GhostTrip.cs: foodbeforebite (default on, EA bug fix), docs/12718",
+    "save": "any world",
+    "note": "Late Night (EP3) or Supernatural (EP7), and Island Paradise (EP10) installed: the expected line has both kinds. Two Sims are made and taken away again. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A Sim who likes pancakes turns, is merged into her copy at home and is cured there. off: she likes vampire food (kelp), BROKEN. on: pancakes, FIXED. Both arms: a food on record at home is kept, and nothing is taken over after a cure on the trip.",
+    "switches": [
+      "foodbeforebite"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foodbeforebite": false
+        },
+        "mustMatch": "\"foodbeforebite\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodBeforeBiteCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "started True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FoodBeforeBiteCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodBeforeBiteCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodBeforeBiteCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foodbeforebite": true
+        },
+        "mustMatch": "\"foodbeforebite\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodBeforeBiteCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "started True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FoodBeforeBiteCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodBeforeBiteCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodBeforeBiteCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "foodbeforebite": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "foodbeforebite look (switch off): Vampire came back True, cured at home likes VampireFood, with a food on record FrenchToast, cured on the trip True record None; Mermaid came back True, cured at home likes Kelp, with a food on record FrenchToast, cured on the trip True record None; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "foodbeforebite look (switch on): Vampire came back True, cured at home likes Pancakes, with a food on record FrenchToast, cured on the trip True record None; Mermaid came back True, cured at home likes Pancakes, with a food on record FrenchToast, cured on the trip True record None; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "foodbeforebite result (switch off): would 123600=1, done 123601=0, errors 123602=0"
+        ],
+        "noMatch": [
+          "foodbeforebite result (switch off): would 123600=0, done 123601=0, errors 123602=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "foodbeforebite look (switch on): Vampire came back True, cured at home likes Pancakes, with a food on record FrenchToast, cured on the trip True record None; Mermaid came back True, cured at home likes Pancakes, with a food on record FrenchToast, cured on the trip True record None; verdict: FIXED"
+        ],
+        "noMatch": [
+          "foodbeforebite look (switch on): Vampire came back True, cured at home likes Pancakes, with a food on record FrenchToast, cured on the trip True record None; Mermaid came back True, cured at home likes Pancakes, with a food on record FrenchToast, cured on the trip True record None; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "foodbeforebite result (switch on): would 123600=0, done 123601=1, errors 123602=0"
+        ],
+        "noMatch": [
+          "foodbeforebite result (switch on): would 123600=0, done 123601=1, errors 123602=2",
+          "foodbeforebite result (switch on): would 123600=0, done 123601=0, errors 123602=0"
+        ]
+      },
+      "started True": {
+        "match": [
+          "foodbeforebite force (switch off): started True"
+        ],
+        "noMatch": [
+          "foodbeforebite force (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dollstays-force",
+    "bug": "a child's imaginary friend doll goes on a trip without the child and loses its bond (docs/12718)",
+    "fix": "ts3fixes GhostTrip.cs: dollstays (default on, EA bug fix), docs/12718",
+    "save": "any world",
+    "note": "Generations (EP4) installed. The selected Sim has a second Sim in the family, and no gravestones in their pockets. Two dolls are made and taken away again. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The step before a trip runs twice: with carrier and owner as travellers, then with the carrier alone. off: the doll stays with the carrier, BROKEN. on: it goes to its owner, FIXED. Both arms: it stays with the carrier when both travel, and a doll without an owner goes along.",
+    "switches": [
+      "dollstays"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dollstays": false
+        },
+        "mustMatch": "\"dollstays\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DollStaysCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DollStaysCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dollstays": true
+        },
+        "mustMatch": "\"dollstays\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DollStaysCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DollStaysCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dollstays": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "dollstays force (switch off): both travel: with the carrier True; the owner stays: doll goes on the trip True, with its owner False, bond as before True; a doll without an owner goes on the trip True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "dollstays force (switch on): both travel: with the carrier True; the owner stays: doll goes on the trip False, with its owner True, bond as before True; a doll without an owner goes on the trip True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dollstays result (switch off): would 123610=1, done 123611=0, errors 123612=0"
+        ],
+        "noMatch": [
+          "dollstays result (switch off): would 123610=0, done 123611=0, errors 123612=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "dollstays force (switch on): both travel: with the carrier True; the owner stays: doll goes on the trip False, with its owner True, bond as before True; a doll without an owner goes on the trip True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "dollstays force (switch on): both travel: with the carrier True; the owner stays: doll goes on the trip False, with its owner True, bond as before True; a doll without an owner goes on the trip True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "dollstays result (switch on): would 123610=0, done 123611=1, errors 123612=0"
+        ],
+        "noMatch": [
+          "dollstays result (switch on): would 123610=0, done 123611=1, errors 123612=2",
+          "dollstays result (switch on): would 123610=0, done 123611=0, errors 123612=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
