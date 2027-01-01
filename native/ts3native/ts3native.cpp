@@ -7090,6 +7090,7 @@ static bool ApplyD3dMultithreaded(const wchar_t* ini) {
 }
 
 #include "launcherfix.cpp"  // docs/255: [LauncherFix] EA launcher telemetry busy-wait (launcher host only)
+#include "worlddot.cpp"  // docs/2304: [WorldDot] a town file name may have dots
 static bool g_otherHost;  // not TS3W.exe (the launcher also loads the ASI loader): no exit work at DLL_PROCESS_DETACH
 // docs/230: the build this asi's addresses belong to (PE timestamp + SizeOfImage, appended sections allowed: Ts3HostImageOk)
 static bool HostBuildOk(const void* base) {
@@ -7330,6 +7331,7 @@ static void Run(HMODULE self) {
         InstallSmoothCut(ini);   // docs/676 §15: one call site of its own (0x6676CE), nobody else's
         InstallWorkerHold(ini);  // docs/673: after InstallPlanCand (g_pccSplit) and [RouteAsync] (g_lockOrig)
         InstallWorldPre(ini);    // docs/676: after ApplyWaterJps (the jump hook), InstallPlanCand and InstallTailUnlock (it chains its sites)
+        InstallWorldDot(ini);  // docs/2304: 0xAABA6F, nobody else's
         keepLog = ApplyHostCalls(ini) || keepLog;       // docs/159: after [RouteJobPhases] (rjpReady) and P4 / [ProbeValues] (door chain)
         keepLog = ApplyVerify(ini) || keepLog;  // last: probes skip whatever another section already hooked
         P5Snapshot();                           // P5 M2-1: the code bytes of every site the clone run passes, after every install

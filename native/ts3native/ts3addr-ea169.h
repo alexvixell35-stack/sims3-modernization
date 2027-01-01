@@ -59,6 +59,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x004EC0A0, 0x004EC1E0},
     {0x004EC200, 0x004EC340},
     {0x004EC282, 0x004EC3C2},
+    {0x004EDD20, 0x00000000},
     {0x004FA840, 0x004FA950},
     {0x004FA990, 0x004FAAA0},
     {0x004FAA70, 0x004FAB80},
@@ -867,6 +868,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00A891CA, 0x00A87CAA},
     {0x00A8963F, 0x00A8817F},
     {0x00A89696, 0x00A881D6},
+    {0x00AABA6F, 0x00000000},
     {0x00AABB80, 0x00AAA740},
     {0x00AABBC0, 0x00AAA780},
     {0x00AABE33, 0x00AAA9F3},
@@ -1819,4 +1821,4 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x01183538 no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x0118353C no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x011835D4 no-ea-1.69-address native/ts3native/fglprof.cpp (docs/670, docs/671)
-constexpr int ts3addr_count = 1711;
+constexpr int ts3addr_count = 1713;
