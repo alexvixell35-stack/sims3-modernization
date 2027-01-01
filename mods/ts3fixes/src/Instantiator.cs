@@ -1457,6 +1457,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpOccultPick = true;    // spoccultpick (docs/588 B10 §9): story occult removals pick a random occult Sim, not always the first
         [Tunable] public static bool kTownMatch = true;    // ON by default (better choice for NPCs); townmatch (docs/12385): befriend, antagonize and romance actions choose among up to 4 valid Sims by EA's own random + trait + star sign score
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
+        [Tunable] public static bool kOneScandal = true;  // ON by default (EA bug); onescandal (docs/12684): one affair act of a played celebrity draws the cheating scandal once, not several times, ON
+        [Tunable] public static bool kGardenCount = true;  // ON by default (EA bug); gardencount (docs/12684): the count of gardening townspeople starts anew in the next save, ON
+        [Tunable] public static bool kAllergyTrip = true;  // ON by default (EA bug); allergytrip (docs/12684): after a trip the game hears again that Sims go in and out (allergies, cold), ON
+        [Tunable] public static bool kStereoRank = true;  // ON by default (EA bug); stereorank (docs/12684): stereos are ranked again after the world was left with the ranking still waiting, ON
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
         [Tunable] public static bool kSpRecheck = true;    // sprecheck (docs/588 B10 §11): story progression rechecks right before Execute that the action does not reach the active, travel or selected Sim's household (household-visible)
         [Tunable] public static bool kSpPensionPrompt = true;    // sppensionprompt (docs/588 B10 §12): rejoining the retired career asks the pension prompt before the old job is left (household-visible)
