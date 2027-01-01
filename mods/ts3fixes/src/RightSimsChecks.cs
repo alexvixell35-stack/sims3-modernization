@@ -122,6 +122,7 @@ namespace Ts3Fixes
 
         static BedDreamPod sDprPod;
         static Sim sDprSim;
+        static int sDprAgain;
         static InteractionInstance sDprOrder;
         static bool sDprGaveTrait, sDprSet;
         static float sDprChance, sDprHours;
@@ -158,6 +159,7 @@ namespace Ts3Fixes
             }
             sDprGaveTrait = false;
             sDprOrder = null;
+            sDprAgain = 0;
             if (sDprPod != null && !sDprPod.HasBeenDestroyed) sDprPod.Destroy();
             sDprPod = null;
             sDprSim = null;
@@ -221,7 +223,19 @@ namespace Ts3Fixes
             float energy = a.Motives.GetValue(CommodityKind.Energy);
             BuffInstance rest = a.BuffManager.GetElement(BuffNames.WellRested);
             bool strong = rest != null && rest.EffectValue == sDprPod.TuningBed.WellRestedStrength, luck = a.BuffManager.HasElement(BuffNames.FeelingLucky), sore = a.BuffManager.HasElement(BuffNames.Sore);
-            if (energy < 97f) return "woke up at Energy " + energy.ToString("0") + "; verdict: SETUP";
+            if (energy < 93f)
+            {
+                // somebody or something got her up: back to bed, a few times
+                bool again = false;
+                if (sDprAgain++ < 5)
+                {
+                    a.Motives.SetValue(CommodityKind.Energy, 90f);
+                    RgsZero(kDpr);
+                    sDprOrder = BedDreamPod.DreamPodSleep.Singleton.CreateInstance(sDprPod, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    again = a.InteractionQueue.Add(sDprOrder);
+                }
+                return "woke up at Energy " + energy.ToString("0") + ", told again " + again + "; verdict: SETUP";
+            }
             return "woke up rested True: Well Rested " + (rest != null) + ", as strong as the bed " + strong + ", Feeling Lucky " + luck + ", sore muscles " + sore + ", still to come " + a.AddSoreBuff
                 + RgsVerdict("dreampodrest", kDpr, rest == null && !luck && !sore && a.AddSoreBuff, strong && luck && sore && !a.AddSoreBuff && PatchCounters()[kDpr + 1] == 2);
         }
