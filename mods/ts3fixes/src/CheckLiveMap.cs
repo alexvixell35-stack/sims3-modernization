@@ -70,6 +70,7 @@ namespace Ts3Fixes
                 case "bathcleanup": return EpLive(typeof(BBcHook), 0, "sBcInBath", sBcInBath, null);
                 case "bathsituationfx": return EpLive(typeof(BBsfTubHook), 1, "sBsFx", sBsFx, null);
                 case "bcastorder": return EpLive(typeof(BoHook), 1);
+                case "bdayfamily": return EpLive(typeof(BdfHook), 0);
                 case "beanluck": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BnlLuckyHook), 0), EpLive(typeof(BnlUnluckyHook), 0)), EpLive(typeof(DutHook), 0)), EpLive(typeof(FpwLightHook), 0)), EpLive(typeof(FpwOutHook), 0)), EpLive(typeof(FwkSkillHook), 0));
                 case "bedtimeenergydesire": return EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxPickHook), 1));
                 case "bedtimeenergydesirehh": return EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxPickHook), 1));
@@ -702,6 +703,7 @@ namespace Ts3Fixes
                 case "movefinishhh": return EpJoin(EpLive(typeof(MvhReachHook), 6), EpLive(typeof(MvhSitHook), 2));
                 case "moveflagkeep": return EpJoin(EpLive(typeof(MvhReachHook), 6), EpLive(typeof(MvhSitHook), 2));
                 case "moveinpartner": return EpLive(typeof(MipHook), 1, "sMipSim", sMipSim, typeof(ulong), "sMipCanRemove", sMipCanRemove, 1, "sMipSim", sMipSim, null);
+                case "movemail": return EpLive(typeof(MvmMoveHook), 2);
                 case "movereachguard": return EpJoin(EpLive(typeof(MvhReachHook), 6), EpLive(typeof(MvhSitHook), 2));
                 case "movereachguardhh": return EpJoin(EpLive(typeof(MvhReachHook), 6), EpLive(typeof(MvhSitHook), 2));
                 case "movesharegiver": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
@@ -984,6 +986,7 @@ namespace Ts3Fixes
                 case "seatclasharrive": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));
                 case "seatclashhh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));
                 case "seatclashlog": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));
+                case "secondride": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CprHorseHook), 0), EpLive(typeof(CprSchoolHook), 0)), EpLive(typeof(CprSkipHook), 0)), EpLive(typeof(CprTeenHook), 0, "sCprPickUp", sCprPickUp, null)), EpLive(typeof(CprWorkHook), 0));
                 case "seedidrestack": return EpLive(typeof(SirHook), 1);
                 case "sellcursorleak": return EpLive(typeof(SclHook), 2, "sBilDict", sBilDict, null, "sBilDict", sBilDict, "static", "sBilHandle", sBilHandle, "get");
                 case "sendhomenull": return EpLive(typeof(NpcPopSendHook), 0);
@@ -1157,6 +1160,7 @@ namespace Ts3Fixes
                 case "tipsnpcend": return EpLive(typeof(TneLoopHook), 1);
                 case "tombfogskip": return EpLive(typeof(WgHook), 0);
                 case "tooltipthrottle": return EpLive(typeof(TooltipThrottleHook), 0);
+                case "topparty": return EpJoin(EpLive(typeof(TpyEndHook), 0, "sTpyChance", sTpyChance, typeof(float), "sTpyChance", sTpyChance, "static"), EpLive(typeof(TpyFundHook), 0));
                 case "toweloutdoors": return EpLive(typeof(ToHook), 1);
                 case "trainboost": return EpLive(typeof(TbHook), 1, "sTbShape", sTbShape, typeof(float), "sTbSkillMult", sTbSkillMult, typeof(float), "sTbSkillMult", sTbSkillMult, "static", "sTbShapeMult", sTbShapeMult, typeof(float), "sTbShapeMult", sTbShapeMult, "static");
                 case "trainsimgone": return EpLive(typeof(BTgHook), 1);

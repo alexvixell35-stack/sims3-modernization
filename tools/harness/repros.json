@@ -316926,6 +316926,666 @@
     }
   },
   {
+    "id": "movemail-force",
+    "bug": "mail other than bills stays at the old address when the played family moves (docs/12691)",
+    "fix": "ts3fixes MoveMail.cs: movemail (default on, EA bug fix), docs/12691",
+    "save": "any world",
+    "note": "The played family is at home; a free house with a mailbox in town (Sunset Valley has some). Bills in the mailbox are lost in this test. Source MoveMail.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's home move of the whole family to a free house, with a thing on show, a hidden one and a bill in the mailbox (shown/hidden/bill). off: all three stay, BROKEN. on: the bill stays, the others are in the new mailbox, each once, the hidden one still hidden, FIXED. Then the family moves back.",
+    "switches": [
+      "movemail"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movemail": false
+        },
+        "mustMatch": "\"movemail\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveMailCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveMailCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movemail": true
+        },
+        "mustMatch": "\"movemail\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveMailCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveMailCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "movemail": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "movemail force (switch off): before 1/1/1, moved True: old mailbox 1/1/1, new mailbox 0/0/0; home again True 1/1/0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "movemail force (switch on): before 1/1/1, moved True: old mailbox 0/0/1, new mailbox 1/1/0; home again True 1/1/0; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "movemail result (switch off): would 122660=1, done 122661=0, errors 122662=0"
+        ],
+        "noMatch": [
+          "movemail result (switch off): would 122660=0, done 122661=0, errors 122662=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "movemail force (switch on): before 1/1/1, moved True: old mailbox 0/0/1, new mailbox 1/1/0; home again True 1/1/0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "movemail force (switch on): before 1/1/1, moved True: old mailbox 0/0/1, new mailbox 1/1/0; home again True 1/1/0; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "movemail result (switch on): would 122660=0, done 122661=1, errors 122662=0"
+        ],
+        "noMatch": [
+          "movemail result (switch on): would 122660=0, done 122661=1, errors 122662=2",
+          "movemail result (switch on): would 122660=0, done 122661=0, errors 122662=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "secondride-force",
+    "bug": "a Sim who drives himself to two places on one day gets no ride and no order home at the second (docs/12691)",
+    "fix": "ts3fixes MoveMail.cs: secondride (default on, EA bug fix), docs/12691",
+    "save": "any world",
+    "note": "ridehomeveh is on; a grown Sim of the family without a vehicle, and somebody in town who goes to school. Source MoveMail.cs and CarpoolRides.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's list for the ride home, asked twice at each of two places. off: an order only at the first, BROKEN. on: one at each place and none the second time there, FIXED.",
+    "switches": [
+      "secondride"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondride": false
+        },
+        "mustMatch": "\"secondride\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondRideCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondRideCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondride": true
+        },
+        "mustMatch": "\"secondride\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondRideCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondRideCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "secondride": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "secondride force (switch off): first car his False, second True, there True; order home at the first place, there again, at the second place, there again: True False False False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "secondride force (switch on): first car his False, second True, there True; order home at the first place, there again, at the second place, there again: True False True False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "secondride result (switch off): would 122670=1, done 122671=0, errors 122672=0"
+        ],
+        "noMatch": [
+          "secondride result (switch off): would 122670=0, done 122671=0, errors 122672=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "secondride force (switch on): first car his False, second True, there True; order home at the first place, there again, at the second place, there again: True False True False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "secondride force (switch on): first car his False, second True, there True; order home at the first place, there again, at the second place, there again: True False True False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "secondride result (switch on): would 122670=0, done 122671=1, errors 122672=0"
+        ],
+        "noMatch": [
+          "secondride result (switch on): would 122670=0, done 122671=1, errors 122672=2",
+          "secondride result (switch on): would 122670=0, done 122671=0, errors 122672=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "topparty-force",
+    "bug": "a party better than great brings no celebrity invitation, and a fundraiser that good ends with the wrong message (docs/12691)",
+    "fix": "ts3fixes MoveMail.cs: topparty (default on, EA bug fix), docs/12691",
+    "save": "any world",
+    "note": "Late Night (EP3) and University Life (EP9) installed. With simler90's core, as here, the invitation is drawn by that mod in both arms; without it the off arm reads False (answered by the game) and the on arm True (answered by the fix). Source MoveMail.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Two parties with the scores 70 and 100 and the chance set to 1, then a fundraiser's notice for the four results. off: the three better ones have another message, BROKEN. on: each has its own, FIXED.",
+    "switches": [
+      "topparty"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "topparty": false
+        },
+        "mustMatch": "\"topparty\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TopPartyCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TopPartyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "topparty": true
+        },
+        "mustMatch": "\"topparty\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TopPartyCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TopPartyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "topparty": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "topparty force (switch off): invitation after a great party True, after an amazing one True (answered by simler90's core); right message for a great, amazing, killer and raging fundraiser: True False False False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "topparty force (switch on): invitation after a great party True, after an amazing one True (answered by simler90's core); right message for a great, amazing, killer and raging fundraiser: True True True True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "topparty result (switch off): would 122680=1, done 122681=0, errors 122682=0"
+        ],
+        "noMatch": [
+          "topparty result (switch off): would 122680=0, done 122681=0, errors 122682=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "topparty force (switch on): invitation after a great party True, after an amazing one True (answered by simler90's core); right message for a great, amazing, killer and raging fundraiser: True True True True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "topparty force (switch on): invitation after a great party True, after an amazing one True (answered by simler90's core); right message for a great, amazing, killer and raging fundraiser: True True True True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "topparty result (switch on): would 122680=0, done 122681=1, errors 122682=0"
+        ],
+        "noMatch": [
+          "topparty result (switch on): would 122680=0, done 122681=1, errors 122682=2",
+          "topparty result (switch on): would 122680=0, done 122681=0, errors 122682=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bdayfamily-force",
+    "bug": "the birthday talk is missing at the party of a family member when the party was phoned in ahead (docs/12691)",
+    "fix": "ts3fixes MoveMail.cs: bdayfamily (default on, EA bug fix), docs/12691",
+    "save": "any world",
+    "note": "A family member, child to adult, whose birthday is not due. Source MoveMail.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A birthday party phoned in before the birthday is due, and one phoned in when it is due with the invitations ten hours later. off: no talk, BROKEN. on: birthday Sim and talk both times, FIXED.",
+    "switches": [
+      "bdayfamily"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bdayfamily": false
+        },
+        "mustMatch": "\"bdayfamily\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BdayFamilyCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BdayFamilyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bdayfamily": true
+        },
+        "mustMatch": "\"bdayfamily\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BdayFamilyCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BdayFamilyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bdayfamily": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "bdayfamily force (switch off): birthday Sim/talk there once the guests are invited: due since the call False/False, due at the call True/False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "bdayfamily force (switch on): birthday Sim/talk there once the guests are invited: due since the call True/True, due at the call True/True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bdayfamily result (switch off): would 122690=1, done 122691=0, errors 122692=0"
+        ],
+        "noMatch": [
+          "bdayfamily result (switch off): would 122690=0, done 122691=0, errors 122692=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "bdayfamily force (switch on): birthday Sim/talk there once the guests are invited: due since the call True/True, due at the call True/True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "bdayfamily force (switch on): birthday Sim/talk there once the guests are invited: due since the call True/True, due at the call True/True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "bdayfamily result (switch on): would 122690=0, done 122691=1, errors 122692=0"
+        ],
+        "noMatch": [
+          "bdayfamily result (switch on): would 122690=0, done 122691=1, errors 122692=2",
+          "bdayfamily result (switch on): would 122690=0, done 122691=0, errors 122692=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",

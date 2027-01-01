@@ -105,11 +105,15 @@ namespace Ts3Fixes
             if (way == 1) { back = true; return; }
             list.Remove(s);
             int day;
-            if (sCprSent.TryGetValue(s, out day) && day == SimClock.ElapsedCalendarDays()) return;
+            bool sent = sCprSent.TryGetValue(s, out day) && day == SimClock.ElapsedCalendarDays(), second = sent && MvmOtherPlace(s, start);  // another place today: secondride (MoveMail.cs)
+            if (sent && !(second && ShortcutOn("secondride"))) { if (second) PatchCounters()[kMvmRide]++; return; }
             if (s.InteractionQueue.HasInteractionOfType(CarOwnable.GoHome.Singleton) || s.InteractionQueue.HasInteractionOfType(Sims3.Gameplay.Core.GoHome.Singleton)) return;
             if (sCprSent.Count > 32) sCprSent.Clear();
             sCprSent[s] = SimClock.ElapsedCalendarDays();
-            CprDone(s.InteractionQueue.AddAfterCheckingForDuplicates(CarOwnable.GoHome.Singleton.CreateInstance(other, s, s.InheritedPriority(), false, true)), kCprHome);
+            MvmRideFrom(s, start, sent);
+            bool there = s.InteractionQueue.AddAfterCheckingForDuplicates(CarOwnable.GoHome.Singleton.CreateInstance(other, s, s.InheritedPriority(), false, true));
+            CprDone(there, kCprHome);
+            if (second) CprDone(there, kMvmRide);
         }
 
         public class CprSchoolHook
