@@ -116,6 +116,7 @@ namespace Ts3Fixes
                 case "brainfreezechance": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(OccBiteHook), 2), EpLive(typeof(OccCureHook), 1)), EpLive(typeof(OccFreezeHook), 1)), EpLive(typeof(OccGoHomeHook), 1)), EpLive(typeof(OccMermaidHook), 0, "sOccMermAlarm", sOccMermAlarm, null)), EpLive(typeof(OccWolfFxHook), 1)), EpLive(typeof(OccWolfRevertHook), 1)), EpLive(typeof(OccZombieHook), 2));
                 case "bribeguard": return EpLive(typeof(BrHook), 1, "sBrDict", sBrDict, null);
                 case "bridgeguard": return EpJoin(EpJoin(EpLive(typeof(BridgeGuardHook), 1, "sBgSim", sBgSim, null), EpLive(typeof(BridgeGuardStanceHook), 1)), EpLive(typeof(LoopIdleHook), 0));
+                case "broomfriend": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BrfHook), 0), EpLive(typeof(DprWakeHook), 0)), EpLive(typeof(NtmScaredHook), 0)), EpLive(typeof(NtmTypeHook), 0));
                 case "broompickusable": return EpLive(typeof(BpuHook), 0);
                 case "bsltwguard": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LtwBsHook), 3), EpLive(typeof(LtwCashHook), 1)), EpLive(typeof(LtwCountHook), 2)), EpLive(typeof(LtwRecurseHook), 1)), EpLive(typeof(LtwRetestHook), 0, "sLtwRetestFlag", sLtwRetestFlag, typeof(bool)));
                 case "bsltwguardhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LtwBsHook), 3), EpLive(typeof(LtwCashHook), 1)), EpLive(typeof(LtwCountHook), 2)), EpLive(typeof(LtwRecurseHook), 1)), EpLive(typeof(LtwRetestHook), 0, "sLtwRetestFlag", sLtwRetestFlag, typeof(bool)));
@@ -294,6 +295,7 @@ namespace Ts3Fixes
                 case "doorshare": return EpJoin(EpLive(typeof(DoorShareCbHook), 0), EpLive(typeof(DoorShareLotHook), 2));
                 case "dragoncurserun": return EpLive(typeof(WsCurseHook), 1);
                 case "dreamcleanup": return EpLive(typeof(DcHook), 1, "sDcRemoval", sDcRemoval, null);
+                case "dreampodrest": return EpJoin(EpJoin(EpJoin(EpLive(typeof(DprRestHook), 0), EpLive(typeof(DprWakeHook), 0)), EpLive(typeof(NtmScaredHook), 0)), EpLive(typeof(NtmTypeHook), 0));
                 case "dreamrootorphan": return EpLive(typeof(WlNode), 0, "sWlListener", sWlListener, null);
                 case "drillgnome": return EpLive(typeof(HreGnomeHook), 0, "sHreGnomes", sHreGnomes, null, "sHreGnomes", sHreGnomes, "static");
                 case "drivertaskasync": return EpLive(typeof(RouteBackoffHook), 4);
@@ -725,6 +727,7 @@ namespace Ts3Fixes
                 case "newspaperdef": return EpLive(typeof(B12NdHook), 1);
                 case "newsstoryagent": return EpJoin(EpJoin(EpLive(typeof(CrbkLawHook), 3), EpLive(typeof(CrbkPressHook), 3)), EpLive(typeof(CrbkTopicHook), 1));
                 case "nocommercialcar": return EpLive(typeof(BNcHook), 1, "sNcCar", sNcCar, null);
+                case "notentmonster": return EpJoin(EpJoin(EpLive(typeof(DprWakeHook), 0), EpLive(typeof(NtmScaredHook), 0)), EpLive(typeof(NtmTypeHook), 0));
                 case "notraittips": return EpLive(typeof(NttHook), 1);
                 case "npcageoccult": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "npcageocculthh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
@@ -1109,6 +1112,7 @@ namespace Ts3Fixes
                 case "sproommatejob": return EpLive(typeof(BSpRoommateHook), 1, "sRjSd", sRjSd, null);
                 case "stagechatcooldown": return EpLive(typeof(ScdHook), 1);
                 case "stairwaitend": return EpLive(typeof(SwePortalHook), 1);
+                case "stakeouthuman": return EpJoin(EpJoin(EpJoin(EpLive(typeof(DprWakeHook), 0), EpLive(typeof(NtmScaredHook), 0)), EpLive(typeof(NtmTypeHook), 0)), EpLive(typeof(ShuHook), 0));
                 case "starlightreset": return EpJoin(EpLive(typeof(BSlHook), 1), EpLive(typeof(BSlUseHook), 1));
                 case "startdup": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SdChocoHook), 0), EpLive(typeof(SdFireHook), 0)), EpLive(typeof(SdFridgeHook), 0)), EpLive(typeof(SdPlaypenHook), 0)), EpLive(typeof(SdPoolHook), 0)), EpLive(typeof(SdSolarHook), 0)), EpLive(typeof(SdStadiumHook), 0));
                 case "stations": return EpLive(typeof(StationsHook), 1);

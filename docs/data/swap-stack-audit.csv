@@ -764,6 +764,14 @@ RxDanceHook.ExitHook,MusicalInstrument,RemoveEnjoyingMusicCallback,Reactions.cs,
 RxInterviewHook.LoopHook,Sim.Interview,LoopDel,Reactions.cs,LoopOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"
 RxMournHook.ReactHook,Urnstone,UrnstoneHeartBrokenReaction,Reactions.cs,ReactOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"
 RxHbTravelHook.AddHook,BuffHeartBroken,OnAddition,Reactions.cs,AddOrig,?,not recomputed (no call graph here),Reactions,"keep, stub remap (SavedStacks.cs)"
+ShuListHook.ListHook,Household,AllSimsLivingInWorld,RightSims.cs,ListOrig,no,no path to a yield in 1 overload(s),RightSims,keep
+ShuHook.CrimeHook,PrivateEyeInteractions.Stakeout,InitiateCrimeToWitness,RightSims.cs,CrimeOrig,yes,PrivateEyeInteractions+Stakeout::InitiateCrimeToWitness > Sims3.Gameplay.Interactions.InteractionDefinition`3::CreateInstance > .. 5 .. > StateMachineClient::RequestState,RightSims,"keep, stub remap (SavedStacks.cs)"
+DprRestHook.ShouldHook,BuffWellRested,ShouldAdd,RightSims.cs,ShouldOrig,no,no path to a yield in 1 overload(s),RightSims,keep
+DprRestHook.AddHook,BuffWellRested,OnAddition,RightSims.cs,AddOrig,yes,BuffWellRested::OnAddition > Bed::UpdateWellRestedBuffBase > .. 12 .. > Simulator::Sleep,RightSims,"keep, stub remap (SavedStacks.cs)"
+DprWakeHook.SwingHook,TeenMoodSwings,TryToGiveMoodSwing,RightSims.cs,SwingOrig,yes,TeenMoodSwings::TryToGiveMoodSwing > TeenMoodSwings::GiveTeenMoodSwing > .. 6 .. > Simulator::Sleep,A bed gives the morning moodlets right before it asks for the mood swing of a teen. DreamPodSleep.Run asks,"keep, stub remap (SavedStacks.cs)"
+BrfHook.PickHook,School,PickUpYoungsters,RightSims.cs,PickOrig,yes,School::PickUpYoungsters > Sims3.Gameplay.Interactions.InteractionDefinition`3::CreateInstance > .. 5 .. > StateMachineClient::RequestState,RightSims,"keep, stub remap (SavedStacks.cs)"
+NtmTypeHook.TypeHook,sNtmOrder,TypeIsRestricted,RightSims.cs,TypeOrig,?,not found in the index: sNtmOrder::TypeIsRestricted,RightSims,"keep, stub remap (SavedStacks.cs)"
+NtmScaredHook.ScaredHook,Bed,IsSimScaredOfThisBed,RightSims.cs,ScaredOrig,no,no path to a yield in 1 overload(s),RightSims,keep
 SnOneHook.WriteHook,one,Write,SaveNames.cs,WriteOrig,no,"read by hand in the IL: the save serializer, no sleep below it",swapdelegates: names in saves,keep
 SnManyHook.WriteHook,many,Write,SaveNames.cs,WriteOrig,no,"read by hand in the IL: the save serializer, no sleep below it",swapdelegates: names in saves,keep
 SnOneHook.PrecreateHook,one,Precreate,SaveNames.cs,PrecreateOrig,no,"read by hand in the IL: the save serializer, no sleep below it",swapdelegates: names in saves,keep

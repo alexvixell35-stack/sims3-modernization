@@ -316926,6 +316926,1096 @@
     }
   },
   {
+    "id": "dreampodrest-force",
+    "bug": "a whole night in the dream pod gives no Well Rested and no other moodlet of the morning (docs/12719)",
+    "fix": "ts3fixes RightSims.cs: dreampodrest (default on, EA bug fix), docs/12719",
+    "save": "any world",
+    "note": "Into the Future (EP11) installed. A grown Sim of the family is at home, with free ground for the pod. Source RightSims.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A Sim of the family sleeps in a dream pod from Energy 90 until she wakes. She is Lucky (chance 100 % and no minimum of hours for the test) and has sore muscles to come. off: no moodlet, BROKEN. on: Well Rested with the strength of the pod, Feeling Lucky and sore muscles, each once, FIXED.",
+    "switches": [
+      "dreampodrest"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dreampodrest": false
+        },
+        "mustMatch": "\"dreampodrest\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DreamPodRestCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "pod ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DreamPodRestCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "at the pod",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 25,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DreamPodRestCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "at the pod",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 25,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DreamPodRestCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "sleep ordered True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DreamPodRestCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DreamPodRestCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DreamPodRestCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "pod taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DreamPodRestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dreampodrest": true
+        },
+        "mustMatch": "\"dreampodrest\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DreamPodRestCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "pod ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DreamPodRestCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "at the pod",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 25,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DreamPodRestCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "at the pod",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 25,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DreamPodRestCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "sleep ordered True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DreamPodRestCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DreamPodRestCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DreamPodRestCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "pod taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DreamPodRestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DreamPodRestCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dreampodrest": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "dreampodrest look (switch off): woke up rested True: Well Rested False, as strong as the bed False, Feeling Lucky False, sore muscles False, still to come True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "dreampodrest look (switch on): woke up rested True: Well Rested True, as strong as the bed True, Feeling Lucky True, sore muscles True, still to come False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dreampodrest result (switch off): would 123630=1, done 123631=0, errors 123632=0"
+        ],
+        "noMatch": [
+          "dreampodrest result (switch off): would 123630=0, done 123631=0, errors 123632=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "dreampodrest look (switch on): woke up rested True: Well Rested True, as strong as the bed True, Feeling Lucky True, sore muscles True, still to come False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "dreampodrest look (switch on): woke up rested True: Well Rested True, as strong as the bed True, Feeling Lucky True, sore muscles True, still to come False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "dreampodrest result (switch on): would 123630=0, done 123631=1, errors 123632=0"
+        ],
+        "noMatch": [
+          "dreampodrest result (switch on): would 123630=0, done 123631=1, errors 123632=2",
+          "dreampodrest result (switch on): would 123630=0, done 123631=0, errors 123632=0"
+        ]
+      },
+      "pod ready True": {
+        "match": [
+          "dreampodrest make (switch off): pod ready True"
+        ],
+        "noMatch": [
+          "dreampodrest make (switch off): not found"
+        ]
+      },
+      "at the pod": {
+        "match": [
+          "dreampodrest start (switch off): at the pod"
+        ],
+        "noMatch": [
+          "dreampodrest start (switch off): not found"
+        ]
+      },
+      "sleep ordered True": {
+        "match": [
+          "dreampodrest start (switch off): sleep ordered True"
+        ],
+        "noMatch": [
+          "dreampodrest start (switch off): not found"
+        ]
+      },
+      "pod taken away": {
+        "match": [
+          "dreampodrest clean (switch off): pod taken away"
+        ],
+        "noMatch": [
+          "dreampodrest clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stakeouthuman-force",
+    "bug": "on a stakeout a private investigator watches a cat, a dog or a horse (docs/12719)",
+    "fix": "ts3fixes RightSims.cs: stakeouthuman (default on, EA bug fix), docs/12719",
+    "save": "any world",
+    "note": "Ambitions (EP2) and Pets (EP5) installed, a town with residents. Source RightSims.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Six households get a cat. The game's own method sets up 100 stakeouts, each is called off at once. off: an animal is among the two in some of them, BROKEN. on: in none, FIXED. In both arms two are found every time and the game's list for others is whole.",
+    "switches": [
+      "stakeouthuman"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stakeouthuman": false
+        },
+        "mustMatch": "\"stakeouthuman\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StakeoutHumanCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StakeoutHumanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stakeouthuman": true
+        },
+        "mustMatch": "\"stakeouthuman\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StakeoutHumanCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StakeoutHumanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StakeoutHumanCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stakeouthuman": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "stakeouthuman force (switch off): pets to choose from True, in EA's list for others still all of them True; 100 stakeouts: two to watch every time, an animal among them True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "stakeouthuman force (switch on): pets to choose from True, in EA's list for others still all of them True; 100 stakeouts: two to watch every time, an animal among them False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stakeouthuman result (switch off): would 123620=1, done 123621=0, errors 123622=0"
+        ],
+        "noMatch": [
+          "stakeouthuman result (switch off): would 123620=0, done 123621=0, errors 123622=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "stakeouthuman force (switch on): pets to choose from True, in EA's list for others still all of them True; 100 stakeouts: two to watch every time, an animal among them False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "stakeouthuman force (switch on): pets to choose from True, in EA's list for others still all of them True; 100 stakeouts: two to watch every time, an animal among them False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "stakeouthuman result (switch on): would 123620=0, done 123621=1, errors 123622=0"
+        ],
+        "noMatch": [
+          "stakeouthuman result (switch on): would 123620=0, done 123621=1, errors 123622=2",
+          "stakeouthuman result (switch on): would 123620=0, done 123621=0, errors 123622=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "broomfriend-force",
+    "bug": "a witch pupil never brings a classmate home, because her hidden broom counts as a vehicle (docs/12719)",
+    "fix": "ts3fixes RightSims.cs: broomfriend (default on, EA bug fix), docs/12719",
+    "save": "any world",
+    "note": "Supernatural (EP7) installed. The family has a pupil without a vehicle, club today or detention, and another household has one who is in the world. Source RightSims.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A pupil and a classmate count as being on one lot away from home. The bus asks for its riders there three times with a chance of 100 % for a guest: without a vehicle, with the hidden broom, with the broom and a bicycle. off: the hidden broom ends the question about friends, BROKEN. on: pupil and guest take the bus, FIXED. In both arms a guest comes without a vehicle, and none with the bicycle.",
+    "switches": [
+      "broomfriend"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "broomfriend": false
+        },
+        "mustMatch": "\"broomfriend\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BroomFriendCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BroomFriendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "broomfriend": true
+        },
+        "mustMatch": "\"broomfriend\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BroomFriendCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BroomFriendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "broomfriend": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "broomfriend force (switch off): no vehicle: friend True bus True rides False; hidden broom: friend False bus False rides True; broom and bicycle: friend False bus False rides True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "broomfriend force (switch on): no vehicle: friend True bus True rides False; hidden broom: friend True bus True rides False; broom and bicycle: friend False bus False rides True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "broomfriend result (switch off): would 123640=1, done 123641=0, errors 123642=0"
+        ],
+        "noMatch": [
+          "broomfriend result (switch off): would 123640=0, done 123641=0, errors 123642=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "broomfriend force (switch on): no vehicle: friend True bus True rides False; hidden broom: friend True bus True rides False; broom and bicycle: friend False bus False rides True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "broomfriend force (switch on): no vehicle: friend True bus True rides False; hidden broom: friend True bus True rides False; broom and bicycle: friend False bus False rides True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "broomfriend result (switch on): would 123640=0, done 123641=1, errors 123642=0"
+        ],
+        "noMatch": [
+          "broomfriend result (switch on): would 123640=0, done 123641=1, errors 123642=2",
+          "broomfriend result (switch on): would 123640=0, done 123641=0, errors 123642=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "notentmonster-force",
+    "bug": "a child looks for monsters under a tent or an igloo and then refuses to sleep there (docs/12719)",
+    "fix": "ts3fixes RightSims.cs: notentmonster (default on, EA bug fix), docs/12719",
+    "save": "any world",
+    "note": "Supernatural (EP7) and World Adventures (EP1) installed, an ordinary bed (no bunk bed) in the town. The selected Sim has no monster moodlet. Source RightSims.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A tent and a bed are made, so that they start up in this arm. off: the tent has the order to look for monsters, the game's rule allows the igloo, and a Sim afraid of the tent may not sleep there, BROKEN. on: none of it, FIXED. In both arms the ordinary bed keeps all of it.",
+    "switches": [
+      "notentmonster"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "TentCheap",
+          "name": "tent",
+          "max_tries": 20000,
+          "free": true,
+          "must_place": true
+        },
+        "waitS": 3,
+        "timeoutS": 120,
+        "setup": true,
+        "note": "one real tent; the check makes one like it in each arm"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "notentmonster": false
+        },
+        "mustMatch": "\"notentmonster\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoTentMonsterCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "a tent like the bought one True, a bed like a plain one in town True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoTentMonsterCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoTentMonsterCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "tent and bed taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoTentMonsterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "notentmonster": true
+        },
+        "mustMatch": "\"notentmonster\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoTentMonsterCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "a tent like the bought one True, a bed like a plain one in town True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoTentMonsterCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoTentMonsterCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "tent and bed taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoTentMonsterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoTentMonsterCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "notentmonster": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "notentmonster look (switch off): monsters: tent True, igloo True, bed True; afraid of it from before: tent True (greyed True), bed True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "notentmonster look (switch on): monsters: tent False, igloo False, bed True; afraid of it from before: tent False (greyed False), bed True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "notentmonster result (switch off): would 123650=1, done 123651=0, errors 123652=0"
+        ],
+        "noMatch": [
+          "notentmonster result (switch off): would 123650=0, done 123651=0, errors 123652=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "notentmonster look (switch on): monsters: tent False, igloo False, bed True; afraid of it from before: tent False (greyed False), bed True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "notentmonster look (switch on): monsters: tent False, igloo False, bed True; afraid of it from before: tent False (greyed False), bed True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "notentmonster result (switch on): would 123650=0, done 123651=1, errors 123652=0"
+        ],
+        "noMatch": [
+          "notentmonster result (switch on): would 123650=0, done 123651=1, errors 123652=2",
+          "notentmonster result (switch on): would 123650=0, done 123651=0, errors 123652=0"
+        ]
+      },
+      "a tent like the bought one True, a bed like a plain one in town True": {
+        "match": [
+          "notentmonster make (switch off): a tent like the bought one True, a bed like a plain one in town True"
+        ],
+        "noMatch": [
+          "notentmonster make (switch off): not found"
+        ]
+      },
+      "tent and bed taken away": {
+        "match": [
+          "notentmonster clean (switch off): tent and bed taken away"
+        ],
+        "noMatch": [
+          "notentmonster clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
