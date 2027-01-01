@@ -227,7 +227,7 @@ namespace Ts3Fixes
 
         // ---- townbotchips --------------------------------------------------------------------------------------------
 
-        // A Plumbot as the game makes one for the town, never given anything: no chip, no slot above the first two (EA's method adds some, so nobody gets chips twice),
+        // A Plumbot as the game makes one for the town, never given anything: no chip, no slot above those he starts with (EA's method adds some, so nobody gets chips twice),
         // nobody built or bought him (EA makes him a child of that Sim; the town's have no parents. His quality says nothing, EA draws it from 0 to 10 for everybody),
         // he learned nothing by himself, and he has no mark (TbcOutHook, TbcBuyHook and EA's own Sentience chip leave "" in that name).
         static bool TbcBare(SimDescription d)

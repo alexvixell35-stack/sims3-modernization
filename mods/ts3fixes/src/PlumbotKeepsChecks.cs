@@ -96,8 +96,9 @@ namespace Ts3Fixes
             if (d == null || d.TraitChipManager == null) return "no Plumbot from the step before; verdict: SETUP";
             if (sCkpFish == null || sCkpFood == null) return "count of the skill found: fish " + (sCkpFish != null) + ", food " + (sCkpFood != null) + "; verdict: SETUP";
             SkillManager k = d.SkillManager;
-            // Both slots full, so that EA's move does not add its own Ability To Learn chip.
+            // Every slot full (the shipped data start with 3), so that EA's move does not add its own Ability To Learn chip.
             bool fisher = PkChip(d, TraitChipName.FisherBot, 0), learn = PkChip(d, TraitChipName.AbilityToLearn, 1);
+            if (d.TraitChipManager.GetOpenTraitChipSlot() == 2) PkChip(d, TraitChipName.Cleaner, 2);
             Skill fish = k.GetElement(SkillNames.Fishing), future = k.GetElement(SkillNames.Future);
             bool f1 = CkpFromChip(fish), f2 = CkpFromChip(future);
             int open = d.TraitChipManager.GetOpenTraitChipSlot();
@@ -112,13 +113,14 @@ namespace Ts3Fixes
             bool full = CkpFromChip(k.GetElement(SkillNames.Fishing)) && CkpFromChip(k.GetElement(SkillNames.Future));
 
             // Controls: a skill he learned himself goes aside for the chip and comes back; a chip that is taken out takes its skill along, and starts at 0 again.
-            d.TraitChipManager.UpgradeNumTraitChips(3);
+            int extra = d.TraitChipManager.NumTraitSlots;
+            d.TraitChipManager.UpgradeNumTraitChips(extra + 1);
             Skill own = k.AddElement(SkillNames.Cooking);
             if (own != null) own.ForceGainPointsForLevelUp();
             float points = own == null ? 0f : own.SkillPoints;
-            bool chef = PkChip(d, TraitChipName.Chef, 2), over = CkpFromChip(k.GetElement(SkillNames.Cooking));
+            bool chef = PkChip(d, TraitChipName.Chef, extra), over = CkpFromChip(k.GetElement(SkillNames.Cooking));
             if (points <= 0f || !chef || !over) return "learned cooking points " + points + ", Chef chip " + chef + ", cooking from the chip " + over + "; verdict: SETUP";
-            PkChipOut(d, 2);
+            PkChipOut(d, extra);
             bool back = object.ReferenceEquals(k.GetElement(SkillNames.Cooking), own) && own.SkillPoints == points;
             PkChipOut(d, 0);
             bool gone = k.GetElement(SkillNames.Fishing) == null;
@@ -235,9 +237,9 @@ namespace Ts3Fixes
         static SimDescription TbcBot(Household h, int quality)
         {
             SimDescription d = OccultRobot.MakeRobot(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, RobotForms.Humanoid);
-            d.HomeWorld = WorldName.FutureWorld;
             ((CASRobotData)d.SupernaturalData).BotQualityLevel = quality;  // EA draws 0 to 10: nothing may hang on it
             h.Add(d);
+            d.HomeWorld = WorldName.FutureWorld;  // after Add, which sets the town we are in
             return d;
         }
 
