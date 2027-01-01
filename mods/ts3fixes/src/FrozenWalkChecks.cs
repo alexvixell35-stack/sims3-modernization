@@ -48,14 +48,26 @@ namespace Ts3Fixes
         {
             try
             {
+                bool reset = false;
                 float from = SimClock.ElapsedTime(TimeUnit.Minutes);
                 while (!run.Stop && run.Who == null && SimClock.ElapsedTime(TimeUnit.Minutes) - from < 20f)
                 {
                     foreach (Sim s in run.Quiet) if (FrwcFree(s)) { run.Who = s; break; }
+                    if (run.Who == null && !reset && SimClock.ElapsedTime(TimeUnit.Minutes) - from > 5f)
+                    {
+                        // Somebody who sits and waits after a visit keeps that through a cancel: once, the first one starts anew.
+                        reset = true;
+                        foreach (Sim s in run.Quiet) if (!s.HasBeenDestroyed && s.LotCurrent == s.LotHome) { s.SetObjectToReset(); break; }
+                    }
                     if (run.Who == null) Simulator.Sleep(0u);
                 }
                 if (run.Stop) return;
-                if (run.Who == null) { run.Fail = "no grown Sim became free and stood in 20 sim-minutes"; return; }
+                if (run.Who == null)
+                {
+                    run.Fail = "no grown Sim became free and stood in 20 sim-minutes:";
+                    foreach (Sim s in run.Quiet) if (!s.HasBeenDestroyed) run.Fail += " [" + (s.Posture == null ? "no posture" : s.Posture.GetType().Name) + ", orders " + s.InteractionQueue.Count + ", walks " + s.IsRouting + ", at home " + (s.LotCurrent == s.LotHome) + "]";
+                    return;
+                }
                 Route r = FrwcRoute(run.Who);
                 if (!r.PlanResult.Succeeded()) { run.Fail = "no walk of 4 to 12 m from where the Sim stands"; return; }
                 run.End = "DoRoute said " + run.Who.RoutingComponent.DoRoute(r);
