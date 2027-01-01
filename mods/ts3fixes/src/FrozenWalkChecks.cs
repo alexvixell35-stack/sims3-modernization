@@ -87,7 +87,7 @@ namespace Ts3Fixes
                     if (run.Who != null && sFrwWalks.TryGetValue(run.Who.ObjectId.Value, out w) && run.Who.IsRouting && FrwSleeps(w.Act)) { run.Walk = w; break; }
                     Simulator.Sleep(0u);
                 }
-                if (run.Walk == null) { if (run.Fail == "") run.Fail = "the walk never slept"; return; }
+                if (run.Walk == null) { if (run.Fail == "") run.Fail = "the walk never slept, its end: " + (run.End == "" ? "none" : run.End); return; }
                 run.Who.RoutingComponent.OnReset();   // alone, as ErrorTrap calls it
                 run.At = SimClock.ElapsedTime(TimeUnit.Minutes);
                 for (int i = 0; i < 10; i++) Simulator.Sleep(0u);   // time for the engine's own "stopped" event
