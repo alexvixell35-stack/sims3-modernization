@@ -194,16 +194,35 @@ namespace Ts3Fixes
             if (sCsoWait == null || !CsoSits() || waits != sCsoTaken) return "order given " + (sCsoWait != null) + ", sits " + CsoSits() + ", waits " + waits + "; verdict: SETUP";
             IFoodContainer meal = CsoRecipe().CreateFinishedFood(Recipe.MealQuantity.Single, Quality.Nice);
             sCsoMeal = meal;
+            sCsoAte = false;
+            child.Motives.SetValue(CommodityKind.Hunger, -50f);  // a full Sim is done with the first bite
             bool down = meal is PreparedFood && meal.ParentToSlot(table, table.GetFoodSlotInFrontOfChair(sCdoThings[1]));
             return "waits " + waits + ", meal on the table " + down + (down ? "" : ", made " + (meal != null) + "; verdict: SETUP");
         }
+
+        static bool sCsoAte;
 
         static string CsoLook()
         {
             if (sCsoMeal == null) return "\"serve\" comes first; verdict: SETUP";
             InteractionInstance now = sCdoSims[0].CurrentInteraction;
-            bool eats = now is Sims3.Gameplay.Objects.CookingObjects.Eat && now.Target == sCsoMeal;
-            return "order to wait taken " + sCsoTaken + ", eats the meal " + eats + "; verdict: " + (sCsoTaken ? eats ? "FIXED" : "SETUP (not yet)" : eats ? "WRONG" : "BROKEN");
+            bool eats = sCsoAte |= now is Sims3.Gameplay.Objects.CookingObjects.Eat && now.Target == sCsoMeal;
+            string why = "";
+            if (!eats)
+            {
+                Sim child = sCdoSims[0];
+                bool gone = ((GameObject)sCsoMeal).HasBeenDestroyed;
+                why = "; she does " + (now == null ? "nothing" : now.GetType().Name) + ", hunger " + (int)child.Motives.GetValue(CommodityKind.Hunger) + ", exit reason " + child.ExitReason
+                    + ", the meal arrived " + (sCsoWait != null && ((FutureFoodSynthesizer.WaitForFood.Definition)sCsoWait.InteractionDefinition).mFoodArrived) + ", is gone " + gone;
+                if (!gone)
+                {
+                    InteractionInstance eat = Sims3.Gameplay.Objects.CookingObjects.Eat.Singleton.CreateInstance(sCsoMeal, child, new InteractionPriority(InteractionPriorityLevel.High), true, true);
+                    GreyedOutTooltipCallback tip = null;
+                    InteractionInstanceParameters p = eat.GetInteractionParameters();
+                    why += ", in use " + sCsoMeal.InUse + ", on " + (sCsoMeal.Parent == null ? "nothing" : sCsoMeal.Parent.GetType().Name) + ", the game's answer to eating " + eat.InteractionDefinition.Test(ref p, ref tip);
+                }
+            }
+            return "order to wait taken " + sCsoTaken + ", eats the meal " + eats + why + "; verdict: " + (sCsoTaken ? eats ? "FIXED" : "SETUP (not yet)" : eats ? "WRONG" : "BROKEN");
         }
 
         // ---- pregnantstage -------------------------------------------------------------------------------------------------
@@ -252,6 +271,8 @@ namespace Ts3Fixes
             return "Set Up Stage offered " + offered + ", greyed with the game's text " + told + ", the show itself allowed " + show;
         }
 
+        delegate void PgsMark(bool value);
+
         static string PgsForce()
         {
             Sim her = sCdoSims[0];
@@ -261,10 +282,10 @@ namespace Ts3Fixes
                 return "on the stage's lot " + (her.LotCurrent == stage.LotCurrent) + ", open " + open + ", SimFest " + stage.InSimFest + ", show on " + stage.ShowInProgress + ", DJ booth " + (stage.SimHasDJTurntable(her) != null) + "; verdict: SETUP";
             bool o1, t1, s1, o2, t2, s2;
             string line = "not pregnant: " + PgsOne(her, stage, out o1, out t1, out s1);
-            PropertyInfo mark = typeof(SimDescription).GetProperty("IsVisuallyPregnant", kInstAll);
-            mark.GetSetMethod(true).Invoke(her.SimDescription, new object[] { true });
+            PgsMark mark = (PgsMark)Bind(typeof(PgsMark), her.SimDescription, typeof(SimDescription).GetProperty("IsVisuallyPregnant", kInstAll).GetSetMethod(true));  // another fix swaps it: no Invoke
+            mark(true);
             try { line += "; visibly pregnant: " + PgsOne(her, stage, out o2, out t2, out s2); }
-            finally { mark.GetSetMethod(true).Invoke(her.SimDescription, new object[] { false }); }
+            finally { mark(false); }
             return line + "; verdict: " + (!o1 || !s1 || s2 ? "SETUP" : o2 && !t2 ? "BROKEN" : !o2 && t2 ? "FIXED" : "WRONG");
         }
 
