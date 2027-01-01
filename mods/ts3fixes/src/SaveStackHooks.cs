@@ -77,7 +77,7 @@ namespace Ts3Fixes
             // unseen NPCs only (VisitTripBegin returns null for IsPlayerSim) and its finally forgets our own trip records
             typeof(VisitLotHook), typeof(GoToLotHook), typeof(GoToCommunityLotHook), typeof(VisitCommunityLotHook),
             // doorfallback (docs/12688): after the body, a visit that ended at a door nobody can reach begins in the open; skipped = EA's end of it, the guest goes home
-            typeof(DfbVisitHook), typeof(DfbStayHook),
+            typeof(DfbdokVisitHook), typeof(DfbdokStayHook),
             typeof(VclSubHook0), typeof(VclSubHook1), typeof(VclSubHook2), typeof(VclSubHook3), typeof(VclSubHook4), typeof(VclSubHook5),
             // the EA laptop's dump of 2026-12-14 (§14): bouncerplace's placement runs before the body, `return RunOrig()` is last
             typeof(BouncerRunHook),

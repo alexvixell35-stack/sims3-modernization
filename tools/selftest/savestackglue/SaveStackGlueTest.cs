@@ -36,8 +36,8 @@ namespace Ts3Fixes
         public class SnrBlockedHook { public bool Orig(object who) { return true; } public bool Helper(object who) { return true; } }
         public class PortalReplanHook { public bool Orig(object who) { return true; } public bool Helper(object who) { return true; } }
         public class VisitLotHook { public bool Orig(object who) { return true; } public bool Helper(object who) { return true; } }
-        public class DfbVisitHook { public bool Orig(object who) { return true; } public bool Helper(object who) { return true; } }
-        public class DfbStayHook { public bool Orig(object who) { return true; } public bool Helper(object who) { return true; } }
+        public class DfbdokVisitHook { public bool Orig(object who) { return true; } public bool Helper(object who) { return true; } }
+        public class DfbdokStayHook { public bool Orig(object who) { return true; } public bool Helper(object who) { return true; } }
         public class GoToLotHook { public bool Orig(object who) { return true; } public bool Helper(object who) { return true; } }
         public class GoToCommunityLotHook { public bool Orig(object who) { return true; } public bool Helper(object who) { return true; } }
         public class VisitCommunityLotHook { public bool Orig(object who) { return true; } public bool Helper(object who) { return true; } }
@@ -473,7 +473,7 @@ namespace Ts3Fixes
         {
             Type[] listed = { typeof(UfFinishActionHook), typeof(SflRouteHook), typeof(TsRouteHook), typeof(LaneSnapHook), typeof(LaneSnapTraversalHook),
                 typeof(PortalAdaptorHook), typeof(ShlLaneHook), typeof(ShlAcquireHook), typeof(LdsQueueHook), typeof(SwePortalHook), typeof(LkpHook),
-                typeof(SnrBlockedHook), typeof(PortalReplanHook), typeof(VisitLotHook), typeof(DfbVisitHook), typeof(DfbStayHook), typeof(GoToLotHook), typeof(GoToCommunityLotHook),
+                typeof(SnrBlockedHook), typeof(PortalReplanHook), typeof(VisitLotHook), typeof(DfbdokVisitHook), typeof(DfbdokStayHook), typeof(GoToLotHook), typeof(GoToCommunityLotHook),
                 typeof(VisitCommunityLotHook), typeof(VclSubHook0), typeof(VclSubHook1), typeof(VclSubHook2), typeof(VclSubHook3), typeof(VclSubHook4),
                 typeof(VclSubHook5), typeof(BouncerRunHook), typeof(VehicleLegHook), typeof(VlGetInCarHook), typeof(PpcHook), typeof(SvcRunHook),
                 typeof(SncPlayHook), typeof(PrHook), typeof(SwStepHook), typeof(CpExitHook), typeof(RheEnterHook), typeof(CbTruckHook),

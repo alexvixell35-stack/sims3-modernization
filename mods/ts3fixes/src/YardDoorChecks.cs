@@ -113,7 +113,7 @@ namespace Ts3Fixes
         // ---- doorfallback ------------------------------------------------------------------------------------------------
 
         // The home's front door is set to a door between two rooms, so its places cannot be walked to by a stranger. Then EA's own visit.
-        static string DfbForce(Sim me)
+        static string DfbdokForce(Sim me)
         {
             Sim v = YdrVisitor();
             Lot lot = me.LotHome;
@@ -129,11 +129,11 @@ namespace Ts3Fixes
             sYdrSet = true;
             lot.SetFrontDoor(inner, eFrontDoorType.kFrontDoorTypeOverride, false);
             lot.FrontDoorOverrideValidated = true;
-            bool way = YdrWay(v, inner, inner.GetOutdoorSide()), set = lot.FindFrontDoor() == inner, open = !DfbShut(lot, v, inner), callbox = lot.FindCallbox() != null, hosts = false;
+            bool way = YdrWay(v, inner, inner.GetOutdoorSide()), set = lot.FindFrontDoor() == inner, open = !DfbdokShut(lot, v, inner), callbox = lot.FindCallbox() != null, hosts = false;
             foreach (Sim s in lot.Household.Sims) if (s.LotCurrent == lot && s.IsHuman && s.SimDescription.ChildOrAbove) hosts = true;
             inner.SetLockType(CommonDoor.tLock.Nobody);
             bool shut;
-            try { shut = DfbShut(lot, v, inner); }
+            try { shut = DfbdokShut(lot, v, inner); }
             finally { inner.SetLockType(CommonDoor.tLock.Anybody); }
             string line = "front door set " + set + ", way to it " + way + ", unlocked " + open + ", locked one seen " + shut + ", host at home " + hosts + ", callbox " + callbox + ", not greeted " + !v.IsGreetedOnLot(lot);
             if (!set || way || !open || !shut || !hosts || callbox || v.IsGreetedOnLot(lot)) return line + "; verdict: SETUP";
@@ -146,7 +146,7 @@ namespace Ts3Fixes
             return line + ", visit ordered " + v.InteractionQueue.Add(visit);
         }
 
-        static string DfbLook(Sim me)
+        static string DfbdokLook(Sim me)
         {
             Sim v = YdrVisitor();
             int[] c = PatchCounters();
@@ -156,11 +156,11 @@ namespace Ts3Fixes
             bool waits = VisitSituation.HasVisitorRungDoorbell(v), greeted = v.IsGreetedOnLot(sYdrLot);
             string line = "visit ended, waits to be let in " + waits + ", greeted " + greeted;
             if (greeted) return line + "; verdict: WRONG";
-            if (c[kDfb] + c[kDfb + 1] == 0) return line + ", never came to the door, state " + (s == null || s.Child == null ? "none" : s.Child.GetType().Name) + "; verdict: SETUP";
-            return line + "; verdict: " + (waits && c[kDfb + 1] > 0 ? "FIXED" : !waits && c[kDfb] > 0 ? "BROKEN" : "WRONG");
+            if (c[kDfbdok] + c[kDfbdok + 1] == 0) return line + ", never came to the door, state " + (s == null || s.Child == null ? "none" : s.Child.GetType().Name) + "; verdict: SETUP";
+            return line + "; verdict: " + (waits && c[kDfbdok + 1] > 0 ? "FIXED" : !waits && c[kDfbdok] > 0 ? "BROKEN" : "WRONG");
         }
 
-        public static object DoorFallbackCheck(string what) { return YdrCheck("doorfallback", what, kDfb, DfbForce); }
+        public static object DoorFallbackCheck(string what) { return YdrCheck("doorfallback", what, kDfbdok, DfbdokForce); }
 
         delegate string YdrStep(Sim me);
 
@@ -181,7 +181,7 @@ namespace Ts3Fixes
                 else if (what == "clean") { YdrClean(); line += "all taken away"; }
                 else if (me == null) line += "no grown Sim of the family is at home; verdict: SETUP";
                 else if (what == "make") line += YdrMake(me);
-                else if (what == "look") line += DfbLook(me);
+                else if (what == "look") line += DfbdokLook(me);
                 else
                 {
                     for (int i = 0; i < 3; i++) c[slot + i] = 0;

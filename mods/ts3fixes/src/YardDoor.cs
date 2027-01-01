@@ -25,12 +25,12 @@ namespace Ts3Fixes
     //                  the lot and the visit begins without a bell at a home that has no door. Here it begins in the same way. He is not greeted by it and waits outside.
     public static partial class Fixes
     {
-        const int kYdr = 122560, kDfb = 122570;  // plans with a yard door banned (off) / opened (on) / errors; visits given up (off) / begun (on) / errors
-        static readonly FieldInfo sDfbFollow = typeof(VisitLot).GetField("mFollowers", kInstAll), sDfbStay = typeof(AskToStayOverDescendantHome).GetField("mFollowers", kInstAll);
-        static readonly MethodInfo sDfbSeen = typeof(RomanceVisibilityState).GetMethod("UpdateRomanceVisibilityForInvitation", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-        static readonly MethodInfo sDfbFound = typeof(VisitLot).GetMethod("TriggerSimFound", kInstAll);
-        delegate void DfbSeenFn(Sim visitor, Lot lot);
-        delegate void DfbFoundFn(ulong simID);
+        const int kYdr = 122560, kDfbdok = 122570;  // plans with a yard door banned (off) / opened (on) / errors; visits given up (off) / begun (on) / errors
+        static readonly FieldInfo sDfbdokFollow = typeof(VisitLot).GetField("mFollowers", kInstAll), sDfbdokStay = typeof(AskToStayOverDescendantHome).GetField("mFollowers", kInstAll);
+        static readonly MethodInfo sDfbdokSeen = typeof(RomanceVisibilityState).GetMethod("UpdateRomanceVisibilityForInvitation", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+        static readonly MethodInfo sDfbdokFound = typeof(VisitLot).GetMethod("TriggerSimFound", kInstAll);
+        delegate void DfbdokSeenFn(Sim visitor, Lot lot);
+        delegate void DfbdokFoundFn(ulong simID);
 
         static void ApplyYardDoor()
         {
@@ -106,16 +106,16 @@ namespace Ts3Fixes
 
         static void ApplyDoorFallback()
         {
-            if (sDfbFollow == null || sDfbStay == null) { AppliedLog().Add("doorfallback: not found: mFollowers"); return; }
-            Patch(typeof(VisitLot), "Run", Type.EmptyTypes, typeof(DfbVisitHook), "RunHook", "RunOrig");  // on top of VisitLotHook (visitlot), which only acts before the walk
-            Patch(typeof(AskToStayOverDescendantHome), "Run", Type.EmptyTypes, typeof(DfbStayHook), "RunHook", "RunOrig");
+            if (sDfbdokFollow == null || sDfbdokStay == null) { AppliedLog().Add("doorfallback: not found: mFollowers"); return; }
+            Patch(typeof(VisitLot), "Run", Type.EmptyTypes, typeof(DfbdokVisitHook), "RunHook", "RunOrig");  // on top of VisitLotHook (visitlot), which only acts before the walk
+            Patch(typeof(AskToStayOverDescendantHome), "Run", Type.EmptyTypes, typeof(DfbdokStayHook), "RunHook", "RunOrig");
         }
 
         // Only a failed walk: no cancel, no other order, no object in use.
-        internal static bool DfbWalkOnly(ExitReason why) { return (why & ExitReason.RouteFailed) != 0 && (why & ~(ExitReason.RouteFailed | ExitReason.FailedToStart)) == 0; }
+        internal static bool DfbdokWalkOnly(ExitReason why) { return (why & ExitReason.RouteFailed) != 0 && (why & ~(ExitReason.RouteFailed | ExitReason.FailedToStart)) == 0; }
 
         // Is the way to the door shut by the player: the front door itself, a door in the open, or any electronic gate that is not open?
-        static bool DfbShut(Lot lot, Sim s, Door front)
+        static bool DfbdokShut(Lot lot, Sim s, Door front)
         {
             if (!front.IsAllowedThrough(s)) return true;
             foreach (CommonDoor d in lot.GetObjects<CommonDoor>())
@@ -130,7 +130,7 @@ namespace Ts3Fixes
 
         // Sent away, leaving, or with a host in the yard already. A guest gets his visit when he sets foot on the lot, so having one says nothing.
         // pastHosts: EA's second visit after the chat in the yard could not be walked to (HostOutside.FailedToInteractWithHost) leaves that state standing.
-        static bool DfbLeaving(Sim s, Lot lot, bool pastHosts)
+        static bool DfbdokLeaving(Sim s, Lot lot, bool pastHosts)
         {
             VisitSituation v = VisitSituation.FindVisitSituationInvolvingGuest(s);
             if (v != null)
@@ -145,40 +145,40 @@ namespace Ts3Fixes
 
         // null: the visit may begin in the open. Else why not, for the check.
         // visited: Sim.LastVisitedSomeone before EA's Run; EA sets it when the visit begins, and Run also answers false after a call box or when the step back from the door fails.
-        static string DfbWhyNot(Sim s, Lot lot, bool pastHosts, long visited)
+        static string DfbdokWhyNot(Sim s, Lot lot, bool pastHosts, long visited)
         {
             if (s == null || s.HasBeenDestroyed || s.InteractionQueue == null) return "no Sim";
             if (s.LastVisitedSomeone.Ticks != visited) return "begun already";
             if (lot == null || s.LotCurrent != lot || !lot.IsResidentialLot || lot.Household == null || lot.HasVirtualResidentialSlots) return "not on the lot of a home";
-            if (!DfbWalkOnly(s.ExitReason)) return "ended by " + s.ExitReason;
+            if (!DfbdokWalkOnly(s.ExitReason)) return "ended by " + s.ExitReason;
             if (s.IsPerformingAService || NpcParty.TryGetNpcPartyOnLot(lot) != null) return "service or party";
             Door front = lot.FindFrontDoor();
             if (front == null) return "no front door";
-            if (DfbShut(lot, s, front)) return "shut by a lock or gate";
-            return DfbLeaving(s, lot, pastHosts) ? "leaving, waiting or met" : null;
+            if (DfbdokShut(lot, s, front)) return "shut by a lock or gate";
+            return DfbdokLeaving(s, lot, pastHosts) ? "leaving, waiting or met" : null;
         }
 
-        static bool DfbMay(Sim s, Lot lot, bool pastHosts, long visited)
+        static bool DfbdokMay(Sim s, Lot lot, bool pastHosts, long visited)
         {
             try
             {
-                if (DfbWhyNot(s, lot, pastHosts, visited) != null) return false;
+                if (DfbdokWhyNot(s, lot, pastHosts, visited) != null) return false;
                 if (ShortcutOn("doorfallback")) return true;
-                PatchCounters()[kDfb]++;
+                PatchCounters()[kDfbdok]++;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kDfb + 2]++; }
+            catch (Exception) { PatchCounters()[kDfbdok + 2]++; }
             return false;
         }
 
-        static void DfbClear(Sim s)
+        static void DfbdokClear(Sim s)
         {
             s.RemoveExitReason(ExitReason.RouteFailed);
             s.RemoveExitReason(ExitReason.FailedToStart);
         }
 
         // RunHook's frame is saved with the Sim during the whole walk, so it holds numbers only; all else is in Begin, which never waits.
-        public class DfbVisitHook : VisitLot
+        public class DfbdokVisitHook : VisitLot
         {
             public bool RunHook()
             {
@@ -186,35 +186,35 @@ namespace Ts3Fixes
                 return RunOrig() || Begin(this, visited);
             }
 
-            static bool Begin(DfbVisitHook v, long visited)
+            static bool Begin(DfbdokVisitHook v, long visited)
             {
                 // the day care's own visit greets on arrival and has its own way on after a failed walk
-                if ((object)v is DaycareTransportSituation.VisitLotAndWaitForDaycareGreeting || !DfbMay(v.Actor, v.Target, v.IgnoreOutdoorHosts, visited)) return false;
+                if ((object)v is DaycareTransportSituation.VisitLotAndWaitForDaycareGreeting || !DfbdokMay(v.Actor, v.Target, v.IgnoreOutdoorHosts, visited)) return false;
                 try
                 {
                     // the end of EA's Run
                     Sim a = v.Actor;
-                    List<Sim> with = sDfbFollow.GetValue(v) as List<Sim>;
+                    List<Sim> with = sDfbdokFollow.GetValue(v) as List<Sim>;
                     Lot.ValidateFollowers(with);
                     v.SimArrivedAtLot(with);
                     if (!GroupingSituation.DoesGroupingSituationExistForFamily(a)) GroupingSituation.StartGroupingSitatuationWithFollowers(a, with);
                     Sim.RemoveGoHomeInteractions(a, false);
                     if (with != null) foreach (Sim f in with) Sim.RemoveGoHomeInteractions(f, false);
-                    if (sDfbSeen != null) ((DfbSeenFn)Bind(typeof(DfbSeenFn), null, sDfbSeen))(a, v.Target);  // bind-ok: EA's internal static, not hooked
+                    if (sDfbdokSeen != null) ((DfbdokSeenFn)Bind(typeof(DfbdokSeenFn), null, sDfbdokSeen))(a, v.Target);  // bind-ok: EA's internal static, not hooked
                     VisitLot.Definition def = v.InteractionDefinition as VisitLot.Definition;
-                    if (def != null && def.mSimFinderActorID != 0 && sDfbFound != null)
-                        ((DfbFoundFn)Bind(typeof(DfbFoundFn), v, sDfbFound))(def.mSimFinderActorID);  // bind-ok: EA's private method, not hooked
-                    DfbClear(a);
-                    PatchCounters()[kDfb + 1]++;
+                    if (def != null && def.mSimFinderActorID != 0 && sDfbdokFound != null)
+                        ((DfbdokFoundFn)Bind(typeof(DfbdokFoundFn), v, sDfbdokFound))(def.mSimFinderActorID);  // bind-ok: EA's private method, not hooked
+                    DfbdokClear(a);
+                    PatchCounters()[kDfbdok + 1]++;
                     return true;
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kDfb + 2]++; return false; }
+                catch (Exception) { PatchCounters()[kDfbdok + 2]++; return false; }
             }
             public bool RunOrig() { return false; } // receives VisitLot.Run
         }
 
-        public class DfbStayHook : AskToStayOverDescendantHome
+        public class DfbdokStayHook : AskToStayOverDescendantHome
         {
             public bool RunHook()
             {
@@ -222,22 +222,22 @@ namespace Ts3Fixes
                 return RunOrig() || Begin(this, visited);
             }
 
-            static bool Begin(DfbStayHook v, long visited)
+            static bool Begin(DfbdokStayHook v, long visited)
             {
-                if (!DfbMay(v.Actor, v.Target, v.IgnoreOutdoorHosts, visited)) return false;
+                if (!DfbdokMay(v.Actor, v.Target, v.IgnoreOutdoorHosts, visited)) return false;
                 try
                 {
                     Sim a = v.Actor;
                     VisitSituation visit = VisitSituation.FindVisitSituationInvolvingGuest(a);
                     if (visit != null) visit.IsVisitingDescendants = true;
-                    v.SimArrivedAtLot(sDfbStay.GetValue(v) as List<Sim>);
+                    v.SimArrivedAtLot(sDfbdokStay.GetValue(v) as List<Sim>);
                     Sim.RemoveGoHomeInteractions(a, false);
-                    DfbClear(a);
-                    PatchCounters()[kDfb + 1]++;
+                    DfbdokClear(a);
+                    PatchCounters()[kDfbdok + 1]++;
                     return true;
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kDfb + 2]++; return false; }
+                catch (Exception) { PatchCounters()[kDfbdok + 2]++; return false; }
             }
             public bool RunOrig() { return false; } // receives AskToStayOverDescendantHome.Run
         }
