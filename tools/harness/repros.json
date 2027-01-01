@@ -330083,6 +330083,19 @@
         "note": "off arm: undo the setup"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RaidnoticeCheck",
+          "args": [
+            "stage"
+          ]
+        },
+        "mustMatch": "raidnotice stage \\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm: the same two promotions"
+      },
+      {
         "cmd": "patches",
         "args": {
           "raidnotice": true
@@ -330133,6 +330146,19 @@
         },
         "waitS": 1,
         "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RaidnoticeCheck",
+          "args": [
+            "stage"
+          ]
+        },
+        "mustMatch": "raidnotice stage \\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm: a rock star and an athlete without a body, one level below the talk topic, are promoted, then get a body"
       },
       {
         "cmd": "patches",
@@ -330210,6 +330236,24 @@
           "raidnotice result (switch off): would 105030=1, fixed 105031=0, errors 105032=0",
           "raidnotice result (switch on): would 105030=1, fixed 105031=1, errors 105032=2",
           "raidnotice result (switch on): would 105030=1, fixed 105031=0, errors 105032=0"
+        ]
+      },
+      "raidnotice stage \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "raidnotice stage (switch off): Music: level 7 then 8, error NullReferenceException, trait False, topic owed over a world load False, topic with the new body 0; ProfessionalSports: level 7 then 8, error NullReferenceException, trait none due, topic owed over a world load False, topic with the new body 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "raidnotice stage (switch on): Music: level 7 then 8, error none, trait True, topic owed over a world load True, topic with the new body 1; ProfessionalSports: level 7 then 8, error none, trait none due, topic owed over a world load True, topic with the new body 1; verdict: FIXED",
+          "raidnotice stage (switch off): Music: level 7 then 8, error NullReferenceException, trait False, topic owed over a world load False, topic with the new body 0; ProfessionalSports: level 7 then 8, error NullReferenceException, trait none due, topic owed over a world load False, topic with the new body 0; verdict: WRONG"
+        ]
+      },
+      "raidnotice stage \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "raidnotice stage (switch on): Music: level 7 then 8, error none, trait True, topic owed over a world load True, topic with the new body 1; ProfessionalSports: level 7 then 8, error none, trait none due, topic owed over a world load True, topic with the new body 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "raidnotice stage (switch on): Music: level 7 then 8, error none, trait True, topic owed over a world load True, topic with the new body 1; ProfessionalSports: level 7 then 8, error none, trait none due, topic owed over a world load True, topic with the new body 1; verdict: WRONG",
+          "raidnotice stage (switch off): Music: level 7 then 8, error NullReferenceException, trait False, topic owed over a world load False, topic with the new body 0; ProfessionalSports: level 7 then 8, error NullReferenceException, trait none due, topic owed over a world load False, topic with the new body 0; verdict: BROKEN"
         ]
       }
     }

@@ -9,6 +9,7 @@ using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Core;
+using Sims3.Gameplay.EventSystem;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects;
@@ -16,6 +17,7 @@ using Sims3.Gameplay.Objects.HobbiesSkills;
 using Sims3.Gameplay.Objects.Spawners;
 using Sims3.Gameplay.Services;
 using Sims3.Gameplay.Situations;
+using Sims3.Gameplay.Socializing;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
 using Sims3.UI;
@@ -62,6 +64,13 @@ namespace Ts3Fixes
                 Patch(typeof(Journalism), "GivePromotionRewardObjects", level, typeof(CnwPressHook), "GiveHook", "GiveOrig");
                 Patch(typeof(Film), "GivePromotionRewardObjects", level, typeof(CnwFilmHook), "GiveHook", "GiveOrig");
                 Patch(typeof(SportsAgentCareer), "GivePromotionRewardObjects", level, typeof(CnwSportHook), "GiveHook", "GiveOrig");
+                if (CnwHave("raidnotice", sCnwRock, "Music.kRockIdleLevel"))
+                {
+                    Patch(typeof(Music), "SetLevel", level, typeof(CnwMusicHook), "LevelHook", "LevelOrig");
+                    Patch(typeof(ProSports), "SetLevel", level, typeof(CnwGameHook), "LevelHook", "LevelOrig");
+                    World.OnWorldLoadFinishedEventHandler -= CnwLoaded;
+                    World.OnWorldLoadFinishedEventHandler += CnwLoaded;
+                }
             }
             if (ShortcutOn("strangernotes") && CnwHave("strangernotes", sCnwAged, "AgingState.SimDescription"))
             {
@@ -160,6 +169,112 @@ namespace Ts3Fixes
                 catch (Exception) { PatchCounters()[kCnwRaid + 2]++; }
             }
             public void GiveOrig(CareerLevel newLevel) { }
+        }
+
+        // Music and pro sports: SetLevel gives the topic for conversations and the rocker trait to the body, after the level itself is set.
+        static readonly FieldInfo sCnwRock = typeof(Music).GetField("kRockIdleLevel", kCnwAll);
+
+        // The talk topic EA gives with this level, or null.
+        internal static string CnwTopic(bool music, string branch, int level, int rockLevel, int symphonicLevel, int sportsLevel)
+        {
+            if (!music) return level >= sportsLevel ? "Career Athletic" : null;
+            return branch == "ElectricRock" && level >= rockLevel || branch == "Symphonic" && level >= symphonicLevel ? "Career Music" : null;
+        }
+        static string CnwTopic(Career job, CareerLevel l)
+        {
+            return CnwTopic(job is Music, l.BranchName, l.Level, Music.RockWorshipInteractionLevel, Music.SymphonicWorshipInteractionLevel, ProSports.WorshipInteractionLevel);
+        }
+        static bool CnwRocker(Career job, CareerLevel l) { return job is Music && l.BranchName == "ElectricRock" && l.Level >= (int)sCnwRock.GetValue(null); }
+
+        static bool CnwNoBody(Career job, CareerLevel l)
+        {
+            return job.OwnerDescription != null && job.OwnerDescription.CreatedSim == null && (CnwTopic(job, l) != null || CnwRocker(job, l)) && CnwTry("raidnotice", kCnwRaid);
+        }
+
+        // Sims who still have to get the topic: it lives on the body, and EA gives it at a change of level only. Not saved, kept until the game is closed.
+        static readonly Dictionary<ulong, bool> sCnwOwed = new Dictionary<ulong, bool>();
+        static EventListener sCnwBody;
+
+        // What is left of EA's two methods for a Sim without a body, once the level itself is set.
+        static void CnwLevel(Career job, CareerLevel l)
+        {
+            try
+            {
+                SimDescription d = job.OwnerDescription;
+                if (CnwRocker(job, l)) d.TraitManager.AddHiddenElement(TraitNames.Rocker);  // the trait belongs to the description
+                if (CnwTopic(job, l) != null)
+                {
+                    sCnwOwed[d.SimDescriptionId] = true;
+                    if (sCnwBody == null) sCnwBody = EventTracker.AddListener(EventTypeId.kSimInstantiated, CnwBodyMade);
+                }
+                CnwDone(job.CurLevel == l, kCnwRaid);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kCnwRaid + 2]++; }
+        }
+
+        // A Sim with a body gets the topic, if one is owed.
+        static void CnwGive(Sim s)
+        {
+            if (s == null || !sCnwOwed.Remove(s.SimDescription.SimDescriptionId)) return;
+            // the job and level of today, not of that night
+            Career job = s.Occupation as Career;
+            string topic = (job is Music || job is ProSports) && job.CurLevel != null ? CnwTopic(job, job.CurLevel) : null;
+            if (topic != null) ActiveTopic.AddToSim(s, topic);
+        }
+
+        // EA makes a new EventTracker for every world: the listener of the last one is gone.
+        static void CnwLoaded(object sender, EventArgs e)
+        {
+            try
+            {
+                sCnwBody = null;
+                foreach (ulong id in new List<ulong>(sCnwOwed.Keys))
+                {
+                    SimDescription d = SimDescription.Find(id);
+                    if (d != null) CnwGive(d.CreatedSim);  // got the body during the load
+                }
+                if (sCnwOwed.Count > 0) sCnwBody = EventTracker.AddListener(EventTypeId.kSimInstantiated, CnwBodyMade);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kCnwRaid + 2]++; }
+        }
+
+        static ListenerAction CnwBodyMade(Event e)
+        {
+            try
+            {
+                CnwGive(e.TargetObject as Sim);
+                if (sCnwOwed.Count > 0) return ListenerAction.Keep;
+                sCnwBody = null;
+                return ListenerAction.Remove;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kCnwRaid + 2]++; return ListenerAction.Keep; }
+        }
+
+        // Derived from Career for the plain call of Career.SetLevel, as EA's two methods do it. Never made.
+        public abstract class CnwMusicHook : Career
+        {
+            public void LevelHook(CareerLevel level)
+            {
+                if (!CnwNoBody(this, level)) { LevelOrig(level); return; }
+                base.SetLevel(level);
+                CnwLevel(this, level);
+            }
+            public void LevelOrig(CareerLevel level) { }  // receives Music.SetLevel
+        }
+
+        public abstract class CnwGameHook : Career
+        {
+            public void LevelHook(CareerLevel level)
+            {
+                if (!CnwNoBody(this, level)) { LevelOrig(level); return; }
+                base.SetLevel(level);
+                CnwLevel(this, level);
+                // EA ends the game days here when the new level has none; from the topic's level up every level has them
+            }
+            public void LevelOrig(CareerLevel level) { }  // receives ProSports.SetLevel
         }
 
         // ---- strangernotes -----------------------------------------------------------------------------------------------
