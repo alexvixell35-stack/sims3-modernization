@@ -330627,7 +330627,7 @@
     "bug": "inviting one more guest only puts him on a list that is read once, an hour before the party, while EA's phone action for it is written to be open until the party begins; he does not count for the limit of guests, and a rented lot does not know him. EA never put that action on a phone, so the case is only reached in play with a fix or mod that adds it (partyinvite, #2241) (docs/9502)",
     "fix": "ts3fixes PartyRules.cs: invitelate (default on, EA bug fix), docs/9502",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: where a fix or mod puts EA's phone action on a phone, the Sim says yes and never comes. Built 2026-12-22 from code; the force steps were proven in game on 2026-12-25. The two 'count' steps (1 Jan 2027, not yet run in game): with this fix alone the double count is shown with a stand-in; the clash with partyinvite itself is tested only in a build that also holds #2241, with partyinvite on.",
+    "note": "Case trace: where a fix or mod puts EA's phone action on a phone, the Sim says yes and never comes. Built 2026-12-22 from code; the force steps were proven in game on 2026-12-25. The two 'count' steps (1 Jan 2027, proven in game, run solo-1773s): with this fix alone the double count is shown with a stand-in; the clash with partyinvite itself is tested only in a build that also holds #2241, with partyinvite on.",
     "expect": "off: 'verdict: BROKEN' (would 82069 up). on: 'verdict: FIXED' (fixed 82070 up). errors 82071 = 0.",
     "switches": [
       "invitelate"
