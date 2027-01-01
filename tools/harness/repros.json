@@ -316930,7 +316930,7 @@
     "bug": "a toddler upstairs asks to be carried every five minutes instead of stepping aside (docs/12712)",
     "fix": "ts3fixes ToddlerStep.cs: toddlerstep (default on, EA bug fix), docs/12712",
     "save": "any world",
-    "note": "The family has room for two more, a teen or older at home, and a staircase from the ground floor to another level with an object beside it. Source ToddlerStep.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "The family has room for two more, a teen or older at home, and a staircase from the ground floor to another level with an object beside it. Source ToddlerStep.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01b and multi-01c).",
     "expect": "The game's own idle step runs for a toddler at each end of a staircase. off: the one on the other level asks to be carried, and two requests wait after asking twice, BROKEN. on: he steps aside and one request waits, FIXED. In both arms the one on the ground floor steps aside.",
     "switches": [
       "toddlerstep"
@@ -317234,7 +317234,7 @@
     "bug": "townspeople walk across the whole town to a park for 8 to 13 hours (docs/12712)",
     "fix": "ts3fixes ToddlerStep.cs: farwalk (default on, EA bug fix), docs/12712",
     "save": "any world",
-    "note": "A community lot more than 300 m from home, and a teen or older of the family at home. Source ToddlerStep.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A community lot more than 300 m from home, and a teen or older of the family at home. Source ToddlerStep.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01b and multi-01c).",
     "expect": "A grown townsperson and a child go to a far community lot on their own, and the draw has forbidden the car. off: it stays forbidden and no part of the way is driven, BROKEN. on: both may drive and a part of the way is by car, FIXED. In both arms an ordered trip, a Sim of the family and a close lot stay on foot.",
     "switches": [
       "farwalk"

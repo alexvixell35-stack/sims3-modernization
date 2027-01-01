@@ -1,6 +1,6 @@
 # 12712. A toddler who steps aside by himself, and long walks across town (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/ToddlerStep.cs` (checks: `ToddlerStepChecks.cs`), and one change in `StairNear.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-01b and multi-01c). Source `mods/ts3fixes/src/ToddlerStep.cs` (checks: `ToddlerStepChecks.cs`), and one change in `StairNear.cs`. No tuning file changes, nothing new in a save.
 `toddlerstep` is a bug of the game. `farwalk` is a choice: the game draws on purpose, but without looking at the distance. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -33,3 +33,14 @@ Not covered: the same draw in `VisitLotWithDate` (a couple walking together) and
 - Two toddlers stand at the two ends of a staircase of the home. The game's own idle alarm is taken off them, and right before the check they are put back at their places with no orders and no requests waiting. The game's own idle step runs for both, then the request is sent twice. The toddler on the ground floor is the control: he steps aside in both arms. That both spots are bad by the game's own test is asked first. The walk of a few metres itself is not watched.
 - The staircase search is called with the two failed answers for an object by the stairs, the same in both arms.
 - A grown townsperson and a child are planned to a community lot more than 300 m away with the car forbidden as after the draw. Read are the option and the parts of the way that are driven. Controls: an ordered trip, a Sim of the family, and a lot close by. The trip itself is not watched.
+
+## Result (2027-01-01, run multi-01b and multi-01c)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `toddlerstep` | A toddler at the top of the stairs asks to be carried for stepping aside, and asking twice leaves two requests waiting | He steps aside by himself, one request waits. On the ground floor nothing changes |
+| `farwalk` | A townsperson and a child must walk 301 m when the draw has forbidden the car | Both may drive part of the way. Your own Sims, ordered walks and a lot 32 m away are as before |
+
+Forced: the game's own steps and plans were run, the walks and drives were not watched.
