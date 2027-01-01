@@ -220,8 +220,8 @@ namespace Ts3Fixes
             int load0 = c[kSahLoad], heal0 = c[kSahFixed], err0 = c[kSahErrors];
             try
             {
-                a = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld("PhoneSmart", ProductVersion.EP9) as PhoneSmart;
-                b = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld("PhoneSmart", ProductVersion.EP9) as PhoneSmart;
+                a = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld("PhoneSmartPhone", ProductVersion.EP9, "Sims3.Gameplay.Objects.Electronics.PhoneSmart", null) as PhoneSmart;
+                b = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld("PhoneSmartPhone", ProductVersion.EP9, "Sims3.Gameplay.Objects.Electronics.PhoneSmart", null) as PhoneSmart;
                 if (a == null || b == null || !sim.Inventory.TryToAdd(a) || !sim.Inventory.TryToAdd(b)) return head + "no case: no two smartphones (University Life)";
                 a.CreateHandObject(); b.CreateHandObject();
                 run = a.StreamVideoInteraction.CreateInstance(a, sim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
