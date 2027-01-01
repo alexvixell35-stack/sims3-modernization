@@ -25,7 +25,7 @@ otherwise.
 - Cause: the skill takes the moodlet away at the level kEmbracingBuffRemoval, but the arrival gives it up to and including that level.
 - When: With EA's tuning this is level 10: the master of the skill is "new to the future" again on each trip.
 - Fix: at that level and above the moodlet starts as in EA and ends in the same moment, the way the skill ends it. The skill bonus is as before.
-- Repair: the moodlet used to be refused before it started. Its start is the only place where EA notes the future as visited and sends the events for the memories of the trip and for the lifetime wish "Made the Most of My Time", so a Sim with the full skill missed them. Now all of them come. The people of the future do not react to this Sim as to a visitor from the past, since that ends with the moodlet. (1 Jan 2027, not yet run in game)
+- Repair: the moodlet used to be refused before it started. Its start is the only place where EA notes the future as visited and sends the events for the memories of the trip and for the lifetime wish "Made the Most of My Time", so a Sim with the full skill missed them. Now all of them come. The people of the future do not react to this Sim as to a visitor from the past, since that ends with the moodlet. (1 Jan 2027, proven in game, run solo-1730r)
 
 ## statueproxyload
 
