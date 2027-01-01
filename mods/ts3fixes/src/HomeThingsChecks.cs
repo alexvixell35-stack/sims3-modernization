@@ -252,13 +252,15 @@ namespace Ts3Fixes
                 if (info.Ingredients == null) info.Ingredients = new List<NectarMaker.IngredientNameCount>();
                 if (info.Name == null) info.Name = "";
                 sNcInfo.SetValue(b, info);
-                if (!rack.Inventory.TryToAdd(b)) return "the rack did not take the bottle";
-                rack.Tasteable = true;
-                return "ready True";
+                return "ready True";  // it goes into the rack a step later, when the game has finished making it
             }
             Sim her = sHthSims[0];
             if (what == "start")
             {
+                NectarBottle full = (NectarBottle)sHthThings[0];
+                if (full.HasBeenDestroyed) return "the new bottle is gone; verdict: SETUP";
+                if (!rack.Inventory.Contains(full) && !rack.Inventory.TryToAdd(full)) return "the rack did not take the bottle; verdict: SETUP";
+                rack.Tasteable = true;
                 if (her.IsSelectable || !rack.Tasteable || rack.Inventory.AmountIn<NectarBottle>() < 1) return "townie " + her.IsNPC + ", tasting rack " + rack.Tasteable + ", no bottle in it; verdict: SETUP";
                 sHthWas = me.LotHome.GetObjects<NectarBottle.NectarGlass>().Length;
                 return "order taken " + HthOrder(her, NectarRack.TasteNectar.Singleton, rack, false, out sHthOne);
@@ -342,18 +344,26 @@ namespace Ts3Fixes
             if (sHthStage == 0)
             {
                 if (her.RidingPosture == null || her.InteractionQueue.Count > 0 || horse.InteractionQueue.Count > 0) return "on the horse " + (her.RidingPosture != null) + ", her orders " + her.InteractionQueue.Count + ", the horse's " + horse.InteractionQueue.Count + "; verdict: SETUP";
+                // Put there now, asked a step later: the game may not know her new room in the same step.
                 Vector3 back = horse.Position - 4f * horse.ForwardVector;
                 back.y = World.GetTerrainHeight(back.x, back.z);
                 other.SetPosition(back);
                 Vector3 to = horse.Position - back;  // she faces the rider: looking away she would walk round the horse first, and the rider faced her without any fix
                 to.y = 0f;
                 other.SetForward(to.Normalize());
+                sHthStage = 1;
+                return "the other woman was put behind her; verdict: SETUP";
+            }
+            if (sHthStage == 1)
+            {
+                sHthStage = 0;  // when something is not right she is put there again at the next look
+                if (her.RidingPosture == null || her.InteractionQueue.Count > 0 || horse.InteractionQueue.Count > 0) return "the rider is busy again; verdict: SETUP";
                 float far = her.GetDistanceToObject(other);
-                bool seen = her.PointIsInVisionCone(other.Position), near = her.CanBeInSameGroupTalkAsMe(other) && other.CanBeInSameGroupTalkAsMe(her);
-                if (seen || far > 6f || !near) return "behind her " + !seen + ", distance " + far.ToString("0.0") + ", the game lets them chat from there " + near + "; verdict: SETUP";
+                bool seen = her.PointIsInVisionCone(other.Position), near = her.CanBeInSameGroupTalkAsMe(other), back2 = other.CanBeInSameGroupTalkAsMe(her);
+                if (seen || far > 6f || !near || !back2) return "behind her " + !seen + ", distance " + far.ToString("0.0") + ", the game lets them chat from there " + near + " and " + back2 + ", same room " + (her.RoomId == other.RoomId) + ", the other sees her " + other.PointIsInVisionCone(her.Position) + ", both greeted " + her.IsGreetedOnLot(her.LotCurrent) + "/" + other.IsGreetedOnLot(other.LotCurrent) + "; verdict: SETUP";
                 InteractionInstance talk;  // the entry a rider gets in the menu
                 if (!HthOrder(her, new MountedSocialInteractionA.MountedSocialDefinition("Chat", new string[0], null, false, false), other, false, out talk)) return "the chat was not taken; verdict: SETUP";
-                sHthStage = 1;
+                sHthStage = 2;
                 return "the other woman stands behind her, chat ordered; verdict: SETUP";
             }
             bool talks = her.CurrentInteraction is MountedSocialInteractionA && her.GroupTalkIsValid, faces = her.PointIsInVisionCone(other.Position);
