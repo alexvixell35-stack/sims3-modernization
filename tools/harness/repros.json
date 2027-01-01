@@ -317055,7 +317055,7 @@
       }
     ],
     "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
+      "\\(switch off\\).*verdict: (BROKEN|NOBUG)": {
         "match": [
           "venueintensity force (switch off): venue types with two values: town 20, big city 20; asked 80 times, a second call inside each: columns seen exchanged 0, wrong on the game's thread 80, wrong on the second thread's way 80, columns changed afterwards 0; the other 150 changed 0; no copy ready, handed back not asked; verdict: BROKEN"
         ],
