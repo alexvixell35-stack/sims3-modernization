@@ -316930,7 +316930,7 @@
     "bug": "the memories of a first WooHoo ever, of a pregnancy by him, of a long trip and of all recipes never appear (docs/12704)",
     "fix": "ts3fixes FirstMemories.cs: firstmemories (default on, EA bug fix), docs/12704",
     "save": "any world",
-    "note": "Memories must be on in the options. Any town with the pizza service; World Adventures (EP1) installed for the trip. Four test Sims are made. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Memories must be on in the options. Any town with the pizza service; World Adventures (EP1) installed for the trip. Four test Sims are made. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01b and multi-01c).",
     "expect": "Two test Sims kiss, have WooHoo twice, he and another man learn of her pregnancy, he learns the last two recipes and one more, and comes home from trips of 3, 5, 5 and 6 days. off: no page but the one of the first kiss, BROKEN. on: one page each, two for two long trips, those of the trips visible at once and all of them a moment later, FIXED. Both arms: none for a Sim who had WooHoo before, for the other man, for a Sim who knew all recipes long ago and for the short trip.",
     "switches": [
       "firstmemories"
@@ -317153,7 +317153,7 @@
     "bug": "the family has no memory of the foal of its mare, a rider none of the first jump (docs/12704)",
     "fix": "ts3fixes FirstMemories.cs: foalmemory (default on, EA bug fix), docs/12704",
     "save": "any world",
-    "note": "Pets (EP5) installed, memories on in the options, a teen or older human in the played family. Two mares, two stallions and a rider are made; one mare counts as a pet of the family while the events are sent. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, memories on in the options, a teen or older human in the played family. Two mares, two stallions and a rider are made; one mare counts as a pet of the family while the events are sent. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01b and multi-01c).",
     "expect": "The two events of a birth are sent, for the mare of the family and for a known mare of another household, and the event of a cloned horse, then a jump for the horse and four or more for the rider. off: only the horses have pages, BROKEN. on: the family has one about its mare, none about the father, the clone or the other mare, the rider two, and no more after more jumps, FIXED.",
     "switches": [
       "foalmemory"
@@ -317346,7 +317346,7 @@
     "bug": "the family remembers that the father of a litter gave birth (docs/12704)",
     "fix": "ts3fixes FirstMemories.cs: littermother (default on, EA bug fix), docs/12704",
     "save": "any world",
-    "note": "Pets (EP5) installed, memories on in the options, a teen or older human in the played family. Two cats and two dogs are made. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, memories on in the options, a teen or older human in the played family. Two cats and two dogs are made. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-01b and multi-01c).",
     "expect": "The two events of a birth are sent, for cats and for dogs. off: the family has two pages each, BROKEN. on: one each, FIXED. Both arms: each parent has its own page.",
     "switches": [
       "littermother"

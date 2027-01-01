@@ -1,6 +1,6 @@
 # 12704. Memories that never come, and one about the wrong parent (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/FirstMemories.cs` (checks: `FirstMemoriesChecks.cs`). No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-01b and multi-01c). Source `mods/ts3fixes/src/FirstMemories.cs` (checks: `FirstMemoriesChecks.cs`). No tuning file changes, nothing new in a save.
 Three bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -63,3 +63,15 @@ What already happened in a save gets no page later. That the page of a long trip
 ## Test
 
 `firstmemories-force`, `foalmemory-force` and `littermother-force`. Test Sims and test pets get the game's own calls and events, and the pages in their books are counted before and after. A moment later the visible pages of all four memories are counted once more.
+
+## Result (2027-01-01, run multi-01b and multi-01c)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `firstmemories` | No page for a first WooHoo ever, a first pregnancy by him, a long trip or all recipes. A first kiss gives its page | Each gives its page once. None for a WooHoo known from before, a pregnancy by another man, a trip of 3 days or one recipe short of all |
+| `littermother` | A litter gives the family two pages, one from the mother and one from the father | One page, for cats and for dogs. The parents keep their own |
+| `foalmemory` | No page for the family after the birth of a foal, none for the rider after the first jump | One page each. None for a clone or a mare of the neighbours |
+
+Forced: the events of the game were sent with test Sims and animals. No real birth or trip. A first round showed that the page for all recipes never came when `menumaven` (docs/501) is on too. That is repaired here, and the second round ran with both on.
