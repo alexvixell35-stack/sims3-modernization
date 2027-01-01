@@ -1,6 +1,6 @@
 # 12723. Play that goes on, wedding guests, meditation hours and bills on a trip (2027-01-01)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/GamesGoOn.cs` and `GamesGoOnChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-02a and multi-03a). Sources `mods/ts3fixes/src/GamesGoOn.cs` and `GamesGoOnChecks.cs`. No tuning file changes, nothing new in a save.
 Four bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -48,3 +48,16 @@ With the fix the bills in the travellers' pockets go back into the mailbox at ho
 - `billstrip-force`: two bills in two pockets, then the game's own first step of a trip with trip data made for that moment. No trip is made, so the return is read from the code only.
 
 Each test takes its Sims, bills and dollhouse away again when it has given its counters.
+
+## Result (2027-01-01, run multi-02a and multi-03a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `dollhousequeued` | Two play together and a third order waits. When the third is cancelled, the two stop playing together | They go on. A player who stops still ends it |
+| `weddingguests` | A child, a shop worker on her shift, a friend already on the lot and a dog are asked as guests | None of them. A teenager and a free Sim are still asked |
+| `meditatehours` | 21 to 25 minutes of meditation count as 47 | 25 to 29 minutes count as 28 |
+| `billstrip` | A bill in the pocket of a Sim who leaves on a trip stays there | It goes back into the mailbox. Who stays keeps hers, and bills still to come are unchanged |
+
+Forced: the game's own code was called with test Sims and objects. No real trip or wedding. The first run had no free house for the bill test; the second one showed it.

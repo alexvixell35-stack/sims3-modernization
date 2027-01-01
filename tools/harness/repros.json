@@ -316930,7 +316930,7 @@
     "bug": "a cancelled order to join ends the play of two others at a dollhouse (docs/12723)",
     "fix": "ts3fixes GamesGoOn.cs: dollhousequeued (default on, EA bug fix), docs/12723",
     "save": "any world",
-    "note": "Any town, a family with a home. A dollhouse and three test Sims are made on the home lot and taken away. Source GamesGoOn.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Any town, a family with a home. A dollhouse and three test Sims are made on the home lot and taken away. Source GamesGoOn.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-02a and multi-03a).",
     "expect": "Two test Sims play together, the order of a third waits and is cancelled by the game's own code. off: the two no longer play together, BROKEN. on: they still do, FIXED. Both arms: when a player whose order had begun stops, it ends.",
     "switches": [
       "dollhousequeued"
@@ -317157,7 +317157,7 @@
     "bug": "the daily resort wedding calls shop staff, visitors, small children and pets as guests (docs/12723)",
     "fix": "ts3fixes GamesGoOn.cs: weddingguests (default on, EA bug fix), docs/12723",
     "save": "any world",
-    "note": "Island Paradise is not needed for the test, a resort neither. A family with a home. Six test townies, with Pets also a dog, are made and taken away in the same call. Source GamesGoOn.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Island Paradise is not needed for the test, a resort neither. A family with a home. Six test townies, with Pets also a dog, are made and taken away in the same call. Source GamesGoOn.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-02a and multi-03a).",
     "expect": "The game's own two questions for guests are asked. off: the child, the shop worker on her shift and the friend on the family's lot are on the lists, BROKEN. on: none of them, FIXED. Both arms: a teenage relative and a free adult are on them, and other lists of townies stay whole.",
     "switches": [
       "weddingguests"
@@ -317334,7 +317334,7 @@
     "bug": "the minutes of a meditation count twice (docs/12723)",
     "fix": "ts3fixes GamesGoOn.cs: meditatehours (default on, EA bug fix), docs/12723",
     "save": "any world",
-    "note": "World Adventures (EP1) installed, a family with a home and free ground near the mailbox. A test Sim meditates and is stopped at the first look after 20 Sim minutes. Source GamesGoOn.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "World Adventures (EP1) installed, a family with a home and free ground near the mailbox. A test Sim meditates and is stopped at the first look after 20 Sim minutes. Source GamesGoOn.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-02a and multi-03a).",
     "expect": "A test Sim meditates and is stopped. off: more minutes are counted than have passed since she sat down, BROKEN. on: as many as the meditation took, FIXED.",
     "switches": [
       "meditatehours"
@@ -317599,7 +317599,7 @@
     "bug": "unpaid bills in a traveller's pocket are lost on a trip (docs/12723)",
     "fix": "ts3fixes GamesGoOn.cs: billstrip (default on, EA bug fix), docs/12723",
     "save": "any world",
-    "note": "Any town, no trip under way. The family has a mailbox, two Sims who are children or older, and no graves in its pockets. No town is left: only the trip data is there during the call. Source GamesGoOn.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Any town, no trip under way. The family has a mailbox, two Sims who are children or older, and no graves in its pockets. No town is left: only the trip data is there during the call. Source GamesGoOn.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-02a and multi-03a).",
     "expect": "Two bills in two pockets, one Sim is to travel. The game's own first step of a trip runs. off: the bill stays in the pocket, where the game destroys it on return, BROKEN. on: it is in the mailbox once with the same alarm, FIXED. Both arms: who stays at home keeps the bill.",
     "switches": [
       "billstrip"
