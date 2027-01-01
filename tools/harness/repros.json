@@ -301189,7 +301189,7 @@
           "op": "undo"
         },
         "waitS": 1,
-        "note": "on arm: test state removed"
+        "note": "on arm: test state removed, also the console from the family inventory"
       },
       {
         "cmd": "reflect_call",
@@ -330015,8 +330015,8 @@
     "bug": "Social group (influence) unlock levels raised while the Sim is an NPC run their delegate once (InfluenceSkill.ExecuteUnlockDelegates): the Nerd console, Rebel phone skin and social-group trait picker need a selectable owner, the Rebel tag bag and megaphone a Sim object; EA's catch-up GrantUnlockObjects only calls CheckForUnlocks, which does nothing past the level, so a townie played later never gets them (docs/5301)",
     "fix": "ts3fixes InfluenceUnlock.cs: influenceunlock (default on, restores EA intent), docs/5301",
     "save": "Baseline-BP-Spring (an active household plus an instantiated human NPC, teen or older, whose household has another member; University Life installed)",
-    "note": "Case trace: Skill.ForceSkillLevelUp -> ForceGainPointsForLevelUp -> UpdateProgress -> InfluenceSkill.SkillLeveledUp -> CheckForUnlocks -> ExecuteUnlockDelegates, which sets mCurrentUnlockLevel = SkillLevel / 2 and runs only that level's delegate. Rebel level 1 gives its tag bag and megaphone to an instantiated owner; for a townie levelled while not instantiated they are never made, which the setup reproduces by destroying them. Nerd level 1 gives the console only when selectable, so the NPC never gets it. EA's move-in Household.AddSim runs Sim.OnBecameSelectable; OnBecameSelectable has no unlock step, and the only catch-up, IHasUnlockObjects.GrantUnlockObjects (Sim.GrantSpecialObjects), calls CheckForUnlocks, a no-op once num <= mCurrentUnlockLevel. No other EA path re-runs a delegate. Off: after AddSim the Sim has neither object (BROKEN, would 45413 up). On: both, and the console (FIXED, items 45410 up). The arms use two different NPCs (objects are given once per Sim per session). The hook is installed only when kInfluenceUnlock is True at load (the default); the arms flip the runtime switch. Undo moves the Sim back with EA's AddSim; the run is not saved.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 45413 up; on items 45410 up; errors 45414 = 0.",
+    "note": "Case trace: Skill.ForceSkillLevelUp -> ForceGainPointsForLevelUp -> UpdateProgress -> InfluenceSkill.SkillLeveledUp -> CheckForUnlocks -> ExecuteUnlockDelegates, which sets mCurrentUnlockLevel = SkillLevel / 2 and runs only that level's delegate. Rebel level 1 gives its tag bag and megaphone to an instantiated owner; for a townie levelled while not instantiated they are never made, which the setup reproduces by destroying them. Nerd level 1 gives the console only when selectable, so the NPC never gets it. EA's move-in Household.AddSim runs Sim.OnBecameSelectable; OnBecameSelectable has no unlock step, and the only catch-up, IHasUnlockObjects.GrantUnlockObjects (Sim.GrantSpecialObjects), calls CheckForUnlocks, a no-op once num <= mCurrentUnlockLevel. No other EA path re-runs a delegate. Off: after AddSim the Sim has neither object (BROKEN, would 45413 up). On: both, and the console unless the family has one (FIXED, items 45410 up). The arms use two different NPCs (objects are given once per Sim per session). The hook is installed only when kInfluenceUnlock is True at load (the default); the arms flip the runtime switch. Undo moves the Sim back with EA's AddSim and destroys the console the trigger put into the family inventory; the run is not saved. The last steps (1 Jan 2027, not yet run in game) test a Sim who was played before: a console is put in the house, a new Sim of the check's own with Rebel 6 and Nerd 2 moves in by EA's AddSim (bag and megaphone, no console), sells both, moves out, is forgotten by the list of known Sims as after a load with another family, and moves in again. Needs somebody of the family at home and no bag or megaphone in the family inventory or on the lot, else the check says UNKNOWN and why. Consoles the family has packed itself may stay: the check compares their number before and after.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 45413 up; on items 45410 up; errors 45414 = 0. Then 'again': 'verdict: FIXED', nothing given at the second move-in and no console beside the one in the house.",
     "switches": [
       "influenceunlock"
     ],
@@ -330121,7 +330121,7 @@
           "op": "undo"
         },
         "waitS": 1,
-        "note": "on arm: test state removed"
+        "note": "on arm: test state removed, also the console from the family inventory"
       },
       {
         "cmd": "reflect_call",
@@ -330133,6 +330133,42 @@
         },
         "mustMatch": "\\(switch on\\): .*items \\d+=[1-9].*errors \\d+=0\\b",
         "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InfluenceUnlockCheck",
+          "args": [
+            "console"
+          ]
+        },
+        "mustMatch": "console \\(switch on\\): ready True",
+        "setup": true,
+        "waitS": 3,
+        "note": "a game console stands in the house; the next step finds it"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InfluenceUnlockCheck",
+          "args": [
+            "again"
+          ]
+        },
+        "mustMatch": "again \\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "waitS": 1,
+        "note": "a new Sim moves in, sells his bag and megaphone, moves out and in again: he gets nothing twice, and no console beside the one in the house"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InfluenceUnlockCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "note": "the console is taken away"
       },
       {
         "cmd": "patches",
@@ -330156,6 +330192,16 @@
           "op": "undo"
         },
         "note": "remove the test state if left"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InfluenceUnlockCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "note": "the console is taken away if it is still there"
       }
     ],
     "regexCases": {
@@ -330210,6 +330256,23 @@
           "influenceunlock result (switch off): would 45413=1, items 45410=0, skins 45411=0, pickers 45412=0, errors 45414=0",
           "influenceunlock result (switch on): would 45413=1, items 45410=3, skins 45411=0, pickers 45412=0, errors 45414=1",
           "influenceunlock result (switch on): would 45413=0, items 45410=0, skins 45411=0, pickers 45412=0, errors 45414=0"
+        ]
+      },
+      "console \\(switch on\\): ready True": {
+        "match": [
+          "influenceunlock console (switch on): ready True"
+        ],
+        "noMatch": [
+          "influenceunlock console (switch on): ready False: nobody of the family is at home"
+        ]
+      },
+      "again \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "influenceunlock again (switch on): consoles in the house 1, packed 0, unlock levels Rebel 3 Nerd 1; never played True, moved in True: bag True, megaphone True, packed consoles 0, given 2; sold them, moved out True, never played False, known False, moved in again True: bag False, megaphone False, packed consoles 0, given 0; errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "influenceunlock again (switch on): consoles in the house 1, packed 0, unlock levels Rebel 3 Nerd 1; never played True, moved in True: bag True, megaphone True, packed consoles 0, given 2; sold them, moved out True, never played False, known False, moved in again True: bag True, megaphone True, packed consoles 0, given 2; errors 0; verdict: BROKEN",
+          "influenceunlock again (switch on): consoles in the house 0, packed 0, a bag or megaphone of the family lies about False; verdict: UNKNOWN"
         ]
       }
     }

@@ -33,10 +33,20 @@ After EA's `Sim.OnBecameSelectable` and after EA's `Sim.GrantUnlockObjects`, for
   Cancel, which returns the pre-filled list) fills the trait, so it does not come back.
 - **Rebel phone skin:** Rebel unlock level 3 or more and the smart phone lacks the skin -> EA's `UnlockPhoneSkin`
   (also covers a new phone, which EA's Rebel `GrantUnlockObjects` hands out without the skin).
-- **Objects:** EA's object names and EA's `Find` guards (no duplicate when one is owned). Only from
-  `OnBecameSelectable` in live play (not during the world load), only for a Sim that was not playable when the world
-  loaded, and once per Sim per game session. A sold item therefore does not come back at every load or household
-  switch; at most once when a Sim is handed over again in a later session.
+- **Objects:** EA's object names. Only from `OnBecameSelectable` in live play (not during the world load, not on a
+  trip), and only for a Sim nobody ever played. How that is known, asked before EA's own code runs: EA makes a Sim's
+  `MidlifeCrisisManager` when he first becomes playable and keeps it in the save and over trips, and lifetime points
+  come to playable Sims only. A townie gets that manager too when he marries a played Sim, so a married Sim without
+  lifetime points still counts as never played.
+- **No duplicates:** nothing is given when the thing is in the Sim's pocket, in the family inventory or anywhere on the
+  home lot; a console also counts in the pocket of any member of the family.
+- Repair: the first version gave the objects once per session to every Sim who was not playable at the load, and it
+  looked for a console only in the family inventory. Families played in turns got another set in every session, and
+  Sims on a trip too (1 Jan 2027, not yet run in game).
+- Limits: a Sim who was already played before this fix was installed gets no objects afterwards. Nor does a townie who
+  married a played Sim, never moved in and is divorced or widowed when he becomes playable. The other way round, a
+  married Sim who was played but never earned a lifetime point still counts as never played: when he becomes playable
+  again in a later session he gets the things again, if the family has none of them left.
 - `mCurrentUnlockLevel` is never written; unlock notifications are not repeated; no tuning value changes.
 
 Gameplay change, stated plainly: a Sim that reached social group levels as a townie gets the unlock objects, skin and
@@ -60,8 +70,10 @@ Not run in game yet. Forced repro `influenceunlock-force` (queue
 `tools/harness/queues/force-influenceunlock-1222.json`, agent step `influenceunlock_force`): an NPC gets Rebel level 6
 and Nerd level 2 through EA's `ForceSkillLevelUp`; EA's Rebel level-1 objects (given because the NPC is instantiated)
 are destroyed, the state of a townie that levelled off-world; then EA's `ActiveHousehold.AddSim` moves it in. Off: no
-tag bag or megaphone (`verdict: BROKEN`, would 45413 up). On: both, plus the console (`verdict: FIXED`, items 45410
-up). Errors 0. The trait picker is not forced (a modal dialog in an automated run); it runs EA's own method and is
+tag bag or megaphone (`verdict: BROKEN`, would 45413 up). On: both, plus the console when the family has none (`verdict: FIXED`, items 45410
+up). Errors 0. Each arm ends by moving the Sim back and taking away the console it brought. The last steps move a Sim of the check's own in, out and in again (`InfluenceUnlockCheck again`): the
+second time it gets nothing, and no console beside the one in the house (the packed consoles are counted before and
+after, so a family may have some of its own). The trait picker is not forced (a modal dialog in an automated run); it runs EA's own method and is
 judged by counter 45412 in play.
 
 On a 4x or streamed world: the work is per hand-over / start-up of one Sim, plus one pass over live Sims at world load.

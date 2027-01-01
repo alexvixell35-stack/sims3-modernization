@@ -31,9 +31,9 @@ namespace Ts3Fixes
     //    highest influence skill at unlock level 4+ (and that skill's kSuggestedTraits): EA's picker, once per pending state
     //    (a pick or EA's Cancel fills the trait);
     //  - phone skin: Rebel unlock level 3+ and the smart phone lacks the Rebel skin -> EA's UnlockPhoneSkin;
-    //  - objects (EA's object names, EA's Find guards): only from OnBecameSelectable in live play (not at world load, not
-    //    from GrantUnlockObjects) and once per Sim per game session for a Sim that was not playable when the world loaded,
-    //    so a sold item does not come back at every load or switch.
+    //  - objects (EA's object names and Find guards): only from OnBecameSelectable in live play (not at world load, not on
+    //    a trip, not from GrantUnlockObjects) and only for a Sim nobody ever played (IucNeverPlayed), so a family played in
+    //    turns gets nothing twice. A console anywhere in the house, or a bag or megaphone there, counts as owned.
     // mCurrentUnlockLevel is never written. No tuning value changes. No unlock notifications are repeated.
     //
     // Counters: [45410] objects given, [45411] phone skins unlocked, [45412] trait pickers opened, [45413] would
@@ -86,10 +86,36 @@ namespace Ts3Fixes
             return (nerdLevel >= 1 ? 1 : 0) | (rebelLevel >= 1 ? 2 : 0) | (rebelLevel >= 3 ? 4 : 0);
         }
 
-        // Pure: may this call give objects? (live hand-over of a Sim not playable at world load, once per session)
-        internal static bool IucItemsAllowed(bool fromSelectable, bool live, bool known)
+        // Pure: may this call give objects? (live hand-over of a Sim nobody ever played)
+        internal static bool IucItemsAllowed(bool fromSelectable, bool live, bool known, bool neverPlayed)
         {
-            return fromSelectable && live && !known;
+            return fromSelectable && live && !known && neverPlayed;
+        }
+
+        // Pure: EA makes the midlife manager of a Sim when he becomes playable (Sim.SetupSelectableSimManagers) and never
+        // takes it away. Only a wedding with a played Sim gives one to a townie too. Lifetime points come to playable Sims only.
+        internal static bool IucNeverPlayed(bool manager, bool married, float points)
+        {
+            return points <= 0f && (!manager || married);
+        }
+
+        // Ask before EA's OnBecameSelectable: that makes the manager.
+        static bool IucNeverPlayed(Sim s)
+        {
+            SimDescription d = s == null ? null : s.SimDescription;
+            return d != null && IucNeverPlayed(d.MidlifeCrisisManager != null, d.IsMarried, d.LifetimeHappiness);
+        }
+
+        // Is one of these in the family inventory, in the house or (pockets) with a member of the family?
+        static bool IucFamilyHas<T>(Household h, bool pockets) where T : class, IGameObject
+        {
+            if (h == null) return false;
+            if (h.SharedFamilyInventory != null && h.SharedFamilyInventory.Inventory.Find<T>() != null) return true;
+            if (h.LotHome != null && h.LotHome.GetObjects<T>().Length > 0) return true;
+            if (pockets)
+                foreach (Sim m in h.Sims)
+                    if (m != null && m.Inventory != null && m.Inventory.Find<T>() != null) return true;
+            return false;
         }
 
         static IGameObject IucMake(string name, ProductVersion v)
@@ -97,8 +123,8 @@ namespace Ts3Fixes
             return GlobalFunctions.CreateObjectOutOfWorld(name, v) as IGameObject;
         }
 
-        // The catch-up; items == true only from a live OnBecameSelectable.
-        internal static void IucCatchUp(Sim s, bool fromSelectable)
+        // The catch-up; objects only from a live OnBecameSelectable of a Sim nobody ever played.
+        internal static void IucCatchUp(Sim s, bool fromSelectable, bool neverPlayed)
         {
             if (s == null || s.HasBeenDestroyed || !s.IsSelectable || !s.IsHuman) return;
             SimDescription sd = s.SimDescription;
@@ -143,10 +169,10 @@ namespace Ts3Fixes
             }
             // objects: Nerd level 1 console (family inventory), Rebel level 1 tag bag + megaphone (EA's names and guards)
             ulong id = sd.SimDescriptionId;
-            if ((owed & 3) == 0 || !IucItemsAllowed(fromSelectable, sIucLive, sIucKnown.ContainsKey(id))) return;
+            if ((owed & 3) == 0 || !IucItemsAllowed(fromSelectable, sIucLive && !GameStates.IsTravelling, sIucKnown.ContainsKey(id), neverPlayed)) return;
             bool missing = false;
             Household h = s.Household;
-            if ((owed & 1) != 0 && h != null && h.SharedFamilyInventory != null && h.SharedFamilyInventory.Inventory.Find<IVideoGameSystem>() == null)
+            if ((owed & 1) != 0 && h != null && h.SharedFamilyInventory != null && !IucFamilyHas<IVideoGameSystem>(h, true))
             {
                 missing = true;
                 if (on)
@@ -158,7 +184,7 @@ namespace Ts3Fixes
             if ((owed & 2) != 0 && s.Inventory != null)
             {
                 string[] names = { sIucBag.GetValue(null) as string, sIucMegaphone.GetValue(null) as string };
-                bool[] have = { s.Inventory.Find<ITagBag>() != null, s.Inventory.Find<IMegaphone>() != null };
+                bool[] have = { s.Inventory.Find<ITagBag>() != null || IucFamilyHas<ITagBag>(h, false), s.Inventory.Find<IMegaphone>() != null || IucFamilyHas<IMegaphone>(h, false) };
                 for (int i = 0; i < 2; i++)
                 {
                     if (have[i] || names[i] == null) continue;
@@ -176,8 +202,12 @@ namespace Ts3Fixes
         {
             public void SelHook()
             {
+                bool never = false;
+                try { never = IucNeverPlayed((Sim)(object)this); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kIucErrors]++; }
                 SelOrig();
-                try { IucCatchUp((Sim)(object)this, true); }
+                try { IucCatchUp((Sim)(object)this, true, never); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kIucErrors]++; }
             }
@@ -186,7 +216,7 @@ namespace Ts3Fixes
             public void GrantHook()
             {
                 GrantOrig();
-                try { IucCatchUp((Sim)(object)this, false); }
+                try { IucCatchUp((Sim)(object)this, false, false); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kIucErrors]++; }
             }

@@ -15,7 +15,8 @@ namespace Ts3Agent
     //                    level-1 objects; they are destroyed here, the state of a townie that levelled up off-world.
     //   {op: "trigger"}  EA's ActiveHousehold.AddSim(npc), then reads the tag bag, megaphone and family console.
     //   {op: "read"}     line "influenceunlock force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" + counter deltas.
-    //   {op: "undo"}     EA's AddSim back into its old household (the run is not saved).
+    //   {op: "undo"}     EA's AddSim back into its old household, and the console the trigger packed into the family
+    //                    inventory is destroyed: the next step must not find it (the run is not saved).
     // BROKEN = after the move-in the Sim has neither the tag bag nor the megaphone; FIXED = it has both.
     public static partial class Handlers
     {
@@ -29,6 +30,24 @@ namespace Ts3Agent
         static Household sFiuOld;
         static string sFiuDetail;
         static int sFiuHave = -1;
+        static Household sFiuFamily;                 // the family of the trigger
+        static List<IVideoGameSystem> sFiuPacked;    // its packed consoles before the trigger
+
+        static List<IVideoGameSystem> FiuConsoles(Household h)
+        {
+            return h == null || h.SharedFamilyInventory == null ? new List<IVideoGameSystem>() : h.SharedFamilyInventory.Inventory.FindAll<IVideoGameSystem>(false);
+        }
+
+        // Takes away the consoles that came into the family inventory since the trigger; the family's own stay.
+        static int FiuTakeConsoles()
+        {
+            int n = 0;
+            if (sFiuFamily != null && sFiuPacked != null)
+                foreach (IVideoGameSystem o in FiuConsoles(sFiuFamily))
+                    if (!sFiuPacked.Contains(o) && sFiuFamily.SharedFamilyInventory.Inventory.TryToRemove(o)) { o.Destroy(); n++; }
+            sFiuFamily = null; sFiuPacked = null;
+            return n;
+        }
 
         static int[] FiuCounters()
         {
@@ -44,24 +63,28 @@ namespace Ts3Agent
                 || s.SimDescription.IsEP11Bot || s.SimDescription.IsNeverSelectable || s.Inventory == null || s.SimDescription.SkillManager == null) return false;
             Household h = s.Household;
             if (h == null || h == active || h.NumMembers < 2 || sFiuUsed.Contains(s.SimDescription.SimDescriptionId)) return false;
+            if (s.SimDescription.MidlifeCrisisManager != null || s.SimDescription.LifetimeHappiness > 0) return false;  // played before: gets nothing
+            if (s.TraitManager.HasElement(TraitNames.AvantGarde)) return false;  // the game itself gives these a bag when they become playable
             SkillManager sm = s.SimDescription.SkillManager;
             return sm.GetElement(SkillNames.InfluenceRebel) == null && sm.GetElement(SkillNames.InfluenceNerd) == null;
         }
 
-        static void FiuUndo()
+        static int FiuUndo()
         {
+            int consoles = FiuTakeConsoles();
             Sim s = sFiuSim;
             Household old = sFiuOld;
             sFiuSim = null; sFiuOld = null; sFiuDetail = null; sFiuHave = -1;
-            if (s == null || s.HasBeenDestroyed || old == null || s.Household == old) return;
+            if (s == null || s.HasBeenDestroyed || old == null || s.Household == old) return consoles;
             old.AddSim(s);
+            return consoles;
         }
 
         static object ForceInfluenceUnlock(Args a)
         {
             string op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "undo") { bool had = sFiuSim != null; FiuUndo(); r["undone"] = had; return r; }
+            if (op == "undo") { bool had = sFiuSim != null; r["consolesRemoved"] = FiuUndo(); r["undone"] = had; return r; }
             Household active = Household.ActiveHousehold;
             if (op == "setup")
             {
@@ -96,6 +119,7 @@ namespace Ts3Agent
             {
                 Sim s = sFiuSim;
                 if (s.HasBeenDestroyed || active == null) throw new McpException("influenceunlock_force: the Sim or the active household is gone");
+                sFiuFamily = active; sFiuPacked = FiuConsoles(active);
                 active.AddSim(s);
                 bool bag = s.Inventory.Find<ITagBag>() != null, mega = s.Inventory.Find<IMegaphone>() != null;
                 bool console = active.SharedFamilyInventory != null && active.SharedFamilyInventory.Inventory.Find<IVideoGameSystem>() != null;
