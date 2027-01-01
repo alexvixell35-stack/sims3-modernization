@@ -1,6 +1,6 @@
 # 12738. Outfits, curfew and case lots where packs meet (2027-01-01)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/PackMix3.cs`, check `PackMix3Checks.cs`. No tuning file changes, nothing new in a save. Four bugs of the game. Mutation run: skipped.
+Status: proven in game 2027-01-01 (forced run multi-14a). Source `mods/ts3fixes/src/PackMix3.cs`, check `PackMix3Checks.cs`. No tuning file changes, nothing new in a save. Four bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
 |---|---|---|
@@ -33,3 +33,16 @@ Not covered: `LotManager.ChooseNewTeenHangout` also draws from all community lot
 ## Test
 
 `mascotspot-force`, `skatecoat-force`, `resortcurfew-force` and `caselots-force`, all four in one world: Sunset Valley with Seasons, University Life and Ambitions installed. Each makes its own Sims on an ordinary community lot and takes them away. Real dive sites, ports and islands are not met there. Stand-ins: a resort manager on an ordinary lot and a home for the test family (`resortcurfew`), the kind of some lots (`caselots`), all for the length of one step. In `skatecoat` the coat is put on by the check as soon as the walk begins, because the game does that only in the cold; the rest is the real skating order on a rink the check makes and puts on the first community lot with room for it. The police themselves are not run.
+
+## Result (2027-01-01, run multi-14a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `mascotspot` | Two special outfits, the second is picked at the dresser: the two names are exchanged. When the picked one is taken away, the other one is gone | Each name keeps its own outfit, and the other one is still there. The choice of the player is noted in both cases |
+| `skatecoat` | A Sim who puts on a coat on the way to the rink skates in the house clothes and stands there in them afterwards | She skates with the coat and has it on afterwards |
+| `resortcurfew` | A teen and a child who are guests of the resort count as out, and the child is sent away | Both are in order as long as they are checked in. Before and after that the curfew counts as always |
+| `caselots` | Out of 40 cases some get a lot nobody can go to | None of 40, always three lots with the right one first. With no other lot left the game still finds three |
+
+Forced: the coat was put on by the test, because the town was not cold; the resort was a stand-in on an ordinary lot; ordinary lots stood in for a port, a dive site and a hidden tomb. Not shown: the police at the door, and a whole case played in an island world.
