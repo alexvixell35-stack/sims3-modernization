@@ -370,7 +370,9 @@ namespace Ts3Agent
                 case 6:
                 {
                     FccwBegin(OccupationNames.PrivateEye, 2);
-                    foreach (Sims3.Gameplay.Objects.Electronics.Computer c in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Objects.Electronics.Computer>()) if (sFccwAll.Count == 0 && c.InWorld && !c.InUse && c.IsComputerUsable(sFccwHired, true, false, false)) sFccwAll.Add(c);
+                    Sims3.Gameplay.Objects.Electronics.Computer quiet = null;  // where the fewest people are: they like to sit down at it
+                    foreach (Sims3.Gameplay.Objects.Electronics.Computer c in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Objects.Electronics.Computer>()) if (c.InWorld && !c.InUse && c.LotCurrent != null && (quiet == null || FccwBusy(c.LotCurrent) < FccwBusy(quiet.LotCurrent)) && c.IsComputerUsable(sFccwHired, true, false, false)) quiet = c;
+                    if (quiet != null) sFccwAll.Add(quiet);
                     if (sFccwAll.Count == 0) throw new McpException("no free computer in the world");
                     // EA's tuning takes the order only at a community lot or as a greeted guest, and the fix goes on only on the same lot
                     FrspStand(sFccwHired, sFccwAll[0].Position);
@@ -380,6 +382,17 @@ namespace Ts3Agent
                     break;
                 }
             }
+        }
+
+        static int FccwBusy(Lot l) { int n = l.IsCommunityLot ? 0 : 1000; foreach (Sim o in l.GetSims()) n++; return n; }  // a home last: a stranger may not use its computer
+
+        // Somebody else at the computer is sent off; he needs a moment, and the harness asks again.
+        static void FccwFree(Sim s)
+        {
+            GameObject c = (GameObject)sFccwAll[0];
+            if (!c.InUse) return;
+            foreach (Sim o in new List<Sim>(c.ActorsUsingMe)) if (o != null && o != s) o.InteractionQueue.CancelAllInteractions();
+            throw new McpException("setup: the computer is still busy (longer waitS after setup)");
         }
 
         static InteractionInstance FccwFirst(int kind)
@@ -499,7 +512,7 @@ namespace Ts3Agent
                 if (s.LotCurrent != sFccwLot || sFccwChild.LotCurrent != sFccwLot) throw new McpException("setup: the firefighter or the child is not on the lot of the job");
             }
             // the fix rightly leaves a computer alone that somebody else sits at; the harness asks again
-            if (part == 6 && sFccwAll[0].InUse) throw new McpException("carryreport_force: somebody else is at the computer (the test needs it free)");
+            if (part == 6) FccwFree(s);
             // an angry ghost insults or slaps the hunter first and the fix waits for that; here none may be at it
             if (part == 2)
             {
@@ -581,13 +594,13 @@ namespace Ts3Agent
             if (kind != "reaction" && kind != "click" && kind != "route") throw new McpException("called: kind reaction|click|route");
             s.InteractionQueue.CancelAllInteractions();
             if (!s.InteractionQueue.IsInteractionQueueEmpty()) throw new McpException("called: the Sim is still busy (longer waitS after setup)");
+            FccwFree(s);
             if (s.LotCurrent != sFccwAll[0].LotCurrent) FrspStand(s, sFccwAll[0].Position);
             FccwFitNow(s);
             PrivateEye eye = (PrivateEye)s.Occupation;
             eye.ReportsToWrite = 1;
             eye.ReportProgress = 0.3f;  // begun
             InteractionInstance now = FccwFirst(6);
-            if (sFccwAll[0].InUse) throw new McpException("called: somebody is at the computer");
             int again = 0;
             bool same = true;
             for (int n = 0; n < 5; n++)
