@@ -674,6 +674,10 @@ namespace Ts3Fixes
             if (sTunedDone) return;
             sTunedDone = true;
             AppliedLog().Add("tuned: tuning-gated patches at " + when + (Instantiator.TuningSet ? "" : " (tuning not set: kInstantiator False)"));
+            // These two stay first: a fix that searches for objects while it goes in makes the game compile the search, and a compiled method takes no hook (docs/12574)
+            ApplyHotCallCensus();      // HotCallCensus.cs (docs/960): FindGoodLocation / Queries.GetObjects caller census, swaps only with tuning kHotCallCensus (off)
+            ApplyAbsentQuery(); // AbsentQuery.cs (docs/12574): absentquery ON; the four object searches of ScriptCore.Queries; rides DrInitHook; in ApplyTuned, not in Apply: it stands down for the census tuning
+            if (when != "app startup") AbqLateLog();  // inside the world-load event, where a handler added now first runs at the next load
             ApplyWeddingStateCleanup();     // WeddingStateCleanup.cs (docs/2544): weddingstatecleanup, ON; swaps WeddingCeremony.RouteToWeddingArch/GatherRound.CleanUp only when on at load
             ApplyVenueScore();
             ApplySeashellFade();  // SeashellFade.cs (docs/2154): seashellfade, ON (EA intent); swaps Seashell.CollectSeaShellCommon only when on at load
@@ -690,8 +694,6 @@ namespace Ts3Fixes
             ApplyDishBcastEnd();       // DishBcastEnd.cs (docs/2450): dishbcastend, ON (EA intent); swaps ServingContainer.Dispose
             ApplyContemplateRoom();     // ContemplateRoom.cs (docs/2430): contemplateroom / contemplateroomhh, on; swaps ContemplateSomethingAutonomous+Definition.Test
             ApplyBeeAttackStale();     // docs/2345 (BeeAttackStale.cs): beeattackstale (+hh), ON (EA intent); swaps BeekeepingBox Feed / Clean / Harvest / SmokeOut Definition.Test and DoReset
-            ApplyHotCallCensus();      // HotCallCensus.cs (docs/960): FindGoodLocation / Queries.GetObjects caller census, swaps only with tuning kHotCallCensus (off)
-            ApplyAbsentQuery(); // AbsentQuery.cs (docs/12574): absentquery ON; the four object searches of ScriptCore.Queries; rides DrInitHook; here, not in Apply: it stands down for the census tuning
             ApplyMusicBoxReset();      // docs/2411 (MusicBoxReset.cs): musicboxreset, ON (EA intent); swaps MusicBox.DoReset
             ApplyStandWait();          // docs/686 (StandWait.cs): standwaitfix / standwaitfixhh, and §7 standwaitlocked / standwaitlockedhh (StandWaitLocked.cs), off by default (counts either way)
             ApplyUfFinishHook();       // docs/202 §3.4.2 (UnseenFallbackFinish.cs): unseenfbfinish, off; swaps FollowSubPathRouteAction.PerformAction only when it is on at load (docs/1016 §13.1)

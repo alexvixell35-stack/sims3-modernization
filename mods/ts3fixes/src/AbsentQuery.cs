@@ -25,6 +25,10 @@ namespace Ts3Fixes
         static bool sAbqReady, sAbqHold = true, sAbqOff, sAbqLearning;
         static int sAbqAnswers, sAbqNullWorld = -1, sAbqNullLot = -1;                      // does the engine give null (1) or an empty array (0) for "none"? -1: not seen yet
 
+        static string sAbqLate;  // the log line that is still to be written
+
+        static void AbqLateLog() { if (sAbqLate != null && DiagLine(sAbqLate)) sAbqLate = null; }
+
         static void ApplyAbsentQuery()
         {
             if (Instantiator.kHotCallCensus) { AppliedLog().Add("absentquery: the caller census holds the search, not patched"); return; }
@@ -33,6 +37,12 @@ namespace Ts3Fixes
             bool c = Patch(typeof(ScriptCore.Queries), "GetObjects", new Type[] { typeof(Type) }, typeof(AbqHook), "GetHook", "GetOrig");
             bool d = Patch(typeof(ScriptCore.Queries), "GetObjects", new Type[] { typeof(Type), typeof(ulong), typeof(int) }, typeof(AbqHook), "GetLotHook", "GetLotOrig");
             sAbqReady = a && b && c && d;
+            if (!sAbqReady)
+            {
+                sAbqLate = "absentquery: OFF for this session, something searched for objects before its hooks went in (searches hooked: " + a + "/" + b + "/" + c + "/" + d + ")";
+                AppliedLog().Add(sAbqLate);
+                World.OnWorldLoadFinishedEventHandler += delegate { AbqLateLog(); };  // at the start of the game the log file may not be open yet; ApplyTuned writes it itself when it runs inside this event
+            }
             World.OnWorldLoadStartedEventHandler += delegate { sAbqHold = true; AbqForget(); };
             World.OnWorldLoadFinishedEventHandler += delegate { AbqForget(); sAbqHold = false; };
             World.OnWorldQuitEventHandler += delegate { sAbqHold = true; AbqForget(); };

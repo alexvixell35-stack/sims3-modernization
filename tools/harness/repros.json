@@ -330112,6 +330112,18 @@
         },
         "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
         "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AbsentqueryCheck",
+          "args": [
+            "first"
+          ]
+        },
+        "mustMatch": "first \\(switch on\\): ready True.*verdict: FIXED",
+        "max": 600,
+        "note": "the four hooks went in, before any other fix of the tuned list"
       }
     ],
     "cleanup": [
@@ -330125,6 +330137,15 @@
       }
     ],
     "regexCases": {
+      "first \\(switch on\\): ready True.*verdict: FIXED": {
+        "match": [
+          "absentquery first (switch on): ready True, searches hooked 4 of 4, place after the start of the list 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "absentquery first (switch on): ready False, searches hooked 2 of 4, place after the start of the list 19; verdict: BROKEN",
+          "absentquery first (switch on): ready True, searches hooked 4 of 4, place after the start of the list 19; verdict: BROKEN"
+        ]
+      },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
           "{\"line\": \"absentquery force (switch off): 800 searches found 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
