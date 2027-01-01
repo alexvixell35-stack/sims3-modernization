@@ -41,3 +41,8 @@ Changed on the game's thread: nothing in the scores. New cost there: the factors
 `nearvenue-force`: one townsperson and all community lots, EA's score against the score on the game's thread and on the second thread's way. The copies of `venueintensity` are made first, as before a real request, so the answer does not depend on what ran before.
 
 What they show: the hooks' two ways give the same numbers, and nothing shared is changed in the middle of a call. What they do not show: two real threads. The game's script library has no threads, so the second thread's way runs on the game's thread. For that the run in docs/12736 is needed, with the wrong answers [107-109] at 0, 124381 and 124385 above 0, and 124383 and 124387 (also 1439) near 0. With `nightlifestay` in the build, lots are still handed back there.
+
+## First run (1 Jan 2027, `multi-14a`): two checks that could not answer
+
+- `venueintensity-force`: simler90's core mod is installed in the harness, and its `GetIntensity` already reads the right column (found for #1839, docs/11500). With the switch off the answers were right and the check said WRONG. It now asks the installed body first and says NOBUG for that arm. The code on main before #1839 exchanges the two columns around that body too, which makes the answer wrong; the copies used here hold the right value in both columns, so the answer is right with either body.
+- `nearvenue-force`: none of the first 15 townspeople had two lots of one type that want him. It now looks at up to 80 and says how close it came.

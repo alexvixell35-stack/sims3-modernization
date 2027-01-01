@@ -38,6 +38,23 @@ namespace Ts3Fixes
 
         // venueintensity force: every venue type, in an ordinary world and in a big city (GameUtils.CheatOverrideCurrentWorld for
         // the length of this command), both ways round. The answers it compares with come from tunings of our own (ViPlain).
+        // in the town world: does the body that is installed answer with Intensity (right) or with Intensity_Downtown (EA's)?
+        static bool ViBodyIsRight(Sim npc)
+        {
+            foreach (MetaAutonomyVenueType v in Enum.GetValues(typeof(MetaAutonomyVenueType)))
+            {
+                MetaAutonomyTuning t = MetaAutonomyManager.GetTuning(v);
+                if (t == null || !(t.Intensity > 0f) || t.Intensity == t.Intensity_Downtown) continue;
+                float town = ViPlain(t, t.Intensity).GetIntensity(null, npc);
+                if (town == 0f || town == ViPlain(t, t.Intensity_Downtown).GetIntensity(null, npc)) continue;
+                VenueIntensityHook both = new VenueIntensityHook(t.Type);  // only on an object of this class can the body be asked past the hook
+                ViFill(t, both, t.Intensity);
+                both.Intensity_Downtown = t.Intensity_Downtown;
+                return both.IntensityOrig(null, npc) == town;
+            }
+            return false;
+        }
+
         static string ViForce()
         {
             string head = "venueintensity force (switch " + (ShortcutOn("venueintensity") ? "on" : "off") + "): ";
@@ -46,6 +63,7 @@ namespace Ts3Fixes
             Result wasRes = sCurRes;
             Result r = new Result();
             int[] differ = new int[2];
+            bool rightBody = false;  // another mod (simler90 core) has replaced GetIntensity by one that reads the right column
             int same = 0, seen = 0, badGame = 0, badSecond = 0, badSame = 0, after = 0, noHit = 0, back = -1;
             try
             {
@@ -67,6 +85,7 @@ namespace Ts3Fixes
                     if (n > best) { best = n; npc = s; }
                 }
                 if (npc == null) return head + "no townsperson in the town who would go to a venue with two values; verdict: SKIPPED";
+                rightBody = ViBodyIsRight(npc);
                 ScMetaProbe probe = new ScMetaProbe();
                 probe.Who = npc;
                 for (int w = 0; w < 2; w++)
@@ -137,11 +156,12 @@ namespace Ts3Fixes
                 StFlush(r, PatchCounters());
             }
             int rows = (differ[0] + differ[1]) * 2;
-            string text = head + "venue types with two values: town " + differ[0] + ", big city " + differ[1] + "; asked " + rows + " times, a second call inside each: columns seen exchanged " + seen
+            string text = head + (rightBody ? "the installed GetIntensity reads the right column by itself; " : "") + "venue types with two values: town " + differ[0] + ", big city " + differ[1] + "; asked " + rows + " times, a second call inside each: columns seen exchanged " + seen
                 + ", wrong on the game's thread " + badGame + ", wrong on the second thread's way " + badSecond + ", columns changed afterwards " + after + "; the other " + same + " changed " + badSame
                 + "; no copy ready, handed back " + (back < 0 ? "not asked" : back.ToString()) + "; ";
             if (rows == 0 || noHit > 0) return text + "EA's body did not ask the meta object " + noHit + " times; verdict: SKIPPED";
             bool clean = seen == 0 && after == 0 && badSame == 0;
+            if (rightBody && !ShortcutOn("venueintensity")) return text + "verdict: " + (clean && badGame + badSecond == 0 ? "NOBUG" : "WRONG");
             return text + "verdict: " + (clean && badGame == 0 && badSecond == 0 && back == 1 ? "FIXED" : badGame + badSecond > 0 ? "BROKEN" : "WRONG");
         }
 
@@ -168,12 +188,12 @@ namespace Ts3Fixes
                 ea.Req = r.Req = q;
                 float[] hours = new float[] { 13f, 17f, 20f, 23f, 9f };
                 float[] e = new float[kMaxObjs], want = new float[kMaxObjs];
-                int tried = 0, scoped = 0;
+                int tried = 0, scoped = 0, mostWant = 0, mostFactor = 0;
                 foreach (Sim s in LotManager.Actors)
                 {
                     if (s == null || s.HasBeenDestroyed || s.SimDescription == null || !s.IsHuman || s.LotCurrent == null || NvOutOfScope(s)) continue;
                     scoped++;
-                    if (++tried > 15) break;
+                    if (++tried > 80) break;
                     q.Actor = s;
                     // as before a real request: every venue type has venueintensity's copy, or the second thread's way would answer
                     // with EA's column and the game's thread with the right one. Always all of them: another check may have emptied the table
@@ -200,6 +220,8 @@ namespace Ts3Fixes
                             int type = (int)l.GetMetaAutonomyType;
                             if (!types.Contains(type)) types.Add(type);
                         }
+                        if (lots > mostWant) mostWant = lots;
+                        if (rows > mostFactor) mostFactor = rows;
                         if (rows < 2) continue;
                         NvFill(q);  // as when a request is built
                         sCurRes = r;
@@ -234,7 +256,7 @@ namespace Ts3Fixes
                         return text + "verdict: " + (right ? "FIXED" : noDist == rows ? "BROKEN" : "WRONG");
                     }
                 }
-                return head + "no townsperson in scope (" + scoped + " looked at) has two community lots of one type that want him, community lots " + q.Objs + "; verdict: SKIPPED";
+                return head + "no townsperson in scope (" + scoped + " looked at) has two community lots of one type that want him, community lots " + q.Objs + ", at most " + mostWant + " want one Sim, at most " + mostFactor + " of them with a distance factor" + "; verdict: SKIPPED";
             }
             catch (ResetException) { throw; }
             catch (Exception ex) { return head + "error " + ex.GetType().Name + ": " + ex.Message + "; verdict: ERROR"; }

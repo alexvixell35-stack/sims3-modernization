@@ -316989,7 +316989,7 @@
             "force"
           ]
         },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "mustMatch": "\\(switch off\\).*verdict: (BROKEN|NOBUG)",
         "max": 900,
         "timeoutS": 60,
         "note": "off arm"
