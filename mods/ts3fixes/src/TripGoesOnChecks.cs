@@ -31,37 +31,37 @@ namespace Ts3Fixes
     //                   room at home = EA has asked; there is no other way to it.
     public static partial class Fixes
     {
-        delegate void TgoCall(Sim sim);
-        delegate void TgoVoid();
-        static readonly List<SimDescription> sTgoMade = new List<SimDescription>();
-        static readonly List<GameObject> sTgoThings = new List<GameObject>();
+        delegate void TgodpfCall(Sim sim);
+        delegate void TgodpfVoid();
+        static readonly List<SimDescription> sTgodpfMade = new List<SimDescription>();
+        static readonly List<GameObject> sTgodpfThings = new List<GameObject>();
 
-        static SimDescription TgoDesc(CASAgeGenderFlags age, CASAgeGenderFlags sex, Household h)
+        static SimDescription TgodpfDesc(CASAgeGenderFlags age, CASAgeGenderFlags sex, Household h)
         {
             SimDescription d = Genetics.MakeSim(age, sex, GameUtils.GetCurrentWorld(), uint.MaxValue);
             if (d == null) return null;
             d.FirstName = "Test";
             d.LastName = "Local";
             h.Add(d);
-            sTgoMade.Add(d);
+            sTgodpfMade.Add(d);
             return d;
         }
 
-        static Sim TgoSim(CASAgeGenderFlags sex, Household h, Vector3 at)
+        static Sim TgodpfSim(CASAgeGenderFlags sex, Household h, Vector3 at)
         {
-            SimDescription d = TgoDesc(CASAgeGenderFlags.YoungAdult, sex, h);
+            SimDescription d = TgodpfDesc(CASAgeGenderFlags.YoungAdult, sex, h);
             Sim s = d == null ? null : d.Instantiate(at);
             if (s != null) s.Autonomy.IncrementAutonomyDisabled();
             return s;
         }
 
-        static string TgoClean()
+        static string TgodpfClean()
         {
             int bad = 0;
-            for (int i = sTgoMade.Count - 1; i >= 0; i--)  // children before their father
+            for (int i = sTgodpfMade.Count - 1; i >= 0; i--)  // children before their father
                 try
                 {
-                    SimDescription d = sTgoMade[i];
+                    SimDescription d = sTgodpfMade[i];
                     if (d.Genealogy != null)
                     {
                         List<IGenealogy> kin = new List<IGenealogy>(d.Genealogy.IParents);
@@ -76,20 +76,20 @@ namespace Ts3Fixes
                 }
                 catch (ResetException) { throw; }
                 catch (Exception e) { bad++; DiagLine("tripgoeson clean: " + e.GetType().Name + " " + e.Message + " " + e.StackTrace); }
-            foreach (GameObject o in sTgoThings)
+            foreach (GameObject o in sTgodpfThings)
                 try { if (!o.HasBeenDestroyed) o.Destroy(); } catch (ResetException) { throw; } catch (Exception) { bad++; }
-            sTgoMade.Clear();
-            sTgoThings.Clear();
+            sTgodpfMade.Clear();
+            sTgodpfThings.Clear();
             return "test Sims and things taken away, failed " + bad;
         }
 
         // ---- tripgoeson --------------------------------------------------------------------------------------------------
 
         // "True": EA reached its last question before the end of the trip. "False": it did not. Anything else is an error of another kind.
-        static string TgoEnds(Sim dead)
+        static string TgodpfEnds(Sim dead)
         {
             GrimReaperSituation reaper = new GrimReaperSituation();
-            TgoCall call = (TgoCall)Bind(typeof(TgoCall), reaper, typeof(GrimReaperSituation).GetMethod("DeathCheckForAbandonedChildren", kInstAll));
+            TgodpfCall call = (TgodpfCall)Bind(typeof(TgodpfCall), reaper, typeof(GrimReaperSituation).GetMethod("DeathCheckForAbandonedChildren", kInstAll));
             try { call(dead); return "False"; }
             catch (ResetException) { throw; }
             catch (Exception e) { return e is NullReferenceException && (e.StackTrace ?? "").IndexOf("FindClosestDeadSim", StringComparison.Ordinal) >= 0 ? "True" : e.GetType().Name + " " + e.StackTrace; }
@@ -102,20 +102,20 @@ namespace Ts3Fixes
             }
         }
 
-        static Service TgoService()  // EA's class for him is internal
+        static Service TgodpfService()  // EA's class for him is internal
         {
             foreach (Service v in Services.AllServices) if (v != null && v.ServiceType == ServiceType.SocialWorkerChildProtection) return v;
             return null;
         }
 
-        static bool TgoWorker(Service w, Lot lot)  // is he asked for? and takes the order back
+        static bool TgodpfWorker(Service w, Lot lot)  // is he asked for? and takes the order back
         {
             bool asked = w.IsServiceRequested(lot);
             w.ClearServiceForLot(lot);
             return asked;
         }
 
-        static string TgoForce()
+        static string TgodpfForce()
         {
             const BindingFlags st = BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
             Household mine = Household.ActiveHousehold;
@@ -135,13 +135,13 @@ namespace Ts3Fixes
             Lot house = null;
             foreach (Lot l in LotManager.AllLots)
                 if (house == null && l != null && !l.IsWorldLot && l.IsResidentialLot && l.Household == null && (l.VirtualSlotHouseholds == null || l.VirtualSlotHouseholds.Count == 0)) house = l;
-            Service worker = TgoService();
+            Service worker = TgodpfService();
             if (house == null || worker == null || worker.IsServiceRequested(house))
                 return "empty house " + (house != null) + ", social worker in this town " + (worker != null) + "; verdict: SETUP";
             Household h = Household.Create();
             h.Name = "Test Local";
-            Sim dad = TgoSim(CASAgeGenderFlags.Male, h, own.Position);
-            SimDescription kid = TgoDesc(CASAgeGenderFlags.Child, CASAgeGenderFlags.Female, h);
+            Sim dad = TgodpfSim(CASAgeGenderFlags.Male, h, own.Position);
+            SimDescription kid = TgodpfDesc(CASAgeGenderFlags.Child, CASAgeGenderFlags.Female, h);
             if (dad == null || kid == null || dad.Household != h) return "no local family could be made; verdict: SETUP";
             object data = Activator.CreateInstance(trip.FieldType, true);
             FieldInfo state = trip.FieldType.GetField("mState", kInstAll);
@@ -156,26 +156,26 @@ namespace Ts3Fixes
                 if (h.LotHome != house) return "the test family got no home; verdict: SETUP";
                 trip.SetValue(null, data);
                 on = GameStates.IsOnVacation;
-                alive = TgoEnds(dad);
-                sent0 = TgoWorker(worker, house);
+                alive = TgodpfEnds(dad);
+                sent0 = TgodpfWorker(worker, house);
                 style.SetValue(dad.SimDescription, SimDescription.DeathType.Burn);
                 trip.SetValue(null, null);
-                athome = TgoEnds(dad);
-                sent1 = TgoWorker(worker, house);
+                athome = TgodpfEnds(dad);
+                sent1 = TgodpfWorker(worker, house);
                 trip.SetValue(null, data);
                 int[] c = PatchCounters();
-                c[kTgo] = c[kTgo + 1] = c[kTgo + 2] = 0;
-                local = TgoEnds(dad);  // no PetSavior, as when a pet has failed: nobody else orders the worker then
-                sent2 = TgoWorker(worker, house);
+                c[kTgodpf] = c[kTgodpf + 1] = c[kTgodpf + 2] = 0;
+                local = TgodpfEnds(dad);  // no PetSavior, as when a pet has failed: nobody else orders the worker then
+                sent2 = TgodpfWorker(worker, house);
                 foreach (SimDescription d in grown) style.SetValue(d, SimDescription.DeathType.Burn);
-                played = TgoEnds(own);
+                played = TgodpfEnds(own);
             }
             finally
             {
                 trip.SetValue(null, null);
                 for (int i = 0; i < grown.Count; i++) style.SetValue(grown[i], was[i]);
                 style.SetValue(dad.SimDescription, SimDescription.DeathType.None);
-                TgoWorker(worker, house);
+                TgodpfWorker(worker, house);
                 if (house.Household == h) house.MoveOut(h);
             }
             bool well = on && alive == "False" && athome == "False" && !sent0 && sent1 && played == "True";
@@ -203,11 +203,11 @@ namespace Ts3Fixes
             if (club == null || home == null) return "booth on a community lot " + (club != null) + ", home " + (home != null) + "; ready False";
             DJTurntable t = GlobalFunctions.CreateObjectOutOfWorld(club.GetResourceKey()) as DJTurntable;
             if (t == null) return "no second booth could be made; ready False";
-            sTgoThings.Add(t);
+            sTgodpfThings.Add(t);
             t.SetPosition(home.GetCenterPosition());  // Position is the corner
             t.AddToWorld();
             bool there = t.LotCurrent == home;
-            Sim a = TgoSim(CASAgeGenderFlags.Female, Household.NpcHousehold, club.Position), b = TgoSim(CASAgeGenderFlags.Male, Household.NpcHousehold, club.Position);
+            Sim a = TgodpfSim(CASAgeGenderFlags.Female, Household.NpcHousehold, club.Position), b = TgodpfSim(CASAgeGenderFlags.Male, Household.NpcHousehold, club.Position);
             return "two townspeople " + (a != null && b != null) + ", second booth on the home lot " + there + "; ready " + (a != null && b != null && there);
         }
 
@@ -255,7 +255,7 @@ namespace Ts3Fixes
 
         static string DjnForce(Sim me)
         {
-            Sim a = sTgoMade.Count > 1 ? sTgoMade[0].CreatedSim : null, b = sTgoMade.Count > 1 ? sTgoMade[1].CreatedSim : null;
+            Sim a = sTgodpfMade.Count > 1 ? sTgodpfMade[0].CreatedSim : null, b = sTgodpfMade.Count > 1 ? sTgodpfMade[1].CreatedSim : null;
             DJTurntable club = DjnBooth(false), home = DjnBooth(true);
             int s1 = EpSwapCount(typeof(DjnAskHook)), s2 = EpSwapCount(typeof(DjnWaitHook)), s3 = EpSwapCount(typeof(DjnShowHook));
             if (a == null || b == null || club == null || home == null || a.IsSelectable || b.IsSelectable || s1 != 1 || s2 != 1 || s3 != 1)
@@ -273,25 +273,25 @@ namespace Ts3Fixes
 
         // ---- alienbabyquiet ----------------------------------------------------------------------------------------------
 
-        static SimDescription AbqBorn(Sim dad)
+        static SimDescription AbqdpfBorn(Sim dad)
         {
             AlienUtils.MaleHaveBabyHome b = (AlienUtils.MaleHaveBabyHome)AlienUtils.MaleHaveBabyHome.MaleHaveBabyHomeSingleton.CreateInstance(dad.LotCurrent, dad, new InteractionPriority(InteractionPriorityLevel.Pregnancy), false, false);
             bool windows = ModalDialog.EnableModalDialogs;
             try
             {
                 ModalDialog.EnableModalDialogs = false;
-                ((TgoVoid)Bind(typeof(TgoVoid), b, typeof(AlienUtils.MaleHaveBabyHome).GetMethod("GetNewBorns", kInstAll)))();
+                ((TgodpfVoid)Bind(typeof(TgodpfVoid), b, typeof(AlienUtils.MaleHaveBabyHome).GetMethod("GetNewBorns", kInstAll)))();
             }
             finally
             {
                 ModalDialog.EnableModalDialogs = windows;
                 Sims3.Gameplay.Gameflow.Singleton.EnableSave(b);
-                if (b.mNewborns != null) foreach (Sim s in b.mNewborns) sTgoMade.Add(s.SimDescription);
+                if (b.mNewborns != null) foreach (Sim s in b.mNewborns) sTgodpfMade.Add(s.SimDescription);
             }
             return b.mNewborns.Count == 1 ? b.mNewborns[0].SimDescription : null;
         }
 
-        static string AbqForce(Sim me)
+        static string AbqdpfForce(Sim me)
         {
             if (Household.AlienHousehold == null) return "no alien household (Seasons); verdict: SETUP";
             Sim man = null;
@@ -301,31 +301,31 @@ namespace Ts3Fixes
             if (man == null || people >= 8) return "man in the family " + (man != null) + ", people " + people + "; verdict: SETUP";
             Household h = Household.Create();
             h.Name = "Test Local";
-            Sim dad = TgoSim(CASAgeGenderFlags.Male, h, me.Position);
+            Sim dad = TgodpfSim(CASAgeGenderFlags.Male, h, me.Position);
             if (dad == null || dad.Household != h || dad.IsSelectable) return "no father could be made; verdict: SETUP";
-            SimDescription played = AbqBorn(man), mate;
+            SimDescription played = AbqdpfBorn(man), mate;
             bool never = man.SimDescription.IsNeverSelectable;
             try
             {
                 man.SimDescription.IsNeverSelectable = true;  // what makes an NPC roommate of the family (RoommateManager.AddRoommate)
                 if (man.IsSelectable) return "the roommate could not be made; verdict: SETUP";
-                mate = AbqBorn(man);
+                mate = AbqdpfBorn(man);
             }
             finally { man.SimDescription.IsNeverSelectable = never; }
             int[] c = PatchCounters();
-            c[kAbq] = c[kAbq + 1] = c[kAbq + 2] = 0;
-            SimDescription baby = AbqBorn(dad);
-            int would = c[kAbq], done = c[kAbq + 1];
+            c[kAbqdpf] = c[kAbqdpf + 1] = c[kAbqdpf + 2] = 0;
+            SimDescription baby = AbqdpfBorn(dad);
+            int would = c[kAbqdpf], done = c[kAbqdpf + 1];
             h.GetNumberOfSimsAndPets(true, out people, out pets);
             for (; people < 8; people++)
             {
                 SimDescription d = Genetics.MakeAlien(CASAgeGenderFlags.Baby, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), 1f, false);
                 h.Add(d);
-                sTgoMade.Add(d);
+                sTgodpfMade.Add(d);
             }
-            SimDescription late = AbqBorn(dad);
-            c[kAbq] = would;  // the line of the counters is about the first birth
-            c[kAbq + 1] = done;
+            SimDescription late = AbqdpfBorn(dad);
+            c[kAbqdpf] = would;  // the line of the counters is about the first birth
+            c[kAbqdpf + 1] = done;
             if (played == null || mate == null || baby == null || late == null) return "births " + (played != null) + " " + (mate != null) + " " + (baby != null) + " " + (late != null) + "; verdict: WRONG";
             bool asked = baby.Household == Household.AlienHousehold, home = baby.Household == h, full = late.Household == Household.AlienHousehold, mine = played.Household == Household.AlienHousehold, room = mate.Household == Household.AlienHousehold;
             bool named = !string.IsNullOrEmpty(baby.FirstName) && baby.LastName == dad.LastName;
@@ -335,7 +335,7 @@ namespace Ts3Fixes
 
         // ---- the commands ------------------------------------------------------------------------------------------------
 
-        static object TgoCheck(string sw, string what, int slot)
+        static object TgodpfCheck(string sw, string what, int slot)
         {
             string line = sw + " " + what + " (switch " + (ShortcutOn(sw) ? "on" : "off") + "): ";
             try
@@ -343,14 +343,14 @@ namespace Ts3Fixes
                 int[] c = PatchCounters();
                 Sim me = Sim.ActiveActor;
                 if (what == "result") line += "would " + slot + "=" + c[slot] + ", done " + (slot + 1) + "=" + c[slot + 1] + ", errors " + (slot + 2) + "=" + c[slot + 2];
-                else if (what == "clean") line += TgoClean();
+                else if (what == "clean") line += TgodpfClean();
                 else if (me == null || me.Household == null) line += "no selected Sim; verdict: SETUP";
                 else if (what == "make") line += DjnMake();
                 else if (what != "force") line += "unknown word";
                 else if (slot == kDjn) line += DjnForce(me);
                 else
-                    try { line += slot == kTgo ? TgoForce() : AbqForce(me); }
-                    finally { string s = TgoClean(); if (!s.EndsWith("failed 0", StringComparison.Ordinal)) line += s + "; "; }
+                    try { line += slot == kTgodpf ? TgodpfForce() : AbqdpfForce(me); }
+                    finally { string s = TgodpfClean(); if (!s.EndsWith("failed 0", StringComparison.Ordinal)) line += s + "; "; }
             }
             catch (ResetException) { throw; }
             catch (Exception ex) { line += "failed: " + ex.GetType().Name + " " + ex.Message + " " + ex.StackTrace; }
@@ -358,8 +358,8 @@ namespace Ts3Fixes
             return line;
         }
 
-        public static object TripgoesonCheck(string what) { return TgoCheck("tripgoeson", what, kTgo); }
-        public static object DjnoticeCheck(string what) { return TgoCheck("djnotice", what, kDjn); }
-        public static object AlienbabyquietCheck(string what) { return TgoCheck("alienbabyquiet", what, kAbq); }
+        public static object TripgoesonCheck(string what) { return TgodpfCheck("tripgoeson", what, kTgodpf); }
+        public static object DjnoticeCheck(string what) { return TgodpfCheck("djnotice", what, kDjn); }
+        public static object AlienbabyquietCheck(string what) { return TgodpfCheck("alienbabyquiet", what, kAbqdpf); }
     }
 }

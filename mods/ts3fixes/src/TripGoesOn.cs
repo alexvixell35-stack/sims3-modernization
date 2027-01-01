@@ -26,7 +26,7 @@ namespace Ts3Fixes
     //                  Pregnancy.HaveBabyHome.GetNewBorns, for women, asks IsSelectable. An NPC roommate (IsNeverSelectable) lives with the played family: for him the question stays.
     public static partial class Fixes
     {
-        const int kTgo = 123150, kDjn = 123160, kAbq = 123170;
+        const int kTgodpf = 123150, kDjn = 123160, kAbqdpf = 123170;
         static readonly FieldInfo sDjnGenre = typeof(DJTurntable.RequestMusic).GetField("mGenreIndex", kInstAll);
         static ObjectGuid sDjnGuest = ObjectGuid.InvalidObjectGuid;  // his next notice is the "Thanks DJ" that nobody is to see
         static ObjectGuid sDjnWatch = ObjectGuid.InvalidObjectGuid;  // check only: count the notices of this Sim
@@ -34,14 +34,14 @@ namespace Ts3Fixes
 
         static void ApplyTripGoesOn()
         {
-            Patch(typeof(GrimReaperSituation), "DeathCheckForAbandonedChildren", new Type[] { typeof(Sim) }, typeof(TgoHook), "CheckHook", "CheckOrig");
+            Patch(typeof(GrimReaperSituation), "DeathCheckForAbandonedChildren", new Type[] { typeof(Sim) }, typeof(TgodpfHook), "CheckHook", "CheckOrig");
             Patch(typeof(DJTurntable.RequestMusic), "AnimateSimsForRequest", Type.EmptyTypes, typeof(DjnAskHook), "AskHook", "AskOrig");
             Patch(typeof(StyledNotification), "Show", new Type[] { typeof(StyledNotification.Format) }, typeof(DjnShowHook), "ShowHook", "ShowOrig");
             Patch(typeof(DJTurntable.WaitForRequest), "WaitForLoop", new Type[] { typeof(StateMachineClient), typeof(InteractionInstance.LoopData) }, typeof(DjnWaitHook), "WaitHook", "WaitOrig");
-            Patch(typeof(AlienUtils.MaleHaveBabyHome), "GetNewBorns", Type.EmptyTypes, typeof(AbqHook), "BornHook", "BornOrig");
+            Patch(typeof(AlienUtils.MaleHaveBabyHome), "GetNewBorns", Type.EmptyTypes, typeof(AbqdpfHook), "BornHook", "BornOrig");
         }
 
-        static void TgoError(string sw, int slot, Exception e)
+        static void TgodpfError(string sw, int slot, Exception e)
         {
             if (PatchCounters()[slot + 2]++ < 5) DiagLine(sw + ": error " + e.GetType().Name + ": " + e.Message + " " + e.StackTrace);
         }
@@ -49,14 +49,14 @@ namespace Ts3Fixes
         // ---- tripgoeson --------------------------------------------------------------------------------------------------
 
         // A trip, and a dead Sim who is not of the family that travels.
-        static bool TgoLocal(Sim sim)
+        static bool TgodpfLocal(Sim sim)
         {
             Household h = sim == null ? null : sim.Household;
             return h != null && Sim.ActiveActor != null && GameStates.IsOnVacation && !h.IsActive && h != GameStates.TravelHousehold;
         }
 
         // EA's reason to end the trip: a child is left and no grown Sim.
-        internal static bool TgoOrphans(Household h)
+        internal static bool TgodpfOrphans(Household h)
         {
             bool child = false;
             foreach (SimDescription d in h.AllSimDescriptions)
@@ -68,23 +68,23 @@ namespace Ts3Fixes
             return child;
         }
 
-        public class TgoHook
+        public class TgodpfHook
         {
             public void CheckHook(Sim sim)
             {
                 bool on = false;
                 try
                 {
-                    if (TgoLocal(sim))
+                    if (TgodpfLocal(sim))
                     {
                         on = ShortcutOn("tripgoeson");
-                        if (TgoOrphans(sim.Household)) PatchCounters()[on ? kTgo + 1 : kTgo]++;
+                        if (TgodpfOrphans(sim.Household)) PatchCounters()[on ? kTgodpf + 1 : kTgodpf]++;
                         // EA's branch for no trip. A worker who is asked for already is not asked for twice. Death himself can be the Sim here: his household has no lot
                         if (on && ((GrimReaperSituation)(object)this).PetSavior == null && sim.Household.LotHome != null) GrimReaperSituation.CheckForAbandonedChildren(sim.Household);
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception e) { TgoError("tripgoeson", kTgo, e); }
+                catch (Exception e) { TgodpfError("tripgoeson", kTgodpf, e); }
                 if (!on) CheckOrig(sim);
             }
             public void CheckOrig(Sim sim) { }
@@ -122,7 +122,7 @@ namespace Ts3Fixes
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception e) { TgoError("djnotice", kDjn, e); }
+                catch (Exception e) { TgodpfError("djnotice", kDjn, e); }
                 try { AskOrig(); }
                 finally { if (r != null) sDjnGenre.SetValue(r, genre); }
             }
@@ -147,7 +147,7 @@ namespace Ts3Fixes
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception e) { TgoError("djnotice", kDjn, e); }
+                catch (Exception e) { TgodpfError("djnotice", kDjn, e); }
                 try { WaitOrig(smc, loopData); }
                 finally { if (mute) sDjnGuest = ObjectGuid.InvalidObjectGuid; }
             }
@@ -174,7 +174,7 @@ namespace Ts3Fixes
 
         // The birth without a window, with EA's own steps: room at the father's = the baby is his, else it goes to the aliens (EA's answer "no").
         // It keeps the name that Genetics.MakeAlien gave it; EA takes that away only to ask the player for one.
-        static void AbqBirth(AlienUtils.MaleHaveBabyHome b)
+        static void AbqdpfBirth(AlienUtils.MaleHaveBabyHome b)
         {
             Sim dad = b.Actor;
             b.mNewborns = new List<Sim>();
@@ -194,7 +194,7 @@ namespace Ts3Fixes
             b.mNewborns.Add(s);
         }
 
-        public class AbqHook
+        public class AbqdpfHook
         {
             public void BornHook()
             {
@@ -209,15 +209,15 @@ namespace Ts3Fixes
                         quiet = ShortcutOn("alienbabyquiet");
                         int people, pets;
                         dad.Household.GetNumberOfSimsAndPets(true, out people, out pets);
-                        if (!quiet && people < 8) PatchCounters()[kAbq]++;  // EA asks only then
+                        if (!quiet && people < 8) PatchCounters()[kAbqdpf]++;  // EA asks only then
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception e) { TgoError("alienbabyquiet", kAbq, e); }
+                catch (Exception e) { TgodpfError("alienbabyquiet", kAbqdpf, e); }
                 if (!quiet) { BornOrig(); return; }
-                try { AbqBirth(b); PatchCounters()[kAbq + 1]++; }
+                try { AbqdpfBirth(b); PatchCounters()[kAbqdpf + 1]++; }
                 catch (ResetException) { throw; }
-                catch (Exception e) { TgoError("alienbabyquiet", kAbq, e); throw; }  // as from EA's method: a second birth on top would be worse
+                catch (Exception e) { TgodpfError("alienbabyquiet", kAbqdpf, e); throw; }  // as from EA's method: a second birth on top would be worse
             }
             public void BornOrig() { }
         }
