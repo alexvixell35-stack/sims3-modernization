@@ -17513,6 +17513,26 @@
       "what": "ageup fixes: ran / acted household / acted NPC per fault (ageupabort, ageupkeepoutfits), docs/205 1.5",
       "at": "2026-12-23T11:07:44.627Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-12735",
+      "kind": "doc",
+      "from": 12735,
+      "to": 12735,
+      "by": "outings",
+      "what": "horseshowvisit, dogwalkfar, wolfjig, horsereach",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-124280",
+      "kind": "fixes",
+      "from": 124280,
+      "to": 124319,
+      "by": "outings",
+      "what": "horseshowvisit 124280-124282, dogwalkfar 124290-124292, wolfjig 124300-124302, horsereach 124310-124312",
+      "at": "2026-12-31T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

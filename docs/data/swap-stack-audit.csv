@@ -587,6 +587,11 @@ OccWolfRevertHook.RevertHook,OccultWerewolf.TransformationBase,RemoveWerewolfFor
 OccGoHomeHook.GoHomeHook,BuffTransformationCallback,OnRemovalOfZombification,OccultFix.cs,GoHomeOrig,?,not recomputed (no call graph here),OccultFix,"keep, stub remap (SavedStacks.cs)"
 OccFreezeHook.TimeoutHook,BuffZombieFreeze,OnTimeout,OccultFix.cs,TimeoutOrig,?,not recomputed (no call graph here),---- 6. brainfreezechance,"keep, stub remap (SavedStacks.cs)"
 OccMermaidHook.SetupHook,OccultMermaid,SetupSimHandlers,OccultFix.cs,SetupOrig,?,not recomputed (no call graph here),OccultFix,"keep, stub remap (SavedStacks.cs)"
+OtgStartHook.StartHook,EquestrianCenter,OnStartupRabbitHole,Outings.cs,StartOrig,no,no path to a yield in 1 overload(s),Outings,keep
+OtgOpenHook.OpenHook,EquestrianCenter,IsOpenAt,Outings.cs,OpenOrig,no,no path to a yield in 1 overload(s),"Only IsShowing asks this, for the venue table: how many visitors are wanted now. IsShowing itself stays as it",keep
+OtgDogHook.WalkHook,Sim.GoForWalkWithDog,ActorCanWalkTarget,Outings.cs,WalkOrig,no,no path to a yield in 1 overload(s),Outings,keep
+OtgWayHook.WayHook,Lot,PlanToLotEx,Outings.cs,WayOrig,no,no path to a yield in 1 overload(s),Outings,keep
+OtgSpotHook.SpotHook,GlobalFunctions,FindGoodLocationNearby,Outings.cs,SpotOrig,no,no path to a yield in 5 overload(s),Outings,keep
 PfThrowHook.MoodHook,BeingRiddenPosture,OnHorseMoodChanged,PetFix.cs,MoodOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
 PfSpotHook.SpotHook,PetManager,CheckForChangeOfFavoriteSleepingSpot,PetFix.cs,SpotOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"
 PfShooHook.RunHook,sPfShooType,Run,PetFix.cs,RunOrig,?,not recomputed (no call graph here),PetFix,"keep, stub remap (SavedStacks.cs)"

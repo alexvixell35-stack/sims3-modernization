@@ -75,6 +75,7 @@ namespace Ts3Fixes
         // from RflPlan (RouteFailLog.cs), a successful plan of a Sim follower
         static void OfmSuccess(ScriptCore.Route r, Sim sim, int kind)
         {
+            if (sOtgFar.Count != 0 && sim.IsHorse) OtgReached(r, sim);  // horsereach (Outings.cs, docs/12735)
             if (sOfm.Count == 0) return;
             try
             {
@@ -90,6 +91,7 @@ namespace Ts3Fixes
         static void OfmPlan(Sim sim, RoutePlanResult res)
         {
             if (!ObjFailMemoCore.Fails((int)res.mType)) return;
+            if (sim.IsHorse) OtgNoWay(sim);  // horsereach (Outings.cs, docs/12735): the one case of a Sim target
             bool on = ShortcutOn("objfailmemo"), hh = ShortcutOn("objfailmemohh");
             if (!on && !hh) { if (sOfm.Count != 0) sOfm.Clear(); return; }
             int[] c = PatchCounters();
@@ -131,6 +133,7 @@ namespace Ts3Fixes
         // Cheap when nothing is blocked (one int read).
         static bool OfmRefuse(Autonomy a, InteractionObjectPair iop)
         {
+            if (sOtgFar.Count != 0 && OtgLeaves(a, iop)) return true;  // horsereach (Outings.cs, docs/12735)
             if (sOfm.BlockedCount == 0) return false;
             int[] c = PatchCounters();
             try

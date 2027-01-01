@@ -316926,6 +316926,1546 @@
     }
   },
   {
+    "id": "horseshowvisit-force",
+    "bug": "no townsperson ever visits the competitions at the Equestrian Center (docs/12735)",
+    "fix": "ts3fixes Outings.cs: horseshowvisit (default on, EA bug fix), docs/12735",
+    "save": "any world",
+    "note": "Pets (EP5) installed. An unplayed Sim and an Equestrian Center outside the world (its script on another model) are made for the test; the town needs none. SIMULATED: the competition is started and the doors are closed by calls of the game's own methods, all within one step. That a visitor gets in at the door is not tested. Source Outings.cs. Expected counts: off would 2 or more (the step after a load asks every Equestrian Center of the town too), on done 1 or more. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The building starts twice, as after a load. off: there is no offer and a townsperson never wants to come, although with the offer she would, even after the doors have closed, BROKEN. on: there is one offer, and she wants to come only while the competition is on and the doors are open, FIXED.",
+    "switches": [
+      "horseshowvisit"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horseshowvisit": false
+        },
+        "mustMatch": "\"horseshowvisit\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseShowVisitCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "townsperson ready True, Equestrian Center ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseShowVisitCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseShowVisitCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseShowVisitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horseshowvisit": true
+        },
+        "mustMatch": "\"horseshowvisit\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseShowVisitCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "townsperson ready True, Equestrian Center ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseShowVisitCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseShowVisitCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseShowVisitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseShowVisitCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horseshowvisit": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "horseshowvisit force (switch off): offers after a start 0, after another one 0; a townsperson wants to come: before the competition False, during it False, after the doors closed False; with an offer she would: during it True, after the doors closed True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "horseshowvisit force (switch on): offers after a start 1, after another one 1; a townsperson wants to come: before the competition False, during it True, after the doors closed False; with an offer she would: during it True, after the doors closed False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "horseshowvisit result (switch off): would 124280=1, done 124281=0, errors 124282=0"
+        ],
+        "noMatch": [
+          "horseshowvisit result (switch off): would 124280=0, done 124281=0, errors 124282=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "horseshowvisit force (switch on): offers after a start 1, after another one 1; a townsperson wants to come: before the competition False, during it True, after the doors closed False; with an offer she would: during it True, after the doors closed False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "horseshowvisit force (switch on): offers after a start 1, after another one 1; a townsperson wants to come: before the competition False, during it True, after the doors closed False; with an offer she would: during it True, after the doors closed False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "horseshowvisit result (switch on): would 124280=0, done 124281=1, errors 124282=0"
+        ],
+        "noMatch": [
+          "horseshowvisit result (switch on): would 124280=0, done 124281=1, errors 124282=2",
+          "horseshowvisit result (switch on): would 124280=0, done 124281=0, errors 124282=0"
+        ]
+      },
+      "townsperson ready True, Equestrian Center ready True": {
+        "match": [
+          "horseshowvisit make (switch off): townsperson ready True, Equestrian Center ready True"
+        ],
+        "noMatch": [
+          "horseshowvisit make (switch off): not found"
+        ]
+      },
+      "taken away": {
+        "match": [
+          "horseshowvisit clean (switch off): taken away"
+        ],
+        "noMatch": [
+          "horseshowvisit clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dogwalkfar-force",
+    "bug": "a townsperson walks the dog on foot across the whole town (docs/12735)",
+    "fix": "ts3fixes Outings.cs: dogwalkfar (default on, EA bug fix), docs/12735",
+    "save": "any world",
+    "note": "Pets (EP5) installed, a town with a park, beach, pool or dog park without a front door and free ground 120 to 220 m and 340 to 500 m from it. An unplayed woman with a dog is made and put there. Forced: the dog always comes along, every such trip may become a walk, and the draw for the car is always lost; the four chances are put back at the look. After the near trip both are reset, and the far one begins when they have nothing left to do. Source Outings.cs. Expected counts of the far trip: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A woman with a dog sets out on her own, first to a near park, then to a far one. off: both trips become a walk on foot, BROKEN. on: only the near one, the far one stays a trip with the dog along and may use a car, FIXED.",
+    "switches": [
+      "dogwalkfar"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dogwalkfar": false
+        },
+        "mustMatch": "\"dogwalkfar\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogWalkFarCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "woman with a dog ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogWalkFarCheck",
+          "args": [
+            "near"
+          ]
+        },
+        "mustMatch": "begun True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DogWalkFarCheck",
+            "args": [
+              "nearlook"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"nearlook\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogWalkFarCheck",
+          "args": [
+            "nearlook"
+          ]
+        },
+        "mustMatch": "to the near park on foot",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DogWalkFarCheck",
+            "args": [
+              "far"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"far\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogWalkFarCheck",
+          "args": [
+            "far"
+          ]
+        },
+        "mustMatch": "begun True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DogWalkFarCheck",
+            "args": [
+              "farlook"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"farlook\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogWalkFarCheck",
+          "args": [
+            "farlook"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogWalkFarCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogWalkFarCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dogwalkfar": true
+        },
+        "mustMatch": "\"dogwalkfar\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogWalkFarCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "woman with a dog ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogWalkFarCheck",
+          "args": [
+            "near"
+          ]
+        },
+        "mustMatch": "begun True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DogWalkFarCheck",
+            "args": [
+              "nearlook"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"nearlook\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogWalkFarCheck",
+          "args": [
+            "nearlook"
+          ]
+        },
+        "mustMatch": "to the near park on foot",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DogWalkFarCheck",
+            "args": [
+              "far"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"far\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogWalkFarCheck",
+          "args": [
+            "far"
+          ]
+        },
+        "mustMatch": "begun True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.DogWalkFarCheck",
+            "args": [
+              "farlook"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"farlook\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogWalkFarCheck",
+          "args": [
+            "farlook"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogWalkFarCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogWalkFarCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogWalkFarCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dogwalkfar": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "dogwalkfar farlook (switch off): to the near park on foot, to the far one on foot; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "dogwalkfar farlook (switch on): to the near park on foot, to the far one a trip, dogs along 1, by car allowed True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dogwalkfar result (switch off): would 124290=1, done 124291=0, errors 124292=0"
+        ],
+        "noMatch": [
+          "dogwalkfar result (switch off): would 124290=0, done 124291=0, errors 124292=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "dogwalkfar farlook (switch on): to the near park on foot, to the far one a trip, dogs along 1, by car allowed True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "dogwalkfar farlook (switch on): to the near park on foot, to the far one a trip, dogs along 1, by car allowed True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "dogwalkfar result (switch on): would 124290=0, done 124291=1, errors 124292=0"
+        ],
+        "noMatch": [
+          "dogwalkfar result (switch on): would 124290=0, done 124291=1, errors 124292=2",
+          "dogwalkfar result (switch on): would 124290=0, done 124291=0, errors 124292=0"
+        ]
+      },
+      "woman with a dog ready True": {
+        "match": [
+          "dogwalkfar make (switch off): woman with a dog ready True"
+        ],
+        "noMatch": [
+          "dogwalkfar make (switch off): not found"
+        ]
+      },
+      "begun True": {
+        "match": [
+          "dogwalkfar far (switch off): begun True"
+        ],
+        "noMatch": [
+          "dogwalkfar far (switch off): not found"
+        ]
+      },
+      "to the near park on foot": {
+        "match": [
+          "dogwalkfar nearlook (switch off): to the near park on foot"
+        ],
+        "noMatch": [
+          "dogwalkfar nearlook (switch off): not found"
+        ]
+      },
+      "taken away": {
+        "match": [
+          "dogwalkfar clean (switch off): taken away"
+        ],
+        "noMatch": [
+          "dogwalkfar clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "wolfjig-force",
+    "bug": "two werewolves cannot practise fighting when the first one stands in a narrow place (docs/12735)",
+    "fix": "ts3fixes Outings.cs: wolfjig (default on, EA bug fix), docs/12735",
+    "save": "any world",
+    "note": "Supernatural (EP7) installed, a home lot with a house or other things on it. Two werewolves are made; the first is put on a place where she can stand, but where the game finds no room for two. The fight is stopped at the look. Source Outings.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "She is told to practise fighting. off: the meeting spot stays on the narrow place although the game has found a free one, BROKEN. on: it is on the free one, FIXED.",
+    "switches": [
+      "wolfjig"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wolfjig": false
+        },
+        "mustMatch": "\"wolfjig\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WolfJigCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "two werewolves ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WolfJigCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "fight ordered True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.WolfJigCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WolfJigCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WolfJigCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WolfJigCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wolfjig": true
+        },
+        "mustMatch": "\"wolfjig\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WolfJigCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "two werewolves ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WolfJigCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "fight ordered True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.WolfJigCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 60,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WolfJigCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WolfJigCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WolfJigCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WolfJigCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wolfjig": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "wolfjig look (switch off): the free place is elsewhere True, the meeting spot is there False, still on the narrow place True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "wolfjig look (switch on): the free place is elsewhere True, the meeting spot is there True, still on the narrow place False; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "wolfjig result (switch off): would 124300=1, done 124301=0, errors 124302=0"
+        ],
+        "noMatch": [
+          "wolfjig result (switch off): would 124300=0, done 124301=0, errors 124302=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "wolfjig look (switch on): the free place is elsewhere True, the meeting spot is there True, still on the narrow place False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "wolfjig look (switch on): the free place is elsewhere True, the meeting spot is there True, still on the narrow place False; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "wolfjig result (switch on): would 124300=0, done 124301=1, errors 124302=0"
+        ],
+        "noMatch": [
+          "wolfjig result (switch on): would 124300=0, done 124301=1, errors 124302=2",
+          "wolfjig result (switch on): would 124300=0, done 124301=0, errors 124302=0"
+        ]
+      },
+      "two werewolves ready True": {
+        "match": [
+          "wolfjig make (switch off): two werewolves ready True"
+        ],
+        "noMatch": [
+          "wolfjig make (switch off): not found"
+        ]
+      },
+      "fight ordered True": {
+        "match": [
+          "wolfjig start (switch off): fight ordered True"
+        ],
+        "noMatch": [
+          "wolfjig start (switch off): not found"
+        ]
+      },
+      "taken away": {
+        "match": [
+          "wolfjig clean (switch off): taken away"
+        ],
+        "noMatch": [
+          "wolfjig clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "horsereach-force",
+    "bug": "a horse chooses a person it cannot get to again and again (docs/12735)",
+    "fix": "ts3fixes Outings.cs: horsereach (default on, EA bug fix), docs/12735",
+    "save": "any world",
+    "note": "Pets (EP5) installed, a town with a place no horse can walk to (water, a cliff). Two women and a horse are made. SIMULATED: instead of a porch with stairs, the first woman stands on a place without any way. Source Outings.cs. Expected counts: off would 1, on done 1. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The horse follows a woman it cannot reach, and its way fails. Then the game's own list of choices is asked. off: the horse may choose her again at once, BROKEN. on: it may not, FIXED. In both arms: it may choose the other woman, and her when it is no free choice; a person may choose her; and the horse may choose her when she has come back.",
+    "switches": [
+      "horsereach"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsereach": false
+        },
+        "mustMatch": "\"horsereach\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseReachCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "two women and a horse ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseReachCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "the horse may choose her before True, walk to her begun True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.HorseReachCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseReachCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseReachCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseReachCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsereach": true
+        },
+        "mustMatch": "\"horsereach\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseReachCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "two women and a horse ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseReachCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "mustMatch": "the horse may choose her before True, walk to her begun True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.HorseReachCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseReachCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseReachCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "mustMatch": "taken away",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseReachCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseReachCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsereach": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "horsereach look (switch off): no way to her True; chooses her again at once True; the other woman True, her when it is no free choice True, a person chooses her True, her when she came back True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "horsereach look (switch on): no way to her True; chooses her again at once False; the other woman True, her when it is no free choice True, a person chooses her True, her when she came back True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "horsereach result (switch off): would 124310=1, done 124311=0, errors 124312=0"
+        ],
+        "noMatch": [
+          "horsereach result (switch off): would 124310=0, done 124311=0, errors 124312=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "horsereach look (switch on): no way to her True; chooses her again at once False; the other woman True, her when it is no free choice True, a person chooses her True, her when she came back True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "horsereach look (switch on): no way to her True; chooses her again at once False; the other woman True, her when it is no free choice True, a person chooses her True, her when she came back True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "horsereach result (switch on): would 124310=0, done 124311=1, errors 124312=0"
+        ],
+        "noMatch": [
+          "horsereach result (switch on): would 124310=0, done 124311=1, errors 124312=2",
+          "horsereach result (switch on): would 124310=0, done 124311=0, errors 124312=0"
+        ]
+      },
+      "two women and a horse ready True": {
+        "match": [
+          "horsereach make (switch off): two women and a horse ready True"
+        ],
+        "noMatch": [
+          "horsereach make (switch off): not found"
+        ]
+      },
+      "the horse may choose her before True, walk to her begun True": {
+        "match": [
+          "horsereach start (switch off): the horse may choose her before True, walk to her begun True"
+        ],
+        "noMatch": [
+          "horsereach start (switch off): not found"
+        ]
+      },
+      "taken away": {
+        "match": [
+          "horsereach clean (switch off): taken away"
+        ],
+        "noMatch": [
+          "horsereach clean (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
