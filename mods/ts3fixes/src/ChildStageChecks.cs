@@ -206,7 +206,7 @@ namespace Ts3Fixes
         {
             if (sCsoMeal == null) return "\"serve\" comes first; verdict: SETUP";
             InteractionInstance now = sCdoSims[0].CurrentInteraction;
-            bool eats = sCsoAte |= now is Sims3.Gameplay.Objects.CookingObjects.Eat && now.Target == sCsoMeal;
+            bool eats = sCsoAte |= (now is Sims3.Gameplay.Objects.CookingObjects.Eat || now is Sims3.Gameplay.Objects.CookingObjects.EatHeldFood) && now.Target == sCsoMeal;  // the order to eat goes over into eating what is on the plate
             string why = "";
             if (!eats)
             {
