@@ -316926,6 +316926,902 @@
     }
   },
   {
+    "id": "dollhousequeued-force",
+    "bug": "a cancelled order to join ends the play of two others at a dollhouse (docs/12723)",
+    "fix": "ts3fixes GamesGoOn.cs: dollhousequeued (default on, EA bug fix), docs/12723",
+    "save": "any world",
+    "note": "Any town, a family with a home. A dollhouse and three test Sims are made on the home lot and taken away. Source GamesGoOn.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Two test Sims play together, the order of a third waits and is cancelled by the game's own code. off: the two no longer play together, BROKEN. on: they still do, FIXED. Both arms: when a player whose order had begun stops, it ends.",
+    "switches": [
+      "dollhousequeued"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dollhousequeued": false
+        },
+        "mustMatch": "\"dollhousequeued\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DollhouseQueuedCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DollhouseQueuedCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DollhouseQueuedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dollhousequeued": true
+        },
+        "mustMatch": "\"dollhousequeued\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DollhouseQueuedCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DollhouseQueuedCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DollhouseQueuedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DollhouseQueuedCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dollhousequeued": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "dollhousequeued force (switch off): third order waits True, two play together True, her order began False, cancelled True: the two still play together False; a player who stops ends it True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "dollhousequeued force (switch on): third order waits True, two play together True, her order began False, cancelled True: the two still play together True; a player who stops ends it True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dollhousequeued result (switch off): would 123800=1, done 123801=0, errors 123802=0"
+        ],
+        "noMatch": [
+          "dollhousequeued result (switch off): would 123800=0, done 123801=0, errors 123802=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "dollhousequeued force (switch on): third order waits True, two play together True, her order began False, cancelled True: the two still play together True; a player who stops ends it True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "dollhousequeued force (switch on): third order waits True, two play together True, her order began False, cancelled True: the two still play together True; a player who stops ends it True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "dollhousequeued result (switch on): would 123800=0, done 123801=1, errors 123802=0"
+        ],
+        "noMatch": [
+          "dollhousequeued result (switch on): would 123800=0, done 123801=1, errors 123802=2",
+          "dollhousequeued result (switch on): would 123800=0, done 123801=0, errors 123802=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "dollhousequeued make (switch off): ready True"
+        ],
+        "noMatch": [
+          "dollhousequeued make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "weddingguests-force",
+    "bug": "the daily resort wedding calls shop staff, visitors, small children and pets as guests (docs/12723)",
+    "fix": "ts3fixes GamesGoOn.cs: weddingguests (default on, EA bug fix), docs/12723",
+    "save": "any world",
+    "note": "Island Paradise is not needed for the test, a resort neither. A family with a home. Six test townies, with Pets also a dog, are made and taken away in the same call. Source GamesGoOn.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "The game's own two questions for guests are asked. off: the child, the shop worker on her shift and the friend on the family's lot are on the lists, BROKEN. on: none of them, FIXED. Both arms: a teenage relative and a free adult are on them, and other lists of townies stay whole.",
+    "switches": [
+      "weddingguests"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "weddingguests": false
+        },
+        "mustMatch": "\"weddingguests\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WeddingGuestsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WeddingGuestsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "weddingguests": true
+        },
+        "mustMatch": "\"weddingguests\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WeddingGuestsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WeddingGuestsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WeddingGuestsCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "weddingguests": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "weddingguests force (switch off): friend on the family's lot True, shop worker on her shift True, child related True; asked as guests: child True, shop worker True, friend True, dog True; teenage child True, free one True, other lists whole True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "weddingguests force (switch on): friend on the family's lot True, shop worker on her shift True, child related True; asked as guests: child False, shop worker False, friend False, dog False; teenage child True, free one True, other lists whole True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "weddingguests result (switch off): would 123810=1, done 123811=0, errors 123812=0"
+        ],
+        "noMatch": [
+          "weddingguests result (switch off): would 123810=0, done 123811=0, errors 123812=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "weddingguests force (switch on): friend on the family's lot True, shop worker on her shift True, child related True; asked as guests: child False, shop worker False, friend False, dog False; teenage child True, free one True, other lists whole True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "weddingguests force (switch on): friend on the family's lot True, shop worker on her shift True, child related True; asked as guests: child False, shop worker False, friend False, dog False; teenage child True, free one True, other lists whole True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "weddingguests result (switch on): would 123810=0, done 123811=1, errors 123812=0"
+        ],
+        "noMatch": [
+          "weddingguests result (switch on): would 123810=0, done 123811=1, errors 123812=2",
+          "weddingguests result (switch on): would 123810=0, done 123811=0, errors 123812=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "meditatehours-force",
+    "bug": "the minutes of a meditation count twice (docs/12723)",
+    "fix": "ts3fixes GamesGoOn.cs: meditatehours (default on, EA bug fix), docs/12723",
+    "save": "any world",
+    "note": "World Adventures (EP1) installed, a family with a home and free ground near the mailbox. A test Sim meditates and is stopped at the first look after 20 Sim minutes. Source GamesGoOn.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "A test Sim meditates and is stopped. off: more minutes are counted than have passed since she sat down, BROKEN. on: as many as the meditation took, FIXED.",
+    "switches": [
+      "meditatehours"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meditatehours": false
+        },
+        "mustMatch": "\"meditatehours\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeditateHoursCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.MeditateHoursCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 150,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeditateHoursCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeditateHoursCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meditatehours": true
+        },
+        "mustMatch": "\"meditatehours\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeditateHoursCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "time for it to happen",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.MeditateHoursCheck",
+            "args": [
+              "look"
+            ]
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (BROKEN|FIXED|WRONG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 150,
+          "hollow": "\"look\" gave no verdict in time"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeditateHoursCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeditateHoursCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeditateHoursCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meditatehours": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "meditatehours look (switch off): meditated at least 22 and at most 30 minutes, counted 52; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "meditatehours look (switch on): meditated at least 22 and at most 30 minutes, counted 26; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "meditatehours result (switch off): would 123820=1, done 123821=0, errors 123822=0"
+        ],
+        "noMatch": [
+          "meditatehours result (switch off): would 123820=0, done 123821=0, errors 123822=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "meditatehours look (switch on): meditated at least 22 and at most 30 minutes, counted 26; verdict: FIXED"
+        ],
+        "noMatch": [
+          "meditatehours look (switch on): meditated at least 22 and at most 30 minutes, counted 26; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "meditatehours result (switch on): would 123820=0, done 123821=1, errors 123822=0"
+        ],
+        "noMatch": [
+          "meditatehours result (switch on): would 123820=0, done 123821=1, errors 123822=2",
+          "meditatehours result (switch on): would 123820=0, done 123821=0, errors 123822=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "meditatehours make (switch off): ready True"
+        ],
+        "noMatch": [
+          "meditatehours make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
+    "id": "billstrip-force",
+    "bug": "unpaid bills in a traveller's pocket are lost on a trip (docs/12723)",
+    "fix": "ts3fixes GamesGoOn.cs: billstrip (default on, EA bug fix), docs/12723",
+    "save": "any world",
+    "note": "Any town, no trip under way. The family has a mailbox, two Sims who are children or older, and no graves in its pockets. No town is left: only the trip data is there during the call. Source GamesGoOn.cs. Built 2026-12-31 from code, not yet run in game.",
+    "expect": "Two bills in two pockets, one Sim is to travel. The game's own first step of a trip runs. off: the bill stays in the pocket, where the game destroys it on return, BROKEN. on: it is in the mailbox once with the same alarm, FIXED. Both arms: who stays at home keeps the bill.",
+    "switches": [
+      "billstrip"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "billstrip": false
+        },
+        "mustMatch": "\"billstrip\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BillsTripCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BillsTripCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BillsTripCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "billstrip": true
+        },
+        "mustMatch": "\"billstrip\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BillsTripCheck",
+          "args": [
+            "make"
+          ]
+        },
+        "mustMatch": "ready True",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm set-up"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "time for it to happen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BillsTripCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BillsTripCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BillsTripCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "puts the forced state back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "billstrip": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "billstrip force (switch off): two bills in two pockets True, packed for the trip False; left in the traveller's pocket True, in the mailbox False, more there 0; who stays keeps hers True, its day alarm runs on True, bills still to come unchanged True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "billstrip force (switch on): two bills in two pockets True, packed for the trip False; left in the traveller's pocket False, in the mailbox True, more there 1; who stays keeps hers True, its day alarm runs on True, bills still to come unchanged True; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "billstrip result (switch off): would 123830=1, done 123831=0, errors 123832=0"
+        ],
+        "noMatch": [
+          "billstrip result (switch off): would 123830=0, done 123831=0, errors 123832=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "billstrip force (switch on): two bills in two pockets True, packed for the trip False; left in the traveller's pocket False, in the mailbox True, more there 1; who stays keeps hers True, its day alarm runs on True, bills still to come unchanged True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "billstrip force (switch on): two bills in two pockets True, packed for the trip False; left in the traveller's pocket False, in the mailbox True, more there 1; who stays keeps hers True, its day alarm runs on True, bills still to come unchanged True; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "billstrip result (switch on): would 123830=0, done 123831=1, errors 123832=0"
+        ],
+        "noMatch": [
+          "billstrip result (switch on): would 123830=0, done 123831=1, errors 123832=2",
+          "billstrip result (switch on): would 123830=0, done 123831=0, errors 123832=0"
+        ]
+      },
+      "ready True": {
+        "match": [
+          "billstrip make (switch off): ready True"
+        ],
+        "noMatch": [
+          "billstrip make (switch off): not found"
+        ]
+      }
+    }
+  },
+  {
     "id": "partyinviteeset-force",
     "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
     "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
