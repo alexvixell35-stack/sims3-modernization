@@ -1,6 +1,6 @@
 # 12680. The one that was picked cannot do it, another could (2027-01-01)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/SecondPick.cs` and `SecondPickChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run solo-2393a, solo-2393b). Sources `mods/ts3fixes/src/SecondPick.cs` and `SecondPickChecks.cs`. No tuning file changes, nothing new in a save.
 Six bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -35,3 +35,18 @@ Not covered: a family member who falls asleep while the rider walks to him. A ma
 ## Test
 
 `askawake-force`, `freestation-force`, `freepethouse-force`, `coolnesspets-force`, `cakelittleones-force` and `caughtworker-force`, with Sims, animals and things of their own that are taken away again. The game's own methods are called; who sleeps, who sits where, who is whose friend and who works is set up by hand for that step. Only in `freestation` a Sim really walks. A guest who films is not part of the check of `cakelittleones`. In `caughtworker` one step of the visit runs, not the way out of the building. The two open changes named above are not in this build, so working together with them is read from the code.
+
+## Result (2027-01-01, runs solo-2393a, solo-2393b)
+
+Sunset Valley, simler90's core installed. No errors counted.
+
+| Switch | Case | Off | On |
+|---|---|---|---|
+| `askawake` | A rider asks a family whose nearest member is asleep, then all of them | The sleeping one is asked both times | The other one, who is awake, is asked; with all asleep the entry is greyed out |
+| `freestation` | The salon's nearest station is taken, or is taken during the walk | The customer is sent to the taken one, or gives up there | The free one is used both times |
+| `freepethouse` | A third dog lies in the nearest pet house | The two dogs are sent there | They are sent to the free house; with both taken, the nearest as before |
+| `coolnesspets` | A woman whose friends are a dog, then a dog and a woman | The dog is offered both times | Nothing is offered, then only the woman |
+| `cakelittleones` | At the wedding cake only a toddler is left to wait for | The couple waits | The couple cuts the cake; with a grown guest it waits as before |
+| `caughtworker` | Caught at WooHoo in a building where the partner works | The game's step breaks off with an error | It runs to its end; the partner is embarrassed, dressed again and stays at work |
+
+Forced. Not seen in a natural run.

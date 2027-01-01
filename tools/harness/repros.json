@@ -316930,7 +316930,7 @@
     "bug": "asking to ride another family's horse ends without a word when the nearest family member is asleep (docs/12680)",
     "fix": "ts3fixes SecondPick.cs: askawake (default on, EA bug fix), docs/12680",
     "save": "any world",
-    "note": "Pets (EP5) installed, the selected Sim is on its home lot. Source SecondPick.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, the selected Sim is on its home lot. Source SecondPick.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2393a, solo-2393b).",
     "expect": "A test family with a horse and two women. The mark \"asleep\" is set on the nearest, then on both. off: the sleeper is asked, BROKEN. on: the other one is asked, and with both asleep the entry is grey with the game's text, FIXED. Both arms: awake, the nearest is asked.",
     "switches": [
       "askawake"
@@ -317157,7 +317157,7 @@
     "bug": "a makeover by the salon's stylist fails at a taken station while another is free (docs/12680)",
     "fix": "ts3fixes SecondPick.cs: freestation (default on, EA bug fix), docs/12680",
     "save": "any world",
-    "note": "Ambitions (EP2) installed, no other styling station at home, the selected Sim is on its home lot. Source SecondPick.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Ambitions (EP2) installed, no other styling station at home, the selected Sim is on its home lot. Source SecondPick.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2393a, solo-2393b).",
     "expect": "The order on the stylist once with the near station taken, once with it free but taken before the customer arrives. off: sent to the taken one, and she gives up at the station after the walk, BROKEN. on: sent to the free one both times, FIXED. Both arms: the mod has to have met a taken station twice, at the order and with the customer standing at the station; an order that ends for another reason gives SETUP.",
     "switches": [
       "freestation"
@@ -317478,7 +317478,7 @@
     "bug": "two pets give up at a taken pet house while another is free (docs/12680)",
     "fix": "ts3fixes SecondPick.cs: freepethouse (default on, EA bug fix), docs/12680",
     "save": "any world",
-    "note": "Pets (EP5) installed, no other pet house at home, the selected Sim is on its home lot. Source SecondPick.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) installed, no other pet house at home, the selected Sim is on its home lot. Source SecondPick.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2393a, solo-2393b).",
     "expect": "The game's step after two dogs agreed, with the near house free, with a third dog in it, and with both taken. off: the taken one is chosen, BROKEN. on: the free one, FIXED. Both arms: the nearest when all are free or all are taken.",
     "switches": [
       "freepethouse"
@@ -317719,7 +317719,7 @@
     "bug": "Ask to Endorse Coolness offers dogs, cats and horses (docs/12680)",
     "fix": "ts3fixes SecondPick.cs: coolnesspets (default on, EA bug fix), docs/12680",
     "save": "any world",
-    "note": "University (EP9) and Pets (EP5) installed, the selected Sim is on its home lot. Source SecondPick.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "University (EP9) and Pets (EP5) installed, the selected Sim is on its home lot. Source SecondPick.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2393a, solo-2393b).",
     "expect": "A woman is friends with a grown dog, then with another woman too. off: the dog is offered both times, BROKEN. on: no entry, then only the woman, FIXED.",
     "switches": [
       "coolnesspets"
@@ -317946,7 +317946,7 @@
     "bug": "a couple waits at the wedding cake for a toddler as for a guest (docs/12680)",
     "fix": "ts3fixes SecondPick.cs: cakelittleones (default on, EA bug fix), docs/12680",
     "save": "any world",
-    "note": "A town with a lot without people. The selected Sim is on its home lot. Source SecondPick.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "A town with a lot without people. The selected Sim is on its home lot. Source SecondPick.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2393a, solo-2393b).",
     "expect": "The game calls the guests and looks once whether to cut, the partner being there. off: with only a toddler there they wait, BROKEN. on: they cut, FIXED. Both arms: with a grown guest they wait.",
     "switches": [
       "cakelittleones"
@@ -318229,7 +318229,7 @@
     "bug": "caught at WooHoo in a building while the partner works there ends in a script error (docs/12680)",
     "fix": "ts3fixes SecondPick.cs: caughtworker (default on, EA bug fix), docs/12680",
     "save": "any world",
-    "note": "Any town with a rabbit hole building, the selected Sim is on its home lot. Source SecondPick.cs. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Any town with a rabbit hole building, the selected Sim is on its home lot. Source SecondPick.cs. Built 2026-12-31 from code, proven in game 2027-01-01 (solo-2393a, solo-2393b).",
     "expect": "One step of the game's visit with the caught roll at 100 percent. off: the step breaks off with an error when the partner works, BROKEN. on: it runs to its end, the partner is embarrassed, dressed and goes on working, FIXED. Both arms: a partner on a visit is undressed and sent out as before.",
     "switches": [
       "caughtworker"
