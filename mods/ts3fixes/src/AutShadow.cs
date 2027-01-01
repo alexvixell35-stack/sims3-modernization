@@ -168,6 +168,10 @@ namespace Ts3Fixes
             public Lot T2DoorLot;
             public Door T2Door;
             public int T2DoorState = -1;
+            // docs/12739: nearvenue's factor per meta object, worked out on the game's thread (NvFill, NearVenue.cs); 1 = EA's score
+            // stays. NvOn false = not filled (switch off, or an error)
+            public bool NvOn;
+            public readonly float[] Nv = new float[kMaxObjs];
             public bool T2CallPet;  // tier-2 P3 switch (T2P2Fill)
             // docs/276 rank 5 piece 3 (AutShadowLocal.cs): a local-phase request (B9 replay, no meta objects: Objs = Pairs = 0).
             // Filled on the sim thread right after the game's B9: the lot B9 picked, the other Sims B9 walked, the generic
@@ -203,6 +207,11 @@ namespace Ts3Fixes
             public readonly int[] T2H = new int[AutShadowCore.kT2HN];
             // tier-2 P2 (worker-written, summed into counters 938-943 at the finish; AutShadowCore.kT2P2* order)
             public readonly int[] T2P2 = new int[AutShadowCore.kT2P2N];
+            // docs/12739: the request and the meta object ScoreMeta is at (NvSecond), and what venueintensity and nearvenue did on
+            // the second thread (kSt* order, added to counters 124380-124387 at the finish)
+            public Request Req;
+            public int At = -1;
+            public readonly int[] St = new int[kStN];
             public int T2CallPet;  // tier-2 P3: CallPet self Tests run on the worker with the shared list put back (counter 944)
             // local request (AutShadowLocal.cs): pairs in walk order (first occurrence; Score/Code/Reason share the index),
             // duplicates and pairs past the cap, H8 local no-ops and cache aborts
@@ -1065,6 +1074,8 @@ namespace Ts3Fixes
             CapHw(kCCapObjsHw, q.Objs); CapHw(kCCapPairsHw, q.Pairs);  // docs/321 lane 0
             if (q.Capped) { cnt[kCCapAny]++; if (q.CapObjs) cnt[kCCapObjs]++; if (q.CapPairs) cnt[kCCapPairs]++; }
             ShelterFill(q);
+            NvFill(q);       // docs/12739: what nearvenue and venueintensity need on the second thread
+            ViReady(actor);
             if (L != null) LiveFill(L, q);
             sPosted = true;
             sReqN = at + 1;
@@ -1224,7 +1235,7 @@ namespace Ts3Fixes
             // > 0. Both now use the count at the cut, the instant the snapshot stands for (through the getter: a recount it
             // does happens here, and the reference's own calls find it fresh).
             if (sReqs[0].Mode == 1 || sReqs[0].Mode == 3) sGardening = Sim.NumSimsDoingGardening;  // Mode 3: verify cuts only
-            for (int i = 0; i < sReqN; i++) ShelterFill(sReqs[i]);  // H11: the bit at the cut, the instant the reference reads
+            for (int i = 0; i < sReqN; i++) { ShelterFill(sReqs[i]); NvFill(sReqs[i]); }  // both sides use nearvenue's factor of the cut; H11: the bit at the cut, the instant the reference reads
             sInRef = true;
             try { for (int i = 0; i < sReqN; i++) { sReq = sReqs[i]; sRef = sRefs[i]; if (sReq.Local) ScoreLocal(sReq, sRef, sLocSetRef); else ScoreMeta(sReq, sRef); } OffScore(false); }
             finally { sInRef = false; }
@@ -1260,6 +1271,7 @@ namespace Ts3Fixes
             sReqN = 0;
             int[] c = PatchCounters();
             if (lr == 5) c[121]++;
+            for (int k = 0; k < n; k++) StFlush(sWorks[k], c);  // fixes-124380 (docs/12739)
             for (int k = 0; k < n; k++)  // each request against its own rows and its own reference (docs/122 §14.18)
             {
                 sReq = sReqs[k]; sRef = sRefs[k]; sWork = sWorks[k];
@@ -1498,11 +1510,13 @@ namespace Ts3Fixes
             Array.Clear(r.T2H, 0, r.T2H.Length);
             Array.Clear(r.T2P2, 0, r.T2P2.Length);
             r.T2CallPet = 0;
+            r.Req = q; r.At = -1;
             sCurRes = r;
             if (sActorScope && OnWorker()) AutShadowNative.ActorScope(q.Hh ? 1 : 0);
             for (int o = 0; o < q.Objs; o++)
             {
                 int s = q.Start[o], e = q.Start[o + 1];
+                r.At = o;
                 r.Meta[o] = 0f;
                 if (AutShadowNative.Stopped())
                 {
@@ -1703,6 +1717,11 @@ namespace Ts3Fixes
                 RainArmPair(null, -1, null);
                 RainDisarm();  // RainArm on the sim thread: -1, a no-op (transforms the IC thunk here)
                 RainWhy(0); sCurRes = null;  // worker-only callee (sCurRes null here: no write)
+                // what the nearvenue and venueintensity hooks reach only on the worker (docs/12739): null = no answer, sCurRes null = no count, Abort off the worker = nothing
+                NvSecond(null, null, 0f);
+                NvWorker(null, null);
+                StHandBack(kStNvBack);  // StCount's way for the second thread too
+                LotGameplayCore.ShouldSwap(false, 0f, 0f);
                 AutShadowCore.ShelterAnswer(true, false, 0);  // worker-only callee of the hook
                 sRain.SeasonsOn();
                 foreach (Sim s in LotManager.Actors)

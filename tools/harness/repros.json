@@ -170263,9 +170263,9 @@
   {
     "id": "venueintensity-check",
     "bug": "docs/661 §3.2: MetaAutonomyTuning.GetIntensity reads IsDowntownWorld() ? Intensity : Intensity_Downtown [IL IL_0072-IL_0088], the columns swapped: every venue, park, pool, graveyard, rabbit hole and pond is weighted for NPCs with the other world's value wherever the Venues XML columns differ",
-    "fix": "ts3fixes venueintensity (VenueIntensity.cs): for a non-exempt NPC the two fields are swapped around EA's own GetIntensity body when the right column is set and differs (LotGameplayCore.ShouldSwap); each venue type's columns logged once; 4236 types logged, 4237 swapped, 4238 exempt, 4239 errors",
+    "fix": "ts3fixes venueintensity (VenueIntensity.cs): when the right column is set and differs (LotGameplayCore.ShouldSwap), EA's own GetIntensity body runs on a copy of the venue type's tuning with the right value in both columns; EA's object is not written (docs/12739); each venue type with two values is logged once; 4236 types logged, 4237 answered with the right column, 4238 unused, 4239 errors",
     "save": "any world (Bridgeport = downtown, Isla Paradiso / Sunset Valley = not)",
-    "note": "Forced. VenueIntensityCheck run compares the hooked GetIntensity(null, npc) with EA's body for the columns as loaded and swapped, for each venue type whose columns differ. No such type = N/A (the Venues XML agrees with itself in this install): the fix then never changes anything. Run in one downtown and one non-downtown world.",
+    "note": "Forced. VenueIntensityCheck run compares the hooked GetIntensity(null, npc) with EA's body on a copy that holds the value EA reads and on one that holds the right value, for each venue type whose columns differ. No such type = N/A (the Venues XML agrees with itself in this install): the fix then never changes anything. Run in one downtown and one non-downtown world.",
     "expect": "off: 'verdict: BROKEN' (hook == ea != right) or N/A. on: 'verdict: FIXED' (hook == right), 'venueintensity: <type> Intensity a, Intensity_Downtown b' lines; no new exceptions",
     "steps": [
       {
@@ -170327,7 +170327,7 @@
       {
         "cmd": "patches",
         "args": {
-          "venueintensity": false
+          "venueintensity": true
         },
         "note": "back to the default"
       }
@@ -170336,7 +170336,7 @@
       {
         "cmd": "patches",
         "args": {
-          "venueintensity": false
+          "venueintensity": true
         }
       }
     ]
@@ -316921,6 +316921,336 @@
           "phonelistfast result (switch off): would 35280=1, fixed 35281=0, skipped 35282=0, errors 35283=0",
           "phonelistfast result (switch on): would 35280=1, fixed 35281=1, skipped 35282=0, errors 35283=2",
           "phonelistfast result (switch on): would 35280=1, fixed 35281=0, skipped 35282=0, errors 35283=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "venueintensity-force",
+    "bug": "the fix for the exchanged venue columns writes to an object that a second thread reads (docs/12739)",
+    "fix": "ts3fixes VenueIntensity.cs, ScoreThread.cs, AutShadow.cs: venueintensity on the second thread (default on, fix of our own code), docs/12739",
+    "save": "any world",
+    "note": "Any town with a townsperson in it. Nobody moves. For the length of the command the world is read as Sunset Valley and then as Bridgeport. The second thread's way runs on the game's thread. Built 2027-01-01 from code, not yet run in game.",
+    "expect": "Every venue type with two values is asked in both kinds of world, with a second call in the middle of each. off: the answers use the other world's value, BROKEN. on: both ways give the right one, the two fields are never seen exchanged and are the same afterwards, FIXED. With the code before 1 Jan 2027 the fields are seen exchanged and the answers are wrong, also with the switch on. The numbers of venue types depend on the Sim's traits.",
+    "switches": [
+      "venueintensity"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venueintensity": false
+        },
+        "mustMatch": "\"venueintensity\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueIntensityCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueIntensityCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venueintensity": true
+        },
+        "mustMatch": "\"venueintensity\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueIntensityCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueIntensityCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "venueintensity": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "venueintensity force (switch off): venue types with two values: town 20, big city 20; asked 80 times, a second call inside each: columns seen exchanged 0, wrong on the game's thread 80, wrong on the second thread's way 80, columns changed afterwards 0; the other 150 changed 0; no copy ready, handed back not asked; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "venueintensity force (switch on): venue types with two values: town 20, big city 20; asked 80 times, a second call inside each: columns seen exchanged 0, wrong on the game's thread 0, wrong on the second thread's way 0, columns changed afterwards 0; the other 150 changed 0; no copy ready, handed back 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "venueintensity result (switch off): would 124380=1, done 124381=0, errors 124382=0"
+        ],
+        "noMatch": [
+          "venueintensity result (switch off): would 124380=0, done 124381=0, errors 124382=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "venueintensity force (switch on): venue types with two values: town 20, big city 20; asked 80 times, a second call inside each: columns seen exchanged 0, wrong on the game's thread 0, wrong on the second thread's way 0, columns changed afterwards 0; the other 150 changed 0; no copy ready, handed back 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "venueintensity force (switch on): venue types with two values: town 20, big city 20; asked 80 times, a second call inside each: columns seen exchanged 0, wrong on the game's thread 0, wrong on the second thread's way 0, columns changed afterwards 0; the other 150 changed 0; no copy ready, handed back 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "venueintensity result (switch on): would 124380=0, done 124381=1, errors 124382=0"
+        ],
+        "noMatch": [
+          "venueintensity result (switch on): would 124380=0, done 124381=1, errors 124382=2",
+          "venueintensity result (switch on): would 124380=0, done 124381=0, errors 124382=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "nearvenue-force",
+    "bug": "the second thread hands back every community lot because it cannot work out the distance (docs/12739)",
+    "fix": "ts3fixes NearVenue.cs, ScoreThread.cs, AutShadow.cs: nearvenue on the second thread (default on, fix of our own code), docs/12739",
+    "save": "any world",
+    "note": "Any town with two open community lots of one type, such as parks. Nobody moves, and the hour is only handed to the game's method. The second thread's way runs on the game's thread. Built 2027-01-01 from code, not yet run in game.",
+    "expect": "off: the scores are the game's own, without the distance, BROKEN. on: the same numbers as on the game's thread, none handed back, FIXED. With the code before 1 Jan 2027 every such lot is handed back with the score unchanged, also with the switch on.",
+    "switches": [
+      "nearvenue"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Vale",
+          "funds": 32000,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Vale",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "setup": true,
+        "timeoutS": 300,
+        "waitS": 8,
+        "note": "a selected Sim; a fresh town has none"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nearvenue": false
+        },
+        "mustMatch": "\"nearvenue\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearVenueCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearVenueCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nearvenue": true
+        },
+        "mustMatch": "\"nearvenue\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearVenueCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NearVenueCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "max": 900,
+        "timeoutS": 60,
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "nearvenue": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "nearvenue force (switch off): community lots that want the Sim 14, with a distance factor 8 of 3 venue types; second thread's way: lowered 0, raised 0, handed back 0, without the distance 8, wrong 8; on the game's thread wrong 8; the two differ 0; venueintensity copies missing 0; a lot that is not the one being scored, handed back not asked; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "nearvenue force (switch on): community lots that want the Sim 14, with a distance factor 8 of 3 venue types; second thread's way: lowered 5, raised 3, handed back 0, without the distance 0, wrong 0; on the game's thread wrong 0; the two differ 0; venueintensity copies missing 0; a lot that is not the one being scored, handed back 1; verdict: FIXED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "nearvenue result (switch off): would 124384=1, done 124385=0, errors 124386=0"
+        ],
+        "noMatch": [
+          "nearvenue result (switch off): would 124384=0, done 124385=0, errors 124386=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "nearvenue force (switch on): community lots that want the Sim 14, with a distance factor 8 of 3 venue types; second thread's way: lowered 5, raised 3, handed back 0, without the distance 0, wrong 0; on the game's thread wrong 0; the two differ 0; venueintensity copies missing 0; a lot that is not the one being scored, handed back 1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "nearvenue force (switch on): community lots that want the Sim 14, with a distance factor 8 of 3 venue types; second thread's way: lowered 5, raised 3, handed back 0, without the distance 0, wrong 0; on the game's thread wrong 0; the two differ 0; venueintensity copies missing 0; a lot that is not the one being scored, handed back 1; verdict: WRONG"
+        ]
+      },
+      "\\(switch on\\): .*done \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "nearvenue result (switch on): would 124384=0, done 124385=1, errors 124386=0"
+        ],
+        "noMatch": [
+          "nearvenue result (switch on): would 124384=0, done 124385=1, errors 124386=2",
+          "nearvenue result (switch on): would 124384=0, done 124385=0, errors 124386=0"
         ]
       }
     }

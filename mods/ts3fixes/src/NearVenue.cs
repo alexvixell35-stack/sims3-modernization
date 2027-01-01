@@ -23,11 +23,13 @@ namespace Ts3Fixes
         // reference count (NumSimsGoingToOrAtThisLot) or route. Its only game caller is that CalculateScore (VisitCommunityLot,
         // VisitCommunityLotWith, GoToCommunityLot on community lots; VisitLot / VisitLotWithDate target homes and are left alone).
         // Household, selected and no-household Sims, Sims with a role and Sims in a situation keep EA's score; so does a lot not
-        // in its group (closed now, the active household's lot, no venue type). On the AutShadow worker a score this would change
-        // aborts the worker (the sim thread scores it): the flood-colour asks and caches here are sim-thread only.
-        // Counters 1431 community-lot scores asked (switch on, score > 0), 1432 lowered, 1433 raised, 1434 kept, 1435 Sim out of
+        // in its group (closed now, the active household's lot, no venue type). The flood-colour asks and caches here are for the
+        // game's thread only. For a search the AutShadow worker scores, NvFill works the factors out on the game's thread when the
+        // request is built (Request.Nv, one number per lot) and the worker multiplies (NvSecond, docs/12739); until 1 Jan 2027 it
+        // handed every such lot back to the game's thread. Only a lot that is not the one being scored is still handed back.
+        // Counters 1431 community-lot factors asked (switch on; a score > 0, or a lot of a request for the worker), 1432 lowered, 1433 raised, 1434 kept, 1435 Sim out of
         // scope, 1436 lot with no venue type, 1437 group lots across water (penalised), 1438 Sim colour unknown (no water
-        // penalty), 1439 worker aborts, 1440 groups built; docs/321 H3: 1523 groups with more than kNvGroupMax open lots (the
+        // penalty), 1439 lots the worker handed back, 1440 groups built, 124384-124387 ScoreThread.cs; docs/321 H3: 1523 groups with more than kNvGroupMax open lots (the
         // nearest kNvGroupMax kept), 1524 most open lots of one venue type seen in a group (high water).
         static void ApplyNearVenue()
         {
@@ -38,6 +40,13 @@ namespace Ts3Fixes
         public class NvLotHook
         {
             public float WantHook(Sim sim, float hours24)
+            {
+                // the AutShadow worker reads the request, never the switch table (the sim thread may be adding a key to it)
+                if (StSecond()) return NvSecond(sim, (Lot)(object)this, WantOrig(sim, hours24));
+                return WantHook_v037(sim, hours24);
+            }
+            // the released body (docs/1016 §14.2); only the game's thread comes here now
+            public float WantHook_v037(Sim sim, float hours24)
             {
                 float s = WantOrig(sim, hours24);
                 if (!(s > 0f)) return s;
@@ -84,22 +93,79 @@ namespace Ts3Fixes
                         + " m, group " + g.N + ", factor " + f.ToString("0.00"));
                 return f;
             }
+            catch (ResetException) { throw; }
             catch (Exception) { return 1f; }  // on any doubt EA's score
+        }
+
+        static readonly int[] sNvTypes = new int[kMaxObjs];  // NvFill's own: the venue type of each lot of the request, 0 = nothing to do
+
+        // game's thread, when a request is built (and again at the cut of a compare run): the factor of every lot in it. It asks
+        // NvFactor, the one place with the rule, so a lot that is exempt there is exempt on the second thread too. One venue type
+        // after the other: a group is built once, however few NvGroupOf keeps.
+        static void NvFill(Request q)
+        {
+            q.NvOn = false;
+            try
+            {
+                if (!(sNvOn = ShortcutOn("nearvenue"))) return;
+                bool scope = q.Objs > 0 && q.Actor != null && !NvOutOfScope(q.Actor);
+                for (int o = 0; o < q.Objs; o++)
+                {
+                    q.Nv[o] = 1f;
+                    sNvTypes[o] = 0;
+                    Lot lot = scope ? q.Obj[o] as Lot : null;
+                    if (lot == null || lot.IsWorldLot || !lot.IsCommunityLot) continue;
+                    try { sNvTypes[o] = (int)lot.GetMetaAutonomyType; }
+                    catch (ResetException) { throw; }
+                    catch (Exception) { }  // EA's score, as in NvFactor
+                }
+                for (int o = 0; scope && o < q.Objs; o++)
+                {
+                    int type = sNvTypes[o];
+                    if (type == 0) continue;
+                    for (int k = o; k < q.Objs; k++)
+                    {
+                        if (sNvTypes[k] != type) continue;
+                        sNvTypes[k] = 0;
+                        q.Nv[k] = NvFactor(q.Actor, (Lot)q.Obj[k]);
+                    }
+                }
+                q.NvOn = true;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kCSt + kStNvErr]++; }  // not filled: the second thread hands the lots back
+        }
+
+        // second thread: EA's score times the factor the request carries. ScoreMeta notes which lot it is at; any other lot or Sim
+        // is handed back to the game's thread.
+        static float NvSecond(Sim sim, Lot lot, float s)
+        {
+            if (sim == null || lot == null || !(s > 0f)) return s;
+            Result r = sCurRes;
+            Request q = r != null ? r.Req : null;
+            if (!sNvOn) { if (lot.IsCommunityLot) StCount(kStNvWould, true); return s; }
+            if (q == null || !q.NvOn || r.At < 0 || r.At >= q.Objs || (object)q.Actor != (object)sim || (object)q.Obj[r.At] != (object)lot)
+            {
+                NvWorker(sim, lot);
+                return s;
+            }
+            float f = q.Nv[r.At];
+            if (f == 1f) return s;
+            StCount(kStNvDone, true);
+            return s * f;
         }
 
         // sim-thread copy of the switch, refreshed by every sim-thread lot score; a stale true costs one aborted worker pass
         static volatile bool sNvOn;
-        // on the worker: a score nearvenue would change goes back to the sim thread (reason: a call the worker cannot make); the
-        // worker's answer is never scaled, so a worker pass and its sim-thread audit disagree only in the moment the switch flips on
+        // on the worker, with no factor at hand: the score goes back to the sim thread (reason: a call the worker cannot make)
         static void NvWorker(Sim sim, Lot lot)
         {
             try
             {
                 if (sim == null || lot == null || lot.IsWorldLot || !lot.IsCommunityLot || NvOutOfScope(sim)) return;
-                PatchCounters()[1439]++;
-                AutShadowNative.Abort(kReasonModType);
+                StHandBack(kStNvBack);
             }
-            catch (Exception) { AutShadowNative.Abort(kReasonModType); }  // unsure on the worker: let the sim thread score it
+            catch (Exception) { StHandBack(kStNvBack); }  // unsure on the worker: let the sim thread score it
         }
 
         // the household rule plus Sims whose visits are driven by something else (a role, a situation)
