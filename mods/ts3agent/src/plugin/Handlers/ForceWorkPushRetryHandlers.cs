@@ -27,6 +27,10 @@ namespace Ts3Agent
     //                  Line "workpushretry force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" + counter deltas. BROKEN = nothing
     //                  queued and would 30260 rose; FIXED = work queued again and fixed 30261/30262 rose; errors 30263 must stay 0.
     //                  EA's own push alarm stays: the Sim goes to work as usual a moment later.
+    //   {op: "guest"}  after a setup, the same one call for a guest: EA's CreateGoToWorkHandle, a house party with this NPC as its guest
+    //                  (the party object only: no host, no lot, no invitations), the alarm body four times (a look, then three chances to
+    //                  ask), the party ends, the alarm body once more. Line "workpushretry guest (switch off|on): ...". BROKEN = asked
+    //                  while EA refuses a guest; FIXED = not asked as a guest, asked and queued after the party.
     public static partial class Handlers
     {
         static void RegisterForceWorkPushRetry() { Dispatcher.Register("workpushretry_force", ForceWorkPushRetry); }
@@ -113,6 +117,63 @@ namespace Ts3Agent
             return -1;
         }
 
+        static Delegate WpfzFn(Type t, string name)
+        {
+            MethodInfo m = t.GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, Type.EmptyTypes, null);
+            if (m == null) throw new McpException("workpushretry_force: " + t.Name + "." + name + " not found");
+            return Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), sWpfzCareer, m);  // bind-ok: concrete
+        }
+
+        static object WpfzGuest(MethodInfo check)
+        {
+            Sim s = sWpfzSim;
+            InteractionQueue q = s.InteractionQueue;
+            object[] fire = { "fire " + s.SimDescription.SimDescriptionId };
+            int[] c = WpfzCounters(), c0 = (int[])c.Clone();
+            bool free, guest, refused, queued;
+            int asked, would;
+            string during = "", after;
+            Sims3.Gameplay.Situations.HouseParty party = null;
+            object[] own = WpfzAside(q);
+            try
+            {
+                ((Sims3.Gameplay.Function)WpfzFn(typeof(Occupation), "CreateGoToWorkHandle"))();
+                free = !s.IsSelectable && !Sims3.Gameplay.Situations.Party.IsGuestAtAParty(s) && sWpfzCareer.CreateWorkInteractionInstance().Test();
+                party = new Sims3.Gameplay.Situations.HouseParty();
+                party.Guests.Add(s);
+                s.AssignRole(party);
+                guest = Sims3.Gameplay.Situations.Party.IsGuestAtAParty(s);
+                refused = !sWpfzCareer.CreateWorkInteractionInstance().Test();
+                for (int n = 0; n < 3; n++) during += (n > 0 ? ", " : "") + check.Invoke(null, fire);
+                asked = c[kWpfzAsked] - c0[kWpfzAsked];
+                would = c[kWpfzWould] - c0[kWpfzWould];
+                WpfzPartyOver(party);
+                party = null;
+                after = check.Invoke(null, fire) as string;
+                queued = WpfzQueued() != null;
+            }
+            finally
+            {
+                if (party != null) WpfzPartyOver(party);
+                WpfzBack(q, own);
+            }
+            int armed = c[30264] - c0[30264], err = c[kWpfzErr] - c0[kWpfzErr], asked2 = c[kWpfzAsked] - c0[kWpfzAsked] - asked;
+            bool real = armed == 1 && free && guest && refused && err == 0;
+            string verdict = !real ? "NOBUG" : asked > 0 || would > 0 ? "BROKEN" : asked2 == 1 && queued ? "FIXED" : "NOBUG";
+            Dictionary<string, object> o = Util.Obj();
+            o["line"] = "workpushretry guest (switch " + (ModOn("workpushretry") == true ? "on" : "off") + "): SIMULATED, an NPC (" + sWpfzCareer.GetType().Name + "), watches " + armed
+                + ", work allowed before the party " + free + ", guest " + guest + ", EA refuses a guest " + refused + ", as a guest: " + during + ", asked " + asked + ", would " + would
+                + "; after the party: " + after + ", asked " + asked2 + ", now queued " + queued + "; errors " + err + "; verdict: " + verdict;
+            return o;
+        }
+
+        static void WpfzPartyOver(Sims3.Gameplay.Situations.HouseParty party)
+        {
+            party.Guests.Clear();
+            sWpfzSim.RemoveRole(party);
+            if (!party.SituationExited) party.Exit();
+        }
+
         static object ForceWorkPushRetry(Args a)
         {
             RequireLive();
@@ -141,7 +202,7 @@ namespace Ts3Agent
                 return r;
             }
             if (sWpfzSim == null || sWpfzCareer == null) throw new McpException("workpushretry_force: run op setup first");
-            if (op != "run") throw new McpException("workpushretry_force: op setup|run");
+            if (op != "run" && op != "guest") throw new McpException("workpushretry_force: op setup|run|guest");
             const BindingFlags all = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
             MethodInfo create = typeof(Occupation).GetMethod("CreateGoToWorkHandle", all, null, Type.EmptyTypes, null);
             MethodInfo push = typeof(Career).GetMethod("RegularWorkDayGoToWorkHandle", all, null, Type.EmptyTypes, null);
@@ -153,6 +214,7 @@ namespace Ts3Agent
                 if (f != null) { check = f.GetMethod("WorkPushRetryCheck"); if (check != null) break; }
             }
             if (check == null) throw new McpException("workpushretry_force: ts3fixes WorkPushRetryCheck not found");
+            if (op == "guest") return WpfzGuest(check);
             int[] c0 = (int[])WpfzCounters().Clone();
             InteractionQueue q = sWpfzSim.InteractionQueue;
             int armed; bool pushed, lost, queued; string fired, why = "";

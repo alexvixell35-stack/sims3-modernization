@@ -24,7 +24,7 @@ namespace Ts3Fixes
     // Fix: after EA's CreateGoToWorkHandle, one NeverPersisted alarm per Sim watches from the push time until StartTime +
     // kSimMinutesToConsiderSkippingWork. Every 15 sim-minutes, when the Sim is not at work and no work interaction is queued or
     // running, it calls EA's own push again (Career.RegularWorkDayGoToWorkHandle, with EA's conditions and the gotoworkstale guard).
-    // Never when the queue holds a player-ordered entry (a selectable Sim's non-autonomous entry), never after the player cancelled
+    // Never when the queue holds a player-ordered entry (a selectable Sim's non-autonomous entry), never for a guest at a party (he is asked when it ends), never after the player cancelled
     // the work interaction, never cancels anything, no teleport. The watch ends when the Sim reaches work, the career changes, the
     // Sim is gone, the day is off or the window closes; an older watch of the same Sim is replaced, dead ones are pruned and a world
     // quit clears them all (UserDiag.DiagWorldQuit). The hook goes in only when the switch is on at load.
@@ -130,12 +130,12 @@ namespace Ts3Fixes
             return null;
         }
 
-        // EA's own conditions in Career.RegularWorkDayGoToWorkHandle (only used to count "would" with the switch off; with it on
-        // EA's method decides).
+        // EA's own conditions in Career.RegularWorkDayGoToWorkHandle, and the one of the work interaction's Test that lasts for hours: a
+        // guest at a party stays there. EA's push shows its "has to leave" notice before that Test, so asking again repeated it.
         static bool WprEaConditions(Sim s)
         {
             bool npc = s.IsNPC;
-            return (AutonomyRestrictions.GetLevel() >= AutonomyLevel.Two || npc) && (!npc || !NpcParty.IsHostAtNpcParty(s));
+            return (AutonomyRestrictions.GetLevel() >= AutonomyLevel.Two || npc) && (!npc || !NpcParty.IsHostAtNpcParty(s)) && (s.IsSelectable || !Party.IsGuestAtAParty(s));
         }
 
         static void WprRemoveAlarm(WprWatch w)

@@ -330103,6 +330103,23 @@
         "note": "on arm counters (also written to ts3native.log)"
       },
       {
+        "cmd": "workpushretry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "guest: an NPC with a rabbit-hole job (not used before), clock moved to the last hour before its shift on a work day"
+      },
+      {
+        "cmd": "workpushretry_force",
+        "args": {
+          "op": "guest"
+        },
+        "mustMatch": "workpushretry guest \\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "note": "guest, SIMULATED in one call: the NPC is a guest at a house party while the watch's alarm body runs four times, then the party ends and it runs once more; verdict"
+      },
+      {
         "cmd": "patches",
         "args": {
           "workpushretry": true
@@ -330171,6 +330188,15 @@
           "workpushretry result (switch off): would 30260=1, fixed 30261=0, fixed hh 30262=0, errors 30263=0, armed 30264=2, asked 30265=0, refused 30266=0, player 30267=0, user cancel 30268=0, ended 30269=0",
           "workpushretry result (switch on): would 30260=1, fixed 30261=1, fixed hh 30262=0, errors 30263=2, armed 30264=3, asked 30265=1, refused 30266=0, player 30267=0, user cancel 30268=0, ended 30269=1",
           "workpushretry result (switch on): would 30260=1, fixed 30261=0, fixed hh 30262=0, errors 30263=0, armed 30264=3, asked 30265=1, refused 30266=0, player 30267=0, user cancel 30268=0, ended 30269=1"
+        ]
+      },
+      "workpushretry guest \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"workpushretry guest (switch on): SIMULATED, an NPC (Business), watches 1, work allowed before the party True, guest True, EA refuses a guest True, as a guest: fire: Wait Wait, fire: Wait, fire: Wait, asked 0, would 0; after the party: fire: Ask, asked 1, now queued True; errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"workpushretry guest (switch on): SIMULATED, an NPC (Business), watches 1, work allowed before the party True, guest True, EA refuses a guest True, as a guest: fire: Wait Ask, fire: Ask, fire: Ask, asked 3, would 0; after the party: fire: Ask, asked 1, now queued True; errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"workpushretry guest (switch off): SIMULATED, an NPC (Business), watches 1, work allowed before the party True, guest True, EA refuses a guest True, as a guest: fire: Wait Wait, fire: Wait, fire: Wait, asked 0, would 0; after the party: fire: Ask, asked 1, now queued True; errors 0; verdict: FIXED\"}"
         ]
       }
     }

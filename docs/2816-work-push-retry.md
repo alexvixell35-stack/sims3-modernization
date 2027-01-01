@@ -31,8 +31,13 @@ moves no Sim. Source `mods/ts3fixes/src/WorkPushRetry.cs`, check `Fixes.WorkPush
   - the Sim is instantiated, the career is still the owner's job and has a level and a location;
   - the Sim is not at work (`IsAtWork`), the day is not off (`IsDayOff`), the window is still open;
   - no work interaction is queued or running;
+  - he is no guest at a party (see below);
   - the queue holds no player-ordered entry (a selectable Sim's non-autonomous entry);
   - the work interaction's own test would pass (`IsAllowedToWork()` or `ShouldBeAtWork()`).
+- Repair (1 Jan 2027, not yet run in game): a guest at a party is not asked, only looked at again; when the party ends inside the window he is
+  asked then. EA's push first shows the notice that he has to leave and only then makes the entry, whose `Test` refuses a guest who is not
+  selectable (`Party.IsGuestAtAParty`) [verified, decompiled]. Without this rule every re-ask showed the notice again, up to five times per
+  guest at a party on the active household's lot. EA's own single notice stays.
 - The watch ends when the Sim reaches work, the career changes, the Sim is gone, the day is off, the window closes, or the
   player clicked the work interaction away on the queue on screen: a player's cancel is never overridden. `UserCanceled` is
   no sign of it: EA's own `CancelAllInteractions` (lightning, a meteor, roles, parties) leaves the same reason [verified,
@@ -108,4 +113,5 @@ click), and the watch's own alarm body twice (`WorkPushRetryCheck fire`). Until 
 jobs r22-new8p and r43-old19 the push was queued and cancelled late, `would` stayed 0 and the run gave no verdict; most likely the
 window (start + 30 sim-minutes) was over before the next look. The player's click is checked in the pure rows only: this test Sim
 is an NPC. Off must show no work queued and `would` 30260 up; on must show the work queued again and `fixed` 30261 up; errors
-30263 at 0. `WorkPushRetryCheck result` logs that line.
+30263 at 0. `WorkPushRetryCheck result` logs that line. The last step (op `guest`) runs the same watch for a guest at a house party: not asked
+during the party, asked and queued when it is over.
