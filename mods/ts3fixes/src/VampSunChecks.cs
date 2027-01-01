@@ -7,7 +7,8 @@ namespace Ts3Fixes
         // (also to ts3native.log for the queue's logRequire)
         public static object VampGoInsideCheck(string what) { return VsuCheck("vampgoinside", what, kVgiWould); }
         public static object VampUmbrellaCheck(string what) { return VsuCheck("vampumbrella", what, kVumWould); }
-        public static object EclipseFogCheck(string what) { return VsuCheck("eclipsefog", what, kEcfWould); }
+        // clear = search for the stones again, for a test that has just made one
+        public static object EclipseFogCheck(string what) { if (what == "clear") { sEcfStones = null; return "cleared"; } return VsuCheck("eclipsefog", what, kEcfWould); }
         public static object AltarExitWaitCheck(string what) { return VsuCheck("altarexitwait", what, kAewWould); }
 
         // would / fixed / errors are three slots in a row

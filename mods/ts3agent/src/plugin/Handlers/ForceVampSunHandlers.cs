@@ -228,6 +228,9 @@ namespace Ts3Agent
                         all = new WeatherStone[] { sVsuStone };
                     }
                     FieldInfo state = VsuField(typeof(WeatherStone), "mWeatherStoneState"), type = VsuField(typeof(WeatherStone), "mSummonWeatherType");
+                    Type fixes = Type.GetType("Ts3Fixes.Fixes, Ts3Fixes");
+                    MethodInfo check = fixes == null ? null : fixes.GetMethod("EclipseFogCheck", kVsuAll);
+                    if (check == null) throw new McpException(sw + "_force: Fixes.EclipseFogCheck not found");
                     object oldState = state.GetValue(all[0]), oldType = type.GetValue(all[0]);
                     bool heats;
                     state.SetValue(all[0], WeatherStone.WeatherStoneState.AfterSuccessfulSummon);
@@ -235,6 +238,7 @@ namespace Ts3Agent
                     try
                     {
                         sVsuSim.BuffManager.RemoveElement(BuffNames.HeatingUp);
+                        check.Invoke(null, new object[] { "clear" });  // our own check: the search of this sim minute may be older than the stone
                         heats = BuffManager.BuffDictionary[(ulong)BuffNames.HeatingUp].mBuff.ShouldAdd(sVsuSim.BuffManager, MoodAxis.None, int.MaxValue);
                     }
                     finally { state.SetValue(all[0], oldState); type.SetValue(all[0], oldType); }

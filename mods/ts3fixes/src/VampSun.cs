@@ -119,12 +119,29 @@ namespace Ts3Fixes
             public static bool ChanceOrig(Sim sim) { return false; }
         }
 
+        static WeatherStone[] sEcfStones;
+        static long sEcfAt;
+
+        static bool EcfFog()
+        {
+            if (SeasonsManager.Enabled && SeasonsManager.CurrentWeather == Weather.Fog) return true;
+            sEcfStones = null;
+            return false;
+        }
+
         // A fog summoned by a vampire at a Weather Stone lies: the stone stays in this state until EA's weather-stopped event.
+        // The town's stones are searched at most once a sim minute for all vampires, also when there is none; their state is read each time.
         static bool EcfFogLies()
         {
-            if (!SeasonsManager.Enabled || SeasonsManager.CurrentWeather != Weather.Fog) return false;
-            foreach (WeatherStone w in Sims3.Gameplay.Queries.GetObjects<WeatherStone>())
-                if (w.CurrentWeatherStoneState == WeatherStone.WeatherStoneState.AfterSuccessfulSummon
+            if (!EcfFog()) return false;
+            long now = SimClock.CurrentTicks;
+            if (sEcfStones == null || now < sEcfAt || now - sEcfAt >= SimClock.ConvertToTicks(1f, TimeUnit.Minutes))
+            {
+                sEcfStones = Sims3.Gameplay.Queries.GetObjects<WeatherStone>();
+                sEcfAt = now;
+            }
+            foreach (WeatherStone w in sEcfStones)
+                if (!w.HasBeenDestroyed && w.CurrentWeatherStoneState == WeatherStone.WeatherStoneState.AfterSuccessfulSummon
                     && (WeatherStone.SummonWeatherType)sEcfSummon.GetValue(w) == WeatherStone.SummonWeatherType.EclipsingFog) return true;
             return false;
         }
@@ -134,10 +151,11 @@ namespace Ts3Fixes
             public bool ShouldHook(BuffManager bm, MoodAxis axisEffected, int moodValue)
             {
                 int[] c = PatchCounters();
+                bool adds = ShouldOrig(bm, axisEffected, moodValue);  // EA's answer, a few lookups: refusals come before the search for the stones
                 try
                 {
                     // asked every two sim minutes for each vampire in daylight; also ends a moodlet from before the fog
-                    if (EcfFogLies() && (bm.HasElement(BuffNames.HeatingUp) || ShouldOrig(bm, axisEffected, moodValue)))
+                    if (EcfFog() && (adds || bm.HasElement(BuffNames.HeatingUp)) && EcfFogLies())
                     {
                         if (!ShortcutOn("eclipsefog")) c[kEcfWould]++;
                         else
@@ -150,7 +168,7 @@ namespace Ts3Fixes
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { c[kEcfErrors]++; }
-                return ShouldOrig(bm, axisEffected, moodValue);
+                return adds;
             }
             public bool ShouldOrig(BuffManager bm, MoodAxis axisEffected, int moodValue) { return false; }
         }
