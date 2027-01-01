@@ -35,6 +35,10 @@ links are left as the core leaves them (EA keeps them, simler90 disposes them wi
 `petpoolorphan_disposed`, [2063] `petpoolorphan_inworld` (a Sim of the pet is in the world: left alone), [2064]
 `petpoolorphan_threw` (Dispose threw: logged, the pet left as EA leaves it).
 
+Only the adoption and horse pools (AdoptCat, AdoptDog, AdoptHorse, BuySellHorse) are covered, since 2027-01-01. EA never shrinks the pools of
+strays and wild animals. NRaas Register does when the player lowers a maximum, and it then keeps the animals that a household knows. Until then
+this fix disposed them first, and the friendship with them. Register's own clean-up leaves no orphan.
+
 Shortcut: a pet with a Sim in the world is only counted. The core build put it on a list and disposed it once the Sim
 was gone; that waits until [2063] shows it happens in play.
 
@@ -50,6 +54,9 @@ Early gate: that counter at 3 min.
 
 Result (2026-11-05, pure UPDATE242 core, `docs/data/results/2026-11-05-alexvixell35-stack-pet-pool-orphan.md`): PASS.
 Off arm: removed, still valid, no household. On arm: removed and disposed; `petpoolorphan_disposed` 1.
+
+Result for the pools of strays (2027-01-01, no core package loaded): PASS. With the switch on, a stray cat dropped from its pool stays valid,
+and an adoption cat is still disposed. Register itself was not part of the test.
 
 ## 4. What is left
 

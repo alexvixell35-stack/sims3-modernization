@@ -60557,6 +60557,16 @@
           ]
         },
         "note": "on: the dropped cat is disposed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetPoolOrphanCheck",
+          "args": [
+            "expect stray kept"
+          ]
+        },
+        "note": "on: a dropped stray cat stays valid, NRaas Register decides about it"
       }
     ]
   },
