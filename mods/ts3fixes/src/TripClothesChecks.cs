@@ -202,6 +202,15 @@ namespace Ts3Fixes
             look(null, d);
         }
 
+        // which of EA's own tests says no
+        static string DchWhy(InteractionDefinition d, ChessTable table, Sim a)
+        {
+            InteractionInstance i = d.CreateInstance(table, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            return d.Test(ref p, ref tip).ToString() + (tip == null ? "" : " (" + tip() + ")");
+        }
+
         static string DchForce(Sim me)
         {
             if (sDchUrns.Count < 3 || sDchTable == null || sDchTable.HasBeenDestroyed || GrimReaper.Instance == null) return "graves " + sDchUrns.Count + ", chess table " + (sDchTable != null) + "; verdict: SETUP";
@@ -209,6 +218,7 @@ namespace Ts3Fixes
             ChessTable table = sDchTable;
             Sim death = TcNpc(GrimReaper.Instance, me), rival = TcNpc(PizzaDelivery.Instance, me), stranger = TcNpc(PizzaDelivery.Instance, me);
             if (death == null || rival == null || stranger == null) return "no Death, no challenger or no third Sim; verdict: SETUP";
+            foreach (Sim x in new Sim[] { death, rival, stranger }) { x.SetPosition(table.Position); x.Posture = x.Standing; }
             GrimReaperSituation s = new GrimReaperSituation(GrimReaper.Instance, me.LotHome, death, 0);
             sTcSits.Add(s);
             if (DchOf(death) != s) return "Death is not in his situation; verdict: SETUP";
@@ -225,7 +235,7 @@ namespace Ts3Fixes
             bool order = DchComing(s);
             bool taken = sit.Test();
             FieldInfo react = typeof(ChessTable).GetField("kChanceToReact", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-            if (react == null || !order || !free) return "the challenger has his order " + order + ", a third Sim could sit down before " + free + ", kChanceToReact " + (react != null) + "; verdict: SETUP";
+            if (react == null || !order || !free) return "why: " + DchWhy(table.GetPlayChessWithReaperDefinition(), table, rival) + " and " + DchWhy((InteractionDefinition)plain.GetValue(null), table, stranger) + "; the challenger has his order " + order + ", a third Sim could sit down before " + free + ", kChanceToReact " + (react != null) + "; verdict: SETUP";
             object was = react.GetValue(null);
             DchLoopCall look = (DchLoopCall)Bind(typeof(DchLoopCall), game, sDchRun.GetMethod("PracticeChessDelegate", kInstAll));
             DchWinCall win = (DchWinCall)Bind(typeof(DchWinCall), game, sDchPractice.GetMethod("OnPlayerWin", kInstAll));
