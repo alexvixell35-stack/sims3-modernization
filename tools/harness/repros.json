@@ -316930,7 +316930,7 @@
     "bug": "a task to eat at a restaurant does not count a meal in company or outside (docs/12726)",
     "fix": "ts3fixes TasksEnd.cs: eatwithothers (default on, EA bug fix), docs/12726",
     "save": "any world",
-    "note": "Ambitions (EP2) and Late Night (EP3) installed, a restaurant in town. Nobody gets a task and nobody eats. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Ambitions (EP2) and Late Night (EP3) installed, a restaurant in town. Nobody gets a task and nobody eats. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-05a and multi-03a).",
     "expect": "The game's own listener of each of the three tasks gets the event of a finished meal. off: only the meal alone ends them, BROKEN. on: the other three kinds too, FIXED. Both arms: a visit to a lot ends none. would / done is 9.",
     "switches": [
       "eatwithothers"
@@ -317145,7 +317145,7 @@
     "bug": "the Sim Finder sends nobody and says nothing (docs/12726)",
     "fix": "ts3fixes TasksEnd.cs: simfindersays (default on, EA bug fix), docs/12726",
     "save": "any world",
-    "note": "University Life (EP9) and a home lot with one of the family at home, awake, and no party. Two Sims are made outside by the mailbox. The gate is the mark the game sets for one, put back in the same step. Built 2026-12-31 from code, not yet run in game.",
+    "note": "University Life (EP9) and a home lot with one of the family at home, awake, and no party. Two Sims are made outside by the mailbox. The gate is the mark the game sets for one, put back in the same step. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-05a and multi-03a).",
     "expect": "Four presses: by a guest on the lot where the only Sim who fits is too, at home when she was greeted there, at a home with a gate, and there again when nobody fits. off: nobody is sent and one townsperson is made for nothing, BROKEN. on: the first two presses bring a new one, the other two give a message and make nobody, FIXED. would / done is 4.",
     "switches": [
       "simfindersays"
@@ -317372,7 +317372,7 @@
     "bug": "an award waiting at City Hall is lost after a change of job, and its ceremony after quitting (docs/12726)",
     "fix": "ts3fixes TasksEnd.cs: cityhallaward (default on, EA bug fix), docs/12726",
     "save": "any world",
-    "note": "Ambitions (EP2) installed, a grown Sim in the family. One City Hall in town with nothing going on there. The trophy is taken away again in the same step. One Sim without a job is made by the mailbox. Nobody goes to the ceremony, clean calls it off. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Ambitions (EP2) installed, a grown Sim in the family. One City Hall in town with nothing going on there. The trophy is taken away again in the same step. One Sim without a job is made by the mailbox. Nobody goes to the ceremony, clean calls it off. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-05a and multi-03a).",
     "expect": "The event of the desk is sent for a Sim who does not have that job. Then the alarm of a ceremony runs for a Sim without a job, and once more while City Hall is busy. off: no trophy, and the alarm stops with an error, BROKEN. on: one trophy, the ceremony is held, and the second alarm books another day, FIXED. would / done is 2. Both arms: a number that belongs to no award gives nothing.",
     "switches": [
       "cityhallaward"
@@ -317599,7 +317599,7 @@
     "bug": "a blessed plant is ripe with nothing on it (docs/12726)",
     "fix": "ts3fixes TasksEnd.cs: bareblessed (default on, EA bug fix), docs/12726",
     "save": "any world",
-    "note": "Pets (EP5) and World Adventures (EP1) installed. Three plants are made by the mailbox of the home lot. Frost is set on one plant only, the weather stays. Built 2026-12-31 from code, not yet run in game.",
+    "note": "Pets (EP5) and World Adventures (EP1) installed. Three plants are made by the mailbox of the home lot. Frost is set on one plant only, the weather stays. Built 2026-12-31 from code, proven in game 2027-01-01 (multi-05a and multi-03a).",
     "expect": "A healthy tomato plant is blessed first and must bear fruit, else SETUP. Then an unfed Omni Plant and a plant in frost are blessed, and that one gets a Bloom. off: all three ripe and bare, BROKEN. on: all three full-grown with the growth they had, and the Omni Plant is not offered, FIXED. would / done is 3.",
     "switches": [
       "bareblessed"

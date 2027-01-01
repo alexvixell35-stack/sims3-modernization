@@ -1,6 +1,6 @@
 # 12726. Four actions that end with nothing (2027-01-01)
 
-Status: `eatwithothers` and `simfindersays` proven in game on 2027-01-01 (off arm BROKEN, on arm FIXED). `cityhallaward`: only the off arm is shown (BROKEN). `bareblessed`: not shown yet. The checks of these two stopped with errors of their own and are repaired, the new run is open. Source `mods/ts3fixes/src/TasksEnd.cs`, check `TasksEndChecks.cs`. No tuning file changes, nothing new in a save.
+Status: proven in game 2027-01-01 (forced run multi-05a and multi-03a). Source `mods/ts3fixes/src/TasksEnd.cs`, check `TasksEndChecks.cs`. No tuning file changes, nothing new in a save.
 Four bugs of the game. Mutation run: skipped.
 
 | Switch | Default | Counters |
@@ -31,3 +31,16 @@ Not covered: whether a stranger may pass an electronic gate stays as it is. A co
 ## Test
 
 `eatwithothers-force`, `simfindersays-force`, `cityhallaward-force` and `bareblessed-force`. The first and the third send the game's own events, nobody eats and nobody walks to City Hall. The second presses the button four times with two Sims made for it. The third takes the trophy away again, then runs the alarm of a ceremony for a Sim made for it who has no job, and calls the ceremony off. The fourth plants three plants by the mailbox and takes them away.
+
+## Result (2027-01-01, run multi-05a, the first two multi-03a)
+
+Sunset Valley, simler90's core installed, in one game together with other pull requests. No errors counted.
+
+| Switch | Off | On |
+|---|---|---|
+| `eatwithothers` | 3 tasks: only a meal alone and inside ends them | With others, outside and both also end them. A mere visit does not |
+| `simfindersays` | Nobody is sent when the one drawn is already there or stands behind a gate. Behind the gate with nobody who fits, a new Sim is made for nothing | Somebody who can come is sent. Behind the gate nobody is made for nothing |
+| `cityhallaward` | No award after a job change. The ceremony breaks off with an error | The award once, and the ceremony is held, also when City Hall is busy |
+| `bareblessed` | A blessed Omni Plant and a plant in frost are ripe with 0 fruit | They stay full-grown, and the Omni Plant gets no blessing. A healthy tomato plant bears fruit in both |
+
+Forced: the game's own events, alarms and orders were used. Nobody walked to a restaurant or to City Hall.
